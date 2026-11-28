@@ -5,6 +5,27 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:50 — Around for neighborhoods and ZIPs, and the nearest NYCHA
+
+- Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
+  sum of its tracts. A ZIP shows datasets published by ZIP (311 requests) exactly; tract datasets
+  are summed over the tracts whose center is in the ZIP and marked "about", and the menu says so.
+  Picking a dataset from a neighborhood or ZIP focuses that area and draws the dataset tract by tract
+  inside it.
+- A tract's Around menu names its nearest NYCHA development and how far it is, or the development it
+  is part of. Click it to open the development.
+- Compare now lists every dataset's count for compared neighborhoods and ZIPs too, not only tracts.
+- `bun pipeline index:around` builds the tract, neighborhood and ZIP files in about a second. The app
+  still reads an older tract-only index.
+
+## 2026-11-28 18:46 — Compare neighborhoods by name
+
+- Typing two to four neighborhoods with "vs", "versus" or "compare" ("Astoria vs Long Island City",
+  "rent in east harlem versus lic") now opens them side by side, the same as shift-clicking them:
+  the map switches to neighborhoods, frames them all, and the right panel shows a column for each.
+  A neighborhood split into several areas (Astoria (Central) and Astoria (East)) brings each part
+  while they fit in four columns; otherwise each name brings its first part, named in its column.
+
 ## 2026-11-28 20:20 — Deep analysis
 
 - Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
