@@ -9,14 +9,17 @@ export interface Boot {
   datasets: Record<string, DatasetManifest>;
 }
 
+export const CORE = ["rent", "geo", "nycha"];
+
 let cached: { at: number; boot: Boot } | undefined;
 
 async function load(): Promise<Boot> {
   if (cached && Date.now() - cached.at < 60_000) return cached.boot;
   const root = decodeRoot(await (await pubFetch("manifest.json")).json());
   const entries = await Promise.all(
+    // Only what the first view needs is inlined; every other dataset's manifest loads on demand.
     Object.entries(root.datasets)
-      .filter(([, d]) => !d.paused || true)
+      .filter(([k]) => CORE.includes(k))
       .map(async ([k, d]) => [k, decodeDataset(await (await pubFetch(d.manifest)).json())] as const),
   );
   const boot = { root, datasets: Object.fromEntries(entries) };

@@ -39,7 +39,10 @@ export interface MapOptions {
   labels: [number, string, number, number][];
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
   onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
-  onSelect?: (id: string | null) => void;
+  /** add: shift-click, which adds the area to a comparison instead of replacing the selection. */
+  onSelect?: (id: string | null, add?: boolean) => void;
+  /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
+  onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
@@ -159,9 +162,12 @@ export class RentMap {
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
       const el = document.createElement("span");
+      // A crisp 3 px outline in the water color (paint-order puts it under the glyphs), not a soft
+      // glow: it reads on the palest and the darkest tract alike, and never looks like a shadow.
+      const halo = `-webkit-text-stroke:3px ${P.labelHalo};paint-order:stroke fill;`;
       el.style.cssText = isB
-        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBorough};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`
-        : `font:500 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.02em;color:${P.label};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`;
+        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBoroughSolid};white-space:nowrap;pointer-events:none;${halo}`
+        : `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.01em;color:${P.labelSolid};white-space:nowrap;pointer-events:none;${halo}`;
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
@@ -210,7 +216,21 @@ export class RentMap {
     this.applyReliefVisibility();
   }
 
+  private neutral = false;
+
+  /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
+  setNeutral(on: boolean) {
+    if (on === this.neutral || !this.booted) {
+      this.neutral = on;
+      return;
+    }
+    this.neutral = on;
+    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", on || this.relief ? "none" : "visible");
+  }
+
   private colorExpr() {
+    if (this.neutral) return P.neutral;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
     const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
@@ -245,6 +265,9 @@ export class RentMap {
       frame = 0;
       if (!last) return;
       const e = last;
+      // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
+      const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
+      m.getCanvas().style.cursor = dev ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       if (id !== this.hovered) {
@@ -252,7 +275,8 @@ export class RentMap {
         if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
         this.hovered = id;
       }
-      this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
+      if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
+      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
       const c = e.lngLat;
       const mm = m.getCenter();
       this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
@@ -268,11 +292,17 @@ export class RentMap {
       this.o.onHover?.(null);
       this.emitMove();
     });
+    m.on("contextmenu", (e) => {
+      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      if (!f) return;
+      e.preventDefault();
+      this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
+    });
     m.on("click", (e) => {
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
-      this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null);
+      this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
   }
 
@@ -370,9 +400,9 @@ export class RentMap {
     if (!t) return;
     m.addSource("set", { type: "vector", tiles: [t.url], minzoom: t.minzoom, maxzoom: t.maxzoom });
     const before = m.getLayer("hov") ? "hov" : undefined;
-    m.addLayer({ id: "set-fill", type: "fill", source: "set", "source-layer": "geo", paint: { "fill-color": P.overlay, "fill-opacity": P.overlayFillAlpha } }, before);
+    m.addLayer({ id: "set-fill", type: "fill", source: "set", "source-layer": "geo", paint: { "fill-color": P.overlay, "fill-opacity": 0.4 } }, before);
     m.addLayer({ id: "set-line", type: "line", source: "set", "source-layer": "geo",
-      paint: { "line-color": P.overlay, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.4], "line-opacity": 0.9 } }, before);
+      paint: { "line-color": P.overlay, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 2], "line-opacity": 1 } }, before);
   }
 
   private pin: maplibregl.Marker | null = null;

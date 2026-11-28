@@ -6,6 +6,8 @@ import { open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { tileResponse } from "../tiles/src/handler";
+import { makeApp } from "../api/src/app";
+import { nodeDb } from "../api/src/node-db";
 
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
 
@@ -19,6 +21,22 @@ function localPub(): Plugin {
     name: "bludhaven-local-pub",
     apply: "serve",
     configureServer(server) {
+      // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
+      let api: ReturnType<typeof makeApp> | undefined;
+      server.middlewares.use(async (req, res, next) => {
+        // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
+        if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+        try {
+          api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
+          const r = await api.fetch(new Request(`http://localhost${req.url}`));
+          res.statusCode = r.status;
+          r.headers.forEach((v, k) => res.setHeader(k, v));
+          res.end(Buffer.from(await r.arrayBuffer()));
+        } catch (e) {
+          res.statusCode = 503;
+          res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
+        }
+      });
       server.middlewares.use(async (req, res, next) => {
         const url = req.url ?? "";
         if (!url.startsWith("/pub/")) return next();
@@ -84,7 +102,9 @@ export default defineConfig({
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
   plugins: [
     localPub(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
+    // development keeps the public one, so `bun run dev` needs no account.
+    cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),

@@ -29,8 +29,8 @@ interface RentLane {
   note: string;
 }
 
-export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
-  r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean;
+export function Lanes({ r, rent, search, nav, selId, oneLane, focus, maxEvents = 3 }: {
+  r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean; maxEvents?: number;
   focus?: { name: string; trend: Trend; inside: Set<string> };
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
@@ -47,13 +47,28 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
   }, [selId, prof, h, r.basis, focus]);
 
   const events = useEventLanes(search, selId, focus?.inside);
-  const lanes = oneLane ? [] : events.filter((e) => (selId ? e.scope === "this tract" : focus ? e.scope === "here" : true)).slice(0, 3);
+  const lanes = oneLane ? [] : events.filter((e) => (selId ? e.scope === "this tract" : focus ? e.scope === "here" : true)).slice(0, maxEvents);
   const years = r.info.years;
   const validYears = r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;
 
   const setYear = (y: number) => {
     const ok = validYears.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), validYears[validYears.length - 1]!);
     if (ok !== r.year) nav({ year: ok });
+  };
+  // Brush (interaction model v4, Timeline): drag across years to compare their two ends. For rent
+  // that is the change from the first year to the last; a dataset jumps to the last year.
+  const [brush, setBrush] = useState<{ a: number; b: number; x0: number; moved: boolean } | null>(null);
+  const yearAt = (e: React.PointerEvent) => {
+    const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return Math.max(AXIS0, Math.min(NOW, Math.round(AXIS0 + ((e.clientX - b.left - 14) / (b.width - 28)) * (NOW - AXIS0))));
+  };
+  const nearest = (ys: number[], y: number) => ys.reduce((p, q) => (Math.abs(q - y) < Math.abs(p - y) ? q : p), ys[0]!);
+  const brushRange = (a: number, b: number) => {
+    if (!search.layers.includes("rent")) return nav({ year: b }, { push: true });
+    const from = nearest(r.info.baselines, a);
+    const to = nearest(years.filter((y) => y - from >= 5), b);
+    if (from === undefined || to === undefined) return;
+    nav({ lens: "change", from, year: to }, { push: true });
   };
   const step = (d: number) => {
     const i = validYears.indexOf(r.year);
@@ -253,29 +268,54 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
           <div key={l.id} {...stylex.props(s.name, s.hideOnPhone)}>{l.name}</div>
         ))}
         <div {...stylex.props(s.ax)}>
-          <button type="button" aria-label={playing ? "Pause" : "Play years"} onClick={() => setPlaying(!playing)} {...stylex.props(s.play)}>
+          <button type="button" aria-label={playing ? "Pause" : "Play years"} title={playing ? "Pause" : "Play through every year"} onClick={() => setPlaying(!playing)} {...stylex.props(s.play, s.playMain)}>
             <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true">
               <path d={playing ? "M2 1h2v8H2zM6 1h2v8H6z" : "M2 1l7 4-7 4z"} fill="currentColor" />
             </svg>
           </button>
-          <button type="button" aria-label="Previous year" onClick={() => step(-1)} {...stylex.props(s.play, s.yb)}>‹</button>
-          <button type="button" aria-label="Next year" onClick={() => step(1)} {...stylex.props(s.play, s.yb)}>›</button>
+          <button type="button" aria-label="Previous year" title="Previous year (←)" onClick={() => step(-1)} {...stylex.props(s.play, s.yb)}>
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+          </button>
+          <button type="button" aria-label="Next year" title="Next year (→)" onClick={() => step(1)} {...stylex.props(s.play, s.yb)}>
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+          </button>
           <span {...stylex.props(s.yrl)}>{per(r.year)}</span>
         </div>
       </div>
-      <div {...stylex.props(s.plot)} tabIndex={0} role="slider" aria-label="Year" aria-valuemin={validYears[0]} aria-valuemax={validYears[validYears.length - 1]}
+      <div {...stylex.props(s.plot)} tabIndex={0} role="slider" title="Click a year, drag across years to compare them, or use the arrow keys" aria-label="Year" aria-valuemin={validYears[0]} aria-valuemax={validYears[validYears.length - 1]}
         aria-valuenow={r.year} aria-valuetext={`${per(r.year)} estimate`}
         onKeyDown={(e) => {
           const k = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 } as Record<string, number>)[e.key];
           if (k) { e.preventDefault(); step(k); }
+          if (e.key === " ") { e.preventDefault(); setPlaying((x) => !x); }
           if (e.key === "Home") { e.preventDefault(); nav({ year: validYears[0]! }); }
           if (e.key === "End") { e.preventDefault(); nav({ year: validYears[validYears.length - 1]! }); }
         }}
-        onClick={(e) => {
-          const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
-          setYear(Math.round(AXIS0 + ((e.clientX - b.left - 14) / (b.width - 28)) * (NOW - AXIS0)));
-        }}>
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          const y = yearAt(e);
+          setBrush({ a: y, b: y, x0: e.clientX, moved: false });
+        }}
+        onPointerMove={(e) => {
+          if (!brush) return;
+          const moved = brush.moved || Math.abs(e.clientX - brush.x0) > 6;
+          setBrush({ ...brush, b: yearAt(e), moved });
+        }}
+        onPointerUp={(e) => {
+          if (!brush) return;
+          const b = { ...brush, b: yearAt(e) };
+          setBrush(null);
+          if (!b.moved || b.a === b.b) return setYear(b.b);
+          brushRange(Math.min(b.a, b.b), Math.max(b.a, b.b));
+        }}
+        onPointerCancel={() => setBrush(null)}>
         <canvas ref={cv} aria-hidden="true" {...stylex.props(s.cv)} />
+        {brush?.moved ? (
+          <div {...stylex.props(s.brush)} style={{ left: `calc(14px + (100% - 28px) * ${(Math.min(brush.a, brush.b) - AXIS0) / (NOW - AXIS0)})`, width: `calc((100% - 28px) * ${Math.abs(brush.b - brush.a) / (NOW - AXIS0)})` }}>
+            <span {...stylex.props(s.brushL)}>{Math.min(brush.a, brush.b)} → {Math.max(brush.a, brush.b)}</span>
+          </div>
+        ) : null}
       </div>
       <div {...stylex.props(s.vals)}>
         <div {...stylex.props(s.val)}>{v != null ? usd(v) : "–"}</div>
@@ -300,22 +340,26 @@ const s = stylex.create({
     borderTop: { default: 0, [media.phone]: `1px solid ${color.rule}` },
   },
   names: { display: "flex", flexDirection: "column", borderRight: `1px solid ${color.rule}` },
-  name: { flex: 1, display: "flex", alignItems: "center", gap: "8px", paddingInline: "16px", fontSize: t.sm, color: color.fg2, minHeight: 0 },
+  name: { flex: 1, display: "flex", alignItems: "center", gap: "8px", paddingInline: "16px", fontSize: t.sm, color: color.fg, minHeight: 0 },
   on: { color: color.fg },
   hideOnPhone: { display: { default: "flex", [media.phone]: "none" } },
-  ax: { flex: { default: "0 0 30px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
+  ax: { flex: { default: "0 0 32px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
     paddingInline: { default: "16px", [media.phone]: "12px 0" }, color: color.fg3, fontSize: t.sm },
   play: {
-    border: { default: `1px solid ${color.rule2}`, [media.phone]: "1px solid transparent" },
-    backgroundColor: "transparent", width: { default: layout.hit, [media.phone]: layout.touch }, height: { default: layout.hit, [media.phone]: layout.touch },
+    border: `1px solid ${color.fg3}`,
+    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    width: { default: "26px", [media.phone]: layout.touch }, height: { default: "26px", [media.phone]: layout.touch },
     display: "grid", placeItems: "center", color: color.fg, padding: 0,
-    borderColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.fg2 }, [media.phone]: "transparent" },
+    borderColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
+  playMain: { backgroundColor: { default: color.raise, [media.hover]: { default: color.raise, ":hover": color.rule2 } } },
   yb: { fontSize: t.md, lineHeight: 1 },
-  yrl: { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", display: { default: "inline", [media.phone]: "none" } },
-  plot: { position: "relative", minWidth: 0, cursor: "crosshair", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
+  yrl: { whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: color.fg, fontWeight: t.w500, marginLeft: "4px", display: { default: "inline", [media.phone]: "none" } },
+  brush: { position: "absolute", top: 0, bottom: "26px", backgroundColor: color.raise, borderInline: `1px solid ${color.ice}`, pointerEvents: "none", opacity: 0.85 },
+  brushL: { position: "absolute", top: "4px", left: "6px", fontSize: t.sm, color: color.fg, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+  plot: { position: "relative", touchAction: "pan-y", minWidth: 0, cursor: "crosshair", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   cv: { position: "absolute", inset: 0, width: "100%", height: "100%", fontFamily: t.family },
   vals: { display: "flex", flexDirection: "column", borderLeft: `1px solid ${color.rule}` },
   val: { flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingInline: { default: "14px", [media.phone]: "10px" },

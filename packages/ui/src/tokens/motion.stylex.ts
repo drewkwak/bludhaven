@@ -12,6 +12,8 @@ export const motion = stylex.defineVars({
   sheet: { default: "240ms", [REDUCED]: "0ms" },
   relief: "240ms",
   tooltipDelay: "400ms",
+  /** One sweep of an indeterminate progress line. */
+  working: { default: "1100ms", [REDUCED]: "0ms" },
   pressScale: { default: "0.97", [REDUCED]: "1" },
   popScale: { default: "0.95", [REDUCED]: "1" },
 });

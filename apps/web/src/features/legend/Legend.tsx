@@ -6,10 +6,12 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { Link } from "@bludhaven/ui";
 import palettes from "@bludhaven/ui/palettes.json";
-import { span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
+import { useDetails } from "../../lib/data";
+import type { EventFrame } from "../../lib/eventFrame";
+import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -22,8 +24,13 @@ const grey = (h: string) => {
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
-export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest }) {
+export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
+
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
+  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+}) {
   const [open, setOpen] = useState(false);
+  const details = useDetails();
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
   const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
@@ -34,9 +41,73 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
     ? `$ a month, ${dollars}, ${per(r.year)}`
     : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
-  if (ov) sub += `. In gray under ${LAYER_INFO[ov]!.name} rings, sized by count`;
+  if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
 
+  if (eventFrame) {
+    const cols = palettes.dark.count;
+    const info = details?.[eventFrame.dataset];
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <span {...stylex.props(s.titleRow)}>
+            <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            {eventFrame.categories.length > 1 ? (
+              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
+                <option value="">All</option>
+                {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              </select>
+            ) : null}
+          </span>
+          <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
+        </div>
+        <div {...stylex.props(s.ramp)}>
+          <div {...stylex.props(s.sw)}>
+            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />)}
+            <span {...stylex.props(s.gapCell)} />
+            <span {...stylex.props(s.cell, s.none)} title="None" />
+          </div>
+          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+          {eventFrame.frame.breaks.map((b, i) => (
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{count(b, true)}</span>
+          ))}
+        </div>
+        <div {...stylex.props(s.src)}>
+          {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
+        </div>
+        {keys.length ? (
+          <div {...stylex.props(s.keys)}>
+            {keys.map((k) => (
+              <span key={k.label} {...stylex.props(s.nc)}>
+                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+                {k.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  if (neutral)
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <b {...stylex.props(s.b)}>NYCHA developments</b>
+          <span {...stylex.props(s.sub)}>Tracts are left uncolored until you ask about a measure, such as "rent around it"</span>
+        </div>
+        <div />
+        <div />
+        <div {...stylex.props(s.keys)}>
+          {keys.map((k) => (
+            <span key={k.label} {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+              {k.label}
+            </span>
+          ))}
+          <span {...stylex.props(s.nc)}><i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />Census tract, not colored</span>
+        </div>
+      </div>
+    );
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
@@ -59,8 +130,20 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
         ))}
       </div>
       <div {...stylex.props(s.src)}>
-        <Link aria-expanded={open} onClick={() => setOpen(!open)}>What is this number?</Link>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.about, open && s.aboutOn)}>
+          <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
+        </button>
       </div>
+      {keys.length ? (
+        <div {...stylex.props(s.keys)} aria-label="Also on the map">
+          {keys.map((k) => (
+            <span key={k.label} {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
+              {k.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {open ? (
         <div {...stylex.props(s.pop)} role="dialog" aria-label="What is this number?">
           <p {...stylex.props(s.p)}>
@@ -88,7 +171,7 @@ const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(240px,1.4fr) minmax(180px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(250px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",
@@ -114,6 +197,22 @@ const s = stylex.create({
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
+  key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
+  kGray: { backgroundColor: color.rule2 },
+  kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
+  kOutline: { border: `1.5px solid ${color.ice}` },
+  about: {
+    display: "inline-flex", alignItems: "center", gap: "6px", border: `1px solid ${color.rule2}`, paddingInline: "8px 10px", minHeight: "24px",
+    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  aboutOn: { backgroundColor: color.raise, color: color.fg },
+  q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
+  titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pop: {
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
     backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",

@@ -5,6 +5,231 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:50 — Around for neighborhoods and ZIPs, and the nearest NYCHA
+
+- Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
+  sum of its tracts. A ZIP shows datasets published by ZIP (311 requests) exactly; tract datasets
+  are summed over the tracts whose center is in the ZIP and marked "about", and the menu says so.
+  Picking a dataset from a neighborhood or ZIP focuses that area and draws the dataset tract by tract
+  inside it.
+- A tract's Around menu names its nearest NYCHA development and how far it is, or the development it
+  is part of. Click it to open the development.
+- Compare now lists every dataset's count for compared neighborhoods and ZIPs too, not only tracts.
+- `bun pipeline index:around` builds the tract, neighborhood and ZIP files in about a second. The app
+  still reads an older tract-only index.
+
+## 2026-11-28 18:46 — Compare neighborhoods by name
+
+- Typing two to four neighborhoods with "vs", "versus" or "compare" ("Astoria vs Long Island City",
+  "rent in east harlem versus lic") now opens them side by side, the same as shift-clicking them:
+  the map switches to neighborhoods, frames them all, and the right panel shows a column for each.
+  A neighborhood split into several areas (Astoria (Central) and Astoria (East)) brings each part
+  while they fit in four columns; otherwise each name brings its first part, named in its column.
+
+## 2026-11-28 20:20 — Deep analysis
+
+- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+  bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
+  there). Our checks validate each view like any Ask answer, and the report lists them with
+  headlines whose numbers come from each view's own data. Click a section to show it on the map;
+  "Open as case" turns the report into Casefile steps, and Present steps through them. About 5 to 30
+  seconds and under a tenth of a cent a report, under the same monthly cap.
+
+## 2026-11-28 20:05 — Brush the timeline
+
+- Drag across years on the timeline to compare its two ends: with rent on the map, it switches to
+  rent change from the first year to the last (snapped to the nearest years with five years
+  between them); with a dataset on the map, it jumps to the last year. A click still picks one year.
+
+## 2026-11-28 19:55 — Steps for every Ask answer, and Present
+
+- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+  question, which dataset and ranking it chose and how sure it was, where the place came from, or,
+  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  checks accepted its answer the first time.
+- Present: the Case tab's Present button replays the case one step at a time over the map, with
+  arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
+
+## 2026-11-28 19:40 — Overview and Breakdown
+
+- When a dataset with kinds colors the map (311 by complaint type, NYPD complaints by severity, sales
+  by building class and so on), the right panel has Overview and Breakdown tabs. Breakdown shows the
+  dataset's largest kinds as bars for the place in view, with the change on the year before; click
+  a kind to color the map by it, and click it again to go back to all kinds.
+
+## 2026-11-28 19:30 — Compare
+
+- Shift-click a second area (up to four) to compare them. The right panel splits into a column per
+  area plus a difference column: median rent with its margin of error, and every dataset's latest
+  count in each tract, largest first. A rent difference smaller than the two margins combined says
+  "no clear difference" instead of a gap. The compared areas stay lit on the map, the Where chip
+  reads "Tract 419 vs Tract 61", and shift-clicking a compared area takes it out.
+
+## 2026-11-28 19:15 — The Brief, and datasets on their own years
+
+- The opening view starts with a Brief: the biggest real changes in the data, each written as a
+  question with its number worked out from the published data ("Evictions rose 14% in 2025. Where
+  are there the most?"). One click opens that question on the map. Follow keeps a card at the top in
+  this browser.
+- A dataset on the map now uses its own latest full year (or the year you ask for), not rent's
+  latest year, so "DOB violations in 2025" shows 2025. The When chip lists that dataset's years and
+  marks the current year as "so far".
+- A ranked dataset question no longer lists the same tracts twice in the right panel.
+
+## 2026-11-28 19:05 — The Casefile
+
+- The left panel is now the Casefile, with three tabs. Case lists every step of the current
+  investigation: each typed question, Ask answer, chip change and Around pick, labeled in plain
+  words. Click a step to go back to it exactly; open its details to see how it was made (and, for
+  Ask, which model read it and what it cost); remove steps you don't want. Save case keeps it under a
+  name in this browser, and Saved lists those cases. Data is what the rail used to be: lens,
+  geography and every layer.
+
+## 2026-11-28 18:55 — Around: right-click a tract
+
+- Right-click any tract to see what is there: every dataset's count in that tract for the latest
+  full year, with the change on the year before, largest first (311 requests, rodent inspections,
+  HPD violations, tax lots, street trees and so on). Pick one and the map switches to that dataset
+  with the tract open. The menu also opens the tract, focuses its neighborhood, or shows rent there.
+- The counts come from a new "around" index (`bun pipeline index:around`): one small file per tract
+  built from the published cubes, so the menu costs one request.
+
+## 2026-11-28 18:40 — The Lens bar: the question as chips
+
+- The line under the search box is now a row of chips that read like a sentence: Measure, Where,
+  When (and Rank, and the NYCHA steps when a question has them). Each chip opens a menu: Measure
+  lists rent and every mapped dataset by domain with a filter, plus a dataset's kinds; Where lists
+  the city, the five boroughs and any neighborhood by typing; When lists the years, or the baseline
+  and end for a change. Each chip has a × that resets it. A NYCHA step's chip switches between
+  within 400 m, inside, over 800 m from, and near vs away.
+
+## 2026-11-28 18:25 — Ask: questions the parser can't read
+
+- Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
+  "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
+  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
+  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  checked form.
+- The answer opens the view and an answer card at the top of the right panel. The headline's numbers
+  are filled from the map's own data, never from a model; a headline with any other number is
+  rejected. "How we got this" shows which model read the question, how long it took and what it cost.
+- Questions about a private person, advice and predictions ("is Bushwick safe"), places outside NYC
+  and anything that is not a data question get one sentence and the closest datasets instead.
+- A hard spend cap: $15 a month, spread evenly over the days left, with per-session and per-IP shares
+  so no single visitor can use up a day. Repeat questions come from a cache at no cost.
+- A ranking question about a dataset ("where do people get evicted the most") now ranks that
+  dataset's tracts, not rent.
+- A ranking word alone no longer counts as understood, so it goes to Ask instead of quietly showing
+  rent.
+
+## 2026-11-28 20:00 — Categories, and the rest of tier 1
+
+- When a dataset colors the map, a Category menu beside its name in the legend switches between its
+  categories: NYPD felonies, misdemeanors and violations, 311 by complaint type, DOB violations by
+  type, sales by building class and so on. "felonies in bushwick" opens on felonies directly. The
+  caption names the category.
+- Merged the rest of the data thread's tier 1 work (label fixes, snapshot handling for liquor
+  licenses, corrected shooting coordinates).
+
+## 2026-11-28 19:40 — Phone: layers and a strip that fits
+
+- Phones get a Layers button next to "Near me" (use my location). It opens the rail as a full-screen
+  sheet with every lens, geography and dataset, and Done closes it.
+- The instrument strip drops the scale bar on phones so Map / Table and Flat / 3D always fit.
+
+## 2026-11-28 19:30 — Thirty datasets on the map
+
+- Every dataset the data thread ingested is now in the app (merged from data/tier1): NYPD
+  complaints, shootings and arrests, collisions, restaurant inspections, business, liquor and
+  cannabis licenses, DOB violations, complaints, filings and permits, PLUTO lots, property sales,
+  Citi Bike and subway ridership, rodents, bed bugs, trees, storefronts, child care, energy and more.
+- Layers in the rail are grouped by domain (Housing, Buildings and land, Safety, Transit and
+  streets, Business and jobs, Health and environment, 311), each opening to its datasets.
+- Ask about a dataset without rent ("crime in bushwick", "rats in harlem", "crashes in queens") and
+  that dataset colors the map: its count per tract, neighborhood or ZIP for the latest full year,
+  in its own scale. The panel opens with its total, the change on the year before, its trend and the
+  areas with the most. Add "rent" to the question to see it as rings over rent instead.
+- The first page no longer carries every dataset's description: only rent, boundaries and NYCHA are
+  inlined, and the rest load when a question needs them.
+
+## 2026-11-28 19:05 — A contrast pass over every control
+
+- Timeline: play, previous and next are 26 px framed buttons with drawn arrows, play is filled, the
+  shown period is bright, and each says what it does on hover. Space plays or pauses when the
+  timeline has focus.
+- Rail tabs, section headings, lane names and the parse line's editable values are brighter; the
+  chart toggles (After inflation / Nominal, sort) are framed switches like the map's.
+- Folded dossier sections show a ▸ so they read as openable.
+- The map's switches fit on laptop widths ("3D" instead of "3D relief", tighter spacing), with hover
+  hints on each.
+
+## 2026-11-28 18:55 — Controls you can find
+
+- Map / Table and Flat / 3D relief are framed switches with the chosen side filled, instead of
+  faint text. The compass is a framed button that says what it does on hover.
+- "What is this number?" is a framed button with a ? mark next to the legend.
+- On narrower screens the instrument strip drops the coordinates and bearing text first, so the
+  switches never fall off the edge.
+
+## 2026-11-28 18:45 — The address index is on Cloudflare
+
+- All 967,870 address points are loaded into the production D1 database and answer searches there.
+  The load wrote about three rows per address (the row, the search index and the location index),
+  which the loader's notes now say. The app on your Mac still reads the identical local copy until the
+  API Worker is deployed.
+
+## 2026-11-28 18:35 — Address search on our own index
+
+- NYC's 967,870 address points (City Planning's CSCL, NYC Open Data) are joined to their 2020 tract
+  and neighborhood and indexed for full-text search. Typing an address now shows up to 8 matches as
+  you type, each with its neighborhood; arrow keys and Enter pick one, and the map goes straight to
+  its tract with a pin. "5th av", "w 55th street" and Queens numbers like "10-38" all match.
+- The search and locate API (/api/v1) is a small Hono app that reads D1 in production and the same
+  SQLite file locally. NYC GeoSearch stays as the fallback.
+- The D1 load is split into 13 files of 80,000 rows, with a loader that remembers progress.
+
+## 2026-11-28 18:20 — Nothing from the map shows through the panels
+
+- Map labels could spill out of the map onto the command bar and both side panels. The map stage
+  now clips everything it draws, labels included, and the command bar sits above it.
+- Neighborhood and borough labels are white with a crisp dark outline instead of a soft glow, so
+  they read on the palest and the darkest tracts and no longer look like shadows.
+- The parse line stays on one line on wide screens instead of wrapping over the map, and the
+  legend's scale has room for every break.
+
+## 2026-11-28 18:15 — A question about NYCHA shows NYCHA
+
+- "nycha" alone no longer paints a rent heat map behind the developments: every tract is one quiet
+  gray, textures are off, and the blue developments are the subject. Rent colors return only when the
+  question asks for a measure, such as "rent around it". The legend says so.
+
+## 2026-11-28 18:10 — Every view explains itself
+
+- A one-line caption docked above the map says what it shows right now, for example "Lit: 804
+  tracts within 400 m of a NYCHA development, colored by median rent, 2020–24. Gray: every other
+  tract. Blue shapes: NYCHA developments."
+- The legend gains a key line for everything else on the map: NYCHA development shapes, gray for
+  outside your question, outlined top or bottom tracts, overlay rings and what they count, lined
+  (top-coded) and hatched (no estimate) tracts.
+- NYCHA shapes are easier to see and show their name, apartments and NYCHA rent on hover.
+- A new question starts from rent alone: layers turned on for an earlier question no longer linger.
+- The map starts drawing sooner after the page loads.
+
+## 2026-11-28 18:00 — Questions that build on each other, starting with NYCHA
+
+- NYCHA developments are a new dataset: 216 mapped developments from NYCHA's own map, joined to the
+  Development Data Book (apartments, residents, and NYCHA's average income-based rent). Each tract
+  knows how much of its land is NYCHA and how far it is from the nearest development.
+- Questions now stack. "nycha" puts the developments on the map and opens their dossier; a
+  follow-up like "rent around it" becomes step 2: tracts within 400 m of a development stay lit,
+  the rest of the city recedes, and the dossier compares them with tracts that are mostly NYCHA
+  land, tracts over 800 m away, and the whole city, by borough and over time.
+- The steps show under the command line, numbered, each with a remove button, and live in the URL
+  in the same shape AI search will produce. "inside", "away from" and "compare" work as follow-ups.
+- Click a development's shape for its dossier: apartments, residents, NYCHA's rent, and the tracts
+  nearest to it with their market rents.
+
 ## 2026-11-28 17:55 — 29 more datasets (data only, not yet on the map)
 
 - New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
@@ -24,20 +249,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   placed on the same shapes the map draws. Person-name fields are never downloaded.
 - They are in the catalog and each place's Sources list now. Map layers for them come next.
 
-## 2026-11-28 18:00 — Questions that build on each other, starting with NYCHA
-
-- NYCHA developments are a new dataset: 216 mapped developments from NYCHA's own map, joined to the
-  Development Data Book (apartments, residents, and NYCHA's average income-based rent). Each tract
-  knows how much of its land is NYCHA and how far it is from the nearest development.
-- Questions now stack. "nycha" puts the developments on the map and opens their dossier; a
-  follow-up like "rent around it" becomes step 2: tracts within 400 m of a development stay lit,
-  the rest of the city recedes, and the dossier compares them with tracts that are mostly NYCHA
-  land, tracts over 800 m away, and the whole city, by borough and over time.
-- The steps show under the command line, numbered, each with a remove button, and live in the URL
-  in the same shape AI search will produce. "inside", "away from" and "compare" work as follow-ups.
-- Click a development's shape for its dossier: apartments, residents, NYCHA's rent, and the tracts
-  nearest to it with their market rents.
-
 ## 2026-11-28 17:50 — Addresses and streets
 
 - Type an address ("450 Grand St Brooklyn"): NYC's own geocoder finds it, the map flies there and
@@ -54,6 +265,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   "affordable" or "permits" turns them on.
 - A tract's or neighborhood's dossier and lanes no longer show citywide 311 totals as if they were
   local; 311 is published by ZIP.
+
+## 2026-11-28 17:35 — Thirteen more datasets (data only, not yet on the map)
+
+- New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
+  ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
+  their own categories), cannabis licenses (ZIP only), NYPD complaints (felony, misdemeanor,
+  violation, since 2006), 311 requests by complaint type (since 2020), motor vehicle collisions
+  (crashes, injuries and deaths, pedestrians and cyclists), restaurant inspection violations,
+  DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
+  use), property sales with median price (since 2016), subway ridership by payment method and
+  Citi Bike trips (2025 on).
+- One shared pipeline does all of them: pulls are gated on each source's update stamp and only
+  re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
+  placed on the same shapes the map draws. Person-name fields are never downloaded.
+- They are in the catalog and each place's Sources list now. Map layers for them come next.
 
 ## 2026-11-28 17:30 — Superlative questions
 

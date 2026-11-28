@@ -67,7 +67,9 @@
       "band": "rgba(230,235,240,0.10)",
       "point": "rgba(230,235,240,0.55)",
       "baseline": "rgba(230,235,240,0.35)"
-    }
+    },
+    "labelSolid": "#e6ebf0",
+    "labelBoroughSolid": "#c3ccd6"
   },
   "light": {
     "amount": [
@@ -136,6 +138,8 @@
       "band": "rgba(11,15,20,0.08)",
       "point": "rgba(11,15,20,0.5)",
       "baseline": "rgba(11,15,20,0.35)"
-    }
+    },
+    "labelSolid": "#0b0f14",
+    "labelBoroughSolid": "#3d4753"
   }
 }

@@ -26,12 +26,13 @@ describe("url state", () => {
   test("defaults never throw", () => {
     expect(parseSearch({})).toEqual(DEFAULT_SEARCH);
     expect(parseSearch({ lens: "nope", year: "abc", classes: 99, sel: "x:1", z: "a/b" })).toEqual(DEFAULT_SEARCH);
+    expect(parseSearch({ layers: "rent,Bad Id!,nypd" }).layers).toEqual(["rent", "nypd"]);
   });
   test("every control round-trips", () => {
     const s = parseSearch({
       level: "nta", year: "2022", from: "2012", dollars: "nominal", cpi: "rent", lens: "amount",
       classes: "5", view: "table", sel: "tract:36047042500,nta:BK0101", layers: "rent,hpd",
-      relief: "1", rail: "1", z: "12.50/40.7000/-73.9500", pitch: "42", bearing: "-20", focus: "nta:BK0302", rank: "top", steps: "s.nycha~m.rent.around.0", q: "rent in bushwick",
+      relief: "1", rail: "1", z: "12.50/40.7000/-73.9500", pitch: "42", bearing: "-20", focus: "nta:BK0302", rank: "top", cat: "felony", steps: "s.nycha~m.rent.around.0", q: "rent in bushwick",
     });
     expect(parseSearch(serializeSearch(s))).toEqual(s);
   });

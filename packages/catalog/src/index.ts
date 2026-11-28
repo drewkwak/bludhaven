@@ -11,16 +11,6 @@ export interface LayerInfo {
   dataset?: string;
 }
 
-export const LAYER_INFO: Record<LayerId, LayerInfo> = {
-  rent: { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" },
-  hpd: { name: "HPD violations", sub: "Housing code violations by inspection year", overlay: true, dataset: "hpd" },
-  evictions: { name: "Evictions", sub: "Executed by city marshals, residential", overlay: true, dataset: "evictions" },
-  "311": { name: "311 requests", sub: "All service requests, by ZIP", overlay: true, dataset: "311" },
-  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year", overlay: true, dataset: "affordable" },
-  dob: { name: "Building permits", sub: "DOB NOW permits issued", overlay: true, dataset: "dob" },
-  boro: { name: "Borough lines", sub: "City Planning, 2020", overlay: false },
-};
-
 export type { DatasetInfo } from "./tier1";
 
 const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings", geo: "reference" };
@@ -55,3 +45,30 @@ export const CATALOG = [
   { domain: "social", name: "Social services" },
   { domain: "government", name: "City government" },
 ].map((c) => ({ ...c, live: DATASET_INDEX.filter((d) => d.domain === c.domain).length }));
+
+const BY_ID = new Map(DATASET_INDEX.map((d) => [d.id, d]));
+export const indexEntry = (id: string) => BY_ID.get(id);
+/** The domain a dataset belongs to, from the small index. */
+export const domainOfId = (id: string) => BY_ID.get(id)?.domain ?? BASE_DOMAINS[id] ?? "reference";
+
+const SHORT: Record<string, { name: string; sub: string }> = {
+  hpd: { name: "HPD violations", sub: "Housing code violations by inspection year" },
+  evictions: { name: "Evictions", sub: "Executed by city marshals, residential" },
+  "311": { name: "311 requests", sub: "All service requests, by ZIP" },
+  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year" },
+  dob: { name: "Building permits", sub: "DOB NOW permits issued" },
+};
+
+function layerInfo(k: string): LayerInfo | undefined {
+  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" };
+  if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
+  const d = BY_ID.get(k);
+  if (!d || k === "geo") return undefined;
+  const t1 = TIER1_DATASETS[k];
+  return { name: SHORT[k]?.name ?? d.name, sub: SHORT[k]?.sub ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k };
+}
+
+/** Every layer: rent, borough lines, and every dataset as an overlay. Keyed by layer id (C7). */
+export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
+  ["rent", "boro", ...DATASET_INDEX.map((d) => d.id).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
+);

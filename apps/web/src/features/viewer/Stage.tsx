@@ -9,15 +9,18 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
-import { loadCube, loadIds, loadLabels, loadPlaces } from "../../lib/data";
+import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import { Table } from "../table/Table";
+import type { SetFile } from "../../lib/sets";
+import type { EventFrame } from "../../lib/eventFrame";
+import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
 
 export interface StageApi {
@@ -37,13 +40,13 @@ function whenQuiet(cb: () => void) {
   let t: ReturnType<typeof setTimeout>;
   const arm = () => {
     clearTimeout(t);
-    t = setTimeout(done, 500);
+    t = setTimeout(done, 300);
   };
   const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
   const done = () => {
     evs.forEach((e) => removeEventListener(e, arm, true));
     const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-    if (ric) ric(cb, { timeout: 1500 });
+    if (ric) ric(cb, { timeout: 600 });
     else cb();
   };
   evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
@@ -56,10 +59,12 @@ function whenQuiet(cb: () => void) {
 
 export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
-  onSelect: (id: string | null) => void; nav: Nav;
+  onSelect: (id: string | null, add?: boolean) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
-  places?: Places; onListHover: (id: string | null) => void;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover }, ref) {
+  places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
+  /** Right-click on an area, in page coordinates: the Around menu. */
+  onAround?: (a: { id: string; x: number; y: number }) => void;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, onAround }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -70,6 +75,8 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  const aroundRef = useRef(onAround);
+  aroundRef.current = onAround;
   const navRef = useRef(nav);
   navRef.current = nav;
   const focusRef = useRef(focus);
@@ -106,7 +113,11 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? 9.35 : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
-        onSelect: (id) => selectRef.current(id),
+        onSelect: (id, add) => selectRef.current(id, add),
+        onContext: (id, x, y) => {
+          const b = box.current?.getBoundingClientRect();
+          if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
+        },
         onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
         onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, ...(mm.bearing ? { bearing: mm.bearing } : {}), ...(mm.pitch ? { pitch: mm.pitch } : {}) }),
       });
@@ -136,48 +147,55 @@ export const Stage = forwardRef<StageApi, {
   }, []);
 
   // Push the frame into feature-state. Instant: year scrubbing and play never animate.
-  const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
+  // When the question is about a dataset and not rent, that dataset colors the map instead.
+  const F = eventFrame?.frame ?? fr;
+  const dim = !eventFrame && search.layers.some((l) => l !== "rent" && l !== "boro");
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setActive(TILE_KEY[r.info.level] ?? "tract-2020");
-    m.setRamp(r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
-    if (!fr) return;
+    m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
+    m.setRamp(eventFrame ? palettes.dark.count : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    if (!F) return;
     const next = new Map<string, AreaState>();
-    fr.ids.forEach((id, i) => {
-      const a = fr.areas[i]!;
-      const wm = r.lens === "change" && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: heightOf(r.lens, a) });
+    F.ids.forEach((id, i) => {
+      const a = F.areas[i]!;
+      const wm = !eventFrame && r.lens === "change" && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [fr, ready, r.lens, r.info.level, dim]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.datasets[LAYER_INFO[l]!.dataset!]);
+  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    if (!ovLayer) return m.setOverlay(null);
-    const ds = boot.datasets[LAYER_INFO[ovLayer]!.dataset!]!;
-    const entry = Object.values(ds.cubes)[0]!;
-    const ys = Object.keys(entry.slices).map(Number);
-    const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+    if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
-    void Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal!), loadPlaces(geo)]).then(([ids, cube, places]) => {
+    void (async () => {
+      const ds = await loadManifest(boot.root, boot.datasets, LAYER_INFO[ovLayer]!.dataset!);
+      const entry = ds ? headlineCube(ds) : undefined;
+      if (!entry || !live) return;
+      const ys = Object.keys(entry.slices).map(Number);
+      if (!ys.length) return;
+      const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+      const [ids, cube, places] = await Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal ?? Object.values(entry.slices[y]!)[0]!), loadPlaces(geo)]);
       if (!live) return;
       const vals = cube.years[0]!.value;
       const pts: [number, number, number][] = [];
       ids.forEach((id, i) => {
-        const c = entry.level === "zip" ? places.zip?.[id] : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
-        if (c) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
+        const c = entry.level === "zip" ? places.zip?.[id]
+          : entry.level === "nta" ? (places.nta[id] ? ([places.nta[id]![2], places.nta[id]![3]] as [number, number]) : undefined)
+          : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
+        if (c && vals[i] !== 65535) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
       });
       m.setOverlay(pts);
       m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
-    });
+    })();
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready]);
+  }, [ovLayer, r.year, ready, !!eventFrame]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -192,6 +210,10 @@ export const Stage = forwardRef<StageApi, {
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
+  const neutral = search.steps.length > 0 && !search.steps.some((st) => st.kind === "measure");
+  useEffect(() => {
+    if (ready) mapRef.current?.setNeutral(neutral);
+  }, [neutral, ready]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
@@ -217,7 +239,7 @@ export const Stage = forwardRef<StageApi, {
   }, [search.layers, ready]);
 
   // The hover readout reads the current frame, so it always matches the map.
-  const ha = hover && fr ? fr.areas[fr.ids.indexOf(hover.id)] : undefined;
+  const ha = hover && F ? F.areas[F.ids.indexOf(hover.id)] : undefined;
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
   const lat = inst.cursor ? inst.cursor[1] : inst.lat;
   const lon = inst.cursor ? inst.cursor[0] : inst.lon;
@@ -229,17 +251,31 @@ export const Stage = forwardRef<StageApi, {
 
   return (
     <main {...stylex.props(s.stage)}>
-      <div ref={box} {...stylex.props(s.map)} role="application"
+      {caption ? <p {...stylex.props(s.caption)} aria-live="polite" title={caption}>{caption}</p> : null}
+      <div ref={box} {...stylex.props(s.map, caption ? s.mapUnderCaption : null)} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
       ) : null}
-      {hover && ha ? (
+      {hover && hover.id.startsWith("nycha:") ? (
+        <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
+          <div {...stylex.props(s.tipA)}>{titleCase(hover.name)}</div>
+          <div {...stylex.props(s.tipB)}>
+            NYCHA development
+            {(() => {
+              const it = setFile?.items[hover.id.slice(6)];
+              return it ? <>{it[2] != null ? ` · ${it[2].toLocaleString("en-US")} apartments` : ""}{it[4] != null ? ` · NYCHA rent ${usd(it[4])}` : ""}</> : null;
+            })()}
+          </div>
+        </div>
+      ) : hover && ha ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
-            {r.lens === "amount" ? (
+            {eventFrame ? (
+              <>{ha.value == null ? "No data" : `${count(ha.value)} ${LAYER_INFO[eventFrame.dataset]?.name.toLowerCase() ?? ""}`}, {eventFrame.period}</>
+            ) : r.lens === "amount" ? (
               ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
             ) : ha.change == null ? (
               ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
@@ -252,7 +288,7 @@ export const Stage = forwardRef<StageApi, {
       <div {...stylex.props(s.strip)}>
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+            <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
@@ -268,8 +304,8 @@ export const Stage = forwardRef<StageApi, {
         <span {...stylex.props(s.sp)} />
         {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.attr)}>© OpenStreetMap</a> : null}
         <div {...stylex.props(s.compass)}>
-          <span>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
-          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." {...stylex.props(s.cmp)}
+          <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
               <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
@@ -280,9 +316,9 @@ export const Stage = forwardRef<StageApi, {
         </div>
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
-            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} onClick={() => nav({ relief: rel }, { push: true })}
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? "3D: each tract rises by its value" : "Flat map"} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
-              {rel ? "Relief" : "Flat"}
+              {rel ? "3D" : "Flat"}
             </button>
           ))}
         </div>
@@ -292,8 +328,14 @@ export const Stage = forwardRef<StageApi, {
 });
 
 const s = stylex.create({
-  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void },
-  map: { position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
+  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
+  map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  caption: {
+    position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
+  },
+  mapUnderCaption: { top: "30px" },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",
@@ -306,25 +348,29 @@ const s = stylex.create({
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.phone]: "16px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap",
   },
-  scale: { display: "flex", alignItems: "center", gap: "8px" },
+  scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
-  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.phone]: "none" } },
+  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.narrow]: "none" } },
+  brg: { display: { default: "inline", [media.narrow]: "none" } },
   sp: { flex: 1 },
   attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
-  cmp: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center",
+  // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
+  cmp: { border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: { default: "14px", [media.phone]: 0 } },
+  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}` },
   modeBtn: {
-    borderWidth: 0, backgroundColor: "transparent", padding: { default: 0, [media.phone]: "0 12px" }, minHeight: { default: layout.hit, [media.phone]: layout.touch },
-    fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } },
+    borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, boxShadow: `inset 0 -1px 0 ${color.fg}` },
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });

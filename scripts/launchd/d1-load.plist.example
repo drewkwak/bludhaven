@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Runs the D1 address load once a day at 10:15 (local time). Copy to
+     ~/Library/LaunchAgents/dev.bludhaven.d1-load.plist, replace REPO and DB, then
+     launchctl load ~/Library/LaunchAgents/dev.bludhaven.d1-load.plist
+     It stops by itself once every file is loaded (the script exits early). -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>dev.bludhaven.d1-load</string>
+  <key>WorkingDirectory</key><string>REPO</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/zsh</string><string>-lc</string><string>bun scripts/d1-load.ts --remote DB</string></array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>15</integer></dict>
+  <key>StandardOutPath</key><string>REPO/.data/work/d1/load.log</string>
+  <key>StandardErrorPath</key><string>REPO/.data/work/d1/load.log</string>
+</dict>
+</plist>
