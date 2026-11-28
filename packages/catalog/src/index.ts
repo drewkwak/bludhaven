@@ -188,6 +188,26 @@ export const DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("gy3q-4tzp"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
     notes: "Active programs today by program type. A snapshot, not a history.",
   },
+  dobfilings: {
+    id: "dobfilings", name: "DOB NOW job filings", source: "NYC Department of Buildings",
+    sourceUrl: NYC("w9ak-ipjd"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Job applications filed in DOB NOW by month and building type, placed on the lot's PLUTO centroid. No applicant, owner or representative names are kept.",
+  },
+  dobbispermits: {
+    id: "dobbispermits", name: "DOB permits (BIS)", source: "NYC Department of Buildings (Permit Issuance)",
+    sourceUrl: NYC("ipu4-2q9a"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Permits issued in the old BIS system, by month and permit type. BIS gives way to DOB NOW from about 2017, so recent years are mostly in the DOB NOW permits dataset. No permittee or owner names are kept.",
+  },
+  dobbisjobs: {
+    id: "dobbisjobs", name: "DOB job filings (BIS)", source: "NYC Department of Buildings (Job Application Filings)",
+    sourceUrl: NYC("ic3t-wcy2"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Job applications in the old BIS system, by month and job type (new building, alterations, demolition).",
+  },
+  energy: {
+    id: "energy", name: "Building energy and water", source: "NYC Mayor's Office of Climate and Environmental Justice (Local Law 84)",
+    sourceUrl: NYC("5zyy-y8am"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
+    notes: "Large buildings' yearly benchmarking reports since calendar 2022: buildings reporting and their median site energy use intensity (kBtu per square foot), by property type.",
+  },
   geo: {
     id: "geo", name: "Boundaries", source: "NYC Department of City Planning; Census TIGER/Line",
     sourceUrl: "https://data.cityofnewyork.us/d/63ge-mke6", geography: "Tracts, NTAs, ZIPs, boroughs", cadence: "With each census", licence: "Public domain / attribution requested",

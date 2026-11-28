@@ -270,6 +270,37 @@ export const POINT_SOURCES: PointSource[] = [
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "program_type", measures: { programs: "count" }, from: 2000,
   },
+  {
+    dataset: "dobfilings", name: "DOB NOW job filings",
+    parts: [{ id: "w9ak-ipjd" }],
+    date: { col: "filing_date", kind: "date" },
+    loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" },
+    cat: "building_type", measures: { filings: "count" }, from: 2016,
+  },
+  {
+    dataset: "dobbispermits", name: "DOB permits issued (BIS, before DOB NOW)",
+    parts: [{ id: "ipu4-2q9a" }],
+    date: { col: "issuance_date", kind: "mdy" },
+    loc: { kind: "latlon", lat: "gis_latitude", lon: "gis_longitude" },
+    cat: "permit_type", catLabels: { NB: "New building", AL: "Alteration", DM: "Demolition", EQ: "Construction equipment", PL: "Plumbing", EW: "Equipment work", SG: "Sign", FO: "Foundation" },
+    measures: { permits: "count" }, from: 1990,
+  },
+  {
+    dataset: "dobbisjobs", name: "DOB job filings (BIS, before DOB NOW)",
+    parts: [{ id: "ic3t-wcy2" }],
+    date: { col: "pre__filing_date", kind: "mdy" },
+    loc: { kind: "latlon", lat: "gis_latitude", lon: "gis_longitude" },
+    cat: "job_type", catLabels: { NB: "New building", A1: "Major alteration (A1)", A2: "Alteration (A2)", A3: "Minor alteration (A3)", DM: "Demolition", SG: "Sign" },
+    measures: { filings: "count" }, from: 2000,
+  },
+  {
+    dataset: "energy", name: "Building energy and water (Local Law 84)",
+    parts: [{ id: "5zyy-y8am" }],
+    date: { col: "year_ending", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "primary_property_type", topK: 8,
+    measures: { buildings: "count", median_site_eui: "median:site_eui_kbtu_ft" }, units: { median_site_eui: "kbtu_sqft" }, from: 2022, grain: "year",
+  },
 ];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);
