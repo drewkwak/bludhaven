@@ -21,7 +21,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
   sum of its tracts. A ZIP shows datasets published by ZIP (311 requests) exactly; tract datasets
-  are summed over the tracts whose center is in the ZIP and marked "about", and the menu says so.
+  are summed over the tracts whose center is in the ZIP and marked ≈, and the menu says so.
   Picking a dataset from a neighborhood or ZIP focuses that area and draws the dataset tract by tract
   inside it.
 - A tract's Around menu names its nearest NYCHA development and how far it is, or the development it

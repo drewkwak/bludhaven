@@ -80,11 +80,11 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
           if (a) approx = true;
           return {
             key: ds, label: LAYER_INFO[ds]!.name, on: search.layers[0] === ds,
-            sub: `${a ? "about " : ""}${count(n)}${p ? ` · ${pct((n / p - 1) * 100, 0)}` : ""} · ${y}`,
+            sub: `${a ? "≈ " : ""}${count(n)}${p ? ` · ${pct((n / p - 1) * 100, 0)}` : ""} · ${y}`,
             run: () => show(ds),
           };
         });
-      out.push({ title: approx ? `${title}. "About" sums the tracts whose center is in this ZIP` : title, items });
+      out.push({ title: approx ? `${title}. ≈ sums the tracts centered in this ZIP` : title, items });
     } else out.push({ title, items: [{ key: "none", label: "No counts for this area yet", run: () => {} }] });
     return out;
   };
