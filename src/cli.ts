@@ -21,7 +21,7 @@ const program = Effect.gen(function* () {
     precheck: () => p.precheck,
     "check-deleted": () => p.checkDeleted({ full: flag("full") === "true" }),
     "plant-deleted": () => p.plantDeleted(flag("month")),
-    rollback: () => p.rollback(flag("to")),
+    rollback: () => p.rollback(flag("to"), flag("undo") === "true"),
     verify: () => p.verify,
     history: () => p.history,
     gc: () => p.gc,

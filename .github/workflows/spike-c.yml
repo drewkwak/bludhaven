@@ -91,7 +91,7 @@ jobs:
           t0=$(date +%s)
           case "$C" in
             demo-deleted)  bun src/cli.ts plant-deleted && bun src/cli.ts check-deleted && bun src/cli.ts verify ;;
-            demo-rollback) bun src/cli.ts history && bun src/cli.ts verify && bun src/cli.ts rollback && bun src/cli.ts verify && bun src/cli.ts sync && bun src/cli.ts verify ;;
+            demo-rollback) bun src/cli.ts history && bun src/cli.ts rollback && bun src/cli.ts verify && bun src/cli.ts rollback --undo && bun src/cli.ts verify ;;
             weekly)        bun src/cli.ts sync && bun src/cli.ts check-deleted ;;
             *)             bun src/cli.ts $C ;;
           esac

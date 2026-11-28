@@ -335,12 +335,12 @@ export const makePipeline = ({ cfg, source, store, duck }: Deps) => {
     });
 
   /** Point manifest.json back at an earlier version. One small atomic put; no data moves. */
-  const rollback = (to?: string) =>
+  const rollback = (to?: string, undo = false) =>
     Effect.gen(function* () {
       const t = new Timer();
       const cur = yield* readCurrent;
       if (!cur) return yield* Effect.fail(new PipelineError({ message: "no current version" }));
-      const target = to ?? cur.previous;
+      const target = undo ? cur.rolled_back_from : (to ?? cur.previous);
       if (!target) return yield* Effect.fail(new PipelineError({ message: "no previous version" }));
       const m = yield* readVersion(target);
       if (!m) return yield* Effect.fail(new PipelineError({ message: `version ${target} not kept` }));

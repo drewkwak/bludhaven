@@ -87,5 +87,8 @@ describe("spike-c pipeline on a fixture", () => {
     expect(r.to).toBe(cur.previous);
     expect(((await run(p.readCurrent))!).rows).toBe(301);
     expect(((await run(p.verify)) as any).result).toBe("ok");
+    const u = (await run(p.rollback(undefined, true))) as any;
+    expect(u.to).toBe(cur.version);
+    expect(((await run(p.readCurrent))!).rows).toBe(300);
   });
 });
