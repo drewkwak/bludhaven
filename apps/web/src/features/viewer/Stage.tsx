@@ -310,8 +310,9 @@ export const Stage = forwardRef<StageApi, {
 });
 
 const s = stylex.create({
-  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void },
-  map: { position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
+  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
+  map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,

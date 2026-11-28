@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:20 — Nothing from the map shows through the panels
+
+- Map labels could spill out of the map onto the command bar and both side panels. The map stage
+  now clips everything it draws, labels included, and the command bar sits above it.
+- Neighborhood and borough labels are white with a crisp dark outline instead of a soft glow, so
+  they read on the palest and the darkest tracts and no longer look like shadows.
+- The parse line stays on one line on wide screens instead of wrapping over the map, and the
+  legend's scale has room for every break.
+
 ## 2026-11-28 18:15 — A question about NYCHA shows NYCHA
 
 - "nycha" alone no longer paints a rent heat map behind the developments: every tract is one quiet

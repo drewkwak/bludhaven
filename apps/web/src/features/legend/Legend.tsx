@@ -120,7 +120,7 @@ const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(240px,1.4fr) minmax(180px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(250px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",

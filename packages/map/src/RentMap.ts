@@ -159,9 +159,12 @@ export class RentMap {
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
       const el = document.createElement("span");
+      // A crisp 3 px outline in the water color (paint-order puts it under the glyphs), not a soft
+      // glow: it reads on the palest and the darkest tract alike, and never looks like a shadow.
+      const halo = `-webkit-text-stroke:3px ${P.labelHalo};paint-order:stroke fill;`;
       el.style.cssText = isB
-        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBorough};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`
-        : `font:500 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.02em;color:${P.label};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`;
+        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBoroughSolid};white-space:nowrap;pointer-events:none;${halo}`
+        : `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.01em;color:${P.labelSolid};white-space:nowrap;pointer-events:none;${halo}`;
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);

@@ -177,7 +177,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
 
 const s = stylex.create({
   cmd: {
-    gridArea: "cmd", display: "grid",
+    gridArea: "cmd", display: "grid", position: "relative", zIndex: 6, overflow: { default: "hidden", [media.phone]: "visible" },
     gridTemplateColumns: { default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`, [media.phone]: "minmax(0,1fr) auto" },
     gridTemplateRows: { default: "1fr", [media.phone]: "44px auto" },
     alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel,
@@ -196,7 +196,8 @@ const s = stylex.create({
     fontSize: { default: t.lg, [media.phone]: t.touchInput }, lineHeight: { default: "24px", [media.phone]: "44px" }, height: { default: "24px", [media.phone]: "44px" },
     "::placeholder": { color: color.fg3 },
   },
-  parse: { display: { default: "flex", [media.phone]: "block" }, alignItems: "center", flexWrap: "wrap", fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
+  // One line on wide screens (never spilling over the map); it wraps on phones, where the bar grows.
+  parse: { display: { default: "flex", [media.phone]: "block" }, alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, whiteSpace: { default: "nowrap", [media.phone]: "normal" }, fontSize: t.sm, lineHeight: "18px", minHeight: layout.hit, color: color.fg3, marginTop: "2px",
     paddingLeft: { default: "32px", [media.noHover]: 0 } },
   part: { display: { default: "inline-flex", [media.phone]: "inline" }, alignItems: "center" },
   sep: { marginInline: { default: "10px", [media.phone]: "6px" }, color: color.rule2 },
