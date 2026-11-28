@@ -1,0 +1,2 @@
+{ "name": "@bludhaven/api", "private": true, "type": "module",
+  "dependencies": { "hono": "^4.13.23", "@bludhaven/schema": "workspace:*" }, "devDependencies": { "wrangler": "^4.169.0" } }

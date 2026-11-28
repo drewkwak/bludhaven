@@ -1,0 +1,15 @@
+node_modules
+dist
+.output
+.wrangler
+.tanstack
+.data
+.env
+.dev.vars
+wrangler.local.jsonc
+**/routeTree.gen.ts
+test-results
+playwright-report
+lh
+*.log
+.DS_Store

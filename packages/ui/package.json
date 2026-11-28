@@ -1,0 +1,3 @@
+{ "name": "@bludhaven/ui", "private": true, "type": "module",
+  "exports": { ".": "./src/index.ts", "./tokens/*": "./src/tokens/*.ts", "./palettes.json": "./palettes.json", "./*": "./src/*.ts" },
+  "dependencies": { "@stylexjs/stylex": "^0.19.2", "react": "19.3.1", "react-aria": "^3.53.1" } }
