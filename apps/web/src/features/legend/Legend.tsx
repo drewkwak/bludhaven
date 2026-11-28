@@ -24,7 +24,7 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
 
-export function Legend({ r, fr, search, rent, keys = [] }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[] }) {
+export function Legend({ r, fr, search, rent, keys = [], neutral = false }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean }) {
   const [open, setOpen] = useState(false);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
@@ -39,6 +39,26 @@ export function Legend({ r, fr, search, rent, keys = [] }: { r: Resolved; fr: Fr
   if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
 
+  if (neutral)
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <b {...stylex.props(s.b)}>NYCHA developments</b>
+          <span {...stylex.props(s.sub)}>Tracts are left uncolored until you ask about a measure, such as "rent around it"</span>
+        </div>
+        <div />
+        <div />
+        <div {...stylex.props(s.keys)}>
+          {keys.map((k) => (
+            <span key={k.label} {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+              {k.label}
+            </span>
+          ))}
+          <span {...stylex.props(s.nc)}><i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />Census tract, not colored</span>
+        </div>
+      </div>
+    );
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>

@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:15 — A question about NYCHA shows NYCHA
+
+- "nycha" alone no longer paints a rent heat map behind the developments: every tract is one quiet
+  gray, textures are off, and the blue developments are the subject. Rent colors return only when the
+  question asks for a measure, such as "rent around it". The legend says so.
+
 ## 2026-11-28 18:10 — Every view explains itself
 
 - A one-line caption docked above the map says what it shows right now, for example "Lit: 804

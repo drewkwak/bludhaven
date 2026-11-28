@@ -210,7 +210,21 @@ export class RentMap {
     this.applyReliefVisibility();
   }
 
+  private neutral = false;
+
+  /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
+  setNeutral(on: boolean) {
+    if (on === this.neutral || !this.booted) {
+      this.neutral = on;
+      return;
+    }
+    this.neutral = on;
+    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", on || this.relief ? "none" : "visible");
+  }
+
   private colorExpr() {
+    if (this.neutral) return P.neutral;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
     const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
