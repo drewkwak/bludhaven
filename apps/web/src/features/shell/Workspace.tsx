@@ -10,7 +10,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { parseSel, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
+import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
+import { eventFrame } from "../../lib/eventFrame";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor } from "../../lib/sets";
@@ -99,6 +100,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       : null,
     [focus?.id, r?.basis, inside],
   ).data;
+  // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
+  const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
+  const evf = useAsync(
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, r.year) : undefined; } : null,
+    [primaryDs, r?.year],
+  ).data;
+  const evFrame = primaryDs && evf?.dataset === primaryDs ? evf : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
@@ -125,7 +133,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // One plain sentence saying what the map shows right now, and the legend keys for it.
   const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
+  const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const caption = !r ? undefined
+    : evFrame && evName
+      ? `${evName}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : search.steps.some((x) => x.kind === "set")
@@ -141,11 +152,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });
   if (working) keys.push({ kind: "gray", label: "Outside your question" });
   if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
-  const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.datasets[LAYER_INFO[l]!.dataset!]);
-  if (ov) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
+  const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
+  if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const neutralView = search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure");
-  if (!neutralView && fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
-  if (!neutralView && fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
+  if (!neutralView && !evFrame && fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
+  if (!neutralView && !evFrame && fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
 
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
@@ -169,11 +180,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           } else setFocus(`${p.kind}:${p.id}`);
         }}
       />
-      {level0 ? null : <Rail search={search} r={r} nav={nav} />}
+      {level0 ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} />
+        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys}
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure")} />
         <Lanes r={r} rent={rent} search={search} nav={nav} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
@@ -183,7 +194,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />
         </div>
       </Sheet>
     </div>

@@ -15,6 +15,36 @@ export interface Parsed {
   understood: boolean;
 }
 
+const DATASET_WORDS: [RegExp, string][] = [
+  [/ (shooting|shootings|gun|guns) /, "shootings"],
+  [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
+  [/ (arrest|arrests) /, "arrests"],
+  [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
+  [/ (restaurant|restaurants|food safety) /, "restaurants"],
+  [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
+  [/ (citi ?bike|bike share|bikes?) /, "citibike"],
+  [/ (subway|ridership|metro|train) /, "subway"],
+  [/ (rat|rats|rodent|rodents) /, "rodents"],
+  [/ (bed ?bugs?) /, "bedbugs"],
+  [/ (tree|trees) /, "trees"],
+  [/ (liquor|bars|alcohol) /, "liquor"],
+  [/ (cannabis|dispensar(y|ies)|weed|marijuana) /, "cannabis"],
+  [/ (child ?care|daycare) /, "childcare"],
+  [/ (storefront|storefronts|vacant stores?|vacancies) /, "storefronts"],
+  [/ (energy|emissions|ll84) /, "energy"],
+  [/ (licen[cs]es?|businesses|smoke shops?|vape|tobacco) /, "dcwp"],
+  [/ (eviction|evictions|marshal) /, "evictions"],
+  [/ (affordable|housing new york|subsidized) /, "affordable"],
+  [/ (dob violations?|building violations?) /, "dobviol"],
+  [/ (dob complaints?|building complaints?) /, "dobcomplaints"],
+  [/ (violation|violations|hpd) /, "hpd"],
+  [/ (litigation|litigations|housing court) /, "litigations"],
+  [/ (certificates? of occupancy|new buildings?) /, "cofo"],
+  [/ (permit|permits|construction|dob) /, "dob"],
+  [/ (noise|heat|hot water|illegal parking|blocked driveway) /, "311x"],
+  [/ (311|complaint|complaints) /, "311x"],
+];
+
 /** What New Yorkers type, mapped to the names NTAs use. */
 const ALIASES: Record<string, string> = {
   "bed stuy": "bedford stuyvesant", bedstuy: "bedford stuyvesant", "bed-stuy": "bedford stuyvesant",
@@ -82,11 +112,10 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
-  if (/ (violation|violations|hpd) /.test(s)) { patch.layers = ["rent", "hpd", "boro"]; understood = true; }
-  if (/ (eviction|evictions|marshal) /.test(s)) { patch.layers = ["rent", "evictions", "boro"]; understood = true; }
-  if (/ (affordable|housing new york|subsidized) /.test(s)) { patch.layers = ["rent", "affordable", "boro"]; understood = true; }
-  if (/ (permit|permits|construction|dob|building permits) /.test(s)) { patch.layers = ["rent", "dob", "boro"]; understood = true; }
-  if (/ (311|complaint|complaints) /.test(s)) { patch.layers = ["rent", "311", "boro"]; understood = true; }
+  // Dataset words: the first match turns that dataset on as an overlay.
+  // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
+  const withRent = / (rent|rents|rental) /.test(s);
+  for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) { patch.level = "nta"; understood = true; }
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) { patch.level = "zip"; understood = true; }
   else if (/ tracts? /.test(s)) patch.level = "tract";

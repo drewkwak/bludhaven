@@ -5,6 +5,21 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:30 — Thirty datasets on the map
+
+- Every dataset the data thread ingested is now in the app (merged from data/tier1): NYPD
+  complaints, shootings and arrests, collisions, restaurant inspections, business, liquor and
+  cannabis licenses, DOB violations, complaints, filings and permits, PLUTO lots, property sales,
+  Citi Bike and subway ridership, rodents, bed bugs, trees, storefronts, child care, energy and more.
+- Layers in the rail are grouped by domain (Housing, Buildings and land, Safety, Transit and
+  streets, Business and jobs, Health and environment, 311), each opening to its datasets.
+- Ask about a dataset without rent ("crime in bushwick", "rats in harlem", "crashes in queens") and
+  that dataset colors the map: its count per tract, neighborhood or ZIP for the latest full year,
+  in its own scale. The panel opens with its total, the change on the year before, its trend and the
+  areas with the most. Add "rent" to the question to see it as rings over rent instead.
+- The first page no longer carries every dataset's description: only rent, boundaries and NYCHA are
+  inlined, and the rest load when a question needs them.
+
 ## 2026-11-28 19:05 — A contrast pass over every control
 
 - Timeline: play, previous and next are 26 px framed buttons with drawn arrows, play is filled, the

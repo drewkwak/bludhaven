@@ -7,8 +7,10 @@ export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];
 export const VIEWS = ["map", "chart", "table"] as const;
 export type View = (typeof VIEWS)[number];
-export const LAYERS = ["rent", "hpd", "evictions", "311", "affordable", "dob", "boro"] as const;
-export type LayerId = (typeof LAYERS)[number];
+/** Layer ids: "rent", "boro", or any dataset id in the catalog (validated by the app). */
+export const LAYERS = ["rent", "boro"] as const;
+export type LayerId = string;
+const LAYER_RE = /^[a-z0-9]{1,16}$/;
 export const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl", "nycha"] as const;
 export type SelKind = (typeof SEL_KINDS)[number];
 
@@ -131,7 +133,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
     layers:
       raw.layers === undefined
         ? DEFAULT_SEARCH.layers
-        : [...new Set(list(raw.layers).filter((x): x is LayerId => (LAYERS as readonly string[]).includes(x)))],
+        : [...new Set(list(raw.layers).filter((x) => LAYER_RE.test(x)))].slice(0, 6),
     relief: raw.relief === 1 || raw.relief === "1" || raw.relief === true,
     steps: parseSteps(raw.steps),
     rail: raw.rail === 1 || raw.rail === "1" || raw.rail === true,

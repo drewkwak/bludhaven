@@ -9,15 +9,21 @@ export interface LayerInfo {
   dataset?: string;
 }
 
-export const LAYER_INFO: Record<LayerId, LayerInfo> = {
-  rent: { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" },
-  hpd: { name: "HPD violations", sub: "Housing code violations by inspection year", overlay: true, dataset: "hpd" },
-  evictions: { name: "Evictions", sub: "Executed by city marshals, residential", overlay: true, dataset: "evictions" },
-  "311": { name: "311 requests", sub: "All service requests, by ZIP", overlay: true, dataset: "311" },
-  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year", overlay: true, dataset: "affordable" },
-  dob: { name: "Building permits", sub: "DOB NOW permits issued", overlay: true, dataset: "dob" },
-  boro: { name: "Borough lines", sub: "City Planning, 2020", overlay: false },
+const SHORT: Record<string, { name: string; sub: string }> = {
+  hpd: { name: "HPD violations", sub: "Housing code violations by inspection year" },
+  evictions: { name: "Evictions", sub: "Executed by city marshals, residential" },
+  "311": { name: "311 requests", sub: "All service requests, by ZIP" },
+  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year" },
+  dob: { name: "Building permits", sub: "DOB NOW permits issued" },
 };
+
+function layerInfo(k: string): LayerInfo | undefined {
+  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" };
+  if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
+  const d = DATASETS[k];
+  if (!d || k === "geo") return undefined;
+  return { name: SHORT[k]?.name ?? d.name, sub: SHORT[k]?.sub ?? `${d.geography} · ${d.cadence}`, overlay: true, dataset: k };
+}
 
 export interface DatasetInfo {
   id: string;
@@ -215,7 +221,7 @@ export const DATASETS: Record<string, DatasetInfo> = {
 };
 
 const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings" };
-const domainOf = (d: DatasetInfo) => d.domain ?? BASE_DOMAINS[d.id];
+export const domainOf = (d: DatasetInfo) => d.domain ?? BASE_DOMAINS[d.id];
 
 /** Domains in the catalog and how many datasets in each are live. */
 export const CATALOG = [
@@ -227,3 +233,8 @@ export const CATALOG = [
   { domain: "business", name: "Business and jobs" },
   { domain: "health", name: "Health and environment" },
 ].map((c) => ({ ...c, live: Object.values(DATASETS).filter((d) => domainOf(d) === c.domain).length }));
+
+/** Every layer: rent, borough lines, and every dataset as an overlay. Keyed by layer id (C7). */
+export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
+  ["rent", "boro", ...Object.keys(DATASETS).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
+);

@@ -26,6 +26,7 @@ describe("url state", () => {
   test("defaults never throw", () => {
     expect(parseSearch({})).toEqual(DEFAULT_SEARCH);
     expect(parseSearch({ lens: "nope", year: "abc", classes: 99, sel: "x:1", z: "a/b" })).toEqual(DEFAULT_SEARCH);
+    expect(parseSearch({ layers: "rent,Bad Id!,nypd" }).layers).toEqual(["rent", "nypd"]);
   });
   test("every control round-trips", () => {
     const s = parseSearch({

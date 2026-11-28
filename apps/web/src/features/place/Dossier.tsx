@@ -7,7 +7,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { boroughOfGeoid, count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
-import { DATASETS } from "@bludhaven/catalog";
+import { DATASETS, LAYER_INFO } from "@bludhaven/catalog";
+import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
@@ -30,12 +31,12 @@ interface Headline {
   boroughs: Record<string, { years: number[] } & Record<string, number[]> & { moe: Record<string, number[]> }>;
 }
 
-export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile }: {
+export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null }[];
-  setFile?: SetFile; stepTracts?: Set<string>;
+  setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
 }) {
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
   if (search.steps.length && !sel && !focus) {
@@ -48,9 +49,47 @@ export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSel
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <>{top}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+}
+
+/** A dataset question answered first: its count here, the year before, and the areas with the most. */
+function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
+  ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
+}) {
+  const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
+  const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, inside, [ev.dataset]);
+  const lane = lanes[0];
+  const yi = lane ? lane.years.indexOf(ev.year) : -1;
+  const now = yi >= 0 ? lane!.values[yi] : null;
+  const prev = yi > 0 ? lane!.values[yi - 1] : null;
+  const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)))
+    .sort((a, b) => b.v! - a.v!).slice(0, 8);
+  const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
+    : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
+  return (
+    <div {...stylex.props(s.blk, s.answer)}>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
+      <p {...stylex.props(s.leadNum)}>
+        {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
+      </p>
+      {lane ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
+      <table {...stylex.props(s.table)}>
+        <tbody>
+          {rows.map((x, i) => (
+            <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)}
+              onClick={() => ev.level === "tract" && onSelect(x.id)} onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
+              <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
+              <td {...stylex.props(s.td)}>{label(x.id)}</td>
+              <td {...stylex.props(s.td, s.v)}>{count(x.v!)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {DATASETS[ev.dataset]?.notes ?? ""}</p>
+    </div>
+  );
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
@@ -445,14 +484,15 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
       <h3 {...stylex.props(s.h3)}><span>Sources</span><span>refreshed</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ids.filter((d) => DATASETS[d] && boot.datasets[d]).map((d, i) => (
+          {ids.filter((d) => DATASETS[d] && boot.root.datasets[d]).map((d, i) => (
             <tr key={d} {...stylex.props(i > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}><a href={DATASETS[d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{DATASETS[d]!.source}</a></td>
-              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+              <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p {...stylex.props(s.mth)}><a href="/catalog" {...stylex.props(s.a)}>All {Object.keys(boot.root.datasets).length - 1} datasets in the catalog</a></p>
     </div>
   );
 }
@@ -490,6 +530,7 @@ const s = stylex.create({
     ":hover": { color: color.fg } },
   answer: { backgroundColor: color.raise },
   answerH: { color: color.fg, fontWeight: t.w500 },
+  leadNum: { marginBlock: "4px 8px", fontSize: t.lg, color: color.fg2 },
   rk: { width: "32px", color: color.fg3, fontVariantNumeric: "tabular-nums" },
   skChart: { height: "170px", backgroundColor: color.raise },
   skH: { height: "24px", width: "60%", marginTop: "8px", marginBottom: "6px", backgroundColor: color.raise },

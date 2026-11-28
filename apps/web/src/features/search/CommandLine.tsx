@@ -125,12 +125,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
         })()
       : `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`;
   const overlay = search.layers.filter((l) => LAYER_INFO[l]?.overlay).map((l) => LAYER_INFO[l]!.name);
+  const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
   const parts: [string, string, () => void][] = [
-    ["Measure", r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent",
-      () => nav({ lens: r.lens === "change" ? "amount" : "change" }, { push: true })],
-    ...(overlay.length ? ([["With", overlay.join(", "), () => nav({ layers: ["rent", "boro"] }, { push: true })]] as [string, string, () => void][]) : []),
+    ["Measure", primary ? (LAYER_INFO[primary]?.name ?? primary).toLowerCase() : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent",
+      () => (primary ? nav({ layers: ["rent", "boro"] }, { push: true }) : nav({ lens: r.lens === "change" ? "amount" : "change" }, { push: true }))],
+    ...(overlay.length && !primary ? ([["With", overlay.join(", "), () => nav({ layers: ["rent", "boro"] }, { push: true })]] as [string, string, () => void][]) : []),
     ["Where", where, () => (sel ? nav({ sel: [] }, { push: true }) : search.focus ? nav({ focus: undefined }, { push: true }) : input.current?.focus())],
-    ["When", r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year), () => document.querySelector<HTMLElement>('[role="slider"][aria-label="Year"]')?.focus()],
+    ["When", primary ? "latest full year" : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year), () => document.querySelector<HTMLElement>('[role="slider"][aria-label="Year"]')?.focus()],
   ];
 
   const refreshed = boot.datasets.rent?.refreshed_at;

@@ -7,8 +7,9 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { DATASETS, LAYER_INFO } from "@bludhaven/catalog";
+import type { EventFrame } from "../../lib/eventFrame";
 import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -24,7 +25,9 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
 
-export function Legend({ r, fr, search, rent, keys = [], neutral = false }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean }) {
+export function Legend({ r, fr, search, rent, keys = [], neutral = false, eventFrame }: {
+  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+}) {
   const [open, setOpen] = useState(false);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
@@ -39,6 +42,42 @@ export function Legend({ r, fr, search, rent, keys = [], neutral = false }: { r:
   if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
 
+  if (eventFrame) {
+    const cols = palettes.dark.count;
+    const info = DATASETS[eventFrame.dataset];
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+          <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
+        </div>
+        <div {...stylex.props(s.ramp)}>
+          <div {...stylex.props(s.sw)}>
+            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />)}
+            <span {...stylex.props(s.gapCell)} />
+            <span {...stylex.props(s.cell, s.none)} title="None" />
+          </div>
+          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+          {eventFrame.frame.breaks.map((b, i) => (
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{count(b, true)}</span>
+          ))}
+        </div>
+        <div {...stylex.props(s.src)}>
+          {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
+        </div>
+        {keys.length ? (
+          <div {...stylex.props(s.keys)}>
+            {keys.map((k) => (
+              <span key={k.label} {...stylex.props(s.nc)}>
+                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+                {k.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   if (neutral)
     return (
       <div {...stylex.props(s.legend)}>

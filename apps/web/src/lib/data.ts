@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Cube, DatasetManifest } from "@bludhaven/schema";
+import { decodeDataset, type Cube, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
 import { pubCube, pubJson } from "./pub";
 
 /** A promise's value as state; keeps the last value while the next one loads (no flash). */
@@ -49,4 +49,27 @@ export function prefetchNeighbors(paths: (string | undefined)[]) {
   const run = () => paths.forEach((p) => p && void pubCube(p).catch(() => {}));
   if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
   else setTimeout(run, 300);
+}
+
+const manifests = new Map<string, Promise<DatasetManifest | undefined>>();
+/** A dataset's manifest: inlined in the first page for rent, geo and NYCHA; fetched once otherwise. */
+export function loadManifest(root: RootManifest, inline: Record<string, DatasetManifest>, id: string): Promise<DatasetManifest | undefined> {
+  if (inline[id]) return Promise.resolve(inline[id]);
+  const entry = root.datasets[id];
+  if (!entry) return Promise.resolve(undefined);
+  let p = manifests.get(id);
+  if (!p) {
+    p = pubJson<unknown>(entry.manifest).then((j) => decodeDataset(j)).catch(() => undefined);
+    manifests.set(id, p);
+  }
+  return p;
+}
+
+/** The headline cube of an event dataset at the finest level it has (tract, then NTA, then ZIP). */
+export function headlineCube(m: DatasetManifest) {
+  for (const level of ["tract", "nta", "zip"]) {
+    const c = m.cubes[`${m.dataset}.${level}.2020`];
+    if (c) return c;
+  }
+  return Object.values(m.cubes)[0];
 }

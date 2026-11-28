@@ -9,16 +9,17 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
-import { loadCube, loadIds, loadLabels, loadPlaces } from "../../lib/data";
+import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import { Table } from "../table/Table";
 import type { SetFile } from "../../lib/sets";
+import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
 
@@ -60,8 +61,8 @@ export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
   onSelect: (id: string | null) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
-  places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption }, ref) {
+  places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -138,48 +139,55 @@ export const Stage = forwardRef<StageApi, {
   }, []);
 
   // Push the frame into feature-state. Instant: year scrubbing and play never animate.
-  const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
+  // When the question is about a dataset and not rent, that dataset colors the map instead.
+  const F = eventFrame?.frame ?? fr;
+  const dim = !eventFrame && search.layers.some((l) => l !== "rent" && l !== "boro");
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setActive(TILE_KEY[r.info.level] ?? "tract-2020");
-    m.setRamp(r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
-    if (!fr) return;
+    m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
+    m.setRamp(eventFrame ? palettes.dark.count : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    if (!F) return;
     const next = new Map<string, AreaState>();
-    fr.ids.forEach((id, i) => {
-      const a = fr.areas[i]!;
-      const wm = r.lens === "change" && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: heightOf(r.lens, a) });
+    F.ids.forEach((id, i) => {
+      const a = F.areas[i]!;
+      const wm = !eventFrame && r.lens === "change" && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [fr, ready, r.lens, r.info.level, dim]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.datasets[LAYER_INFO[l]!.dataset!]);
+  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    if (!ovLayer) return m.setOverlay(null);
-    const ds = boot.datasets[LAYER_INFO[ovLayer]!.dataset!]!;
-    const entry = Object.values(ds.cubes)[0]!;
-    const ys = Object.keys(entry.slices).map(Number);
-    const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+    if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
-    void Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal!), loadPlaces(geo)]).then(([ids, cube, places]) => {
+    void (async () => {
+      const ds = await loadManifest(boot.root, boot.datasets, LAYER_INFO[ovLayer]!.dataset!);
+      const entry = ds ? headlineCube(ds) : undefined;
+      if (!entry || !live) return;
+      const ys = Object.keys(entry.slices).map(Number);
+      if (!ys.length) return;
+      const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+      const [ids, cube, places] = await Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal ?? Object.values(entry.slices[y]!)[0]!), loadPlaces(geo)]);
       if (!live) return;
       const vals = cube.years[0]!.value;
       const pts: [number, number, number][] = [];
       ids.forEach((id, i) => {
-        const c = entry.level === "zip" ? places.zip?.[id] : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
-        if (c) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
+        const c = entry.level === "zip" ? places.zip?.[id]
+          : entry.level === "nta" ? (places.nta[id] ? ([places.nta[id]![2], places.nta[id]![3]] as [number, number]) : undefined)
+          : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
+        if (c && vals[i] !== 65535) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
       });
       m.setOverlay(pts);
       m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
-    });
+    })();
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready]);
+  }, [ovLayer, r.year, ready, !!eventFrame]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -223,7 +231,7 @@ export const Stage = forwardRef<StageApi, {
   }, [search.layers, ready]);
 
   // The hover readout reads the current frame, so it always matches the map.
-  const ha = hover && fr ? fr.areas[fr.ids.indexOf(hover.id)] : undefined;
+  const ha = hover && F ? F.areas[F.ids.indexOf(hover.id)] : undefined;
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
   const lat = inst.cursor ? inst.cursor[1] : inst.lat;
   const lon = inst.cursor ? inst.cursor[0] : inst.lon;
@@ -257,7 +265,9 @@ export const Stage = forwardRef<StageApi, {
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
-            {r.lens === "amount" ? (
+            {eventFrame ? (
+              <>{ha.value == null ? "No data" : `${count(ha.value)} ${LAYER_INFO[eventFrame.dataset]?.name.toLowerCase() ?? ""}`}, {eventFrame.period}</>
+            ) : r.lens === "amount" ? (
               ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
             ) : ha.change == null ? (
               ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
