@@ -50,6 +50,13 @@ const grey = (h: string) => {
   return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
 };
 
+/** Mix toward the land color, so dimmed areas recede but keep their order. */
+const dark = (h: string) => {
+  const a = parseInt(h.slice(1), 16), b = parseInt(P.land.slice(1), 16);
+  const mix = (sh: number) => Math.round(((a >> sh) & 255) * 0.62 + ((b >> sh) & 255) * 0.38);
+  return "#" + [16, 8, 0].map((sh) => mix(sh).toString(16).padStart(2, "0")).join("");
+};
+
 function pattern(kind: "dots" | "lines" | "hatch", fg: string, bg?: string) {
   const s = kind === "dots" ? 7 : 6;
   const c = document.createElement("canvas");
@@ -183,6 +190,8 @@ export class RentMap {
       paint: { "line-color": P.hover, "line-width": 1, "line-opacity": ["case", ["boolean", ["feature-state", "hov"], false], 0.7, 0] } });
     m.addLayer({ id: "selg", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.water, "line-width": 5, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.9, 0] } });
+    m.addLayer({ id: "hl", type: "line", source: id, "source-layer": "geo",
+      paint: { "line-color": P.overlay, "line-width": 1.5, "line-opacity": ["case", ["boolean", ["feature-state", "hl"], false], 1, 0] } });
     m.addLayer({ id: "sel", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.selection, "line-width": 2, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 1, 0] } });
     this.applyReliefVisibility();
@@ -194,7 +203,13 @@ export class RentMap {
     const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => expr.push(i, c));
     expr.push(-2, neutral, P.noData);
-    const base = ["case", ["boolean", ["feature-state", "wm"], false], neutral, expr];
+    // Outside a focused place: the same class at matched lightness, pushed down toward the land.
+    const outExpr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
+    ramp.forEach((c, i) => outExpr.push(i, dark(grey(c))));
+    outExpr.push(-2, dark(grey(P.neutral)), P.noData);
+    const base = ["case",
+      ["any", ["boolean", ["feature-state", "out"], false], ["boolean", ["feature-state", "unlit"], false]], ["case", ["boolean", ["feature-state", "wm"], false], dark(grey(P.neutral)), outExpr],
+      ["boolean", ["feature-state", "wm"], false], neutral, expr];
     return this.relief ? ["case", ["boolean", ["feature-state", "sel"], false], P.selection, base] : base;
   }
 
@@ -246,13 +261,105 @@ export class RentMap {
     });
   }
 
+  /**
+   * An overlay dataset as rings at area centers, area proportional to count: a 1 px ice stroke over
+   * a 22% ice fill, no blur or glow (UI plan, "Overlay density and points"). null removes it.
+   */
+  setOverlay(points: [number, number, number][] | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    const data = {
+      type: "FeatureCollection" as const,
+      features: (points ?? []).filter((p) => p[2] > 0).map(([x, y, v]) => ({ type: "Feature" as const, properties: { v }, geometry: { type: "Point" as const, coordinates: [x, y] } })),
+    };
+    const src = m.getSource("ov") as maplibregl.GeoJSONSource | undefined;
+    if (src) src.setData(data);
+    else {
+      m.addSource("ov", { type: "geojson", data });
+      const max = Math.max(1, ...data.features.map((f) => f.properties.v));
+      const k = 11 / Math.sqrt(max);
+      m.addLayer({
+        id: "ov", type: "circle", source: "ov",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["*", ["sqrt", ["get", "v"]], k * 0.55], 13, ["*", ["sqrt", ["get", "v"]], k * 2.4]],
+          "circle-color": P.overlay, "circle-opacity": P.overlayFillAlpha,
+          "circle-stroke-color": P.overlay, "circle-stroke-width": 1, "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.45, 12, 0.85],
+          "circle-radius-transition": { duration: 0 },
+        },
+      });
+    }
+    m.setLayoutProperty("ov", "visibility", points ? "visible" : "none");
+  }
+
+  /** Rescale overlay rings when the dataset changes (the largest ring stays about 15 px at z10). */
+  rescaleOverlay(max: number) {
+    if (!this.booted || !this.map.getLayer("ov")) return;
+    const k = 11 / Math.sqrt(Math.max(1, max));
+    this.map.setPaintProperty("ov", "circle-radius", ["interpolate", ["linear"], ["zoom"], 9, ["*", ["sqrt", ["get", "v"]], k * 0.55], 13, ["*", ["sqrt", ["get", "v"]], k * 2.4]]);
+  }
+
+  private outside = new Set<string>();
+  private lit = new Set<string>();
+
+  /**
+   * Focus a place: areas outside `inside` recede, the place gets a white outline (2 px over a 5 px
+   * dark under-stroke) drawn from its own boundary layer, and the camera frames it.
+   */
+  setFocus(inside: Set<string> | null, outline: { source: string; ids: string[] } | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    const next = new Set<string>();
+    if (inside) for (const id of this.states.keys()) if (!inside.has(id)) next.add(id);
+    for (const id of this.outside) if (!next.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { out: false });
+    for (const id of next) if (!this.outside.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { out: true });
+    this.outside = next;
+    for (const l of ["fo-under", "fo"]) if (m.getLayer(l)) m.removeLayer(l);
+    if (outline) {
+      const filter = ["in", ["get", "geo_id"], ["literal", outline.ids]] as maplibregl.FilterSpecification;
+      m.addLayer({ id: "fo-under", type: "line", source: outline.source, "source-layer": "geo", filter, paint: { "line-color": P.water, "line-width": 5, "line-opacity": 0.9 } });
+      m.addLayer({ id: "fo", type: "line", source: outline.source, "source-layer": "geo", filter, paint: { "line-color": P.selection, "line-width": 2 } });
+    }
+  }
+
+  private unlit = new Set<string>();
+
+  /** Brushed areas from the dossier: a 1.5 px ice outline, and the rest of the focus recedes. */
+  setHighlight(ids: Set<string> | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    const next = ids ?? new Set<string>();
+    const dim = new Set<string>();
+    if (ids) for (const id of this.states.keys()) if (!ids.has(id) && !this.outside.has(id)) dim.add(id);
+    for (const id of this.unlit) if (!dim.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { unlit: false });
+    for (const id of dim) if (!this.unlit.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { unlit: true });
+    this.unlit = dim;
+    for (const id of this.lit) if (!next.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hl: false });
+    for (const id of next) if (!this.lit.has(id)) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hl: true });
+    this.lit = new Set(next);
+  }
+
+  /** Hover driven from a list row, so map and dossier stay linked. */
+  hoverFromList(id: string | null) {
+    if (!this.booted) return;
+    if (this.hovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
+    this.hovered = id;
+    if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+  }
+
+  /** Frame a box. Pointer-triggered moves fly; keyboard and reduced motion jump. */
+  fitBox(b: [number, number, number, number]) {
+    const o = { padding: 48, pitch: this.relief ? 42 : 0, bearing: this.relief ? -20 : 0, maxZoom: 14.5 };
+    if (this.o.reducedMotion || this.keyboard || !this.booted) this.map.fitBounds(b, { ...o, duration: 0 });
+    else this.map.fitBounds(b, { ...o, duration: MOTION_MS.place, easing: EASE_IN_OUT });
+  }
+
   /** Swap the colored geography (tract, NTA, ZIP). */
   setActive(layer: string) {
     if (layer === this.active || !this.booted) {
       this.active = layer;
       return;
     }
-    for (const l of ["tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "selg", "sel"]) this.map.removeLayer(l);
+    for (const l of ["tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
     this.active = layer;
     this.hovered = null;
     this.addAreaLayers();
@@ -302,7 +409,7 @@ export class RentMap {
 
   private applyReliefVisibility() {
     const flat = this.relief ? "none" : "visible";
-    for (const l of ["p-wm", "p-tc", "p-nd", "edges", "hov", "selg", "sel"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", flat);
+    for (const l of ["p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", flat);
   }
 
   setRelief(on: boolean, animate: boolean) {

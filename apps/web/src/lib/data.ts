@@ -25,6 +25,7 @@ export type Places = {
   tract: Record<string, [name: string, nta: string, borough: string, x: number, y: number]>;
   nta: Record<string, [name: string, borough: string, x: number, y: number]>;
   borough: Record<string, [name: string, x: number, y: number]>;
+  zip?: Record<string, [x: number, y: number]>;
 };
 
 export const loadPlaces = (geo: DatasetManifest) => pubJson<Places>(geo.files!.places!);

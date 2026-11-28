@@ -11,6 +11,7 @@ import { parseSel, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { frame, resolve, type Frame } from "../../lib/view";
+import { parseFocus, tractsIn, trend } from "../../lib/stats";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
@@ -50,7 +51,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [r?.year, r?.basis, entry]);
 
   const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
-  const level0 = !search.rail && search.sel.length === 0 && !search.q;
+  const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus;
 
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map") => {
@@ -66,6 +67,32 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     [nav, places, r?.info.level],
   );
 
+  // Focus: a named neighborhood or borough. Everything outside it recedes on the map.
+  const focus = parseFocus(search.focus, places);
+  const inside = useMemo(() => (focus && places ? tractsIn(focus, places) : undefined), [focus?.kind, focus?.id, places]);
+  const setFocus = useCallback(
+    (f: string | undefined, how: "search" | "list" = "search") => {
+      nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
+      const ff = parseFocus(f, places);
+      if (ff?.bbox) stage.current?.fitBox(ff.bbox);
+      void how;
+    },
+    [nav, places, r?.info.level],
+  );
+  const focusTrend = useAsync(
+    r && focus && inside
+      ? async () => {
+          const [ids, cube] = await Promise.all([loadIds(r.info.entry.ids), loadCube(r.info.entry.series[r.basis]!)]);
+          return trend(cube, ids, inside, focus.boroughId);
+        }
+      : null,
+    [focus?.id, r?.basis, inside],
+  ).data;
+  // Brushing and list hover in the dossier light areas on the map.
+  const [highlight, setHighlight] = useState<Set<string> | null>(null);
+  const [listHover, setListHover] = useState<string | null>(null);
+  useEffect(() => setHighlight(null), [search.focus, search.sel.join(), r?.year, r?.lens]);
+
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -75,28 +102,22 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0}
         onPlace={(p) => {
-          if (p.kind === "borough") {
-            nav({ sel: [], q: p.name }, { push: true });
-            stage.current?.fly(p.center, 11.2, "city");
-          } else if (p.kind === "tract") select(p.id, "search");
-          else if (places) {
-            // A neighborhood at tract level: pick its tract nearest the neighborhood's center.
-            const best = Object.entries(places.tract).filter(([, t]) => t[1] === p.id)
-              .sort(([, a], [, b]) => (a[3] - p.center[0]) ** 2 + (a[4] - p.center[1]) ** 2 - ((b[3] - p.center[0]) ** 2 + (b[4] - p.center[1]) ** 2))[0];
-            if (r.info.level === "nta") select(p.id, "search");
-            else if (best) select(best[0], "search");
-          }
+          if (p.kind === "tract") select(p.id, "search");
+          else setFocus(`${p.kind}:${p.id}`);
         }}
       />
       {level0 ? null : <Rail search={search} r={r} nav={nav} />}
-      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel?.id ?? null} onSelect={(id) => select(id, "map")} nav={nav} />
+      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel?.id ?? null} onSelect={(id) => select(id, "map")} nav={nav}
+        focus={focus} inside={inside} highlight={highlight} listHover={listHover} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} />
-        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" ? sel?.id : undefined} oneLane={level0} />
+        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" ? sel?.id : undefined} oneLane={level0}
+          focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
         <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
-          onSelect={(id) => select(id, "list")} />
+          onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
+          linked={{ setHighlight, setListHover }} />
       </Sheet>
     </div>
   );
@@ -140,7 +161,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
-    gridTemplateRows: { default: `${layout.legend} minmax(0,1fr)`, [media.phone]: "auto 64px" },
+    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
     minWidth: 0,
   },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },

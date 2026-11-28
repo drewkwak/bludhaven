@@ -68,6 +68,7 @@ export async function buildGeo() {
   const ids: Record<string, string> = {};
   for (const l of layers) {
     await d.run(`CREATE OR REPLACE TEMP TABLE layer AS SELECT geo_id, name, geom FROM (${l.sql}) WHERE geom IS NOT NULL AND NOT ST_IsEmpty(geom) ORDER BY geo_id`);
+    if (l.key === "zip-2020") await d.run(`CREATE OR REPLACE TEMP TABLE zips AS SELECT geo_id, ST_MakeValid(geom) geom FROM layer`);
     const seq = `${work}/${l.key}.geojsons`;
     await d.run(`COPY (SELECT geo_id, name, geom FROM layer) TO ${q(seq)} WITH (FORMAT GDAL, DRIVER 'GeoJSONSeq')`);
     const out = `${work}/${l.key}.pmtiles`;
@@ -94,15 +95,25 @@ export async function buildGeo() {
          n AS (SELECT geo_id id, ntaname n, boroname b, ntatype, ST_PointOnSurface(ST_MakeValid(geom)) p FROM ST_Read(${GPKG()}, layer='nta_2020'))
     SELECT 'tract' k, id, n, nta, b, ST_X(p) x, ST_Y(p) y FROM t
     UNION ALL SELECT 'nta', id, n, NULL, b, ST_X(p), ST_Y(p) FROM n
-    UNION ALL SELECT 'borough', geo_id, name, NULL, name, ST_X(ST_PointOnSurface(geom)), ST_Y(ST_PointOnSurface(geom)) FROM boro`);
+    UNION ALL SELECT 'borough', geo_id, name, NULL, name, ST_X(ST_PointOnSurface(geom)), ST_Y(ST_PointOnSurface(geom)) FROM boro
+    UNION ALL SELECT 'zip', geo_id, 'ZIP ' || geo_id, NULL, '', ST_X(ST_PointOnSurface(geom)), ST_Y(ST_PointOnSurface(geom)) FROM zips`);
   const ntaName = new Map(places.filter((p) => p.k === "nta").map((p) => [p.id, p.n]));
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
   const index = {
     tract: Object.fromEntries(places.filter((p) => p.k === "tract").map((p) => [p.id, [p.n, p.nta ?? "", p.b, r5(p.x), r5(p.y)]])),
     nta: Object.fromEntries(places.filter((p) => p.k === "nta").map((p) => [p.id, [p.n, p.b, r5(p.x), r5(p.y)]])),
     borough: Object.fromEntries(places.filter((p) => p.k === "borough").map((p) => [p.id, [p.n, r5(p.x), r5(p.y)]])),
+    zip: Object.fromEntries(places.filter((p) => p.k === "zip").map((p) => [p.id, [r5(p.x), r5(p.y)]])),
   };
-  const placesRel = await putHashed(store, "geo", "places", "json", JSON.stringify(index));
+  // Bounding boxes, so a focused place can be framed exactly.
+  const boxes = await d.all<{ k: string; a: number; b: number; c: number; e: number }>(`
+    SELECT 'nta:' || geo_id k, ST_XMin(g) a, ST_YMin(g) b, ST_XMax(g) c, ST_YMax(g) e
+      FROM (SELECT geo_id, ST_Extent(geom) g FROM ST_Read(${GPKG()}, layer='nta_2020'))
+    UNION ALL SELECT 'borough:' || geo_id, ST_XMin(g), ST_YMin(g), ST_XMax(g), ST_YMax(g) FROM (SELECT geo_id, ST_Extent(geom) g FROM boro)
+    UNION ALL SELECT 'zip:' || geo_id, ST_XMin(g), ST_YMin(g), ST_XMax(g), ST_YMax(g) FROM (SELECT geo_id, ST_Extent(geom) g FROM zips)`);
+  const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+  const withBoxes = { ...index, bbox: Object.fromEntries(boxes.map((x) => [x.k, [r4(x.a), r4(x.b), r4(x.c), r4(x.e)]])) };
+  const placesRel = await putHashed(store, "geo", "places", "json", JSON.stringify(withBoxes));
 
   // Map labels: boroughs (tracked capitals to z12.4) and residential neighborhoods (from z11.4).
   const labels = await d.all<{ k: string; n: string; x: number; y: number }>(`

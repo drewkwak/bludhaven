@@ -23,7 +23,7 @@ export interface EventHeadline {
   throughDate?: string;
 }
 
-export function useEventLanes(search: ViewSearch, selId?: string): EventLane[] {
+export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<string>): EventLane[] {
   const boot = useContext(BootContext);
   const active = search.layers.filter((l) => LAYER_INFO[l]?.overlay && LAYER_INFO[l]?.dataset && boot?.datasets[LAYER_INFO[l]!.dataset!]);
   // With nothing turned on, show every event dataset there is, so a selection's dossier and lanes agree.
@@ -39,6 +39,13 @@ export function useEventLanes(search: ViewSearch, selId?: string): EventLane[] {
               let years = h.city.years;
               let values: (number | null)[] = h.city.values;
               let scope = "citywide";
+              if (inside && entry && !selId && entry.level === "tract") {
+                const [idList, cube] = await Promise.all([loadIds(entry.ids), loadCube(entry.series.nominal!)]);
+                const idx = idList.map((id, i) => (inside.has(id) ? i : -1)).filter((i) => i >= 0);
+                years = cube.years.map((y) => y.year);
+                values = cube.years.map((y) => idx.reduce((a, i) => a + (y.value[i] === NO_VALUE ? 0 : y.value[i]!), 0) * (entry.scale ?? 1));
+                scope = "here";
+              }
               if (selId && entry) {
                 const [idList, cube] = await Promise.all([loadIds(entry.ids), loadCube(entry.series.nominal!)]);
                 const i = idList.indexOf(selId);
@@ -52,7 +59,7 @@ export function useEventLanes(search: ViewSearch, selId?: string): EventLane[] {
             }),
           )
       : null,
-    [ids.join(","), selId, boot?.root.generated_at],
+    [ids.join(","), selId, boot?.root.generated_at, inside],
   );
   return st.data ?? [];
 }

@@ -10,6 +10,16 @@ export interface Parsed {
   understood: boolean;
 }
 
+/** What New Yorkers type, mapped to the names NTAs use. */
+const ALIASES: Record<string, string> = {
+  "bed stuy": "bedford stuyvesant", bedstuy: "bedford stuyvesant", "bed-stuy": "bedford stuyvesant",
+  wburg: "williamsburg", billyburg: "williamsburg", les: "lower east side", ues: "upper east side", uws: "upper west side",
+  fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
+  "prospect lefferts": "prospect lefferts gardens", plg: "prospect lefferts gardens", lic: "long island city", "crown hts": "crown heights",
+  "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
+  harlem: "harlem", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
+};
+
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
@@ -27,12 +37,13 @@ function ntas(p: Places) {
 }
 
 export function parseQuestion(text: string, places: Places | undefined): Parsed {
-  const s = ` ${norm(text)} `;
+  let s = ` ${norm(text)} `;
+  for (const [a, b] of Object.entries(ALIASES)) s = s.replace(` ${norm(a)} `, ` ${b} `);
   const patch: Partial<ViewSearch> = {};
   let understood = false;
   let lens: Lens | undefined;
   if (/ (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(s)) lens = "change";
-  else if (/ (rent|rents|how much|cost|median|amount|price) /.test(s)) lens = "amount";
+  else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(s)) lens = "amount";
   if (lens) (patch.lens = lens), (understood = true);
   if (/ (nominal|not adjusted|without inflation) /.test(s)) (patch.dollars = "nominal"), (understood = true);
   else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
@@ -61,7 +72,10 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
         place = { kind: "borough", id, name, center: [x, y] };
     for (const n of ntas(places))
       if (s.includes(` ${n.key} `)) {
-        place = { kind: "nta", id: n.id, name: n.name, center: n.center };
+        // A neighborhood split into several NTAs ("Bedford-Stuyvesant (East)" and "(West)") focuses on all of them.
+        const all = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
+        const name = all.length > 1 ? n.name.replace(/\s*\(.*\)$/, "") : n.name;
+        place = { kind: "nta", id: all.join("+"), name, center: n.center };
         break;
       }
     if (tract) {

@@ -39,11 +39,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
         e.preventDefault();
         input.current?.focus();
       }
-      if (e.key === "Escape" && tag !== "input" && search.sel.length) nav({ sel: [] }, { push: true });
+      if (e.key === "Escape" && tag !== "input") {
+        if (search.sel.length) nav({ sel: [] }, { push: true });
+        else if (search.focus) nav({ focus: undefined }, { push: true });
+      }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [nav, search.sel.length]);
+  }, [nav, search.sel.length, search.focus]);
 
   const submit = (text: string) => {
     const p = parseQuestion(text, places);
@@ -52,7 +55,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
       return;
     }
     setNote(null);
-    nav({ ...p.patch, q: text, ...(p.place ? {} : { sel: [] }) }, { push: true });
+    nav({ ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
     if (p.place) onPlace(p.place);
   };
 
@@ -60,18 +63,26 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
   const sel = search.sel[0];
   const where = sel
     ? (() => {
-        const id = sel.split(":")[1]!;
+        const [kind, id] = sel.split(":") as [string, string];
+        if (!places) return kind === "tract" ? `Tract ${id}` : kind === "zip" ? `ZIP ${id}` : id;
         const tr = places?.tract[id];
         if (tr) return `${tr[0].replace("Census tract", "Tract")}, ${places?.nta[tr[1]]?.[0] ?? tr[2]}`;
         return places?.nta[id]?.[0] ?? `ZIP ${id}`;
       })()
-    : `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`;
+    : search.focus && places
+      ? (() => {
+          const [kind, id] = search.focus.split(":") as [string, string];
+          if (kind === "borough") return places.borough[id]?.[0] ?? id;
+          const names = id.split("+").map((x) => places.nta[x]?.[0] ?? x);
+          return names.length > 1 ? names[0]!.replace(/\s*\(.*\)$/, "") : names[0]!;
+        })()
+      : `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`;
   const overlay = search.layers.filter((l) => LAYER_INFO[l]?.overlay).map((l) => LAYER_INFO[l]!.name);
   const parts: [string, string, () => void][] = [
     ["Measure", r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent",
       () => nav({ lens: r.lens === "change" ? "amount" : "change" }, { push: true })],
     ...(overlay.length ? ([["With", overlay.join(", "), () => nav({ layers: ["rent", "boro"] }, { push: true })]] as [string, string, () => void][]) : []),
-    ["Where", where, () => (sel ? nav({ sel: [] }, { push: true }) : input.current?.focus())],
+    ["Where", where, () => (sel ? nav({ sel: [] }, { push: true }) : search.focus ? nav({ focus: undefined }, { push: true }) : input.current?.focus())],
     ["When", r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year), () => document.querySelector<HTMLElement>('[role="slider"][aria-label="Year"]')?.focus()],
   ];
 

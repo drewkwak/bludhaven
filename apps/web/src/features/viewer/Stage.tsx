@@ -12,17 +12,21 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
-import { loadLabels } from "../../lib/data";
+import { loadCube, loadIds, loadLabels, loadPlaces } from "../../lib/data";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
+import type { Focus } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
 
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
+  fitBox: (b: [number, number, number, number]) => void;
 }
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
 const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2 };
+const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
 const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
 
 function whenQuiet(cb: () => void) {
@@ -48,7 +52,8 @@ function whenQuiet(cb: () => void) {
 export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
   onSelect: (id: string | null) => void; nav: Nav;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav }, ref) {
+  focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -61,10 +66,14 @@ export const Stage = forwardRef<StageApi, {
   selectRef.current = onSelect;
   const navRef = useRef(nav);
   navRef.current = nav;
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
 
   useImperativeHandle(ref, () => ({
     fly: (center, zoom, kind) => mapRef.current?.fly({ center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom }, kind),
+    fitBox: (b) => (mapRef.current ? mapRef.current.fitBox(b) : (pendingBox.current = b)),
   }), []);
+  const pendingBox = useRef<[number, number, number, number] | null>(null);
 
   // Create the map on idle after first paint.
   useEffect(() => {
@@ -99,6 +108,8 @@ export const Stage = forwardRef<StageApi, {
       await m.whenReady();
       if (dead) return;
       setReady(true);
+      if (pendingBox.current) m.fitBox(pendingBox.current);
+      else if (!z && focusRef.current?.bbox) m.fitBox(focusRef.current.bbox);
     });
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
@@ -132,6 +143,49 @@ export const Stage = forwardRef<StageApi, {
     });
     m.setStates(next);
   }, [fr, ready, r.lens, r.info.level, dim]);
+
+  // Overlay: one event dataset as rings at area centers, for the shown calendar year.
+  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.datasets[LAYER_INFO[l]!.dataset!]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!ovLayer) return m.setOverlay(null);
+    const ds = boot.datasets[LAYER_INFO[ovLayer]!.dataset!]!;
+    const entry = Object.values(ds.cubes)[0]!;
+    const ys = Object.keys(entry.slices).map(Number);
+    const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+    let live = true;
+    void Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal!), loadPlaces(geo)]).then(([ids, cube, places]) => {
+      if (!live) return;
+      const vals = cube.years[0]!.value;
+      const pts: [number, number, number][] = [];
+      ids.forEach((id, i) => {
+        const c = entry.level === "zip" ? places.zip?.[id] : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
+        if (c) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
+      });
+      m.setOverlay(pts);
+      m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
+    });
+    return () => {
+      live = false;
+    };
+  }, [ovLayer, r.year, ready]);
+
+  // Focus: dim everything outside the place and outline it.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready || !fr) return;
+    if (!focus || !inside) return m.setFocus(null, null);
+    const lvl = r.info.level;
+    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
+    m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
+  }, [focus?.id, inside, ready, fr, r.info.level]);
+  useEffect(() => {
+    if (ready) mapRef.current?.setHighlight(highlight);
+  }, [highlight, ready]);
+  useEffect(() => {
+    if (ready) mapRef.current?.hoverFromList(listHover);
+  }, [listHover, ready]);
 
   useEffect(() => {
     if (ready) mapRef.current?.setRelief(search.relief, true);

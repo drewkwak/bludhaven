@@ -13,6 +13,7 @@ import { loadProfile, useAsync } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes, type EventLane } from "./events";
+import type { Trend } from "../../lib/stats";
 
 const AXIS0 = 2000;
 const NOW = 2026;
@@ -27,8 +28,9 @@ interface RentLane {
   note: string;
 }
 
-export function Lanes({ r, rent, search, nav, selId, oneLane }: {
+export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
   r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean;
+  focus?: { name: string; trend: Trend; inside: Set<string> };
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -38,11 +40,12 @@ export function Lanes({ r, rent, search, nav, selId, oneLane }: {
   const lane: RentLane | undefined = useMemo(() => {
     if (selId && prof && prof.id === selId)
       return { name: "Median rent", years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: "ACS 5-year, this tract" };
+    if (focus) return { name: "Median rent", years: focus.trend.years, value: focus.trend.area, moe: undefined, note: "typical tract here" };
     if (h?.city) return { name: "Median rent", years: h.city.years, value: h.city[r.basis] ?? [], note: "ACS 1-year, citywide" };
     return undefined;
-  }, [selId, prof, h, r.basis]);
+  }, [selId, prof, h, r.basis, focus]);
 
-  const events = useEventLanes(search, selId);
+  const events = useEventLanes(search, selId, focus?.inside);
   const lanes = oneLane ? [] : events.slice(0, 3);
   const years = r.info.years;
   const validYears = r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;

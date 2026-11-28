@@ -5,6 +5,34 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 16:50 — Focus on a place, and dossiers you can explore
+
+- Naming a place in the command line now focuses the map on it: "rent price in bed stuy" frames
+  Bedford-Stuyvesant (both of its NTAs), outlines it in white, and pushes every other tract down to
+  gray at matched lightness. Boroughs work the same way, and Escape clears the focus.
+- Common nicknames are understood: Bed-Stuy, LES, UES, UWS, FiDi, LIC, Wburg and others.
+- The focused place gets its own dossier: plain-language takeaways (how its typical tract compares
+  with the borough and the city, how fast it rose, how many changes are clear), a trend chart of its
+  typical tract against the borough and city with the middle half of its tracts as a band, an
+  After inflation / Nominal toggle, and a click on the chart moves the map's year.
+- "Rent across its tracts" is a histogram against the whole city; drag across it to outline those
+  tracts on the map while the rest of the place recedes.
+- A ranking strip of every neighborhood with this one marked, the neighbors above and below it, and
+  its tract list; hovering a row outlines that tract on the map.
+- HPD violations, evictions and 311 counts summed for the place, with sparklines, and the lanes
+  under the map switch to the place's own numbers.
+- A selected tract's dossier now charts its rent path with its margin band against its
+  neighborhood and the city. The city dossier adds a brushable histogram of every tract and the
+  neighborhoods at the top and bottom, each one click from focus.
+
+## 2026-11-28 16:40 — HPD violations, evictions and 311
+
+- Yearly counts pulled from NYC Open Data, aggregated by Socrata: HPD housing code violations by
+  2020 tract since 2010, residential evictions by marshals since 2017 (moved from 2010 tracts by
+  housing units; 93.6% of counts placed), and 311 requests by ZIP since 2010.
+- Turning a dataset on in Layers draws it as rings sized by count over rent in gray, and adds its
+  lane under the map. A /catalog page lists every live dataset with its coverage and licence.
+
 ## 2026-11-28 16:30 — The workspace draws real rent
 
 - The landing page is the docked console from the approved prototype: command line, map stage with

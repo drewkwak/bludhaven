@@ -36,6 +36,8 @@ export interface ViewSearch {
   z?: Camera;
   pitch?: number;
   bearing?: number;
+  /** A place the view is focused on: everything outside it is dimmed (nta:BK0302, borough:36047, zip:11216). */
+  focus?: string;
   /** The original question text, for display only. */
   q?: string;
   /** Rail open (analyst level). */
@@ -113,6 +115,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
   if (pitch !== undefined) s.pitch = pitch;
   const bearing = num(raw.bearing, -180, 180);
   if (bearing !== undefined) s.bearing = bearing;
+  if (typeof raw.focus === "string" && /^(nta|borough|zip):[A-Za-z0-9]{1,12}(\+[A-Za-z0-9]{1,12}){0,5}$/.test(raw.focus)) s.focus = raw.focus;
   if (typeof raw.q === "string" && raw.q.length > 0) s.q = raw.q.slice(0, 200);
   return s;
 }
@@ -136,6 +139,7 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.z) out.z = `${s.z.zoom.toFixed(2)}/${s.z.lat.toFixed(4)}/${s.z.lon.toFixed(4)}`;
   if (s.pitch !== undefined) out.pitch = Math.round(s.pitch);
   if (s.bearing !== undefined) out.bearing = Math.round(s.bearing);
+  if (s.focus) out.focus = s.focus;
   if (s.q) out.q = s.q;
   return out;
 }

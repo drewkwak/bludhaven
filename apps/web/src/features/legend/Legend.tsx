@@ -8,6 +8,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link } from "@bludhaven/ui";
 import palettes from "@bludhaven/ui/palettes.json";
 import { span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -31,10 +32,9 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
   let sub = amount
     ? `$ a month, ${dollars}, ${per(r.year)}`
     : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
-  if (dim) sub += ". In gray under the overlay";
+  const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
+  if (ov) sub += `. In gray under ${LAYER_INFO[ov]!.name} rings, sized by count`;
   if (search.relief) sub += ". Height, same value";
-  const top = fr?.areas.filter((a) => a.top).length ?? 0;
-  const xw = r.info.entry.crosswalked_years?.includes(r.year) || (!amount && r.info.entry.crosswalked_years?.includes(r.from));
 
   return (
     <div {...stylex.props(s.legend)}>
@@ -47,17 +47,17 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
           {cols.map((c, i) => (
             <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
           ))}
+          <span {...stylex.props(s.gapCell)} />
+          <span {...stylex.props(s.cell, s.none)} title="No estimate" />
         </div>
+        <span {...stylex.props(s.tk, s.tkNone)}>none</span>
         {br.map((b, i) => (
-          <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / cols.length) * 100}%` }}>
-            {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(b % 1000 ? 2 : 0).replace(/0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
+          <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>
+            {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
           </span>
         ))}
       </div>
       <div {...stylex.props(s.src)}>
-        {top > 0 ? <span {...stylex.props(s.nc)}><i {...stylex.props(s.lines)} />Top-coded</span> : null}
-        {xw ? <span {...stylex.props(s.nc)}>2010 tracts, moved to 2020</span> : null}
-        <span {...stylex.props(s.nc)}><i {...stylex.props(s.nd)} />No estimate</span>
         <Link aria-expanded={open} onClick={() => setOpen(!open)}>What is this number?</Link>
       </div>
       {open ? (
@@ -85,11 +85,12 @@ const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0,1fr) minmax(160px,340px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: { default: "minmax(240px,1.4fr) minmax(180px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",
-    paddingBlock: { default: 0, [media.phone]: "10px 8px" },
+    paddingBlock: { default: "6px", [media.phone]: "10px 8px" },
+    minHeight: "52px",
     borderBottom: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
     minWidth: 0,
   },
@@ -99,10 +100,13 @@ const s = stylex.create({
   ramp: { position: "relative", height: "26px" },
   sw: { display: "flex", height: "8px", marginTop: "2px" },
   cell: { flex: 1 },
+  gapCell: { flex: 0.5 },
+  none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
   tk: { position: "absolute", top: "13px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
-    justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", minWidth: 0,
+    justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
   },
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },

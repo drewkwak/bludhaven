@@ -1,3 +1,19 @@
-{ "name": "@bludhaven/charts", "private": true, "type": "module", "exports": { ".": "./src/index.ts" },
-  "dependencies": { "d3-scale": "^4.0.2", "d3-shape": "^3.2.0", "react": "19.3.1" },
-  "devDependencies": { "@types/d3-scale": "^4.0.9", "@types/d3-shape": "^3.1.7" } }
+{
+  "name": "@bludhaven/charts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "dependencies": {
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0",
+    "react": "19.3.1",
+    "@bludhaven/ui": "workspace:*",
+    "@stylexjs/stylex": "^0.19.2"
+  },
+  "devDependencies": {
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.1.7"
+  }
+}
