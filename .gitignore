@@ -13,3 +13,4 @@ playwright-report
 lh
 *.log
 .DS_Store
+apps/web/evals/ask/out/

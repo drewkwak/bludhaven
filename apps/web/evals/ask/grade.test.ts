@@ -1,0 +1,69 @@
+import { describe, expect, test } from "bun:test";
+import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
+import { compile } from "../../src/ask/compile";
+import { decide, type RunAI } from "../../src/ask/decide";
+import { CASES, type Case } from "./cases";
+import { caseProblems, grade } from "./grade";
+
+const ds = (id: string, kind: "rent" | "count", categories: { key: string; label: string }[] = []): AskDataset =>
+  ({ id, name: id, noun: id === "rent" ? "median rent" : "things", kind, levels: ["tract", "nta"], years: [2000, 2024], categories, words: [] });
+const datasets = [ds("rent", "rent"), ds("dcwp", "count", [{ key: "trd", label: "Tobacco Retail Dealer" }, { key: "ecd", label: "Electronic Cigarette Dealer" }]), ds("evictions", "count")];
+const cat: AskCatalog = {
+  version: "test", datasets, byId: new Map(datasets.map((d) => [d.id, d])),
+  places: {
+    tract: {},
+    nta: { BK0301: ["Bedford-Stuyvesant (West)", "Brooklyn", 0, 0], BK0302: ["Bedford-Stuyvesant (East)", "Brooklyn", 0, 0], BK0401: ["Bushwick (West)", "Brooklyn", 0, 0] },
+    borough: { "36047": ["Brooklyn", 0, 0], "36005": ["Bronx", 0, 0] },
+  },
+};
+const view = (spec: Parameters<typeof compile>[1], q: string) => {
+  const c = compile(cat, spec, q);
+  if (!c.ok) throw new Error(c.error);
+  return { search: c.search, headline: c.headline };
+};
+const byQ = (q: string) => CASES.find((c) => c.q === q)!;
+
+describe("Ask-3 grading", () => {
+  test("there are 170 cases with unique ids", () => {
+    expect(new Set(CASES.map((c) => c.id)).size).toBe(170);
+  });
+  test("a right view passes, a wrong field fails with a reason", () => {
+    const c = byQ("smoke shops in Bed-Stuy");
+    expect(grade(cat, c, view({ dataset: "dcwp", cat: "trd", place: "bed stuy" }, c.q)).ok).toBe(true);
+    const wrong = grade(cat, c, view({ dataset: "dcwp", cat: "ecd", place: "bed stuy" }, c.q));
+    expect(wrong.ok).toBe(false);
+    expect(wrong.why[0]).toContain("cat");
+    expect(grade(cat, c, view({ dataset: "dcwp", cat: "trd", place: "bed stuy", rank: "top" }, c.q)).why[0]).toContain("rank");
+    // One half of a split neighborhood still counts.
+    expect(grade(cat, c, { ...view({ dataset: "dcwp", cat: "trd" }, c.q), search: { ...view({ dataset: "dcwp", cat: "trd" }, c.q).search, focus: "nta:BK0302" } }).ok).toBe(true);
+  });
+  test("refusals and alternates", () => {
+    const pizza = byQ("best pizza in NY");
+    expect(grade(cat, pizza, { refusal: "advice" }).ok).toBe(true);
+    expect(grade(cat, pizza, { refusal: "no_data" }).ok).toBe(true);
+    expect(grade(cat, pizza, { refusal: "outside_nyc" }).ok).toBe(false);
+    expect(grade(cat, byQ("rent in Hoboken"), view({ dataset: "rent" }, "rent in Hoboken")).ok).toBe(false);
+  });
+  test("an unbound number fails even when the view is right", () => {
+    const c = byQ("evictions in Brooklyn in 2019");
+    const v = view({ dataset: "evictions", place: "brooklyn", year: 2019 }, c.q);
+    expect(grade(cat, c, v).ok).toBe(true);
+    expect(grade(cat, c, { ...v, headline: "Evictions in {place} hit 4,000" }).unboundNumber).toBe(true);
+  });
+  test("cases the catalog cannot pose are reported, not graded", () => {
+    expect(caseProblems(cat, byQ("shootings in Brownsville")).length).toBeGreaterThan(0);
+    expect(caseProblems(cat, byQ("smoke shops in Bed-Stuy"))).toEqual([]);
+  });
+  test("the decision path runs end to end on a stub model", async () => {
+    const run: RunAI = async (_m, input) => {
+      const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
+      const answers: Record<string, unknown> = {};
+      for (const k of qs) answers[k] = ({ kind: { choice: "data", probabilities: { data: 0.9 } }, dataset: { choice: "dcwp", probabilities: { dcwp: 0.9 } }, cat: { choice: "trd", probabilities: { trd: 0.8 } } } as Record<string, unknown>)[k] ?? { choice: "none", probabilities: { none: 0.9 } };
+      return { answers, usage: { prompt_tokens: 100 } };
+    };
+    const c: Case = byQ("smoke shops in Bed-Stuy");
+    const d = await decide(run, cat, c.q);
+    const r = compile(cat, d.spec!, c.q);
+    expect(r.ok && grade(cat, c, { search: r.search, headline: r.headline }).ok).toBe(true);
+  });
+});
