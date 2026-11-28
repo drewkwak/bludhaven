@@ -21,8 +21,8 @@ const CASE_KEY = "bh-case";
 const SAVED_KEY = "bh-saved";
 const MAX_STEPS = 40;
 
-type State = { steps: CaseStep[]; saved: SavedCase[] };
-let state: State = { steps: [], saved: [] };
+type State = { steps: CaseStep[]; saved: SavedCase[]; present: number | null };
+let state: State = { steps: [], saved: [], present: null };
 let loaded = false;
 const subs = new Set<() => void>();
 
@@ -30,7 +30,7 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    state = { steps: JSON.parse(sessionStorage.getItem(CASE_KEY) ?? "[]"), saved: JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]") };
+    state = { steps: JSON.parse(sessionStorage.getItem(CASE_KEY) ?? "[]"), saved: JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"), present: null };
   } catch { /* a corrupt store starts empty */ }
 }
 
@@ -43,7 +43,7 @@ function set(next: Partial<State>) {
   subs.forEach((f) => f());
 }
 
-const EMPTY: State = { steps: [], saved: [] };
+const EMPTY: State = { steps: [], saved: [], present: null };
 
 export function useCase(): State {
   return useSyncExternalStore(
@@ -61,6 +61,8 @@ const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
 /** Add a step, unless it repeats the last view; a step within two seconds of the last replaces it. */
 export function recordStep(s: Omit<CaseStep, "at">) {
   load();
+  // While presenting, moving between steps must not rewrite the case.
+  if (state.present != null) return;
   const last = state.steps[state.steps.length - 1];
   if (last && same(last.search, s.search)) {
     // Same view: keep the step, but take a better label (place names load late) or Ask's details.
@@ -82,3 +84,6 @@ export function saveCase(name: string) {
 }
 export const deleteSaved = (id: string) => set({ saved: state.saved.filter((c) => c.id !== id) });
 export const openSaved = (c: SavedCase) => set({ steps: c.steps });
+
+/** Present (interaction model v4): replay the case one step at a time. */
+export const setPresent = (i: number | null) => set({ present: i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)) });

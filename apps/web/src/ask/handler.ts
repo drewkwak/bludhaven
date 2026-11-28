@@ -30,7 +30,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "8";
+const LOGIC = "9";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -82,7 +82,8 @@ export async function handleAsk(req: Request): Promise<Response> {
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);
     if ((env as { ASK_DEBUG?: string }).ASK_DEBUG) console.log("ask: decision", JSON.stringify((d.raw as { answers?: unknown })?.answers));
-    const how = () => ({ models: [...models], cost, ms: Date.now() - t0 });
+    let steps = [...d.trace];
+    const how = () => ({ models: [...models], cost, ms: Date.now() - t0, steps });
     if (d.refusal) {
       answer = { ...fallback(REFUSAL_TEXT[d.refusal]!), refusal: d.refusal, how: { route: "decision", ...how() } };
     } else {
@@ -92,6 +93,7 @@ export async function handleAsk(req: Request): Promise<Response> {
         const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
         const l = await modelLoop(run, cat, q, previous, small);
         if (l.error) console.log("ask: model loop,", l.error);
+        steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
         if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
         else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };

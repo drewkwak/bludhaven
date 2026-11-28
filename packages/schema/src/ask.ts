@@ -37,6 +37,8 @@ export interface AskAnswer {
     /** What this question cost, in US dollars. */
     cost: number;
     ms: number;
+    /** What each model did, in plain words, in order ("Show your work"). */
+    steps?: string[];
   };
 }
 

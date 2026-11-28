@@ -6,7 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { parseSearch } from "@bludhaven/schema";
-import { clearCase, deleteSaved, openSaved, removeStep, saveCase, useCase, type CaseStep } from "../../lib/casefile";
+import { clearCase, deleteSaved, openSaved, removeStep, saveCase, setPresent, useCase, type CaseStep } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
 const MODEL: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
@@ -56,6 +56,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
         ) : (
           <>
             <button type="button" onClick={() => setNaming(true)} {...stylex.props(s.btn)}>Save case</button>
+            {steps.length > 1 ? <button type="button" onClick={() => setPresent(0)} {...stylex.props(s.btn)}>Present</button> : null}
             <button type="button" onClick={clearCase} {...stylex.props(s.btn, s.quiet)}>Start over</button>
           </>
         )}

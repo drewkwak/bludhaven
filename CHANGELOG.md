@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:55 — Steps for every Ask answer, and Present
+
+- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+  question, which dataset and ranking it chose and how sure it was, where the place came from, or,
+  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  checks accepted its answer the first time.
+- Present: the Case tab's Present button replays the case one step at a time over the map, with
+  arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
+
 ## 2026-11-28 19:40 — Overview and Breakdown
 
 - When a dataset with kinds colors the map (311 by complaint type, NYPD complaints by severity, sales

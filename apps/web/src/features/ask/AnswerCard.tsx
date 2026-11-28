@@ -60,9 +60,14 @@ function Done({ a, values, onAsk, how, setHow }: { a: AskAnswer; values: Partial
           ))}
         </ul>
       ) : null}
-      <button type="button" aria-expanded={how} onClick={() => setHow(!how)} {...stylex.props(s.howBtn)}>How we got this</button>
+      <button type="button" aria-expanded={how} onClick={() => setHow(!how)} {...stylex.props(s.howBtn)}>{a.how.steps?.length ? `${a.how.steps.length} steps · how we got this` : "How we got this"}</button>
       {how ? (
         <div {...stylex.props(s.how)}>
+          {a.how.steps?.length ? (
+            <ol {...stylex.props(s.steps)} aria-label="Steps">
+              {a.how.steps.map((x, i) => <li key={i} {...stylex.props(s.howP)}>{x}</li>)}
+            </ol>
+          ) : null}
           <p {...stylex.props(s.howP)}>{ROUTE[a.how.route]}. The numbers come from the map's own data, never from the model.</p>
           <p {...stylex.props(s.howP)}>
             {a.how.models.length ? a.how.models.map((m) => MODEL_NAME[m] ?? m).join(", ") : "No model"} · {a.how.ms.toLocaleString("en-US")} ms ·{" "}
@@ -99,6 +104,7 @@ const s = stylex.create({
   howBtn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: color.fg3, cursor: "pointer",
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
   how: { marginTop: "8px", display: "grid", gap: "4px" },
+  steps: { margin: 0, paddingLeft: "18px", display: "grid", gap: "3px", color: color.fg3 },
   howP: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
   code: { fontSize: t.xs, color: color.fg2, overflowWrap: "anywhere" },
 });

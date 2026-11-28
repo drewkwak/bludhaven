@@ -47,6 +47,7 @@ export interface LoopResult {
   message?: string;
   error?: string;
   calls: { in: number; cached: number; out: number }[];
+  trace?: string[];
 }
 
 export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous?: string, model = SMALL_MODEL): Promise<LoopResult> {
@@ -55,6 +56,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
     { role: "user", content: previous ? `Current view: ${previous}\nQuestion: ${q}` : q },
   ];
   const calls: LoopResult["calls"] = [];
+  const trace: string[] = [];
   let retried = false;
   for (let i = 0; i < MAX_CALLS; i++) {
     const last = i === MAX_CALLS - 1;
@@ -74,6 +76,9 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(tc.function.arguments || "{}"); } catch { /* reported below */ }
       let out: unknown;
+      if (tc.function.name === "find_datasets") trace.push(`Muse Ember searched the catalog for "${String(args.words ?? "").slice(0, 40)}"`);
+      if (tc.function.name === "describe_dataset") trace.push(`It read the details of ${cat.byId.get(String(args.id))?.name ?? String(args.id)}`);
+      if (tc.function.name === "resolve_place") trace.push(`It looked up the place "${String(args.phrase ?? "").slice(0, 40)}"`);
       switch (tc.function.name) {
         case "find_datasets":
           out = findDatasets(cat, String(args.words ?? "")).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
@@ -91,16 +96,18 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
         case "answer": {
           if (typeof args.refusal === "string" && (REFUSALS as readonly string[]).includes(args.refusal)) {
             const message = typeof args.message === "string" && !/\d/.test(args.message) ? args.message.slice(0, 240) : undefined;
-            return { refusal: args.refusal as Refusal, message, calls };
+            return { refusal: args.refusal as Refusal, message, calls, trace: [...trace, "It said our data can't answer this"] };
           }
           const c = compile(cat, args as unknown as AskSpec, q);
           if (c.ok) {
             const ups = Array.isArray(args.followups) ? args.followups.filter((x): x is string => typeof x === "string" && x.length < 90 && !/\d{3,}/.test(x)) : [];
             const message = typeof args.message === "string" && !checkHeadline(args.message) ? args.message.slice(0, 240) : undefined;
-            return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls };
+            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
+            return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };
           }
           if (retried) return { error: c.error, calls };
           retried = true;
+          trace.push(`Our checks sent its first answer back: ${c.error}`);
           out = { error: c.error };
           break;
         }

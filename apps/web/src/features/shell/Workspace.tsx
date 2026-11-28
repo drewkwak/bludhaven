@@ -26,6 +26,7 @@ import { Sheet } from "./Sheet";
 import { AnswerCard, type AskState } from "../ask/AnswerCard";
 import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
+import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { recordStep } from "../../lib/casefile";
 
@@ -248,6 +249,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround(r.info.level === "tract" ? a : null)} />
+      <PresentBar nav={nav} />
       {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
