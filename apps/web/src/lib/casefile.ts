@@ -1,0 +1,84 @@
+// The Casefile's store (interaction model v4): the steps of the current case, kept for the tab's
+// session, and saved cases, kept in this browser only. Nothing leaves the device.
+import { useSyncExternalStore } from "react";
+
+export interface CaseStep {
+  at: number;
+  /** Plain words for the view: "HPD violations · Bushwick · 2024". */
+  label: string;
+  /** The question typed or asked, if the step came from one. */
+  q?: string;
+  /** How the step was made. */
+  via: "typed" | "ask" | "menu";
+  /** Serialized C7 search: the whole view, so a step restores exactly. */
+  search: Record<string, string | number>;
+  ask?: { route: string; models: string[]; cost: number };
+}
+
+export interface SavedCase { id: string; name: string; at: number; steps: CaseStep[] }
+
+const CASE_KEY = "bh-case";
+const SAVED_KEY = "bh-saved";
+const MAX_STEPS = 40;
+
+type State = { steps: CaseStep[]; saved: SavedCase[] };
+let state: State = { steps: [], saved: [] };
+let loaded = false;
+const subs = new Set<() => void>();
+
+function load() {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  try {
+    state = { steps: JSON.parse(sessionStorage.getItem(CASE_KEY) ?? "[]"), saved: JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]") };
+  } catch { /* a corrupt store starts empty */ }
+}
+
+function set(next: Partial<State>) {
+  state = { ...state, ...next };
+  try {
+    if (next.steps) sessionStorage.setItem(CASE_KEY, JSON.stringify(state.steps));
+    if (next.saved) localStorage.setItem(SAVED_KEY, JSON.stringify(state.saved));
+  } catch { /* storage full or off: the case still works for this page */ }
+  subs.forEach((f) => f());
+}
+
+const EMPTY: State = { steps: [], saved: [] };
+
+export function useCase(): State {
+  return useSyncExternalStore(
+    (f) => { load(); subs.add(f); return () => subs.delete(f); },
+    () => { load(); return state; },
+    () => EMPTY,
+  );
+}
+
+const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+  const strip = (x: Record<string, unknown>) => JSON.stringify(Object.entries(x).filter(([k]) => !["z", "pitch", "bearing", "rail", "view"].includes(k)).sort());
+  return strip(a) === strip(b);
+};
+
+/** Add a step, unless it repeats the last view; a step within two seconds of the last replaces it. */
+export function recordStep(s: Omit<CaseStep, "at">) {
+  load();
+  const last = state.steps[state.steps.length - 1];
+  if (last && same(last.search, s.search)) {
+    // Same view: keep the step, but take a better label (place names load late) or Ask's details.
+    if ((s.ask && !last.ask) || s.label !== last.label) set({ steps: [...state.steps.slice(0, -1), { ...last, label: s.label, ...(s.ask ? { ask: s.ask, via: s.via } : {}) }] });
+    return;
+  }
+  const now = Date.now();
+  const keep = last && now - last.at < 2000 && last.via === "menu" && s.via === "menu" ? state.steps.slice(0, -1) : state.steps;
+  set({ steps: [...keep, { ...s, at: now }].slice(-MAX_STEPS) });
+}
+
+export const removeStep = (i: number) => set({ steps: state.steps.filter((_, j) => j !== i) });
+export const clearCase = () => set({ steps: [] });
+
+export function saveCase(name: string) {
+  const c: SavedCase = { id: Math.random().toString(36).slice(2, 10), name: name.slice(0, 80), at: Date.now(), steps: state.steps };
+  set({ saved: [c, ...state.saved].slice(0, 50) });
+  return c;
+}
+export const deleteSaved = (id: string) => set({ saved: state.saved.filter((c) => c.id !== id) });
+export const openSaved = (c: SavedCase) => set({ steps: c.steps });

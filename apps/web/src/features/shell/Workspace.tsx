@@ -26,6 +26,7 @@ import { Sheet } from "./Sheet";
 import { AnswerCard, type AskState } from "../ask/AnswerCard";
 import { AroundMenu, type AroundAt } from "../around/Around";
 import { askQuestion, slotValues } from "../../lib/ask";
+import { recordStep } from "../../lib/casefile";
 
 export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
 
@@ -171,6 +172,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // headline whose slots are filled here, from what the map draws.
   const [ask, setAsk] = useState<AskState | null>(null);
   const askCtl = useRef<AbortController | null>(null);
+  const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   const runAsk = useCallback((q: string) => {
     askCtl.current?.abort();
     const ctl = (askCtl.current = new AbortController());
@@ -178,6 +180,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     askQuestion(q, search.q ? serializeSearch(search) : {}, ctl.signal)
       .then((a) => {
         if (ctl.signal.aborted) return;
+        askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) nav({ ...parseSearch(a.search), q }, { push: true });
         setAsk({ status: "done", answer: a });
       })
@@ -190,6 +193,24 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank]);
+
+  // Every change of the question is a step in the Casefile (camera moves are not).
+  const serial = serializeSearch(search);
+  const { z: _z, pitch: _p, bearing: _b, rail: _r, view: _v, ...questionPart } = serial;
+  const stepKey = JSON.stringify(questionPart);
+  const lastQ = useRef(search.q);
+  useEffect(() => {
+    if (!r || stepKey === "{}") return;
+    const where = focus?.name ?? selName ?? "New York City";
+    const what = primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+      : search.steps.length ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent";
+    const when = primaryDs ? (search.year ? String(search.year) : "latest year") : per;
+    const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
+    const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
+    lastQ.current = search.q;
+    recordStep({ label: [what, where, when].join(" · "), ...(search.q ? { q: search.q } : {}), via, search: questionPart, ...(asked ? { ask: asked.how } : {}) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepKey, focus?.name, selName]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
   const [sheetFull, setSheetFull] = useState(false);
@@ -214,7 +235,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           } else setFocus(`${p.kind}:${p.id}`);
         }}
       />
-      {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} />}
+      {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround(r.info.level === "tract" ? a : null)} />

@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:05 — The Casefile
+
+- The left panel is now the Casefile, with three tabs. Case lists every step of the current
+  investigation: each typed question, Ask answer, chip change and Around pick, labeled in plain
+  words. Click a step to go back to it exactly; open its details to see how it was made (and, for
+  Ask, which model read it and what it cost); remove steps you don't want. Save case keeps it under a
+  name in this browser, and Saved lists those cases. Data is what the rail used to be: lens,
+  geography and every layer.
+
 ## 2026-11-28 18:55 — Around: right-click a tract
 
 - Right-click any tract to see what is there: every dataset's count in that tract for the latest
