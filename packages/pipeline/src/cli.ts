@@ -16,6 +16,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "points:tier2": async () => (await import("./sources/points/tier2")).generateTier2(args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv"),
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
+  "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
