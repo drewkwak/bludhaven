@@ -74,6 +74,11 @@ jobs:
         env: { URL: "${{ steps.web.outputs.url }}" }
         run: |
           test -n "$URL"
+          # A new Worker's workers.dev route answers 404 for up to a minute or two after the first deploy.
+          for i in $(seq 1 24); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 200 ] && break
+            echo "waiting for $URL ($i)"; sleep 5
+          done
           for p in / "/api/v1/search?q=broadway" /api/v1/ask/status; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p")
             echo "$code $p"
