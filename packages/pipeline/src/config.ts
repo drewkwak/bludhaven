@@ -1,0 +1,36 @@
+// C9: every deployment-specific value is an environment variable (see .env.example).
+// Nothing here names an account, bucket, database or domain.
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dir, "../../..");
+const env = (k: string, d?: string) => process.env[k] ?? d;
+
+export const config = {
+  root,
+  /** Local working area: raw pulls, warehouse, and the local stand-in for the R2 bucket. */
+  dataDir: resolve(root, env("DATA_DIR", ".data")!),
+  /** Where the rent-map lab lives (A6: rent history is imported, not re-downloaded). */
+  rentMapDir: resolve(root, env("RENT_MAP_DIR", "../rent-map")!),
+  socrata: {
+    domain: env("SOCRATA_DOMAIN", "https://data.cityofnewyork.us")!,
+    appToken: env("SOCRATA_APP_TOKEN") || undefined,
+  },
+  /** Set all three to publish to R2 instead of the local folder. */
+  r2:
+    process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET
+      ? {
+          endpoint: process.env.R2_ENDPOINT,
+          accessKeyId: process.env.R2_ACCESS_KEY_ID,
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+          bucket: process.env.R2_BUCKET,
+        }
+      : undefined,
+};
+
+export const paths = {
+  raw: (...p: string[]) => resolve(config.dataDir, "raw", ...p),
+  warehouse: (...p: string[]) => resolve(config.dataDir, "warehouse", ...p),
+  work: (...p: string[]) => resolve(config.dataDir, "work", ...p),
+  /** The local bucket. pub/ inside it is what the browser reads. */
+  bucket: (...p: string[]) => resolve(config.dataDir, "bucket", ...p),
+};

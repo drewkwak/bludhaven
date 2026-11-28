@@ -1,0 +1,36 @@
+#!/usr/bin/env bun
+// bun pipeline <command>. Each step reads the previous step's output under DATA_DIR.
+import { log } from "./log";
+
+const [cmd, ...args] = process.argv.slice(2);
+const commands: Record<string, () => Promise<unknown>> = {
+  "rent:import": async () => (await import("./sources/rent/import")).importRent(),
+  "geo:fetch": async () => (await import("./geo/fetch")).fetchBoundaries(),
+  "geo:build": async () => (await import("./tiles/build")).buildGeo(),
+  "rent:cubes": async () => (await import("./cubes/rent/build")).buildRent(),
+  "events:pull": async () => (await import("./sources/socrata/pull")).pullAll(args),
+  "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
+  root: async () => {
+    const p = await import("./publish/publish");
+    return p.rebuildRoot(p.openStore());
+  },
+  rollback: async () => {
+    const p = await import("./publish/publish");
+    const [dataset, version] = args;
+    if (!dataset || !version) throw new Error("usage: bun pipeline rollback <dataset> <version>");
+    await p.rollback(p.openStore(), dataset, version);
+  },
+  all: async () => {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes"]) {
+      log(`— ${c}`);
+      await commands[c]!();
+    }
+  },
+};
+
+const run = cmd ? commands[cmd] : undefined;
+if (!run) {
+  console.log(`usage: bun pipeline <${Object.keys(commands).join("|")}>`);
+  process.exit(cmd ? 1 : 0);
+}
+await run();
