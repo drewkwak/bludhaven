@@ -18,6 +18,8 @@ import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import { Table } from "../table/Table";
+import type { SetFile } from "../../lib/sets";
+import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
 
 export interface StageApi {
@@ -37,13 +39,13 @@ function whenQuiet(cb: () => void) {
   let t: ReturnType<typeof setTimeout>;
   const arm = () => {
     clearTimeout(t);
-    t = setTimeout(done, 500);
+    t = setTimeout(done, 300);
   };
   const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
   const done = () => {
     evs.forEach((e) => removeEventListener(e, arm, true));
     const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-    if (ric) ric(cb, { timeout: 1500 });
+    if (ric) ric(cb, { timeout: 600 });
     else cb();
   };
   evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
@@ -58,8 +60,8 @@ export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
   onSelect: (id: string | null) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
-  places?: Places; onListHover: (id: string | null) => void;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover }, ref) {
+  places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -229,13 +231,25 @@ export const Stage = forwardRef<StageApi, {
 
   return (
     <main {...stylex.props(s.stage)}>
-      <div ref={box} {...stylex.props(s.map)} role="application"
+      {caption ? <p {...stylex.props(s.caption)} aria-live="polite" title={caption}>{caption}</p> : null}
+      <div ref={box} {...stylex.props(s.map, caption ? s.mapUnderCaption : null)} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
       ) : null}
-      {hover && ha ? (
+      {hover && hover.id.startsWith("nycha:") ? (
+        <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
+          <div {...stylex.props(s.tipA)}>{titleCase(hover.name)}</div>
+          <div {...stylex.props(s.tipB)}>
+            NYCHA development
+            {(() => {
+              const it = setFile?.items[hover.id.slice(6)];
+              return it ? <>{it[2] != null ? ` · ${it[2].toLocaleString("en-US")} apartments` : ""}{it[4] != null ? ` · NYCHA rent ${usd(it[4])}` : ""}</> : null;
+            })()}
+          </div>
+        </div>
+      ) : hover && ha ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
@@ -294,6 +308,11 @@ export const Stage = forwardRef<StageApi, {
 const s = stylex.create({
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void },
   map: { position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  caption: {
+    position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
+  },
+  mapUnderCaption: { top: "30px" },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",

@@ -22,7 +22,9 @@ const grey = (h: string) => {
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
-export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest }) {
+export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
+
+export function Legend({ r, fr, search, rent, keys = [] }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[] }) {
   const [open, setOpen] = useState(false);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
@@ -34,7 +36,7 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
     ? `$ a month, ${dollars}, ${per(r.year)}`
     : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
-  if (ov) sub += `. In gray under ${LAYER_INFO[ov]!.name} rings, sized by count`;
+  if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
 
   return (
@@ -61,6 +63,16 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
       <div {...stylex.props(s.src)}>
         <Link aria-expanded={open} onClick={() => setOpen(!open)}>What is this number?</Link>
       </div>
+      {keys.length ? (
+        <div {...stylex.props(s.keys)} aria-label="Also on the map">
+          {keys.map((k) => (
+            <span key={k.label} {...stylex.props(s.nc)}>
+              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
+              {k.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {open ? (
         <div {...stylex.props(s.pop)} role="dialog" aria-label="What is this number?">
           <p {...stylex.props(s.p)}>
@@ -114,6 +126,12 @@ const s = stylex.create({
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
+  key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
+  kGray: { backgroundColor: color.rule2 },
+  kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
+  kOutline: { border: `1.5px solid ${color.ice}` },
   pop: {
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
     backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",

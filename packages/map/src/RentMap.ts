@@ -245,6 +245,9 @@ export class RentMap {
       frame = 0;
       if (!last) return;
       const e = last;
+      // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
+      const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
+      m.getCanvas().style.cursor = dev ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       if (id !== this.hovered) {
@@ -252,7 +255,8 @@ export class RentMap {
         if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
         this.hovered = id;
       }
-      this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
+      if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
+      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
       const c = e.lngLat;
       const mm = m.getCenter();
       this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
@@ -370,9 +374,9 @@ export class RentMap {
     if (!t) return;
     m.addSource("set", { type: "vector", tiles: [t.url], minzoom: t.minzoom, maxzoom: t.maxzoom });
     const before = m.getLayer("hov") ? "hov" : undefined;
-    m.addLayer({ id: "set-fill", type: "fill", source: "set", "source-layer": "geo", paint: { "fill-color": P.overlay, "fill-opacity": P.overlayFillAlpha } }, before);
+    m.addLayer({ id: "set-fill", type: "fill", source: "set", "source-layer": "geo", paint: { "fill-color": P.overlay, "fill-opacity": 0.4 } }, before);
     m.addLayer({ id: "set-line", type: "line", source: "set", "source-layer": "geo",
-      paint: { "line-color": P.overlay, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.4], "line-opacity": 0.9 } }, before);
+      paint: { "line-color": P.overlay, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 2], "line-opacity": 1 } }, before);
   }
 
   private pin: maplibregl.Marker | null = null;

@@ -29,8 +29,8 @@ interface RentLane {
   note: string;
 }
 
-export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
-  r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean;
+export function Lanes({ r, rent, search, nav, selId, oneLane, focus, maxEvents = 3 }: {
+  r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean; maxEvents?: number;
   focus?: { name: string; trend: Trend; inside: Set<string> };
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
@@ -47,7 +47,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
   }, [selId, prof, h, r.basis, focus]);
 
   const events = useEventLanes(search, selId, focus?.inside);
-  const lanes = oneLane ? [] : events.filter((e) => (selId ? e.scope === "this tract" : focus ? e.scope === "here" : true)).slice(0, 3);
+  const lanes = oneLane ? [] : events.filter((e) => (selId ? e.scope === "this tract" : focus ? e.scope === "here" : true)).slice(0, maxEvents);
   const years = r.info.years;
   const validYears = r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;
 

@@ -5,6 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:10 — Every view explains itself
+
+- A one-line caption docked above the map says what it shows right now, for example "Lit: 804
+  tracts within 400 m of a NYCHA development, colored by median rent, 2020–24. Gray: every other
+  tract. Blue shapes: NYCHA developments."
+- The legend gains a key line for everything else on the map: NYCHA development shapes, gray for
+  outside your question, outlined top or bottom tracts, overlay rings and what they count, lined
+  (top-coded) and hatched (no estimate) tracts.
+- NYCHA shapes are easier to see and show their name, apartments and NYCHA rent on hover.
+- A new question starts from rent alone: layers turned on for an earlier question no longer linger.
+- The map starts drawing sooner after the page loads.
+
 ## 2026-11-28 18:00 — Questions that build on each other, starting with NYCHA
 
 - NYCHA developments are a new dataset: 216 mapped developments from NYCHA's own map, joined to the

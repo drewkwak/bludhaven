@@ -14,10 +14,11 @@ import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor } from "../../lib/sets";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
-import { Legend } from "../legend/Legend";
+import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
@@ -121,6 +122,30 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rankedKey, places]);
 
+  // One plain sentence saying what the map shows right now, and the legend keys for it.
+  const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
+  const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
+  const caption = !r ? undefined
+    : measure && stepTracts
+      ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      : search.steps.some((x) => x.kind === "set")
+        ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Tracts are colored by ${measureWord}.`
+        : ranked && focus
+          ? `Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          : ranked
+            ? `Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            : focus && inside
+              ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
+              : undefined;
+  const keys: LegendKey[] = [];
+  if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });
+  if (working) keys.push({ kind: "gray", label: "Outside your question" });
+  if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
+  const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.datasets[LAYER_INFO[l]!.dataset!]);
+  if (ov) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
+  if (fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
+  if (fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
+
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -139,10 +164,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       />
       {level0 ? null : <Rail search={search} r={r} nav={nav} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} />
+        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} />
-        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} />
+        <Lanes r={r} rent={rent} search={search} nav={nav} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>

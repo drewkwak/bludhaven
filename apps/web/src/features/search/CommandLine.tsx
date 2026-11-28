@@ -62,7 +62,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
       setNote(null);
-      return nav({ steps, q: text, focus: undefined, sel: [], rank: undefined, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
+      return nav({ steps, q: text, focus: undefined, sel: [], rank: undefined, layers: ["rent", "boro"], ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
         ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true });
     }
     if (!p.understood) {
@@ -70,7 +70,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
       return;
     }
     setNote(null);
-    nav({ rank: undefined, steps: [], ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
+    // A new question starts from rent alone; layers from an earlier question don't linger unless asked for.
+    nav({ rank: undefined, steps: [], layers: ["rent", "boro"], ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
     if (p.place) onPlace(p.place);
   };
 
@@ -215,6 +216,7 @@ const s = stylex.create({
   x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "20px", height: layout.hit, color: { default: color.fg3, ":hover": color.fg },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   parseHidden: { display: "none" },
+  caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
   loc: { display: { default: "none", [media.phone]: "block" }, gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px", border: `1px solid ${color.rule2}`,
     paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
