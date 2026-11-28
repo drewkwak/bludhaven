@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:40 — Overview and Breakdown
+
+- When a dataset with kinds colors the map (311 by complaint type, NYPD complaints by severity, sales
+  by building class and so on), the right panel has Overview and Breakdown tabs. Breakdown shows the
+  dataset's largest kinds as bars for the place in view, with the change on the year before; click
+  a kind to color the map by it, and click it again to go back to all kinds.
+
 ## 2026-11-28 19:30 — Compare
 
 - Shift-click a second area (up to four) to compare them. The right panel splits into a column per

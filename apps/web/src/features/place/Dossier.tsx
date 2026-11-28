@@ -8,6 +8,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { CompareDossier } from "./Compare";
+import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
@@ -32,7 +33,30 @@ interface Headline {
   boroughs: Record<string, { years: number[] } & Record<string, number[]> & { moe: Record<string, number[]> }>;
 }
 
-export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
+type DossierProps = Parameters<typeof DossierBody>[0];
+
+/** Overview and, for a dataset with kinds, a Breakdown tab (interaction model v4). */
+export function Dossier(p: DossierProps) {
+  const [tab, setTab] = useState<"overview" | "breakdown">("overview");
+  const ev = p.eventFrame;
+  const can = !!ev?.categories.length && p.search.sel.length < 2;
+  if (!can) return <DossierBody {...p} />;
+  const place = p.focus?.name ?? "the city";
+  return (
+    <>
+      <div role="tablist" aria-label="Dossier" {...stylex.props(s.dtabs)}>
+        {(["overview", "breakdown"] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} {...stylex.props(s.dtab, tab === k && s.dtabOn)}>
+            {k === "overview" ? "Overview" : "Breakdown"}
+          </button>
+        ))}
+      </div>
+      {tab === "breakdown" ? <Breakdown boot={p.boot} ev={ev!} inside={ev!.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /> : <DossierBody {...p} />}
+    </>
+  );
+}
+
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
@@ -508,6 +532,10 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
+  dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
+    color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dtabOn: { color: { default: color.fg, ":hover": color.fg }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
   dh: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "16px" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },

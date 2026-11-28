@@ -1,0 +1,85 @@
+// The Breakdown tab (interaction model v4, Dossier "Overview and Breakdown"): a dataset's count by
+// kind for the place in view, for the year on the map and the year before, as bars. Each kind is
+// one click from coloring the map. Category cubes load only when this tab opens.
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { count, NO_VALUE, pct, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
+import type { Boot } from "../../lib/boot";
+import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
+import type { EventFrame } from "../../lib/eventFrame";
+import type { Nav } from "../shell/Workspace";
+
+const MAX = 14;
+
+export function Breakdown({ boot, ev, inside, place, search, nav }: {
+  boot: Boot; ev: EventFrame; inside?: Set<string>; place: string; search: ViewSearch; nav: Nav;
+}) {
+  const st = useAsync(async () => {
+    const m = await loadManifest(boot.root, boot.datasets, ev.dataset);
+    const head = m && headlineCube(m);
+    if (!m || !head) return [];
+    const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
+    const cats = [...ev.categories].sort((a, b) => b.total - a.total).slice(0, MAX);
+    const ids = await loadIds(head.ids);
+    const pick = inside ? ids.map((id, i) => (inside.has(id) ? i : -1)).filter((i) => i >= 0) : null;
+    return Promise.all(cats.map(async (c) => {
+      const e = m.cubes[`${headName}.${c.key}`];
+      const path = e && (e.series.nominal ?? Object.values(e.series)[0]);
+      if (!e || !path) return { ...c, now: null, prev: null };
+      const cube = await loadCube(path);
+      const sum = (year: number) => {
+        const y = cube.years.find((x) => x.year === year);
+        if (!y) return null;
+        let n = 0;
+        const add = (i: number) => { const v = y.value[i]!; if (v !== NO_VALUE) n += v; };
+        if (pick) pick.forEach(add); else for (let i = 0; i < y.value.length; i++) add(i);
+        return n * (e.scale ?? 1);
+      };
+      return { ...c, now: sum(ev.year), prev: sum(ev.year - 1) };
+    }));
+  }, [ev.dataset, ev.year, inside]);
+  const rows = (st.data ?? []).filter((r) => r.now).sort((a, b) => (b.now ?? 0) - (a.now ?? 0));
+  const max = Math.max(1, ...rows.map((r) => r.now ?? 0));
+  const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
+  return (
+    <div {...stylex.props(s.blk)}>
+      <h3 {...stylex.props(s.h3)}><span>{name} by kind, {place}</span><span>{ev.year}</span></h3>
+      {st.loading && !st.data ? <div {...stylex.props(s.sk)} /> : null}
+      {st.data && !rows.length ? <p {...stylex.props(s.note)}>No breakdown here for {ev.year}.</p> : null}
+      <table {...stylex.props(s.table)}>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} tabIndex={0} onClick={() => nav({ cat: search.cat === r.key ? undefined : r.key }, { push: true })}
+              onKeyDown={(e) => e.key === "Enter" && nav({ cat: r.key }, { push: true })} {...stylex.props(s.row, search.cat === r.key && s.on)}>
+              <td {...stylex.props(s.td, s.label)}>{r.label}</td>
+              <td {...stylex.props(s.td, s.barCell)}><span {...stylex.props(s.bar, search.cat === r.key && s.barOn)} style={{ width: `${(100 * (r.now ?? 0)) / max}%` }} /></td>
+              <td {...stylex.props(s.td, s.v)}>{count(r.now!)}</td>
+              <td {...stylex.props(s.td, s.d)}>{r.prev ? pct(((r.now ?? 0) / r.prev - 1) * 100, 0) : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p {...stylex.props(s.note)}>The {Math.min(MAX, ev.categories.length)} largest kinds citywide, counted {inside ? `inside ${place}` : "across the city"}, with the change on {ev.year - 1}. Click a kind to color the map by it.</p>
+    </div>
+  );
+}
+
+const s = stylex.create({
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px" },
+  h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
+  sk: { height: "220px", backgroundColor: color.raise },
+  table: { width: "100%", borderCollapse: "collapse", fontSize: t.md },
+  row: { cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.raise },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
+  on: { color: color.fg },
+  td: { paddingBlock: "5px", borderBottom: `1px solid ${color.rule}`, verticalAlign: "middle" },
+  label: { paddingRight: "10px" },
+  barCell: { width: "34%" },
+  bar: { display: "block", height: "8px", backgroundColor: color.fg3 },
+  barOn: { backgroundColor: color.ice },
+  v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", color: color.fg },
+  d: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "8px", color: color.fg3, fontSize: t.sm, width: "48px" },
+  note: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
+});
