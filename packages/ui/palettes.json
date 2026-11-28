@@ -1,9 +1,33 @@
 {
   "$comment": "The one palette source (C6). Generates tokens/data.stylex.ts; the map style and the poster renderer read it directly. Gate G12 checks it.",
   "dark": {
-    "amount": ["#183049", "#18475f", "#1b6273", "#2b8083", "#579f90", "#9cc79c", "#ecebb5"],
-    "change": ["#a99cff", "#6a5fc0", "#4a4580", "#2c333d", "#6b4f2c", "#a87234", "#e0a24c"],
-    "count": ["#14202c", "#1a3042", "#21425a", "#2b5774", "#3a6f90", "#5389ab", "#7aa6c4"],
+    "amount": [
+      "#183049",
+      "#18475f",
+      "#1b6273",
+      "#2b8083",
+      "#579f90",
+      "#9cc79c",
+      "#ecebb5"
+    ],
+    "change": [
+      "#a99cff",
+      "#6a5fc0",
+      "#4a4580",
+      "#2c333d",
+      "#6b4f2c",
+      "#a87234",
+      "#e0a24c"
+    ],
+    "count": [
+      "#14202c",
+      "#1a3042",
+      "#21425a",
+      "#2b5774",
+      "#3a6f90",
+      "#5389ab",
+      "#7aa6c4"
+    ],
     "neutral": "#2c333d",
     "withinMarginDot": "#5f6b79",
     "noData": "#11171f",
@@ -19,12 +43,48 @@
     "label": "rgba(230,235,240,0.66)",
     "labelBorough": "rgba(230,235,240,0.42)",
     "labelHalo": "#05080c",
-    "relief": { "color": "#dbeaff", "intensity": 0.3, "position": [1.2, 210, 40] }
+    "relief": {
+      "color": "#dbeaff",
+      "intensity": 0.3,
+      "position": [
+        1.2,
+        210,
+        40
+      ]
+    },
+    "mapDot": "#949fac",
+    "topCodedLine": "#7c8896",
+    "hover": "#e6ebf0",
+    "boroughLine": "#e6ebf0"
   },
   "light": {
-    "amount": ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"],
-    "change": ["#542788", "#8073ac", "#b2abd2", "#ebebeb", "#fdb863", "#e08214", "#b35806"],
-    "count": ["#f1f4f8", "#d5dfea", "#b3c6da", "#8eaac6", "#6b8db0", "#4b7097", "#2f537a"],
+    "amount": [
+      "#ffffcc",
+      "#c7e9b4",
+      "#7fcdbb",
+      "#41b6c4",
+      "#1d91c0",
+      "#225ea8",
+      "#0c2c84"
+    ],
+    "change": [
+      "#542788",
+      "#8073ac",
+      "#b2abd2",
+      "#ebebeb",
+      "#fdb863",
+      "#e08214",
+      "#b35806"
+    ],
+    "count": [
+      "#f1f4f8",
+      "#d5dfea",
+      "#b3c6da",
+      "#8eaac6",
+      "#6b8db0",
+      "#4b7097",
+      "#2f537a"
+    ],
     "neutral": "#ebebeb",
     "withinMarginDot": "#8a939e",
     "noData": "#f3f4f6",
@@ -40,6 +100,18 @@
     "label": "rgba(10,15,20,0.7)",
     "labelBorough": "rgba(10,15,20,0.45)",
     "labelHalo": "#ffffff",
-    "relief": { "color": "#ffffff", "intensity": 0.25, "position": [1.2, 210, 40] }
+    "relief": {
+      "color": "#ffffff",
+      "intensity": 0.25,
+      "position": [
+        1.2,
+        210,
+        40
+      ]
+    },
+    "mapDot": "#6a7480",
+    "topCodedLine": "#8a939e",
+    "hover": "#0b0f14",
+    "boroughLine": "#0b0f14"
   }
 }

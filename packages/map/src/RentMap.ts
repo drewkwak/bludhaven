@@ -1,0 +1,353 @@
+// W2.E: the map. An imperative controller around MapLibre so React never re-renders the canvas.
+// Values arrive as per-area classes through feature-state (promoteId geo_id), so a year change
+// recolors without re-sending geometry. MapLibre itself is imported only by this module, which the
+// app loads on idle after first paint.
+import * as maplibregl from "maplibre-gl";
+import type { Map as MLMap, MapGeoJSONFeature } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+
+maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
+import palettes from "@bludhaven/ui/palettes.json";
+import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+
+const P = palettes.dark;
+
+export interface TileLayer {
+  url: string; // absolute URL template ending in /{z}/{x}/{y}.mvt
+  minzoom: number;
+  maxzoom: number;
+}
+
+/** Per-area drawing state. k: class 0..6, or -1 for no data. */
+export interface AreaState {
+  k: number;
+  /** Within its margin of error: drawn neutral with a dot texture. */
+  wm?: boolean;
+  /** Top-coded at the source: drawn with horizontal lines. */
+  tc?: boolean;
+  /** Relief height in metres. */
+  h?: number;
+}
+
+export interface MapOptions {
+  container: HTMLElement;
+  borough: TileLayer;
+  layers: Record<string, TileLayer>;
+  active: string;
+  labels: [number, string, number, number][];
+  camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
+  onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
+  onSelect?: (id: string | null) => void;
+  onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
+  onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
+  reducedMotion?: boolean;
+}
+
+const grey = (h: string) => {
+  const n = parseInt(h.slice(1), 16);
+  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
+  const v = Math.round(l).toString(16).padStart(2, "0");
+  return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
+};
+
+function pattern(kind: "dots" | "lines" | "hatch", fg: string, bg?: string) {
+  const s = kind === "dots" ? 7 : 6;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  if (bg) {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, s, s);
+  }
+  g.fillStyle = fg;
+  if (kind === "dots") g.fillRect(3, 3, 1, 1);
+  else if (kind === "lines") g.fillRect(0, 2, s, 1);
+  else for (let i = 0; i < s; i++) g.fillRect(i, s - 1 - i, 1, 1);
+  return g.getImageData(0, 0, s, s);
+}
+
+export class RentMap {
+  readonly map: MLMap;
+  private active: string;
+  private states = new Map<string, AreaState>();
+  private hovered: string | null = null;
+  private selected: string | null = null;
+  private relief = false;
+  private ramp: string[] = P.change;
+  private dimmed = false;
+  private keyboard = false;
+  private booted = false;
+  private labelEls: { el: HTMLElement; borough: boolean }[] = [];
+  private ready: Promise<void>;
+
+  constructor(private o: MapOptions) {
+    this.active = o.active;
+    this.map = new maplibregl.Map({
+      container: o.container,
+      attributionControl: false,
+      center: o.camera.center,
+      zoom: o.camera.zoom,
+      pitch: o.camera.pitch ?? 0,
+      bearing: o.camera.bearing ?? 0,
+      minZoom: 9,
+      maxZoom: 16.5,
+      maxPitch: 70,
+      fadeDuration: 0,
+      dragRotate: true,
+      pitchWithRotate: true,
+      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }] },
+    });
+    addEventListener("keydown", this.onKey, true);
+    addEventListener("pointerdown", this.onPointer, true);
+    this.ready = new Promise((res, rej) =>
+      this.map.once("load", () => {
+        try {
+          this.build();
+          res();
+        } catch (e) {
+          console.error("map build failed", e);
+          rej(e);
+        }
+      }),
+    );
+  }
+
+  whenReady() {
+    return this.ready;
+  }
+
+  private onKey = () => (this.keyboard = true);
+  private onPointer = () => (this.keyboard = false);
+
+  private build() {
+    const m = this.map;
+    m.setLight({ anchor: "viewport", color: P.relief.color, intensity: P.relief.intensity, position: P.relief.position as [number, number, number] });
+    m.addImage("dots", pattern("dots", P.mapDot));
+    m.addImage("lines", pattern("lines", P.topCodedLine));
+    m.addImage("hatch", pattern("hatch", P.noDataHatch));
+    const src = (t: TileLayer) => ({ type: "vector" as const, tiles: [t.url], minzoom: t.minzoom, maxzoom: t.maxzoom, promoteId: "geo_id" });
+    m.addSource("borough", src(this.o.borough));
+    for (const [k, t] of Object.entries(this.o.layers)) m.addSource(k, src(t));
+
+    m.addLayer({ id: "land", type: "fill", source: "borough", "source-layer": "geo", paint: { "fill-color": P.land } });
+    m.addLayer({ id: "coast", type: "line", source: "borough", "source-layer": "geo",
+      paint: { "line-color": P.coast, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 14, 1.6] } });
+    this.addAreaLayers();
+    m.addLayer({ id: "bl", type: "line", source: "borough", "source-layer": "geo",
+      paint: { "line-color": P.boroughLine, "line-width": 0.8, "line-opacity": 0.28, "line-dasharray": [3, 2] } });
+
+    for (const [isB, name, x, y] of this.o.labels) {
+      const wrap = document.createElement("div");
+      const el = document.createElement("span");
+      el.style.cssText = isB
+        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBorough};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`
+        : `font:500 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.02em;color:${P.label};white-space:nowrap;pointer-events:none;text-shadow:0 0 2px ${P.labelHalo},0 0 6px ${P.labelHalo},0 0 10px ${P.labelHalo}`;
+      el.textContent = name;
+      wrap.appendChild(el);
+      new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
+      this.labelEls.push({ el, borough: isB === 1 });
+    }
+    m.on("move", this.emitMove);
+    m.on("zoom", this.syncLabels);
+    m.on("moveend", () => {
+      const c = m.getCenter();
+      this.o.onMoveEnd?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
+    });
+    this.syncLabels();
+    this.bindPointer();
+    this.booted = true;
+  }
+
+  private addAreaLayers() {
+    const m = this.map;
+    const id = this.active;
+    const before = m.getLayer("bl") ? "bl" : undefined;
+    m.addLayer({ id: "tx", type: "fill-extrusion", source: id, "source-layer": "geo",
+      paint: {
+        "fill-extrusion-color": this.colorExpr(),
+        "fill-extrusion-height": ["coalesce", ["feature-state", "h"], 0],
+        "fill-extrusion-opacity": 0.97,
+        "fill-extrusion-vertical-gradient": true,
+        "fill-extrusion-color-transition": { duration: 0, delay: 0 },
+        "fill-extrusion-height-transition": { duration: 0, delay: 0 },
+      } }, before);
+    const pat = (lid: string, img: string, key: string) =>
+      m.addLayer({ id: lid, type: "fill", source: id, "source-layer": "geo",
+        paint: { "fill-pattern": img, "fill-opacity": ["case", ["boolean", ["feature-state", key], false], 1, 0], "fill-opacity-transition": { duration: 0 } } }, before);
+    pat("p-wm", "dots", "wm");
+    pat("p-tc", "lines", "tc");
+    pat("p-nd", "hatch", "nd");
+    m.addLayer({ id: "edges", type: "line", source: id, "source-layer": "geo",
+      paint: { "line-color": P.water, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.2, 14, 0.8] } }, before);
+    m.addLayer({ id: "hov", type: "line", source: id, "source-layer": "geo",
+      paint: { "line-color": P.hover, "line-width": 1, "line-opacity": ["case", ["boolean", ["feature-state", "hov"], false], 0.7, 0] } });
+    m.addLayer({ id: "selg", type: "line", source: id, "source-layer": "geo",
+      paint: { "line-color": P.water, "line-width": 5, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.9, 0] } });
+    m.addLayer({ id: "sel", type: "line", source: id, "source-layer": "geo",
+      paint: { "line-color": P.selection, "line-width": 2, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 1, 0] } });
+    this.applyReliefVisibility();
+  }
+
+  private colorExpr() {
+    const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
+    const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
+    const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
+    ramp.forEach((c, i) => expr.push(i, c));
+    expr.push(-2, neutral, P.noData);
+    const base = ["case", ["boolean", ["feature-state", "wm"], false], neutral, expr];
+    return this.relief ? ["case", ["boolean", ["feature-state", "sel"], false], P.selection, base] : base;
+  }
+
+  private emitMove = () => {
+    const m = this.map;
+    const c = m.getCenter();
+    this.o.onMove?.({ zoom: m.getZoom(), lat: c.lat, lon: c.lng, bearing: m.getBearing(), pitch: m.getPitch() });
+  };
+
+  private syncLabels = () => {
+    const z = this.map.getZoom();
+    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > 12.4 ? "0" : "1") : z > 11.4 ? "1" : "0";
+  };
+
+  private bindPointer() {
+    const m = this.map;
+    let frame = 0;
+    let last: maplibregl.MapMouseEvent | null = null;
+    const flush = () => {
+      frame = 0;
+      if (!last) return;
+      const e = last;
+      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
+      const id = f ? String(f.id ?? f.properties.geo_id) : null;
+      if (id !== this.hovered) {
+        if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
+        if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+        this.hovered = id;
+      }
+      this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
+      const c = e.lngLat;
+      const mm = m.getCenter();
+      this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
+    };
+    m.on("mousemove", (e) => {
+      last = e;
+      if (!frame) frame = requestAnimationFrame(flush);
+    });
+    m.getCanvas().addEventListener("mouseleave", () => {
+      last = null;
+      if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
+      this.hovered = null;
+      this.o.onHover?.(null);
+      this.emitMove();
+    });
+    m.on("click", (e) => {
+      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null);
+    });
+  }
+
+  /** Swap the colored geography (tract, NTA, ZIP). */
+  setActive(layer: string) {
+    if (layer === this.active || !this.booted) {
+      this.active = layer;
+      return;
+    }
+    for (const l of ["tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "selg", "sel"]) this.map.removeLayer(l);
+    this.active = layer;
+    this.hovered = null;
+    this.addAreaLayers();
+    const prev = this.states;
+    this.states = new Map();
+    this.setStates(prev);
+    if (this.selected) this.map.setFeatureState({ source: layer, sourceLayer: "geo", id: this.selected }, { sel: true });
+  }
+
+  setRamp(colors: string[], dimmed = false) {
+    this.ramp = colors;
+    this.dimmed = dimmed;
+    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr());
+  }
+
+  /** Recolor through feature-state only. Areas missing from `next` become no data. */
+  setStates(next: Map<string, AreaState>) {
+    if (!this.booted) {
+      this.states = next;
+      return;
+    }
+    const m = this.map;
+    const source = this.active;
+    for (const [id, st] of next) {
+      const prev = this.states.get(id);
+      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h) continue;
+      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, h: this.relief ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
+    }
+    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, h: 0 });
+    this.states = next;
+  }
+
+  setSelected(id: string | null) {
+    const m = this.map;
+    if (!this.booted) {
+      this.selected = id;
+      return;
+    }
+    if (this.selected) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.selected }, { sel: false, h: this.heightOf(this.selected, false) });
+    this.selected = id;
+    if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { sel: true, h: this.heightOf(id, true) });
+  }
+
+  private heightOf(id: string, sel: boolean) {
+    return this.relief ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
+  }
+
+  private applyReliefVisibility() {
+    const flat = this.relief ? "none" : "visible";
+    for (const l of ["p-wm", "p-tc", "p-nd", "edges", "hov", "selg", "sel"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", flat);
+  }
+
+  setRelief(on: boolean, animate: boolean) {
+    if (on === this.relief || !this.booted) {
+      this.relief = on;
+      return;
+    }
+    this.relief = on;
+    const ms = animate && !this.o.reducedMotion && !this.keyboard ? MOTION_MS.relief : 0;
+    this.map.setPaintProperty("tx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
+    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr());
+    const prev = this.states;
+    this.states = new Map();
+    this.setStates(prev);
+    if (this.selected) this.setSelected(this.selected);
+    this.applyReliefVisibility();
+    const cam = { pitch: on ? 42 : 0, bearing: on ? -20 : 0 };
+    if (ms) this.map.easeTo({ ...cam, duration: ms, easing: EASE_IN_OUT });
+    else this.map.jumpTo(cam);
+  }
+
+  /** A pointer-triggered camera move flies (spatial context); keyboard and reduced motion jump. */
+  fly(o: { center: [number, number]; zoom: number }, kind: "place" | "city") {
+    const pitch = this.relief ? 42 : 0;
+    const bearing = this.relief ? -20 : 0;
+    if (this.o.reducedMotion || this.keyboard || !this.booted) return this.map.jumpTo({ ...o, pitch, bearing });
+    this.map.flyTo({ ...o, pitch, bearing, duration: MOTION_MS[kind], easing: EASE_IN_OUT, curve: 1.2, essential: true });
+  }
+
+  rotateBy(deg: number) {
+    this.map.setBearing(this.map.getBearing() + deg);
+  }
+  north() {
+    const o = { bearing: 0, pitch: this.relief ? this.map.getPitch() : 0 };
+    if (this.o.reducedMotion || this.keyboard) this.map.jumpTo(o);
+    else this.map.easeTo({ ...o, duration: MOTION_MS.relief, easing: EASE_IN_OUT });
+  }
+
+  resize() {
+    this.map.resize();
+  }
+
+  destroy() {
+    removeEventListener("keydown", this.onKey, true);
+    removeEventListener("pointerdown", this.onPointer, true);
+    this.map.remove();
+  }
+}
