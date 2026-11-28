@@ -1,0 +1,39 @@
+name: inventory
+# Research only: pulls dataset catalogs and probes source URLs, commits results to this branch.
+on:
+  push:
+    branches: [claude/project-thread-uou2oy]
+    paths: [.github/workflows/inventory.yml, inventory/catalog.py, inventory/urls.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: inventory, cancel-in-progress: true }
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: URL checks
+        continue-on-error: true
+        run: |
+          mkdir -p inventory/out
+          while read -r u; do [ -z "$u" ] && continue; printf '%s\t%s\t%s\n' "$(curl -sS -o /dev/null -m 25 -L -w '%{http_code}\t%{size_download}\t%{content_type}' "$u" 2>/dev/null || echo ERR)" "$u" ""; done < inventory/urls.txt | tee inventory/out/urls.tsv
+          curl -sS -m 60 https://api.census.gov/data.json | jq -c '.dataset[] | {t: .title, v: .c_vintage, d: .c_dataset, api: .distribution[0].accessURL, p: .periodicity, temporal}' > inventory/out/census.jsonl || true
+          curl -sS -m 60 "https://s3.amazonaws.com/tripdata/?list-type=2" | head -c 3000 > inventory/out/citibike_head.xml || true
+          curl -sS -m 60 "https://s3.amazonaws.com/tripdata/?list-type=2" | grep -o '<Key>[^<]*</Key><LastModified>[^<]*</LastModified><ETag>[^<]*</ETag><Size>[0-9]*' | sed 's/<[^>]*>/ /g' > inventory/out/citibike_keys.txt || true
+          for y in 2009 2015 2024 2025; do for m in 01; do for t in yellow green fhvhv; do printf '%s %s ' "$t-$y-$m" "$(curl -sSI -m 20 https://d37ci6vzurychx.cloudfront.net/trip-data/${t}_tripdata_${y}-${m}.parquet | grep -i content-length)"; echo; done; done; done > inventory/out/tlc_sizes.txt || true
+          wc -l inventory/out/*
+      - name: Socrata catalogs + probes
+        env: { SOCRATA_APP_TOKEN: "${{ secrets.SOCRATA_APP_TOKEN }}" }
+        run: python3 inventory/catalog.py data.cityofnewyork.us data.ny.gov health.data.ny.gov
+      - name: Commit results
+        if: always()
+        run: |
+          cd inventory/out && gzip -kf *.jsonl || true; rm -f *.jsonl.tmp; cd ../..
+          ls -la inventory/out
+          git config user.name "inventory-bot"; git config user.email "actions@users.noreply.github.com"
+          git add inventory/out/*.gz inventory/out/*.tsv inventory/out/*.txt inventory/out/*.xml 2>/dev/null || true
+          git commit -m "inventory: catalog pull results" || exit 0
+          git pull --rebase origin claude/project-thread-uou2oy || true
+          git push origin HEAD:claude/project-thread-uou2oy
