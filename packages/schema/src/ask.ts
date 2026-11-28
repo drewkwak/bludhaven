@@ -7,6 +7,8 @@ export const ASK_MAX_CHARS = 300;
 
 export interface AskRequest {
   q: string;
+  /** Deep analysis: plan several views and return them as a report (slower, a few cents at most). */
+  deep?: boolean;
   /** The view the question builds on (serialized C7 search), for follow-ups like "now in Queens". */
   context?: Record<string, string | number>;
 }
@@ -28,6 +30,8 @@ export interface AskAnswer {
   /** At most three follow-up questions. */
   followups: string[];
   refusal?: Refusal;
+  /** Deep analysis: a titled report of several views, each with its own headline template. */
+  report?: { title: string; sections: { title: string; search: Record<string, string | number>; headline: string }[] };
   /** One sentence for a refusal, naming the nearest data we do have. */
   message?: string;
   how: {

@@ -28,7 +28,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   onPlace: (p: NonNullable<Parsed["place"]>) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
-  onAsk: (q: string) => void; asking: boolean; ev?: EventFrame;
+  onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(search.q ?? "");
@@ -123,6 +123,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0} aria-controls="bh-address-list" aria-activedescendant={hits.length ? `bh-addr-${active}` : undefined}
             onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(q, true); return; }
               if (!hits.length) return;
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(hits.length - 1, a + 1)); }
@@ -132,7 +133,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
             onBlur={() => setTimeout(() => setHits([]), 120)}
             aria-label="Ask about any place or dataset" placeholder="Ask about an address, a neighborhood, or anything in the data" {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
-            <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
+            <>
+              <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
+              <button type="button" onClick={() => onAsk(q.trim(), true)} disabled={asking} {...stylex.props(s.askBtn)} title="Deep analysis: several views as a report, 10 to 30 seconds (⌘⇧↵)">Deep</button>
+            </>
           ) : null}
         </form>
         {hits.length && input.current ? createPortal(

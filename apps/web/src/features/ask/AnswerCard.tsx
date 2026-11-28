@@ -2,7 +2,7 @@
 // question, a headline whose numbers are filled from the view on screen, the assumptions, up to three
 // follow-ups, and "How we got this" with the route, the models and what the question cost.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
@@ -17,36 +17,38 @@ const ROUTE: Record<AskAnswer["how"]["route"], string> = {
 
 const MODEL_NAME: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
 
-export type AskState = { status: "asking"; q: string } | { status: "done"; answer: AskAnswer & { q: string } } | { status: "error"; q: string; error: string };
+export type AskState = { status: "asking"; q: string; deep?: boolean } | { status: "done"; answer: AskAnswer & { q: string } } | { status: "error"; q: string; error: string };
 
-export function AnswerCard({ state, values, onAsk, onClose }: {
+export function AnswerCard({ state, values, onAsk, onClose, report }: {
   state: AskState; values: Partial<Record<Slot, string>>; onAsk: (q: string) => void; onClose: () => void;
+  /** Renders a deep-analysis report in place of the single headline. */
+  report?: (a: AskAnswer) => ReactNode;
 }) {
   const [how, setHow] = useState(false);
   const q = state.status === "done" ? state.answer.q : state.q;
   return (
     <section aria-label="Answer" aria-live="polite" {...stylex.props(s.card)}>
       <div {...stylex.props(s.top)}>
-        <span {...stylex.props(s.k)}>Ask</span>
+        <span {...stylex.props(s.k)}>{(state.status === "asking" && state.deep) || (state.status === "done" && state.answer.report) ? "Deep analysis" : "Ask"}</span>
         <button type="button" onClick={onClose} aria-label="Close the answer" {...stylex.props(s.x)}>×</button>
       </div>
       <p {...stylex.props(s.q)}>{q}</p>
       {state.status === "asking" ? (
-        <div {...stylex.props(s.wait)}><span {...stylex.props(s.bar)} />Reading the question…</div>
+        <div {...stylex.props(s.wait)}><span {...stylex.props(s.bar)} />{state.deep ? "Planning several views and checking each one. This takes 10 to 30 seconds." : "Reading the question…"}</div>
       ) : state.status === "error" ? (
         <p {...stylex.props(s.msg)}>{state.error}</p>
       ) : (
-        <Done a={state.answer} values={values} onAsk={onAsk} how={how} setHow={setHow} />
+        <Done a={state.answer} values={values} onAsk={onAsk} how={how} setHow={setHow} report={report} />
       )}
     </section>
   );
 }
 
-function Done({ a, values, onAsk, how, setHow }: { a: AskAnswer; values: Partial<Record<Slot, string>>; onAsk: (q: string) => void; how: boolean; setHow: (v: boolean) => void }) {
+function Done({ a, values, onAsk, how, setHow, report }: { a: AskAnswer; values: Partial<Record<Slot, string>>; onAsk: (q: string) => void; how: boolean; setHow: (v: boolean) => void; report?: (a: AskAnswer) => ReactNode }) {
   const cents = a.how.cost * 100;
   return (
     <>
-      {a.headline ? <p {...stylex.props(s.h)}>{fillHeadline(a.headline, values)}</p> : null}
+      {a.report && report ? <>{a.report.title.toLowerCase() !== (a as AskAnswer & { q?: string }).q?.toLowerCase() ? <p {...stylex.props(s.h)}>{a.report.title}</p> : null}{report(a)}</> : a.headline ? <p {...stylex.props(s.h)}>{fillHeadline(a.headline, values)}</p> : null}
       {a.message ? <p {...stylex.props(s.msg)}>{a.message}</p> : null}
       {a.assumptions.length ? (
         <ul {...stylex.props(s.chips)} aria-label="Assumptions">

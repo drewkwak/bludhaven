@@ -8,7 +8,7 @@ import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, PRICES } from "./budget";
-import { modelLoop, SMALL_MODEL } from "./loop";
+import { deepLoop, modelLoop, SMALL_MODEL } from "./loop";
 import type { AskLedger } from "./ledger";
 
 interface AskEnv {
@@ -49,7 +49,8 @@ export async function handleAsk(req: Request): Promise<Response> {
 
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
-  const key = `${LOGIC}|${cat.version}|${previous ?? ""}|${norm(q)}`;
+  const deep = body.deep === true;
+  const key = `${LOGIC}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
@@ -77,6 +78,26 @@ export async function handleAsk(req: Request): Promise<Response> {
     return e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
   };
   let answer: AskAnswer;
+  if (deep) {
+    try {
+      const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
+      const l = await deepLoop(run, cat, q, small);
+      for (const u of l.calls) cost += costOf(small, u);
+      const how = { route: "model" as const, models: [...models], cost, ms: Date.now() - t0, steps: l.trace };
+      if (l.report) {
+        const first = l.report.sections[0]!.compiled;
+        answer = { search: first.search, headline: first.headline, assumptions: first.assumptions, followups: [], how,
+          report: { title: l.report.title, sections: l.report.sections.map((x) => ({ title: x.title, search: x.compiled.search, headline: x.compiled.headline })) } };
+      } else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how };
+      else answer = { ...fallback("The analysis couldn't be put together from our data. These datasets come closest."), how };
+    } catch (err) {
+      console.error("ask deep failed", String(err));
+      answer = { ...fallback("Deep analysis is unavailable right now."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+    }
+    await ledger.settle(seat.id!, cost);
+    if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+    return Response.json(answer, { headers });
+  }
   try {
     const d = await decide(run, cat, q, previous);
     cost += costOf(DECISION_MODEL, d.usage);

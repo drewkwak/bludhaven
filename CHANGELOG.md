@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:20 — Deep analysis
+
+- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+  bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
+  there). Our checks validate each view like any Ask answer, and the report lists them with
+  headlines whose numbers come from each view's own data. Click a section to show it on the map;
+  "Open as case" turns the report into Casefile steps, and Present steps through them. About 5 to 30
+  seconds and under a tenth of a cent a report, under the same monthly cap.
+
 ## 2026-11-28 20:05 — Brush the timeline
 
 - Drag across years on the timeline to compare its two ends: with rent on the map, it switches to

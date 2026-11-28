@@ -24,6 +24,7 @@ import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
 import { AnswerCard, type AskState } from "../ask/AnswerCard";
+import { ReportView } from "../ask/Report";
 import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
@@ -183,11 +184,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [ask, setAsk] = useState<AskState | null>(null);
   const askCtl = useRef<AbortController | null>(null);
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
-  const runAsk = useCallback((q: string) => {
+  const runAsk = useCallback((q: string, deep = false) => {
     askCtl.current?.abort();
     const ctl = (askCtl.current = new AbortController());
-    setAsk({ status: "asking", q });
-    askQuestion(q, search.q ? serializeSearch(search) : {}, ctl.signal)
+    setAsk({ status: "asking", q, deep });
+    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep)
       .then((a) => {
         if (ctl.signal.aborted) return;
         askedRef.current = { q, how: a.how };
@@ -258,7 +259,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} onAsk={runAsk} onClose={() => { askCtl.current?.abort(); setAsk(null); }} /> : null}
+        {ask ? <AnswerCard state={ask} values={askValues} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
+          report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} /> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
