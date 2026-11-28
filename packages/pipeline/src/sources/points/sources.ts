@@ -222,7 +222,8 @@ export const POINT_SOURCES: PointSource[] = [
   {
     dataset: "liquor", name: "SLA liquor licenses (active)",
     parts: [{ id: "9s3h-dpkz", portal: "nys" }],
-    date: { col: "originalissuedate", kind: "date" },
+    // A snapshot: original issue dates are blank for all but the newest licenses.
+    date: null,
     loc: { kind: "zip", zip: "zipcode" },
     where: "upper(trim(premisescounty)) in ('KINGS','QUEENS','NEW YORK','BRONX','RICHMOND')",
     cat: "description", topK: 10, measures: { licenses: "count" }, from: 1980,

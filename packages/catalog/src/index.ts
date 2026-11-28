@@ -156,7 +156,7 @@ export const DATASETS: Record<string, DatasetInfo> = {
   liquor: {
     id: "liquor", name: "Liquor licenses", source: "NYS Liquor Authority (Current Active Licenses)",
     sourceUrl: NYS("9s3h-dpkz"), geography: "ZIPs", cadence: "Daily", licence: "NY Open Data, attribution requested", domain: "business",
-    notes: "Active licenses in the five boroughs, by original issue month and license type. ZIP only: the file has no usable coordinates. No licensee names are kept.",
+    notes: "Licenses active today in the five boroughs, by license type (a snapshot: the file leaves most original issue dates blank). ZIP only: the file has no usable coordinates. No licensee names are kept.",
   },
   ecb: {
     id: "ecb", name: "DOB ECB violations", source: "NYC Department of Buildings (ECB violations)",
