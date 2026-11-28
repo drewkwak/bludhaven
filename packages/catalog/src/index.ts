@@ -27,7 +27,15 @@ export interface DatasetInfo {
   geography: string;
   cadence: string;
   licence: string;
+  /** Catalog domain (see CATALOG). */
+  domain?: string;
+  /** What one row means, how it was aggregated, and any caveat a reader needs. */
+  notes?: string;
 }
+
+const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
+const NYS = (id: string) => `https://data.ny.gov/d/${id}`;
+const OPEN = "NYC Open Data, attribution requested";
 
 export const DATASETS: Record<string, DatasetInfo> = {
   rent: {
@@ -55,19 +63,77 @@ export const DATASETS: Record<string, DatasetInfo> = {
     id: "dob", name: "DOB NOW building permits", source: "NYC Department of Buildings",
     sourceUrl: "https://data.cityofnewyork.us/d/rbx6-tga4", geography: "Census tracts", cadence: "Daily", licence: "NYC Open Data, attribution requested",
   },
+  dcwp: {
+    id: "dcwp", name: "Business licenses", source: "NYC Department of Consumer and Worker Protection (Issued Licenses)",
+    sourceUrl: NYC("w7w3-xahh"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "business",
+    notes: "Licenses on file, by the month each was first created, by business category. Tobacco retail and e-cigarette dealers are their own categories. Licenses held by people (tour guides, tow truck drivers, pedicab drivers) have no business address and are not on the map. No names are kept.",
+  },
+  cannabis: {
+    id: "cannabis", name: "Cannabis licenses", source: "NYS Office of Cannabis Management (Current OCM Licenses)",
+    sourceUrl: NYS("jskf-tt3q"), geography: "ZIPs", cadence: "Daily", licence: "NY Open Data, attribution requested", domain: "business",
+    notes: "Current licenses in the five boroughs by issue month and license type. The source has no coordinates, so ZIP is the finest level. No entity or contact names are kept.",
+  },
+  nypd: {
+    id: "nypd", name: "NYPD complaints", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
+    sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
+    notes: "Felony, misdemeanor and violation complaints by the month they began. NYPD moves locations to the middle of the block and withholds the location of some crimes, such as rape, so those are not on the map. No victim or suspect fields are kept.",
+  },
+  "311x": {
+    id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",
+    sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",
+    notes: "Requests by year and complaint type (the 15 largest, plus other). Located on a 0.0005 degree grid (about 50 m) before being placed on tracts.",
+  },
+  collisions: {
+    id: "collisions", name: "Motor vehicle collisions", source: "New York City Police Department (Motor Vehicle Collisions - Crashes)",
+    sourceUrl: NYC("h9gi-nx95"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "transit",
+    notes: "Crashes, people injured and killed, and pedestrians and cyclists injured, by month. Crashes without coordinates (about one in ten) are not on the map.",
+  },
+  restaurants: {
+    id: "restaurants", name: "Restaurant inspection violations", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("43nn-pn8j"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Violations cited at inspections, critical or not, by inspection month. The source keeps only about the last three years of each restaurant's inspections.",
+  },
+  dobviol: {
+    id: "dobviol", name: "DOB violations", source: "NYC Department of Buildings",
+    sourceUrl: NYC("3h2n-5cm9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Violations by issue month and violation type, placed on the lot's PLUTO centroid.",
+  },
+  dobcomplaints: {
+    id: "dobcomplaints", name: "DOB complaints", source: "NYC Department of Buildings (Complaints Received)",
+    sourceUrl: NYC("eabe-havv"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Complaints by month entered and complaint category, placed through the building's BIN (building footprints) and its lot's PLUTO centroid.",
+  },
+  pluto: {
+    id: "pluto", name: "Tax lots (PLUTO)", source: "NYC Department of City Planning",
+    sourceUrl: NYC("64uk-42ks"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly", licence: OPEN, domain: "buildings",
+    notes: "The current release only: lots, residential units and building floor area by land use. A snapshot, not a history. Owner names are not kept.",
+  },
+  sales: {
+    id: "sales", name: "Property sales", source: "NYC Department of Finance (Annualized and Rolling Sales)",
+    sourceUrl: NYC("w2pb-icbu"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly, plus a rolling 12 months", licence: OPEN, domain: "buildings",
+    notes: "Sales over $10,000 and their median price, by month and building class, since 2016. ACRIS deeds were not used: DOF's sales files are the cleaned version of the same transfers.",
+  },
+  subway: {
+    id: "subway", name: "Subway ridership", source: "Metropolitan Transportation Authority (Subway Hourly Ridership)",
+    sourceUrl: NYS("5wq4-mkjj"), geography: "Census tracts, NTAs, ZIPs (by station)", cadence: "Weekly", licence: "NY Open Data, attribution requested", domain: "transit",
+    notes: "Entries by month and payment method, summed over the station complexes in each area. Since 2020.",
+  },
   geo: {
     id: "geo", name: "Boundaries", source: "NYC Department of City Planning; Census TIGER/Line",
     sourceUrl: "https://data.cityofnewyork.us/d/63ge-mke6", geography: "Tracts, NTAs, ZIPs, boroughs", cadence: "With each census", licence: "Public domain / attribution requested",
   },
 };
 
+const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings" };
+const domainOf = (d: DatasetInfo) => d.domain ?? BASE_DOMAINS[d.id];
+
 /** Domains in the catalog and how many datasets in each are live. */
 export const CATALOG = [
-  { domain: "housing", name: "Housing", live: 4 },
-  { domain: "buildings", name: "Buildings and land", live: 1 },
-  { domain: "311", name: "311 and city services", live: 1 },
-  { domain: "safety", name: "Safety", live: 0 },
-  { domain: "transit", name: "Transit and streets", live: 0 },
-  { domain: "business", name: "Business and jobs", live: 0 },
-  { domain: "health", name: "Health and environment", live: 0 },
-];
+  { domain: "housing", name: "Housing" },
+  { domain: "buildings", name: "Buildings and land" },
+  { domain: "311", name: "311 and city services" },
+  { domain: "safety", name: "Safety" },
+  { domain: "transit", name: "Transit and streets" },
+  { domain: "business", name: "Business and jobs" },
+  { domain: "health", name: "Health and environment" },
+].map((c) => ({ ...c, live: Object.values(DATASETS).filter((d) => domainOf(d) === c.domain).length }));

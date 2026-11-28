@@ -13,6 +13,8 @@ export const config = {
   rentMapDir: resolve(root, env("RENT_MAP_DIR", "../rent-map")!),
   socrata: {
     domain: env("SOCRATA_DOMAIN", "https://data.cityofnewyork.us")!,
+    /** New York State's portal (OCM cannabis licenses, MTA ridership). */
+    nysDomain: env("SOCRATA_NYS_DOMAIN", "https://data.ny.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
   },
   /** Set all three to publish to R2 instead of the local folder. */
