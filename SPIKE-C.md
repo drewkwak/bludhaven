@@ -16,3 +16,9 @@ The gate ran max(:updated_at) on Socrata, which took 80 s (one retry). Changed t
 ## No-change run (run 46180138416): pass
 
 Job 17 s from start to finish, pipeline command 5 s, gate `rowsUpdatedAt`. Whole run including queueing: 23 s.
+
+## Daily incremental, 24 h replay (run 46180466007): pass
+
+Watermark rewound 24 h, so the run pulls the real last-day delta: 642,818 rows (564 MB CSV), 81 of 83 monthly partitions rewritten. Job 8 min 16 s; command 490 s = pull 329 s, load 27 s, apply 124 s, publish 6 s.
+
+Caveat: the replayed rows matched what we already held, so the rewritten partitions hashed to existing objects and the upload was skipped. A real nightly run uploads every rewritten partition; the backfill's full upload took 103 s, so expect about 10 min.
