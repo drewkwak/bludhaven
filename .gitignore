@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-redact
+.wrangler
+.tanstack
+src/routeTree.gen.ts
+lh
+test-results
+playwright-report

@@ -1,0 +1,72 @@
+name: spike-a
+# Throwaway spike workflow: checks, cross-browser page tests, deploy both runtimes, Lighthouse on the live URLs.
+on:
+  push:
+    branches: [claude/project-thread-wy2oyx, spike/a-runtime]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-a
+  cancel-in-progress: true
+
+jobs:
+  check-test-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Lint, format, types, unit tests
+        run: |
+          bun run lint
+          bun fmt --check
+          bun check
+          bun test src
+      - name: Build both runtimes
+        run: bun run build:all
+      - name: Bundle sizes (gzip)
+        run: |
+          for d in dist dist-redact; do
+            js=$(cat $d/client/assets/*.js | gzip -9 | wc -c); css=$(cat $d/client/assets/*.css | gzip -9 | wc -c)
+            echo "SIZE $d js=$js css=$css total=$((js+css))"
+          done
+      - name: Page tests in Chromium, Firefox and WebKit (both runtimes)
+        run: |
+          bunx playwright install --with-deps chromium firefox webkit
+          bash scripts/serve.sh
+          bunx playwright test --trace off
+      - name: Deploy Workers
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          bunx wrangler deploy -c dist/server/wrangler.json --name bludhaven-spike-a-react | tee react.log
+          bunx wrangler deploy -c dist-redact/server/wrangler.json --name bludhaven-spike-a-redact | tee redact.log
+          echo "react=$(grep -o 'https://[^ ]*workers.dev' react.log | head -1)" >> "$GITHUB_OUTPUT"
+          echo "redact=$(grep -o 'https://[^ ]*workers.dev' redact.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Lighthouse on live URLs (mobile, slow 4G, 3 runs each)
+        env:
+          CHROME_PATH: ""
+        run: |
+          export CHROME_PATH=$(node -e "console.log(require('@playwright/test').chromium.executablePath())")
+          for i in 1 2 3; do
+            bash scripts/lh.sh live-react "${{ steps.deploy.outputs.react }}/" 1 && mv lh/live-react-1.json lh/live-react-r$i.json
+            bash scripts/lh.sh live-redact "${{ steps.deploy.outputs.redact }}/" 1 && mv lh/live-redact-1.json lh/live-redact-r$i.json
+          done
+          python3 scripts/lh_summary.py live-react live-redact
+      - name: Year-change paint on live URLs
+        run: |
+          node scripts/year_paint.cjs "${{ steps.deploy.outputs.react }}/" live-react
+          node scripts/year_paint.cjs "${{ steps.deploy.outputs.redact }}/" live-redact
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
+          path: lh/
