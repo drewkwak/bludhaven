@@ -245,6 +245,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             }
           } else setFocus(`${p.kind}:${p.id}`);
         }}
+        onCompare={(pts) => {
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
+        }}
       />
       {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}

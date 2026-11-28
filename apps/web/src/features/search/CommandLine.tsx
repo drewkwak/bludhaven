@@ -24,9 +24,11 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onAsk, asking, ev }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   onPlace: (p: NonNullable<Parsed["place"]>) => void;
+  /** Named neighborhoods to compare: the map frames them all. */
+  onCompare: (centers: [number, number][]) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
 }) {
@@ -93,6 +95,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
       return onPlace(a);
     }
     const p = parseQuestion(text, places);
+    if (p.compare) {
+      // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
+      setNote(null);
+      nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, level: "nta", focus: undefined,
+        sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true });
+      return onCompare(p.compare.map((x) => x.center));
+    }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
       setNote(null);
