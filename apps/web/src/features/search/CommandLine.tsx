@@ -190,7 +190,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
           ))}
         </div>
       </div>
-      <TextButton sx={s.loc} onClick={() => locate(places, onPlace, setNote, input)}>Use my location</TextButton>
+      <div {...stylex.props(s.phoneBtns)}>
+        <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>
+        <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+      </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
           {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a></> : null}
@@ -274,7 +277,8 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   parseHidden: { display: "none" },
   caption: { margin: 0, fontSize: t.sm, color: color.fg2, paddingLeft: { default: "32px", [media.noHover]: 0 }, lineHeight: 1.35, paddingBottom: "4px" },
-  loc: { display: { default: "none", [media.phone]: "block" }, gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px", border: `1px solid ${color.rule2}`,
+  phoneBtns: { display: { default: "none", [media.phone]: "flex" }, gap: "8px", gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px" },
+  loc: { display: "block", border: `1px solid ${color.rule2}`,
     paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
     borderLeft: `1px solid ${color.rule}`, fontSize: t.sm, color: color.fg3 },

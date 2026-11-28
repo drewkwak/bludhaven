@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:40 — Phone: layers and a strip that fits
+
+- Phones get a Layers button next to "Near me" (use my location). It opens the rail as a full-screen
+  sheet with every lens, geography and dataset, and Done closes it.
+- The instrument strip drops the scale bar on phones so Map / Table and Flat / 3D always fit.
+
 ## 2026-11-28 19:30 — Thirty datasets on the map
 
 - Every dataset the data thread ingested is now in the app (merged from data/tier1): NYPD

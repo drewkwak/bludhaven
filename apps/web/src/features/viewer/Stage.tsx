@@ -344,7 +344,7 @@ const s = stylex.create({
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap",
   },
-  scale: { display: "flex", alignItems: "center", gap: "8px" },
+  scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.narrow]: "none" } },
   brg: { display: { default: "inline", [media.narrow]: "none" } },

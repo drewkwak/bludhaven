@@ -33,7 +33,11 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
     nav({ layers: next }, { push: true });
   };
   return (
-    <nav aria-label="Lens and layers" {...stylex.props(s.rail)}>
+    <nav aria-label="Lens and layers" {...stylex.props(s.rail, search.rail && s.railOpen)}>
+      <div {...stylex.props(s.phoneHead)}>
+        <b>Layers</b>
+        <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
+      </div>
       <div {...stylex.props(s.grp)}>Lens</div>
       <div {...stylex.props(s.tabs)} role="group" aria-label="Lens">
         {(["amount", "change"] as const).map((l) => (
@@ -84,6 +88,11 @@ const s = stylex.create({
     paddingBlock: "8px 16px",
     display: { default: "block", [media.phone]: "none" },
   },
+  // On phones the rail is a full-screen sheet, opened from the Layers button.
+  railOpen: { display: "block", position: { default: "static", [media.phone]: "fixed" }, inset: { default: null, [media.phone]: 0 }, zIndex: { default: null, [media.phone]: 40 } },
+  phoneHead: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", justifyContent: "space-between", paddingInline: "16px", height: "52px",
+    borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  done: { border: `1px solid ${color.rule2}`, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
   grp: { paddingBlock: "14px 6px", paddingInline: "16px", fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },
   gap: { marginTop: "10px" },
   num: { fontVariantNumeric: "tabular-nums", fontSize: t.sm, color: color.fg3 },

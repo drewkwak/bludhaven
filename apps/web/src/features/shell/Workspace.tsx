@@ -180,7 +180,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           } else setFocus(`${p.kind}:${p.id}`);
         }}
       />
-      {level0 ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} />}
+      {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
