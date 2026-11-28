@@ -263,7 +263,7 @@ export const Stage = forwardRef<StageApi, {
 });
 
 const s = stylex.create({
-  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: { default: 0, [media.phone]: "46dvh" }, backgroundColor: color.void },
+  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void },
   map: { position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
