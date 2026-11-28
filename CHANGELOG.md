@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:35 — Address search on our own index
+
+- NYC's 967,870 address points (City Planning's CSCL, NYC Open Data) are joined to their 2020 tract
+  and neighborhood and indexed for full-text search. Typing an address now shows up to 8 matches as
+  you type, each with its neighborhood; arrow keys and Enter pick one, and the map goes straight to
+  its tract with a pin. "5th av", "w 55th street" and Queens numbers like "10-38" all match.
+- The search and locate API (/api/v1) is a small Hono app that reads D1 in production and the same
+  SQLite file locally. NYC GeoSearch stays as the fallback.
+- The D1 load is split into 13 day-sized files (80,000 rows each) for the free plan, with a loader that
+  remembers progress and runs at most once a day. Nothing has been written to Cloudflare yet.
+
 ## 2026-11-28 18:20 — Nothing from the map shows through the panels
 
 - Map labels could spill out of the map onto the command bar and both side panels. The map stage

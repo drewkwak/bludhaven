@@ -3,9 +3,11 @@
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
 import { span, type ViewSearch } from "@bludhaven/schema";
@@ -16,6 +18,10 @@ import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from
 import { stepLabel } from "../../lib/sets";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+
+interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null }
+
+const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 
@@ -49,8 +55,33 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
     return () => removeEventListener("keydown", onKey);
   }, [nav, search.sel.length, search.focus]);
 
+  // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
+  const [hits, setHits] = useState<AddressHit[]>([]);
+  const [active, setActive] = useState(0);
+  const picked = useRef<string | null>(null);
+  useEffect(() => {
+    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4) return setHits([]);
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
+        .then((j: { data: AddressHit[] }) => { setHits(j.data ?? []); setActive(0); })
+        .catch(() => {});
+    }, 150);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [q]);
+  const pick = (h: AddressHit) => {
+    picked.current = h.label;
+    setHits([]);
+    setQ(h.label);
+    setNote(null);
+    nav({ q: h.label, rank: undefined, steps: [], focus: undefined }, { push: true });
+    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat] });
+  };
+
   const submit = async (text: string) => {
     if (looksLikeAddress(text)) {
+      if (hits[active]) return pick(hits[active]!);
       setNote("Finding the address…");
       const a = await geocode(text);
       if (!a) return setNote("That address wasn't found in New York City.");
@@ -114,8 +145,27 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+            role="combobox" aria-expanded={hits.length > 0} aria-controls="bh-address-list" aria-activedescendant={hits.length ? `bh-addr-${active}` : undefined}
+            onKeyDown={(e) => {
+              if (!hits.length) return;
+              if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(hits.length - 1, a + 1)); }
+              if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+              if (e.key === "Escape") setHits([]);
+            }}
+            onBlur={() => setTimeout(() => setHits([]), 120)}
             aria-label="Ask about any place or dataset" placeholder="Ask about an address, neighborhood or year" {...stylex.props(s.input)} />
         </form>
+        {hits.length && input.current ? createPortal(
+          <ul id="bh-address-list" role="listbox" {...stylex.props(s.list)}
+            style={{ left: input.current.getBoundingClientRect().left - 8, top: input.current.getBoundingClientRect().bottom + 6, width: Math.max(360, input.current.getBoundingClientRect().width * 0.7) }}>
+            {hits.map((h, i) => (
+              <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
+                onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
+                <span>{h.label}</span>
+                <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+              </li>
+            ))}
+          </ul>, document.body) : null}
         {search.steps.length ? (
           <ol {...stylex.props(s.steps)} aria-label="Question steps">
             {search.steps.map((st, i) => (
@@ -208,6 +258,11 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
+  list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, border: `1px solid ${color.rule2}`,
+    transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
+  opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
+  optOn: { backgroundColor: color.raise, color: color.fg },
+  optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
   step: { display: "inline-flex", alignItems: "center", gap: "6px" },

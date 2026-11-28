@@ -1,2 +1,16 @@
-{ "name": "@bludhaven/api", "private": true, "type": "module",
-  "dependencies": { "hono": "^4.13.23", "@bludhaven/schema": "workspace:*" }, "devDependencies": { "wrangler": "^4.169.0" } }
+{
+  "name": "@bludhaven/api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "hono": "^4.13.23",
+    "@bludhaven/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.0"
+  },
+  "exports": {
+    "./app": "./src/app.ts",
+    "./node-db": "./src/node-db.ts"
+  }
+}

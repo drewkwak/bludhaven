@@ -11,6 +11,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "events:pull": async () => (await import("./sources/socrata/pull")).pullAll(args),
   "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
+  "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");

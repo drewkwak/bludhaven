@@ -158,8 +158,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
           else if (p.kind === "address") {
-            nav({ level: "tract", focus: undefined }, { push: true });
-            void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
+            // From our index the tract is known; from GeoSearch, read it off the map under the pin.
+            if (/^\d{11}$/.test(p.id)) {
+              nav({ level: "tract", focus: undefined, sel: [`tract:${p.id}`] }, { push: true });
+              void stage.current?.areaAt(p.center[0], p.center[1]);
+            } else {
+              nav({ level: "tract", focus: undefined }, { push: true });
+              void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
+            }
           } else setFocus(`${p.kind}:${p.id}`);
         }}
       />
