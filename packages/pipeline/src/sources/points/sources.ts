@@ -1,4 +1,5 @@
 import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
+import TIER2 from "./tier2.points.gen.json";
 
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
 // Each is pulled already aggregated by Socrata (per location, category and month), then placed on
@@ -12,7 +13,11 @@ export type Loc =
   /** A BIN column; placed through building footprints (BIN -> BBL) and PLUTO. */
   | { kind: "bin"; bin: string }
   /** A ZIP column only (no tract or NTA). */
-  | { kind: "zip"; zip: string };
+  | { kind: "zip"; zip: string }
+  /** A Socrata point or location column (CSV gives "POINT (lon lat)" or "(lat, lon)"). */
+  | { kind: "point"; col: string }
+  /** A single 10-digit BBL column. */
+  | { kind: "bblcol"; bbl: string };
 
 export interface DateCol {
   col: string;
@@ -25,7 +30,7 @@ export type Agg = "count" | `sum:${string}` | `median:${string}`;
 export interface Part {
   id: string;
   /** Which portal (config.socrata): NYC Open Data by default, or the state's. */
-  portal?: "nyc" | "nys";
+  portal?: "nyc" | "nys" | "nyshealth";
   from?: number;
   to?: number;
   /** Overrides for this part (sales: the rolling file has no coordinates). */
@@ -62,11 +67,13 @@ export interface PointSource {
   /** A snapshot of a fixed year (the 2015 tree census), with its own period label. */
   snapshotYear?: number;
   snapshotLabel?: string;
+  /** Small sources: one request for every year instead of one per year. */
+  whole?: boolean;
   /** Pull each year one month at a time (sources too large to group a year at once). */
   chunk?: "month";
 }
 
-export const POINT_SOURCES: PointSource[] = [
+export const TIER1_SOURCES: PointSource[] = [
   {
     dataset: "dcwp", name: "DCWP business licenses issued",
     parts: [{ id: "w7w3-xahh" }],
@@ -303,5 +310,8 @@ export const POINT_SOURCES: PointSource[] = [
     measures: { buildings: "count", median_site_eui: "median:site_eui_kbtu_ft" }, units: { median_site_eui: "kbtu_sqft" }, from: 2022, grain: "year",
   },
 ];
+
+/** Tier 2 is generated from the inventory (`bun pipeline points:tier2 <inventory.csv>`). */
+export const POINT_SOURCES: PointSource[] = [...TIER1_SOURCES, ...(TIER2 as PointSource[])];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);

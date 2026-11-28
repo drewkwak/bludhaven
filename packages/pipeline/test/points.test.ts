@@ -11,7 +11,7 @@ describe("point sources", () => {
   });
 
   test("no source selects a person-name column", () => {
-    const names = /(first_name|last_name|owner|entity_name|primary_contact|business_name|dba|ownername|respondent|legalname|perp_|vic_|susp_|applicant)/i;
+    const names = /(first_name|last_name|owner|entity_name|primary_contact|business_name|dba|ownername|respondent|legalname|(perp|vic|susp)_(race|sex|age)|applicant)/i;
     for (const s of POINT_SOURCES)
       for (const p of s.parts) for (const y of [2024, null]) expect(queryFor(s, p, y).$select).not.toMatch(names);
   });

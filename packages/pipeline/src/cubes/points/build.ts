@@ -68,14 +68,18 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
   const cat = s.cat ? "coalesce(nullif(trim(r.c), ''), 'Unknown')" : "'all'";
   let from = `${src} r`;
   let lat = "TRY_CAST(r.lat AS DOUBLE)", lon = "TRY_CAST(r.lon AS DOUBLE)", zip = "NULL";
-  if (loc.kind === "bbl" || loc.kind === "bin") {
-    const bbl = loc.kind === "bbl"
+  if (loc.kind === "bbl" || loc.kind === "bin" || loc.kind === "bblcol") {
+    const bbl = loc.kind === "bblcol" ? `${INT("r.bbl")}::VARCHAR` : loc.kind === "bbl"
       ? `${BORO("r.boro")} || lpad(${INT("r.block")}::VARCHAR, 5, '0') || lpad(${INT("r.lot")}::VARCHAR, 4, '0')`
       : "b.bbl";
     if (loc.kind === "bin") from += ` LEFT JOIN read_parquet(${q(refPath("bin_bbl"))}) b ON b.bin = trim(r.bin)`;
     from += ` LEFT JOIN read_parquet(${q(refPath("pluto_bbl"))}) p ON p.bbl = ${bbl}`;
     lat = "p.lat";
     lon = "p.lon";
+  } else if (loc.kind === "point") {
+    // "POINT (-73.98 40.75)" or "(40.75, -73.98)".
+    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 1) AS DOUBLE))`;
+    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 2) AS DOUBLE))`;
   } else if (loc.kind === "zip") {
     lat = "NULL::DOUBLE";
     lon = "NULL::DOUBLE";
@@ -95,7 +99,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     const dir = rawDir(p);
     if (!(await Bun.file(`${dir}/meta.json`).exists())) continue;
     const meta = (await Bun.file(`${dir}/meta.json`).json()) as PartMeta;
-    const files = (await readdir(dir)).filter((f) => (s.date ? /^\d{4,6}\.csv$/ : /^snapshot\.csv$/).test(f)).map((f) => `${dir}/${f}`).sort();
+    const files = (await readdir(dir)).filter((f) => (s.date ? (s.whole ? /^all\.csv$/ : /^\d{4,6}\.csv$/) : /^snapshot\.csv$/).test(f)).map((f) => `${dir}/${f}`).sort();
     if (!files.length) continue;
     metas[p.id] = meta;
     selects.push(partSql(s, files, p.loc ?? s.loc, meta, { from: Math.max(s.from, p.from ?? 0), to: Math.min(thisYear, p.to ?? thisYear) }));

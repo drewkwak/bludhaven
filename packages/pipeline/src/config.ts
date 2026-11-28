@@ -15,6 +15,8 @@ export const config = {
     domain: env("SOCRATA_DOMAIN", "https://data.cityofnewyork.us")!,
     /** New York State's portal (OCM cannabis licenses, MTA ridership). */
     nysDomain: env("SOCRATA_NYS_DOMAIN", "https://data.ny.gov")!,
+    /** The state health department's portal (tier 2 health datasets). */
+    nysHealthDomain: env("SOCRATA_NYS_HEALTH_DOMAIN", "https://health.data.ny.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
   },
   /** Set all three to publish to R2 instead of the local folder. */
