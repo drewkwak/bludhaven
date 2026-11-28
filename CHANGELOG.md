@@ -19,6 +19,135 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   with its margin, records year by year against the typical area, the busiest buildings, and the
   tracts a neighborhood holds.
 - These pages are rendered on the server, so they open fast and can be linked and indexed.
+## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
+
+- Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as
+  dob-safety-violations), so those datasets work in shared links, the Measure chip, Ask's catalog and
+  the Around index. Before, links dropped them and Around left them out.
+- Escape during Present ends Present only; it no longer also clears the place the step focused.
+- Casefile steps name every selected area: a compare reads "Astoria (Central) vs Long Island City",
+  and a neighborhood or ZIP step no longer says "New York City". A step waits for place names to
+  load instead of being labeled with a raw id.
+- Going back to a Casefile step, presenting it, or opening a report section now restores that view
+  exactly: a place focus, year or question left over from the current view no longer carries into it.
+
+## 2026-11-28 18:50 — Around for neighborhoods and ZIPs, and the nearest NYCHA
+
+- Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
+  sum of its tracts. A ZIP shows datasets published by ZIP (311 requests) exactly; tract datasets
+  are summed over the tracts whose center is in the ZIP and marked ≈, and the menu says so.
+  Picking a dataset from a neighborhood or ZIP focuses that area and draws the dataset tract by tract
+  inside it.
+- A tract's Around menu names its nearest NYCHA development and how far it is, or the development it
+  is part of. Click it to open the development.
+- Compare now lists every dataset's count for compared neighborhoods and ZIPs too, not only tracts.
+- `bun pipeline index:around` builds the tract, neighborhood and ZIP files in about a second. The app
+  still reads an older tract-only index.
+
+## 2026-11-28 18:46 — Compare neighborhoods by name
+
+- Typing two to four neighborhoods with "vs", "versus" or "compare" ("Astoria vs Long Island City",
+  "rent in east harlem versus lic") now opens them side by side, the same as shift-clicking them:
+  the map switches to neighborhoods, frames them all, and the right panel shows a column for each.
+  A neighborhood split into several areas (Astoria (Central) and Astoria (East)) brings each part
+  while they fit in four columns; otherwise each name brings its first part, named in its column.
+
+## 2026-11-28 20:20 — Deep analysis
+
+- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+  bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
+  there). Our checks validate each view like any Ask answer, and the report lists them with
+  headlines whose numbers come from each view's own data. Click a section to show it on the map;
+  "Open as case" turns the report into Casefile steps, and Present steps through them. About 5 to 30
+  seconds and under a tenth of a cent a report, under the same monthly cap.
+
+## 2026-11-28 20:05 — Brush the timeline
+
+- Drag across years on the timeline to compare its two ends: with rent on the map, it switches to
+  rent change from the first year to the last (snapped to the nearest years with five years
+  between them); with a dataset on the map, it jumps to the last year. A click still picks one year.
+
+## 2026-11-28 19:55 — Steps for every Ask answer, and Present
+
+- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+  question, which dataset and ranking it chose and how sure it was, where the place came from, or,
+  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  checks accepted its answer the first time.
+- Present: the Case tab's Present button replays the case one step at a time over the map, with
+  arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
+
+## 2026-11-28 19:40 — Overview and Breakdown
+
+- When a dataset with kinds colors the map (311 by complaint type, NYPD complaints by severity, sales
+  by building class and so on), the right panel has Overview and Breakdown tabs. Breakdown shows the
+  dataset's largest kinds as bars for the place in view, with the change on the year before; click
+  a kind to color the map by it, and click it again to go back to all kinds.
+
+## 2026-11-28 19:30 — Compare
+
+- Shift-click a second area (up to four) to compare them. The right panel splits into a column per
+  area plus a difference column: median rent with its margin of error, and every dataset's latest
+  count in each tract, largest first. A rent difference smaller than the two margins combined says
+  "no clear difference" instead of a gap. The compared areas stay lit on the map, the Where chip
+  reads "Tract 419 vs Tract 61", and shift-clicking a compared area takes it out.
+
+## 2026-11-28 19:15 — The Brief, and datasets on their own years
+
+- The opening view starts with a Brief: the biggest real changes in the data, each written as a
+  question with its number worked out from the published data ("Evictions rose 14% in 2025. Where
+  are there the most?"). One click opens that question on the map. Follow keeps a card at the top in
+  this browser.
+- A dataset on the map now uses its own latest full year (or the year you ask for), not rent's
+  latest year, so "DOB violations in 2025" shows 2025. The When chip lists that dataset's years and
+  marks the current year as "so far".
+- A ranked dataset question no longer lists the same tracts twice in the right panel.
+
+## 2026-11-28 19:05 — The Casefile
+
+- The left panel is now the Casefile, with three tabs. Case lists every step of the current
+  investigation: each typed question, Ask answer, chip change and Around pick, labeled in plain
+  words. Click a step to go back to it exactly; open its details to see how it was made (and, for
+  Ask, which model read it and what it cost); remove steps you don't want. Save case keeps it under a
+  name in this browser, and Saved lists those cases. Data is what the rail used to be: lens,
+  geography and every layer.
+
+## 2026-11-28 18:55 — Around: right-click a tract
+
+- Right-click any tract to see what is there: every dataset's count in that tract for the latest
+  full year, with the change on the year before, largest first (311 requests, rodent inspections,
+  HPD violations, tax lots, street trees and so on). Pick one and the map switches to that dataset
+  with the tract open. The menu also opens the tract, focuses its neighborhood, or shows rent there.
+- The counts come from a new "around" index (`bun pipeline index:around`): one small file per tract
+  built from the published cubes, so the menu costs one request.
+
+## 2026-11-28 18:40 — The Lens bar: the question as chips
+
+- The line under the search box is now a row of chips that read like a sentence: Measure, Where,
+  When (and Rank, and the NYCHA steps when a question has them). Each chip opens a menu: Measure
+  lists rent and every mapped dataset by domain with a filter, plus a dataset's kinds; Where lists
+  the city, the five boroughs and any neighborhood by typing; When lists the years, or the baseline
+  and end for a change. Each chip has a × that resets it. A NYCHA step's chip switches between
+  within 400 m, inside, over 800 m from, and near vs away.
+
+## 2026-11-28 18:25 — Ask: questions the parser can't read
+
+- Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
+  "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
+  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
+  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  checked form.
+- The answer opens the view and an answer card at the top of the right panel. The headline's numbers
+  are filled from the map's own data, never from a model; a headline with any other number is
+  rejected. "How we got this" shows which model read the question, how long it took and what it cost.
+- Questions about a private person, advice and predictions ("is Bushwick safe"), places outside NYC
+  and anything that is not a data question get one sentence and the closest datasets instead.
+- A hard spend cap: $15 a month, spread evenly over the days left, with per-session and per-IP shares
+  so no single visitor can use up a day. Repeat questions come from a cache at no cost.
+- A ranking question about a dataset ("where do people get evicted the most") now ranks that
+  dataset's tracts, not rent.
+- A ranking word alone no longer counts as understood, so it goes to Ask instead of quietly showing
+  rent.
 
 ## 2026-11-28 20:00 — Categories, and the rest of tier 1
 

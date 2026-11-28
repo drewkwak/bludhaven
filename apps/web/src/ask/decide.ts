@@ -21,6 +21,8 @@ export interface Decision {
   refusal?: Refusal;
   /** Why the small model is needed, if it is. */
   unsure?: string;
+  /** Plain-words trace of what the decision model chose. */
+  trace: string[];
   usage: { in: number; out: number };
   raw?: unknown;
 }
@@ -75,10 +77,14 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
   const kind = pick(a.kind);
-  if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r };
+  const trace: string[] = [];
+  const P = (p: number) => `${Math.round(p * 100)}%`;
+  const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
+  trace.push(`Clef-flash read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.
-  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r };
+  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so the question went to Muse Ember"] };
   // Close call: ask again among the top four with each one's kinds spelled out.
   if (ds.p < CONFIDENT && ds.ranked.length > 1) {
     const top = ds.ranked.slice(0, 4).filter(([id]) => cat.byId.has(id)).map(([id]) => cat.byId.get(id)!);
@@ -90,16 +96,20 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     usage.out += u3.out;
     ds = pick(((r3 ?? {}) as { answers?: Record<string, unknown> }).answers?.dataset);
   }
-  if (!ds.choice || ds.choice === "none" || ds.p < CONFIDENT) return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r };
+  const dsName = (id?: string) => (id && cat.byId.get(id)?.name) ?? id ?? "none";
+  if (!ds.choice || ds.choice === "none" || ds.p < CONFIDENT)
+    return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `Its best dataset guess, ${dsName(ds.choice)}, was only ${P(ds.p)} sure, so the question went to Muse Ember`] };
   const d = cat.byId.get(ds.choice)!;
+  trace.push(`It chose ${d.name} (${P(ds.p)})`);
+  if (parsed.place) trace.push(`The place, ${parsed.place.name}, came from our own list of NYC places`);
   const spec: AskSpec = { dataset: d.id };
   if (parsed.place) spec.place = parsed.place.name;
   if (parsed.patch.year) spec.year = parsed.patch.year;
   if (parsed.patch.from) spec.from = parsed.patch.from;
   const rank = pick(a.rank);
-  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT) spec.rank = rank.choice as "top" | "bottom";
+  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
   const ny = pick(a.nycha);
-  if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) spec.nycha = ny.choice as AskSpec["nycha"];
+  if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(`NYCHA: ${spec.nycha} (${P(ny.p)})`); }
   const view = pick(a.view);
   if (view.choice && view.choice !== "map" && view.p >= CONFIDENT) spec.view = view.choice as AskSpec["view"];
   if (d.kind === "rent") {
@@ -115,7 +125,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     usage.in += u2.in;
     usage.out += u2.out;
     const c = pick(((r2 ?? {}) as { answers?: Record<string, unknown> }).answers?.cat);
-    if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) spec.cat = c.choice;
+    if (c.choice && c.choice !== "all" && c.p >= CONFIDENT) { spec.cat = c.choice; trace.push(`Kind: ${d.categories.find((x) => x.key === c.choice)?.label ?? c.choice} (${P(c.p)})`); }
   }
-  return { spec, usage, raw: r };
+  return { spec, usage, raw: r, trace };
 }

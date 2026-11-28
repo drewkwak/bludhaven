@@ -12,6 +12,8 @@ export interface Parsed {
   refersBack?: boolean;
   patch: Partial<ViewSearch>;
   place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number] };
+  /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
+  compare?: { id: string; name: string; center: [number, number] }[];
   understood: boolean;
 }
 
@@ -88,6 +90,13 @@ export async function geocode(text: string): Promise<Parsed["place"] | undefined
   return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates } : undefined;
 }
 
+const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));
+/** Words left after removing the place name and words the parser knows. */
+function unknownWords(s: string, placeName: string): string[] {
+  const p = ` ${norm(placeName)} `;
+  return s.replace(p, " ").split(" ").filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
+}
+
 export function parseQuestion(text: string, places: Places | undefined): Parsed {
   let s = ` ${norm(text)} `;
   for (const [a, b] of Object.entries(ALIASES)) s = s.replace(` ${norm(a)} `, ` ${b} `);
@@ -107,8 +116,10 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
       if (years.length > 1) patch.year = Math.max(...years);
     } else patch.year = years[years.length - 1]!;
   }
-  if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) { patch.rank = "top"; understood = true; }
-  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) { patch.rank = "bottom"; understood = true; }
+  // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
+  // so it counts as understood only alongside a measure or dataset word (checked below).
+  if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
+  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
   if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
@@ -118,8 +129,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) { patch.level = "nta"; understood = true; }
-  else if (/ (zip|zips|zipcode|zip code) /.test(s)) { patch.level = "zip"; understood = true; }
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) patch.level = "nta";
+  else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 
   let place: Parsed["place"];
@@ -153,9 +164,38 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
+  let compare: Parsed["compare"];
+  if (rel === "compare" && places && !set) {
+    // Longest names first, each matched once and blanked out so "east harlem" doesn't also read as "harlem".
+    let rest = s;
+    const found: { id: string; name: string; center: [number, number]; at: number }[][] = [];
+    for (const n of ntas(places)) {
+      const at = rest.indexOf(` ${n.key} `);
+      if (at < 0) continue;
+      rest = rest.slice(0, at) + " " + "_".repeat(n.key.length) + " " + rest.slice(at + n.key.length + 2);
+      const ids = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
+      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at })));
+    }
+    if (found.length >= 2) {
+      found.sort((a, b) => a[0]!.at - b[0]!.at);
+      // A neighborhood split into several NTAs brings all its parts while they fit in four columns;
+      // otherwise each name brings its first part, which its column names exactly.
+      const all = found.flat();
+      const pick = all.length <= 4 ? all : found.map((g) => g[0]!).slice(0, 4);
+      compare = [...new Map(pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }])).values()];
+      if (compare.length < 2) compare = undefined;
+    }
+  }
   const refersBack = / (it|them|there|those|these|that) /.test(s);
   if (set || (rel && refersBack)) understood = true;
-  return { patch, place, understood, set, rel, refersBack };
+  // Words the parser doesn't know ("evicted", "pizza", "landlords") with a place but no measure go to
+  // Ask rather than quietly showing rent: a measure or dataset must be named, or the question must be
+  // only a place ("bushwick").
+  const measured = !!lens || !!patch.layers || !!set;
+  if (patch.rank && !measured) understood = false;
+  if (place && !measured && unknownWords(s, place.name).length > 1) understood = false;
+  if (compare) understood = true;
+  return { patch, place, compare, understood, set, rel, refersBack };
 }
 
 /** The next question stack: start a new one, or build on the current one. */

@@ -59,10 +59,12 @@ function whenQuiet(cb: () => void) {
 
 export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
-  onSelect: (id: string | null) => void; nav: Nav;
+  onSelect: (id: string | null, add?: boolean) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
   places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame }, ref) {
+  /** Right-click on an area, in page coordinates: the Around menu. */
+  onAround?: (a: { id: string; x: number; y: number }) => void;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, onAround }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -73,6 +75,8 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  const aroundRef = useRef(onAround);
+  aroundRef.current = onAround;
   const navRef = useRef(nav);
   navRef.current = nav;
   const focusRef = useRef(focus);
@@ -109,7 +113,11 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? 9.35 : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
-        onSelect: (id) => selectRef.current(id),
+        onSelect: (id, add) => selectRef.current(id, add),
+        onContext: (id, x, y) => {
+          const b = box.current?.getBoundingClientRect();
+          if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
+        },
         onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
         onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, ...(mm.bearing ? { bearing: mm.bearing } : {}), ...(mm.pitch ? { pitch: mm.pitch } : {}) }),
       });

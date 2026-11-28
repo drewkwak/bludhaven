@@ -1,0 +1,68 @@
+# The daily Socrata refresh (spike C's watermark pattern at aggregate grain). Each point dataset
+# is gated on the portal's rowsUpdatedAt, then only years with rows past the stored watermark are
+# re-pulled; the cubes are rebuilt and published to R2 only for datasets that changed.
+#
+# Runners keep nothing, so the pull state lives in the bucket under state/ (outside pub/, so the
+# app never serves it): each source's meta.json and current-year CSVs, the warehouse, and the
+# boundary GeoJSONSeq the cubes join to. The data pipeline seeds it once; until then this does
+# nothing. Turn it on with the repo variable REFRESH_ENABLED=true.
+#
+# Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
+# points:tier2 (only when the inventory changes). Run those by hand.
+name: refresh
+on:
+  schedule:
+    - cron: "40 10 * * *" # 10:40 UTC, after the portal's nightly restamp (about 02:40 UTC) has settled
+  workflow_dispatch:
+    inputs:
+      datasets:
+        description: Only these datasets (space separated); empty for all
+        required: false
+concurrency: { group: refresh, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  refresh:
+    if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      DATA_DIR: .data
+      AWS_DEFAULT_REGION: auto
+      DATASETS: ${{ inputs.datasets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: R2 credentials from the API token
+        # An R2 S3 key pair is the token's id and the SHA-256 of the token (spike C).
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$id"
+          echo "::add-mask::$secret"
+          {
+            echo "R2_ACCESS_KEY_ID=$id"; echo "R2_SECRET_ACCESS_KEY=$secret"
+            echo "AWS_ACCESS_KEY_ID=$id"; echo "AWS_SECRET_ACCESS_KEY=$secret"
+            echo "R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+          } >> "$GITHUB_ENV"
+      - name: Restore the pull state
+        run: |
+          for d in raw warehouse work/tiles; do
+            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+          done
+          test -n "$(ls -A "$DATA_DIR/raw" 2>/dev/null)" || { echo "state/ is not seeded yet; nothing to refresh"; exit 1; }
+      - name: Pull what changed
+        run: bun pipeline points:pull $DATASETS
+      - name: Rebuild and publish the cubes
+        run: bun pipeline points:cubes $DATASETS
+      - name: Save the pull state
+        if: always()
+        run: |
+          for d in raw warehouse; do
+            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+          done

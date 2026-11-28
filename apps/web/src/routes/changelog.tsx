@@ -8,13 +8,13 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { indexEntry } from "@bludhaven/catalog";
-import { serverPubFetch } from "../lib/pub.server";
+import { NotPublished, serverPubJson } from "../lib/pub.server";
 
 const getChangelog = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    return { ok: true as const, entries: decodeChangelog(await (await serverPubFetch("changelog.json")).json()) as ChangelogEntry[] };
+    return { ok: true as const, entries: decodeChangelog(await serverPubJson("changelog.json")) as ChangelogEntry[] };
   } catch (e) {
-    return { ok: false as const, error: String(e) };
+    return { ok: false as const, error: e instanceof NotPublished ? "nothing is published yet." : String(e) };
   }
 });
 

@@ -6,7 +6,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, Level, ViewSearch } from "@bludhaven/schema";
 import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
+import { useState } from "react";
 import { useDetails } from "../../lib/data";
+import { useCase } from "../../lib/casefile";
+import { CaseTab, SavedTab } from "../casefile/CaseTab";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
 
@@ -25,7 +28,31 @@ function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: 
   );
 }
 
-export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
+/** The Casefile (interaction model v4): the left drawer with the case's steps, saved cases, and the
+ * Data tab (lens, geography and every layer), which is what the rail used to be. */
+export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[]; current: Record<string, string | number> }) {
+  const { steps } = useCase();
+  const [tab, setTab] = useState<"case" | "saved" | "data" | null>(null);
+  const shown = tab ?? (steps.length > 1 ? "case" : "data");
+  return (
+    <nav aria-label="Casefile" {...stylex.props(s.rail, search.rail && s.railOpen)}>
+      <div {...stylex.props(s.phoneHead)}>
+        <b>Casefile</b>
+        <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
+      </div>
+      <div {...stylex.props(s.tabs, s.top)} role="tablist" aria-label="Casefile">
+        {(["case", "saved", "data"] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => setTab(k)} {...stylex.props(s.tab, shown === k && s.tabOn)}>
+            {k === "case" ? `Case${steps.length ? ` · ${steps.length}` : ""}` : k === "saved" ? "Saved" : "Data"}
+          </button>
+        ))}
+      </div>
+      {shown === "case" ? <CaseTab nav={nav} current={current} /> : shown === "saved" ? <SavedTab nav={nav} /> : <DataTab search={search} r={r} nav={nav} live={live} />}
+    </nav>
+  );
+}
+
+function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   const details = useDetails();
   const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && LAYER_INFO[id]);
   const toggle = (id: LayerId) => {
@@ -35,11 +62,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
     nav({ layers: next }, { push: true });
   };
   return (
-    <nav aria-label="Lens and layers" {...stylex.props(s.rail, search.rail && s.railOpen)}>
-      <div {...stylex.props(s.phoneHead)}>
-        <b>Layers</b>
-        <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
-      </div>
+    <div>
       <div {...stylex.props(s.grp)}>Lens</div>
       <div {...stylex.props(s.tabs)} role="group" aria-label="Lens">
         {(["amount", "change"] as const).map((l) => (
@@ -77,7 +100,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
         );
       })}
       <a href="/catalog" {...stylex.props(s.cat, s.gap)}><span>Catalog: sources, coverage and licences</span><span {...stylex.props(s.num)}>→</span></a>
-    </nav>
+    </div>
   );
 }
 
@@ -87,7 +110,7 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRight: `1px solid ${color.rule}`,
     overflow: "auto",
-    paddingBlock: "8px 16px",
+    paddingBlock: "0 16px",
     display: { default: "block", [media.phone]: "none" },
   },
   // On phones the rail is a full-screen sheet, opened from the Layers button.
@@ -97,6 +120,7 @@ const s = stylex.create({
   done: { border: `1px solid ${color.rule2}`, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
   grp: { paddingBlock: "14px 6px", paddingInline: "16px", fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },
   gap: { marginTop: "10px" },
+  top: { paddingTop: "4px", position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   num: { fontVariantNumeric: "tabular-nums", fontSize: t.sm, color: color.fg3 },
   tabs: { display: "flex", gap: "18px", paddingInline: "16px", paddingBottom: "8px", borderBottom: `1px solid ${color.rule}`, marginBottom: "4px" },
   tab: {
