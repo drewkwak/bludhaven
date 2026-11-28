@@ -2,7 +2,7 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
-import { serverPubFetch as pubFetch } from "./pub.server";
+import { NotPublished, serverPubJson } from "./pub.server";
 
 export interface Boot {
   root: RootManifest;
@@ -15,12 +15,12 @@ let cached: { at: number; boot: Boot } | undefined;
 
 async function load(): Promise<Boot> {
   if (cached && Date.now() - cached.at < 60_000) return cached.boot;
-  const root = decodeRoot(await (await pubFetch("manifest.json")).json());
+  const root = decodeRoot(await serverPubJson("manifest.json"));
   const entries = await Promise.all(
     // Only what the first view needs is inlined; every other dataset's manifest loads on demand.
     Object.entries(root.datasets)
       .filter(([k]) => CORE.includes(k))
-      .map(async ([k, d]) => [k, decodeDataset(await (await pubFetch(d.manifest)).json())] as const),
+      .map(async ([k, d]) => [k, decodeDataset(await serverPubJson(d.manifest))] as const),
   );
   const boot = { root, datasets: Object.fromEntries(entries) };
   cached = { at: Date.now(), boot };
@@ -31,6 +31,6 @@ export const getBoot = createServerFn({ method: "GET" }).handler(async () => {
   try {
     return { ok: true as const, boot: await load() };
   } catch (e) {
-    return { ok: false as const, error: String(e) };
+    return { ok: false as const, error: String(e), missing: e instanceof NotPublished };
   }
 });
