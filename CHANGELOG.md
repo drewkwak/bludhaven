@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:45 — The address index is on Cloudflare
+
+- All 967,870 address points are loaded into the production D1 database and answer searches there.
+  The load wrote about three rows per address (the row, the search index and the location index),
+  which the loader's notes now say. The app on your Mac still reads the identical local copy until the
+  API Worker is deployed.
+
 ## 2026-11-28 18:35 — Address search on our own index
 
 - NYC's 967,870 address points (City Planning's CSCL, NYC Open Data) are joined to their 2020 tract
@@ -13,8 +20,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   its tract with a pin. "5th av", "w 55th street" and Queens numbers like "10-38" all match.
 - The search and locate API (/api/v1) is a small Hono app that reads D1 in production and the same
   SQLite file locally. NYC GeoSearch stays as the fallback.
-- The D1 load is split into 13 day-sized files (80,000 rows each) for the free plan, with a loader that
-  remembers progress and runs at most once a day. Nothing has been written to Cloudflare yet.
+- The D1 load is split into 13 files of 80,000 rows, with a loader that remembers progress.
 
 ## 2026-11-28 18:20 — Nothing from the map shows through the panels
 

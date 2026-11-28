@@ -1,4 +1,7 @@
-// Loads the address index into D1 one day-sized file at a time (free tier: 100,000 writes a day).
+// Loads the address index into D1 one file at a time. Each address writes about three rows (the row,
+// its FTS entry, the latitude index), so on the free tier (100,000 writes a day, shared by every D1
+// database in the account) a file of 80,000 rows is too big for one day: lower ROWS_PER_DAY to
+// about 30,000 there. On Workers Paid, pass --all.
 // It remembers which files are done in .data/work/d1/progress.json and refuses to run twice in a
 // UTC day. It writes to your Cloudflare account, so it only runs with --remote and a database name.
 //   bun scripts/d1-load.ts --remote <d1-database-name> [--all]
