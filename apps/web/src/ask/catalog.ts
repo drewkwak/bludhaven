@@ -2,7 +2,7 @@
 // from the published manifests, plus the plain words people use for it. The decision model chooses
 // from these lists and the model loop reads them through tools, so nothing it names can be outside
 // what the app can draw.
-import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { decodeDataset, decodeRoot, LAYER_RE, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
 import { indexEntry } from "@bludhaven/catalog";
 import { DATASET_WORDS } from "../lib/parse";
 import { headlineCube, type Places } from "../lib/data";
@@ -26,7 +26,6 @@ export interface AskCatalog {
   places: Places;
 }
 
-const LAYER_RE = /^[a-z0-9]{1,16}$/;
 
 /** The parser's regex alternatives as plain words: "smoke shops?" → "smoke shop", "dispensar(y|ies)" → "dispensary". */
 const wordsFor = (id: string) =>

@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { fillHeadline, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, restoreSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
 import { valuesFor } from "../../lib/ask";
@@ -26,7 +26,7 @@ export function ReportView({ report, how, boot, places, search, nav }: {
     for (const [i, x] of report.sections.entries())
       recordStep({ label: x.title, q: `${report.title} (${i + 1}/${report.sections.length})`, via: "ask", search: x.search, ask: { route: how.route, models: how.models, cost: i ? 0 : how.cost } });
     // Land on the last section, which is the case's newest step, so landing adds no duplicate step.
-    nav({ ...parseSearch(report.sections[report.sections.length - 1]!.search), rail: true }, { push: true });
+    nav({ ...restoreSearch(report.sections[report.sections.length - 1]!.search), rail: true }, { push: true });
     return start;
   };
   return (
@@ -34,7 +34,7 @@ export function ReportView({ report, how, boot, places, search, nav }: {
       <ol {...stylex.props(s.list)}>
         {report.sections.map((x, i) => (
           <li key={i} {...stylex.props(s.sec, isCur(x.search) && s.on)}>
-            <button type="button" onClick={() => nav({ ...parseSearch(x.search) }, { push: true })} {...stylex.props(s.go)}>
+            <button type="button" onClick={() => nav({ ...restoreSearch(x.search) }, { push: true })} {...stylex.props(s.go)}>
               <span {...stylex.props(s.n)}>{i + 1}</span>
               <span>
                 <span {...stylex.props(s.title)}>{x.title}</span>

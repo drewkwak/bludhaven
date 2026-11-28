@@ -5,7 +5,7 @@ import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { parseSearch } from "@bludhaven/schema";
+import { restoreSearch } from "@bludhaven/schema";
 import { clearCase, deleteSaved, openSaved, removeStep, saveCase, setPresent, useCase, type CaseStep } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
@@ -18,7 +18,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
   const [name, setName] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const cur = JSON.stringify(current);
-  const go = (st: CaseStep) => nav({ ...parseSearch(st.search) }, { push: true });
+  const go = (st: CaseStep) => nav({ ...restoreSearch(st.search) }, { push: true });
   if (!steps.length)
     return <p {...stylex.props(s.empty)}>Each question, chip change and Around pick becomes a step here. Click a step to go back to it; save the case to keep it.</p>;
   return (
@@ -76,7 +76,7 @@ export function SavedTab({ nav }: { nav: Nav }) {
           <button type="button" {...stylex.props(s.go)} onClick={() => {
             openSaved(c);
             const last = c.steps[c.steps.length - 1];
-            if (last) nav({ ...parseSearch(last.search) }, { push: true });
+            if (last) nav({ ...restoreSearch(last.search) }, { push: true });
           }}>
             <span {...stylex.props(s.q)}>{c.name}</span>
             <span {...stylex.props(s.label)}>{c.steps.length} steps · {new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>

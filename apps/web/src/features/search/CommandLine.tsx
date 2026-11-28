@@ -49,7 +49,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
         e.preventDefault();
         input.current?.focus();
       }
-      if (e.key === "Escape" && tag !== "input") {
+      if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
         else if (search.focus) nav({ focus: undefined }, { push: true });
       }

@@ -6,7 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { parseSearch } from "@bludhaven/schema";
+import { restoreSearch } from "@bludhaven/schema";
 import { setPresent, useCase } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
@@ -14,7 +14,7 @@ export function PresentBar({ nav }: { nav: Nav }) {
   const { steps, present } = useCase();
   const st = present != null ? steps[present] : undefined;
   useEffect(() => {
-    if (st) nav({ ...parseSearch(st.search) }, { push: false });
+    if (st) nav({ ...restoreSearch(st.search) }, { push: false });
   }, [present]);
   useEffect(() => {
     if (present == null) return;
@@ -22,10 +22,12 @@ export function PresentBar({ nav }: { nav: Nav }) {
       if ((document.activeElement?.tagName ?? "").toLowerCase() === "input") return;
       if (e.key === "ArrowRight") setPresent(present + 1);
       if (e.key === "ArrowLeft") setPresent(present - 1);
-      if (e.key === "Escape") setPresent(null);
+      // Escape ends Present only; it must not also clear the place the step had focused.
+      if (e.key === "Escape") { e.preventDefault(); setPresent(null); }
     };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
+    // Capture runs before the command line's Escape handler, which skips handled keys.
+    addEventListener("keydown", onKey, true);
+    return () => removeEventListener("keydown", onKey, true);
   }, [present]);
   if (present == null || !st) return null;
   return (
