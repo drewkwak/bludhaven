@@ -61,7 +61,8 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
   if (spec.year) raw.year = spec.year;
   if (spec.from) raw.from = spec.from;
   if (spec.rank) raw.rank = spec.rank;
-  if (spec.level) raw.level = spec.level;
+  // A focused place is drawn tract by tract, so a level only applies to citywide views.
+  if (spec.level && !raw.focus && !raw.sel) raw.level = spec.level;
   if (spec.view && spec.view !== "map") raw.view = spec.view;
   const s: ViewSearch = { ...parseSearch(raw), steps };
   if (spec.nycha === "only") s.layers = ["rent", "boro"];

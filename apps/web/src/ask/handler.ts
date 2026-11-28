@@ -30,7 +30,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "4";
+const LOGIC = "8";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -93,7 +93,7 @@ export async function handleAsk(req: Request): Promise<Response> {
         const l = await modelLoop(run, cat, q, previous, small);
         if (l.error) console.log("ask: model loop,", l.error);
         for (const u of l.calls) cost += costOf(small, u);
-        if (l.compiled) answer = { ...l.compiled, how: { route: "model", ...how() } };
+        if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
         else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }

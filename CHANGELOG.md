@@ -5,6 +5,26 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:25 — Ask: questions the parser can't read
+
+- Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
+  "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
+  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
+  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  checked form.
+- The answer opens the view and an answer card at the top of the right panel. The headline's numbers
+  are filled from the map's own data, never from a model; a headline with any other number is
+  rejected. "How we got this" shows which model read the question, how long it took and what it cost.
+- Questions about a private person, advice and predictions ("is Bushwick safe"), places outside NYC
+  and anything that is not a data question get one sentence and the closest datasets instead.
+- A hard spend cap: $15 a month, spread evenly over the days left, with per-session and per-IP shares
+  so no single visitor can use up a day. Repeat questions come from a cache at no cost.
+- A ranking question about a dataset ("where do people get evicted the most") now ranks that
+  dataset's tracts, not rent.
+- A ranking word alone no longer counts as understood, so it goes to Ask instead of quietly showing
+  rent.
+
 ## 2026-11-28 20:00 — Categories, and the rest of tier 1
 
 - When a dataset colors the map, a Category menu beside its name in the legend switches between its

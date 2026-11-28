@@ -45,7 +45,7 @@ export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSel
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
-  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} /> : null;
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
@@ -94,16 +94,17 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
-function Ranked({ r, ranked, places, rank, onSelect, linked, where }: {
+function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
   r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
-  onSelect: (id: string) => void; linked: Linked; where?: string;
+  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame;
 }) {
-  const amount = r.lens === "amount";
-  const fmt = (v: number) => (amount ? usd(v) : pct(v));
-  const what = amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
+  const amount = r.lens === "amount" || !!ev;
+  const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
+  const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{per(r, r.year)}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
           {ranked.map((x, i) => {

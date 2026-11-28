@@ -25,9 +25,11 @@ const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, t
 
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onAsk, asking }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   onPlace: (p: NonNullable<Parsed["place"]>) => void;
+  /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
+  onAsk: (q: string) => void; asking: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(search.q ?? "");
@@ -79,7 +81,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
     onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat] });
   };
 
-  const submit = async (text: string) => {
+  const submit = async (text: string, forceAsk = false) => {
+    if (!text.trim()) return;
+    if (forceAsk && !looksLikeAddress(text)) { setNote(null); return onAsk(text.trim()); }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
       setNote("Finding the address…");
@@ -97,8 +101,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
         ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true });
     }
     if (!p.understood) {
-      setNote("Not understood yet. Try a neighborhood, a borough, a year, or words like “change” or “rent”.");
-      return;
+      setNote(null);
+      return onAsk(text.trim());
     }
     setNote(null);
     // A new question starts from rent alone; layers from an earlier question don't linger unless asked for.
@@ -148,13 +152,17 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0} aria-controls="bh-address-list" aria-activedescendant={hits.length ? `bh-addr-${active}` : undefined}
             onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(q, true); return; }
               if (!hits.length) return;
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(hits.length - 1, a + 1)); }
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => setTimeout(() => setHits([]), 120)}
-            aria-label="Ask about any place or dataset" placeholder="Ask about an address, neighborhood or year" {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder="Ask about an address, a neighborhood, or anything in the data" {...stylex.props(s.input)} />
+          {q.trim() && !hits.length ? (
+            <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
+          ) : null}
         </form>
         {hits.length && input.current ? createPortal(
           <ul id="bh-address-list" role="listbox" {...stylex.props(s.list)}
@@ -262,6 +270,8 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
+  askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
   list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, border: `1px solid ${color.rule2}`,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },

@@ -42,7 +42,7 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   const c = headlineCube(m);
   if (!c || !LAYER_RE.test(m.dataset)) return undefined;
   const h = (m.headline ?? {}) as { city?: unknown; snapshot?: boolean; categories?: { key: string; label: string }[] };
-  if (!h.city || h.snapshot) return undefined;
+  if (!h.city && !h.snapshot) return undefined;
   const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);
   if (!ys.length) return undefined;
   const levels = [...new Set(Object.values(m.cubes).map((x) => x.level))];
