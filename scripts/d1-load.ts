@@ -18,16 +18,20 @@ if (st.lastDay === today) {
   process.exit(0);
 }
 const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
-const next = files.find((f) => !st.done.includes(f));
-if (!next) {
-  console.log(`All ${files.length} files are loaded.`);
-  process.exit(0);
+// One day file per UTC day; the tiny schema file rides along with the first.
+for (;;) {
+  const next = files.find((f) => !st.done.includes(f));
+  if (!next) {
+    console.log(`All ${files.length} files are loaded.`);
+    break;
+  }
+  console.log(`Loading ${next} into ${db} (${st.done.length + 1} of ${files.length})…`);
+  const p = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", db, "--remote", "--yes", `--file=${dir}/${next}`], { stdout: "inherit", stderr: "inherit" });
+  if (p.exitCode !== 0) process.exit(p.exitCode ?? 1);
+  st.done.push(next);
+  if (next !== "000-schema.sql") st.lastDay = today;
+  await Bun.write(progress, JSON.stringify(st, null, 1));
+  if (next === "000-schema.sql") continue;
+  console.log(`Done for today. ${files.length - st.done.length} files left.`);
+  break;
 }
-console.log(`Loading ${next} into ${db} (${st.done.length + 1} of ${files.length})…`);
-const p = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", db, "--remote", "--yes", `--file=${dir}/${next}`], { stdout: "inherit", stderr: "inherit" });
-if (p.exitCode !== 0) process.exit(p.exitCode ?? 1);
-st.done.push(next);
-// The schema file is tiny; it and the first day's rows share a day.
-if (next !== "000-schema.sql") st.lastDay = today;
-await Bun.write(progress, JSON.stringify(st, null, 1));
-console.log(`Done. ${files.length - st.done.length} files left.`);
