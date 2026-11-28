@@ -1,3 +1,5 @@
+import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
+
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
 // Each is pulled already aggregated by Socrata (per location, category and month), then placed on
 // 2020 tracts, NTAs and ZIPs by point-in-polygon in the build. Person-name columns are never selected.
@@ -29,6 +31,8 @@ export interface Part {
   /** Overrides for this part (sales: the rolling file has no coordinates). */
   loc?: Loc;
   where?: string;
+  /** Not on Socrata: pulled by its own module into the same raw folder (Citi Bike). */
+  external?: boolean;
 }
 
 export interface PointSource {
@@ -42,6 +46,8 @@ export interface PointSource {
   cat?: string;
   /** Plain labels for raw category values. */
   catLabels?: Record<string, string>;
+  /** Tidy raw values: drop a leading code ("01 ONE FAMILY") or everything up to the first dash ("E-ELEVATOR"). */
+  labelStyle?: "codePrefix" | "afterDash";
   /** How many of the largest categories get their own cubes (the rest are "other"). Default 8. */
   topK?: number;
   /** Categories that always get their own cube (matched case-insensitively, by substring). */
@@ -86,7 +92,7 @@ export const POINT_SOURCES: PointSource[] = [
     dataset: "311x", name: "311 service requests by type",
     parts: [{ id: "erm2-nwe9" }],
     date: { col: "created_date", kind: "date" },
-    loc: { kind: "latlon", lat: "round(latitude * 2000) / 2000", lon: "round(longitude * 2000) / 2000" },
+    loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
     cat: "complaint_type", topK: 15, measures: { requests: "count" }, from: 2020, grain: "year",
   },
   {
@@ -113,14 +119,14 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "3h2n-5cm9" }],
     date: { col: "issue_date", kind: "ymd" },
     loc: { kind: "bbl", boro: "boro", block: "block", lot: "lot" },
-    cat: "violation_type", topK: 10, measures: { violations: "count" }, from: 2000,
+    cat: "violation_type", labelStyle: "afterDash", topK: 10, measures: { violations: "count" }, from: 2000,
   },
   {
     dataset: "dobcomplaints", name: "DOB complaints received",
     parts: [{ id: "eabe-havv" }],
     date: { col: "date_entered", kind: "mdy" },
     loc: { kind: "bin", bin: "bin" },
-    cat: "complaint_category", topK: 12, measures: { complaints: "count" }, from: 2000,
+    cat: "complaint_category", catLabels: DOB_COMPLAINT_CATEGORIES, topK: 12, measures: { complaints: "count" }, from: 2000,
   },
   {
     dataset: "pluto", name: "PLUTO tax lots",
@@ -145,7 +151,7 @@ export const POINT_SOURCES: PointSource[] = [
     date: { col: "sale_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     where: "sale_price > 10000",
-    cat: "building_class_category", topK: 8,
+    cat: "building_class_category", labelStyle: "codePrefix", topK: 8,
     measures: { sales: "count", median_price: "median:sale_price" }, units: { median_price: "usd" }, from: 2016,
   },
   {
@@ -155,6 +161,14 @@ export const POINT_SOURCES: PointSource[] = [
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "payment_method", catLabels: { metrocard: "MetroCard", omny: "OMNY" },
     measures: { riders: "sum:ridership" }, from: 2020,
+  },
+  {
+    dataset: "citibike", name: "Citi Bike trips",
+    parts: [{ id: "citibike", external: true }],
+    date: { col: "started_at", kind: "date" },
+    loc: { kind: "latlon", lat: "start_lat", lon: "start_lng" },
+    cat: "member_casual", catLabels: { member: "Member", casual: "Casual" },
+    measures: { trips: "count" }, from: 2025,
   },
 ];
 

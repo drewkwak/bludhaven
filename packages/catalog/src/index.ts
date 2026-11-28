@@ -76,7 +76,7 @@ export const DATASETS: Record<string, DatasetInfo> = {
   nypd: {
     id: "nypd", name: "NYPD complaints", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
     sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly (historic), quarterly (year to date)", licence: OPEN, domain: "safety",
-    notes: "Felony, misdemeanor and violation complaints by the month they began. NYPD moves locations to the middle of the block and withholds the location of some crimes, such as rape, so those are not on the map. No victim or suspect fields are kept.",
+    notes: "Felony, misdemeanor and violation complaints by the month they began. Complaints NYPD publishes without a location are not on the map. No victim or suspect fields are kept.",
   },
   "311x": {
     id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",

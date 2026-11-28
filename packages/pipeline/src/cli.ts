@@ -12,6 +12,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
   "points:refs": async () => (await import("./sources/points/refs")).pullRefs(),
   "points:pull": async () => (await import("./sources/points/pull")).pullPoints(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
+  "citibike:pull": async () => (await import("./sources/citibike/pull")).pullCitibike(args[0] ? Number(args[0]) : undefined),
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   releases: async () => (await import("./publish/releases")).publishReleases(),

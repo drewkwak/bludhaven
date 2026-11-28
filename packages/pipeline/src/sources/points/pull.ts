@@ -155,6 +155,7 @@ export async function pullPoints(only: string[] = [], opts: { force?: boolean } 
   for (const s of POINT_SOURCES) {
     if (only.length && !only.includes(s.dataset)) continue;
     for (const p of s.parts) {
+      if (p.external) continue;
       try {
         await pullPart(s, p, opts);
       } catch (e) {

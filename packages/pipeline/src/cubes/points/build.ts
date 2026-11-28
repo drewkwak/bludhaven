@@ -40,6 +40,15 @@ const nice = (v: number) => {
 };
 export const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unknown";
 const title = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+export function cleanLabel(raw: string, style?: PointSource["labelStyle"], labels?: Record<string, string>) {
+  // DOB pads its type code and appends a second field after a run of spaces.
+  let v = (style === "afterDash" ? raw.trim().split(/\s{2,}/)[0]! : raw).replace(/\s+/g, " ").trim();
+  const known = labels?.[v] ?? labels?.[v.toUpperCase()] ?? labels?.[v.padStart(2, "0")];
+  if (known) v = known;
+  else if (style === "codePrefix") v = v.replace(/^[0-9]+[A-Z]?\s+/, "");
+  else if (style === "afterDash" && v.includes("-")) v = v.slice(v.indexOf("-") + 1);
+  return title(v.replace(/[\s–\-/:,]+$/, "").trim()) || "Unknown";
+}
 const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
 
 /** SQL that turns one part's raw CSVs into ev rows: lat, lon, zip, c, y, mo, n_*, v_*. */
@@ -119,7 +128,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   const mapping = new Map<string, { key: string; label: string }>();
   cats.forEach((r, i) => {
     const own = !s.cat ? false : i < topK || keepRx.some((k) => r.c.toLowerCase().includes(k));
-    const label = own ? (s.catLabels?.[r.c] ?? title(r.c)) : "Other";
+    const label = own ? cleanLabel(r.c, s.labelStyle, s.catLabels) : "Other";
     mapping.set(r.c, { key: own ? slug(label) : "other", label });
   });
   await d.run(`CREATE OR REPLACE TEMP TABLE catmap AS SELECT * FROM (VALUES ${[...mapping].map(([c, m]) => `(${q(c)}, ${q(m.key)}, ${q(m.label)})`).join(",")}) v(c, k, label)`);

@@ -42,3 +42,12 @@ describe("point sources", () => {
     expect(slug("")).toBe("unknown");
   });
 });
+
+import { cleanLabel } from "../src/cubes/points/build";
+test("category labels", () => {
+  expect(cleanLabel("01  ONE FAMILY DWELLINGS   ", "codePrefix")).toBe("One family dwellings");
+  expect(cleanLabel("E-ELEVATOR      ELEVATORREQUIRED", "afterDash")).toBe("Elevator");
+  expect(cleanLabel("6S", undefined, { "6S": "Elevator: Single Device" })).toBe("Elevator: Single Device");
+  expect(cleanLabel("5", undefined, { "05": "Permit: None" })).toBe("Permit: None");
+  expect(cleanLabel("Electrical Wiring: Defective/Exposed –")).toBe("Electrical Wiring: Defective/Exposed");
+});
