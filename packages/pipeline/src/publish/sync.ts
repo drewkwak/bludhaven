@@ -27,20 +27,32 @@ async function walk(dir: string): Promise<string[]> {
 
 const typeOf = (k: string) => (k.endsWith(".json") ? "application/json" : k.endsWith(".csv") ? "text/csv" : "application/octet-stream");
 
+async function retry<T>(f: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await f();
+    } catch (e) {
+      if (attempt >= 5) throw e;
+      await Bun.sleep(1000 * 2 ** attempt);
+    }
+  }
+}
+
 async function upload(r2: R2Store, items: { key: string; file: string }[], label: string) {
   let done = 0, skipped = 0, bytes = 0;
   const queue = [...items];
   const work = async () => {
     for (let it = queue.shift(); it; it = queue.shift()) {
-      if (!POINTERS.test(it.key) && (await r2.exists(it.key))) { skipped++; continue; }
-      const body = new Uint8Array(await Bun.file(it.file).arrayBuffer());
-      await r2.put(it.key, body, typeOf(it.key));
+      const item = it;
+      if (!POINTERS.test(item.key) && (await retry(() => r2.exists(item.key)))) { skipped++; continue; }
+      const body = new Uint8Array(await Bun.file(item.file).arrayBuffer());
+      await retry(() => r2.put(item.key, body, typeOf(item.key)));
       done++;
       bytes += body.byteLength;
       if (done % 500 === 0) log(`${label}: ${done} uploaded, ${skipped} already there, ${(bytes / 1e6).toFixed(0)} MB`);
     }
   };
-  await Promise.all(Array.from({ length: 16 }, work));
+  await Promise.all(Array.from({ length: 8 }, work));
   log(`${label}: ${done} uploaded (${(bytes / 1e6).toFixed(0)} MB), ${skipped} already there`);
 }
 
