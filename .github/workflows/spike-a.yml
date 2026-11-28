@@ -22,14 +22,15 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - name: Lint, format, types, unit tests
+      - name: Lint, format, unit tests
         run: |
           bun run lint
           bun fmt --check
-          bun check
           bun test src
       - name: Build both runtimes
         run: bun run build:all
+      - name: Types (after build, which generates the gitignored routeTree.gen.ts)
+        run: bun check
       - name: Bundle sizes (gzip)
         run: |
           for d in dist dist-redact; do
@@ -52,8 +53,6 @@ jobs:
           echo "react=$(grep -o 'https://[^ ]*workers.dev' react.log | head -1)" >> "$GITHUB_OUTPUT"
           echo "redact=$(grep -o 'https://[^ ]*workers.dev' redact.log | head -1)" >> "$GITHUB_OUTPUT"
       - name: Lighthouse on live URLs (mobile, slow 4G, 3 runs each)
-        env:
-          CHROME_PATH: ""
         run: |
           export CHROME_PATH=$(node -e "console.log(require('@playwright/test').chromium.executablePath())")
           for i in 1 2 3; do
