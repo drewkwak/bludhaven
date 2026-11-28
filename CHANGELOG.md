@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:05 — Brush the timeline
+
+- Drag across years on the timeline to compare its two ends: with rent on the map, it switches to
+  rent change from the first year to the last (snapped to the nearest years with five years
+  between them); with a dataset on the map, it jumps to the last year. A click still picks one year.
+
 ## 2026-11-28 19:55 — Steps for every Ask answer, and Present
 
 - An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
