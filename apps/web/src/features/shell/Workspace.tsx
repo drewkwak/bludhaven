@@ -13,6 +13,7 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
+import { activeMeasure, loadSet, tractsFor } from "../../lib/sets";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
@@ -52,11 +53,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [r?.year, r?.basis, entry]);
 
   const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
-  const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus;
+  const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length;
 
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map") => {
       if (!id) return nav({ sel: [] }, { push: true });
+      if (id.startsWith("nycha:")) return nav({ sel: [id] }, { push: true });
       nav({ sel: [`${r?.info.level ?? "tract"}:${id}`] }, { push: true });
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
@@ -80,6 +82,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     },
     [nav, places, r?.info.level],
   );
+  // Stacked questions: a named set and the tracts the last step relates to it.
+  const { measure, set: setId } = activeMeasure(search.steps);
+  const setManifest = boot.datasets.nycha;
+  const setFile = useAsync(setId && setManifest ? () => loadSet(setManifest) : null, [setId, setManifest?.version]).data;
+  const stepTracts = useMemo(() => (measure && setFile && fr ? tractsFor(setFile, measure.rel, fr.ids) : undefined), [measure?.rel, setFile, fr]);
+  const working = inside ?? stepTracts;
+
   const focusTrend = useAsync(
     r && focus && inside
       ? async () => {
@@ -129,19 +138,19 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         }}
       />
       {level0 ? null : <Rail search={search} r={r} nav={nav} />}
-      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel?.id ?? null} onSelect={(id) => select(id, "map")} nav={nav}
-        focus={focus} inside={inside} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} />
+      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
+        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} />
-        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" ? sel?.id : undefined} oneLane={level0}
+        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
-        <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : "city"} {...stylex.props(s.enter)}>
+        <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} />
         </div>
       </Sheet>
     </div>

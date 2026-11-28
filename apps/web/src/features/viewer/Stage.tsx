@@ -183,11 +183,20 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || !fr) return;
-    if (!focus || !inside) return m.setFocus(null, null);
+    if (!inside) return m.setFocus(null, null);
     const lvl = r.info.level;
+    if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
     const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
   }, [focus?.id, inside, ready, fr, r.info.level]);
+
+  // A named set on the map (NYCHA developments): ice fill and outline, above the data.
+  const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setSetLayer(setLayer ? { url: `${location.origin}/pub/${setLayer.url}`, minzoom: setLayer.minzoom, maxzoom: setLayer.maxzoom } : null);
+  }, [setLayer?.url, ready]);
   useEffect(() => {
     if (ready) mapRef.current?.setHighlight(highlight);
   }, [highlight, ready]);

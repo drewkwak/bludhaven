@@ -12,7 +12,8 @@ import { span, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { geocode, looksLikeAddress, parseQuestion, type Parsed } from "../../lib/parse";
+import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { stepLabel } from "../../lib/sets";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -58,12 +59,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
       return onPlace(a);
     }
     const p = parseQuestion(text, places);
+    const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
+    if (steps) {
+      setNote(null);
+      return nav({ steps, q: text, focus: undefined, sel: [], rank: undefined, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
+        ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true });
+    }
     if (!p.understood) {
       setNote("Not understood yet. Try a neighborhood, a borough, a year, or words like “change” or “rent”.");
       return;
     }
     setNote(null);
-    nav({ rank: undefined, ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
+    nav({ rank: undefined, steps: [], ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
     if (p.place) onPlace(p.place);
   };
 
@@ -108,7 +115,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             aria-label="Ask about any place or dataset" placeholder="Ask about an address, neighborhood or year" {...stylex.props(s.input)} />
         </form>
-        <div {...stylex.props(s.parse)} aria-live="polite">
+        {search.steps.length ? (
+          <ol {...stylex.props(s.steps)} aria-label="Question steps">
+            {search.steps.map((st, i) => (
+              <li key={i} {...stylex.props(s.step)}>
+                {i ? <span {...stylex.props(s.sep)}>→</span> : null}
+                <span {...stylex.props(s.stepN)}>{i + 1}</span>
+                <span {...stylex.props(s.stepT, i === search.steps.length - 1 && s.stepOn)}>{stepLabel(st, search.steps)}</span>
+                <button type="button" aria-label={`Remove step ${i + 1}`} {...stylex.props(s.x)}
+                  onClick={() => nav({ steps: search.steps.slice(0, i) }, { push: true })}>×</button>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <div {...stylex.props(s.parse, search.steps.length > 0 && s.parseHidden)} aria-live="polite">
           {note ? <span {...stylex.props(s.note)}>{note}</span> : parts.map(([k, v, f], i) => (
             <span key={k} {...stylex.props(s.part)}>
               {i ? <span {...stylex.props(s.sep)}>/</span> : null}
@@ -186,6 +206,15 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
+  steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
+    minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
+  step: { display: "inline-flex", alignItems: "center", gap: "6px" },
+  stepN: { fontVariantNumeric: "tabular-nums", color: color.fg3 },
+  stepT: { color: color.fg2 },
+  stepOn: { color: color.fg },
+  x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "20px", height: layout.hit, color: { default: color.fg3, ":hover": color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  parseHidden: { display: "none" },
   loc: { display: { default: "none", [media.phone]: "block" }, gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px", border: `1px solid ${color.rule2}`,
     paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",

@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:00 — Questions that build on each other, starting with NYCHA
+
+- NYCHA developments are a new dataset: 216 mapped developments from NYCHA's own map, joined to the
+  Development Data Book (apartments, residents, and NYCHA's average income-based rent). Each tract
+  knows how much of its land is NYCHA and how far it is from the nearest development.
+- Questions now stack. "nycha" puts the developments on the map and opens their dossier; a
+  follow-up like "rent around it" becomes step 2: tracts within 400 m of a development stay lit,
+  the rest of the city recedes, and the dossier compares them with tracts that are mostly NYCHA
+  land, tracts over 800 m away, and the whole city, by borough and over time.
+- The steps show under the command line, numbered, each with a remove button, and live in the URL
+  in the same shape AI search will produce. "inside", "away from" and "compare" work as follow-ups.
+- Click a development's shape for its dossier: apartments, residents, NYCHA's rent, and the tracts
+  nearest to it with their market rents.
+
 ## 2026-11-28 17:50 — Addresses and streets
 
 - Type an address ("450 Grand St Brooklyn"): NYC's own geocoder finds it, the map flies there and

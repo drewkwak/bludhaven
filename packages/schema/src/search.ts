@@ -9,8 +9,39 @@ export const VIEWS = ["map", "chart", "table"] as const;
 export type View = (typeof VIEWS)[number];
 export const LAYERS = ["rent", "hpd", "evictions", "311", "affordable", "dob", "boro"] as const;
 export type LayerId = (typeof LAYERS)[number];
-export const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl"] as const;
+export const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl", "nycha"] as const;
 export type SelKind = (typeof SEL_KINDS)[number];
+
+/** Named sets a question can build on (C7). */
+export const SETS = ["nycha"] as const;
+export type SetId = (typeof SETS)[number];
+export const RELATIONS = ["around", "inside", "outside", "compare"] as const;
+export type Relation = (typeof RELATIONS)[number];
+
+/**
+ * One step of a stacked question. A set step puts a named set on the map; a measure step answers a
+ * measure for tracts related to an earlier step (ref is that step's index). This is the shape the
+ * Ask model will emit too, so typed and generated questions build the same stack.
+ */
+export type Step =
+  | { kind: "set"; set: SetId }
+  | { kind: "measure"; measure: "rent"; rel: Relation; ref: number };
+
+export function parseSteps(v: unknown): Step[] {
+  if (typeof v !== "string" || !v) return [];
+  const out: Step[] = [];
+  for (const part of v.split("~").slice(0, 6)) {
+    const [k, a, b, c] = part.split(".");
+    if (k === "s" && (SETS as readonly string[]).includes(a ?? "")) out.push({ kind: "set", set: a as SetId });
+    else if (k === "m" && a === "rent" && (RELATIONS as readonly string[]).includes(b ?? "")) {
+      const ref = Number(c);
+      if (Number.isInteger(ref) && ref >= 0 && ref < out.length && out[ref]!.kind === "set") out.push({ kind: "measure", measure: "rent", rel: b as Relation, ref });
+    }
+  }
+  return out;
+}
+export const serializeSteps = (steps: Step[]) =>
+  steps.map((s) => (s.kind === "set" ? `s.${s.set}` : `m.${s.measure}.${s.rel}.${s.ref}`)).join("~");
 
 export interface Camera {
   zoom: number;
@@ -42,6 +73,8 @@ export interface ViewSearch {
   rank?: "top" | "bottom";
   /** The original question text, for display only. */
   q?: string;
+  /** A stacked question: each step builds on earlier ones. */
+  steps: Step[];
   /** Rail open (analyst level). */
   rail: boolean;
 }
@@ -56,6 +89,7 @@ export const DEFAULT_SEARCH: ViewSearch = {
   sel: [],
   layers: ["rent", "boro"],
   relief: false,
+  steps: [],
   rail: false,
 };
 
@@ -77,7 +111,7 @@ const list = (v: unknown): string[] =>
       ? v.split(",")
       : [];
 
-const SEL_RE = /^(tract|nta|zip|borough|bbl):[A-Za-z0-9]{1,12}$/;
+const SEL_RE = /^(tract|nta|zip|borough|bbl|nycha):[A-Za-z0-9]{1,12}$/;
 
 export function parseSel(id: string): { kind: SelKind; id: string } | undefined {
   if (!SEL_RE.test(id)) return undefined;
@@ -99,6 +133,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
         ? DEFAULT_SEARCH.layers
         : [...new Set(list(raw.layers).filter((x): x is LayerId => (LAYERS as readonly string[]).includes(x)))],
     relief: raw.relief === 1 || raw.relief === "1" || raw.relief === true,
+    steps: parseSteps(raw.steps),
     rail: raw.rail === 1 || raw.rail === "1" || raw.rail === true,
   };
   const year = int(raw.year, 1990, 2100);
@@ -145,5 +180,6 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.focus) out.focus = s.focus;
   if (s.rank) out.rank = s.rank;
   if (s.q) out.q = s.q;
+  if (s.steps.length) out.steps = serializeSteps(s.steps);
   return out;
 }

@@ -241,5 +241,10 @@ export const d = stylex.create({
   me: { color: { default: color.fg, ":hover": color.fg } },
   muted: { color: color.fg3, fontSize: t.sm },
   spk: { width: "64px", paddingLeft: "12px" },
+  barCell: { width: "40%", paddingLeft: "12px" },
+  bar: { display: "block", height: "8px", backgroundColor: color.fg3 },
+  barOn: { backgroundColor: color.fg },
+  gapR: { marginRight: "14px" },
+  pad: { paddingInline: "20px", paddingBlock: "12px", borderBottom: `1px solid ${color.rule}` },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
 });

@@ -19,8 +19,8 @@ test("every client dependency is in optimizeDeps.include", async () => {
       if (f.includes("server") || f.endsWith(".gen.ts")) continue;
       for (const line of (await Bun.file(resolve(root, f)).text()).split("\n")) {
         if (TYPE_ONLY.test(line.trim())) continue;
-        const m = /from "([^"./][^"]*)"|import\("([^"./][^"]*)"\)/.exec(line);
-        const spec = m?.[1] ?? m?.[2];
+        const m = /^\s*(?:import|export|\})\b.*\bfrom "([^"./][^"]*)"|^\s*import "([^"./][^"]*)"|\bimport\("([^"./][^"]*)"\)/.exec(line);
+        const spec = m?.[1] ?? m?.[2] ?? m?.[3];
         if (!spec || SKIP.test(spec)) continue;
         const pkg = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]!;
         if (!included.has(spec) && !included.has(pkg)) missing.add(spec);

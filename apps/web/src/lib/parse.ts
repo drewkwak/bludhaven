@@ -1,10 +1,15 @@
 // The local parser (UI plan, "Asking in plain words"): places, datasets, years and measure words,
 // with no network. It turns a question into a QuerySpec-shaped patch of URL state; the parse line
 // is then drawn from URL state, never from the question text.
-import type { Lens, ViewSearch } from "@bludhaven/schema";
+import type { Lens, Relation, SetId, Step, ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 
 export interface Parsed {
+  /** A named set the question mentions, and how it relates to the measure ("rent around NYCHA"). */
+  set?: SetId;
+  rel?: Relation;
+  /** "it", "them", "there": the question builds on the previous step. */
+  refersBack?: boolean;
   patch: Partial<ViewSearch>;
   place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number] };
   understood: boolean;
@@ -110,5 +115,31 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
     }
     if (place) understood = true;
   }
-  return { patch, place, understood };
+  let set: SetId | undefined;
+  if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
+  let rel: Relation | undefined;
+  if (/ (compare|compared|vs|versus) /.test(s)) rel = "compare";
+  else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
+  else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
+  else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
+  const refersBack = / (it|them|there|those|these|that) /.test(s);
+  if (set || (rel && refersBack)) understood = true;
+  return { patch, place, understood, set, rel, refersBack };
+}
+
+/** The next question stack: start a new one, or build on the current one. */
+export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): Step[] | undefined {
+  const lastSet = [...current].map((s, i) => [s, i] as const).reverse().find(([s]) => s.kind === "set");
+  if (p.set && !p.rel && !mentionsRent) return [{ kind: "set", set: p.set }];
+  if (p.rel || (p.set && mentionsRent)) {
+    let base = current;
+    let ref = lastSet?.[1];
+    if (p.set && (!lastSet || (lastSet[0].kind === "set" && lastSet[0].set !== p.set))) {
+      base = [{ kind: "set", set: p.set }];
+      ref = 0;
+    }
+    if (ref === undefined) return undefined;
+    return [...base.slice(0, 5), { kind: "measure", measure: "rent", rel: p.rel ?? "around", ref }];
+  }
+  return undefined;
 }

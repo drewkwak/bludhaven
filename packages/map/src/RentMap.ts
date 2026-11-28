@@ -269,6 +269,8 @@ export class RentMap {
       this.emitMove();
     });
     m.on("click", (e) => {
+      const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
+      if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null);
     });
@@ -357,6 +359,20 @@ export class RentMap {
     if (this.hovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
     this.hovered = id;
     if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+  }
+
+  /** A named set (NYCHA developments) drawn as ice shapes over the data. null removes it. */
+  setSetLayer(t: TileLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    for (const l of ["set-fill", "set-line"]) if (m.getLayer(l)) m.removeLayer(l);
+    if (m.getSource("set")) m.removeSource("set");
+    if (!t) return;
+    m.addSource("set", { type: "vector", tiles: [t.url], minzoom: t.minzoom, maxzoom: t.maxzoom });
+    const before = m.getLayer("hov") ? "hov" : undefined;
+    m.addLayer({ id: "set-fill", type: "fill", source: "set", "source-layer": "geo", paint: { "fill-color": P.overlay, "fill-opacity": P.overlayFillAlpha } }, before);
+    m.addLayer({ id: "set-line", type: "line", source: "set", "source-layer": "geo",
+      paint: { "line-color": P.overlay, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 15, 1.4], "line-opacity": 0.9 } }, before);
   }
 
   private pin: maplibregl.Marker | null = null;
