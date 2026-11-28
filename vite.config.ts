@@ -10,7 +10,10 @@ const useRedact = process.env.RUNTIME === "redact";
 
 export default defineConfig({
   plugins: [
-    useRedact && redact({ preset: "full" }),
+    useRedact &&
+      redact({
+        preset: process.env.REDACT_PRESET === "nano" ? "nano" : "full",
+      }),
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     stylex.vite({
       runtimeInjection: false,

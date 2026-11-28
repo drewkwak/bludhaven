@@ -3,6 +3,7 @@ name: spike-a
 on:
   push:
     branches: [claude/project-thread-wy2oyx, spike/a-runtime]
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
