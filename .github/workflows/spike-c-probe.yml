@@ -1,0 +1,43 @@
+name: spike-c-probe
+on:
+  push:
+    branches: [spike/c-pipeline]
+    paths: [.github/workflows/spike-c-probe.yml]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Metadata (views API)
+        run: |
+          B=https://data.cityofnewyork.us
+          curl -sS -D - -o meta.json "$B/api/views/erm6-fw3b.json"
+          jq '{name, rowsUpdatedAt, viewLastModified, publicationDate, indexUpdatedAt, rowsUpdatedAt_iso: (.rowsUpdatedAt|todate), viewLastModified_iso: (.viewLastModified|todate), columns: [.columns[]|{fieldName,dataTypeName}]}' meta.json
+      - name: Catalog API data_updated_at
+        run: curl -sS "https://api.us.socrata.com/api/catalog/v1?ids=erm6-fw3b" | jq '.results[0].resource | {updatedAt, data_updated_at, metadata_updated_at}'
+      - name: Max updated_at and count
+        run: |
+          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
+          time curl -sS -G "$B" --data-urlencode '$select=max(:updated_at) as m, count(*) as n' --data-urlencode "\$where=created_date >= '2020-01-01T00:00:00'"
+      - name: CSV sample with system fields
+        run: |
+          B=https://data.cityofnewyork.us/resource/erm6-fw3b.csv
+          curl -sS -D - -G "$B" --data-urlencode '$select=:id,:updated_at,:created_at,*' --data-urlencode '$limit=3' --data-urlencode '$order=:updated_at DESC' | head -c 4000
+      - name: Rows updated in last 24h / 7d
+        run: |
+          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
+          for d in 1 7; do
+            since=$(date -u -d "-$d day" +%Y-%m-%dT%H:%M:%S)
+            echo "since $since"; curl -sS -G "$B" --data-urlencode '$select=count(*) as n, min(created_date) as oldest_created' --data-urlencode "\$where=:updated_at > '$since' AND created_date >= '2020-01-01T00:00:00'"; echo
+          done
+      - name: Updated_at distribution by day (last 10 days)
+        run: |
+          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
+          since=$(date -u -d "-10 day" +%Y-%m-%dT%H:%M:%S)
+          curl -sS -G "$B" --data-urlencode '$select=date_trunc_ymd(:updated_at) as d, count(*) as n' --data-urlencode "\$where=:updated_at > '$since'" --data-urlencode '$group=d' --data-urlencode '$order=d'
+      - name: Time a one-month CSV pull (2024-03), unauthenticated
+        run: |
+          B=https://data.cityofnewyork.us/resource/erm6-fw3b.csv
+          /usr/bin/time -v curl -sS -o m.csv -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}\n' -G "$B" --data-urlencode '$select=:id,:updated_at,*' --data-urlencode "\$where=created_date >= '2024-03-01T00:00:00' AND created_date < '2024-04-01T00:00:00'" --data-urlencode '$limit=2000000' --data-urlencode '$order=:id' 2>&1 | grep -E 'http=|Elapsed|Maximum resident'
+          wc -l m.csv; ls -la m.csv
