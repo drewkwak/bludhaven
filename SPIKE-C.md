@@ -12,3 +12,7 @@ Status: in progress. Results are filled in as each timed run finishes.
 ## No-change run, first try (run 46179732600): 81 s, too slow
 
 The gate ran max(:updated_at) on Socrata, which took 80 s (one retry). Changed the gate to the portal's `rowsUpdatedAt` from the views API; the max query now runs only when that field moves.
+
+## No-change run (run 46180138416): pass
+
+Job 17 s from start to finish, pipeline command 5 s, gate `rowsUpdatedAt`. Whole run including queueing: 23 s.
