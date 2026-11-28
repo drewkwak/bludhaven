@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:50 — Addresses and streets
+
+- Type an address ("450 Grand St Brooklyn"): NYC's own geocoder finds it, the map flies there and
+  drops a pin, and the tract under it opens with every dataset. Only the typed address is sent.
+- Streets now draw as faint hairlines from a self-hosted Protomaps extract of the city
+  (OpenStreetMap data, credited in the instrument strip), so the map reads at street zoom.
+
 ## 2026-11-28 17:40 — Affordable housing and building permits
 
 - Two more real datasets from NYC Open Data: affordable housing units started under Housing New

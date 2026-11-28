@@ -32,6 +32,8 @@ export interface AreaState {
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
+  /** Protomaps basemap (OpenStreetMap). Only its roads are drawn: hairlines above the data. */
+  basemap?: TileLayer;
   layers: Record<string, TileLayer>;
   active: string;
   labels: [number, string, number, number][];
@@ -135,11 +137,22 @@ export class RentMap {
     const src = (t: TileLayer) => ({ type: "vector" as const, tiles: [t.url], minzoom: t.minzoom, maxzoom: t.maxzoom, promoteId: "geo_id" });
     m.addSource("borough", src(this.o.borough));
     for (const [k, t] of Object.entries(this.o.layers)) m.addSource(k, src(t));
+    if (this.o.basemap) m.addSource("base", { type: "vector", tiles: [this.o.basemap.url], minzoom: 0, maxzoom: this.o.basemap.maxzoom });
 
     m.addLayer({ id: "land", type: "fill", source: "borough", "source-layer": "geo", paint: { "fill-color": P.land } });
     m.addLayer({ id: "coast", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.coast, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 14, 1.6] } });
     this.addAreaLayers();
+    if (this.o.basemap) {
+      // Roads as hairlines: 8% white from z13 for minor roads, a little earlier and firmer for major ones.
+      m.addLayer({ id: "roads", type: "line", source: "base", "source-layer": "roads", minzoom: 11,
+        filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
+        paint: {
+          "line-color": P.hover,
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "kind"], ["highway", "major_road"], 0.1, 0], 13, ["match", ["get", "kind"], ["highway", "major_road"], 0.16, 0.08], 16, ["match", ["get", "kind"], ["highway", "major_road"], 0.22, 0.12]],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, ["match", ["get", "kind"], ["highway", "major_road"], 1.6, 0.8]],
+        } });
+    }
     m.addLayer({ id: "bl", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.boroughLine, "line-width": 0.8, "line-opacity": 0.28, "line-dasharray": [3, 2] } });
 
@@ -344,6 +357,26 @@ export class RentMap {
     if (this.hovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
     this.hovered = id;
     if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+  }
+
+  private pin: maplibregl.Marker | null = null;
+
+  /** Fly to a point (an address), mark it, and resolve to the area under it once tiles are drawn. */
+  async areaAt(lon: number, lat: number, zoom = 14.2): Promise<string | null> {
+    const m = this.map;
+    this.pin?.remove();
+    const el = document.createElement("div");
+    el.style.cssText = `width:12px;height:12px;border-radius:50%;border:2px solid ${P.selection};box-shadow:0 0 0 2px ${P.water};pointer-events:none`;
+    this.pin = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(m);
+    this.fly({ center: [lon, lat], zoom }, "place");
+    await new Promise<void>((res) => m.once("idle", () => res()));
+    const f = m.queryRenderedFeatures(m.project([lon, lat]), { layers: ["tx"] })[0];
+    return f ? String(f.id ?? f.properties.geo_id) : null;
+  }
+
+  clearPin() {
+    this.pin?.remove();
+    this.pin = null;
   }
 
   /** Frame a box. Pointer-triggered moves fly; keyboard and reduced motion jump. */

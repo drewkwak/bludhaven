@@ -122,7 +122,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0}
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
-          else setFocus(`${p.kind}:${p.id}`);
+          else if (p.kind === "address") {
+            nav({ level: "tract", focus: undefined }, { push: true });
+            void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
+          } else setFocus(`${p.kind}:${p.id}`);
         }}
       />
       {level0 ? null : <Rail search={search} r={r} nav={nav} />}

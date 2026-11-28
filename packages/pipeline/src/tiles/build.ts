@@ -89,6 +89,17 @@ export async function buildGeo() {
     log(`${l.key}: ${list.length} features, ${(body.byteLength / 1e6).toFixed(2)} MB pmtiles`);
   }
 
+  // Basemap: a Protomaps extract of the city (OpenStreetMap data, ODbL), if one has been fetched.
+  // `pmtiles extract https://build.protomaps.com/<date>.pmtiles .data/raw/protomaps/nyc-<date>.pmtiles --bbox=-74.27,40.48,-73.68,40.93 --maxzoom=15`
+  const { readdir } = await import("node:fs/promises");
+  const pm = (await readdir(paths.raw("protomaps")).catch(() => [] as string[])).filter((f) => f.endsWith(".pmtiles")).sort().pop();
+  if (pm) {
+    const body = new Uint8Array(await Bun.file(paths.raw("protomaps", pm)).arrayBuffer());
+    const rel = await putHashed(store, "tiles", "basemap", "pmtiles", body);
+    tiles.basemap = { url: rel.replace(/\.pmtiles$/, "") + "/{z}/{x}/{y}.mvt", minzoom: 0, maxzoom: 15 };
+    log(`basemap: ${pm}, ${(body.byteLength / 1e6).toFixed(0)} MB`);
+  } else log("basemap: none fetched; roads will not draw");
+
   // Place index: every place a person can name, with its parents. Feeds search and the dossier header.
   const places = await d.all<{ k: string; id: string; n: string; nta: string | null; b: string; x: number; y: number }>(`
     WITH t AS (SELECT geoid id, 'Census tract ' || ctlabel n, nta2020 nta, ntaname, boroname b, ST_PointOnSurface(ST_MakeValid(geom)) p FROM ST_Read(${q(b.tract2020)})),

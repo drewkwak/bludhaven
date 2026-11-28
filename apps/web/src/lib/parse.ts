@@ -6,7 +6,7 @@ import type { Places } from "./data";
 
 export interface Parsed {
   patch: Partial<ViewSearch>;
-  place?: { kind: "tract" | "nta" | "borough"; id: string; name: string; center: [number, number] };
+  place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number] };
   understood: boolean;
 }
 
@@ -34,6 +34,23 @@ function ntas(p: Places) {
     ntaIndex.sort((a, b) => b.key.length - a.key.length);
   }
   return ntaIndex;
+}
+
+/** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
+export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
+
+/**
+ * Addresses go to NYC's own geocoder (GeoSearch, the plan's fallback until the D1 index exists).
+ * Only the typed address is sent; nothing about the session is.
+ */
+export async function geocode(text: string): Promise<Parsed["place"] | undefined> {
+  const u = new URL("https://geosearch.planninglabs.nyc/v2/search");
+  u.searchParams.set("text", text.slice(0, 100));
+  u.searchParams.set("size", "1");
+  const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(() => undefined);
+  if (!r?.ok) return undefined;
+  const f = ((await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string } }[] }).features?.[0];
+  return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates } : undefined;
 }
 
 export function parseQuestion(text: string, places: Places | undefined): Parsed {

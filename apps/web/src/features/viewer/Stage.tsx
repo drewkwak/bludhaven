@@ -23,6 +23,8 @@ import type { Nav } from "../shell/Workspace";
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
   fitBox: (b: [number, number, number, number]) => void;
+  /** Fly to an address and return the area under it. */
+  areaAt: (lon: number, lat: number) => Promise<string | null>;
 }
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
@@ -76,6 +78,7 @@ export const Stage = forwardRef<StageApi, {
   useImperativeHandle(ref, () => ({
     fly: (center, zoom, kind) => mapRef.current?.fly({ center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom }, kind),
     fitBox: (b) => (mapRef.current ? mapRef.current.fitBox(b) : (pendingBox.current = b)),
+    areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
 
@@ -95,6 +98,7 @@ export const Stage = forwardRef<StageApi, {
       const m = new RentMap({
         container: box.current,
         borough: tl("borough"),
+        ...(geo.tiles!.basemap ? { basemap: tl("basemap") } : {}),
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
@@ -253,6 +257,7 @@ export const Stage = forwardRef<StageApi, {
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
         </div>
         <span {...stylex.props(s.sp)} />
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.attr)}>© OpenStreetMap</a> : null}
         <div {...stylex.props(s.compass)}>
           <span>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." {...stylex.props(s.cmp)}
@@ -300,6 +305,7 @@ const s = stylex.create({
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.phone]: "none" } },
   sp: { flex: 1 },
+  attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
   cmp: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

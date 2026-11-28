@@ -12,7 +12,7 @@ import { span, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { parseQuestion, type Parsed } from "../../lib/parse";
+import { geocode, looksLikeAddress, parseQuestion, type Parsed } from "../../lib/parse";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -48,7 +48,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
     return () => removeEventListener("keydown", onKey);
   }, [nav, search.sel.length, search.focus]);
 
-  const submit = (text: string) => {
+  const submit = async (text: string) => {
+    if (looksLikeAddress(text)) {
+      setNote("Finding the address…");
+      const a = await geocode(text);
+      if (!a) return setNote("That address wasn't found in New York City.");
+      setNote(null);
+      nav({ q: a.name, rank: undefined }, { push: true });
+      return onPlace(a);
+    }
     const p = parseQuestion(text, places);
     if (!p.understood) {
       setNote("Not understood yet. Try a neighborhood, a borough, a year, or words like “change” or “rent”.");
@@ -95,10 +103,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
-        <form role="search" onSubmit={(e) => (e.preventDefault(), submit(q))} {...stylex.props(s.form)}>
+        <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
-            aria-label="Ask about any place or dataset" placeholder="Ask about any place, neighborhood or year" {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder="Ask about an address, neighborhood or year" {...stylex.props(s.input)} />
         </form>
         <div {...stylex.props(s.parse)} aria-live="polite">
           {note ? <span {...stylex.props(s.note)}>{note}</span> : parts.map(([k, v, f], i) => (
