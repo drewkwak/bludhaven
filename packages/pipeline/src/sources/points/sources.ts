@@ -164,7 +164,7 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "wujg-7c2s", portal: "nys", from: 2020, to: 2024 }, { id: "5wq4-mkjj", portal: "nys", from: 2025 }],
     date: { col: "transit_timestamp", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "payment_method", catLabels: { metrocard: "MetroCard", omny: "OMNY" },
+    cat: "payment_method", catLabels: { METROCARD: "MetroCard", OMNY: "OMNY" },
     measures: { riders: "sum:ridership" }, from: 2020, chunk: "month",
   },
   {
@@ -216,13 +216,14 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "8h9b-rp9u", to: 2025 }, { id: "uip8-fykc", from: 2026 }],
     date: { col: "arrest_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction" },
+    cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction", "9": "Unknown", "(null)": "Unknown" },
     measures: { arrests: "count" }, from: 2006,
   },
   {
     dataset: "liquor", name: "SLA liquor licenses (active)",
     parts: [{ id: "9s3h-dpkz", portal: "nys" }],
-    date: { col: "originalissuedate", kind: "date" },
+    // A snapshot: original issue dates are blank for all but the newest licenses.
+    date: null,
     loc: { kind: "zip", zip: "zipcode" },
     where: "upper(trim(premisescounty)) in ('KINGS','QUEENS','NEW YORK','BRONX','RICHMOND')",
     cat: "description", topK: 10, measures: { licenses: "count" }, from: 1980,
@@ -239,14 +240,14 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "bs8b-p36w" }],
     date: { col: "c_o_issue_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "job_type", measures: { certificates: "count" }, from: 2012,
+    cat: "job_type", catLabels: { A1: "Major alteration (A1)", NB: "New building" }, measures: { certificates: "count" }, from: 2012,
   },
   {
     dataset: "storefronts", name: "Storefront registry (vacant or not)",
     parts: [{ id: "92iy-9c3n" }],
     date: { col: "filing_due_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "vacant_on_12_31", catLabels: { YES: "Vacant", NO: "Occupied" },
+    cat: "vacant_on_12_31", catLabels: { YES: "Vacant", NO: "Occupied", Y: "Vacant", N: "Occupied" },
     measures: { storefronts: "count" }, from: 2020, grain: "year",
   },
   {
@@ -290,7 +291,7 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "ic3t-wcy2" }],
     date: { col: "pre__filing_date", kind: "mdy" },
     loc: { kind: "latlon", lat: "gis_latitude", lon: "gis_longitude" },
-    cat: "job_type", catLabels: { NB: "New building", A1: "Major alteration (A1)", A2: "Alteration (A2)", A3: "Minor alteration (A3)", DM: "Demolition", SG: "Sign" },
+    cat: "job_type", catLabels: { NB: "New building", A1: "Major alteration (A1)", A2: "Alteration (A2)", A3: "Minor alteration (A3)", DM: "Demolition", SG: "Sign", PA: "Place of assembly", SC: "Subdivision (condo)", SI: "Subdivision (improved)", SU: "Subdivision (unimproved)" },
     measures: { filings: "count" }, from: 2000,
   },
   {

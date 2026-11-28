@@ -44,7 +44,7 @@ export function cleanLabel(raw: string, style?: PointSource["labelStyle"], label
   // DOB pads its type code and appends a second field after a run of spaces.
   let v = (style === "afterDash" ? raw.trim().split(/\s{2,}/)[0]! : raw).replace(/\s+/g, " ").trim();
   const known = labels?.[v] ?? labels?.[v.toUpperCase()] ?? labels?.[v.padStart(2, "0")];
-  if (known) v = known;
+  if (known) return known;
   else if (style === "codePrefix") v = v.replace(/^[0-9]+[A-Z]?\s+/, "");
   else if (style === "afterDash" && v.includes("-")) v = v.slice(v.indexOf("-") + 1);
   return title(v.replace(/[\s–\-/:,]+$/, "").trim()) || "Unknown";
@@ -81,7 +81,9 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     lon = "NULL::DOUBLE";
     zip = "substr(trim(r.zip), 1, 5)";
   }
-  return `SELECT * FROM (SELECT ${lat} lat, ${lon} lon, ${zip} zip0, ${cat} c, ${y} y, ${mo} mo, ${ms.join(", ")} FROM ${from})
+  // Some sources publish latitude and longitude swapped (NYPD shootings): NYC has lat ~40.7, lon ~-74.
+  const swapped = `(${lat} < 0 AND ${lon} > 0)`;
+  return `SELECT * FROM (SELECT CASE WHEN ${swapped} THEN ${lon} ELSE ${lat} END lat, CASE WHEN ${swapped} THEN ${lat} ELSE ${lon} END lon, ${zip} zip0, ${cat} c, ${y} y, ${mo} mo, ${ms.join(", ")} FROM ${from})
     WHERE y BETWEEN ${bounds.from} AND ${bounds.to}`;
 }
 
@@ -93,7 +95,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     const dir = rawDir(p);
     if (!(await Bun.file(`${dir}/meta.json`).exists())) continue;
     const meta = (await Bun.file(`${dir}/meta.json`).json()) as PartMeta;
-    const files = (await readdir(dir)).filter((f) => f.endsWith(".csv")).map((f) => `${dir}/${f}`).sort();
+    const files = (await readdir(dir)).filter((f) => (s.date ? /^\d{4,6}\.csv$/ : /^snapshot\.csv$/).test(f)).map((f) => `${dir}/${f}`).sort();
     if (!files.length) continue;
     metas[p.id] = meta;
     selects.push(partSql(s, files, p.loc ?? s.loc, meta, { from: Math.max(s.from, p.from ?? 0), to: Math.min(thisYear, p.to ?? thisYear) }));

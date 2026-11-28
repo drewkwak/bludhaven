@@ -5,9 +5,41 @@ know to show them, and the contract changes the data side would like but did not
 
 ## What was added
 
-| Dataset key | What | Levels | Years | Categories (cube suffix) | Measures |
-| --- | --- | --- | --- | --- | --- |
-STATUS_TABLE
+29 datasets. "Placed" is the share of the headline count that landed on a tract (ZIP for the
+ZIP-only ones). What each one is, and why a share is low, is in `DATASETS[key].notes` in
+packages/catalog.
+
+| Dataset key | Levels | Years | Categories (cube suffix) | Measures | Placed | Manifest |
+| --- | --- | --- | --- | --- | --- | --- |
+| `dcwp` | tract, nta, zip | 2000–2026 | 13: `home-improvement-contractor`, `tobacco-retail-dealer`, `secondhand-dealer-general`, `electronics-store`, … | licenses | 64.7% | 51 KB |
+| `cannabis` | zip | 2022–2026 | 6: `adult-use-retail-dispensary-license`, `adult-use-conditional-retail-dispensary-`, `adult-use-microbusiness-license`, `adult-use-cultivator-license`, … | licenses | 72.9% | 6 KB |
+| `nypd` | tract, nta, zip | 2006–2026 | `misdemeanor`, `felony`, `violation` | complaints | 100% | 20 KB |
+| `311x` | tract, nta, zip | 2020–2026 | 16: `illegal-parking`, `noise-residential`, `heat-hot-water`, `noise-street-sidewalk`, … | requests | 98.1% | 31 KB |
+| `collisions` | tract, nta, zip | 2012–2026 | (none) | crashes, injured, killed, pedestrians_injured, cyclists_injured | 88.8% | 18 KB |
+| `restaurants` | tract, nta, zip | 2015–2026 | `critical`, `not-critical`, `not-applicable` | violations | 98.4% | 13 KB |
+| `dobviol` | tract, nta, zip | 2000–2026 | 11: `elevator`, `low-pressure-boiler`, `local-law-62-91-boilers`, `fail-to-certify-class-1`, … | violations | 91.6% | 46 KB |
+| `dobcomplaints` | tract, nta, zip | 2000–2026 | 13: `illegal-conversion`, `permit-none-building-pa-demo-etc`, `elevator-defective-inoperative`, `building-shaking-vibrating-struct-stabil`, … | complaints | 94.7% | 57 KB |
+| `pluto` | tract, nta, zip | snapshot (as of 2026-11-23) | 12: `one-and-two-family`, `multi-family-walk-up`, `mixed-residential-and-commercial`, `vacant-land`, … | lots, units_res, bldg_area | 99.7% | 58 KB |
+| `sales` | tract, nta, zip | 2016–2026 | 8: `one-family-dwellings`, `coops-elevator-apartments`, `condos-elevator-apartments`, `two-family-dwellings`, … | sales, median_price | 95.5% | 42 KB |
+| `subway` | tract, nta, zip | 2020–2026 | `omny`, `metrocard` | riders | 100% | 9 KB |
+| `citibike` | tract, nta, zip | 2025–2026 | `member`, `casual` | trips | 99.9% | 5 KB |
+| `rodents` | tract, nta, zip | 2010–2026 | 8: `passed`, `bait-applied`, `failed-for-rat-activity`, `failed-for-other-reason`, … | inspections | 98.6% | 29 KB |
+| `bedbugs` | tract, nta, zip | 2018–2026 | (none) | filings, infested_units, units | 100% | 9 KB |
+| `litigations` | tract, nta, zip | 2010–2026 | 9: `tenant-action`, `heat-and-hot-water`, `tenant-action-harrassment`, `access-warrant-non-lead`, … | cases | 100% | 31 KB |
+| `hpdcomplaints` | tract, nta, zip | 2014–2026 | 13: `heat-hot-water`, `unsanitary-condition`, `paint-plaster`, `plumbing`, … | problems | 100% | 33 KB |
+| `shootings` | tract, nta, zip | 2006–2026 | (none) | shootings | 100% | 12 KB |
+| `arrests` | tract, nta, zip | 2006–2026 | `misdemeanor`, `felony`, `violation`, `unknown`, `infraction` | arrests | 99.9% | 25 KB |
+| `liquor` | zip | snapshot (as of 2026-11-28) | 11: `restaurant`, `grocery-store`, `food-and-beverage-business`, `additional-bar`, … | licenses | 99.0% | 6 KB |
+| `ecb` | tract, nta, zip | 2000–2026 | `class-2`, `class-1`, `non-hazardous`, `hazardous`, `class-3`, `unknown` | violations | 93.1% | 30 KB |
+| `cofo` | tract, nta, zip | 2012–2026 | `major-alteration-a1`, `new-building` | certificates | 99.5% | 13 KB |
+| `storefronts` | tract, nta, zip | 2020–2026 | `occupied`, `vacant`, `unknown` | storefronts | 97.5% | 9 KB |
+| `trees` | tract, nta, zip | snapshot (2015 census) | `good`, `fair`, `unknown`, `poor` | trees | 100% | 7 KB |
+| `dcwpinsp` | tract, nta, zip | 2023–2026 | 11: `tobacco-retail-dealer`, `electronic-cigarette-dealer`, `grocery-retail-808`, `misc-non-food-retail-817`, … | inspections | 99.9% | 22 KB |
+| `childcare` | tract, nta, zip | snapshot (as of 2026-11-27) | `preschool`, `infant-toddler`, `p-s-night-care` | programs | 99.6% | 6 KB |
+| `dobfilings` | tract, nta, zip | 2016–2026 | `2-family`, `1-family`, `3-family`, `unknown`, `garage`, `office-bldg`, `other` | filings | 96.5% | 20 KB |
+| `dobbispermits` | tract, nta, zip | 1990–2026 | `equipment-work`, `plumbing`, `construction-equipment`, `alteration`, `new-building`, `sign`, `foundation`, `demolition`, `other` | permits | 99.8% | 52 KB |
+| `dobbisjobs` | tract, nta, zip | 2000–2026 | 9: `alteration-a2`, `minor-alteration-a3`, `major-alteration-a1`, `new-building`, … | filings | 99.7% | 41 KB |
+| `energy` | tract, nta, zip | 2022–2025 | 9: `multifamily-housing`, `office`, `k-12-school`, `hotel`, … | buildings, median_site_eui | 96.2% | 32 KB |
 
 All of them are published to the local bucket (`.data/bucket/pub`, shared with the main checkout
 through `DATA_DIR=../bludhaven/.data`), so they are in the root manifest now and show up in the
@@ -77,4 +109,23 @@ bun pipeline points:cubes [keys…]   # placement, obs, cubes, manifests
 
 ## Skipped or partial
 
-SKIPPED_LIST
+No host was blocked: NYC Open Data, data.ny.gov and the Citi Bike trip bucket all answered.
+
+Tier 1 entries not built as their own dataset, and why:
+
+- Already live before this branch: HPD violations, evictions, affordable housing, DOB NOW permits,
+  311 by ZIP, 2020 tracts.
+- ACRIS master, legals, parties, references: `sales` uses DOF's sales files, which are the cleaned
+  version of the same deeds; parties are names.
+- Building footprints: used as the BIN -> BBL lookup (`points:refs`), not a map dataset.
+- Parks properties: shapes, better as a named set like NYCHA (a `sets/parks.ts`). Not done yet.
+- Property valuation and assessment (11.7M rows): next; it is a lot-level history like PLUTO.
+- NYC population by NTA: 2010 NTAs, needs the NTA crosswalk.
+- Air quality and health: UHF and community district geographies, not ours.
+- Open parking and camera violations, NYPD hate crimes: precinct and county only.
+- MTA daily ridership: citywide totals only; could be a lane.
+- For-hire vehicles, City Record, active corporations, citywide payroll: no place in the city
+  (or only a filing address), and payroll is names.
+- Citi Bike starts in January 2025 (`citibike:pull 2013` would backfill, ~8 GB a year to download).
+- Bedbug filings report infested units as owners file them; 2024's total looks high and was not
+  checked against HPD's own summary.

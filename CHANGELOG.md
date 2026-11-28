@@ -11,6 +11,25 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   sheet with every lens, geography and dataset, and Done closes it.
 - The instrument strip drops the scale bar on phones so Map / Table and Flat / 3D always fit.
 
+## 2026-11-28 17:55 — 29 more datasets (data only, not yet on the map)
+
+- New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
+  ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
+  their own categories), cannabis licenses (ZIP only), NYPD complaints (felony, misdemeanor,
+  violation, since 2006), 311 requests by complaint type (since 2020), motor vehicle collisions
+  (crashes, injuries and deaths, pedestrians and cyclists), restaurant inspection violations,
+  DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
+  use), property sales with median price (since 2016), subway ridership by payment method and
+  Citi Bike trips (2025 on).
+- Also: rodent inspections, bedbug filings, HPD housing litigations and tenant complaints,
+  shootings, arrests, liquor licenses, DOB ECB violations, certificates of occupancy, DOB job
+  filings and permits from the older BIS system, storefront vacancy, the 2015 street tree census,
+  DCWP inspections, child care programs, and large buildings' energy use (Local Law 84).
+- One shared pipeline does all of them: pulls are gated on each source's update stamp and only
+  re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
+  placed on the same shapes the map draws. Person-name fields are never downloaded.
+- They are in the catalog and each place's Sources list now. Map layers for them come next.
+
 ## 2026-11-28 19:30 — Thirty datasets on the map
 
 - Every dataset the data thread ingested is now in the app (merged from data/tier1): NYPD
