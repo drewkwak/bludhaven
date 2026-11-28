@@ -12,7 +12,7 @@ import { parseSel, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { frame, resolve, type Frame } from "../../lib/view";
-import { parseFocus, tractsIn, trend } from "../../lib/stats";
+import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
@@ -92,7 +92,25 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
-  useEffect(() => setHighlight(null), [search.focus, search.sel.join(), r?.year, r?.lens]);
+  // Superlative questions: the ten highest or lowest tracts (inside the focus, if any) are lit.
+  const ranked = useMemo(() => {
+    if (!search.rank || !fr || !r) return undefined;
+    const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
+      .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
+    xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
+    return xs.slice(0, 10);
+  }, [search.rank, fr, inside, r?.lens]);
+  useEffect(() => {
+    setHighlight(ranked ? new Set(ranked.map((x) => x.id)) : null);
+  }, [search.focus, search.sel.join(), r?.year, r?.lens, ranked]);
+  const rankedKey = ranked?.map((x) => x.id).join() ?? "";
+  useEffect(() => {
+    if (!ranked?.length || !places || search.sel.length) return;
+    const pts = ranked.map((x) => places.tract[x.id]).filter((t) => !!t).map((t) => [t![3], t![4]] as const);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    stage.current?.fitBox([Math.min(...xs) - 0.01, Math.min(...ys) - 0.008, Math.max(...xs) + 0.01, Math.max(...ys) + 0.008]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rankedKey, places]);
 
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
@@ -120,7 +138,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : "city"} {...stylex.props(s.enter)}>
           <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} />
         </div>
       </Sheet>
     </div>

@@ -55,6 +55,9 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
       if (years.length > 1) patch.year = Math.max(...years);
     } else patch.year = years[years.length - 1]!;
   }
+  if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) { patch.rank = "top"; understood = true; }
+  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) { patch.rank = "bottom"; understood = true; }
+  if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
   if (/ (violation|violations|hpd) /.test(s)) { patch.layers = ["rent", "hpd", "boro"]; understood = true; }

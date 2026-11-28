@@ -28,17 +28,51 @@ interface Headline {
   boroughs: Record<string, { years: number[] } & Record<string, number[]> & { moe: Record<string, number[]> }>;
 }
 
-export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked }: {
+export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
+  ranked?: { id: string; v: number | null }[];
 }) {
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} />;
+    return <>{top}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} />;
+  return <>{top}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+}
+
+/** The answer to a superlative question, first: the ten tracts, lit on the map. */
+function Ranked({ r, ranked, places, rank, onSelect, linked, where }: {
+  r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
+  onSelect: (id: string) => void; linked: Linked; where?: string;
+}) {
+  const amount = r.lens === "amount";
+  const fmt = (v: number) => (amount ? usd(v) : pct(v));
+  const what = amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
+  return (
+    <div {...stylex.props(s.blk, s.answer)}>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{per(r, r.year)}</span></h3>
+      <table {...stylex.props(s.table)}>
+        <tbody>
+          {ranked.map((x, i) => {
+            const t0 = places?.tract[x.id];
+            return (
+              <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)} onClick={() => onSelect(x.id)}
+                onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
+                onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
+                <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
+                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
+                <td {...stylex.props(s.td, s.v)}>{x.v != null ? fmt(x.v) : "–"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p {...stylex.props(s.mth)}>{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+    </div>
+  );
 }
 
 const per = (r: Resolved, y: number) => r.info.entry.periods[y] ?? span(y);
@@ -444,6 +478,8 @@ const s = stylex.create({
   dimText: { color: color.fg3, fontSize: t.sm },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer",
     ":hover": { color: color.fg } },
+  answer: { backgroundColor: color.raise },
+  answerH: { color: color.fg, fontWeight: t.w500 },
   rk: { width: "32px", color: color.fg3, fontVariantNumeric: "tabular-nums" },
   skChart: { height: "170px", backgroundColor: color.raise },
   skH: { height: "24px", width: "60%", marginTop: "8px", marginBottom: "6px", backgroundColor: color.raise },

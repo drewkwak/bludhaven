@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:30 — Superlative questions
+
+- "cheapest rent in queens", "where did rent rise most", "most expensive tracts in harlem": the map
+  focuses the place, frames and outlines the ten highest or lowest tracts, and the dossier opens with
+  that ranked list. For change questions, only clear changes count.
+
 ## 2026-11-28 17:20 — Fix: "Cannot read properties of null (reading 'useRef')"
 
 - The crash came from the dev server: the new Table view pulled in a library Vite had not
