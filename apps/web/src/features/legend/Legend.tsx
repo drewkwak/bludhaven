@@ -25,7 +25,7 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
 
-export function Legend({ r, fr, search, rent, keys = [], neutral = false, eventFrame }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
 }) {
   const [open, setOpen] = useState(false);
@@ -48,7 +48,15 @@ export function Legend({ r, fr, search, rent, keys = [], neutral = false, eventF
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+          <span {...stylex.props(s.titleRow)}>
+            <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            {eventFrame.categories.length > 1 ? (
+              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
+                <option value="">All</option>
+                {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              </select>
+            ) : null}
+          </span>
           <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
         </div>
         <div {...stylex.props(s.ramp)}>
@@ -200,6 +208,9 @@ const s = stylex.create({
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
   q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
+  titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pop: {
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
     backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",

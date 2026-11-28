@@ -103,10 +103,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, r.year) : undefined; } : null,
-    [primaryDs, r?.year],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, r.year, search.cat) : undefined; } : null,
+    [primaryDs, r?.year, search.cat],
   ).data;
-  const evFrame = primaryDs && evf?.dataset === primaryDs ? evf : undefined;
+  const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
@@ -136,7 +136,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const caption = !r ? undefined
     : evFrame && evName
-      ? `${evName}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : search.steps.some((x) => x.kind === "set")

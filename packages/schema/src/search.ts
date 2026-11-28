@@ -75,6 +75,8 @@ export interface ViewSearch {
   rank?: "top" | "bottom";
   /** The original question text, for display only. */
   q?: string;
+  /** A dataset's category when the dataset colors the map (nypd: felony, misdemeanor, violation). */
+  cat?: string;
   /** A stacked question: each step builds on earlier ones. */
   steps: Step[];
   /** Rail open (analyst level). */
@@ -156,6 +158,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
   if (bearing !== undefined) s.bearing = bearing;
   if (typeof raw.focus === "string" && /^(nta|borough|zip):[A-Za-z0-9]{1,12}(\+[A-Za-z0-9]{1,12}){0,5}$/.test(raw.focus)) s.focus = raw.focus;
   if (raw.rank === "top" || raw.rank === "bottom") s.rank = raw.rank;
+  if (typeof raw.cat === "string" && /^[a-z0-9_-]{1,48}$/.test(raw.cat)) s.cat = raw.cat;
   if (typeof raw.q === "string" && raw.q.length > 0) s.q = raw.q.slice(0, 200);
   return s;
 }
@@ -181,6 +184,7 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.bearing !== undefined) out.bearing = Math.round(s.bearing);
   if (s.focus) out.focus = s.focus;
   if (s.rank) out.rank = s.rank;
+  if (s.cat) out.cat = s.cat;
   if (s.q) out.q = s.q;
   if (s.steps.length) out.steps = serializeSteps(s.steps);
   return out;

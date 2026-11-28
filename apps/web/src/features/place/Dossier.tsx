@@ -72,7 +72,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
       <p {...stylex.props(s.leadNum)}>
-        {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
+        {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
       </p>
       {lane ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
       <table {...stylex.props(s.table)}>
@@ -87,7 +87,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {DATASETS[ev.dataset]?.notes ?? ""}</p>
+      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {DATASETS[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }

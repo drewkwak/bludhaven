@@ -5,30 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:00 — Categories, and the rest of tier 1
+
+- When a dataset colors the map, a Category menu beside its name in the legend switches between its
+  categories: NYPD felonies, misdemeanors and violations, 311 by complaint type, DOB violations by
+  type, sales by building class and so on. "felonies in bushwick" opens on felonies directly. The
+  caption names the category.
+- Merged the rest of the data thread's tier 1 work (label fixes, snapshot handling for liquor
+  licenses, corrected shooting coordinates).
+
 ## 2026-11-28 19:40 — Phone: layers and a strip that fits
 
 - Phones get a Layers button next to "Near me" (use my location). It opens the rail as a full-screen
   sheet with every lens, geography and dataset, and Done closes it.
 - The instrument strip drops the scale bar on phones so Map / Table and Flat / 3D always fit.
-
-## 2026-11-28 17:55 — 29 more datasets (data only, not yet on the map)
-
-- New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
-  ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
-  their own categories), cannabis licenses (ZIP only), NYPD complaints (felony, misdemeanor,
-  violation, since 2006), 311 requests by complaint type (since 2020), motor vehicle collisions
-  (crashes, injuries and deaths, pedestrians and cyclists), restaurant inspection violations,
-  DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
-  use), property sales with median price (since 2016), subway ridership by payment method and
-  Citi Bike trips (2025 on).
-- Also: rodent inspections, bedbug filings, HPD housing litigations and tenant complaints,
-  shootings, arrests, liquor licenses, DOB ECB violations, certificates of occupancy, DOB job
-  filings and permits from the older BIS system, storefront vacancy, the 2015 street tree census,
-  DCWP inspections, child care programs, and large buildings' energy use (Local Law 84).
-- One shared pipeline does all of them: pulls are gated on each source's update stamp and only
-  re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
-  placed on the same shapes the map draws. Person-name fields are never downloaded.
-- They are in the catalog and each place's Sources list now. Map layers for them come next.
 
 ## 2026-11-28 19:30 — Thirty datasets on the map
 
@@ -121,6 +111,25 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   in the same shape AI search will produce. "inside", "away from" and "compare" work as follow-ups.
 - Click a development's shape for its dossier: apartments, residents, NYCHA's rent, and the tracts
   nearest to it with their market rents.
+
+## 2026-11-28 17:55 — 29 more datasets (data only, not yet on the map)
+
+- New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
+  ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
+  their own categories), cannabis licenses (ZIP only), NYPD complaints (felony, misdemeanor,
+  violation, since 2006), 311 requests by complaint type (since 2020), motor vehicle collisions
+  (crashes, injuries and deaths, pedestrians and cyclists), restaurant inspection violations,
+  DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
+  use), property sales with median price (since 2016), subway ridership by payment method and
+  Citi Bike trips (2025 on).
+- Also: rodent inspections, bedbug filings, HPD housing litigations and tenant complaints,
+  shootings, arrests, liquor licenses, DOB ECB violations, certificates of occupancy, DOB job
+  filings and permits from the older BIS system, storefront vacancy, the 2015 street tree census,
+  DCWP inspections, child care programs, and large buildings' energy use (Local Law 84).
+- One shared pipeline does all of them: pulls are gated on each source's update stamp and only
+  re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
+  placed on the same shapes the map draws. Person-name fields are never downloaded.
+- They are in the catalog and each place's Sources list now. Map layers for them come next.
 
 ## 2026-11-28 17:50 — Addresses and streets
 

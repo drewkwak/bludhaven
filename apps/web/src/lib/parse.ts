@@ -116,6 +116,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
   const withRent = / (rent|rents|rental) /.test(s);
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
+  const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
+  if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) { patch.level = "nta"; understood = true; }
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) { patch.level = "zip"; understood = true; }
   else if (/ tracts? /.test(s)) patch.level = "tract";

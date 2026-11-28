@@ -102,7 +102,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace }: {
     }
     setNote(null);
     // A new question starts from rent alone; layers from an earlier question don't linger unless asked for.
-    nav({ rank: undefined, steps: [], layers: ["rent", "boro"], ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
+    nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
     if (p.place) onPlace(p.place);
   };
 
