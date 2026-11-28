@@ -13,6 +13,6 @@ export const Route = createFileRoute("/")({
 function Home() {
   const res = Route.useLoaderData();
   const raw = Route.useSearch();
-  if (!res.ok) return <BootError error={res.error} />;
+  if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
   return <WorkspacePage boot={res.boot} raw={raw} />;
 }

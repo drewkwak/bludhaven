@@ -227,7 +227,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
-  if (!r) return <div {...stylex.props(s.empty)}>No rent data is published yet. Run <code>bun pipeline all</code>.</div>;
+  if (!r) return <div {...stylex.props(s.empty)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</div>;
 
   return (
     <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
