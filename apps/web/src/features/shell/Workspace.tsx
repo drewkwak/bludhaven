@@ -197,7 +197,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
 
   return (
     <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
           else if (p.kind === "address") {

@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:40 — The Lens bar: the question as chips
+
+- The line under the search box is now a row of chips that read like a sentence: Measure, Where,
+  When (and Rank, and the NYCHA steps when a question has them). Each chip opens a menu: Measure
+  lists rent and every mapped dataset by domain with a filter, plus a dataset's kinds; Where lists
+  the city, the five boroughs and any neighborhood by typing; When lists the years, or the baseline
+  and end for a change. Each chip has a × that resets it. A NYCHA step's chip switches between
+  within 400 m, inside, over 800 m from, and near vs away.
+
 ## 2026-11-28 18:25 — Ask: questions the parser can't read
 
 - Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",

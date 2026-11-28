@@ -10,12 +10,12 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
-import { span, type ViewSearch } from "@bludhaven/schema";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
-import { stepLabel } from "../../lib/sets";
+import type { EventFrame } from "../../lib/eventFrame";
+import { LensBar } from "./LensBar";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -23,13 +23,12 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
-const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onAsk, asking }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onAsk, asking, ev }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   onPlace: (p: NonNullable<Parsed["place"]>) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
-  onAsk: (q: string) => void; asking: boolean;
+  onAsk: (q: string) => void; asking: boolean; ev?: EventFrame;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(search.q ?? "");
@@ -110,34 +109,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
     if (p.place) onPlace(p.place);
   };
 
-  const per = (y: number) => r.info.entry.periods[y] ?? span(y);
-  const sel = search.sel[0];
-  const where = sel
-    ? (() => {
-        const [kind, id] = sel.split(":") as [string, string];
-        if (!places) return kind === "tract" ? `Tract ${id}` : kind === "zip" ? `ZIP ${id}` : id;
-        const tr = places?.tract[id];
-        if (tr) return `${tr[0].replace("Census tract", "Tract")}, ${places?.nta[tr[1]]?.[0] ?? tr[2]}`;
-        return places?.nta[id]?.[0] ?? `ZIP ${id}`;
-      })()
-    : search.focus && places
-      ? (() => {
-          const [kind, id] = search.focus.split(":") as [string, string];
-          if (kind === "borough") return places.borough[id]?.[0] ?? id;
-          const names = id.split("+").map((x) => places.nta[x]?.[0] ?? x);
-          return names.length > 1 ? names[0]!.replace(/\s*\(.*\)$/, "") : names[0]!;
-        })()
-      : `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`;
-  const overlay = search.layers.filter((l) => LAYER_INFO[l]?.overlay).map((l) => LAYER_INFO[l]!.name);
-  const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
-  const parts: [string, string, () => void][] = [
-    ["Measure", primary ? (LAYER_INFO[primary]?.name ?? primary).toLowerCase() : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent",
-      () => (primary ? nav({ layers: ["rent", "boro"] }, { push: true }) : nav({ lens: r.lens === "change" ? "amount" : "change" }, { push: true }))],
-    ...(overlay.length && !primary ? ([["With", overlay.join(", "), () => nav({ layers: ["rent", "boro"] }, { push: true })]] as [string, string, () => void][]) : []),
-    ["Where", where, () => (sel ? nav({ sel: [] }, { push: true }) : search.focus ? nav({ focus: undefined }, { push: true }) : input.current?.focus())],
-    ["When", primary ? "latest full year" : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year), () => document.querySelector<HTMLElement>('[role="slider"][aria-label="Year"]')?.focus()],
-  ];
-
   const refreshed = boot.datasets.rent?.refreshed_at;
   return (
     <header {...stylex.props(s.cmd)}>
@@ -175,28 +146,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onA
               </li>
             ))}
           </ul>, document.body) : null}
-        {search.steps.length ? (
-          <ol {...stylex.props(s.steps)} aria-label="Question steps">
-            {search.steps.map((st, i) => (
-              <li key={i} {...stylex.props(s.step)}>
-                {i ? <span {...stylex.props(s.sep)}>→</span> : null}
-                <span {...stylex.props(s.stepN)}>{i + 1}</span>
-                <span {...stylex.props(s.stepT, i === search.steps.length - 1 && s.stepOn)}>{stepLabel(st, search.steps)}</span>
-                <button type="button" aria-label={`Remove step ${i + 1}`} {...stylex.props(s.x)}
-                  onClick={() => nav({ steps: search.steps.slice(0, i) }, { push: true })}>×</button>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        <div {...stylex.props(s.parse, search.steps.length > 0 && s.parseHidden)} aria-live="polite">
-          {note ? <span {...stylex.props(s.note)}>{note}</span> : parts.map(([k, v, f], i) => (
-            <span key={k} {...stylex.props(s.part)}>
-              {i ? <span {...stylex.props(s.sep)}>/</span> : null}
-              <span {...stylex.props(s.k)}>{k}</span>
-              <button type="button" onClick={f} {...stylex.props(s.pv)}>{v}</button>
-            </span>
-          ))}
-        </div>
+        {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
+          : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>
