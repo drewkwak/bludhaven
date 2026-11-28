@@ -59,6 +59,9 @@ export interface PointSource {
   from: number;
   /** "month" (default) or "year": the grain of the pull. */
   grain?: "month" | "year";
+  /** A snapshot of a fixed year (the 2015 tree census), with its own period label. */
+  snapshotYear?: number;
+  snapshotLabel?: string;
   /** Pull each year one month at a time (sources too large to group a year at once). */
   chunk?: "month";
 }
@@ -171,6 +174,101 @@ export const POINT_SOURCES: PointSource[] = [
     loc: { kind: "latlon", lat: "start_lat", lon: "start_lng" },
     cat: "member_casual", catLabels: { member: "Member", casual: "Casual" },
     measures: { trips: "count" }, from: 2025,
+  },
+  // The rest of the inventory's tier 1.
+  {
+    dataset: "rodents", name: "Rodent inspections",
+    parts: [{ id: "p937-wjvj" }],
+    date: { col: "inspection_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "result", measures: { inspections: "count" }, from: 2010,
+  },
+  {
+    dataset: "bedbugs", name: "Bedbug reports (building filings)",
+    parts: [{ id: "wz6d-d3jb" }],
+    date: { col: "filing_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    measures: { filings: "count", infested_units: "sum:infested_dwelling_unit_count", units: "sum:of_dwelling_units" }, from: 2017,
+  },
+  {
+    dataset: "litigations", name: "HPD housing litigations",
+    parts: [{ id: "59kj-x8nc" }],
+    date: { col: "caseopendate", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "casetype", measures: { cases: "count" }, from: 2010,
+  },
+  {
+    dataset: "hpdcomplaints", name: "HPD housing complaints (problems)",
+    parts: [{ id: "ygpa-z7cr" }],
+    date: { col: "received_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "major_category", topK: 12, measures: { problems: "count" }, from: 2014, grain: "year",
+  },
+  {
+    dataset: "shootings", name: "NYPD shooting incidents",
+    parts: [{ id: "5ucz-vwe8" }],
+    date: { col: "occur_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    measures: { shootings: "count" }, from: 2006,
+  },
+  {
+    dataset: "arrests", name: "NYPD arrests",
+    parts: [{ id: "8h9b-rp9u", to: 2025 }, { id: "uip8-fykc", from: 2026 }],
+    date: { col: "arrest_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction" },
+    measures: { arrests: "count" }, from: 2006,
+  },
+  {
+    dataset: "liquor", name: "SLA liquor licenses (active)",
+    parts: [{ id: "9s3h-dpkz", portal: "nys" }],
+    date: { col: "originalissuedate", kind: "date" },
+    loc: { kind: "zip", zip: "zipcode" },
+    where: "upper(trim(premisescounty)) in ('KINGS','QUEENS','NEW YORK','BRONX','RICHMOND')",
+    cat: "description", topK: 10, measures: { licenses: "count" }, from: 1980,
+  },
+  {
+    dataset: "ecb", name: "DOB ECB violations",
+    parts: [{ id: "6bgk-3dad" }],
+    date: { col: "issue_date", kind: "ymd" },
+    loc: { kind: "bbl", boro: "boro", block: "block", lot: "lot" },
+    cat: "severity", measures: { violations: "count" }, from: 2000,
+  },
+  {
+    dataset: "cofo", name: "DOB certificates of occupancy",
+    parts: [{ id: "bs8b-p36w" }],
+    date: { col: "c_o_issue_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "job_type", measures: { certificates: "count" }, from: 2012,
+  },
+  {
+    dataset: "storefronts", name: "Storefront registry (vacant or not)",
+    parts: [{ id: "92iy-9c3n" }],
+    date: { col: "filing_due_date", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "vacant_on_12_31", catLabels: { YES: "Vacant", NO: "Occupied" },
+    measures: { storefronts: "count" }, from: 2020, grain: "year",
+  },
+  {
+    dataset: "trees", name: "Street trees (2015 census)",
+    parts: [{ id: "uvpi-gqnh" }],
+    date: null, snapshotYear: 2015, snapshotLabel: "2015 census",
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "health", measures: { trees: "count" }, from: 2015,
+  },
+  {
+    dataset: "dcwpinsp", name: "DCWP inspections",
+    parts: [{ id: "jzhd-m6uv" }],
+    date: { col: "date_of_occurrence", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "business_category", topK: 10, keep: ["tobacco", "electronic cigarette"], measures: { inspections: "count" }, from: 2015,
+  },
+  {
+    dataset: "childcare", name: "Child care programs (active)",
+    parts: [{ id: "gy3q-4tzp" }],
+    date: null,
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "program_type", measures: { programs: "count" }, from: 2000,
   },
 ];
 

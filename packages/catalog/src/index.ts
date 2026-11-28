@@ -113,10 +113,80 @@ export const DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("w2pb-icbu"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly, plus a rolling 12 months", licence: OPEN, domain: "buildings",
     notes: "Sales over $10,000 and their median price, by month and building class, since 2016. ACRIS deeds were not used: DOF's sales files are the cleaned version of the same transfers.",
   },
+  citibike: {
+    id: "citibike", name: "Citi Bike trips", source: "Lyft / Citi Bike (System Data)",
+    sourceUrl: "https://citibikenyc.com/system-data", geography: "Census tracts, NTAs, ZIPs (by start)", cadence: "Monthly", licence: "Citi Bike Data License Agreement", domain: "transit",
+    notes: "Trips by month and rider type (member or casual), counted where they started, since January 2025. Each month's file is counted and then discarded; only the counts are kept.",
+  },
   subway: {
     id: "subway", name: "Subway ridership", source: "Metropolitan Transportation Authority (Subway Hourly Ridership)",
     sourceUrl: NYS("5wq4-mkjj"), geography: "Census tracts, NTAs, ZIPs (by station)", cadence: "Weekly", licence: "NY Open Data, attribution requested", domain: "transit",
     notes: "Entries by month and payment method, summed over the station complexes in each area. Since 2020.",
+  },
+  rodents: {
+    id: "rodents", name: "Rodent inspections", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("p937-wjvj"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Inspections by month and result (rat activity, passed, and so on).",
+  },
+  bedbugs: {
+    id: "bedbugs", name: "Bedbug reports", source: "NYC Department of Housing Preservation and Development (Bedbug Reporting)",
+    sourceUrl: NYC("wz6d-d3jb"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly filings", licence: OPEN, domain: "housing",
+    notes: "Owners' yearly filings by filing month: filings, units with bedbugs, and units covered.",
+  },
+  litigations: {
+    id: "litigations", name: "Housing litigations", source: "NYC Department of Housing Preservation and Development",
+    sourceUrl: NYC("59kj-x8nc"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "housing",
+    notes: "Cases HPD brought in Housing Court, by month opened and case type. Respondent names are not kept.",
+  },
+  hpdcomplaints: {
+    id: "hpdcomplaints", name: "HPD housing complaints", source: "NYC Department of Housing Preservation and Development (Complaints and Problems)",
+    sourceUrl: NYC("ygpa-z7cr"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "housing",
+    notes: "Problems reported by tenants (heat, plumbing, pests and so on), by year received and major category, since 2014.",
+  },
+  shootings: {
+    id: "shootings", name: "Shooting incidents", source: "New York City Police Department",
+    sourceUrl: NYC("5ucz-vwe8"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly", licence: OPEN, domain: "safety",
+    notes: "Shooting incidents by month, since 2006. No victim or perpetrator fields are kept.",
+  },
+  arrests: {
+    id: "arrests", name: "NYPD arrests", source: "New York City Police Department (Arrests Historic and Year to Date)",
+    sourceUrl: NYC("8h9b-rp9u"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly", licence: OPEN, domain: "safety",
+    notes: "Arrests by month and level of offense, since 2006. No fields about the person arrested are kept.",
+  },
+  liquor: {
+    id: "liquor", name: "Liquor licenses", source: "NYS Liquor Authority (Current Active Licenses)",
+    sourceUrl: NYS("9s3h-dpkz"), geography: "ZIPs", cadence: "Daily", licence: "NY Open Data, attribution requested", domain: "business",
+    notes: "Active licenses in the five boroughs, by original issue month and license type. ZIP only: the file has no usable coordinates. No licensee names are kept.",
+  },
+  ecb: {
+    id: "ecb", name: "DOB ECB violations", source: "NYC Department of Buildings (ECB violations)",
+    sourceUrl: NYC("6bgk-3dad"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Environmental Control Board violations by issue month and severity, placed on the lot's PLUTO centroid. Respondent names are not kept.",
+  },
+  cofo: {
+    id: "cofo", name: "Certificates of occupancy", source: "NYC Department of Buildings",
+    sourceUrl: NYC("bs8b-p36w"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "buildings",
+    notes: "Certificates issued by month and job type (new building or alteration).",
+  },
+  storefronts: {
+    id: "storefronts", name: "Storefront registry", source: "NYC Department of Finance (Storefronts Reported Vacant or Not)",
+    sourceUrl: NYC("92iy-9c3n"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "business",
+    notes: "Ground- and second-floor storefronts registered each year, vacant or occupied at year end.",
+  },
+  trees: {
+    id: "trees", name: "Street trees", source: "NYC Parks (2015 Street Tree Census)",
+    sourceUrl: NYC("uvpi-gqnh"), geography: "Census tracts, NTAs, ZIPs", cadence: "One time (2015)", licence: OPEN, domain: "health",
+    notes: "Every street tree counted in 2015, by health. A snapshot, not a history.",
+  },
+  dcwpinsp: {
+    id: "dcwpinsp", name: "DCWP inspections", source: "NYC Department of Consumer and Worker Protection",
+    sourceUrl: NYC("jzhd-m6uv"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "business",
+    notes: "Inspections by month and business category, tobacco and e-cigarette sellers included. No business names are kept.",
+  },
+  childcare: {
+    id: "childcare", name: "Child care programs", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("gy3q-4tzp"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Active programs today by program type. A snapshot, not a history.",
   },
   geo: {
     id: "geo", name: "Boundaries", source: "NYC Department of City Planning; Census TIGER/Line",

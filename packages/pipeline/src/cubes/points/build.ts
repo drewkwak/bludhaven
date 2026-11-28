@@ -56,7 +56,7 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
   const raw = Object.values(s.measures).some((a) => a.startsWith("median:"));
   const src = `read_csv([${files.map(q).join(",")}], all_varchar=true, union_by_name=true, header=true, strict_mode=false, max_line_size=10000000)`;
   const date = s.date;
-  const [y, mo] = !date ? [`${meta.snapshotYear}`, "NULL"]
+  const [y, mo] = !date ? [`${s.snapshotYear ?? meta.snapshotYear}`, "NULL"]
     : date.kind === "date" ? ["TRY_CAST(substr(m, 1, 4) AS INT)", s.grain === "year" ? "NULL" : "TRY_CAST(substr(m, 6, 2) AS INT)"]
     : date.kind === "ymd" ? ["TRY_CAST(substr(trim(m), 1, 4) AS INT)", "TRY_CAST(substr(trim(m), 5, 2) AS INT)"]
     : ["TRY_CAST(substr(trim(m), 7, 4) AS INT)", "TRY_CAST(substr(trim(m), 1, 2) AS INT)"];
@@ -187,7 +187,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   const cubeBreaks: Record<string, number[]> = {};
   const through = Object.values(metas).map((m) => m.through).filter(Boolean).sort().pop() ?? null;
   const snapshot = !s.date;
-  const periods = Object.fromEntries(years.map((y) => [y, snapshot ? `as of ${version}` : y === thisYear ? `${y} to date` : String(y)]));
+  const periods = Object.fromEntries(years.map((y) => [y, snapshot ? (s.snapshotLabel ?? `as of ${version}`) : y === thisYear ? `${y} to date` : String(y)]));
   for (const L of levels) {
     const ids = J(await store.get(PUB + geo.ids[L.tiles]!)) as string[];
     const idx = new Map(ids.map((id, i) => [id, i]));

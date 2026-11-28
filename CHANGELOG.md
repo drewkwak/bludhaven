@@ -5,6 +5,21 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:35 — Thirteen more datasets (data only, not yet on the map)
+
+- New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
+  ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
+  their own categories), cannabis licenses (ZIP only), NYPD complaints (felony, misdemeanor,
+  violation, since 2006), 311 requests by complaint type (since 2020), motor vehicle collisions
+  (crashes, injuries and deaths, pedestrians and cyclists), restaurant inspection violations,
+  DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
+  use), property sales with median price (since 2016), subway ridership by payment method and
+  Citi Bike trips (2025 on).
+- One shared pipeline does all of them: pulls are gated on each source's update stamp and only
+  re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
+  placed on the same shapes the map draws. Person-name fields are never downloaded.
+- They are in the catalog and each place's Sources list now. Map layers for them come next.
+
 ## 2026-11-28 18:00 — Questions that build on each other, starting with NYCHA
 
 - NYCHA developments are a new dataset: 216 mapped developments from NYCHA's own map, joined to the
