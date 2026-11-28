@@ -21,8 +21,8 @@ const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neigh
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
 
-interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
-interface Section { title?: string; items: Item[] }
+export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
+export interface Section { title?: string; items: Item[] }
 
 export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
@@ -161,7 +161,8 @@ function Chip({ k, label, sections, filter, clear }: {
   );
 }
 
-function Menu({ anchor, sections, filter, onClose }: { anchor: HTMLElement; sections: (f: string) => Section[]; filter?: string; onClose: () => void }) {
+/** A menu under an element, or at a point (the Around menu). */
+export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTMLElement | { x: number; y: number }; sections: (f: string) => Section[]; filter?: string; onClose: () => void; title?: string }) {
   const [f, setF] = useState("");
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -170,12 +171,17 @@ function Menu({ anchor, sections, filter, onClose }: { anchor: HTMLElement; sect
   const flat = secs.flatMap((x) => x.items);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   useLayoutEffect(() => {
+    if ("x" in anchor) {
+      // The menu can grow as its counts load, so leave room for its full height (title, filter, list).
+      setPos({ left: Math.max(8, Math.min(anchor.x, innerWidth - 330)), top: Math.max(8, Math.min(anchor.y, innerHeight - Math.min(innerHeight * 0.6, 440) - 100)) });
+      return;
+    }
     const b = anchor.getBoundingClientRect();
     setPos({ left: Math.max(8, Math.min(b.left - 12, innerWidth - 340)), top: b.bottom + 6 });
   }, [anchor]);
   useEffect(() => {
     (input.current ?? box.current?.querySelector<HTMLElement>("[aria-checked='true'],[role='menuitemradio']"))?.focus();
-    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node) && !anchor.contains(e.target as Node)) onClose(); };
+    const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node) && !("contains" in anchor && anchor.contains(e.target as Node))) onClose(); };
     addEventListener("mousedown", down);
     return () => removeEventListener("mousedown", down);
   }, []);
@@ -192,6 +198,7 @@ function Menu({ anchor, sections, filter, onClose }: { anchor: HTMLElement; sect
         if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
         if (e.key === "Enter") { e.preventDefault(); pick(flat[active]); }
       }}>
+      {title ? <div {...stylex.props(s.title)}>{title}</div> : null}
       {filter ? <input ref={input} value={f} onChange={(e) => setF(e.target.value)} placeholder={filter} aria-label={filter} {...stylex.props(s.filter)} /> : null}
       <div {...stylex.props(s.scroll)}>
         {secs.map((sec, si) => (
@@ -238,6 +245,7 @@ const s = stylex.create({
   filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
     "::placeholder": { color: color.fg3 } },
   scroll: { maxHeight: "min(60vh, 440px)", overflowY: "auto", paddingBlock: "4px" },
+  title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
   sec: { fontSize: t.xs, color: color.fg3, paddingInline: "12px", paddingTop: "8px", paddingBottom: "2px" },
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
     paddingInline: "12px", minHeight: "28px", fontSize: t.md, color: color.fg2, outline: "none" },

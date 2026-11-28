@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:55 — Around: right-click a tract
+
+- Right-click any tract to see what is there: every dataset's count in that tract for the latest
+  full year, with the change on the year before, largest first (311 requests, rodent inspections,
+  HPD violations, tax lots, street trees and so on). Pick one and the map switches to that dataset
+  with the tract open. The menu also opens the tract, focuses its neighborhood, or shows rent there.
+- The counts come from a new "around" index (`bun pipeline index:around`): one small file per tract
+  built from the published cubes, so the menu costs one request.
+
 ## 2026-11-28 18:40 — The Lens bar: the question as chips
 
 - The line under the search box is now a row of chips that read like a sentence: Measure, Where,

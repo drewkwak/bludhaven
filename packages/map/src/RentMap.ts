@@ -40,6 +40,8 @@ export interface MapOptions {
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
   onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
   onSelect?: (id: string | null) => void;
+  /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
+  onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
@@ -288,6 +290,12 @@ export class RentMap {
       this.hovered = null;
       this.o.onHover?.(null);
       this.emitMove();
+    });
+    m.on("contextmenu", (e) => {
+      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      if (!f) return;
+      e.preventDefault();
+      this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
     });
     m.on("click", (e) => {
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;

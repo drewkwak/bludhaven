@@ -22,7 +22,7 @@ function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} />;
   const details = useDetails();
-  const ds = Object.values(res.boot.datasets).filter((d) => d.dataset !== "geo");
+  const ds = Object.values(res.boot.datasets).filter((d) => d.dataset !== "geo" && d.dataset !== "around");
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>

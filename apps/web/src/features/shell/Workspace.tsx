@@ -24,6 +24,7 @@ import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
 import { AnswerCard, type AskState } from "../ask/AnswerCard";
+import { AroundMenu, type AroundAt } from "../around/Around";
 import { askQuestion, slotValues } from "../../lib/ask";
 
 export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
@@ -190,6 +191,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank]);
 
+  const [around, setAround] = useState<AroundAt | null>(null);
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -214,7 +216,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       />
       {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} />
+        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
+        onAround={(a) => setAround(r.info.level === "tract" ? a : null)} />
+      {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure")} />
