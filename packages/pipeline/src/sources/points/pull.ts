@@ -59,7 +59,13 @@ const locCols = (l: Loc): [string, string][] => {
 };
 
 /** The SoQL for one year (or the whole snapshot). Raw rows when a measure is a median. */
-export function queryFor(s: PointSource, p: Part, year: number | null) {
+const monthWhere = (d: DateCol, y: number, m: number) => {
+  const a = `${y}-${String(m).padStart(2, "0")}-01T00:00:00`;
+  const b = m === 12 ? `${y + 1}-01-01T00:00:00` : `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00`;
+  return `${d.col} >= '${a}' and ${d.col} < '${b}'`;
+};
+
+export function queryFor(s: PointSource, p: Part, year: number | null, month?: number) {
   const loc = locCols(p.loc ?? s.loc);
   const raw = Object.values(s.measures).some((a) => a.startsWith("median:"));
   const keys: [string, string][] = [...loc];
@@ -73,7 +79,7 @@ export function queryFor(s: PointSource, p: Part, year: number | null) {
     const col = a.slice(a.indexOf(":") + 1);
     return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
   }).filter(Boolean);
-  const where = [year != null && s.date ? yearWhere(s.date, year) : null, s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const where = [year != null && s.date ? (month ? monthWhere(s.date, year, month) : yearWhere(s.date, year)) : null, s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
   const sel = [...keys.map(([e, a]) => `${e} as ${a}`), ...aggs].join(", ");
   return {
     $select: sel,
@@ -83,18 +89,23 @@ export function queryFor(s: PointSource, p: Part, year: number | null) {
 }
 
 async function pullYear(s: PointSource, p: Part, year: number | null, file: string) {
-  const q = queryFor(s, p, year);
   const chunks: Uint8Array[] = [];
   let rows = 0;
-  for (let offset = 0; ; offset += PAGE) {
-    const body = (await get(resource(p, "csv", { ...q, $limit: String(PAGE), $offset: String(offset) }), "csv")) as Uint8Array;
-    // Each page repeats the header; keep the first one.
-    const text = new TextDecoder().decode(body);
-    const nl = text.indexOf("\n");
-    const lines = text.trimEnd() ? text.trimEnd().split("\n").length - 1 : 0;
-    chunks.push(offset === 0 ? body : new TextEncoder().encode(text.slice(nl + 1)));
-    rows += lines;
-    if (lines < PAGE) break;
+  // Very large sources (hourly ridership) time out grouping a whole year, so they go month by month.
+  const months = s.chunk === "month" && year != null && s.date?.kind === "date" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [undefined];
+  for (const month of months) {
+    const q = queryFor(s, p, year, month);
+    for (let offset = 0; ; offset += PAGE) {
+      const body = (await get(resource(p, "csv", { ...q, $limit: String(PAGE), $offset: String(offset) }), "csv")) as Uint8Array;
+      // Each page repeats the header; keep the first one.
+      const text = new TextDecoder().decode(body);
+      const nl = text.indexOf("\n");
+      const lines = text.trimEnd() ? text.trimEnd().split("\n").length - 1 : 0;
+      if (lines === 0 && chunks.length) break;
+      chunks.push(chunks.length === 0 ? body : new TextEncoder().encode(text.slice(nl + 1).replace(/\n?$/, "\n")));
+      rows += lines;
+      if (lines < PAGE) break;
+    }
   }
   const out = new Uint8Array(chunks.reduce((a, c) => a + c.byteLength, 0));
   let o = 0;

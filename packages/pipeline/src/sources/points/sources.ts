@@ -59,6 +59,8 @@ export interface PointSource {
   from: number;
   /** "month" (default) or "year": the grain of the pull. */
   grain?: "month" | "year";
+  /** Pull each year one month at a time (sources too large to group a year at once). */
+  chunk?: "month";
 }
 
 export const POINT_SOURCES: PointSource[] = [
@@ -160,7 +162,7 @@ export const POINT_SOURCES: PointSource[] = [
     date: { col: "transit_timestamp", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "payment_method", catLabels: { metrocard: "MetroCard", omny: "OMNY" },
-    measures: { riders: "sum:ridership" }, from: 2020,
+    measures: { riders: "sum:ridership" }, from: 2020, chunk: "month",
   },
   {
     dataset: "citibike", name: "Citi Bike trips",
