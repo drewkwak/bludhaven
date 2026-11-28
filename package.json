@@ -1,0 +1,19 @@
+{
+  "name": "bludhaven-spike-c",
+  "private": true,
+  "type": "module",
+  "description": "Spike C (throwaway): incremental NYC 311 pipeline. Never merged to main.",
+  "scripts": {
+    "pipeline": "bun src/cli.ts",
+    "test": "bun test",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,112 @@
+name: spike-c
+# Spike C (throwaway): incremental NYC 311 pipeline. Branch spike/c-pipeline only.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "sync | precheck | check-deleted | plant-deleted | rollback | verify | history | gc | demo-deleted | demo-rollback"
+        default: sync
+      args:
+        description: "extra CLI args, e.g. --replay-hours 24"
+        default: ""
+  push:
+    branches: [spike/c-pipeline]
+  schedule:
+    - cron: "17 9 * * *"   # daily, ~6.5 h after the portal's ~02:40 UTC refresh
+    - cron: "41 10 * * 0"  # weekly deleted-row check, Sundays
+concurrency:
+  group: spike-c
+  cancel-in-progress: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+  REPORT_FILE: report.jsonl
+  SOCRATA_DATASET: erm2-nwe9
+  BACKFILL_CONCURRENCY: "6"
+  DUCK_MEMORY: 3GB
+jobs:
+  run:
+    # push runs only when the commit message asks: "[spike-c:<command> <args>]"
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[spike-c:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: nproc; free -g; df -h .
+      - name: Resolve command
+        id: cmd
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then C="${{ inputs.command }} ${{ inputs.args }}"
+          elif [ "${{ github.event_name }}" = schedule ]; then
+            if [ "${{ github.event.schedule }}" = "41 10 * * 0" ]; then C="weekly"; else C="sync"; fi
+          else C=$(printf '%s' "$MSG" | grep -o '\[spike-c:[^]]*\]' | head -1 | sed 's/^\[spike-c://; s/\]$//'); fi
+          echo "command=$C" >> "$GITHUB_OUTPUT"; echo "command: $C"
+      - name: R2 credentials from the Cloudflare API token
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_KEY: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          # R2's S3 API accepts an API token as: key id = token id, secret = sha256(token).
+          if [ -z "$CF_ACCOUNT" ]; then echo "no account id; local store"; exit 0; fi
+          if [ -z "$R2_KEY" ] && [ -n "$CF_TOKEN" ]; then
+            R2_KEY=$(curl -sS -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.result.id // empty')
+            [ -z "$R2_KEY" ] && R2_KEY=$(curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/tokens/verify" | jq -r '.result.id // empty')
+            R2_SECRET=$(printf '%s' "$CF_TOKEN" | sha256sum | cut -d' ' -f1)
+          fi
+          if [ -z "$R2_KEY" ]; then echo "could not derive R2 keys; local store"; exit 0; fi
+          echo "::add-mask::$R2_SECRET"
+          { echo "R2_ACCESS_KEY_ID=$R2_KEY"; echo "R2_SECRET_ACCESS_KEY=$R2_SECRET"; echo "R2_ENDPOINT=https://$CF_ACCOUNT.r2.cloudflarestorage.com"; echo "R2_BUCKET=bludhaven-staging"; } >> "$GITHUB_ENV"
+      - name: Check R2 access (falls back to the local store)
+        id: store
+        run: |
+          if [ -n "$R2_ACCESS_KEY_ID" ] && bun src/cli.ts store-check; then echo "kind=r2" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=local" >> "$GITHUB_OUTPUT"
+            { echo "R2_ACCESS_KEY_ID="; echo "R2_SECRET_ACCESS_KEY="; echo "R2_ENDPOINT="; } >> "$GITHUB_ENV"
+          fi
+      - name: Restore local store (stand-in for R2)
+        if: steps.store.outputs.kind == 'local'
+        uses: actions/cache/restore@v4
+        with:
+          path: .store
+          key: spike-c-store-${{ github.run_id }}
+          restore-keys: spike-c-store-
+      - name: Run
+        env:
+          C: ${{ steps.cmd.outputs.command }}
+        run: |
+          set -o pipefail
+          t0=$(date +%s)
+          case "$C" in
+            demo-deleted)  bun src/cli.ts plant-deleted && bun src/cli.ts check-deleted && bun src/cli.ts verify ;;
+            demo-rollback) bun src/cli.ts history && bun src/cli.ts verify && bun src/cli.ts rollback && bun src/cli.ts verify && bun src/cli.ts sync && bun src/cli.ts verify ;;
+            weekly)        bun src/cli.ts sync && bun src/cli.ts check-deleted ;;
+            *)             bun src/cli.ts $C ;;
+          esac
+          echo "command wall time: $(( $(date +%s) - t0 ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save local store
+        if: always() && steps.store.outputs.kind == 'local'
+        uses: actions/cache/save@v4
+        with:
+          path: .store
+          key: spike-c-store-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-c-report-${{ github.run_id }}
+          path: |
+            report.jsonl
+            .store/spike-c/manifest.json
+          if-no-files-found: ignore
