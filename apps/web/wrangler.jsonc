@@ -1,0 +1,10 @@
+{
+  // Public defaults only. `bun run setup` writes wrangler.local.jsonc (gitignored) with your
+  // account's bucket and database bindings (C9).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "bludhaven-web",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/server.ts",
+  "vars": { "PUB_ORIGIN": "" }
+}

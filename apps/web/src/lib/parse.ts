@@ -1,0 +1,78 @@
+// The local parser (UI plan, "Asking in plain words"): places, datasets, years and measure words,
+// with no network. It turns a question into a QuerySpec-shaped patch of URL state; the parse line
+// is then drawn from URL state, never from the question text.
+import type { Lens, ViewSearch } from "@bludhaven/schema";
+import type { Places } from "./data";
+
+export interface Parsed {
+  patch: Partial<ViewSearch>;
+  place?: { kind: "tract" | "nta" | "borough"; id: string; name: string; center: [number, number] };
+  understood: boolean;
+}
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+
+let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
+function ntas(p: Places) {
+  if (!ntaIndex) {
+    ntaIndex = [];
+    for (const [id, [name, , x, y]] of Object.entries(p.nta)) {
+      // NTA names join neighborhoods with hyphens ("Bushwick (East)", "Fort Greene-Clinton Hill"); index each part too.
+      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...name.split(/-(?=[A-Z])/)]);
+      for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, center: [x, y] });
+    }
+    ntaIndex.sort((a, b) => b.key.length - a.key.length);
+  }
+  return ntaIndex;
+}
+
+export function parseQuestion(text: string, places: Places | undefined): Parsed {
+  const s = ` ${norm(text)} `;
+  const patch: Partial<ViewSearch> = {};
+  let understood = false;
+  let lens: Lens | undefined;
+  if (/ (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(s)) lens = "change";
+  else if (/ (rent|rents|how much|cost|median|amount|price) /.test(s)) lens = "amount";
+  if (lens) (patch.lens = lens), (understood = true);
+  if (/ (nominal|not adjusted|without inflation) /.test(s)) (patch.dollars = "nominal"), (understood = true);
+  else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
+  const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
+  if (years.length) {
+    understood = true;
+    if (/ since | from /.test(s) || patch.lens === "change") {
+      patch.from = Math.min(...years);
+      if (years.length > 1) patch.year = Math.max(...years);
+    } else patch.year = years[years.length - 1]!;
+  }
+  if (/ (3d|relief|extrude|height) /.test(s)) (patch.relief = true), (understood = true);
+  else if (/ (flat|2d) /.test(s)) patch.relief = false;
+  if (/ (violation|violations|hpd) /.test(s)) (patch.layers = ["rent", "hpd", "boro"]), (understood = true);
+  if (/ (eviction|evictions|marshal) /.test(s)) (patch.layers = ["rent", "evictions", "boro"]), (understood = true);
+  if (/ (311|complaint|complaints) /.test(s)) (patch.layers = ["rent", "311", "boro"]), (understood = true);
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) (patch.level = "nta"), (understood = true);
+  else if (/ (zip|zips|zipcode|zip code) /.test(s)) (patch.level = "zip"), (understood = true);
+  else if (/ tracts? /.test(s)) patch.level = "tract";
+
+  let place: Parsed["place"];
+  if (places) {
+    const tract = /\btract (\d{1,4}(?:\.\d{2})?)\b/.exec(s);
+    for (const [id, [name, x, y]] of Object.entries(places.borough))
+      if (s.includes(` ${norm(name)} `) || (name === "Manhattan" && / (manhattan|the city) /.test(s)))
+        place = { kind: "borough", id, name, center: [x, y] };
+    for (const n of ntas(places))
+      if (s.includes(` ${n.key} `)) {
+        place = { kind: "nta", id: n.id, name: n.name, center: n.center };
+        break;
+      }
+    if (tract) {
+      const want = `Census tract ${tract[1]}`;
+      const hits = Object.entries(places.tract).filter(([, t]) => t[0] === want && (!place || place.kind !== "borough" || t[2] === place.name));
+      if (hits[0]) {
+        const [id, t] = hits[0];
+        place = { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
+      }
+    }
+    if (place) understood = true;
+  }
+  return { patch, place, understood };
+}

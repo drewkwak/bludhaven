@@ -1,0 +1,122 @@
+// Turns URL state plus cubes into what every panel draws: per-area values, changes, margins and
+// classes. One pure function, so the map, legend, lanes, table and dossier always agree.
+import { CubeFlag, NO_VALUE, type Basis, type Cube, type CubeEntry, type DatasetManifest, type Level, type ViewSearch } from "@bludhaven/schema";
+
+export interface LevelInfo {
+  level: Level;
+  cubeKey: string;
+  entry: CubeEntry;
+  years: number[];
+  /** Years Change can compare to the baseline: ACS 5-year spans must not overlap. */
+  changeYears: number[];
+  baselines: number[];
+}
+
+export const LEVEL_CUBES: Partial<Record<Level, string>> = {
+  tract: "acs5.tract.2020",
+  nta: "acs5_nta.nta.2020",
+  zip: "acs5.zip.2020",
+};
+export const DEFAULT_BASELINE = 2010;
+
+export function levelInfo(rent: DatasetManifest, level: Level): LevelInfo | undefined {
+  const cubeKey = LEVEL_CUBES[level];
+  const entry = cubeKey ? rent.cubes[cubeKey] : undefined;
+  if (!cubeKey || !entry) return undefined;
+  const years = (rent.years[level] ?? []).filter((y) => entry.slices[y]);
+  const baselines = years.filter((y) => years.some((x) => x - y >= 5));
+  return { level, cubeKey, entry, years, baselines, changeYears: years };
+}
+
+export interface Resolved {
+  info: LevelInfo;
+  lens: "amount" | "change";
+  year: number;
+  from: number;
+  basis: Basis;
+}
+
+/** Resolve defaults and clamp anything a hand-edited URL got wrong. */
+export function resolve(rent: DatasetManifest, s: ViewSearch): Resolved | undefined {
+  const info = levelInfo(rent, s.level) ?? levelInfo(rent, "tract");
+  if (!info) return undefined;
+  const latest = info.years[info.years.length - 1]!;
+  let lens = s.lens;
+  const baselines = info.baselines;
+  if (lens === "change" && baselines.length === 0) lens = "amount";
+  let from = s.from ?? (baselines.includes(DEFAULT_BASELINE) ? DEFAULT_BASELINE : baselines[0] ?? latest);
+  if (!baselines.includes(from)) from = baselines.reduce((a, b) => (Math.abs(b - from) < Math.abs(a - from) ? b : a), baselines[0] ?? latest);
+  let year = s.year ?? latest;
+  if (!info.years.includes(year)) year = info.years.reduce((a, b) => (Math.abs(b - year) < Math.abs(a - year) ? b : a), latest);
+  if (lens === "change" && year - from < 5) year = info.years.find((y) => y - from >= 5) ?? latest;
+  const basis: Basis = s.dollars === "nominal" ? "nominal" : s.cpi === "rent" ? "real-rent" : "real-all";
+  return { info, lens, year, from, basis };
+}
+
+export interface Area {
+  value: number | null;
+  moe: number | null;
+  top: boolean;
+  xw: boolean;
+  /** Percent change since the baseline, after inflation in the chosen basis. */
+  change: number | null;
+  changeMoe: number | null;
+  clear: boolean;
+  /** Ramp class 0..6, -1 no data. */
+  k: number;
+}
+
+export interface Frame {
+  ids: string[];
+  areas: Area[];
+  breaks: number[];
+}
+
+const classOf = (v: number, breaks: number[]) => {
+  let k = 0;
+  while (k < breaks.length && v >= breaks[k]!) k++;
+  return k;
+};
+
+export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cube, base: Cube | undefined): Frame {
+  const y = cur.years[0]!;
+  const b = base?.years[0];
+  const bk = rent.breaks[r.info.level];
+  const breaks =
+    r.lens === "change"
+      ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30])
+      : (bk?.amount?.[r.basis] ?? bk?.amount?.["real-all"] ?? []);
+  const areas: Area[] = new Array(ids.length);
+  for (let i = 0; i < ids.length; i++) {
+    const v = y.value[i]!;
+    const m = y.moe[i]!;
+    const f = y.flags[i]!;
+    const value = v === NO_VALUE ? null : v;
+    const moe = m === NO_VALUE ? null : m;
+    const top = (f & CubeFlag.topCoded) !== 0;
+    let change: number | null = null;
+    let changeMoe: number | null = null;
+    let clear = false;
+    if (b && value != null) {
+      const v0 = b.value[i]!;
+      const f0 = b.flags[i]!;
+      if (v0 !== NO_VALUE && v0 > 0 && !(f0 & CubeFlag.topCoded) && !top) {
+        change = (value / v0 - 1) * 100;
+        const m0 = b.moe[i]! === NO_VALUE ? 0 : b.moe[i]!;
+        changeMoe = (Math.sqrt(m0 * m0 + (moe ?? 0) ** 2) / v0) * 100;
+        clear = Math.abs(change) > changeMoe;
+      }
+    }
+    let k = -1;
+    if (r.lens === "amount" && value != null) k = classOf(value, breaks);
+    if (r.lens === "change" && change != null) k = classOf(change, breaks);
+    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k };
+  }
+  return { ids, areas, breaks };
+}
+
+/** Relief height (UI plan): Amount (value − 750) × 0.3 m capped at 420; Change 30 + 10 × |change|. */
+export function heightOf(lens: "amount" | "change", a: Area) {
+  if (lens === "amount") return a.value == null ? 0 : Math.min(420, Math.max(40, a.value - 750) * 0.3);
+  return a.change == null ? 0 : 30 + 10 * Math.abs(a.change);
+}

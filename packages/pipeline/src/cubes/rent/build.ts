@@ -272,7 +272,7 @@ export async function buildRent() {
     headline,
     changes: {
       kind: "publish",
-      summary: prev ? (added.length ? `ACS ${added.map((y) => span(y)).join(", ")} added` : "Rebuilt with no new years") : `Rent history ${span(t.years[0]!, 1)}–${span(latest)} published`,
+      summary: prev ? (added.length ? `ACS ${added.map((y) => span(y)).join(", ")} added` : "Rebuilt with no new years") : `Rent history from ${t.years[0]} to ${span(latest)} published`,
       years_added: added,
       rows: { added: tRows.length + nRows.length + zRows.length, changed: 0, deleted: 0 },
     },

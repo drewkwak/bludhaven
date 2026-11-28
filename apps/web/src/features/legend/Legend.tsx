@@ -1,0 +1,116 @@
+// The legend strip: a ruled line under the stage, not a card. Breaks as numbers, the unit and
+// years, the within-margin swatch with its dot texture, and "What is this number?".
+import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { Link } from "@bludhaven/ui";
+import palettes from "@bludhaven/ui/palettes.json";
+import { span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import type { Frame, Resolved } from "../../lib/view";
+import type { Nav } from "../shell/Workspace";
+
+const MINUS = "−";
+const grey = (h: string) => {
+  const n = parseInt(h.slice(1), 16);
+  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
+  const v = Math.round(l).toString(16).padStart(2, "0");
+  return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
+};
+const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
+
+export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest }) {
+  const [open, setOpen] = useState(false);
+  const amount = r.lens === "amount";
+  const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
+  const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
+  const br = fr?.breaks ?? [];
+  const per = (y: number) => r.info.entry.periods[y] ?? span(y);
+  const dollars = r.basis === "nominal" ? "nominal dollars" : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
+  let sub = amount
+    ? `$ a month, ${dollars}, ${per(r.year)}`
+    : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
+  if (dim) sub += ". In gray under the overlay";
+  if (search.relief) sub += ". Height, same value";
+  const top = fr?.areas.filter((a) => a.top).length ?? 0;
+  const xw = r.info.entry.crosswalked_years?.includes(r.year) || (!amount && r.info.entry.crosswalked_years?.includes(r.from));
+
+  return (
+    <div {...stylex.props(s.legend)}>
+      <div {...stylex.props(s.t)}>
+        <b {...stylex.props(s.b)}>{amount ? "Median gross rent" : "Rent change after inflation"}</b>
+        <span {...stylex.props(s.sub)}>{sub}</span>
+      </div>
+      <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
+        <div {...stylex.props(s.sw)}>
+          {cols.map((c, i) => (
+            <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
+          ))}
+        </div>
+        {br.map((b, i) => (
+          <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / cols.length) * 100}%` }}>
+            {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(b % 1000 ? 2 : 0).replace(/0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
+          </span>
+        ))}
+      </div>
+      <div {...stylex.props(s.src)}>
+        {top > 0 ? <span {...stylex.props(s.nc)}><i {...stylex.props(s.lines)} />Top-coded</span> : null}
+        {xw ? <span {...stylex.props(s.nc)}>2010 tracts, moved to 2020</span> : null}
+        <span {...stylex.props(s.nc)}><i {...stylex.props(s.nd)} />No estimate</span>
+        <Link aria-expanded={open} onClick={() => setOpen(!open)}>What is this number?</Link>
+      </div>
+      {open ? (
+        <div {...stylex.props(s.pop)} role="dialog" aria-label="What is this number?">
+          <p {...stylex.props(s.p)}>
+            <b {...stylex.props(s.b)}>Median gross rent</b> is what the middle renter household pays a month: contract rent plus
+            utilities, from the Census Bureau's American Community Survey (table B25064). Each tract value pools five years of
+            interviews, so "{per(r.year)}" is one estimate, not one year.
+          </p>
+          <p {...stylex.props(s.p)}>
+            {r.basis === "nominal" ? "Values are in the dollars of each estimate's last year." : `Values are adjusted to ${rent.base_year} dollars with the New York area CPI-U (${r.basis === "real-rent" ? "rent of primary residence" : "all items"}).`}{" "}
+            A change counts as clear only when it is larger than its 90% margin of error, the square root of the two estimates'
+            squared margins. Values above the survey's top code ($2,001 to 2014, $3,501 since) are hatched, because the true
+            median is unknown. Before 2020, tracts were drawn on 2010 or 2000 boundaries; those values are moved onto 2020
+            tracts by housing units and labelled.
+          </p>
+          <Link onClick={() => setOpen(false)}>Close</Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const s = stylex.create({
+  legend: {
+    position: "relative",
+    display: "grid",
+    gridTemplateColumns: { default: "minmax(0,1fr) minmax(160px,340px) max-content", [media.phone]: "minmax(0,1fr)" },
+    alignItems: "center",
+    gap: { default: "20px", [media.phone]: "4px" },
+    paddingInline: "16px",
+    paddingBlock: { default: 0, [media.phone]: "10px 8px" },
+    borderBottom: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    minWidth: 0,
+  },
+  t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
+  b: { fontWeight: t.w500, color: color.fg },
+  sub: { color: color.fg3, fontSize: t.sm },
+  ramp: { position: "relative", height: "26px" },
+  sw: { display: "flex", height: "8px", marginTop: "2px" },
+  cell: { flex: 1 },
+  tk: { position: "absolute", top: "13px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  src: {
+    fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
+    justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", minWidth: 0,
+  },
+  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
+  lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
+  nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  pop: {
+    position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
+    backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",
+    color: color.fg2, fontSize: t.md, lineHeight: t.lhLede,
+  },
+  p: { marginTop: 0, marginBottom: "10px" },
+});

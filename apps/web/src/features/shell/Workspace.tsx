@@ -1,0 +1,147 @@
+// W2.D: the docked console. Command line across the top, layer rail left (hidden at Level 0),
+// the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
+// right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
+// a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import * as stylex from "@stylexjs/stylex";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { parseSel, type ViewSearch } from "@bludhaven/schema";
+import type { Boot } from "../../lib/boot";
+import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
+import { frame, resolve, type Frame } from "../../lib/view";
+import { CommandLine } from "../search/CommandLine";
+import { Rail } from "./Rail";
+import { Stage, type StageApi } from "../viewer/Stage";
+import { Legend } from "../legend/Legend";
+import { Lanes } from "../timeline/Lanes";
+import { Dossier } from "../place/Dossier";
+import { Sheet } from "./Sheet";
+
+export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
+
+export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+  const rent = boot.datasets.rent!;
+  const geo = boot.datasets.geo!;
+  const r = resolve(rent, search);
+  const places = useAsync<Places>(() => loadPlaces(geo), [geo.version]).data;
+  const stage = useRef<StageApi | null>(null);
+
+  // The shown year, the baseline, and their slices.
+  const entry = r?.info.entry;
+  const curPath = entry?.slices[r!.year]?.[r!.basis];
+  const basePath = r && r.lens === "change" ? entry?.slices[r.from]?.[r.basis] : undefined;
+  const fr = useAsync<Frame | undefined>(
+    r && entry && curPath
+      ? async () => {
+          const [ids, cur, base] = await Promise.all([loadIds(entry.ids), loadCube(curPath), basePath ? loadCube(basePath) : undefined]);
+          return frame(r, rent, ids, cur, base);
+        }
+      : null,
+    [curPath, basePath, r?.lens, r?.info.level],
+  ).data;
+
+  useEffect(() => {
+    if (!r || !entry) return;
+    const ys = r.info.years;
+    const i = ys.indexOf(r.year);
+    prefetchNeighbors([ys[i - 1], ys[i + 1]].map((y) => (y ? entry.slices[y]?.[r.basis] : undefined)));
+  }, [r?.year, r?.basis, entry]);
+
+  const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
+  const level0 = !search.rail && search.sel.length === 0 && !search.q;
+
+  const select = useCallback(
+    (id: string | null, how: "map" | "list" | "search" = "map") => {
+      if (!id) return nav({ sel: [] }, { push: true });
+      nav({ sel: [`${r?.info.level ?? "tract"}:${id}`] }, { push: true });
+      if (how !== "map" && places) {
+        const t = places.tract[id] ?? null;
+        const n = places.nta[id];
+        const c = t ? ([t[3], t[4]] as [number, number]) : n ? ([n[2], n[3]] as [number, number]) : undefined;
+        if (c) stage.current?.fly(c, r?.info.level === "tract" ? 13.3 : 12.2, "place");
+      }
+    },
+    [nav, places, r?.info.level],
+  );
+
+  const [sheetFull, setSheetFull] = useState(false);
+  const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
+
+  if (!r) return <div {...stylex.props(s.empty)}>No rent data is published yet. Run <code>bun pipeline all</code>.</div>;
+
+  return (
+    <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0}
+        onPlace={(p) => {
+          if (p.kind === "borough") {
+            nav({ sel: [], q: p.name }, { push: true });
+            stage.current?.fly(p.center, 11.2, "city");
+          } else if (p.kind === "tract") select(p.id, "search");
+          else if (places) {
+            // A neighborhood at tract level: pick its tract nearest the neighborhood's center.
+            const best = Object.entries(places.tract).filter(([, t]) => t[1] === p.id)
+              .sort(([, a], [, b]) => (a[3] - p.center[0]) ** 2 + (a[4] - p.center[1]) ** 2 - ((b[3] - p.center[0]) ** 2 + (b[4] - p.center[1]) ** 2))[0];
+            if (r.info.level === "nta") select(p.id, "search");
+            else if (best) select(best[0], "search");
+          }
+        }}
+      />
+      {level0 ? null : <Rail search={search} r={r} nav={nav} />}
+      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel?.id ?? null} onSelect={(id) => select(id, "map")} nav={nav} />
+      <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} />
+        <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" ? sel?.id : undefined} oneLane={level0} />
+      </section>
+      <Sheet full={sheetFull} setFull={setSheetFull}>
+        <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
+          onSelect={(id) => select(id, "list")} />
+      </Sheet>
+    </div>
+  );
+}
+
+const s = stylex.create({
+  app: {
+    height: "100%",
+    display: "grid",
+    gridTemplateColumns: {
+      default: `${layout.rail} minmax(0,1fr) ${layout.dossier}`,
+      [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`,
+      [media.phone]: "minmax(0,1fr)",
+    },
+    gridTemplateRows: {
+      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes}`,
+      [media.phone]: "auto minmax(0,1fr) auto",
+    },
+    gridTemplateAreas: {
+      default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
+      [media.phone]: '"cmd" "stage" "lanes"',
+    },
+    paddingLeft: "env(safe-area-inset-left, 0px)",
+    paddingRight: "env(safe-area-inset-right, 0px)",
+    paddingBottom: { default: 0, [media.phone]: layout.sheetPeek },
+  },
+  norail: {
+    gridTemplateAreas: {
+      default: '"cmd cmd cmd" "stage stage dos" "lanes lanes dos"',
+      [media.phone]: '"cmd" "stage" "lanes"',
+    },
+  },
+  onelane: {
+    gridTemplateRows: {
+      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes0}`,
+      [media.phone]: "auto minmax(0,1fr) auto",
+    },
+  },
+  lanes: {
+    gridArea: "lanes",
+    backgroundColor: color.panel,
+    borderTop: `1px solid ${color.rule}`,
+    display: "grid",
+    gridTemplateRows: { default: `${layout.legend} minmax(0,1fr)`, [media.phone]: "auto 64px" },
+    minWidth: 0,
+  },
+  empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
+});

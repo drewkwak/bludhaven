@@ -1,0 +1,51 @@
+import { useEffect, useState } from "react";
+import type { Cube, DatasetManifest } from "@bludhaven/schema";
+import { pubCube, pubJson } from "./pub";
+
+/** A promise's value as state; keeps the last value while the next one loads (no flash). */
+export function useAsync<T>(f: (() => Promise<T>) | null, deps: unknown[]): { data: T | undefined; error?: string; loading: boolean } {
+  const [st, set] = useState<{ data: T | undefined; error?: string; loading: boolean }>({ data: undefined, loading: !!f });
+  useEffect(() => {
+    if (!f) return;
+    let live = true;
+    set((s) => ({ ...s, loading: true }));
+    f().then(
+      (data) => live && set({ data, loading: false }),
+      (e) => live && set((s) => ({ ...s, error: String(e), loading: false })),
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return st;
+}
+
+export type Places = {
+  tract: Record<string, [name: string, nta: string, borough: string, x: number, y: number]>;
+  nta: Record<string, [name: string, borough: string, x: number, y: number]>;
+  borough: Record<string, [name: string, x: number, y: number]>;
+};
+
+export const loadPlaces = (geo: DatasetManifest) => pubJson<Places>(geo.files!.places!);
+export const loadLabels = (geo: DatasetManifest) => pubJson<[number, string, number, number][]>(geo.files!.labels!);
+export const loadIds = (path: string) => pubJson<string[]>(path);
+export const loadCube = (path: string): Promise<Cube> => pubCube(path);
+
+export interface RentProfile {
+  id: string;
+  years: number[];
+  periods: string[];
+  value: Record<string, (number | null)[]>;
+  moe: Record<string, (number | null)[]>;
+  top: number[];
+  xw: number[];
+}
+export const loadProfile = (rent: DatasetManifest, id: string) => pubJson<RentProfile>(`${rent.profiles}tract/${id}.json`);
+
+/** Prefetch the slices next to the shown year on idle (C3: the years next to it prefetch). */
+export function prefetchNeighbors(paths: (string | undefined)[]) {
+  const run = () => paths.forEach((p) => p && void pubCube(p).catch(() => {}));
+  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
+  else setTimeout(run, 300);
+}

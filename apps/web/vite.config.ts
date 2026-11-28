@@ -1,0 +1,77 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
+import stylex from "@stylexjs/unplugin";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { open, readFile, stat } from "node:fs/promises";
+import { resolve } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+import { tileResponse } from "../tiles/src/handler";
+
+const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
+
+/**
+ * Development only: serve the local bucket's pub/ folder at /pub, the way the production Worker
+ * serves R2. Tiles go through the same handler the tile Worker uses.
+ */
+function localPub(): Plugin {
+  const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
+  return {
+    name: "bludhaven-local-pub",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const url = req.url ?? "";
+        if (!url.startsWith("/pub/")) return next();
+        const path = decodeURIComponent(url.slice(5).split("?")[0]!);
+        if (path.includes("..")) return next();
+        try {
+          const tile = await tileResponse(
+            async (key, offset, length) => {
+              const fh = await open(`${DATA}/${key}`).catch(() => undefined);
+              if (!fh) return undefined;
+              try {
+                const buf = Buffer.alloc(length);
+                const { bytesRead } = await fh.read(buf, 0, length, offset);
+                return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
+              } finally {
+                await fh.close();
+              }
+            },
+            "pub/",
+            path,
+          );
+          if (tile) {
+            res.statusCode = tile.status;
+            tile.headers.forEach((v, k) => res.setHeader(k, v));
+            res.end(Buffer.from(await tile.arrayBuffer()));
+            return;
+          }
+          const file = `${DATA}/pub/${path}`;
+          if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
+            res.statusCode = 404;
+            return res.end("not found");
+          }
+          const ext = path.split(".").pop() ?? "";
+          const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/");
+          res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
+          res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
+          res.end(await readFile(file));
+        } catch (e) {
+          res.statusCode = 500;
+          res.end(String(e));
+        }
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
+  plugins: [
+    localPub(),
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
+    tanstackStart(),
+    viteReact(),
+  ],
+});

@@ -1,0 +1,246 @@
+// W3.B: the stage. The map loads after first paint, once the main thread is quiet (no input for
+// 500 ms), into a box already sized for it, so nothing shifts. Instruments sit in a strip docked
+// under the map; nothing sits on the map except the hover readout.
+import * as stylex from "@stylexjs/stylex";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import palettes from "@bludhaven/ui/palettes.json";
+import { moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import type { AreaState } from "@bludhaven/map";
+import type { Boot } from "../../lib/boot";
+import { loadLabels } from "../../lib/data";
+import { heightOf, type Frame, type Resolved } from "../../lib/view";
+import type { Nav } from "../shell/Workspace";
+
+export interface StageApi {
+  fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
+}
+
+type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
+
+const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2 };
+const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
+
+function whenQuiet(cb: () => void) {
+  let t: ReturnType<typeof setTimeout>;
+  const arm = () => {
+    clearTimeout(t);
+    t = setTimeout(done, 500);
+  };
+  const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+  const done = () => {
+    evs.forEach((e) => removeEventListener(e, arm, true));
+    const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    ric ? ric(cb, { timeout: 1500 }) : cb();
+  };
+  evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
+  arm();
+  return () => {
+    clearTimeout(t);
+    evs.forEach((e) => removeEventListener(e, arm, true));
+  };
+}
+
+export const Stage = forwardRef<StageApi, {
+  boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
+  onSelect: (id: string | null) => void; nav: Nav;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav }, ref) {
+  const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapInst | null>(null);
+  const [ready, setReady] = useState(false);
+  const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
+  const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
+  const geo = boot.datasets.geo!;
+  const frRef = useRef(fr);
+  frRef.current = fr;
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
+  const navRef = useRef(nav);
+  navRef.current = nav;
+
+  useImperativeHandle(ref, () => ({
+    fly: (center, zoom, kind) => mapRef.current?.fly({ center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom }, kind),
+  }), []);
+
+  // Create the map on idle after first paint.
+  useEffect(() => {
+    let dead = false;
+    const stop = whenQuiet(async () => {
+      const [RentMap, labels] = await Promise.all([import("@bludhaven/map").then((m) => m.loadRentMap()), loadLabels(geo)]);
+      if (dead || !box.current) return;
+      const origin = location.origin;
+      const tl = (k: string) => {
+        const x = geo.tiles![k]!;
+        return { url: `${origin}/pub/${x.url}`, minzoom: x.minzoom, maxzoom: x.maxzoom };
+      };
+      const phone = matchMedia("(max-width: 899.98px)").matches;
+      const z = search.z;
+      const m = new RentMap({
+        container: box.current,
+        borough: tl("borough"),
+        layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
+        active: TILE_KEY[r.info.level] ?? "tract-2020",
+        labels,
+        camera: z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
+          : { center: LANDING.center, zoom: phone ? 9.35 : LANDING.zoom },
+        reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onHover: setHover,
+        onSelect: (id) => selectRef.current(id),
+        onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
+        onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, ...(mm.bearing ? { bearing: mm.bearing } : {}), ...(mm.pitch ? { pitch: mm.pitch } : {}) }),
+      });
+      mapRef.current = m;
+      if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = m;
+      m.map.on("error", (e) => console.error("map", e.error?.message ?? e));
+      await m.whenReady();
+      if (dead) return;
+      setReady(true);
+    });
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      if (e.key === "[" || e.key === "]") mapRef.current?.rotateBy(e.key === "]" ? 15 : -15);
+    };
+    addEventListener("keydown", onKey);
+    return () => {
+      dead = true;
+      stop();
+      removeEventListener("keydown", onKey);
+      mapRef.current?.destroy();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Push the frame into feature-state. Instant: year scrubbing and play never animate.
+  const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setActive(TILE_KEY[r.info.level] ?? "tract-2020");
+    m.setRamp(r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    if (!fr) return;
+    const next = new Map<string, AreaState>();
+    fr.ids.forEach((id, i) => {
+      const a = fr.areas[i]!;
+      const wm = r.lens === "change" && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: heightOf(r.lens, a) });
+    });
+    m.setStates(next);
+  }, [fr, ready, r.lens, r.info.level, dim]);
+
+  useEffect(() => {
+    if (ready) mapRef.current?.setRelief(search.relief, true);
+  }, [search.relief, ready]);
+  useEffect(() => {
+    if (ready) mapRef.current?.setSelected(selected);
+  }, [selected, ready, r.info.level]);
+  useEffect(() => {
+    if (!ready || !mapRef.current) return;
+    const v = search.layers.includes("boro") ? "visible" : "none";
+    if (mapRef.current.map.getLayer("bl")) mapRef.current.map.setLayoutProperty("bl", "visibility", v);
+  }, [search.layers, ready]);
+
+  // The hover readout reads the current frame, so it always matches the map.
+  const ha = hover && fr ? fr.areas[fr.ids.indexOf(hover.id)] : undefined;
+  const per = (y: number) => r.info.entry.periods[y] ?? span(y);
+  const lat = inst.cursor ? inst.cursor[1] : inst.lat;
+  const lon = inst.cursor ? inst.cursor[0] : inst.lon;
+  const mpp = (78271.517 * Math.cos((inst.lat * Math.PI) / 180)) / 2 ** inst.zoom;
+  const steps = [100, 200, 500, 1000, 2000, 5000, 10000];
+  let sc = steps[0]!;
+  for (const st of steps) if (st / mpp <= 110) sc = st;
+  const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
+
+  return (
+    <main {...stylex.props(s.stage)}>
+      <div ref={box} {...stylex.props(s.map)} role="application"
+        aria-label="Map of New York City. The dossier and the table give the same values." />
+      {!ready ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
+      {hover && ha ? (
+        <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
+          <div {...stylex.props(s.tipA)}>{hover.name}</div>
+          <div {...stylex.props(s.tipB)}>
+            {r.lens === "amount" ? (
+              ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
+            ) : ha.change == null ? (
+              ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
+            ) : (
+              <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
+            )}
+          </div>
+        </div>
+      ) : null}
+      <div {...stylex.props(s.strip)}>
+        <div {...stylex.props(s.scale)}>
+          <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
+          {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
+        </div>
+        <div {...stylex.props(s.ro)}>
+          {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
+        </div>
+        <span {...stylex.props(s.sp)} />
+        <div {...stylex.props(s.compass)}>
+          <span>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." {...stylex.props(s.cmp)}
+            onClick={() => mapRef.current?.north()}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
+              <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
+              <path d="M8 2 10 8H6z" fill={palettes.dark.hover} />
+              <path d="M8 14 6 8h4z" fill={palettes.dark.noDataHatch} />
+            </svg>
+          </button>
+        </div>
+        <div {...stylex.props(s.mode)} role="group" aria-label="View">
+          {[false, true].map((rel) => (
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} onClick={() => nav({ relief: rel }, { push: true })}
+              {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
+              {rel ? "Relief" : "Flat"}
+            </button>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+});
+
+const s = stylex.create({
+  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: { default: 0, [media.phone]: "46dvh" }, backgroundColor: color.void },
+  map: { position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  drawing: {
+    position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
+    pointerEvents: "none",
+  },
+  tip: {
+    position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
+  },
+  tipA: { fontWeight: t.w500 },
+  tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
+  strip: {
+    position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.phone]: "16px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
+    color: color.fg2, zIndex: 3, whiteSpace: "nowrap",
+  },
+  scale: { display: "flex", alignItems: "center", gap: "8px" },
+  bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
+  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.phone]: "none" } },
+  sp: { flex: 1 },
+  compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
+  cmp: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  mode: { display: "flex", gap: { default: "14px", [media.phone]: 0 } },
+  modeBtn: {
+    borderWidth: 0, backgroundColor: "transparent", padding: { default: 0, [media.phone]: "0 12px" }, minHeight: { default: layout.hit, [media.phone]: layout.touch },
+    fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } },
+    transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, boxShadow: `inset 0 -1px 0 ${color.fg}` },
+});

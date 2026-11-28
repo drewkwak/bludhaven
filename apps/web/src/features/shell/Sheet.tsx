@@ -1,0 +1,108 @@
+// The dossier's container: docked on the right at 900 px and up, a bottom sheet below that.
+// The sheet's pointer code (about 1 KB): pointer capture, one touch point, resistance past the
+// top, and it settles on a flick faster than 0.11 px/ms or past half its travel. It reads its live
+// transform when grabbed, so catching it mid-motion never jumps.
+import * as stylex from "@stylexjs/stylex";
+import { useRef, type ReactNode } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { TextButton } from "@bludhaven/ui";
+
+export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
+  const el = useRef<HTMLElement>(null);
+  const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
+  const isPhone = () => matchMedia("(max-width: 899.98px)").matches;
+
+  const down = (e: React.PointerEvent) => {
+    if (drag.current || !isPhone() || !el.current) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const base = new DOMMatrixReadOnly(getComputedStyle(el.current).transform).m42;
+    drag.current = { id: e.pointerId, y0: e.clientY, t0: performance.now(), base, moved: false };
+    el.current.style.transition = "none";
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id || !el.current) return;
+    let y = d.base + e.clientY - d.y0;
+    if (Math.abs(e.clientY - d.y0) > 4) d.moved = true;
+    if (y < 0) y *= 0.25;
+    el.current.style.transform = `translateY(${y}px)`;
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id || !el.current) return;
+    drag.current = null;
+    el.current.style.transition = "";
+    el.current.style.transform = "";
+    if (!d.moved) return setFull(!full);
+    const dy = e.clientY - d.y0;
+    const v = dy / Math.max(1, performance.now() - d.t0);
+    const travel = el.current.offsetHeight - parseFloat(getComputedStyle(el.current).getPropertyValue("--peek") || "0");
+    setFull(Math.abs(v) > 0.11 ? v < 0 : d.base + dy < travel / 2);
+  };
+
+  return (
+    <aside ref={el} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)}>
+      <div {...stylex.props(s.head)}>
+        <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setFull(!full))} />
+        <TextButton sx={s.hb} onClick={() => navigator.clipboard?.writeText(location.href).catch(() => {})}>Share</TextButton>
+        <TextButton sx={s.hb} aria-expanded={full} onClick={() => setFull(!full)}>{full ? "Collapse" : "Expand"}</TextButton>
+      </div>
+      {children}
+    </aside>
+  );
+}
+
+const s = stylex.create({
+  dos: {
+    gridArea: "dos",
+    backgroundColor: color.panel,
+    borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    overflow: { default: "auto", [media.phone]: "hidden" },
+    overscrollBehavior: "contain",
+    position: { default: "relative", [media.phone]: "fixed" },
+    left: { default: null, [media.phone]: 0 },
+    right: { default: null, [media.phone]: 0 },
+    bottom: { default: null, [media.phone]: 0 },
+    zIndex: { default: null, [media.phone]: 20 },
+    height: { default: null, [media.phone]: layout.sheetFull },
+    borderTop: { default: null, [media.phone]: `1px solid ${color.rule2}` },
+    "--peek": layout.sheetPeek,
+    transform: { default: null, [media.phone]: `translateY(calc(${layout.sheetFull} - ${layout.sheetPeek}))` },
+    transitionProperty: { default: null, [media.phone]: "transform" },
+    transitionDuration: motion.sheet,
+    transitionTimingFunction: motion.easeOut,
+    touchAction: { default: null, [media.phone]: "none" },
+    paddingBottom: { default: null, [media.phone]: "env(safe-area-inset-bottom, 0px)" },
+  },
+  full: {
+    transform: { default: null, [media.phone]: "none" },
+    overflow: { default: "auto", [media.phone]: "auto" },
+    touchAction: { default: null, [media.phone]: "pan-y" },
+  },
+  head: {
+    display: { default: "none", [media.phone]: "flex" },
+    position: "sticky",
+    top: 0,
+    zIndex: 2,
+    height: layout.touch,
+    backgroundColor: color.panel,
+    borderBottom: `1px solid ${color.rule}`,
+    paddingRight: "8px",
+    gap: "4px",
+  },
+  grab: {
+    flex: 1,
+    height: layout.touch,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    touchAction: "none",
+    "::after": { content: '""', display: "block", width: "36px", height: "3px", backgroundColor: color.rule2, marginInline: "auto", borderRadius: "999px" },
+  },
+  hb: { minHeight: layout.touch, paddingInline: "10px", borderBottomWidth: 0 },
+});
