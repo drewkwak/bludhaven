@@ -102,7 +102,9 @@ export default defineConfig({
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
   plugins: [
     localPub(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
+    // development keeps the public one, so `bun run dev` needs no account.
+    cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),
