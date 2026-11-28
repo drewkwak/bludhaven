@@ -13,7 +13,7 @@ describe("cube", () => {
     const c = { kind: "series" as const, basis: "real-all" as const, dollarYear: 2025, nAreas: n, years: [mk(2010), mk(2024)] };
     const back = decodeCube(encodeCube(c));
     expect(back.years.map((y) => y.year)).toEqual([2010, 2024]);
-    expect([...back.years[1]!.value]).toEqual([...c.years[1].value]);
+    expect([...back.years[1]!.value]).toEqual([...c.years[1]!.value]);
     expect([...back.years[0]!.flags]).toEqual([0, 1, 2, 0, 1]);
     expect(back.dollarYear).toBe(2025);
   });

@@ -44,8 +44,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   let lens: Lens | undefined;
   if (/ (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(s)) lens = "change";
   else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(s)) lens = "amount";
-  if (lens) (patch.lens = lens), (understood = true);
-  if (/ (nominal|not adjusted|without inflation) /.test(s)) (patch.dollars = "nominal"), (understood = true);
+  if (lens) { patch.lens = lens; understood = true; }
+  if (/ (nominal|not adjusted|without inflation) /.test(s)) { patch.dollars = "nominal"; understood = true; }
   else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
   const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
   if (years.length) {
@@ -55,13 +55,13 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
       if (years.length > 1) patch.year = Math.max(...years);
     } else patch.year = years[years.length - 1]!;
   }
-  if (/ (3d|relief|extrude|height) /.test(s)) (patch.relief = true), (understood = true);
+  if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
-  if (/ (violation|violations|hpd) /.test(s)) (patch.layers = ["rent", "hpd", "boro"]), (understood = true);
-  if (/ (eviction|evictions|marshal) /.test(s)) (patch.layers = ["rent", "evictions", "boro"]), (understood = true);
-  if (/ (311|complaint|complaints) /.test(s)) (patch.layers = ["rent", "311", "boro"]), (understood = true);
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) (patch.level = "nta"), (understood = true);
-  else if (/ (zip|zips|zipcode|zip code) /.test(s)) (patch.level = "zip"), (understood = true);
+  if (/ (violation|violations|hpd) /.test(s)) { patch.layers = ["rent", "hpd", "boro"]; understood = true; }
+  if (/ (eviction|evictions|marshal) /.test(s)) { patch.layers = ["rent", "evictions", "boro"]; understood = true; }
+  if (/ (311|complaint|complaints) /.test(s)) { patch.layers = ["rent", "311", "boro"]; understood = true; }
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) { patch.level = "nta"; understood = true; }
+  else if (/ (zip|zips|zipcode|zip code) /.test(s)) { patch.level = "zip"; understood = true; }
   else if (/ tracts? /.test(s)) patch.level = "tract";
 
   let place: Parsed["place"];

@@ -19,6 +19,7 @@ const AXIS0 = 2000;
 const NOW = 2026;
 const FG = palettes.dark.hover;
 const LANE = palettes.dark.lane;
+const CH = palettes.dark.chart;
 
 interface RentLane {
   name: string;
@@ -93,7 +94,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
       const axis = 26, lh = (H - axis) / N, px = 14;
       const X = (y: number) => px + ((y - AXIS0) * (W - 2 * px)) / (NOW - AXIS0);
       const font = getComputedStyle(c).fontFamily;
-      g.strokeStyle = palettes.dark.water === "#05080c" ? "#1a232e" : "#1a232e";
+      g.strokeStyle = CH.rule;
       g.lineWidth = 1;
       for (let l = 1; l <= N; l++) {
         const y = Math.round(l * lh) + 0.5;
@@ -107,7 +108,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
         g.beginPath();
         g.rect(x0, y, x1 - x0, hh);
         g.clip();
-        g.strokeStyle = "rgba(124,136,150,.32)";
+        g.strokeStyle = CH.hatch;
         for (let k = -hh; k < x1 - x0 + hh; k += 5) {
           g.beginPath();
           g.moveTo(x0 + k, y + hh);
@@ -118,7 +119,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
       };
       // Change: shade the compared span.
       if (r.lens === "change") {
-        g.fillStyle = "rgba(230,235,240,.035)";
+        g.fillStyle = CH.span;
         g.fillRect(X(r.from), 0, X(r.year) - X(r.from), N * lh);
       }
       // Rent lane: a line, a margin band when one place is selected, hatched gaps.
@@ -136,21 +137,23 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
           g.beginPath();
           pts.forEach(([y, v], i) => {
             const m = ms[lane.years.indexOf(y)] ?? 0;
-            i ? g.lineTo(X(y), Y(v + m)) : g.moveTo(X(y), Y(v + m));
+            if (i) g.lineTo(X(y), Y(v + m));
+            else g.moveTo(X(y), Y(v + m));
           });
           for (let i = pts.length - 1; i >= 0; i--) {
             const [y, v] = pts[i]!;
             g.lineTo(X(y), Y(v - (ms[lane.years.indexOf(y)] ?? 0)));
           }
           g.closePath();
-          g.fillStyle = "rgba(230,235,240,.10)";
+          g.fillStyle = CH.band;
           g.fill();
         }
         g.beginPath();
         let prev = -1;
         pts.forEach(([y, v]) => {
           if (prev >= 0 && y - prev > 1) g.moveTo(X(y), Y(v));
-          else prev < 0 ? g.moveTo(X(y), Y(v)) : g.lineTo(X(y), Y(v));
+          else if (prev < 0) g.moveTo(X(y), Y(v));
+          else g.lineTo(X(y), Y(v));
           prev = y;
         });
         g.strokeStyle = FG;
@@ -158,7 +161,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
         g.lineJoin = "round";
         g.stroke();
         for (const [y, v] of pts) {
-          g.fillStyle = y === r.year ? FG : "rgba(230,235,240,.55)";
+          g.fillStyle = y === r.year ? FG : CH.point;
           const sz = y === r.year ? 5 : 2;
           g.fillRect(X(y) - sz / 2, Y(v) - sz / 2, sz, sz);
         }
@@ -166,7 +169,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
         g.font = `12px ${font}`;
         g.textAlign = "left";
         g.textBaseline = "middle";
-        g.fillStyle = "#7c8896";
+        g.fillStyle = CH.fg3;
         const last = pts[pts.length - 1]![0];
         const nx = X(last) + 8;
         for (const tx of ["Next ACS release Dec 2026", "Next Dec 2026"]) if (g.measureText(tx).width < W - nx - 6) {
@@ -199,20 +202,20 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
       for (let y = AXIS0; y <= NOW; y++) {
         const isData = years.includes(y);
         if (y % (narrow ? 5 : 2) && y !== r.year) continue;
-        g.fillStyle = y === r.year ? FG : isData ? "#a3afbc" : "#7c8896";
+        g.fillStyle = y === r.year ? FG : isData ? CH.fg2 : CH.fg3;
         g.fillText(narrow ? `'${String(y).slice(2)}` : String(y), X(y), H - axis / 2);
-        g.fillStyle = "#263240";
+        g.fillStyle = CH.rule2;
         g.fillRect(Math.round(X(y)), N * lh, 1, 4);
       }
       const xc = Math.round(X(r.year)) + 0.5;
-      g.strokeStyle = "rgba(230,235,240,.55)";
+      g.strokeStyle = CH.point;
       g.beginPath();
       g.moveTo(xc, 0);
       g.lineTo(xc, N * lh);
       g.stroke();
       if (r.lens === "change") {
         const x0 = Math.round(X(r.from)) + 0.5;
-        g.strokeStyle = "rgba(230,235,240,.35)";
+        g.strokeStyle = CH.baseline;
         g.setLineDash([2, 3]);
         g.beginPath();
         g.moveTo(x0, 0);
@@ -240,8 +243,6 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
 
   const yi = lane ? lane.years.indexOf(r.year) : -1;
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
-  const valueAt = (y: number) => (lane && yi >= 0 ? lane.value[yi] : undefined) ?? (lane ? null : undefined);
-  void valueAt;
   const v = lane && yi >= 0 ? lane.value[yi] : lane ? lane.value[lane.years.indexOf(Math.min(r.year, lane.years[lane.years.length - 1]!))] : null;
 
   return (
@@ -266,9 +267,9 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus }: {
         aria-valuenow={r.year} aria-valuetext={`${per(r.year)} estimate`}
         onKeyDown={(e) => {
           const k = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 } as Record<string, number>)[e.key];
-          if (k) (e.preventDefault(), step(k));
-          if (e.key === "Home") (e.preventDefault(), nav({ year: validYears[0]! }));
-          if (e.key === "End") (e.preventDefault(), nav({ year: validYears[validYears.length - 1]! }));
+          if (k) { e.preventDefault(); step(k); }
+          if (e.key === "Home") { e.preventDefault(); nav({ year: validYears[0]! }); }
+          if (e.key === "End") { e.preventDefault(); nav({ year: validYears[validYears.length - 1]! }); }
         }}
         onClick={(e) => {
           const b = (e.currentTarget as HTMLElement).getBoundingClientRect();

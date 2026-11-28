@@ -62,7 +62,7 @@ export const DatasetManifest = Schema.Struct({
   cubes: Schema.Record(Schema.String, CubeEntry),
   profiles: Schema.optional(Schema.String),
   /** Small, inlinable facts for the landing brief. */
-  headline: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  headline: Schema.optional(Schema.Record(Schema.String, Schema.Any)),
   changes: Changes,
   /** Geo dataset only. */
   tiles: Schema.optional(

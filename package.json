@@ -4,13 +4,16 @@
   "type": "module",
   "license": "MIT",
   "description": "An operations workspace for New York City's public data: rent first.",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "bun --filter @bludhaven/web dev",
     "build": "bun --filter @bludhaven/web build",
     "lint": "oxlint --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",
     "test": "bun test",
-    "typecheck": "bun --filter @bludhaven/web routes && tsc -p tsconfig.json --noEmit",
+    "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "gates": "bun scripts/gates/run.ts",
     "setup": "bun scripts/setup.ts",
     "pipeline": "bun packages/pipeline/src/cli.ts",
@@ -19,6 +22,11 @@
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "oxlint": "^1.95.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.1.7",
+    "@cloudflare/workers-types": "5.20261128.1"
   }
 }

@@ -39,7 +39,8 @@ function whenQuiet(cb: () => void) {
   const done = () => {
     evs.forEach((e) => removeEventListener(e, arm, true));
     const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-    ric ? ric(cb, { timeout: 1500 }) : cb();
+    if (ric) ric(cb, { timeout: 1500 });
+    else cb();
   };
   evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
   arm();

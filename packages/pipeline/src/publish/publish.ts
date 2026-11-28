@@ -92,7 +92,7 @@ export async function unpause(store: Store, dataset: string) {
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 export async function rebuildRoot(store: Store) {
   const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
-  const datasets: RootManifest["datasets"] = {};
+  const datasets: Record<string, RootManifest["datasets"][string]> = {};
   const log: ChangelogEntry[] = [];
   for (const key of controls) {
     const dataset = key.replace(/^control\//, "").replace(/\.json$/, "");

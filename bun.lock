@@ -5,7 +5,12 @@
     "": {
       "name": "bludhaven",
       "devDependencies": {
+        "@cloudflare/workers-types": "5.20261128.1",
         "@types/bun": "^1.4.5",
+        "@types/d3-scale": "^4.0.9",
+        "@types/d3-shape": "^3.1.7",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
         "oxlint": "^1.95.0",
         "typescript": "^7.0.2",
       },
@@ -70,6 +75,8 @@
     "packages/charts": {
       "name": "@bludhaven/charts",
       "dependencies": {
+        "@bludhaven/ui": "workspace:*",
+        "@stylexjs/stylex": "^0.19.2",
         "d3-scale": "^4.0.2",
         "d3-shape": "^3.2.0",
         "react": "19.3.1",

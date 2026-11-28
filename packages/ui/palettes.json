@@ -55,7 +55,19 @@
     "mapDot": "#949fac",
     "topCodedLine": "#7c8896",
     "hover": "#e6ebf0",
-    "boroughLine": "#e6ebf0"
+    "boroughLine": "#e6ebf0",
+    "chart": {
+      "rule": "#1a232e",
+      "rule2": "#263240",
+      "fg": "#e6ebf0",
+      "fg2": "#a3afbc",
+      "fg3": "#7c8896",
+      "hatch": "rgba(124,136,150,0.32)",
+      "span": "rgba(230,235,240,0.035)",
+      "band": "rgba(230,235,240,0.10)",
+      "point": "rgba(230,235,240,0.55)",
+      "baseline": "rgba(230,235,240,0.35)"
+    }
   },
   "light": {
     "amount": [
@@ -112,6 +124,18 @@
     "mapDot": "#6a7480",
     "topCodedLine": "#8a939e",
     "hover": "#0b0f14",
-    "boroughLine": "#0b0f14"
+    "boroughLine": "#0b0f14",
+    "chart": {
+      "rule": "#e3e7ec",
+      "rule2": "#cfd6de",
+      "fg": "#0b0f14",
+      "fg2": "#3d4753",
+      "fg3": "#5e6a78",
+      "hatch": "rgba(94,106,120,0.32)",
+      "span": "rgba(11,15,20,0.035)",
+      "band": "rgba(11,15,20,0.08)",
+      "point": "rgba(11,15,20,0.5)",
+      "baseline": "rgba(11,15,20,0.35)"
+    }
   }
 }

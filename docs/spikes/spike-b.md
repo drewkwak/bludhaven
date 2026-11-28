@@ -8,13 +8,13 @@ Nov 28, 2026. Branch `spike/b-tiles` (cut from spike A's `claude/project-thread-
 
 - **Tiles:** NYC 2020 census block groups (TIGER, five counties, water-only groups dropped): 6,587 features, z8 to 14. MapPLUTO tax lots: 856,677 lots, z14 to 16. One vector layer, `geo`, with only `geo_id` (GEOID or BBL) and `name` (block group label or address). Built by tippecanoe 2.79.0 (felt) in a pinned image (`tiles/Dockerfile`, Ubuntu 24.04 + GDAL 3.8.4) inside GitHub Actions, because the cloud session can't reach census.gov or nyc.gov.
 - **MapPLUTO source:** DCP's ArcGIS feature service `MAPPLUTO` (856,677 lots, paged with ogr2ogr). DCP's BYTES pages render their download links with JavaScript, the Open Data entry `f888-ni5f` is only a link to those pages, and the BYTES zip URLs could not be guessed. `scripts/find_pluto.py` tries all three in order. Wave 2 should pin a source; the feature service works but takes about 6 minutes to page through.
-- **Storage:** R2 `bludhaven-staging`, under `spike-b/<build>/`: `bg.pmtiles`, `lots.pmtiles`, and `cut/<layer>/{z}/{x}/{y}.mvt`. Everything is gzipped once at build time and served as stored.
+- **Storage:** R2 `<staging bucket>`, under `spike-b/<build>/`: `bg.pmtiles`, `lots.pmtiles`, and `cut/<layer>/{z}/{x}/{y}.mvt`. Everything is gzipped once at build time and served as stored.
 - **Upload:** through a small Worker with an R2 binding (`bludhaven-spike-b-upload`, guarded by a per-run random secret), because the R2 S3 keys aren't set up yet. PMTiles go up as multipart uploads; 6,257 pre-cut tiles go up in batches of 45 in about 10 s. So the missing S3 keys did not block this spike.
 - **Serving:** one Worker source (`tiles/worker.ts`), deployed three ways:
   1. `bludhaven-spike-b-pmtiles`: reads the tile out of the PMTiles archive with an R2 range read. The header and directories stay in isolate memory.
   2. `bludhaven-spike-b-precut`: one R2 `get` per tile.
   3. `bludhaven-spike-b-cached`: method 1 with Workers Cache on (`"cache": {"enabled": true}`, `Cache-Control: public, max-age=86400`). Workers Cache is Cloudflare's newer read-through cache in front of the Worker. It works on workers.dev, collapses concurrent misses, and is tiered. The old Cache API does none of that and does nothing on workers.dev.
-- **Map lab:** `/map?method=…&layer=bg|lots` on the spike A app (React 19), deployed as `bludhaven-spike-b-app`. MapLibre GL 6.18 loads one URL template, `https://bludhaven-spike-b-<method>.ajhk.workers.dev/<layer>/{z}/{x}/{y}.mvt`, with `promoteId: "geo_id"`. Tapping a polygon sets feature state, which shows promoteId working. MapLibre (and its worker script) prefetch while the browser is idle, then the "Show map" tap mounts the map.
+- **Map lab:** `/map?method=…&layer=bg|lots` on the spike A app (React 19), deployed as `bludhaven-spike-b-app`. MapLibre GL 6.18 loads one URL template, `https://bludhaven-spike-b-<method>.<account>.workers.dev/<layer>/{z}/{x}/{y}.mvt`, with `promoteId: "geo_id"`. Tapping a polygon sets feature state, which shows promoteId working. MapLibre (and its worker script) prefetch while the browser is idle, then the "Show map" tap mounts the map.
 
 ## Tile sizes (gzipped, as sent)
 
@@ -50,7 +50,7 @@ Latency comes from the GitHub runner (Azure US East to Cloudflare) on a freshly 
 - **The method barely matters on a cold fetch.** All three are within about 30 ms at p75. Reading through PMTiles directories costs nothing noticeable once the isolate has them in memory. The tap-to-usable times are dominated by network latency and the tile bytes, not by the server.
 - **Workers Cache is the only real cache.** Hits are 15 ms at p75. A miss is about 30 ms slower than method 1, because of the cache lookup and write. The cache is per Worker version, so every deploy starts cold. Turn on `cross_version_cache` or keep tile Workers out of app deploys.
 - **MapLibre has to be prefetched.** Without the idle prefetch, a tap on slow 4G took **5.0 s** (fails 3.5 s), because MapLibre is 289 KB gz plus a 143 KB gz worker script. With the prefetch it took 2.16 s. Wave 3's map viewer should keep the idle prefetch, and its bundle budget needs to account for MapLibre.
-- **The fps gate is unverified.** GitHub runners have no GPU, so Chromium draws with SwiftShader, which is software WebGL. Even unthrottled it manages 19 fps on z11 block groups and 33 on lots, and the three methods are identical. That is a rendering cost, not a serving cost, so it doesn't change the pick. The 60 fps check needs a real phone or Andrew's Mac: `node scripts/map_bench.cjs https://bludhaven-spike-b-app.ajhk.workers.dev out.json` against headed Chrome. Block group fills at z11 are the heavier case. If they miss on hardware, one fix is to raise the block group minzoom or simplify harder at z8 to 11.
+- **The fps gate is unverified.** GitHub runners have no GPU, so Chromium draws with SwiftShader, which is software WebGL. Even unthrottled it manages 19 fps on z11 block groups and 33 on lots, and the three methods are identical. That is a rendering cost, not a serving cost, so it doesn't change the pick. The 60 fps check needs a real phone or Andrew's Mac: `node scripts/map_bench.cjs https://bludhaven-spike-b-app.<account>.workers.dev out.json` against headed Chrome. Block group fills at z11 are the heavier case. If they miss on hardware, one fix is to raise the block group minzoom or simplify harder at z8 to 11.
 
 ## Cost estimate
 
@@ -85,10 +85,10 @@ Assumptions: 60 tile requests per map session, 1.5 CPU-ms per tile request, and 
 
 ## Deployed (all named `bludhaven-spike-b-*`, nothing else touched)
 
-- Tiles: `https://bludhaven-spike-b-{pmtiles,precut,cached}.ajhk.workers.dev/{bg,lots}/{z}/{x}/{y}.mvt`
-- Map lab: https://bludhaven-spike-b-app.ajhk.workers.dev/map?method=cached&layer=lots
+- Tiles: `https://bludhaven-spike-b-{pmtiles,precut,cached}.<account>.workers.dev/{bg,lots}/{z}/{x}/{y}.mvt`
+- Map lab: https://bludhaven-spike-b-app.<account>.workers.dev/map?method=cached&layer=lots
 - Uploader: `bludhaven-spike-b-upload` (needs a secret that rotates every run; delete it when the spike is closed)
-- R2: `bludhaven-staging/spike-b/e216162ca2/` (an early build with a wrong 17k-lot extract) and `spike-b/f16d403b17/` (the measured build). Both are throwaway.
+- R2: `<staging bucket>/spike-b/e216162ca2/` (an early build with a wrong 17k-lot extract) and `spike-b/f16d403b17/` (the measured build). Both are throwaway.
 
 ## Notes for wave 2 (tiles + basemap)
 
@@ -106,7 +106,7 @@ docker run --rm -v $PWD/work:/work -v $PWD/tiles/build.sh:/build.sh spikeb-tiles
 python3 scripts/tile_stats.py work/out
 UPLOAD_URL=… UPLOAD_TOKEN=… node scripts/upload_tiles.mjs work/out <build>
 node scripts/tile_latency.mjs work/out/sample.json lat.json pmtiles=https://… precut=https://… cached=https://…
-node scripts/map_bench.cjs https://bludhaven-spike-b-app.ajhk.workers.dev bench.json 3
+node scripts/map_bench.cjs https://bludhaven-spike-b-app.<account>.workers.dev bench.json 3
 python3 scripts/tile_cost.py work/out/stats.json 60 1
 ```
 

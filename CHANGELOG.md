@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:05 — Gates, phone layout and the decision records
+
+- The local gates run with `bun run gates`: lint, the token rule (no raw colors or durations outside
+  the design tokens), types, tests, palette lightness checks, a secret scan and a licence scan. All
+  pass. The CI workflow is written but will not run until the repository can push again.
+- The secret scan caught Cloudflare hostnames and bucket names in the spike write-ups; the copies in
+  docs/spikes are redacted.
+- Phone layout: the parse line and legend are compact, and the map fills the space above the sheet.
+- Ten decision records (docs/adr) seed the architecture choices, a PR template and CODEOWNERS.
+
 ## 2026-11-28 16:50 — Focus on a place, and dossiers you can explore
 
 - Naming a place in the command line now focuses the map on it: "rent price in bed stuy" frames

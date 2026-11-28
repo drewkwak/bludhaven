@@ -171,7 +171,7 @@ export class RentMap {
     const before = m.getLayer("bl") ? "bl" : undefined;
     m.addLayer({ id: "tx", type: "fill-extrusion", source: id, "source-layer": "geo",
       paint: {
-        "fill-extrusion-color": this.colorExpr(),
+        "fill-extrusion-color": this.colorExpr() as maplibregl.ExpressionSpecification,
         "fill-extrusion-height": ["coalesce", ["feature-state", "h"], 0],
         "fill-extrusion-opacity": 0.97,
         "fill-extrusion-vertical-gradient": true,
@@ -372,7 +372,7 @@ export class RentMap {
   setRamp(colors: string[], dimmed = false) {
     this.ramp = colors;
     this.dimmed = dimmed;
-    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr());
+    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
   }
 
   /** Recolor through feature-state only. Areas missing from `next` become no data. */
@@ -420,7 +420,7 @@ export class RentMap {
     this.relief = on;
     const ms = animate && !this.o.reducedMotion && !this.keyboard ? MOTION_MS.relief : 0;
     this.map.setPaintProperty("tx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
-    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr());
+    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);

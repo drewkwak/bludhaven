@@ -178,7 +178,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },
-  loc: { display: { default: "none", [media.phone]: "block" }, gridRow: 1, gridColumn: 2, alignSelf: "center", marginRight: "16px", border: `1px solid ${color.rule2}`,
+  loc: { display: { default: "none", [media.phone]: "block" }, gridRow: "1", gridColumn: "2", alignSelf: "center", marginRight: "16px", border: `1px solid ${color.rule2}`,
     paddingInline: "12px", minHeight: layout.touch, fontSize: t.md, color: color.fg },
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
     borderLeft: `1px solid ${color.rule}`, fontSize: t.sm, color: color.fg3 },

@@ -14,8 +14,8 @@ The posters use real 2010 NYC census tract geometry with **synthetic** values, a
 
 Deployed by `.github/workflows/spike-a.yml` using the repo's Cloudflare secrets:
 
-- https://bludhaven-spike-a-react.ajhk.workers.dev
-- https://bludhaven-spike-a-redact.ajhk.workers.dev
+- https://bludhaven-spike-a-react.<account>.workers.dev
+- https://bludhaven-spike-a-redact.<account>.workers.dev
 
 ## Numbers
 

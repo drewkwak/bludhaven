@@ -20,7 +20,7 @@ export interface Linked {
   setListHover: (id: string | null) => void;
 }
 
-export function FocusDossier({ rent, r, fr, places, focus, inside, search, nav, onSelect, onFocus, linked }: {
+export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
   rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
   search: ViewSearch; nav: Nav; onSelect: (id: string) => void; onFocus: (f: string) => void; linked: Linked;
 }) {

@@ -10,7 +10,7 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/(pub\/)?/, "");
-    const cache = caches.default;
+    const cache = (caches as unknown as { default: Cache }).default;
     const hit = await cache.match(req);
     if (hit) return hit;
     const res = await tileResponse(

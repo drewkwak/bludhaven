@@ -69,10 +69,10 @@ export interface Area {
 export interface Frame {
   ids: string[];
   areas: Area[];
-  breaks: number[];
+  breaks: readonly number[];
 }
 
-const classOf = (v: number, breaks: number[]) => {
+const classOf = (v: number, breaks: readonly number[]) => {
   let k = 0;
   while (k < breaks.length && v >= breaks[k]!) k++;
   return k;
@@ -86,7 +86,7 @@ export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cu
     r.lens === "change"
       ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30])
       : (bk?.amount?.[r.basis] ?? bk?.amount?.["real-all"] ?? []);
-  const areas: Area[] = new Array(ids.length);
+  const areas: Area[] = [];
   for (let i = 0; i < ids.length; i++) {
     const v = y.value[i]!;
     const m = y.moe[i]!;

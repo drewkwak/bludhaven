@@ -1,0 +1,19 @@
+// The local gates, in order. CI runs the same plus Lighthouse, Playwright, react-doctor and gitleaks.
+const steps: [string, string[]][] = [
+  ["G2 lint", ["bunx", "oxlint", "--deny-warnings", "apps", "packages", "scripts"]],
+  ["G2 tokens", ["bun", "scripts/gates/tokens.ts"]],
+  ["G3 types", ["bun", "run", "typecheck"]],
+  ["G4 tests", ["bun", "test"]],
+  ["G12 palettes", ["bun", "scripts/gates/palettes.ts"]],
+  ["G13 secrets", ["bun", "scripts/gates/secrets.ts"]],
+  ["G14 licences", ["bun", "scripts/gates/licences.ts"]],
+];
+let failed = 0;
+for (const [name, cmd] of steps) {
+  const p = Bun.spawnSync(cmd, { stdout: "pipe", stderr: "pipe" });
+  const ok = p.exitCode === 0;
+  if (!ok) failed++;
+  console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+  if (!ok) console.log((p.stdout.toString() + p.stderr.toString()).split("\n").slice(-25).join("\n"));
+}
+process.exit(failed ? 1 : 0);

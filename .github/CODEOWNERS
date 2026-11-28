@@ -1,0 +1,6 @@
+# Contracts change only through a reviewed contract PR (C8).
+/packages/schema/ @drewkwak
+/packages/ui/src/tokens/ @drewkwak
+/packages/ui/palettes.json @drewkwak
+/docs/adr/ @drewkwak
+/CLAUDE.md @drewkwak

@@ -4,7 +4,7 @@
 // Tract codes: the sources publish a tract label without its decimal point ("100" is tract 100,
 // "2201" is tract 22.01). HPD uses 2020 tracts (100% of counts match); marshals' evictions use 2010
 // tracts (93% match), which are moved onto 2020 tracts by each piece's share of housing units.
-import { CubeFlag, encodeCube, type CubeEntry } from "@bludhaven/schema";
+import { CubeFlag, encodeCube } from "@bludhaven/schema";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -87,7 +87,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
     return { year, value, moe, flags };
   });
   const name = `${s.dataset}.${plan.level}.2020`;
-  const slices: CubeEntry["slices"] = {};
+  const slices: Record<string, Record<string, string>> = {};
   for (const y of cyear)
     slices[y.year] = { nominal: await putHashed(store, `cubes/${s.dataset}`, `${name}.y${y.year}`, "bin", encodeCube({ kind: "slice", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: [y] })) };
   const series = { nominal: await putHashed(store, `cubes/${s.dataset}`, `${name}.series`, "bin", encodeCube({ kind: "series", basis: "nominal", dollarYear: 0, nAreas: ids.length, years: cyear })) };

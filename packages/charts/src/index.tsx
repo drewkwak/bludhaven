@@ -39,7 +39,7 @@ export function TrendChart({
   const all = [...series.flatMap((s) => s.values), ...(band ? [...band.lo, ...band.hi] : [])].filter((v): v is number => v != null);
   const x = scaleLinear().domain([Math.min(...years), Math.max(...years)]).range([pad.l, w - pad.r]);
   const y = scaleLinear().domain([Math.min(...all) * 0.96, Math.max(...all) * 1.02]).range([height - pad.b, pad.t]).nice(4);
-  const pts = (vals: (number | null)[]) => years.map((yr, i) => [yr, vals[i]] as const);
+  const pts = (vals: (number | null)[]) => years.map((yr, i) => [yr, vals[i] ?? null] as const);
   const path = (vals: (number | null)[]) =>
     d3line<readonly [number, number | null]>().defined((d) => d[1] != null).x((d) => x(d[0])).y((d) => y(d[1]!))(pts(vals)) ?? "";
   const bandPath = band
@@ -117,7 +117,7 @@ export function Histogram({
 }: {
   values: number[];
   cityValues: number[];
-  breaks: number[];
+  breaks: readonly number[];
   format: (v: number) => string;
   brush: [number, number] | null;
   onBrush: (b: [number, number] | null) => void;
@@ -135,7 +135,7 @@ export function Histogram({
   const bins = 24;
   const step = (hi - lo) / bins || 1;
   const count = (vs: number[]) => {
-    const c = new Array(bins).fill(0) as number[];
+    const c: number[] = Array.from({ length: bins }, () => 0);
     for (const v of vs) c[Math.max(0, Math.min(bins - 1, Math.floor((v - lo) / step)))]!++;
     return c.map((n) => n / Math.max(1, vs.length));
   };
