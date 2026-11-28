@@ -7,10 +7,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { boroughOfGeoid, count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
-import { DATASETS, LAYER_INFO } from "@bludhaven/catalog";
+import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
-import { loadCube, loadIds, loadProfile, useAsync, type Places, type RentProfile } from "../../lib/data";
+import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
 import { useMemo, useState } from "react";
@@ -59,6 +59,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
 }) {
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
+  const details = useDetails();
   const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, inside, [ev.dataset]);
   const lane = lanes[0];
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
@@ -87,7 +88,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {DATASETS[ev.dataset]?.notes ?? ""}</p>
+      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }
@@ -479,14 +480,15 @@ export function Skeleton({ kind, id }: { kind: string; id: string }) {
 }
 
 function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
+  const details = useDetails();
   return (
     <div {...stylex.props(s.blk)}>
       <h3 {...stylex.props(s.h3)}><span>Sources</span><span>refreshed</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ids.filter((d) => DATASETS[d] && boot.root.datasets[d]).map((d, i) => (
+          {ids.filter((d) => details?.[d] && boot.root.datasets[d]).map((d, i) => (
             <tr key={d} {...stylex.props(i > 0 && s.ruled)}>
-              <td {...stylex.props(s.td)}><a href={DATASETS[d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{DATASETS[d]!.source}</a></td>
+              <td {...stylex.props(s.td)}><a href={details![d]!.sourceUrl} {...stylex.props(s.a)} target="_blank" rel="noreferrer">{details![d]!.source}</a></td>
               <td {...stylex.props(s.td, s.v, s.dimText)}>{new Date(boot.root.datasets[d]!.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
             </tr>
           ))}

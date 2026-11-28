@@ -5,17 +5,18 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, Level, ViewSearch } from "@bludhaven/schema";
-import { CATALOG, DATASETS, LAYER_INFO, domainOf } from "@bludhaven/catalog";
+import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
+import { useDetails } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
-function LayerRow({ id, on, toggle }: { id: string; on: boolean; toggle: (id: LayerId) => void }) {
+function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string }) {
   const l = LAYER_INFO[id];
   if (!l) return null;
   return (
-    <div role="switch" tabIndex={0} aria-checked={on} onClick={() => toggle(id)} title={DATASETS[id]?.notes}
+    <div role="switch" tabIndex={0} aria-checked={on} onClick={() => toggle(id)} title={notes}
       onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(id); } }} {...stylex.props(s.layer)}>
       <span {...stylex.props(s.box, on && s.boxOn)}>{on ? <span {...stylex.props(s.tick)} /> : null}</span>
       <span {...stylex.props(on ? s.nOn : s.n)}>{l.name}</span>
@@ -25,6 +26,7 @@ function LayerRow({ id, on, toggle }: { id: string; on: boolean; toggle: (id: La
 }
 
 export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
+  const details = useDetails();
   const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && LAYER_INFO[id]);
   const toggle = (id: LayerId) => {
     const on = search.layers.includes(id);
@@ -61,7 +63,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
       </div>
       {(["rent", "boro"] as const).map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} />)}
       {CATALOG.map((c) => {
-        const ids = liveIds.filter((id) => domainOf(DATASETS[id]!) === c.domain);
+        const ids = liveIds.filter((id) => domainOfId(id) === c.domain);
         if (!ids.length) return null;
         const onHere = ids.filter((id) => search.layers.includes(id)).length;
         return (
@@ -70,7 +72,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
               <span>{c.name}</span>
               <span {...stylex.props(s.num)}>{onHere ? `${onHere} on · ` : ""}{ids.length}</span>
             </summary>
-            {ids.map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} />)}
+            {ids.map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} notes={details?.[id]?.notes} />)}
           </details>
         );
       })}

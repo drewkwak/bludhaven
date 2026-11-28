@@ -13,7 +13,8 @@ import { POINT_SOURCES, type Agg, type DateCol, type Loc, type Part, type PointS
 
 const PAGE = 1_000_000;
 
-export const domainOf = (p: Part) => (p.portal === "nys" ? config.socrata.nysDomain : config.socrata.domain);
+export const domainOf = (p: Part) =>
+  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : config.socrata.domain;
 export const rawDir = (p: Part) => paths.raw("points", p.id);
 
 export interface PartMeta {
@@ -55,6 +56,8 @@ const locCols = (l: Loc): [string, string][] => {
     case "bbl": return [[l.boro, "boro"], [l.block, "block"], [l.lot, "lot"]];
     case "bin": return [[l.bin, "bin"]];
     case "zip": return [[l.zip, "zip"]];
+    case "point": return [[l.col, "pt"]];
+    case "bblcol": return [[l.bbl, "bbl"]];
   }
 };
 
@@ -79,12 +82,14 @@ export function queryFor(s: PointSource, p: Part, year: number | null, month?: n
     const col = a.slice(a.indexOf(":") + 1);
     return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
   }).filter(Boolean);
-  const where = [year != null && s.date ? (month ? monthWhere(s.date, year, month) : yearWhere(s.date, year)) : null, s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const span = s.whole && s.date?.kind === "date" ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'` : null;
+  const where = [year != null && s.date ? (month ? monthWhere(s.date, year, month) : yearWhere(s.date, year)) : span, s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
   const sel = [...keys.map(([e, a]) => `${e} as ${a}`), ...aggs].join(", ");
   return {
     $select: sel,
     ...(where ? { $where: where } : {}),
-    ...(raw ? { $order: ":id" } : { $group: keys.map(([, a]) => a).join(","), $order: keys.map(([, a]) => a).join(",") }),
+    // Points cannot be ordered; those pulls rely on fitting in one page (checked in pullYear).
+    ...(raw ? { $order: ":id" } : { $group: keys.map(([, a]) => a).join(","), ...((p.loc ?? s.loc).kind === "point" ? {} : { $order: keys.map(([, a]) => a).join(",") }) }),
   };
 }
 
@@ -129,7 +134,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
   const watermark = wm[0]?.w ?? null;
   const thisYear = new Date().getFullYear();
   let years: (number | null)[];
-  if (!s.date) years = [null];
+  if (!s.date || s.whole) years = [null];
   else {
     const all: number[] = [];
     for (let y = Math.max(s.from, p.from ?? s.from); y <= Math.min(thisYear, p.to ?? thisYear); y++) all.push(y);
@@ -144,8 +149,9 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
   }
   for (const y of years) {
     const t0 = performance.now();
-    const n = await pullYear(s, p, y, `${dir}/${y ?? "snapshot"}.csv`);
-    log(`${s.dataset}/${p.id} ${y ?? "snapshot"}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    const label = y ?? (s.date ? "all" : "snapshot");
+    const n = await pullYear(s, p, y, `${dir}/${label}.csv`);
+    log(`${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }
   let through: string | null = null;
   if (s.date?.kind === "date") {

@@ -8,7 +8,8 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
-import { DATASETS, LAYER_INFO } from "@bludhaven/catalog";
+import { LAYER_INFO } from "@bludhaven/catalog";
+import { useDetails } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
 import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
@@ -29,6 +30,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
 }) {
   const [open, setOpen] = useState(false);
+  const details = useDetails();
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
   const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
@@ -44,7 +46,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
 
   if (eventFrame) {
     const cols = palettes.dark.count;
-    const info = DATASETS[eventFrame.dataset];
+    const info = details?.[eventFrame.dataset];
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>

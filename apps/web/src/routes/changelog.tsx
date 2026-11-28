@@ -7,7 +7,7 @@ import { decodeChangelog, type ChangelogEntry } from "@bludhaven/schema";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { DATASETS } from "@bludhaven/catalog";
+import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../lib/pub.server";
 
 const getChangelog = createServerFn({ method: "GET" }).handler(async () => {
@@ -56,7 +56,7 @@ function Changelog() {
           <span {...stylex.props(s.sep)} />
           {datasets.map((d) => (
             <button key={d} type="button" aria-pressed={ds === d} onClick={() => nav({ search: (p) => ({ ...p, ds: ds === d ? undefined : d }) })}
-              {...stylex.props(s.tab, ds === d && s.tabOn)}>{DATASETS[d]?.name ?? d}</button>
+              {...stylex.props(s.tab, ds === d && s.tabOn)}>{indexEntry(d)?.name ?? d}</button>
           ))}
         </div>
         {!res.ok ? <p {...stylex.props(s.lede)}>The changelog could not be read: {res.error}</p> : null}
@@ -65,7 +65,7 @@ function Changelog() {
             <li key={`${e.at}-${i}`} {...stylex.props(s.item)}>
               <div {...stylex.props(s.meta)}>
                 <time dateTime={e.at}>{NY(e.at)}</time>
-                <span {...stylex.props(s.kind)}>{e.kind === "app" ? "App" : (DATASETS[e.dataset ?? ""]?.name ?? e.dataset)}</span>
+                <span {...stylex.props(s.kind)}>{e.kind === "app" ? "App" : (indexEntry(e.dataset ?? "")?.name ?? e.dataset)}</span>
               </div>
               <div>
                 <h2 {...stylex.props(s.h2)}>{e.kind === "app" ? e.title : e.summary}</h2>

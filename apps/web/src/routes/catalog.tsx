@@ -4,7 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { DATASETS } from "@bludhaven/catalog";
+import { indexEntry } from "@bludhaven/catalog";
+import { useDetails } from "../lib/data";
 import { getBoot } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 
@@ -20,6 +21,7 @@ const NOW = 2026;
 function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} />;
+  const details = useDetails();
   const ds = Object.values(res.boot.datasets).filter((d) => d.dataset !== "geo");
   return (
     <div {...stylex.props(s.page)}>
@@ -39,12 +41,13 @@ function Catalog() {
           </div>
         </div>
         {ds.map((d) => {
-          const info = DATASETS[d.dataset];
+          const info = details?.[d.dataset];
+          const name = indexEntry(d.dataset)?.name;
           const years = [...new Set(Object.values(d.years).flat())].sort((a, b) => a - b);
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
-                <h2 {...stylex.props(s.h2)}><a href={d.dataset === "rent" ? "/" : `/?rail=1&layers=rent,${d.dataset},boro`} {...stylex.props(s.a)}>{info?.name ?? d.dataset}</a></h2>
+                <h2 {...stylex.props(s.h2)}><a href={d.dataset === "rent" ? "/" : `/?rail=1&layers=rent,${d.dataset},boro`} {...stylex.props(s.a)}>{name ?? info?.name ?? d.dataset}</a></h2>
                 <div {...stylex.props(s.sub)}>{info?.geography} · {info?.cadence}</div>
               </div>
               <div {...stylex.props(s.bar)} aria-label={`Years: ${years.join(", ")}`}>
