@@ -8,6 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { parseSearch, parseSel, serializeSearch, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
@@ -30,6 +31,7 @@ import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { recordStep } from "../../lib/casefile";
+import { bblForBin, type Building } from "../../lib/building";
 
 export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
 
@@ -240,6 +242,16 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [stepKey, where]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
+  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
+  const [building, setBuilding] = useState<Building | null>(null);
+  useEffect(() => { if (building && search.q !== building.label) setBuilding(null); }, [search.q]);
+  const openBuilding = (p: { name: string; bin?: string; bbl?: string }) => {
+    setBuilding(null);
+    // Only when building pages are published, so the link never leads to an empty page.
+    if (!boot.root.datasets.buildings) return;
+    if (p.bbl) return setBuilding({ label: p.name, bbl: p.bbl });
+    if (p.bin) void bblForBin(boot, p.bin).then((bbl) => bbl && setBuilding({ label: p.name, bbl }));
+  };
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -251,6 +263,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
           else if (p.kind === "address") {
+            openBuilding(p);
             // From our index the tract is known; from GeoSearch, read it off the map under the pin.
             if (/^\d{11}$/.test(p.id)) {
               nav({ level: "tract", focus: undefined, sel: [`tract:${p.id}`] }, { push: true });
@@ -282,6 +295,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         {ask ? <AnswerCard state={ask} values={askValues} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} /> : null}
+        {building ? (
+          <a href={`/b/${building.bbl}`} {...stylex.props(s.building)}>
+            <span {...stylex.props(s.bKick)}>Building · tax lot {building.bbl}</span>
+            <span {...stylex.props(s.bName)}>{building.label}</span>
+            <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
+          </a>
+        ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
@@ -296,6 +316,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
+  building: {
+    display: "grid", gap: "2px", paddingBlock: "14px", paddingInline: "20px", textDecoration: "none", color: color.fg,
+    borderBottom: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    transitionProperty: "background-color", transitionDuration: motion.fade, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
+  },
+  bKick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
+  bName: { fontSize: t.md, fontWeight: t.w500 },
+  bGo: { fontSize: t.sm, color: color.fg3 },
   enter: {
     animationName: fadeIn,
     animationDuration: motion.fade,

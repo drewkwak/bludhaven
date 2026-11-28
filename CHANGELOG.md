@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:58 — Building and place pages from the map
+
+- A searched address now shows its building at the top of the right panel, with its tax lot. Click
+  it to open the building page (owner, violations, permits, sales and evictions since 2010). It
+  appears only where building pages are published.
+- A tract, neighborhood or ZIP in the right panel links to its own page ("Open the tract page").
+- New `bun pipeline index:binbbl`: building (BIN) to tax lot (BBL) for about 1.08 million
+  buildings, in 1,292 small files, so finding an address's lot costs one request of a few kilobytes.
+
 ## 2026-11-28 23:59 — Building pages, and pages for every tract, neighborhood and ZIP
 
 - Every tax lot has its own page at /b/{BBL} (for example /b/1008350041). It names the building,

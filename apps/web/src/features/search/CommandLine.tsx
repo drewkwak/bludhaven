@@ -19,7 +19,7 @@ import { LensBar } from "./LensBar";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
-interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null }
+interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
@@ -79,7 +79,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     setQ(h.label);
     setNote(null);
     nav({ q: h.label, rank: undefined, steps: [], focus: undefined }, { push: true });
-    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat] });
+    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) });
   };
 
   const submit = async (text: string, forceAsk = false) => {
