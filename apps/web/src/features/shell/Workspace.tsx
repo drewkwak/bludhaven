@@ -210,9 +210,25 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const { z: _z, pitch: _p, bearing: _b, rail: _r, view: _v, ...questionPart } = serial;
   const stepKey = JSON.stringify(questionPart);
   const lastQ = useRef(search.q);
+  // Every selected area by name ("Astoria (Central) vs Long Island City-Hunters Point"), so a compare
+  // or a neighborhood step is never labeled "New York City". Recomputed when names load, which
+  // relabels the step.
+  const where = useMemo(() => {
+    if (focus?.name) return focus.name;
+    const names = search.sel.map((x) => {
+      const [kind, id] = x.split(":") as [string, string];
+      if (kind === "tract") { const t = places?.tract[id]; return t ? `${t[0].replace("Census tract", "Tract")}, ${places?.nta[t[1]]?.[0] ?? t[2]}` : undefined; }
+      if (kind === "nta") return places?.nta[id]?.[0];
+      if (kind === "zip") return `ZIP ${id}`;
+      if (kind === "borough") return places?.borough[id]?.[0];
+      if (kind === "nycha") return "a NYCHA development";
+      return undefined;
+    });
+    return names.every((n) => n) && names.length ? names.join(" vs ") : names.length ? undefined : "New York City";
+  }, [focus?.name, search.sel.join(), places]);
   useEffect(() => {
-    if (!r || stepKey === "{}") return;
-    const where = focus?.name ?? selName ?? "New York City";
+    // Wait for place names rather than record a step labeled with a raw id.
+    if (!r || stepKey === "{}" || !where) return;
     const what = primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.length ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent";
     const when = primaryDs ? (search.year ? String(search.year) : "latest year") : per;
@@ -221,7 +237,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     lastQ.current = search.q;
     recordStep({ label: [what, where, when].join(" · "), ...(search.q ? { q: search.q } : {}), via, search: questionPart, ...(asked ? { ask: asked.how } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepKey, focus?.name, selName]);
+  }, [stepKey, where]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
   const [sheetFull, setSheetFull] = useState(false);

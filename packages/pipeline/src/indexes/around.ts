@@ -6,13 +6,12 @@
 // published by ZIP is exact, and a tract dataset is summed over the tracts whose center falls in the
 // ZIP, marked approximate (the fourth element) so the menu can say so.
 import { existsSync } from "node:fs";
-import { decodeCube, decodeDataset, decodeRoot, NO_VALUE, type DatasetManifest } from "@bludhaven/schema";
+import { decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, type DatasetManifest } from "@bludhaven/schema";
 import { config } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 
-const LAYER_RE = /^[a-z0-9]{1,16}$/;
 
 /** Per area: dataset -> [year, count, count the year before, 1 when approximate]. */
 type Cell = [number, number, number | null] | [number, number, number | null, 1];

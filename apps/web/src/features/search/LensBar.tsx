@@ -9,14 +9,13 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { span, RELATIONS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_RE, span, RELATIONS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
-const LAYER_RE = /^[a-z0-9]{1,16}$/;
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];

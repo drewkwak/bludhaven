@@ -5,6 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
+
+- Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as
+  dob-safety-violations), so those datasets work in shared links, the Measure chip, Ask's catalog and
+  the Around index. Before, links dropped them and Around left them out.
+- Escape during Present ends Present only; it no longer also clears the place the step focused.
+- Casefile steps name every selected area: a compare reads "Astoria (Central) vs Long Island City",
+  and a neighborhood or ZIP step no longer says "New York City". A step waits for place names to
+  load instead of being labeled with a raw id.
+- Going back to a Casefile step, presenting it, or opening a report section now restores that view
+  exactly: a place focus, year or question left over from the current view no longer carries into it.
+
 ## 2026-11-28 18:50 — Around for neighborhoods and ZIPs, and the nearest NYCHA
 
 - Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
