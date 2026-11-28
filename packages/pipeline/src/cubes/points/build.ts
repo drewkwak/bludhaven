@@ -44,7 +44,7 @@ export function cleanLabel(raw: string, style?: PointSource["labelStyle"], label
   // DOB pads its type code and appends a second field after a run of spaces.
   let v = (style === "afterDash" ? raw.trim().split(/\s{2,}/)[0]! : raw).replace(/\s+/g, " ").trim();
   const known = labels?.[v] ?? labels?.[v.toUpperCase()] ?? labels?.[v.padStart(2, "0")];
-  if (known) v = known;
+  if (known) return known;
   else if (style === "codePrefix") v = v.replace(/^[0-9]+[A-Z]?\s+/, "");
   else if (style === "afterDash" && v.includes("-")) v = v.slice(v.indexOf("-") + 1);
   return title(v.replace(/[\s–\-/:,]+$/, "").trim()) || "Unknown";

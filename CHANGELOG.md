@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 17:35 — Thirteen more datasets (data only, not yet on the map)
+## 2026-11-28 17:55 — 29 more datasets (data only, not yet on the map)
 
 - New on NYC Open Data and the state's portal, each by 2020 census tract, neighborhood (NTA) and
   ZIP, by year and month, with categories: business licenses (tobacco and e-cigarette dealers are
@@ -15,6 +15,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   DOB violations and DOB complaints by type, PLUTO tax lots (lots, homes and floor area by land
   use), property sales with median price (since 2016), subway ridership by payment method and
   Citi Bike trips (2025 on).
+- Also: rodent inspections, bedbug filings, HPD housing litigations and tenant complaints,
+  shootings, arrests, liquor licenses, DOB ECB violations, certificates of occupancy, DOB job
+  filings and permits from the older BIS system, storefront vacancy, the 2015 street tree census,
+  DCWP inspections, child care programs, and large buildings' energy use (Local Law 84).
 - One shared pipeline does all of them: pulls are gated on each source's update stamp and only
   re-pull the years whose rows changed, counts are aggregated by the portal, and locations are
   placed on the same shapes the map draws. Person-name fields are never downloaded.

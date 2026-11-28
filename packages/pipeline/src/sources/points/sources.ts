@@ -164,7 +164,7 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "wujg-7c2s", portal: "nys", from: 2020, to: 2024 }, { id: "5wq4-mkjj", portal: "nys", from: 2025 }],
     date: { col: "transit_timestamp", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "payment_method", catLabels: { metrocard: "MetroCard", omny: "OMNY" },
+    cat: "payment_method", catLabels: { METROCARD: "MetroCard", OMNY: "OMNY" },
     measures: { riders: "sum:ridership" }, from: 2020, chunk: "month",
   },
   {
