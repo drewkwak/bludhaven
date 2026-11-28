@@ -45,7 +45,7 @@ jobs:
         continue-on-error: true
         run: |
           ID=${{ steps.pick.outputs.id }}
-          curl -sS -D - -G "$D/resource/$ID.csv" --data-urlencode '$select=:id,:updated_at,:created_at,*' --data-urlencode '$limit=3' --data-urlencode '$order=:updated_at DESC' | head -c 4000; echo
+          curl -sS -D - -G "$D/resource/$ID.csv" --data-urlencode '$select=*,:id,:updated_at,:created_at' --data-urlencode '$limit=3' --data-urlencode '$order=:updated_at DESC' | head -c 4000; echo
       - name: Rows updated in last 1d / 7d
         continue-on-error: true
         run: |
@@ -54,15 +54,26 @@ jobs:
             since=$(date -u -d "-$d day" +%Y-%m-%dT%H:%M:%S)
             echo "since $since"; curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=count(*) as n, min(created_date) as oldest_created' --data-urlencode "\$where=:updated_at > '$since' AND created_date >= '2020-01-01T00:00:00'"; echo
           done
-      - name: updated_at by day (last 10 days)
+      - name: Last-24h updates spread over created months
         continue-on-error: true
         run: |
           ID=${{ steps.pick.outputs.id }}
-          since=$(date -u -d "-10 day" +%Y-%m-%dT%H:%M:%S)
-          curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=date_trunc_ymd(:updated_at) as d, count(*) as n' --data-urlencode "\$where=:updated_at > '$since'" --data-urlencode '$group=d' --data-urlencode '$order=d'; echo
+          since=$(date -u -d "-1 day" +%Y-%m-%dT%H:%M:%S)
+          curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=date_trunc_ym(created_date) as m, count(*) as n, min(:updated_at) as lo, max(:updated_at) as hi' --data-urlencode "\$where=:updated_at > '$since' AND created_date >= '2020-01-01T00:00:00'" --data-urlencode '$group=m' --data-urlencode '$order=m' --data-urlencode '$limit=500' | jq -c '.[]'
+      - name: Distinct updated_at seconds in last 3 days (batchiness)
+        continue-on-error: true
+        run: |
+          ID=${{ steps.pick.outputs.id }}
+          since=$(date -u -d "-3 day" +%Y-%m-%dT%H:%M:%S)
+          curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=:updated_at as u, count(*) as n' --data-urlencode "\$where=:updated_at > '$since'" --data-urlencode '$group=u' --data-urlencode '$order=n DESC' --data-urlencode '$limit=20' | jq -c '.[]'
+      - name: Month counts timing
+        continue-on-error: true
+        run: |
+          ID=${{ steps.pick.outputs.id }}
+          time curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=date_trunc_ym(created_date) as m, count(*) as n' --data-urlencode "\$where=created_date >= '2020-01-01T00:00:00'" --data-urlencode '$group=m' --data-urlencode '$order=m' --data-urlencode '$limit=500' | jq -c '.[]' | head -100
       - name: Time a one-month CSV pull (2024-03), unauthenticated
         continue-on-error: true
         run: |
           ID=${{ steps.pick.outputs.id }}
-          curl -sS -o m.csv -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}\n' -G "$D/resource/$ID.csv" --data-urlencode '$select=:id,:updated_at,*' --data-urlencode "\$where=created_date >= '2024-03-01T00:00:00' AND created_date < '2024-04-01T00:00:00'" --data-urlencode '$limit=2000000' --data-urlencode '$order=:id'
-          wc -l m.csv; head -c 600 m.csv
+          curl -sS -o m.csv -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}\n' -G "$D/resource/$ID.csv" --data-urlencode '$select=*,:id,:updated_at' --data-urlencode "\$where=created_date >= '2024-03-01T00:00:00' AND created_date < '2024-04-01T00:00:00'" --data-urlencode '$limit=2000000' --data-urlencode '$order=:id'
+          wc -l m.csv; head -c 1500 m.csv; echo; tail -c 600 m.csv
