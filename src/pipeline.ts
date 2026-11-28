@@ -223,7 +223,13 @@ export const makePipeline = ({ cfg, source, store, duck }: Deps) => {
     Effect.gen(function* () {
       const t = new Timer();
       const cur = yield* t.time("read_manifest", readCurrent);
-      const [meta, maxUpd] = yield* t.time("freshness", Effect.all([source.metadata, source.maxUpdatedAt], { concurrency: 2 }));
+      // Fast gate: the portal's own rowsUpdatedAt (one small metadata GET). Only when it moved
+      // do we pay for max(:updated_at), which is a scan on Socrata's side (10-80 s observed).
+      const meta = yield* t.time("metadata", source.metadata);
+      if (cur && !opts.replayHours && meta.rowsUpdatedAt && cur.source.rowsUpdatedAt && meta.rowsUpdatedAt <= cur.source.rowsUpdatedAt) {
+        return finish(t, { result: "no-change", gate: "rowsUpdatedAt", version: cur.version, freshness: { rowsUpdatedAt: meta.rowsUpdatedAt, published_rowsUpdatedAt: cur.source.rowsUpdatedAt, watermark: cur.watermark } });
+      }
+      const maxUpd = yield* t.time("max_updated_at", source.maxUpdatedAt);
       const fresh = { rowsUpdatedAt: meta.rowsUpdatedAt, dataUpdatedAt: meta.dataUpdatedAt, maxUpdatedAt: maxUpd, watermark: cur?.watermark ?? null };
       if (!cur) {
         const m = yield* backfill(t, meta, maxUpd);
@@ -231,7 +237,10 @@ export const makePipeline = ({ cfg, source, store, duck }: Deps) => {
       }
       const since = opts.replayHours ? minus(maxUpd ?? cur.watermark!, opts.replayHours * 60) : minus(cur.watermark!, cfg.overlapMinutes);
       if (!opts.replayHours && maxUpd && cur.watermark && maxUpd <= cur.watermark) {
-        return finish(t, { result: "no-change", version: cur.version, freshness: fresh });
+        // metadata moved but no row we keep did: record the new rowsUpdatedAt so the fast gate holds next time
+        const m: Manifest = { ...cur, version: newVersion(), published_at: new Date().toISOString(), previous: cur.version, source: { ...meta, maxUpdatedAt: maxUpd }, rolled_back_from: undefined, change: { kind: "metadata-only", upserts: 0, deletes: 0, months_rewritten: 0 } };
+        yield* publish(m, []);
+        return finish(t, { result: "no-change", gate: "max_updated_at", version: m.version, freshness: fresh });
       }
       const files = yield* t.time("pull_delta", source.pullUpdatedSince(since, work("csv")));
       const n = yield* t.time("load_delta", loadCsv(duck, files, "delta"));

@@ -60,7 +60,7 @@ export const makeSocrata = (cfg: Config): Source => {
     Effect.tryPromise({
       try: async () => {
         stats.requests++;
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, { headers, signal: AbortSignal.timeout(15 * 60_000) });
         if (res.status === 429) stats.throttled++;
         if (!res.ok) {
           const body = await res.text().catch(() => "");
@@ -130,7 +130,7 @@ export const makeSocrata = (cfg: Config): Source => {
       const v = yield* json<{ name?: string; rowsUpdatedAt?: number; viewLastModified?: number }>(`/api/views/${cfg.dataset}.json`, {});
       const cat = yield* Effect.tryPromise({
         try: async () => {
-          const r = await fetch(`https://api.us.socrata.com/api/catalog/v1?ids=${cfg.dataset}`);
+          const r = await fetch(`https://api.us.socrata.com/api/catalog/v1?ids=${cfg.dataset}`, { signal: AbortSignal.timeout(5000) });
           const j = (await r.json()) as { results: { resource: { data_updated_at?: string } }[] };
           return j.results[0]?.resource.data_updated_at ?? null;
         },
@@ -139,7 +139,8 @@ export const makeSocrata = (cfg: Config): Source => {
       const iso = (s?: number) => (s ? new Date(s * 1000).toISOString() : null);
       return { name: v.name ?? null, rowsUpdatedAt: iso(v.rowsUpdatedAt), viewLastModified: iso(v.viewLastModified), dataUpdatedAt: cat };
     }),
-    maxUpdatedAt: json<{ m?: string }[]>(`/resource/${cfg.dataset}.json`, { $select: "max(:updated_at) as m", $where: keepWhere }).pipe(
+    // No created_date filter: erm2-nwe9 starts at 2020-01-01, and the filter makes Socrata scan.
+    maxUpdatedAt: json<{ m?: string }[]>(`/resource/${cfg.dataset}.json`, { $select: "max(:updated_at) as m" }).pipe(
       Effect.map((r) => normTs(r[0]?.m)),
     ),
     pullMonth: (month, dir) => {
