@@ -15,7 +15,7 @@ export interface Parsed {
   understood: boolean;
 }
 
-const DATASET_WORDS: [RegExp, string][] = [
+export const DATASET_WORDS: [RegExp, string][] = [
   [/ (shooting|shootings|gun|guns) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],

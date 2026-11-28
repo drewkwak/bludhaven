@@ -24,7 +24,8 @@ function localPub(): Plugin {
       // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
       let api: ReturnType<typeof makeApp> | undefined;
       server.middlewares.use(async (req, res, next) => {
-        if (!(req.url ?? "").startsWith("/api/v1/")) return next();
+        // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
+        if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
         try {
           api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
           const r = await api.fetch(new Request(`http://localhost${req.url}`));

@@ -1,0 +1,62 @@
+// C5 + C7: the Ask contract. A question goes to /api/v1/ask; the answer is a typed view (the same
+// URL state a typed question produces) plus a headline *template*. Numbers never come from a model:
+// the browser fills each {slot} from the data it draws, and a template holding any other number is
+// rejected (Ask plan, "Guardrails and accuracy").
+
+export const ASK_MAX_CHARS = 300;
+
+export interface AskRequest {
+  q: string;
+  /** The view the question builds on (serialized C7 search), for follow-ups like "now in Queens". */
+  context?: Record<string, string | number>;
+}
+
+/** Slots a headline may use; the browser fills them from the view it draws. */
+export const SLOTS = ["value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count"] as const;
+export type Slot = (typeof SLOTS)[number];
+
+export const REFUSALS = ["no_data", "private_person", "advice", "outside_nyc", "not_data"] as const;
+export type Refusal = (typeof REFUSALS)[number];
+
+export interface AskAnswer {
+  /** Serialized C7 search for the answer's view; the client navigates to it. */
+  search: Record<string, string | number>;
+  /** "{value} median rent in {place}, {period}." */
+  headline: string;
+  /** Plain words for what was assumed ("Count per tract", "2020 neighborhoods"). */
+  assumptions: string[];
+  /** At most three follow-up questions. */
+  followups: string[];
+  refusal?: Refusal;
+  /** One sentence for a refusal, naming the nearest data we do have. */
+  message?: string;
+  how: {
+    route: "decision" | "model" | "cache" | "fallback";
+    /** Model ids that ran, in order. */
+    models: string[];
+    /** What this question cost, in US dollars. */
+    cost: number;
+    ms: number;
+  };
+}
+
+const NUMBER_WORDS =
+  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|dozen|half|quarter|double[ds]?|tripled?|percent|majority|most of|least of)\b/i;
+
+/**
+ * A headline is valid when every {slot} is known and no number appears outside a slot, except the
+ * years the view itself names. Returns the reason it is not, or undefined.
+ */
+export function checkHeadline(t: string, allowedYears: number[] = []): string | undefined {
+  if (t.length > 220) return "too long";
+  for (const m of t.matchAll(/\{([a-zA-Z]+)\}/g)) if (!(SLOTS as readonly string[]).includes(m[1]!)) return `unknown slot {${m[1]}}`;
+  if (/[{}]/.test(t.replace(/\{[a-zA-Z]+\}/g, ""))) return "stray brace";
+  const bare = t.replace(/\{[a-zA-Z]+\}/g, " ");
+  for (const m of bare.matchAll(/\d[\d,.]*/g)) if (!allowedYears.includes(Number(m[0]))) return `number outside a slot: ${m[0]}`;
+  if (NUMBER_WORDS.test(bare)) return "number word outside a slot";
+  return undefined;
+}
+
+export function fillHeadline(t: string, values: Partial<Record<Slot, string>>): string {
+  return t.replace(/\{([a-zA-Z]+)\}/g, (_, k: string) => values[k as Slot] ?? "—");
+}

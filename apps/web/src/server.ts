@@ -3,6 +3,9 @@
 import { createServerEntry, createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
+import { askStatus, handleAsk } from "./ask/handler";
+
+export { AskLedger } from "./ask/ledger";
 
 const start = createStartHandler(defaultStreamHandler);
 const bucket = () => (env as { PUB?: R2Bucket }).PUB;
@@ -27,6 +30,8 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
+    if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;
