@@ -216,7 +216,7 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "8h9b-rp9u", to: 2025 }, { id: "uip8-fykc", from: 2026 }],
     date: { col: "arrest_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction" },
+    cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction", "9": "Unknown", "(null)": "Unknown" },
     measures: { arrests: "count" }, from: 2006,
   },
   {
@@ -240,14 +240,14 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "bs8b-p36w" }],
     date: { col: "c_o_issue_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "job_type", measures: { certificates: "count" }, from: 2012,
+    cat: "job_type", catLabels: { A1: "Major alteration (A1)", NB: "New building" }, measures: { certificates: "count" }, from: 2012,
   },
   {
     dataset: "storefronts", name: "Storefront registry (vacant or not)",
     parts: [{ id: "92iy-9c3n" }],
     date: { col: "filing_due_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
-    cat: "vacant_on_12_31", catLabels: { YES: "Vacant", NO: "Occupied" },
+    cat: "vacant_on_12_31", catLabels: { YES: "Vacant", NO: "Occupied", Y: "Vacant", N: "Occupied" },
     measures: { storefronts: "count" }, from: 2020, grain: "year",
   },
   {
@@ -291,7 +291,7 @@ export const POINT_SOURCES: PointSource[] = [
     parts: [{ id: "ic3t-wcy2" }],
     date: { col: "pre__filing_date", kind: "mdy" },
     loc: { kind: "latlon", lat: "gis_latitude", lon: "gis_longitude" },
-    cat: "job_type", catLabels: { NB: "New building", A1: "Major alteration (A1)", A2: "Alteration (A2)", A3: "Minor alteration (A3)", DM: "Demolition", SG: "Sign" },
+    cat: "job_type", catLabels: { NB: "New building", A1: "Major alteration (A1)", A2: "Alteration (A2)", A3: "Minor alteration (A3)", DM: "Demolition", SG: "Sign", PA: "Place of assembly", SC: "Subdivision (condo)", SI: "Subdivision (improved)", SU: "Subdivision (unimproved)" },
     measures: { filings: "count" }, from: 2000,
   },
   {
