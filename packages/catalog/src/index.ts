@@ -14,6 +14,8 @@ export const LAYER_INFO: Record<LayerId, LayerInfo> = {
   hpd: { name: "HPD violations", sub: "Housing code violations by inspection year", overlay: true, dataset: "hpd" },
   evictions: { name: "Evictions", sub: "Executed by city marshals, residential", overlay: true, dataset: "evictions" },
   "311": { name: "311 requests", sub: "All service requests, by ZIP", overlay: true, dataset: "311" },
+  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year", overlay: true, dataset: "affordable" },
+  dob: { name: "Building permits", sub: "DOB NOW permits issued", overlay: true, dataset: "dob" },
   boro: { name: "Borough lines", sub: "City Planning, 2020", overlay: false },
 };
 
@@ -45,6 +47,14 @@ export const DATASETS: Record<string, DatasetInfo> = {
     id: "311", name: "311 service requests", source: "NYC 311", sourceUrl: "https://data.cityofnewyork.us/d/erm2-nwe9",
     geography: "ZIP codes", cadence: "Daily", licence: "NYC Open Data, attribution requested",
   },
+  affordable: {
+    id: "affordable", name: "Affordable housing production", source: "NYC Department of Housing Preservation and Development (Housing New York)",
+    sourceUrl: "https://data.cityofnewyork.us/d/hg8x-zxpr", geography: "Census tracts", cadence: "Quarterly", licence: "NYC Open Data, attribution requested",
+  },
+  dob: {
+    id: "dob", name: "DOB NOW building permits", source: "NYC Department of Buildings",
+    sourceUrl: "https://data.cityofnewyork.us/d/rbx6-tga4", geography: "Census tracts", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+  },
   geo: {
     id: "geo", name: "Boundaries", source: "NYC Department of City Planning; Census TIGER/Line",
     sourceUrl: "https://data.cityofnewyork.us/d/63ge-mke6", geography: "Tracts, NTAs, ZIPs, boroughs", cadence: "With each census", licence: "Public domain / attribution requested",
@@ -53,8 +63,8 @@ export const DATASETS: Record<string, DatasetInfo> = {
 
 /** Domains in the catalog and how many datasets in each are live. */
 export const CATALOG = [
-  { domain: "housing", name: "Housing", live: 3 },
-  { domain: "buildings", name: "Buildings and land", live: 0 },
+  { domain: "housing", name: "Housing", live: 4 },
+  { domain: "buildings", name: "Buildings and land", live: 1 },
   { domain: "311", name: "311 and city services", live: 1 },
   { domain: "safety", name: "Safety", live: 0 },
   { domain: "transit", name: "Transit and streets", live: 0 },

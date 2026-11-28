@@ -162,7 +162,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over this place's tracts. 311 is published by ZIP, so it is not split by neighborhood.</p>
+          <p {...stylex.props(d.note)}>Summed over this place's tracts: violations by inspection year, evictions executed, affordable units by project start, permits issued. 311 is published by ZIP, so it is not split by neighborhood.</p>
         </div>
       ) : null}
 

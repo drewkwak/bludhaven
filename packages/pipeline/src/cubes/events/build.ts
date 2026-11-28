@@ -16,7 +16,8 @@ const BOROID = `CASE b WHEN '1' THEN '36061' WHEN '2' THEN '36005' WHEN '3' THEN
 
 interface Plan {
   level: "tract" | "zip";
-  vintage: 2010 | 2020 | null;
+  /** "auto" picks whichever tract vintage places more of the counts. */
+  vintage: 2010 | 2020 | "auto" | null;
   tiles: string;
   measure: string;
   sql: (raw: string) => string;
@@ -27,6 +28,10 @@ const PLANS: Record<string, Plan> = {
     sql: (raw) => `SELECT y, ${BOROID} cty, ct, n FROM (SELECT y, boroid b, censustract ct, n::BIGINT n FROM ${raw})` },
   evictions: { level: "tract", vintage: 2010, tiles: "tract-2020", measure: "residential_evictions",
     sql: (raw) => `SELECT y, ${BOROID} cty, ct, n FROM (SELECT y, upper(borough) b, census_tract ct, n::BIGINT n FROM ${raw})` },
+  affordable: { level: "tract", vintage: "auto", tiles: "tract-2020", measure: "affordable_units_started",
+    sql: (raw) => `SELECT y, ${BOROID} cty, ct, n FROM (SELECT y, upper(borough) b, census_tract ct, coalesce(n::DOUBLE, 0)::BIGINT n FROM ${raw})` },
+  dob: { level: "tract", vintage: "auto", tiles: "tract-2020", measure: "permits_issued",
+    sql: (raw) => `SELECT y, ${BOROID} cty, CAST(ct AS VARCHAR) ct, n FROM (SELECT y, upper(borough) b, census_tract ct, n::BIGINT n FROM ${raw})` },
   "311": { level: "zip", vintage: 2020, tiles: "zip-2020", measure: "requests",
     sql: (raw) => `SELECT y, incident_zip geo_id, n::BIGINT n FROM ${raw}` },
 };
@@ -46,8 +51,18 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
   const xw = q(paths.warehouse("xw", "xw_tract_2010_2020_hu.parquet"));
   let rows: { geo_id: string; y: number; n: number }[];
   let total = 0, matched = 0;
+  let vintage = plan.vintage;
+  if (plan.level === "tract" && vintage === "auto") {
+    // Try both vintages; keep the one that places more of the counts.
+    const rate = async (t: string) => {
+      await d.run(`CREATE OR REPLACE TEMP TABLE valid AS SELECT DISTINCT ${t} g FROM read_parquet(${xw})`);
+      const m = await d.one<{ ok: number }>(`WITH c AS (${plan.sql(raw)}) SELECT sum(n) FILTER (WHERE cty || lpad(ct || '00', 6, '0') IN (SELECT g FROM valid) OR cty || lpad(ct, 6, '0') IN (SELECT g FROM valid))::BIGINT ok FROM c`);
+      return Number(m?.ok ?? 0);
+    };
+    vintage = (await rate("tract2020")) >= (await rate("tract2010")) ? 2020 : 2010;
+  }
   if (plan.level === "tract") {
-    const t = plan.vintage === 2020 ? "tract2020" : "tract2010";
+    const t = vintage === 2020 ? "tract2020" : "tract2010";
     await d.run(`CREATE OR REPLACE TEMP TABLE valid AS SELECT DISTINCT ${t} g FROM read_parquet(${xw})`);
     await d.run(`CREATE OR REPLACE TEMP TABLE ev AS
       WITH c AS (${plan.sql(raw)})
@@ -57,7 +72,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
     const m = await d.one<{ t: number; ok: number }>(`SELECT sum(n)::BIGINT t, sum(n) FILTER (WHERE g IS NOT NULL)::BIGINT ok FROM ev`);
     total = Number(m?.t ?? 0);
     matched = Number(m?.ok ?? 0);
-    rows = plan.vintage === 2020
+    rows = vintage === 2020
       ? await d.all(`SELECT g geo_id, y::INT AS y, sum(n)::BIGINT n FROM ev WHERE g IS NOT NULL GROUP BY ALL`)
       : await d.all(`WITH w AS (SELECT tract2010, tract2020, hu / sum(hu) OVER (PARTITION BY tract2010) share FROM read_parquet(${xw}) WHERE hu > 0)
           SELECT w.tract2020 geo_id, ev.y::INT AS y, round(sum(ev.n * w.share))::BIGINT n FROM ev JOIN w ON w.tract2010 = ev.g GROUP BY ALL`);
@@ -79,7 +94,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
   const cyear = years.map((year) => {
     const value = new Uint16Array(ids.length).fill(0);
     const moe = new Uint16Array(ids.length).fill(65535);
-    const flags = new Uint8Array(ids.length).fill(plan.vintage === 2010 ? CubeFlag.crosswalked : 0);
+    const flags = new Uint8Array(ids.length).fill(vintage === 2010 ? CubeFlag.crosswalked : 0);
     for (const r of rows) if (r.y === year) {
       const i = idx.get(r.geo_id);
       if (i !== undefined) value[i] = Math.round(r.n / scale);
@@ -114,7 +129,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
       [name]: {
         source: s.id, level: plan.level, vintage: 2020, ids: geo.ids[plan.tiles]!, tiles: plan.tiles, measure: plan.measure, unit: "count",
         scale, slices, series, periods: Object.fromEntries(years.map((y) => [y, y === thisYear ? `${y} to date` : String(y)])),
-        ...(plan.vintage === 2010 ? { crosswalked_years: years } : {}),
+        ...(vintage === 2010 ? { crosswalked_years: years } : {}),
       },
     },
     headline: { city: { years, values: city }, partialYear: thisYear, throughDate: meta.through, matchedShare: total ? Math.round((matched / total) * 1000) / 1000 : null },
@@ -124,7 +139,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
       rows: { added: rows.length, changed: 0, deleted: 0 },
     },
   });
-  log(`${s.dataset}: ${rows.length} area-years, ${(matched / Math.max(1, total) * 100).toFixed(1)}% of counts placed, scale ${scale}, breaks ${breaks}; ${v}`);
+  log(`${s.dataset}: tract vintage ${vintage}; ${rows.length} area-years, ${(matched / Math.max(1, total) * 100).toFixed(1)}% of counts placed, scale ${scale}, breaks ${breaks}; ${v}`);
 }
 
 export async function buildEvents(only: string[] = []) {

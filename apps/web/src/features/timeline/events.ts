@@ -27,7 +27,7 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
   const boot = useContext(BootContext);
   const active = search.layers.filter((l) => LAYER_INFO[l]?.overlay && LAYER_INFO[l]?.dataset && boot?.datasets[LAYER_INFO[l]!.dataset!]);
   // With nothing turned on, show every event dataset there is, so a selection's dossier and lanes agree.
-  const ids = (active.length ? active : (["hpd", "evictions", "311"] as const).filter((l) => boot?.datasets[LAYER_INFO[l].dataset!])).map((l) => LAYER_INFO[l].dataset!);
+  const ids = (active.length ? active : (["hpd", "evictions", "311", "affordable", "dob"] as const).filter((l) => boot?.datasets[LAYER_INFO[l].dataset!])).map((l) => LAYER_INFO[l].dataset!);
   const st = useAsync(
     boot && ids.length
       ? async () =>

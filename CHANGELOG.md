@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:40 — Affordable housing and building permits
+
+- Two more real datasets from NYC Open Data: affordable housing units started under Housing New
+  York (by project start year, since 2014) and DOB NOW building permits issued (since 2017), both by
+  2020 tract. The pipeline now picks each source's tract vintage by which one places more counts.
+- Both appear in Layers, as rings over rent, in the lanes, and in each place's dossier. Asking about
+  "affordable" or "permits" turns them on.
+- A tract's or neighborhood's dossier and lanes no longer show citywide 311 totals as if they were
+  local; 311 is published by ZIP.
+
 ## 2026-11-28 17:30 — Superlative questions
 
 - "cheapest rent in queens", "where did rent rise most", "most expensive tracts in harlem": the map

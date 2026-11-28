@@ -17,6 +17,8 @@ export interface EventSource {
   area: string[];
   where?: string;
   from: number;
+  /** What to aggregate; counts rows by default. */
+  agg?: string;
 }
 
 export const EVENT_SOURCES: EventSource[] = [
@@ -24,6 +26,9 @@ export const EVENT_SOURCES: EventSource[] = [
   { dataset: "evictions", id: "6z8x-wfk4", name: "Evictions executed by city marshals", date: "executed_date", area: ["borough", "census_tract"],
     where: "residential_commercial_ind = 'Residential'", from: 2017 },
   { dataset: "311", id: "erm2-nwe9", name: "311 service requests", date: "created_date", area: ["incident_zip"], from: 2010 },
+  { dataset: "affordable", id: "hg8x-zxpr", name: "Affordable housing units started (Housing New York)", date: "project_start_date", area: ["borough", "census_tract"],
+    from: 2014, agg: "sum(all_counted_units)" },
+  { dataset: "dob", id: "rbx6-tga4", name: "DOB NOW building permits issued", date: "issued_date", area: ["borough", "census_tract"], from: 2017 },
 ];
 
 async function soql(id: string, params: Record<string, string>) {
@@ -50,7 +55,7 @@ export async function pullSource(s: EventSource) {
     if (y < thisYear && (await Bun.file(file).exists())) continue;
     const where = [`${s.date} >= '${y}-01-01T00:00:00' and ${s.date} < '${y + 1}-01-01T00:00:00'`, s.where].filter(Boolean).join(" and ");
     const body = await soql(s.id, {
-      $select: `${s.area.join(",")}, count(*) as n`,
+      $select: `${s.area.join(",")}, ${s.agg ?? "count(*)"} as n`,
       $where: where,
       $group: s.area.join(","),
       $limit: "50000",

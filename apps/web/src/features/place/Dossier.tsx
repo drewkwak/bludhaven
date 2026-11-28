@@ -168,7 +168,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const t0 = places?.tract[id];
   const nta = t0 ? places?.nta[t0[1]] : undefined;
   const a = fr && selIndex >= 0 ? fr.areas[selIndex] : undefined;
-  const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id);
+  const events = useEventLanes({ ...({} as ViewSearch), layers: [], sel: [] } as unknown as ViewSearch, id).filter((e) => e.scope === "this tract");
   const p = prof?.id === id ? prof : undefined;
   const vals = p ? p.value[r.basis] ?? [] : [];
   const i = p ? p.years.indexOf(r.year) : -1;

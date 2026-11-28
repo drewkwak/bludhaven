@@ -62,6 +62,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
   if (/ (violation|violations|hpd) /.test(s)) { patch.layers = ["rent", "hpd", "boro"]; understood = true; }
   if (/ (eviction|evictions|marshal) /.test(s)) { patch.layers = ["rent", "evictions", "boro"]; understood = true; }
+  if (/ (affordable|housing new york|subsidized) /.test(s)) { patch.layers = ["rent", "affordable", "boro"]; understood = true; }
+  if (/ (permit|permits|construction|dob|building permits) /.test(s)) { patch.layers = ["rent", "dob", "boro"]; understood = true; }
   if (/ (311|complaint|complaints) /.test(s)) { patch.layers = ["rent", "311", "boro"]; understood = true; }
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) { patch.level = "nta"; understood = true; }
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) { patch.level = "zip"; understood = true; }
