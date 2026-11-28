@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:20 — Fix: "Cannot read properties of null (reading 'useRef')"
+
+- The crash came from the dev server: the new Table view pulled in a library Vite had not
+  pre-bundled, so it re-bundled while the page was open and the page ended up with two copies of
+  React. Every library the app imports is now pre-bundled at start, React is deduplicated, and a
+  test fails if a new import is missing from that list.
+- If anything does crash, the page now says what broke and offers Reload, in the app's own style.
+
 ## 2026-11-28 17:15 — Table view and smoother panels
 
 - A Map / Table switch in the instrument strip. The Table lists every tract (or only the focused

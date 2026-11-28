@@ -25,6 +25,14 @@ export const Route = createRootRoute({
       <Outlet />
     </Doc>
   ),
+  // A crash shows what happened and one way out, in the app's own style.
+  errorComponent: ({ error }) => (
+    <div {...stylex.props(s.nf)} role="alert">
+      <p>Something broke while drawing this view.</p>
+      <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
+      <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
+    </div>
+  ),
   notFoundComponent: () => (
     <div {...stylex.props(s.nf)}>
       <p>Nothing lives at this address.</p>
@@ -53,4 +61,6 @@ const s = stylex.create({
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   link: { color: color.fg },
+  code: { color: color.fg3, fontSize: "12px", maxWidth: "60ch" },
+  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
 });

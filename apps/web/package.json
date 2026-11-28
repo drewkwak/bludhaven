@@ -24,7 +24,9 @@
     "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "web-vitals": "^6.2.3"
+    "web-vitals": "^6.2.3",
+    "d3-scale": "^4.0.2",
+    "d3-shape": "^3.2.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",

@@ -65,8 +65,23 @@ function localPub(): Plugin {
   };
 }
 
+/**
+ * Every bare dependency the app or its workspace packages import, pre-bundled up front. If Vite
+ * discovers one mid-session it re-optimizes and reloads, and tabs that loaded the old chunks can end
+ * up with two copies of React ("Cannot read properties of null (reading 'useRef')"). The test in
+ * test/optimize-deps.test.ts fails when an import is missing from this list.
+ */
+export const OPTIMIZE = [
+  "react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime",
+  "@tanstack/react-router", "@tanstack/react-virtual", "@stylexjs/stylex",
+  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect",
+];
+
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
+  resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
+  optimizeDeps: { include: OPTIMIZE },
+  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
   plugins: [
     localPub(),
     cloudflare({ viteEnvironment: { name: "ssr" } }),
