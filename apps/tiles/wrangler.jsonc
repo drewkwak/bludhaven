@@ -1,0 +1,11 @@
+{
+  // Public defaults only. `bun run setup` writes wrangler.local.jsonc (gitignored) with your
+  // account's bucket (C9). Workers Cache sits in front of every request, including the app
+  // Worker's service binding calls, and is kept per Worker version: deploy this Worker only when
+  // its code changes so the tile cache stays warm across app deploys (spike B).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "bludhaven-tiles",
+  "compatibility_date": "2026-11-01",
+  "main": "./src/worker.ts",
+  "cache": { "enabled": true }
+}
