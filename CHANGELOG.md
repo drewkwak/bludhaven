@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:55 — Controls you can find
+
+- Map / Table and Flat / 3D relief are framed switches with the chosen side filled, instead of
+  faint text. The compass is a framed button that says what it does on hover.
+- "What is this number?" is a framed button with a ? mark next to the legend.
+- On narrower screens the instrument strip drops the coordinates and bearing text first, so the
+  switches never fall off the edge.
+
 ## 2026-11-28 18:45 — The address index is on Cloudflare
 
 - All 967,870 address points are loaded into the production D1 database and answer searches there.

@@ -286,8 +286,8 @@ export const Stage = forwardRef<StageApi, {
         <span {...stylex.props(s.sp)} />
         {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.attr)}>© OpenStreetMap</a> : null}
         <div {...stylex.props(s.compass)}>
-          <span>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
-          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." {...stylex.props(s.cmp)}
+          <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
               <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
@@ -300,7 +300,7 @@ export const Stage = forwardRef<StageApi, {
           {[false, true].map((rel) => (
             <button key={String(rel)} type="button" aria-pressed={search.relief === rel} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
-              {rel ? "Relief" : "Flat"}
+              {rel ? "3D relief" : "Flat"}
             </button>
           ))}
         </div>
@@ -336,19 +336,23 @@ const s = stylex.create({
   },
   scale: { display: "flex", alignItems: "center", gap: "8px" },
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
-  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.phone]: "none" } },
+  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.narrow]: "none" } },
+  brg: { display: { default: "inline", [media.narrow]: "none" } },
   sp: { flex: 1 },
   attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
-  cmp: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center",
+  // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
+  cmp: { border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: { default: "14px", [media.phone]: 0 } },
+  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}` },
   modeBtn: {
-    borderWidth: 0, backgroundColor: "transparent", padding: { default: 0, [media.phone]: "0 12px" }, minHeight: { default: layout.hit, [media.phone]: layout.touch },
-    fontSize: t.sm, color: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg2 } },
+    borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, boxShadow: `inset 0 -1px 0 ${color.fg}` },
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });

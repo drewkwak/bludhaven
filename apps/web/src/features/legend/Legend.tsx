@@ -6,10 +6,10 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { Link } from "@bludhaven/ui";
 import palettes from "@bludhaven/ui/palettes.json";
 import { span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
+import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 
@@ -81,7 +81,9 @@ export function Legend({ r, fr, search, rent, keys = [], neutral = false }: { r:
         ))}
       </div>
       <div {...stylex.props(s.src)}>
-        <Link aria-expanded={open} onClick={() => setOpen(!open)}>What is this number?</Link>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.about, open && s.aboutOn)}>
+          <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
+        </button>
       </div>
       {keys.length ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
@@ -152,6 +154,13 @@ const s = stylex.create({
   kGray: { backgroundColor: color.rule2 },
   kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
   kOutline: { border: `1.5px solid ${color.ice}` },
+  about: {
+    display: "inline-flex", alignItems: "center", gap: "6px", border: `1px solid ${color.rule2}`, paddingInline: "8px 10px", minHeight: "24px",
+    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  aboutOn: { backgroundColor: color.raise, color: color.fg },
+  q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
   pop: {
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
     backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",

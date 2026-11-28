@@ -10,7 +10,8 @@ const WORDS: Record<string, string> = {
 const DROP = new Set(["", "THE", "APT", "UNIT", "FL", "FLOOR", "NYC", "NY", "USA"]);
 
 export function normalizeTokens(q: string): string[] {
-  const raw = q.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9\- ]+/g, " ").split(/[\s]+/);
+  const raw = q.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Z0-9\- ]+/g, " ")
+    .replace(/\bNEW YORK( CITY)?\b/g, " ").split(/[\s]+/);
   const out: string[] = [];
   for (let t of raw) {
     t = t.replace(/^(\d+)(ST|ND|RD|TH)$/, "$1");
