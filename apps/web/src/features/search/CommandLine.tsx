@@ -253,8 +253,8 @@ const s = stylex.create({
   sep: { marginInline: { default: "10px", [media.phone]: "6px" }, color: color.rule2 },
   k: { color: color.fg3, marginRight: "5px", display: { default: "inline", [media.phone]: "none" } },
   pv: {
-    borderWidth: 0, backgroundColor: "transparent", paddingBlock: "3px 2px", paddingInline: 0, minHeight: { default: layout.hit, [media.phone]: 0 }, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    borderBottom: `1px dotted ${color.rule2}`, borderBottomColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.ice } },
+    borderWidth: 0, backgroundColor: "transparent", paddingBlock: "3px 2px", paddingInline: 0, minHeight: { default: layout.hit, [media.phone]: 0 }, color: color.fg,
+    borderBottom: `1px dotted ${color.fg3}`, borderBottomColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.ice } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, textAlign: "left",
   },
   note: { color: color.fg2 },

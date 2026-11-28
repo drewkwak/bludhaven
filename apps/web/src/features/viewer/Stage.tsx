@@ -270,7 +270,7 @@ export const Stage = forwardRef<StageApi, {
       <div {...stylex.props(s.strip)}>
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+            <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
@@ -298,9 +298,9 @@ export const Stage = forwardRef<StageApi, {
         </div>
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
-            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} onClick={() => nav({ relief: rel }, { push: true })}
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? "3D: each tract rises by its value" : "Flat map"} onClick={() => nav({ relief: rel }, { push: true })}
               {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
-              {rel ? "3D relief" : "Flat"}
+              {rel ? "3D" : "Flat"}
             </button>
           ))}
         </div>
@@ -330,7 +330,7 @@ const s = stylex.create({
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.phone]: "16px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap",
   },

@@ -475,7 +475,7 @@ const s = stylex.create({
     "::-webkit-details-marker": { display: "none" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  sumL: { color: color.fg2 },
+  sumL: { color: color.fg, "::before": { content: '"\\25B8"', display: "inline-block", marginRight: "8px", color: color.fg2 } },
   table: { width: "100%", borderCollapse: "collapse", fontSize: "inherit", color: "inherit", marginTop: "6px" },
   td: { paddingBlock: "6px", paddingInline: 0, textAlign: "left", fontWeight: t.w400, verticalAlign: "middle" },
   ruled: { borderTop: `1px solid ${color.rule}` },

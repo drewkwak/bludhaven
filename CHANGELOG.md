@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:05 — A contrast pass over every control
+
+- Timeline: play, previous and next are 26 px framed buttons with drawn arrows, play is filled, the
+  shown period is bright, and each says what it does on hover. Space plays or pauses when the
+  timeline has focus.
+- Rail tabs, section headings, lane names and the parse line's editable values are brighter; the
+  chart toggles (After inflation / Nominal, sort) are framed switches like the map's.
+- Folded dossier sections show a ▸ so they read as openable.
+- The map's switches fit on laptop widths ("3D" instead of "3D relief", tighter spacing), with hover
+  hints on each.
+
 ## 2026-11-28 18:55 — Controls you can find
 
 - Map / Table and Flat / 3D relief are framed switches with the chosen side filled, instead of
