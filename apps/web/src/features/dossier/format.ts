@@ -1,0 +1,56 @@
+// Labels for PLUTO codes and months, shared by the building and place pages.
+import { monthOf } from "@bludhaven/schema/building";
+
+const CLASS: Record<string, string> = {
+  A: "one-family home", B: "two-family home", C: "walk-up apartment building", D: "elevator apartment building",
+  E: "warehouse", F: "factory", G: "garage or gas station", H: "hotel", I: "health care building", J: "theater",
+  K: "store building", L: "loft building", M: "religious building", N: "asylum or home", O: "office building",
+  P: "place of public assembly", Q: "park or outdoor recreation", R: "condominium", S: "mixed residential and store building",
+  T: "transportation facility", U: "utility", V: "vacant lot", W: "school or education building", Y: "government building", Z: "building",
+};
+/** "C1" -> "walk-up apartment building". */
+export const buildingClass = (c: string | null | undefined) => (c ? CLASS[c[0]!.toUpperCase()] ?? null : null);
+
+export const LAND_USE: Record<string, string> = {
+  "1": "One and two family", "2": "Multi-family walk-up", "3": "Multi-family elevator", "4": "Mixed residential and commercial",
+  "5": "Commercial and office", "6": "Industrial and manufacturing", "7": "Transportation and utility", "8": "Public facilities and institutions",
+  "9": "Open space and outdoor recreation", "10": "Parking", "11": "Vacant land",
+};
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const monthShort = (m: number) => { const x = monthOf(m); return `${MON[x.month - 1]} ${x.year}`; };
+export const monthLong = (m: number) => { const x = monthOf(m); return `${MONTH[x.month - 1]} ${x.year}`; };
+
+const STREET = /^(st|street|ave|av|avenue|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|blvd|boulevard|pkwy|parkway)$/;
+
+/** DOF writes "350 5 AVENUE"; the page reads better as "350 5th Avenue". */
+export function prettyAddress(a: string | null | undefined) {
+  if (!a) return null;
+  const words = a.toLowerCase().replace(/\s+/g, " ").trim().split(" ");
+  return words.map((w, i) => {
+    // A number right before a street word is an ordinal street name: "5 AVENUE", "33 ST".
+    if (/^\d+$/.test(w) && i > 0 && STREET.test(words[i + 1] ?? "")) {
+      const n = Number(w), t = n % 100;
+      return w + (t >= 11 && t <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th");
+    }
+    if (/^\d+[a-z]?$/.test(w) || /^\d+-\d+$/.test(w)) return w.toUpperCase();
+    const ab: Record<string, string> = { st: "Street", ave: "Avenue", av: "Avenue", rd: "Road", pl: "Place", blvd: "Boulevard", pkwy: "Parkway", dr: "Drive", ln: "Lane", ct: "Court", ter: "Terrace", hwy: "Highway", sq: "Square", e: "East", w: "West", n: "North", s: "South", bch: "Beach", plz: "Plaza", expy: "Expressway", tpke: "Turnpike" };
+    const x = ab[w] && i > 0 ? ab[w]! : w;
+    return x.charAt(0).toUpperCase() + x.slice(1);
+  }).join(" ");
+}
+
+/** Owner names arrive upper case; keep corporate suffixes upper case, the rest in title case. */
+export function prettyOwner(o: string) {
+  return o.toLowerCase().split(" ").map((w) => (/^(llc|lp|llp|inc|nyc|ny|hdfc|ii|iii|iv|usa|nycha|l\.?p\.?|co-op)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+}
+
+export const NY_DATE = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+
+/** Change between two ACS estimates and whether it is clear of the combined 90% margin. */
+export function rentChange(a: { v: number | null; m: number | null }, b: { v: number | null; m: number | null }) {
+  if (a.v == null || b.v == null || a.v === 0) return null;
+  const moe = Math.sqrt((a.m ?? 0) ** 2 + (b.m ?? 0) ** 2);
+  return { pct: (b.v / a.v - 1) * 100, diff: b.v - a.v, moe, clear: a.m != null && b.m != null && Math.abs(b.v - a.v) > moe };
+}

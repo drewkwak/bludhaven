@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:59 — Building pages, and pages for every tract, neighborhood and ZIP
+
+- Every tax lot has its own page at /b/{BBL} (for example /b/1008350041). It names the building,
+  its owner of record, homes, year built and floors, then shows every HPD, DOB and ECB violation,
+  complaint, permit, filing, sale, eviction, housing court case and 311 request filed against it,
+  month by month since 2010, as one strip. Point at the strip or use the arrow keys to read a month.
+- The page sets the building in context: rent in its tract with the margin of error drawn as a
+  band, the owner's other buildings, and the most active buildings nearby.
+- Owners are shown for buildings with three or more homes and for companies and agencies. One- and
+  two-family homes, usually owned by a person, are not named or linked.
+- Tracts (/t/{GEOID}), neighborhoods (/n/{NTA}) and ZIP codes (/z/{ZIP}) get the same page: rent
+  with its margin, records year by year against the typical area, the busiest buildings, and the
+  tracts a neighborhood holds.
+- These pages are rendered on the server, so they open fast and can be linked and indexed.
 ## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
 
 - Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as
