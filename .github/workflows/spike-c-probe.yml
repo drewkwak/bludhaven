@@ -4,40 +4,65 @@ on:
     branches: [spike/c-pipeline]
     paths: [.github/workflows/spike-c-probe.yml]
   workflow_dispatch:
+    inputs:
+      dataset: { description: "Socrata 4x4", default: "" }
+env:
+  D: https://data.cityofnewyork.us
+defaults:
+  run:
+    shell: bash
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Metadata (views API)
+      - name: Discover 311 datasets in the catalog
+        continue-on-error: true
         run: |
-          B=https://data.cityofnewyork.us
-          curl -sS -D - -o meta.json "$B/api/views/erm6-fw3b.json"
-          jq '{name, rowsUpdatedAt, viewLastModified, publicationDate, indexUpdatedAt, rowsUpdatedAt_iso: (.rowsUpdatedAt|todate), viewLastModified_iso: (.viewLastModified|todate), columns: [.columns[]|{fieldName,dataTypeName}]}' meta.json
-      - name: Catalog API data_updated_at
-        run: curl -sS "https://api.us.socrata.com/api/catalog/v1?ids=erm6-fw3b" | jq '.results[0].resource | {updatedAt, data_updated_at, metadata_updated_at}'
-      - name: Max updated_at and count
+          curl -sS "https://api.us.socrata.com/api/catalog/v1?domains=data.cityofnewyork.us&q=311%20service%20requests&only=dataset&limit=15" \
+            | jq -c '.results[] | {id: .resource.id, name: .resource.name, data_updated_at: .resource.data_updated_at, updatedAt: .resource.updatedAt, rows: .resource.page_views.page_views_total}'
+          for id in erm6-fw3b 76ig-c548; do echo "== $id"; curl -sS -o /dev/null -w '%{http_code}\n' "$D/api/views/$id.json"; curl -sS -o /dev/null -w 'resource %{http_code}\n' "$D/resource/$id.json?\$limit=1"; done
+      - name: Pick dataset
+        id: pick
         run: |
-          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
-          time curl -sS -G "$B" --data-urlencode '$select=max(:updated_at) as m, count(*) as n' --data-urlencode "\$where=created_date >= '2020-01-01T00:00:00'"
+          ID="${{ inputs.dataset }}"
+          if [ -z "$ID" ]; then
+            ID=$(curl -sS "https://api.us.socrata.com/api/catalog/v1?domains=data.cityofnewyork.us&q=311%20service%20requests%20present&only=dataset&limit=10" | jq -r '[.results[] | select(.resource.name|test("311 Service Requests";"i")) | select(.resource.name|test("present";"i"))][0].resource.id')
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"; echo "picked $ID"
+      - name: Metadata (views API + catalog)
+        continue-on-error: true
+        run: |
+          ID=${{ steps.pick.outputs.id }}
+          curl -sS "$D/api/views/$ID.json" | jq '{id, name, rowsUpdatedAt, viewLastModified, publicationDate, indexUpdatedAt, columns: [.columns[]|.fieldName]}'
+          curl -sS "https://api.us.socrata.com/api/catalog/v1?ids=$ID" | jq '.results[0].resource | {updatedAt, data_updated_at, metadata_updated_at}'
+      - name: Max updated_at, count since 2020
+        continue-on-error: true
+        run: |
+          ID=${{ steps.pick.outputs.id }}
+          time curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=max(:updated_at) as m, min(created_date) as minc, count(*) as n' --data-urlencode "\$where=created_date >= '2020-01-01T00:00:00'"; echo
       - name: CSV sample with system fields
+        continue-on-error: true
         run: |
-          B=https://data.cityofnewyork.us/resource/erm6-fw3b.csv
-          curl -sS -D - -G "$B" --data-urlencode '$select=:id,:updated_at,:created_at,*' --data-urlencode '$limit=3' --data-urlencode '$order=:updated_at DESC' | head -c 4000
-      - name: Rows updated in last 24h / 7d
+          ID=${{ steps.pick.outputs.id }}
+          curl -sS -D - -G "$D/resource/$ID.csv" --data-urlencode '$select=:id,:updated_at,:created_at,*' --data-urlencode '$limit=3' --data-urlencode '$order=:updated_at DESC' | head -c 4000; echo
+      - name: Rows updated in last 1d / 7d
+        continue-on-error: true
         run: |
-          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
+          ID=${{ steps.pick.outputs.id }}
           for d in 1 7; do
             since=$(date -u -d "-$d day" +%Y-%m-%dT%H:%M:%S)
-            echo "since $since"; curl -sS -G "$B" --data-urlencode '$select=count(*) as n, min(created_date) as oldest_created' --data-urlencode "\$where=:updated_at > '$since' AND created_date >= '2020-01-01T00:00:00'"; echo
+            echo "since $since"; curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=count(*) as n, min(created_date) as oldest_created' --data-urlencode "\$where=:updated_at > '$since' AND created_date >= '2020-01-01T00:00:00'"; echo
           done
-      - name: Updated_at distribution by day (last 10 days)
+      - name: updated_at by day (last 10 days)
+        continue-on-error: true
         run: |
-          B=https://data.cityofnewyork.us/resource/erm6-fw3b.json
+          ID=${{ steps.pick.outputs.id }}
           since=$(date -u -d "-10 day" +%Y-%m-%dT%H:%M:%S)
-          curl -sS -G "$B" --data-urlencode '$select=date_trunc_ymd(:updated_at) as d, count(*) as n' --data-urlencode "\$where=:updated_at > '$since'" --data-urlencode '$group=d' --data-urlencode '$order=d'
+          curl -sS -G "$D/resource/$ID.json" --data-urlencode '$select=date_trunc_ymd(:updated_at) as d, count(*) as n' --data-urlencode "\$where=:updated_at > '$since'" --data-urlencode '$group=d' --data-urlencode '$order=d'; echo
       - name: Time a one-month CSV pull (2024-03), unauthenticated
+        continue-on-error: true
         run: |
-          B=https://data.cityofnewyork.us/resource/erm6-fw3b.csv
-          /usr/bin/time -v curl -sS -o m.csv -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}\n' -G "$B" --data-urlencode '$select=:id,:updated_at,*' --data-urlencode "\$where=created_date >= '2024-03-01T00:00:00' AND created_date < '2024-04-01T00:00:00'" --data-urlencode '$limit=2000000' --data-urlencode '$order=:id' 2>&1 | grep -E 'http=|Elapsed|Maximum resident'
-          wc -l m.csv; ls -la m.csv
+          ID=${{ steps.pick.outputs.id }}
+          curl -sS -o m.csv -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}\n' -G "$D/resource/$ID.csv" --data-urlencode '$select=:id,:updated_at,*' --data-urlencode "\$where=created_date >= '2024-03-01T00:00:00' AND created_date < '2024-04-01T00:00:00'" --data-urlencode '$limit=2000000' --data-urlencode '$order=:id'
+          wc -l m.csv; head -c 600 m.csv
