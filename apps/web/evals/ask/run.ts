@@ -5,11 +5,16 @@
 //   bun apps/web/evals/ask/run.ts --pairs A,D --limit 10      a quick look
 //   bun apps/web/evals/ask/run.ts --pairs all --budget 3      the full spike, stops before $3
 //
+// Wrangler refuses remote bindings under Bun, so run the bundle under Node:
+//   bun build apps/web/evals/ask/run.ts --target=node --external wrangler --outfile apps/web/evals/ask/out/run.mjs
+//   node apps/web/evals/ask/out/run.mjs --probe
+//
 // Needs the built data in DATA_DIR/bucket/pub (bun pipeline all) and Cloudflare credentials that
 // Wrangler can use (wrangler login, or CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID). The gateway id
 // comes from AI_GATEWAY (default "bludhaven"). Results go to apps/web/evals/ask/out/ (gitignored).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { askCatalog, type AskCatalog } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
 import { decide, DECISION_MODEL, type Decision, type RunAI } from "../../src/ask/decide";
@@ -26,7 +31,8 @@ const MODELS = {
   d13ultra: "@cf/liquid/d1.3-ultra",
   jev: "@cf/typesafe/jev",
   muse: "meta/muse-ember-1.0",
-  haiku: "anthropic/claude-haiku-5-5",
+  // Through the binding, Anthropic ids take a dot ("claude-haiku-5-5" is a 7003) and speak the Messages API.
+  haiku: "anthropic/claude-haiku-5.5",
   glm: "@cf/zai-org/glm-4.7-flash",
 };
 
@@ -55,9 +61,11 @@ const PAIRS: Pairing[] = [
 
 const arg = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const flag = (name: string) => process.argv.includes(`--${name}`);
-const ROOT = join(import.meta.dir, "../../../..");
+// Bun has import.meta.dir; under Node (see the header) the bundle sits in out/, one level down.
+const HERE = import.meta.dir ?? join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(HERE, "../../../..");
 const PUB = join(ROOT, process.env.DATA_DIR || ".data", "bucket/pub");
-const OUT = join(import.meta.dir, "out");
+const OUT = join(HERE, "out");
 const GATEWAY = process.env.AI_GATEWAY || "bludhaven";
 
 async function binding(): Promise<{ ai: Ai; dispose: () => Promise<void> }> {
@@ -72,12 +80,60 @@ interface Call { model: string; ms: number; in: number; cached: number; out: num
 /** Every model call actually made, in US dollars (shared decisions count once). */
 let spent = 0;
 
+// The loop speaks OpenAI chat completions; Anthropic models behind the binding speak the Messages API.
+// Translate both ways, and keep each reply's raw blocks (thinking included) to send back unchanged.
+type OaMsg = { role: string; content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
+type Block = { type: string; text?: string; id?: string; name?: string; input?: unknown };
+const rawById = new Map<string, Block[]>();
+function toAnthropic(input: Record<string, unknown>) {
+  const msgs = (input.messages as OaMsg[]) ?? [];
+  const out: { role: string; content: unknown }[] = [];
+  for (const m of msgs) {
+    if (m.role === "system") continue;
+    if (m.role === "tool") {
+      const block = { type: "tool_result", tool_use_id: m.tool_call_id, content: m.content ?? "" };
+      const last = out[out.length - 1];
+      if (last?.role === "user" && Array.isArray(last.content) && (last.content as Block[])[0]?.type === "tool_result") (last.content as unknown[]).push(block);
+      else out.push({ role: "user", content: [block] });
+    } else if (m.role === "assistant") {
+      const raw = m.tool_calls?.[0] && rawById.get(m.tool_calls[0].id);
+      out.push({ role: "assistant", content: raw ?? [
+        ...(m.content ? [{ type: "text", text: m.content }] : []),
+        ...(m.tool_calls ?? []).map((t) => ({ type: "tool_use", id: t.id, name: t.function.name, input: JSON.parse(t.function.arguments || "{}") })),
+      ] });
+    } else out.push({ role: m.role, content: m.content ?? "" });
+  }
+  const tc = input.tool_choice as { function?: { name: string } } | undefined;
+  return {
+    system: msgs.filter((m) => m.role === "system").map((m) => m.content).join("\n") || undefined,
+    messages: out,
+    max_tokens: input.max_completion_tokens ?? input.max_tokens ?? 1024,
+    ...(input.reasoning_effort ? { output_config: { effort: input.reasoning_effort } } : {}),
+    ...(input.tools ? { tools: (input.tools as { function: { name: string; description: string; parameters: unknown } }[]).map((t) => ({ name: t.function.name, description: t.function.description, input_schema: t.function.parameters })) } : {}),
+    ...(tc?.function ? { tool_choice: { type: "tool", name: tc.function.name } } : {}),
+  };
+}
+function fromAnthropic(r: { content?: Block[]; usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number } }) {
+  const blocks = r.content ?? [];
+  const calls = blocks.filter((b) => b.type === "tool_use").map((b) => ({ id: b.id!, type: "function", function: { name: b.name!, arguments: JSON.stringify(b.input ?? {}) } }));
+  if (calls[0]) rawById.set(calls[0].id, blocks);
+  const text = blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const cached = r.usage?.cache_read_input_tokens ?? 0;
+  return {
+    choices: [{ message: { role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) } }],
+    usage: { prompt_tokens: (r.usage?.input_tokens ?? 0) + cached, completion_tokens: r.usage?.output_tokens ?? 0, prompt_tokens_details: { cached_tokens: cached } },
+  };
+}
+
 function runner(ai: Ai, calls: Call[], swap: Record<string, string> = {}): RunAI {
   return async (model, input) => {
     const m = swap[model] ?? model;
-    const body = m !== model && input.model === "clef-flash" ? { ...input, model: m.split("/").pop() } : input;
+    const swapped = m !== model && input.model === "clef-flash" ? { ...input, model: m.split("/").pop() } : input;
+    const anthropic = m.startsWith("anthropic/");
+    const body = anthropic ? toAnthropic(swapped) : swapped;
     const t = performance.now();
-    const r = await ai.run(m as keyof AiModels, body as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never);
+    const raw = await ai.run(m as keyof AiModels, body as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never);
+    const r = anthropic ? fromAnthropic(raw as never) : raw;
     const u = ((r ?? {}) as { usage?: Record<string, number | { cached_tokens?: number }> }).usage ?? {};
     const num = (k: string) => (typeof u[k] === "number" ? (u[k] as number) : 0);
     const call: Call = { model: m, ms: performance.now() - t, in: num("input_tokens") || num("prompt_tokens"), cached: (u.prompt_tokens_details as { cached_tokens?: number } | undefined)?.cached_tokens ?? 0, out: num("output_tokens") || num("completion_tokens") };
@@ -93,7 +149,8 @@ async function probe(ai: Ai) {
     const isDecision = ["clefFlash", "clef", "d13ultra", "jev"].includes(k);
     const input = isDecision
       ? { model: m.split("/").pop(), state: { question: "rent in Bushwick" }, questions: { kind: { type: "choice", instructions: "Is this a data question?", criteria: { yes: "yes", no: "no" } } } }
-      : { messages: [{ role: "user", content: "Say ok." }], max_completion_tokens: 8 };
+      : m.startsWith("anthropic/") ? toAnthropic({ messages: [{ role: "user", content: "Say ok." }], max_completion_tokens: 16 })
+      : { messages: [{ role: "user", content: "Say ok." }], max_completion_tokens: 16 };
     try {
       const r = await ai.run(m as keyof AiModels, input as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3-probe" } } } as never);
       out[m] = `ok ${JSON.stringify(r).slice(0, 160)}`;
