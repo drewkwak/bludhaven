@@ -1,0 +1,117 @@
+// C4: manifests. One per dataset, plus a small root at pub/manifest.json that names the current
+// version of each. Paths inside manifests are relative to the pub/ root.
+import { Schema } from "effect";
+
+export const MANIFEST_SCHEMA_VERSION = 1;
+
+const Breaks = Schema.Array(Schema.Number);
+
+export const ChangeKind = Schema.Literals(["publish", "correction", "rollback"]);
+
+export const Changes = Schema.Struct({
+  kind: ChangeKind,
+  summary: Schema.String,
+  years_added: Schema.optional(Schema.Array(Schema.Number)),
+  rows: Schema.optional(
+    Schema.Struct({ added: Schema.Number, changed: Schema.Number, deleted: Schema.Number }),
+  ),
+});
+export type Changes = typeof Changes.Type;
+
+/** One cube family: a source at a level and boundary vintage, e.g. "acs5.tract.2020". */
+export const CubeEntry = Schema.Struct({
+  source: Schema.String,
+  level: Schema.String,
+  vintage: Schema.NullOr(Schema.Number),
+  /** The ID list the cube's positions refer to (pub/geo/...). */
+  ids: Schema.String,
+  /** The tile layer this cube colors, a key of the geo manifest's tiles. */
+  tiles: Schema.optional(Schema.String),
+  measure: Schema.String,
+  unit: Schema.String,
+  /** Stored value × scale = real value. Defaults to 1. */
+  scale: Schema.optional(Schema.Number),
+  /** year -> basis -> path */
+  slices: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String)),
+  /** basis -> path */
+  series: Schema.Record(Schema.String, Schema.String),
+  /** Years whose values were moved onto this vintage's boundaries. */
+  crosswalked_years: Schema.optional(Schema.Array(Schema.Number)),
+  /** Label for each year as published, e.g. 2024 -> "2020–24". */
+  periods: Schema.Record(Schema.String, Schema.String),
+});
+export type CubeEntry = typeof CubeEntry.Type;
+
+export const DatasetManifest = Schema.Struct({
+  schema_version: Schema.Literal(MANIFEST_SCHEMA_VERSION),
+  dataset: Schema.String,
+  version: Schema.String,
+  refreshed_at: Schema.String,
+  source_updated_at: Schema.Record(Schema.String, Schema.String),
+  /** Newest :updated_at seen, for Socrata sources. */
+  watermark: Schema.NullOr(Schema.String),
+  inputs: Schema.Record(Schema.String, Schema.String),
+  /** The base year real dollars are in, when the dataset has dollars. */
+  base_year: Schema.optional(Schema.Number),
+  years: Schema.Record(Schema.String, Schema.Array(Schema.Number)),
+  /** level -> lens -> basis or unit -> breaks */
+  breaks: Schema.Record(
+    Schema.String,
+    Schema.Record(Schema.String, Schema.Record(Schema.String, Breaks)),
+  ),
+  cubes: Schema.Record(Schema.String, CubeEntry),
+  profiles: Schema.optional(Schema.String),
+  /** Small, inlinable facts for the landing brief. */
+  headline: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  changes: Changes,
+  /** Geo dataset only. */
+  tiles: Schema.optional(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        url: Schema.String,
+        minzoom: Schema.Number,
+        maxzoom: Schema.Number,
+        bounds: Schema.optional(Schema.Array(Schema.Number)),
+      }),
+    ),
+  ),
+  ids: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  /** Other hashed files the dataset ships (labels, place index), by name. */
+  files: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+});
+export type DatasetManifest = typeof DatasetManifest.Type;
+
+export const RootManifest = Schema.Struct({
+  schema_version: Schema.Literal(MANIFEST_SCHEMA_VERSION),
+  generated_at: Schema.String,
+  datasets: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      version: Schema.String,
+      manifest: Schema.String,
+      refreshed_at: Schema.String,
+      paused: Schema.optional(Schema.Boolean),
+    }),
+  ),
+});
+export type RootManifest = typeof RootManifest.Type;
+
+export const ChangelogEntry = Schema.Struct({
+  at: Schema.String,
+  kind: Schema.Literals(["data", "app"]),
+  dataset: Schema.optional(Schema.String),
+  version: Schema.optional(Schema.String),
+  title: Schema.String,
+  summary: Schema.String,
+  rows: Schema.optional(
+    Schema.Struct({ added: Schema.Number, changed: Schema.Number, deleted: Schema.Number }),
+  ),
+  url: Schema.optional(Schema.String),
+});
+export type ChangelogEntry = typeof ChangelogEntry.Type;
+export const Changelog = Schema.Array(ChangelogEntry);
+
+export const decodeRoot = Schema.decodeUnknownSync(RootManifest);
+export const decodeDataset = Schema.decodeUnknownSync(DatasetManifest);
+export const decodeChangelog = Schema.decodeUnknownSync(Changelog);

@@ -1,0 +1,54 @@
+import { describe, expect, test } from "bun:test";
+import { DEFAULT_SEARCH, decodeCube, encodeCube, parseSearch, serializeSearch, pct, usd, span, moeUsd, count } from "../src";
+
+describe("cube", () => {
+  test("round-trips a series", () => {
+    const n = 5;
+    const mk = (year: number) => ({
+      year,
+      value: Uint16Array.from({ length: n }, (_, i) => 1000 + i + year),
+      moe: Uint16Array.from({ length: n }, (_, i) => 50 + i),
+      flags: Uint8Array.from({ length: n }, (_, i) => i % 3),
+    });
+    const c = { kind: "series" as const, basis: "real-all" as const, dollarYear: 2025, nAreas: n, years: [mk(2010), mk(2024)] };
+    const back = decodeCube(encodeCube(c));
+    expect(back.years.map((y) => y.year)).toEqual([2010, 2024]);
+    expect([...back.years[1]!.value]).toEqual([...c.years[1].value]);
+    expect([...back.years[0]!.flags]).toEqual([0, 1, 2, 0, 1]);
+    expect(back.dollarYear).toBe(2025);
+  });
+  test("rejects garbage", () => {
+    expect(() => decodeCube(new Uint8Array(16))).toThrow();
+  });
+});
+
+describe("url state", () => {
+  test("defaults never throw", () => {
+    expect(parseSearch({})).toEqual(DEFAULT_SEARCH);
+    expect(parseSearch({ lens: "nope", year: "abc", classes: 99, sel: "x:1", z: "a/b" })).toEqual(DEFAULT_SEARCH);
+  });
+  test("every control round-trips", () => {
+    const s = parseSearch({
+      level: "nta", year: "2022", from: "2012", dollars: "nominal", cpi: "rent", lens: "amount",
+      classes: "5", view: "table", sel: "tract:36047042500,nta:BK0101", layers: "rent,hpd",
+      relief: "1", rail: "1", z: "12.50/40.7000/-73.9500", pitch: "42", bearing: "-20", q: "rent in bushwick",
+    });
+    expect(parseSearch(serializeSearch(s))).toEqual(s);
+  });
+  test("from must precede year", () => {
+    expect(parseSearch({ year: 2015, from: 2020 }).from).toBeUndefined();
+  });
+});
+
+describe("format", () => {
+  test("rules from the UI plan", () => {
+    expect(usd(1530)).toBe("$1,530");
+    expect(usd(1534, 208)).toBe("$1,530");
+    expect(moeUsd(208)).toBe("± $208");
+    expect(pct(28.46)).toBe("+28.5%");
+    expect(pct(-2)).toBe("−2.0%");
+    expect(pct(0.01)).toBe("0.0%");
+    expect(count(148_210, true)).toBe("148k");
+    expect(span(2024)).toBe("2020–24");
+  });
+});
