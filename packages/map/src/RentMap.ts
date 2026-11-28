@@ -39,7 +39,8 @@ export interface MapOptions {
   labels: [number, string, number, number][];
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
   onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
-  onSelect?: (id: string | null) => void;
+  /** add: shift-click, which adds the area to a comparison instead of replacing the selection. */
+  onSelect?: (id: string | null, add?: boolean) => void;
   /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
   onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
@@ -301,7 +302,7 @@ export class RentMap {
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
-      this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null);
+      this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
   }
 

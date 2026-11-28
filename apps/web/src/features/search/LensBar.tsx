@@ -56,7 +56,14 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
 
   // Where: the city, a borough, or any neighborhood by name; or the map's level when citywide.
   const sel = search.sel[0];
+  const nameOf = (x: string) => {
+    const [kind, id] = x.split(":") as [string, string];
+    const tr = places?.tract[id];
+    if (tr) return tr[0].replace("Census tract", "Tract");
+    return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
+  };
   const focusName = (() => {
+    if (search.sel.length > 1) return search.sel.map(nameOf).join(" vs ");
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];

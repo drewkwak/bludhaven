@@ -6,7 +6,8 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { boroughOfGeoid, count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
+import { CompareDossier } from "./Compare";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
@@ -38,6 +39,8 @@ export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSel
   ranked?: { id: string; v: number | null }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
 }) {
+  const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
+  if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
   if (search.steps.length && !sel && !focus) {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;

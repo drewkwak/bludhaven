@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:30 — Compare
+
+- Shift-click a second area (up to four) to compare them. The right panel splits into a column per
+  area plus a difference column: median rent with its margin of error, and every dataset's latest
+  count in each tract, largest first. A rent difference smaller than the two margins combined says
+  "no clear difference" instead of a gap. The compared areas stay lit on the map, the Where chip
+  reads "Tract 419 vs Tract 61", and shift-clicking a compared area takes it out.
+
 ## 2026-11-28 19:15 — The Brief, and datasets on their own years
 
 - The opening view starts with a Brief: the biggest real changes in the data, each written as a

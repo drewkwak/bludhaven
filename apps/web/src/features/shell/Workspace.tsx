@@ -63,8 +63,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && search.layers.join() === "rent,boro";
 
   const select = useCallback(
-    (id: string | null, how: "map" | "list" | "search" = "map") => {
-      if (!id) return nav({ sel: [] }, { push: true });
+    (id: string | null, how: "map" | "list" | "search" = "map", add = false) => {
+      if (!id) return add ? undefined : nav({ sel: [] }, { push: true });
+      // Shift-click: add the area to a comparison (up to four), or take it out again.
+      if (add && !id.startsWith("nycha:")) {
+        const key = `${r?.info.level ?? "tract"}:${id}`;
+        const same = search.sel.filter((x) => x.split(":")[0] === key.split(":")[0]);
+        return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
+      }
       if (id.startsWith("nycha:")) return nav({ sel: [id] }, { push: true });
       nav({ sel: [`${r?.info.level ?? "tract"}:${id}`] }, { push: true });
       if (how !== "map" && places) {
@@ -74,7 +80,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (c) stage.current?.fly(c, r?.info.level === "tract" ? 13.3 : 12.2, "place");
       }
     },
-    [nav, places, r?.info.level],
+    [nav, places, r?.info.level, search.sel],
   );
 
   // Focus: a named neighborhood or borough. Everything outside it recedes on the map.
@@ -131,7 +137,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     return xs.slice(0, 10);
   }, [search.rank, fr, inside, r?.lens, evFrame]);
   useEffect(() => {
-    setHighlight(ranked ? new Set(ranked.map((x) => x.id)) : null);
+    const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
+    setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
   }, [search.focus, search.sel.join(), r?.year, r?.lens, ranked]);
   const rankedKey = ranked?.map((x) => x.id).join() ?? "";
   useEffect(() => {
@@ -238,7 +245,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         }}
       />
       {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />}
-      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id) => select(id, "map")} nav={nav}
+      <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround(r.info.level === "tract" ? a : null)} />
       {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}

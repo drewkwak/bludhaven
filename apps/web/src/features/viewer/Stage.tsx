@@ -59,7 +59,7 @@ function whenQuiet(cb: () => void) {
 
 export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
-  onSelect: (id: string | null) => void; nav: Nav;
+  onSelect: (id: string | null, add?: boolean) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
   places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
   /** Right-click on an area, in page coordinates: the Around menu. */
@@ -113,7 +113,7 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? 9.35 : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
-        onSelect: (id) => selectRef.current(id),
+        onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
           if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
