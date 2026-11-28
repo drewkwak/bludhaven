@@ -253,7 +253,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
-        onAround={(a) => setAround(r.info.level === "tract" ? a : null)} />
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} />
       <PresentBar nav={nav} />
       {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">

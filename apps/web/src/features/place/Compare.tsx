@@ -25,7 +25,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
     let dead = false;
     (async () => {
       const m = await loadManifest(boot.root, boot.datasets, "around");
-      const rows = await Promise.all(ids.map((x) => (x.kind === "tract" && m?.profiles ? pubJson<Around>(`${m.profiles}tract/${x.id}.json`).catch(() => null) : Promise.resolve(null))));
+      const rows = await Promise.all(ids.map((x) => (m?.profiles && ((m.headline as { levels?: string[] } | undefined)?.levels ?? ["tract"]).includes(x.kind) ? pubJson<Around>(`${m.profiles}${x.kind}/${x.id}.json`).catch(() => null) : Promise.resolve(null))));
       if (!dead) setAround(rows);
     })();
     return () => { dead = true; };
@@ -114,7 +114,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
       </div>
       <p {...stylex.props(s.note)}>
         Rent is the ACS 5-year median with its 90% margin of error; a difference smaller than the two margins combined is shown as no clear difference.
-        {datasets.length ? " Counts are each dataset's latest full year in that tract; tracts differ in size, so compare like with like." : ""}
+        {datasets.length ? ` Counts are each dataset's latest full year in that area; areas differ in size, so compare like with like.${ids.some((x) => x.kind === "zip") ? " For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP." : ""}` : ""}
       </p>
     </div>
   );
