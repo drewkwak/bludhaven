@@ -10,6 +10,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "rent:cubes": async () => (await import("./cubes/rent/build")).buildRent(),
   "events:pull": async () => (await import("./sources/socrata/pull")).pullAll(args),
   "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
+  releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
     return p.rebuildRoot(p.openStore());
@@ -21,7 +22,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }
