@@ -14,6 +14,9 @@ export interface EventFrame {
   categories: Category[];
   cat?: string;
   catLabel?: string;
+  /** Every year the cube has, oldest first, and which one is partial (to date). */
+  years: number[];
+  partial?: number;
 }
 
 const classOf = (v: number, breaks: readonly number[]) => {
@@ -57,5 +60,5 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
     };
   });
   return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label };
+    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")) };
 }

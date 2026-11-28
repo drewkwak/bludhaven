@@ -100,7 +100,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
 
   // When: one year (or a span for ACS), or a baseline for change.
   const whenSections = (): Section[] => {
-    if (primary && ev) return [{ title: "Year", items: [...r.info.years].reverse().filter((y) => y <= new Date().getFullYear()).map((y) => ({ key: String(y), label: String(y), on: ev.year === y, run: () => go({ year: y }) })) }];
+    if (primary && ev) return [{ title: "Year", items: [...ev.years].reverse().map((y) => ({ key: String(y), label: y === ev.partial ? `${y} so far` : String(y), on: ev.year === y, run: () => go({ year: y }) })) }];
     if (r.lens === "change")
       return [{ title: "Since", items: r.info.baselines.map((y) => ({ key: String(y), label: per(y), on: r.from === y, run: () => go({ from: y }) })) },
         { title: "To", items: [...r.info.years].reverse().filter((y) => y - r.from >= 5).map((y) => ({ key: `to${y}`, label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];

@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:15 — The Brief, and datasets on their own years
+
+- The opening view starts with a Brief: the biggest real changes in the data, each written as a
+  question with its number worked out from the published data ("Evictions rose 14% in 2025. Where
+  are there the most?"). One click opens that question on the map. Follow keeps a card at the top in
+  this browser.
+- A dataset on the map now uses its own latest full year (or the year you ask for), not rent's
+  latest year, so "DOB violations in 2025" shows 2025. The When chip lists that dataset's years and
+  marks the current year as "so far".
+- A ranked dataset question no longer lists the same tracts twice in the right panel.
+
 ## 2026-11-28 19:05 — The Casefile
 
 - The left panel is now the Casefile, with three tabs. Case lists every step of the current

@@ -25,6 +25,7 @@ import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
 import { AnswerCard, type AskState } from "../ask/AnswerCard";
 import { AroundMenu, type AroundAt } from "../around/Around";
+import { Brief } from "../brief/Brief";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { recordStep } from "../../lib/casefile";
 
@@ -107,8 +108,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, r.year, search.cat) : undefined; } : null,
-    [primaryDs, r?.year, search.cat],
+    // A dataset has its own years: the asked year, else its latest full year (not rent's).
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat) : undefined; } : null,
+    [primaryDs, search.year, search.cat],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Brushing and list hover in the dossier light areas on the map.
@@ -248,6 +250,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {ask ? <AnswerCard state={ask} values={askValues} onAsk={runAsk} onClose={() => { askCtl.current?.abort(); setAsk(null); }} /> : null}
+        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} /> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
