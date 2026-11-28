@@ -16,6 +16,8 @@ import { loadCube, loadIds, loadLabels, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
+import type { Places } from "../../lib/data";
+import { Table } from "../table/Table";
 import type { Nav } from "../shell/Workspace";
 
 export interface StageApi {
@@ -54,7 +56,8 @@ export const Stage = forwardRef<StageApi, {
   boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
   onSelect: (id: string | null) => void; nav: Nav;
   focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover }, ref) {
+  places?: Places; onListHover: (id: string | null) => void;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
@@ -215,7 +218,10 @@ export const Stage = forwardRef<StageApi, {
     <main {...stylex.props(s.stage)}>
       <div ref={box} {...stylex.props(s.map)} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
-      {!ready ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
+      {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
+      {search.view === "table" && fr ? (
+        <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+      ) : null}
       {hover && ha ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
@@ -231,6 +237,14 @@ export const Stage = forwardRef<StageApi, {
         </div>
       ) : null}
       <div {...stylex.props(s.strip)}>
+        <div {...stylex.props(s.mode)} role="group" aria-label="View as">
+          {(["map", "table"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
+              {v === "map" ? "Map" : "Table"}
+            </button>
+          ))}
+        </div>
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}

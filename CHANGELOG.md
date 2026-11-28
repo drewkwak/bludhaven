@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 17:15 — Table view and smoother panels
+
+- A Map / Table switch in the instrument strip. The Table lists every tract (or only the focused
+  place's) with its rent, margin and change, sortable by any column, virtualized, and driven by the
+  keyboard. Hovering a row outlines the tract on the map; Enter or a click opens its dossier.
+- The dossier fades in when its subject changes, and "What is this number?" opens from its link
+  instead of appearing at once (both kept short, and opacity only under reduced motion).
+
 ## 2026-11-28 17:05 — Gates, phone layout and the decision records
 
 - The local gates run with `bun run gates`: lint, the token rule (no raw colors or durations outside

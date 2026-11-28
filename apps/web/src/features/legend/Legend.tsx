@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link } from "@bludhaven/ui";
 import palettes from "@bludhaven/ui/palettes.json";
@@ -81,6 +82,8 @@ export function Legend({ r, fr, search, rent }: { r: Resolved; fr: Frame | undef
   );
 }
 
+const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
+
 const s = stylex.create({
   legend: {
     position: "relative",
@@ -115,6 +118,7 @@ const s = stylex.create({
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
     backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",
     color: color.fg2, fontSize: t.md, lineHeight: t.lhLede,
+    transformOrigin: "bottom right", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut,
   },
   p: { marginTop: 0, marginBottom: "10px" },
 });

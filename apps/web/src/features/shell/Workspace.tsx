@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { parseSel, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
@@ -108,22 +109,32 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       />
       {level0 ? null : <Rail search={search} r={r} nav={nav} />}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel?.id ?? null} onSelect={(id) => select(id, "map")} nav={nav}
-        focus={focus} inside={inside} highlight={highlight} listHover={listHover} />
+        focus={focus} inside={inside} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} />
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} />
         <Lanes r={r} rent={rent} search={search} nav={nav} selId={r.info.level === "tract" ? sel?.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
-          onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-          linked={{ setHighlight, setListHover }} />
+        {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
+        <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : "city"} {...stylex.props(s.enter)}>
+          <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
+            onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
+            linked={{ setHighlight, setListHover }} />
+        </div>
       </Sheet>
     </div>
   );
 }
 
+const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+
 const s = stylex.create({
+  enter: {
+    animationName: fadeIn,
+    animationDuration: motion.fade,
+    animationTimingFunction: motion.easeOut,
+  },
   app: {
     height: "100%",
     display: "grid",
