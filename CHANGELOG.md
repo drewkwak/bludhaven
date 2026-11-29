@@ -5,6 +5,23 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:44 — End-to-end and visual tests
+
+- Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
+  tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
+- They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
+  manifests, so Ask is tested against the real catalog size, plus invented building lots.
+- A fake model service stands in for Workers AI and rejects what the real models reject (more
+  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
+  without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
+
+## 2026-11-28 23:16 — Two neighborhoods, side by side
+
+- Ask "Astoria vs Long Island City" (two to four neighborhoods, no dataset named) and the answer
+  lines them up on rent and then on every dataset, in order of where they differ most: each place's
+  count and where it falls among all neighborhoods. A row maps that dataset with the places selected.
+
 ## 2026-11-28 23:15 — Health by neighborhood, and what bike lanes do
 
 - Ask about asthma, lead, obesity, smoking, park access or any of the Health Department's 264
@@ -76,6 +93,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
   Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
   how many share the cap. This applies to every ranked measure, not just rent.
+
 
 ## 2026-11-28 22:50 — Building and place pages stand on the map
 

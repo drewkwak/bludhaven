@@ -8,7 +8,8 @@ import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
-import { loadManifest } from "./data";
+import { loadManifest, loadPlaces } from "./data";
+import { parseQuestion } from "./parse";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -196,6 +197,19 @@ export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili
 export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly built|built|building|construction of|added)\b/i.test(q) && /\b(apartments?|homes?|housing|units?|condos?|rentals?)\b/i.test(q) && /\b(where|which|most)\b/i.test(q) && /\b(built|building|going up|construct\w*|new)\b/i.test(q) && !/\b(this|my|our|afford\w*|stabili[sz]ed|violations?|next door)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "span", from: new Date().getFullYear() - 5 }, norm: { kind: "raw" }, measures: [{ dataset: "housing-database-project-level", cat: "net_units" }] }
   : undefined);
+/**
+ * "Astoria vs Long Island City": two to four neighborhoods named with a compare word and no dataset,
+ * compared on every dataset (features/place/CompareMost). A dataset named ("rent in A vs B") stays
+ * with the models' compare layout, which is about that one measure.
+ */
+export async function compareQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!/\b(vs\.?|versus|compare|compared)\b/i.test(q) || /\b(rent|rents)\b/i.test(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  if (!p.compare || p.compare.length < 2 || p.patch.layers?.length) return undefined;
+  return { op: "compare", entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })), time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: [{ preset: "all" }] };
+}
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -252,6 +266,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (sq0) return { kind: "query", query: sq0 };
   const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hq) return { kind: "query", query: hq };
+  const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (cq) return { kind: "query", query: cq };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
   if (tm) {
     c.onStep("Finding the building's landlord network");

@@ -2,13 +2,14 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import stylex from "@stylexjs/unplugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { open, readFile, stat } from "node:fs/promises";
+import { appendFile, open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 
+const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
 
 /**
@@ -49,6 +50,8 @@ function localPub(): Plugin {
       if (!url.startsWith("/pub/")) return next();
       const path = decodeURIComponent(url.slice(5).split("?")[0]!);
       if (path.includes("..")) return next();
+      // The end-to-end fixture is cut from the files a test run asks for (e2e/fixture/build.ts).
+      if (process.env.E2E_RECORD) await appendFile(process.env.E2E_RECORD, `${path}\n`);
       try {
         const tile = await tileResponse(
           async (key, offset, length) => {
@@ -110,7 +113,13 @@ export default defineConfig({
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
     // development keeps the public one, so `bun run dev` needs no account.
-    cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG }),
+    // The end-to-end tests (E2E=1) use e2e/wrangler.jsonc, which binds a fake model service as AI,
+    // and keep no Durable Object state between runs (the Ask answer cache would leak across them).
+    cloudflare(
+      E2E
+        ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }], persistState: false }
+        : { viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG },
+    ),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),
