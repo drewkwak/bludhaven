@@ -284,7 +284,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const caption = !r ? undefined
     : paint
       ? paint.kind === "points"
-        ? `${paint.title}: ${paint.unit}. Rent is grayed under them.`
+        ? paint.points.length === 1 ? `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
         : `${paint.title}, ${paint.unit}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs"
@@ -542,6 +542,10 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
+  // verdict comes before the map (QA-86). The map still has the building ringed under it.
+  const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
+  useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
