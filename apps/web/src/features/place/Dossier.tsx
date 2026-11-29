@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
@@ -57,12 +58,14 @@ export function Dossier(p: DossierProps) {
   );
 }
 
-function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame, podium = 0 }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
+  /** How many of the ranked rows an Ask answer above already shows; the list starts after them. */
+  podium?: number;
 }) {
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
   if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
@@ -75,7 +78,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
-  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} /> : null;
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
@@ -126,10 +129,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
-function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
+function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
   r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
-  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame;
+  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
+  const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
   const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
@@ -139,10 +143,11 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ranked.map((x, i) => {
+          {ranked.slice(from).map((x, j) => {
+            const i = j + from;
             const t0 = places?.tract[x.id];
             return (
-              <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)} onClick={() => onSelect(x.id)}
+              <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
@@ -153,7 +158,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+      <p {...stylex.props(s.mth)}>{from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
     </div>
   );
 }
@@ -294,21 +299,27 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
             <tr {...stylex.props(s.go)}>
               <td {...stylex.props(s.td)}>Median rent</td>
               <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v, m) : "–"}</td>
+              <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
             {events.map((e) => {
               const j = e.years.indexOf(r.year);
               const x = j >= 0 ? e.values[j] : null;
+              const ty = j >= 0 ? e.typical?.[j] ?? null : null;
+              const rt = ratioText(x ?? null, ty);
+              const shown = rt ? Number.parseFloat(rt) : NaN;
               return (
                 <tr key={e.id} {...stylex.props(s.ruled)}>
                   <td {...stylex.props(s.td)}>{e.name}{e.scope !== "this tract" ? <span {...stylex.props(s.dimText)}> · {e.scope}</span> : null}</td>
                   <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
+                  <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical tract: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
                   <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter.</p> : null}
       </div>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
@@ -543,6 +554,8 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
   dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
     color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

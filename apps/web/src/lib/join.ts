@@ -181,7 +181,7 @@ export async function loadSecond(boot: Boot, search: ViewSearch, step: { dataset
       period: lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year) };
   }
   const m = await loadManifest(boot.root, boot.datasets, step.dataset);
-  const ev = m ? await eventFrame(m, search.year ?? 9999, step.x, level) : undefined;
+  const ev = m ? await eventFrame(m, search.year ?? 9999, step.x, undefined, level) : undefined;
   if (!ev) return undefined;
   const s: Series = { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}`, period: ev.period };
   return s.level === level ? s : level === "nta" && places ? toNta(s, places) : undefined;

@@ -154,16 +154,16 @@ export const Stage = forwardRef<StageApi, {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
-    m.setRamp(eventFrame ? palettes.dark.count : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    m.setRamp(eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm = !eventFrame && r.lens === "change" && a.change != null && !a.clear;
+      const wm = (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
       next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
   const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);

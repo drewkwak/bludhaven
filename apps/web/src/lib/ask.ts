@@ -1,6 +1,6 @@
 // The browser side of Ask: send the question, and fill the answer's headline slots from the data
 // this view already draws. The server never sends a number to show; this is where numbers come from.
-import { count, parseSearch, pct, usd, whereStep, type AskAnswer, type Slot, type ViewSearch } from "@bludhaven/schema";
+import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
@@ -8,13 +8,36 @@ import { median, metricOf, parseFocus, tractsIn } from "./stats";
 import { frame, resolve, type Frame, type Resolved } from "./view";
 import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series } from "./join";
 
-export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false): Promise<AskAnswer & { q: string }> {
-  const r = await fetch("/api/v1/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}) }), signal });
+/**
+ * Send the question and read the answer as a stream: each plain-words step arrives as the models
+ * run (onStep), then the answer. A server that answers with plain JSON works the same, minus steps.
+ */
+export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void): Promise<AskAnswer & { q: string }> {
+  const r = await fetch("/api/v1/ask", {
+    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json` },
+    body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}) }), signal,
+  });
   if (!r.ok) {
     const p = (await r.json().catch(() => ({}))) as { title?: string };
     throw new Error(p.title ?? `Ask failed (${r.status})`);
   }
-  return { ...((await r.json()) as AskAnswer), q };
+  if (!r.body || !(r.headers.get("content-type") ?? "").startsWith(ASK_STREAM)) return { ...((await r.json()) as AskAnswer), q };
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    buf += value ?? "";
+    const lines = buf.split("\n");
+    buf = done ? "" : lines.pop()!;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const ev = JSON.parse(line) as AskEvent;
+      if (ev.type === "step") onStep?.(ev.text);
+      else if (ev.type === "answer") return { ...ev.answer, q };
+      else throw new Error(ev.title);
+    }
+    if (done) throw new Error("Ask stopped before it answered");
+  }
 }
 
 const tractName = (places: Places | undefined, id: string) => {
@@ -82,7 +105,7 @@ export async function valuesFor(boot: Boot, places: Places, raw: Record<string, 
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => l !== "boro") : undefined;
   if (primary) {
     const m = await loadManifest(boot.root, boot.datasets, primary);
-    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, whereStep(search.steps) ? search.level : undefined) : undefined;
+    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, undefined, whereStep(search.steps) ? search.level : undefined) : undefined;
     if (!ev) return {};
     const join = await joinFor(boot, search, places, { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: ev.unit }, working);
     return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : ev.level === "tract" ? working : undefined, placeName, places, join });

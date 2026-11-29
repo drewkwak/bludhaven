@@ -1,7 +1,7 @@
 // C7: routes and URL state. Everything that changes what is drawn is a typed search param, so a
 // shared link renders the same view and the server can render it. Bad values fall back to
 // defaults and never throw.
-import { LEVELS, type Level } from "./geo";
+import { LEVELS, type Level } from "./geo-codes";
 
 export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];

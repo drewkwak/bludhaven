@@ -25,6 +25,8 @@ export interface StripLane {
   /** Right-hand columns. */
   recent: number | null;
   total: number | null;
+  /** The typical place's count per period, drawn as a thin step line on the same scale. */
+  ref?: Map<number, number>;
   /** Shown instead of the counts, dimmed (e.g. "not loaded yet"). */
   note?: string;
 }
@@ -57,6 +59,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
       g = l.group;
       let max = 0;
       for (const [p, v] of l.cells) if (p >= start && p <= end && v > max) max = v;
+      if (l.ref) for (const [p, v] of l.ref) if (p >= start && p <= end && v > max) max = v;
       const bar = (map: Map<number, number> | undefined) => {
         if (!map || !max) return "";
         let d = "";
@@ -67,7 +70,19 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         }
         return d;
       };
-      return { l, head, max, d: bar(l.cells), ds: bar(l.strong) };
+      // The typical place as a step line: one flat segment per period, joined.
+      let dr = "";
+      if (l.ref && max) {
+        let open = false;
+        for (let p = start; p <= end; p++) {
+          const v = l.ref.get(p);
+          if (v == null || (l.from != null && p < l.from)) { open = false; continue; }
+          const y = ROW - 3 - Math.max(0, Math.sqrt(v / max) * MARK_H);
+          dr += `${open ? "L" : "M"}${p - start} ${y.toFixed(2)}H${p - start + 1}`;
+          open = true;
+        }
+      }
+      return { l, head, max, d: bar(l.cells), ds: bar(l.strong), dr };
     });
   }, [lanes, start, end, w]);
   const atX = (e: PointerEvent<HTMLDivElement>) => {
@@ -83,7 +98,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     else return;
     e.preventDefault();
   };
-  const readout = cur == null ? null : lanes.map((l) => ({ label: l.label, v: l.cells.get(cur) ?? 0, s: l.strong?.get(cur) ?? 0, covered: l.from != null && cur >= l.from })).filter((x) => x.v > 0);
+  const readout = cur == null ? null : lanes.map((l) => ({ label: l.label, v: l.cells.get(cur) ?? 0, s: l.strong?.get(cur) ?? 0, r: l.ref?.get(cur), covered: l.from != null && cur >= l.from })).filter((x) => x.v > 0);
   return (
     <figure {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readout)} aria-live="polite">
@@ -93,7 +108,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
           <>
             <b {...stylex.props(s.when)}>{fmt(cur)}</b>
             {readout!.length ? readout!.map((x) => (
-              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> ({count(x.s)} class C)</span> : null}</span>
+              <span key={x.label} {...stylex.props(s.ro)}>{x.label} <b {...stylex.props(s.rov)}>{count(x.v)}</b>{x.s ? <span {...stylex.props(s.dim)}> ({count(x.s)} class C)</span> : null}{x.r != null ? <span {...stylex.props(s.dim)}> / {count(Math.round(x.r))}</span> : null}</span>
             )) : <span {...stylex.props(s.dim)}>No records this {unitWord}.</span>}
           </>
         )}
@@ -119,6 +134,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
                 <line x1="0" x2={n} y1={ROW - 2.5} y2={ROW - 2.5} vectorEffect="non-scaling-stroke" {...stylex.props(s.base)} />
                 {rows[i]!.d ? <path d={rows[i]!.d} {...stylex.props(s.mark)} /> : null}
                 {rows[i]!.ds ? <path d={rows[i]!.ds} {...stylex.props(s.strong)} /> : null}
+                {rows[i]!.dr ? <path d={rows[i]!.dr} vectorEffect="non-scaling-stroke" {...stylex.props(s.refLine)} /> : null}
               </svg>
             </div>
             {l.note ? <div {...stylex.props(s.num, s.dim, ratio ? s.span3 : s.span2)}>{l.note}</div> : (
@@ -167,7 +183,9 @@ function Ratio({ v, typical }: { v: number | null; typical: number | null }) {
   if (!txt) return <div {...stylex.props(s.num, s.dim, s.ratioCol)}>–</div>;
   const r = v! / typical!;
   const L = Math.max(-2, Math.min(2, Math.log2(Math.max(r, 1 / 64))));
-  const strong = Math.abs(L) >= 1;
+  // Bright from the number as printed, so "0.5×" is never gray beside another "0.5×".
+  const shown = Number.parseFloat(txt);
+  const strong = Number.isFinite(shown) ? shown >= 2 || shown <= 0.5 : txt === "none";
   const C = 38, U = 17; // center, units per doubling
   const x = C + L * U;
   return (
@@ -225,6 +243,7 @@ const s = stylex.create({
   base: { stroke: color.rule, strokeWidth: 1 },
   mark: { fill: data.lane },
   strong: { fill: color.fg },
+  refLine: { fill: "none", stroke: color.fg, strokeWidth: 1, opacity: 0.55, strokeLinejoin: "round" },
   hatch: { fill: data.noDataHatch },
   num: { textAlign: "right", fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   dim: { color: color.fg3 },
