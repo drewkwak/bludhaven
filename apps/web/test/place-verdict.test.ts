@@ -1,0 +1,87 @@
+import { expect, test } from "bun:test";
+import {
+  placeCall,
+  placeReasons,
+  placeTopicOf,
+  placeVerdictOf,
+  readMeasure,
+  standing,
+  versusCity,
+} from "../src/lib/placeVerdict";
+import { placeVerdictQuestion } from "../src/lib/askLocal";
+
+// Twenty neighborhoods of 10,000 residents, 10 to 29 felonies each per 1,000, and one place at 40.
+const rows = [...Array(20)]
+  .map((_, i) => ({ id: `N${i}`, n: (10 + i) * 10, den: 10000 }))
+  .concat([{ id: "BK0401", n: 400, den: 10000 }]);
+
+test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-48)", () => {
+  expect(placeTopicOf("is bushwick safe")?.key).toBe("safety");
+  expect(placeTopicOf("how safe is Astoria?")?.key).toBe("safety");
+  expect(placeTopicOf("is mott haven dangerous")?.key).toBe("safety");
+  expect(placeTopicOf("is it safe to walk in bed-stuy at night")?.key).toBe("safety");
+  expect(placeTopicOf("is astoria noisy")?.key).toBe("noise");
+  expect(placeTopicOf("safest neighborhoods for families")).toBeUndefined();
+  expect(placeTopicOf("is 1 city point a safe building")).toBeUndefined();
+  expect(placeTopicOf("restaurants in bushwick")).toBeUndefined();
+  expect(placeVerdictQuestion("is crime going up in bushwick")).toBeUndefined();
+});
+
+test("a rate well above the city's and in its upper third counts against the place", () => {
+  const m = readMeasure("nypd.felony", "serious crimes reported", rows, ["BK0401"])!;
+  expect(m.rate).toBe(40);
+  expect(m.side).toBe("worse");
+  expect(m.pct).toBe(95);
+  expect(versusCity(m)).toMatch(/^about 2 times the city's rate of serious crimes reported$/);
+  expect(standing(m)).toBe("higher than 95% of 21 neighborhoods");
+  const low = readMeasure("nypd.felony", "serious crimes reported", rows, ["N0"])!;
+  expect(low.side).toBe("better");
+  expect(versusCity(low)).toMatch(/^under half the city's rate|^about \d+% fewer/);
+  // A name covering two neighborhoods sums them.
+  const two = readMeasure("nypd.felony", "serious crimes reported", rows, ["N0", "N1"])!;
+  expect(two.n).toBe(210);
+  expect(two.den).toBe(20000);
+});
+
+test("the call: one measure decides alone; with several, two leaning one way do", () => {
+  const w = readMeasure("a", "a", rows, ["BK0401"])!;
+  const b = readMeasure("b", "b", rows, ["N0"])!;
+  const same = readMeasure("c", "c", rows, ["N10"])!;
+  expect(same.side).toBe("same");
+  expect(placeCall([w])).toBe("no");
+  expect(placeCall([same])).toBe("typical");
+  expect(placeCall([w, w, same])).toBe("no");
+  expect(placeCall([w, b, same])).toBe("mixed");
+  expect(placeCall([b, b, same])).toBe("yes");
+  expect(placeCall([same, same])).toBe("typical");
+  expect(placeReasons([w, same])).toMatch(/^about 2 times the city's rate of a per resident$/);
+  expect(placeReasons([same])).toBe("about the city's rate of c per resident");
+});
+
+test("a place-verdict query names its topic and places", () => {
+  expect(
+    placeVerdictOf({
+      op: "compare",
+      entities: [
+        { kind: "nta", id: "BK0401" },
+        { kind: "nta", id: "BK0402" },
+        { kind: "city", id: "nyc" },
+      ],
+      time: { kind: "latest" },
+      norm: { kind: "per", denominator: "residents" },
+      measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }],
+    }),
+  ).toEqual({ topic: "safety", ids: ["BK0401", "BK0402"] });
+  expect(
+    placeVerdictOf({
+      op: "compare",
+      entities: [
+        { kind: "nta", id: "BK0401" },
+        { kind: "nta", id: "BK0402" },
+      ],
+      time: { kind: "latest" },
+      norm: { kind: "raw" },
+      measures: [{ dataset: "nypd", cat: "felony" }],
+    }),
+  ).toBeUndefined();
+});

@@ -2,6 +2,7 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import * as stylex from "@stylexjs/stylex";
+import { asksHere, type Here } from "../../lib/handoff";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -38,7 +39,7 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev, here, run }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
@@ -46,6 +47,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   onCompare: (centers: [number, number][]) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
+  /** The place a page handed over (lib/handoff): questions about "this" mean it. */
+  here?: Here;
+  /** A question typed on another page, run once when the places are read. */
+  run?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const { saved } = useCase();
@@ -113,6 +118,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
+    // "Are there bedbugs at this address?" asked from a building page: about that building.
+    if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
     // A question about addresses ("compare 406 Monroe St with 1200 Bedford Ave", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
@@ -137,26 +144,33 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return c ? onCompare([c as [number, number]]) : undefined;
     }
     if (looksLikeAddress(text)) {
-      if (hits[active]) return pick(hits[active]!);
+      const shown = hits[active];
+      // A suggestion picked from the list (a geocoder candidate, or one that isn't the typed address) opens as is.
+      if (shown && (shown.place || !sameAddress(text, shown.label.split(",")[0]!.split(" ")[0], shown.label.split(",")[0]!.split(" ").slice(1).join(" ")))) return pick(shown);
       setNote("Finding the address…");
-      // Enter before the suggestions arrive: our own address index first, then the city's geocoder.
-      const own = await fetch(`/api/v1/search?q=${encodeURIComponent(text)}`)
+      // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
+      const own = shown ?? await fetch(`/api/v1/search?q=${encodeURIComponent(text)}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
         .then((j) => j.data?.[0], () => undefined);
-      if (own) return pick(own);
+      const boro = boroughNamed(text);
+      const geo = own && boro ? [] : await geocodeAll(text).catch(() => []);
+      const found = perBorough(geo.filter((c) => sameAddress(text, c.house, c.street) && (!boro || c.borough === boro)));
+      // Our index holds one borough's "1 Main St"; the city's geocoder may know the same address in another.
+      const elsewhere = own ? found.filter((c) => c.borough && !own.label.includes(c.borough)) : [];
+      if (own && !elsewhere.length) return pick(own);
       // The city's geocoder always answers, with the nearest street it knows: keep only the typed
       // number on the typed street, in the typed borough if one is named.
-      const boro = boroughNamed(text);
-      const found = perBorough((await geocodeAll(text)).filter((c) => sameAddress(text, c.house, c.street) && (!boro || c.borough === boro)));
       trackQuestion("address", "[address]");
       const typed = text.split(",")[0]!.trim();
-      if (!found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
-      if (found.length > 1) {
+      if (!own && !found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.
-        setHits(found.map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "")}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
-          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place })));
+        setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "")}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
+          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))]);
         setActive(0);
-        return setNote(`There's a ${typed} in ${boroughList(found.map((c) => c.borough ?? ""))}. Which one?`);
+        const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
+        const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
+        return setNote(`There's a ${typed} in ${boroughList(boros)}. Which one?`);
       }
       const a = found[0]!.place;
       setNote(null);
@@ -206,6 +220,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     addEventListener("bh-run", run);
     return () => removeEventListener("bh-run", run);
   }, []);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!run || !places || ran.current) return;
+    ran.current = true;
+    setQ(run);
+    void submit(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
   return (
     <header {...stylex.props(s.cmd)}>
@@ -237,7 +259,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder="Type an address, a neighborhood, a ZIP, or a question" {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood, a ZIP, or a question"} {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
