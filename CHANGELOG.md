@@ -5,6 +5,42 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:54 — The buildings behind a count
+
+- When the map shows records filed against buildings (HPD violations and complaints, housing court
+  cases, evictions, DOB violations, complaints and filings, ECB, sales), a selected tract or ZIP
+  code's panel now names the buildings behind the count: the ones with the most HPD violations, or
+  the busiest by every record, in the last 36 months, each linking to its building page. Owners
+  are not named here.
+
+## 2026-11-28 20:50 — Findings: patterns nobody asked about
+
+- A nightly scan (`bun pipeline discover`) compares every neighborhood's monthly records with its
+  own earlier share of the city and keeps only shifts and unusual months that hold on months they
+  were not found in, at a 5% false-discovery rate. Citywide one-month jumps are labelled as
+  changes in the records. Findings wait for review until approved.
+- The Brief shows the top published findings under "Found", each opening its data on the map.
+  Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
+  not show, a share image, and a list at /findings that keeps retired findings.
+
+## 2026-11-28 20:50 — Landlord networks
+
+- Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
+  registrations: owners that share a name, an owner's own business office, or a head officer.
+  About 11,800 networks cover some 55,000 lots and 1.1 million homes. People's names are used
+  only as hidden, salted keys inside the build and never shown or published; a business address
+  that may be a home is withheld. One- and two-family homes, co-ops, condominiums, public owners
+  and trustee banks are never included, and a firm's address that serves many owners links nothing.
+- Building pages show the lot's network: what links this lot, and the network's largest lots.
+- A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
+  its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
+  Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
+## 2026-11-28 20:49 — Letter grades beside restaurant violations
+
+- A place's restaurant inspection panel now also shows the letter grades posted there: the share
+  of graded inspections that got an A against the city's, and A, B, C and pending as one bar for
+  here and one for the city. Fewer than ten graded inspections give counts, not a share.
 ## 2026-11-28 20:47 — Places side by side
 
 - Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
@@ -201,6 +237,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   with its margin, records year by year against the typical area, the busiest buildings, and the
   tracts a neighborhood holds.
 - These pages are rendered on the server, so they open fast and can be linked and indexed.
+## 2026-11-28 19:45 — About 390 more datasets from the inventory's tier 2
+
+- Every tier 2 dataset in the inventory that has a place (coordinates, a lot, a building or a ZIP)
+  is now counted by tract, neighborhood and ZIP, by month or year and by up to six categories:
+  city and state licenses, inspections, permits, facilities, schools, health programs and more.
+  Configs are generated from the inventory, so adding the next tier is a rerun, not new code.
+- The catalog loads as a small index, with each dataset's details fetched when you open it.
+- Staging now reads all of it from R2.
+
 ## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
 
 - Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as

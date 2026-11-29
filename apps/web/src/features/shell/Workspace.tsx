@@ -399,7 +399,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => select(id, "list")}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
-        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} /> : null}
+        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} /> : null}
         {building ? (
           <a href={`/b/${building.bbl}`} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Building · tax lot {building.bbl}</span>

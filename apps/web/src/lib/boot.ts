@@ -2,7 +2,7 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { loadDatasetDetails } from "@bludhaven/catalog";
-import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { decodeDataset, decodeRoot, type DatasetManifest, type FindingCard, type RootManifest } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
 
 /** An event dataset's citywide yearly counts, as its manifest's headline has them. */
@@ -22,6 +22,8 @@ export interface Boot {
   lanes: Record<string, CityLane>;
   /** Source name and link of each inlined dataset, so the Sources list needs no catalog chunk. */
   sources: Record<string, { source: string; sourceUrl: string }>;
+  /** The Brief's top published findings, from the findings manifest's headline (about 1 KB). */
+  found: FindingCard[];
 }
 
 export const CORE = ["rent", "geo", "nycha"];
@@ -52,6 +54,9 @@ async function load(): Promise<Boot> {
     ),
     loadDatasetDetails(),
   ]);
+  const found = root.datasets.findings
+    ? await serverPubJson(root.datasets.findings.manifest).then((m) => ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3)).catch(() => [])
+    : [];
   const sources = Object.fromEntries(
     entries.flatMap(([k]) => (details[k] ? [[k, { source: details[k].source, sourceUrl: details[k].sourceUrl }]] : [])),
   );
@@ -60,6 +65,7 @@ async function load(): Promise<Boot> {
     datasets: Object.fromEntries(entries),
     lanes: Object.fromEntries(lanes.filter((l): l is readonly [string, CityLane] => !!l[1])),
     sources,
+    found,
   };
   cached = { at: Date.now(), boot };
   return boot;

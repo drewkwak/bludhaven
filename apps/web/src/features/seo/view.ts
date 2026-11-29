@@ -15,7 +15,7 @@ const BOROUGH: Record<string, string> = { "36005": "the Bronx", "36047": "Brookl
 const CAMERA = new Set(["z", "pitch", "bearing", "rail"]);
 /** C7 defaults: a key at its default is the same view as the key left out. */
 const DEFAULTS: Record<string, string> = { level: "tract", dollars: "real", cpi: "all", lens: "change", classes: "7", view: "map", layers: "rent,boro" };
-const KNOWN = new Set(["level", "year", "from", "dollars", "cpi", "lens", "classes", "view", "sel", "layers", "relief", "focus", "rank", "q", "cat", "steps"]);
+const KNOWN = new Set(["level", "year", "from", "dollars", "cpi", "lens", "classes", "view", "sel", "layers", "relief", "focus", "rank", "q", "cat", "steps", "net"]);
 
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : Array.isArray(v) ? v.join(",") : undefined);
 

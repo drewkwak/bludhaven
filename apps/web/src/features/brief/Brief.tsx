@@ -1,12 +1,15 @@
 // The Brief (interaction model v4, flow 1): on a cold start, the largest real changes in the data,
 // each written as a question with its number computed here from the published headlines. One click
 // opens the question; Follow keeps it at the top next time (stored in this browser only).
+// Below them, Found: the nightly scan's top published findings (ADR 0014), each opening its data
+// on the map, with what it does not show and a link to its own page.
 import * as stylex from "@stylexjs/stylex";
 import { useSyncExternalStore } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { pct, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { pct, type DatasetManifest, type FindingCard, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { findingPath } from "@bludhaven/schema/finding";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { PINNED, useEventLanes } from "../timeline/events";
 import { Spark } from "../place/Spark";
@@ -26,7 +29,7 @@ function toggleFollow(id: string) {
 }
 const EMPTY: string[] = [];
 
-export function Brief({ nav, rent }: { nav: Nav; rent: DatasetManifest }) {
+export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[] }) {
   const followed = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, readFollows, () => EMPTY);
   const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, undefined, PINNED);
   const cards: (Card & { size: number })[] = [];
@@ -50,7 +53,7 @@ export function Brief({ nav, rent }: { nav: Nav; rent: DatasetManifest }) {
   }
   cards.sort((a, b) => Number(followed.includes(b.id)) - Number(followed.includes(a.id)) || b.size - a.size);
   const shown = cards.slice(0, 3);
-  if (!shown.length) return null;
+  if (!shown.length && !found.length) return null;
   return (
     <section aria-label="Brief" {...stylex.props(s.brief)}>
       <h2 {...stylex.props(s.h)}>Brief <span {...stylex.props(s.sub)}>the biggest changes in the data right now</span></h2>
@@ -68,6 +71,23 @@ export function Brief({ nav, rent }: { nav: Nav; rent: DatasetManifest }) {
           </li>
         ))}
       </ul>
+      {found.length ? (
+        <>
+          <h2 {...stylex.props(s.h, s.h2)}>Found <span {...stylex.props(s.sub)}>patterns the nightly scan tested and kept</span> <a href="/findings" {...stylex.props(s.all)}>All findings</a></h2>
+          <ul {...stylex.props(s.list)}>
+            {found.map((f) => (
+              <li key={f.id} {...stylex.props(s.card)}>
+                <button type="button" onClick={() => nav({ steps: [], layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, year: undefined, sel: [], rank: undefined, q: undefined }, { push: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <div {...stylex.props(s.meta)}>
+                  {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
+                  <span {...stylex.props(s.why)} title={f.caveat}>{f.caveat}</span>
+                  <a href={findingPath(f.id)} {...stylex.props(s.follow, s.more)}>Details</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -84,4 +104,7 @@ const s = stylex.create({
   why: { flex: 1, minWidth: 0, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   follow: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, cursor: "pointer", color: { default: color.fg3, ":hover": color.fg } },
   on: { color: color.ice },
+  h2: { marginTop: space.s3 },
+  all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
+  more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
 });
