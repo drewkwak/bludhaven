@@ -7,7 +7,7 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { railScale } from "../../lib/rail";
 import { cityDays, responseTimes } from "../../lib/response";
-import { isResidentialNta } from "../../lib/residential";
+import { isResidentialNta } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";

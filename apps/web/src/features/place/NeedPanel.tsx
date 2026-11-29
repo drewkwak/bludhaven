@@ -10,8 +10,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
 import { withPlace } from "../../lib/askLocal";
 import type { Places } from "../../lib/data";
-import { isResidentialNta } from "../../lib/residential";
-import { Answer } from "./Answer";
+import { isResidentialNta } from "../../lib/rates";
+import { Answer, s as a } from "./Answer";
 
 /** Plain names for the sets local routes read, for "isn't published yet". */
 const SET_NAME: Record<string, string> = {
@@ -142,7 +142,7 @@ function Ask({
           ))}
         </datalist>
       ) : null}
-      <button type="submit" {...stylex.props(s.go)}>
+      <button type="submit" {...stylex.props(a.chip)}>
         Ask
       </button>
     </form>
@@ -170,17 +170,5 @@ const s = stylex.create({
     fontSize: t.md,
     paddingBlock: space.s1,
     outline: { default: "none", ":focus-visible": `1px solid ${color.fg2}` },
-  },
-  go: {
-    font: "inherit",
-    fontSize: t.sm,
-    color: color.fg,
-    cursor: "pointer",
-    backgroundColor: { default: "transparent", ":hover": color.raise },
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.rule2,
-    paddingBlock: space.s1,
-    paddingInline: space.s3,
   },
 });
