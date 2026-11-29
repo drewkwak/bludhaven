@@ -12,6 +12,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the home always shows. When the home that wins on what you asked has one, the verdict over the
   map says so too.
 
+## 2026-11-29 07:10 — The daily refresh, on time
+
+- Data now refreshes every morning at 6:17 New York time, started by a Cloudflare cron instead of
+  GitHub's scheduler, with a second try two hours later if the first didn't go through.
+
 ## 2026-11-29 06:40 — What isn't fixed, by name
 
 - A building's page now lists its worst open HPD violations under the report card, immediately
