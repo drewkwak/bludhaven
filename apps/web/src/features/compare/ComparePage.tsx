@@ -61,11 +61,12 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
             <div role="columnheader" {...stylex.props(s.head, s.verdictHead)}>{entities.length < MAX_ENTITIES && entities.length >= 2 ? <AddHome refs={refs} m={m} compact /> : null}</div>
           </div>
 
+          {v && entities.some((x) => x.near) ? <NearRows entities={entities} cols={cols} /> : null}
           {v && entities.length ? v.groups.map((g) => (
             <div role="rowgroup" key={g.title} {...stylex.props(s.group)}>
               <div role="row" {...stylex.props(s.groupRow)}>
                 <div role="rowheader" {...stylex.props(s.groupTitle)}>{g.title}</div>
-                {g.title === "The building" && v.lotWindow ? <div {...stylex.props(s.groupAside)}>A building's own records: {v.lotWindow.replace("12 months", "the 12 months")}. Area figures: the latest full year. Rates are per 1,000 homes.</div> : null}
+                {g.title === "The building" && v.lotWindow ? <div {...stylex.props(s.groupAside)}>A building's own records: {v.lotWindow.replace("12 months", "the 12 months")}. Area figures: the latest full year.</div> : null}
               </div>
               {g.rows.map((r) => <Row key={r.def.id} r={r} cols={cols} />)}
             </div>
@@ -92,10 +93,11 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
             <div {...stylex.props(s.note)}>
               <h2 {...stylex.props(s.h2)}>How to read this</h2>
               <p {...stylex.props(s.p)}>
-                A building's rows count its own records. Crime, crashes, noise and the rest are published for census tracts, which hold about 4,000 people each,
-                so two homes on the same tract share those numbers. Rates divide by the homes in the building or the tract. The last column names the home with fewer
-                only when the gap is bigger than chance would give for counts this size (a 95% test); otherwise it says so. The tick under an area figure is where
-                that area sits among all of the city's, with the middle mark for the typical one.
+                A building's rows count its own records, per 1,000 of its homes. Crime, crashes, noise and the rest are published for census tracts, so two homes
+                in the same tract share those numbers; they are per 1,000 residents (ACS), which overstates places where many people work or visit but few live,
+                like Midtown. The last column names the home with fewer only when the gap is bigger than chance would give for counts this size (a 95% test);
+                otherwise it says so. The tick under an area figure is where that area sits among all of the city's, with the middle mark for the typical one.
+                Distances are in a straight line, so a walk is usually a little longer.
               </p>
             </div>
           </section>
@@ -126,7 +128,7 @@ function Summary({ entities, rows }: { entities: CompareEntity[]; rows: { r: Com
       {even ? <>; {even} {even === 1 ? "is" : "are"} too close to call</> : null}
       {shared ? <>, and {shared} {shared === 1 ? "is" : "are"} the same area for both</> : null}.
       {top.length ? <> The widest {top.length === 1 ? "gap" : "gaps"}: {top.map((g, i) => (
-        <span key={g.r.def.id}>{i ? "; " : ""}{entities[g.vd.hi]!.title} has {timesText(g.vd.times)} {g.r.def.label.charAt(0).toLowerCase() + g.r.def.label.slice(1)}{g.r.cells[0]?.homes ? " per home" : ""}</span>
+        <span key={g.r.def.id}>{i ? "; " : ""}{entities[g.vd.hi]!.title} has {timesText(g.vd.times)} {g.r.def.label.charAt(0).toLowerCase() + g.r.def.label.slice(1)}{g.r.cells[0]?.denom ? ` per ${g.r.cells[0].denom === "homes" ? "home" : "resident"}` : ""}</span>
       ))}.</> : null}
     </>
   );
@@ -164,6 +166,71 @@ function EntityHead({ x, letter, remove }: { x: CompareEntity; letter: string; r
   );
 }
 
+const LEVEL = { es: "Elementary school zone", ms: "Middle school zone", hs: "High school zone" } as const;
+/** About 80 m a minute, rounded to whole minutes: a walk, not a promise. */
+const walk = (m: number) => (m < 40 ? "on the spot" : `${count(m)} m · ${Math.max(1, Math.round(m / 80))} min walk`);
+
+/** Where each home sits: its zoned schools and the nearest subway and parks (lotfacts). */
+function NearRows({ entities, cols }: { entities: CompareEntity[]; cols: number }) {
+  const rows: { label: string; note?: string; cell: (x: CompareEntity) => ReactNode; dist?: (x: CompareEntity) => number | null }[] = [
+    ...(["es", "ms", "hs"] as const).map((lv) => ({
+      label: LEVEL[lv],
+      ...(lv === "hs" ? { note: "Most high schools admit citywide; a zoned high school is a guaranteed option, not the only one." } : {}),
+      cell: (x: CompareEntity) => {
+        const z = x.near?.schools.find((s0) => s0.level === lv);
+        if (!x.near) return null;
+        if (!z || !z.dbns.length) return <span {...stylex.props(s.dim)}>{z?.remark ?? "No zoned school"}</span>;
+        return <><span {...stylex.props(s.num)}>{z.dbns.join(", ")}</span>{z.remark ? <span {...stylex.props(s.sub)}>{z.remark}</span> : null}</>;
+      },
+    })),
+    { label: "Nearest subway entrance", cell: (x) => x.near?.station ? <><span {...stylex.props(s.num)}>{x.near.station.name}</span><span {...stylex.props(s.sub)}>{x.near.station.routes} · {walk(x.near.station.m)}</span></> : x.near ? <span {...stylex.props(s.dim)}>None within 5 km</span> : null,
+      dist: (x) => x.near?.station?.m ?? null },
+    { label: "Nearest park", cell: (x) => x.near?.park ? <><span {...stylex.props(s.num)}>{x.near.park.name}</span><span {...stylex.props(s.sub)}>{walk(x.near.park.m)}</span></> : x.near ? <span {...stylex.props(s.dim)}>None within 5 km</span> : null,
+      dist: (x) => x.near?.park?.m ?? null },
+    { label: "Nearest large park", note: "Ten acres or more.", cell: (x) => x.near?.largePark ? <><span {...stylex.props(s.num)}>{x.near.largePark.name}</span><span {...stylex.props(s.sub)}>{x.near.largePark.acres != null ? `${count(x.near.largePark.acres)} acres · ` : ""}{walk(x.near.largePark.m)}</span></> : x.near ? <span {...stylex.props(s.dim)}>None within 5 km</span> : null,
+      dist: (x) => x.near?.largePark?.m ?? null },
+  ];
+  return (
+    <div role="rowgroup" {...stylex.props(s.group)}>
+      <div role="row" {...stylex.props(s.groupRow)}>
+        <div role="rowheader" {...stylex.props(s.groupTitle)}>Schools and getting around</div>
+        <div {...stylex.props(s.groupAside)}>DOE zones for 2024–25. Distances from the lot, in a straight line.</div>
+      </div>
+      {rows.map((r) => {
+        const d = r.dist ? entities.map(r.dist) : [];
+        // A distance gap counts when it is at least 150 m and a third of the longer walk.
+        let win: number | null = null;
+        if (entities.length === 2 && d[0] != null && d[1] != null) {
+          const [a, b] = [d[0]!, d[1]!];
+          if (Math.abs(a - b) >= 150 && Math.abs(a - b) >= Math.max(a, b) / 3) win = a < b ? 0 : 1;
+        }
+        return (
+          <div role="row" key={r.label} {...stylex.props(s.row)}>
+            <div role="rowheader" {...stylex.props(s.label)}><span>{r.label}</span>{r.note ? <span {...stylex.props(s.labelNote)}>{r.note}</span> : null}</div>
+            {Array.from({ length: cols }, (_, i) => (
+              <div role="cell" key={i} {...stylex.props(s.cell, win === i && s.cellWin)}>
+                <div {...stylex.props(s.value)}>{entities[i] ? r.cell(entities[i]!) ?? <span {...stylex.props(s.dim)}>Not published here</span> : null}</div>
+              </div>
+            ))}
+            <div role="cell" {...stylex.props(s.verdict)}>
+              {win != null ? <span><span {...stylex.props(s.letterSm)}>{LETTERS[win]}</span> is closer<span {...stylex.props(s.dim)}> · {count(Math.abs(d[0]! - d[1]!))} m</span></span>
+                : r.dist && d.every((x) => x != null) && entities.length === 2 ? <span {...stylex.props(s.dim)}>About the same</span>
+                : r.dist ? <span {...stylex.props(s.dim)}>–</span>
+                : entities.length === 2 && sameSchool(entities, r.label) ? <span {...stylex.props(s.dim)}>Same school</span> : <span {...stylex.props(s.dim)}>–</span>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function sameSchool(es: CompareEntity[], label: string) {
+  const lv = (Object.keys(LEVEL) as (keyof typeof LEVEL)[]).find((k) => LEVEL[k] === label);
+  const a = es[0]?.near?.schools.find((x) => x.level === lv)?.dbns.join(","), b = es[1]?.near?.schools.find((x) => x.level === lv)?.dbns.join(",");
+  return !!a && a === b;
+}
+
 function Row({ r, cols }: { r: CompareRow; cols: number }) {
   const vd = rowVerdict(r.cells);
   const same = vd?.kind === "same-area";
@@ -194,7 +261,7 @@ function Value({ c, label }: { c: Cell; label?: string }) {
   const main = c.per != null ? rate(c.per) : c.v != null ? count(c.v) : "–";
   return (
     <a href={c.href ?? undefined} {...stylex.props(s.value)}>
-      <span {...stylex.props(s.num)}>{main}{c.per != null ? <span {...stylex.props(s.unit)}> per 1,000 homes</span> : null}</span>
+      <span {...stylex.props(s.num)}>{main}{c.per != null ? <span {...stylex.props(s.unit)}> per 1,000 {c.denom}</span> : null}</span>
       <span {...stylex.props(s.sub)}>
         {label ? `${label} · ` : ""}{c.per != null && c.v != null ? `${count(c.v)} · ` : ""}{c.window} · {c.grain === "lot" ? GRAIN_WORD.lot : `${GRAIN_WORD[c.grain]}${c.via ? ` (${c.area.name.replace(/^Tract /, "")})` : ""}`}
       </span>

@@ -8,7 +8,7 @@ export interface PresetMeasure {
   id: string;
   label: string;
   polarity: MeasureMeta["polarity"];
-  denominator: Extract<Denominator, "homes" | "none">;
+  denominator: Extract<Denominator, "homes" | "residents" | "none">;
   lane?: string;
   dataset?: string;
   cat?: string;
@@ -22,7 +22,7 @@ export interface Preset { id: string; title: string; groups: PresetGroup[]; /** 
 export const HOME: Preset = {
   id: "home",
   title: "Choosing a home",
-  notYet: ["School zones and school results", "Flood zones", "Distance to the nearest subway entrance", "Distance to the nearest park"],
+  notYet: ["School results for the zoned schools", "Flood zones"],
   groups: [
     {
       title: "The building",
@@ -49,26 +49,24 @@ export const HOME: Preset = {
     {
       title: "Safety",
       measures: [
-        { id: "felony", label: "Felony complaints", polarity: "worse", denominator: "homes", dataset: "nypd", cat: "felony" },
-        { id: "nypd", label: "All crime complaints", polarity: "worse", denominator: "homes", dataset: "nypd" },
-        { id: "shootings", label: "Shootings", polarity: "worse", denominator: "homes", dataset: "shootings" },
-        { id: "arrests", label: "Arrests", polarity: "neutral", denominator: "homes", dataset: "arrests",
+        { id: "felony", label: "Felony complaints", polarity: "worse", denominator: "residents", dataset: "nypd", cat: "felony" },
+        { id: "nypd", label: "All crime complaints", polarity: "worse", denominator: "residents", dataset: "nypd" },
+        { id: "shootings", label: "Shootings", polarity: "worse", denominator: "residents", dataset: "shootings" },
+        { id: "arrests", label: "Arrests", polarity: "neutral", denominator: "residents", dataset: "arrests",
           note: "Arrests measure police activity as much as crime, so they are shown without a better or worse." },
       ],
     },
     {
       title: "Streets",
       measures: [
-        { id: "crashes", label: "Crashes", polarity: "worse", denominator: "homes", dataset: "collisions" },
-        { id: "peds", label: "Pedestrians injured", polarity: "worse", denominator: "homes", dataset: "collisions", cat: "pedestrians_injured" },
-        { id: "killed", label: "People killed in crashes", polarity: "worse", denominator: "homes", dataset: "collisions", cat: "killed" },
-        { id: "noise", label: "311 noise complaints", polarity: "worse", denominator: "homes", dataset: "311x", cat: "noise" },
-        { id: "rats", label: "Failed rat inspections", polarity: "worse", denominator: "homes", dataset: "rodents", cat: "failed-for-rat-activity" },
+        { id: "crashes", label: "Crashes", polarity: "worse", denominator: "residents", dataset: "collisions" },
+        { id: "peds", label: "Pedestrians injured", polarity: "worse", denominator: "residents", dataset: "collisions", cat: "pedestrians_injured" },
+        { id: "killed", label: "People killed in crashes", polarity: "worse", denominator: "residents", dataset: "collisions", cat: "killed" },
+        { id: "noise", label: "311 noise complaints", polarity: "worse", denominator: "residents", dataset: "311x", cat: "noise" },
+        { id: "rats", label: "Failed rat inspections", polarity: "worse", denominator: "residents", dataset: "rodents", cat: "failed-for-rat-activity" },
         { id: "restaurants", label: "Critical restaurant violations", polarity: "worse", denominator: "none", dataset: "restaurants", cat: "critical",
           note: "More restaurants mean more inspections, so this tracks how many places there are to eat as much as how clean they are." },
         { id: "trees", label: "Street trees", polarity: "better", denominator: "none", dataset: "trees", note: "From the 2015 tree census, the latest the city has published." },
-        { id: "subway", label: "Subway riders at stations here", polarity: "neutral", denominator: "none", dataset: "subway",
-          note: "Zero means no station inside the area, not that one isn't a short walk away." },
         { id: "childcare", label: "Child care programs", polarity: "better", denominator: "none", dataset: "childcare" },
       ],
     },

@@ -5,15 +5,18 @@ import type { MeasureMeta } from "@bludhaven/schema";
 import type { AreaGrain as Grain } from "./grammar";
 
 type Polarity = MeasureMeta["polarity"];
+/** What a rate is per: homes (housing units) or residents. */
+export type Denom = "homes" | "residents";
 
 /** One measure for one entity, as the page draws it. */
 export interface Cell {
   /** The count in the window, or null when the source has nothing for this entity. */
   v: number | null;
-  /** Per 1,000 homes, when the homes are known. */
+  /** Per 1,000 of `denom`, when the denominator is known. */
   per: number | null;
-  /** Homes the rate is over (the lot's own, or the area's). */
-  homes: number | null;
+  /** The denominator's count: the lot's homes, or the area's homes or residents. */
+  base: number | null;
+  denom: Denom | null;
   grain: Grain;
   /** True when the value is a coarser area's (the tract a building sits in). */
   via: boolean;
@@ -29,8 +32,8 @@ export interface Cell {
   href: string | null;
 }
 
-/** Rate per 1,000 homes, or null without homes. */
-export const perThousand = (v: number | null, homes: number | null) => (v == null || !homes || homes <= 0 ? null : (v / homes) * 1000);
+/** Rate per 1,000, or null without a denominator. */
+export const perThousand = (v: number | null, base: number | null) => (v == null || !base || base <= 0 ? null : (v / base) * 1000);
 
 export type Verdict =
   | { kind: "same-area" }
@@ -73,7 +76,7 @@ export function rowVerdict(cells: readonly (Cell | null)[]): Verdict | null {
   if (cells.length !== 2 || !a || !b || a.v == null || b.v == null) return null;
   if (a.area.kind === b.area.kind && a.area.id === b.area.id) return { kind: "same-area" };
   if (a.grain !== b.grain) return null;
-  return compareCounts(a.v, a.homes, b.v, b.homes);
+  return compareCounts(a.v, a.denom === b.denom ? a.base : null, b.v, a.denom === b.denom ? b.base : null);
 }
 
 /** "2.3 times", "40% more": how far apart two rates are, in words a person reads at a glance. */

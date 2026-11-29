@@ -5,7 +5,7 @@ import { parseEntities, serializeEntities } from "../src/features/compare/gramma
 import { better, compareCounts, perThousand, rowVerdict, timesText, type Cell } from "../src/features/compare/resolve";
 
 const cell = (v: number, homes: number | null, area: string, grain: Cell["grain"] = "tract"): Cell => ({
-  v, per: perThousand(v, homes), homes, grain, via: grain !== "lot", area: { kind: grain, id: area, name: area },
+  v, per: perThousand(v, homes), base: homes, denom: homes ? "homes" : null, grain, via: grain !== "lot", area: { kind: grain, id: area, name: area },
   window: "2025", typical: null, pctile: null, href: null,
 });
 

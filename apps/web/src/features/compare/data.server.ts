@@ -3,7 +3,8 @@
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
-import { BUILDING_LANES, laneSum, type PlaceLots } from "@bludhaven/schema/building";
+import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
+import { blockOf, BUILDING_LANES, laneSum } from "@bludhaven/schema/building";
 import { BOROUGH, buildingsFiles, cube, ids, immutable, json, loadBuilding, manifest, places, rentFor } from "../dossier/data.server";
 import { buildingTitle } from "../dossier/meta";
 import { buildingClass, monthShort, prettyOwner } from "../dossier/format";
@@ -11,7 +12,7 @@ import { median, percentileOf } from "../dossier/stand";
 import type { BuildingView, RentSeries } from "../dossier/types";
 import { entityStr, resolveGrain, type AreaGrain as Grain, type EntityRef } from "./grammar";
 import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
-import { perThousand, type Cell } from "./resolve";
+import { perThousand, type Cell, type Denom } from "./resolve";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -29,11 +30,20 @@ export interface CompareEntity {
   tract: { id: string; name: string } | null;
   nta: { id: string; name: string } | null;
   zip: string | null;
-  /** Homes in the tract (or the area itself), the denominator for area rates. */
-  areaHomes: number | null;
+  /** Where the lot sits (lotfacts): zoned schools, nearest subway entrance and parks. */
+  near: LotNear | null;
   rent: { v: number; m: number | null; period: string; top: boolean; level: string; typical: number | null; pctile: number | null } | null;
   /** [lon, lat] when known: the registry link and the map use it. */
   at: [number, number] | null;
+}
+
+export interface LotNear {
+  /** Zoned schools by level: DBNs (one or several) and DOE's remark; null outside any zone. */
+  schools: { level: "es" | "ms" | "hs"; dbns: string[]; remark: string | null }[];
+  station: { name: string; routes: string; m: number } | null;
+  park: { name: string; acres: number | null; m: number } | null;
+  largePark: { name: string; acres: number | null; m: number } | null;
+  asOf: string | null;
 }
 
 export interface CompareRow { def: MeasureDef; cells: (Cell | null)[] }
@@ -77,11 +87,59 @@ const GRAINS_OF = async (def: MeasureDef, buildings: boolean): Promise<Grain[]> 
 const mapHref = (ds: string, cat: string | undefined, grain: string, id: string) =>
   `/?layers=${encodeURIComponent(ds)},boro&level=${grain}&sel=${grain}:${id}${cat ? `&cat=${encodeURIComponent(cat)}` : ""}`;
 
-async function placeLots(kind: "tract" | "zip", id: string): Promise<PlaceLots | undefined> {
-  const b = await buildingsFiles();
-  if (!b?.places) return undefined;
-  const p = `${b.places}${kind}/${id}.json`;
-  return immutable(p, () => json<PlaceLots>(p)).catch(() => undefined);
+/** Population and housing units by area (ACS 5-year): the denominators for area rates. */
+async function acs(): Promise<AcsSet | undefined> {
+  const m = await manifest("acs").catch(() => undefined);
+  const p = m?.files?.set;
+  return p ? immutable(p, () => json<AcsSet>(p)).catch(() => undefined) : undefined;
+}
+/** Homes and residents in an area, or nulls when the ACS set isn't published. */
+async function areaDenoms(grain: "tract" | "nta" | "zip", id: string): Promise<Record<Denom, number | null>> {
+  const set = await acs();
+  const row = set?.[grain][id];
+  return { homes: set ? acsValue(set, row, "housing_units").e : null, residents: set ? acsValue(set, row, "population").e : null };
+}
+
+type LotFactsIndex = {
+  fields: string[];
+  as_of: Record<string, string>;
+  zones: Record<string, Record<string, [string | null, string | null]>>;
+  stations: Record<string, [string, string, number, number]>;
+  parks: Record<string, [string, number | null, string, number, number]>;
+};
+type LotFactsRow = (string | number | null)[];
+
+async function lotNear(bbl: string): Promise<LotNear | null> {
+  const m = await manifest("lotfacts").catch(() => undefined);
+  const idxP = m?.files?.index, lotsP = m?.files?.lots;
+  if (!idxP || !lotsP) return null;
+  const blockP = `${lotsP}${blockOf(bbl)}.json`;
+  const [idx, block] = await Promise.all([
+    immutable(idxP, () => json<LotFactsIndex>(idxP)),
+    immutable(blockP, () => json<{ v: number; lots: Record<string, LotFactsRow> }>(blockP)).catch(() => undefined),
+  ]);
+  const row = block?.lots[bbl];
+  if (!idx || !row) return null;
+  const f = (k: string) => row[idx.fields.indexOf(k)] ?? null;
+  const park = (id: unknown, d: unknown) => {
+    const p = typeof id === "string" || typeof id === "number" ? idx.parks[String(id)] : undefined;
+    return p && typeof d === "number" ? { name: p[0], acres: p[1], m: d } : null;
+  };
+  const st = f("station"), stm = f("station_m");
+  const s = st != null ? idx.stations[String(st)] : undefined;
+  const schools = (["es", "ms", "hs"] as const).map((level) => {
+    const z = f(level);
+    const hit = z != null ? idx.zones[level]?.[String(z)] : undefined;
+    return { level, dbns: hit?.[0] ? hit[0].split(",").map((x) => x.trim()).filter(Boolean) : [], remark: hit?.[1] ?? null };
+  });
+  const dates = Object.values(idx.as_of).filter(Boolean).sort();
+  return {
+    schools,
+    station: s && typeof stm === "number" ? { name: s[0], routes: s[1], m: stm } : null,
+    park: park(f("park"), f("park_m")),
+    largePark: park(f("large_park"), f("large_park_m")),
+    asOf: dates[dates.length - 1] ?? null,
+  };
 }
 
 function latestRent(r: RentSeries | null): CompareEntity["rent"] {
@@ -95,7 +153,7 @@ function latestRent(r: RentSeries | null): CompareEntity["rent"] {
 async function entityOf(ref: EntityRef): Promise<{ e: CompareEntity; b?: BuildingView }> {
   const pl = await places();
   const key = entityStr(ref);
-  const blank = { ref, key, tract: null, nta: null, zip: null, areaHomes: null, rent: null, at: null } as const;
+  const blank = { ref, key, tract: null, nta: null, zip: null, near: null, rent: null, at: null } as const;
   if (ref.kind === "lot") {
     const b = await loadBuilding(ref.id);
     if ("missing" in b) {
@@ -103,7 +161,6 @@ async function entityOf(ref: EntityRef): Promise<{ e: CompareEntity; b?: Buildin
         missing: b.missing === "data" ? "Building files are not built on this server, so only area figures can be shown." : "This tax lot is not in the city's lot file." } };
     }
     const { lot, place } = b;
-    const homes = lot.t ? (b.around?.units ?? (await placeLots("tract", lot.t))?.units ?? null) : null;
     return {
       b,
       e: {
@@ -118,7 +175,7 @@ async function entityOf(ref: EntityRef): Promise<{ e: CompareEntity; b?: Buildin
         tract: place.tract ? { id: place.tract, name: place.tractName ?? place.tract } : null,
         nta: place.nta ? { id: place.nta, name: place.ntaName ?? place.nta } : null,
         zip: lot.z,
-        areaHomes: homes,
+        near: await lotNear(ref.id).catch(() => null),
         rent: latestRent(b.rent),
         at: lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null,
       },
@@ -129,7 +186,7 @@ async function entityOf(ref: EntityRef): Promise<{ e: CompareEntity; b?: Buildin
     if (!t) return { e: { ...blank, title: `Tract ${ref.id}`, where: "", href: `/t/${ref.id}`, missing: "No census tract with this code." } };
     const nta = { id: t[1], name: pl?.nta[t[1]]?.[0] ?? t[1] };
     return { e: { ...blank, title: t[0], where: `${nta.name}, ${t[2]}`, href: `/t/${ref.id}`, tract: { id: ref.id, name: t[0] }, nta,
-      areaHomes: (await placeLots("tract", ref.id))?.units ?? null, rent: latestRent(await rentFor("tract", ref.id, nta).catch(() => null)), at: [t[3], t[4]] } };
+      rent: latestRent(await rentFor("tract", ref.id, nta).catch(() => null)), at: [t[3], t[4]] } };
   }
   if (ref.kind === "nta") {
     const n = pl?.nta[ref.id];
@@ -137,7 +194,7 @@ async function entityOf(ref: EntityRef): Promise<{ e: CompareEntity; b?: Buildin
     return { e: { ...blank, title: n[0], where: n[1], href: `/n/${ref.id}`, nta: { id: ref.id, name: n[0] }, rent: latestRent(await rentFor("nta", ref.id).catch(() => null)) } };
   }
   return { e: { ...blank, title: `ZIP ${ref.id}`, where: "", href: `/z/${ref.id}`, zip: ref.id,
-    areaHomes: (await placeLots("zip", ref.id))?.units ?? null, rent: latestRent(await rentFor("zip", ref.id).catch(() => null)) } };
+    rent: latestRent(await rentFor("zip", ref.id).catch(() => null)) } };
 }
 
 /** The area a measure falls back to for an entity at a grain, with its name. */
@@ -174,19 +231,21 @@ export async function loadCompare(refs: EntityRef[], preset: Preset): Promise<Co
     const r = { grain: r0.grain as Grain, via: r0.via };
     const area = areaFor(e, r.grain);
     if (!area) return null;
+    const denom: Denom | null = def.denominator === "homes" || def.denominator === "residents" ? def.denominator : null;
     if (r.grain === "lot") {
       const v = laneSum(b!.lot.e[def.lane!], end - 11, end);
-      const homes = b!.lot.u;
-      return { v, per: def.denominator === "homes" ? perThousand(v, homes) : null, homes, grain: "lot", via: false, area,
+      // A building's residents aren't published; its homes are, so a lot rate is always per home.
+      const base = denom ? b!.lot.u : null;
+      return { v, per: perThousand(v, base), base, denom: denom ? "homes" : null, grain: "lot", via: false, area,
         window: lotWindow ?? "", typical: null, pctile: null, href: `/b/${e.ref.id}#strip` };
     }
     const c = await getCube(def.dataset!, def.cat, r.grain);
     if (!c) return null;
     const i = c.at.get(area.id);
     const v = i == null ? 0 : c.values[i]!;
-    const homes = r.grain === "nta" ? null : e.areaHomes;
+    const base = denom ? (await areaDenoms(r.grain, area.id))[denom] : null;
     return {
-      v, per: def.denominator === "homes" ? perThousand(v, homes) : null, homes, grain: r.grain, via: r.via, area,
+      v, per: perThousand(v, base), base, denom: base ? denom : null, grain: r.grain, via: r.via, area,
       window: c.period, typical: c.median, pctile: i == null ? null : percentileOf(c.sorted, v),
       href: mapHref(def.dataset!, def.cat, r.grain, area.id),
     };
