@@ -160,7 +160,8 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const selInside = useMemo(() => (selNta && places ? tractsIn({ kind: "nta", id: selNta }, places) : undefined), [selNta, places]);
   const setFocus = useCallback(
     (f: string | undefined, _how: "search" | "list" = "search", question?: Partial<ViewSearch>) => {
-      if (question) nav({ ...question, focus: f, sel: [], level: "tract" }, { push: true, fresh: true });
+      // A question keeps its own level ("cheapest neighborhood in Manhattan" ranks neighborhoods, QA-57).
+      if (question) nav({ ...question, focus: f, sel: [], level: question.level ?? "tract" }, { push: true, fresh: true });
       else nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
       const ff = parseFocus(f, places);
       if (ff?.bbox) stage.current?.fitBox(ff.bbox);
