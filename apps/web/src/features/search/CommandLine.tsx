@@ -14,7 +14,7 @@ import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
@@ -77,7 +77,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [active, setActive] = useState(0);
   const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1) return setHits([]);
+    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
@@ -123,6 +123,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
       return pageLoad(`/z/${zip}`);
+    }
+    // A ZIP code with a topic ("11211 rent", "rent in 11211"): that ZIP, with that topic. Without this,
+    // "11211 rent" read as a Queens house number (112-11) and opened a building there.
+    const zt = zipTopic(text, places?.zip, (t) => addressesIn(t).length > 0);
+    if (zt) {
+      const p = parseQuestion(zt.rest, places);
+      setNote(null);
+      if (!p.understood || p.place || p.compare) return onAsk(text.trim());
+      trackQuestion("parse", text, `zip:${zt.zip}`);
+      nav({ ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] }, { push: true, fresh: true });
+      const c = places?.zip?.[zt.zip];
+      return c ? onCompare([c as [number, number]]) : undefined;
     }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
