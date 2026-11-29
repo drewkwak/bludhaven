@@ -57,18 +57,20 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     const item = (id: string): Item => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id,
       run: () => go({ layers: [id, "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
     const old = (id: string) => !!indexEntry(id)?.archived;
+    // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
+    const named = (id: string) => m(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && m(LAYER_INFO[id]!.official!));
     // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
     // typing searches every published one, so nothing is hidden, only not pushed at people.
     const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
     for (const d of CATALOG) {
-      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? m(LAYER_INFO[id]!.name) : curated(id))).map(item);
+      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? named(id) : curated(id))).map(item);
       if (items.length) out.push({ title: d.name, items });
     }
     if (!f) {
       const more = datasets.filter((id) => !curated(id)).length;
       if (more) out.push({ title: `Type above to search ${more.toLocaleString("en-US")} more datasets`, items: [] });
     }
-    const stale = f ? datasets.filter((id) => old(id) && m(LAYER_INFO[id]!.name)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
+    const stale = f ? datasets.filter((id) => old(id) && named(id)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
     if (stale.length) out.push({ title: "No longer updated", items: stale });
     return out;
   };

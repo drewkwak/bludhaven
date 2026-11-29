@@ -25,6 +25,7 @@ import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
 import type { DaySummary } from "./stage/hologram/sunwork";
+import { busiestHref } from "./links";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -251,7 +252,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
               caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
