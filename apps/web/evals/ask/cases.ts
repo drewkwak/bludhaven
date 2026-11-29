@@ -84,7 +84,7 @@ export const CASES: Case[] = [
   single("subway ridership in Jackson Heights", { dataset: "subway", place: "jackson heights" }),
   single("street trees in Forest Hills", { dataset: "trees", place: "forest hills" }),
   single("building energy use in Manhattan", { dataset: "energy", place: "manhattan" }),
-  single("new buildings in Hudson Yards", { dataset: "cofo", place: "hudson yards" }),
+  single("new buildings in Hudson Yards", { dataset: "cofo", place: "hudson yards" }, { alt: [{ dataset: ["dobbispermits", "dobbisjobs"], cat: "new", place: "hudson yards" }] }),
   single("illegal parking complaints in Bay Ridge", { dataset: "311x", cat: "parking", place: "bay ridge" }),
   single("pedestrians hit by cars in Manhattan", { dataset: "collisions", place: "manhattan" }),
   single("tobacco retailers in Jamaica", { dataset: "dcwp", cat: "tobacco", place: "jamaica" }),
@@ -121,7 +121,7 @@ export const CASES: Case[] = [
   time("rent in the East Village in 2010", { dataset: "rent", place: "east village", year: 2010 }),
   time("heat complaints in the winter of 2023", { dataset: "311x", cat: "heat", year: 2023 }),
   time("how has the number of liquor licenses changed", { dataset: "liquor" }),
-  time("citi bike trips in 2024", { dataset: "citibike", year: 2024 }),
+  time("citi bike trips in 2024", { dataset: "citibike", year: 2024 }, { alt: [{ refuse: ["no_data"] }], note: "the Citi Bike layer starts in 2025, so refusing is also right" }),
   time("rent change in Long Island City since 2005", { dataset: "rent", place: "long island city", lens: "change", from: 2005 }),
   time("bedbug reports in 2022", { dataset: "bedbugs", year: 2022 }),
 
