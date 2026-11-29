@@ -50,6 +50,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   average beside. Name a type ("noise", "heat", "parking", "street") to rank only those. No model
   call.
 
+## 2026-11-28 22:10 — Compare, redrawn around the map
+
+- Comparing two homes now looks like the rest of bludhaven: a dossier for each home on either
+  side, and between them a map of both tracts with the homes pinned.
+- Each dossier opens with what stands out in plain sentences, then the measures that clearly
+  differ, each marked better or worse; the rest fold under one line. Zoned schools, the walk to
+  the subway and parks, and flood risk sit at the end, with the owner, rent and the state's sex
+  offender registry search.
+- A verdict card over the map says which home reads better and where each is ahead, section by
+  section. Under the map, the buildings' own violations and complaints month by month.
+
 ## 2026-11-29 11:30 — Dangerous intersections
 
 - Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
