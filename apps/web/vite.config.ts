@@ -4,7 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { appendFile, open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { defineConfig, type Connect, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
@@ -13,16 +13,25 @@ const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
 
 /**
- * Local only: serve the local bucket's pub/ folder at /pub, the way the production Worker serves
- * R2. Tiles go through the same handler the tile Worker uses. The preview server (a production
- * build, which the end-to-end tests run against) gets the same middleware.
+ * Development and `vite preview`: serve the local bucket's pub/ folder at /pub, the way the
+ * production Worker serves R2, so a production build can be measured on real data locally.
+ * Tiles go through the same handler the tile Worker uses.
  */
 function localPub(): Plugin {
   const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
-  const mount = (server: { middlewares: Connect.Server }) => {
+  return {
+    name: "bludhaven-local-pub",
+    configureServer(server) {
+      mount(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      mount(server.middlewares);
+    },
+  };
+  function mount(middlewares: { use: ViteDevServer["middlewares"]["use"] }) {
     // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
     let api: ReturnType<typeof makeApp> | undefined;
-    server.middlewares.use(async (req, res, next) => {
+    middlewares.use(async (req, res, next) => {
       // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
       if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
       try {
@@ -36,7 +45,7 @@ function localPub(): Plugin {
         res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
       }
     });
-    server.middlewares.use(async (req, res, next) => {
+    middlewares.use(async (req, res, next) => {
       const url = req.url ?? "";
       if (!url.startsWith("/pub/")) return next();
       const path = decodeURIComponent(url.slice(5).split("?")[0]!);
@@ -80,8 +89,7 @@ function localPub(): Plugin {
         res.end(String(e));
       }
     });
-  };
-  return { name: "bludhaven-local-pub", apply: "serve", configureServer: mount, configurePreviewServer: mount };
+  }
 }
 
 /**
@@ -93,14 +101,14 @@ function localPub(): Plugin {
 export const OPTIMIZE = [
   "react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime",
   "@tanstack/react-router", "@tanstack/react-virtual", "@stylexjs/stylex",
-  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect",
+  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect", "web-vitals",
 ];
 
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
   optimizeDeps: { include: OPTIMIZE },
-  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
+  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);

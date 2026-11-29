@@ -7,7 +7,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
+import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { CompareDossier } from "./Compare";
 import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -16,8 +16,8 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { useMemo, useState } from "react";
-import type { Frame, Resolved } from "../../lib/view";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -26,6 +26,10 @@ import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
+
+// Panels that only show after a selection load on demand, keeping them out of the first view.
+const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
+const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
   baseline: number; latest: number; medianChange: number; iqrChange: [number, number]; clearRise15: number; clearFall: number;
@@ -70,15 +74,19 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
   if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
-  if (search.steps.length && !sel && !focus) {
+  // A NYCHA set; a measure of another dataset around it falls through to that dataset's dossier.
+  const nycha = activeMeasure(search.steps);
+  if (search.steps.some((x) => x.kind === "set") && !sel && !focus && nycha.measure?.measure !== "layer") {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;
-    const { measure } = activeMeasure(search.steps);
+    const { measure } = nycha;
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
-  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
-  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
+  // A dataset on the map leads the selected place's panel, at the place's own level.
+  const lead = sel && eventFrame && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? eventFrame : undefined;
+  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
+  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
@@ -239,15 +247,17 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
         </table>
         <p {...stylex.props(s.mth)}>Change since {h.baseline}, {r.basis === "nominal" ? "nominal" : "after inflation"}. Borough values are 1-year estimates and are not comparable with the tract map's 5-year spans.</p>
       </details>
-      {fr && places && r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
+      {r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
       <Sources ids={["rent", "geo", ...Object.keys(boot.datasets).filter((d) => d !== "rent" && d !== "geo")]} boot={boot} />
     </div>
   );
 }
 
-function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav }: {
+function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav, ev }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; id: string; selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   onFocus: (f: string) => void;
+  /** The dataset the map shows: it leads, and rent moves down as context. */
+  ev?: EventFrame;
 }) {
   const rent = boot.datasets.rent!;
   const prof = useAsync(() => loadProfile(rent, id), [id, rent.version]).data;
@@ -263,14 +273,8 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const top = a?.top;
   const yearsWith = p ? p.years.filter((_, j) => vals[j] != null) : [];
   if (!p || !fr || !places) return <Skeleton kind="Census tract" id={id} />;
-  return (
-    <div>
-      <div {...stylex.props(s.dh)}>
-        <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
-        <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
-        <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
-        <PageLink href={`/t/${id}`} what="tract" />
-      </div>
+  const rentBlock = (
+    <>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
           <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
@@ -290,6 +294,17 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         )}
       </p>
       <TractTrend r={r} id={id} nta={t0?.[1]} ntaName={nta?.[0]} borough={t0?.[2] ?? ""} places={places} prof={p} nav={nav} baseYear={rent.base_year} />
+    </>
+  );
+  return (
+    <div>
+      <div {...stylex.props(s.dh)}>
+        <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
+        <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
+        <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
+        <PageLink href={`/t/${id}`} what="tract" />
+      </div>
+      {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
@@ -300,7 +315,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
               <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
-            {events.map((e) => {
+            {events.filter((e) => e.id !== ev?.dataset).map((e) => {
               const j = e.years.indexOf(r.year);
               const x = j >= 0 ? e.values[j] : null;
               const ty = j >= 0 ? e.typical?.[j] ?? null : null;
@@ -311,14 +326,15 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
                   <td {...stylex.props(s.td)}>{e.name}{e.scope !== "this tract" ? <span {...stylex.props(s.dimText)}> · {e.scope}</span> : null}</td>
                   <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
                   <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical tract: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
-                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} /></td>
+                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} typical={e.typical} at={j} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter.</p> : null}
+        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.</p> : null}
       </div>
+      {ev ? <><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3>{rentBlock}</> : null}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
         <table {...stylex.props(s.table)}>
@@ -352,20 +368,25 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   );
 }
 
-/** Citywide: brush the distribution of every tract, and the neighborhoods at each end. */
-function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Frame; places: Places; onFocus: (f: string) => void; linked: Linked }) {
+/**
+ * Citywide: brush the distribution of every tract, and the neighborhoods at each end. Until the
+ * frame and places load it renders the same blocks empty, at the same height, so nothing below
+ * it moves when they arrive (CLS).
+ */
+function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Frame | undefined; places: Places | undefined; onFocus: (f: string) => void; linked: Linked }) {
   const amount = r.lens === "amount";
   const fmt = (v: number) => (amount ? usd(v) : pct(v, 0));
-  const vals = useMemo(() => fr.ids.map((_, i) => metricOf(r, fr, i)), [fr, r.lens]);
+  const vals = useMemo(() => (fr ? fr.ids.map((_, i) => metricOf(r, fr, i)) : []), [fr, r.lens]);
   const city = useMemo(() => vals.filter((v): v is number => v != null), [vals]);
-  const rank = useMemo(() => rankNtas(r, fr, places, undefined), [fr, r.lens]);
+  const rank = useMemo(() => (fr && places ? rankNtas(r, fr, places, undefined) : undefined), [fr, places, r.lens]);
   const [brush, setBrush] = useState<[number, number] | null>(null);
-  const ids = (b: [number, number] | null) => (b ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i]! >= b[0] && vals[i]! < b[1])) : null);
+  const ids = (b: [number, number] | null) => (b && fr ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i]! >= b[0] && vals[i]! < b[1])) : null);
+  const ready = !!fr && !!places;
   const lit = ids(brush);
   const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
     <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${x.id}`)}>
       <td {...stylex.props(s.td, s.rk)}>{n}</td>
-      <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places.nta[x.id]?.[1]}</span></td>
+      <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places?.nta[x.id]?.[1]}</span></td>
       <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}</td>
     </tr>
   );
@@ -373,23 +394,30 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
     <>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>{amount ? "Rent across all tracts" : "Change across all tracts"}</span><span>{per(r, r.year)}</span></h3>
-        <Histogram values={city} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
-          onBrush={(b) => { setBrush(b); linked.setHighlight(ids(b)); }}
-          summary={`${city.length} tracts with values.`} />
+        <Histogram values={city} cityValues={city} breaks={fr?.breaks ?? []} format={ready ? fmt : () => "\u00a0"} brush={brush}
+          onBrush={(b) => { if (!ready) return; setBrush(b); linked.setHighlight(ids(b)); }}
+          summary={ready ? `${city.length} tracts with values.` : "Loading tracts."} />
         <p {...stylex.props(s.mth)}>
           {brush && lit ? <>{lit.size.toLocaleString("en-US")} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" {...stylex.props(s.inline)} onClick={() => { setBrush(null); linked.setHighlight(null); }}>Clear</button></>
             : <>Drag across the bars to find those tracts on the map.</>}
         </p>
       </div>
-      {rank ? (
-        <div {...stylex.props(s.blk)}>
-          <h3 {...stylex.props(s.h3)}><span>Neighborhoods, by their typical tract</span><span>{rank.of}</span></h3>
-          <RankStrip values={rank.rows} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
+      {rank || !ready ? (
+        <div {...stylex.props(s.blk)} aria-busy={!ready}>
+          <h3 {...stylex.props(s.h3)}><span>Neighborhoods, by their typical tract</span><span>{rank?.of ?? "\u00a0"}</span></h3>
+          <RankStrip values={rank?.rows ?? []} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
           <table {...stylex.props(s.table)}>
             <tbody>
-              {rank.rows.slice(0, 5).map((x, i) => row(x, i, i + 1))}
-              <tr><td colSpan={3} {...stylex.props(s.td, s.dimText)}>…</td></tr>
-              {rank.rows.slice(-3).map((x, i) => row(x, i + 1, rank.of - 2 + i))}
+              {rank ? (
+                <>
+                  {rank.rows.slice(0, 5).map((x, i) => row(x, i, i + 1))}
+                  <tr><td colSpan={3} {...stylex.props(s.td, s.dimText)}>…</td></tr>
+                  {rank.rows.slice(-3).map((x, i) => row(x, i + 1, rank.of - 2 + i))}
+                </>
+              ) : (
+                // Nine placeholder rows, one line each, the height of the real list.
+                Array.from({ length: 9 }, (_, i) => <tr key={i} {...stylex.props(i > 0 && s.ruled)}><td colSpan={3} {...stylex.props(s.td)}>{"\u00a0"}</td></tr>)
+              )}
             </tbody>
           </table>
           <p {...stylex.props(s.mth)}>Click any neighborhood to focus the map on it. Neighborhoods with fewer than 3 tracts with values are left out.</p>
@@ -482,7 +510,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
   );
 }
 
-function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav }) {
+function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, ev }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry; ev?: EventFrame }) {
   const a = fr.areas[selIndex]!;
   const n = places?.nta[id];
   const kind = r.info.level === "nta" ? "Neighborhood (NTA 2020)" : "ZIP code (ZCTA 2020)";
@@ -494,12 +522,14 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
+      {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
       <p {...stylex.props(s.lede)}>
         {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
           <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
+      <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} /></Suspense>
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );
@@ -529,7 +559,10 @@ export function Skeleton({ kind, id }: { kind: string; id: string }) {
 }
 
 function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
-  const details = useDetails();
+  // The inlined datasets' sources come with the page; the catalog chunk loads only for the rest.
+  const missing = ids.some((d) => boot.root.datasets[d] && !boot.sources?.[d]);
+  const loaded = useDetails(missing);
+  const details = missing ? loaded : boot.sources;
   return (
     <div {...stylex.props(s.blk)}>
       <h3 {...stylex.props(s.h3)}><span>Sources</span><span>refreshed</span></h3>
@@ -567,6 +600,7 @@ const s = stylex.create({
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  ctx: { paddingTop: "16px", paddingInline: "20px", marginBottom: 0 },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   summary: {
     listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg3,

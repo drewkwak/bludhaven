@@ -1,13 +1,15 @@
-// /b/{BBL}: the building page, server-rendered from one block file (C4 buildings). The page itself
-// is a lazy chunk; this file keeps only the loader and the head tags.
-import { createFileRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
+// /b/{BBL}: the building page, server-rendered from one block file (C4 buildings).
+// The router splits the page into its own chunk: preloaded when the page is served, fetched on
+// demand on a client navigation. This file keeps the loader and the head tags.
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parseBbl } from "@bludhaven/schema/building";
 import { loadBuilding } from "../features/dossier/data.server";
-import type { BuildingResult } from "../features/dossier/routes";
+import type { BuildingResult } from "../features/dossier/buildingRoute";
 import { seoHead, siteOf } from "../features/seo/head";
 import { buildingSeo } from "../features/seo/pages";
 import { currentSite } from "../features/seo/site.server";
+import { BuildingRoute } from "../features/dossier/buildingRoute";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((bbl: string) => bbl)
@@ -33,5 +35,5 @@ export const Route = createFileRoute("/b/$bbl")({
     if (loaderData?.ok && loaderData.seo) return seoHead(site, loaderData.seo);
     return seoHead(site, { title: "No such tax lot", description: "There is no New York City tax lot with this number.", path: `/b/${params.bbl}`, noindex: true });
   },
-  component: lazyRouteComponent(() => import("../features/dossier/routes"), "BuildingRoute"),
+  component: BuildingRoute,
 });

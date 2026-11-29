@@ -1,0 +1,41 @@
+import { describe, expect, test } from "bun:test";
+import { findingId, findingPath, isFindingId, type Finding } from "@bludhaven/schema/finding";
+import { certainty, headline, mapHref, times } from "../src/features/findings/words";
+import { findingCard } from "../../og/src/card";
+
+const f: Finding = {
+  id: "", kind: "changepoint", status: "published", dataset: "nypd", measure: "complaints.felony", cat: "felony", level: "nta", geo_id: "BK0101",
+  place: "Greenpoint", label: "Felony (NYPD complaints)", since: "2025-03", from: "2025-03", to: "2026-10", observed: 1234, expected: 500,
+  ratio: 2.47, ratio_lo: 2.1, ratio_hi: 2.9, q: 0.001, p_confirm: 0.002, months: [["2026-09", 30, 12], ["2026-10", 40, 12]],
+  text: "Since March 2025, …", caveat: "It shows a change in recorded numbers, not why it happened.", go: { layers: ["nypd", "boro"], focus: "nta:BK0101", cat: "felony" },
+  first_seen: "2026-11-29", last_seen: "2026-11-29",
+};
+f.id = findingId(f);
+
+describe("findings in the app", () => {
+  test("ids are stable, URL-safe and checked", () => {
+    expect(f.id).toBe("changepoint~nypd~complaints.felony~nta~BK0101");
+    expect(isFindingId(f.id)).toBe(true);
+    expect(isFindingId("../etc/passwd")).toBe(false);
+    expect(findingPath(f.id)).toBe("/f/changepoint~nypd~complaints.felony~nta~BK0101");
+  });
+  test("words", () => {
+    expect(times(2.47)).toBe("2.5×");
+    expect(times(0.381)).toBe("0.38×");
+    expect(headline(f)).toBe("Felony (NYPD complaints) at 2.5× the earlier share");
+    expect(certainty(f)).toContain("held in the other months");
+  });
+  test("the map link opens the dataset focused on the place, with the category", () => {
+    const u = new URLSearchParams(mapHref(f).slice(2));
+    expect(u.get("layers")).toBe("nypd,boro");
+    expect(u.get("focus")).toBe("nta:BK0101");
+    expect(u.get("cat")).toBe("felony");
+  });
+  test("the share card states the ratio, the records and that it held, and says it is not a cause", () => {
+    const c = findingCard(f);
+    expect(c.kicker).toBe("Finding · Greenpoint");
+    expect(c.stats.map((s) => s.value)).toEqual(["2.5×", "1,234", "Held"]);
+    expect(c.where).toContain("not why");
+    expect(c.chart!.values).toEqual([30, 40]);
+  });
+});

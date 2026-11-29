@@ -6,7 +6,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "../src/server.ts",
-  "vars": { "PUB_ORIGIN": "http://localhost:5190", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "" },
+  "vars": { "PUB_ORIGIN": "http://localhost:5190", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "ASK_MONTH_CAP": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
   "services": [{ "binding": "AI", "service": "bludhaven-fake-ai" }],
   "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }]

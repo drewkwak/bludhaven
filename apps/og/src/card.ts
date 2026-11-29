@@ -5,6 +5,8 @@ import { count, usd } from "@bludhaven/schema/format";
 import { formatBbl, laneSum, monthIndex, monthOf } from "@bludhaven/schema/building";
 import { buildingClass, prettyAddress, rentChange } from "../../web/src/features/dossier/format";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
+import type { Finding } from "@bludhaven/schema/finding";
+import { headline, KIND_WORDS, shortMonth, times } from "../../web/src/features/findings/words";
 
 export interface Card {
   kicker: string;
@@ -23,7 +25,7 @@ export function buildingCard(v: BuildingView): Card {
   const years = Array.from({ length: last.year - START + 1 }, (_, i) => START + i);
   const perYear = (key: string) => years.map((y) => laneSum(lot.e[key], monthIndex(y, 1), monthIndex(y, 12)));
   const hpd = perYear("hpdviol");
-  const all = years.map((y) => Object.entries(lot.e).filter(([k]) => !k.includes(":")).reduce((n, [, p]) => n + laneSum(p, monthIndex(y, 1), monthIndex(y, 12)), 0));
+  const all = years.map((y) => Object.entries(lot.e).filter(([k]) => !k.includes(":") && !k.includes(".")).reduce((n, [, p]) => n + laneSum(p, monthIndex(y, 1), monthIndex(y, 12)), 0));
   const useHpd = hpd.some((n) => n > 0);
   const series = useHpd ? hpd : all;
   const total = series.reduce((a, b) => a + b, 0);
@@ -69,6 +71,20 @@ export function placeCard(v: PlaceView): Card {
     where: [v.kind === "tract" ? nta : null, borough ?? "New York City"].filter(Boolean).join(" · "),
     stats: stats.slice(0, 3),
     chart: series.some((p) => p.v != null) ? { values: series.map((p) => p.v), caption: `Median rent, ${series[0]!.period} to ${series.at(-1)!.period}${v.rent?.baseYear ? `, ${v.rent.baseYear} dollars` : ""}`, ramp: "amount" } : null,
+  };
+}
+
+/** A finding's card: what moved, by how much, where, and that it held on months it was not found in. */
+export function findingCard(f: Finding): Card {
+  const stats: Card["stats"] = [{ value: times(f.ratio), label: f.kind === "anomaly" ? "the usual share of the city" : f.kind === "changepoint" ? "the earlier share of the city" : "the earlier citywide level" }];
+  stats.push({ value: count(f.observed), label: `records, ${shortMonth(f.from)} to ${shortMonth(f.to)}` });
+  if (f.kind !== "data_change") stats.push({ value: "Held", label: "in months it was not found in" });
+  return {
+    kicker: `Finding · ${f.place}`,
+    title: headline(f),
+    where: `${KIND_WORDS[f.kind]}${f.since ? ` since ${shortMonth(f.since)}` : ""} · not why it happened`,
+    stats,
+    chart: f.months.length > 1 ? { values: f.months.map((m) => m[1]), caption: `${f.label} by month, ${shortMonth(f.months[0]![0])} to ${shortMonth(f.months.at(-1)![0])}`, ramp: "count" } : null,
   };
 }
 

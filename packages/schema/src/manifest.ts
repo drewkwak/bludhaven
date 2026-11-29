@@ -42,6 +42,18 @@ export const CubeEntry = Schema.Struct({
 });
 export type CubeEntry = typeof CubeEntry.Type;
 
+/** What the dataset's measure means (C11, ADR 0015); optional until the pipeline writes it for all. */
+export const MeasureMetaSchema = Schema.Struct({
+  unit: Schema.Literals(["count", "usd", "pct", "rate", "years", "binary"]),
+  agg: Schema.Literals(["sum", "median", "mean", "any"]),
+  grains: Schema.Array(Schema.Literals(["lot", "tract", "nta", "zip", "borough", "city"])),
+  polarity: Schema.Literals(["worse", "better", "neutral"]),
+  denominator: Schema.Literals(["homes", "residents", "lots", "km2", "none"]),
+  uncertainty: Schema.Literals(["moe", "poisson", "none"]),
+  records: Schema.optional(Schema.Struct({ kind: Schema.Literals(["lanes", "file"]), key: Schema.String })),
+  bias: Schema.optional(Schema.String),
+});
+
 export const DatasetManifest = Schema.Struct({
   schema_version: Schema.Literal(MANIFEST_SCHEMA_VERSION),
   dataset: Schema.String,
@@ -61,6 +73,8 @@ export const DatasetManifest = Schema.Struct({
   ),
   cubes: Schema.Record(Schema.String, CubeEntry),
   profiles: Schema.optional(Schema.String),
+  /** C11: unit, grains, polarity, denominator, uncertainty and records for the dataset's measure. */
+  measure: Schema.optional(MeasureMetaSchema),
   /** Small, inlinable facts for the landing brief. */
   headline: Schema.optional(Schema.Record(Schema.String, Schema.Any)),
   changes: Changes,

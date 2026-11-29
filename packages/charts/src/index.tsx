@@ -47,7 +47,9 @@ export function TrendChart({
     : "";
   const hi = hover != null ? years.indexOf(hover) : -1;
   const ticks = y.ticks(3);
-  const xticks = years.filter((yr) => yr % 5 === 0 || yr === years[0] || yr === years[years.length - 1]);
+  // First and last always; every fifth year between, unless it would crowd an end label.
+  const y0 = years[0]!, y1 = years[years.length - 1]!;
+  const xticks = years.filter((yr) => yr === y0 || yr === y1 || (yr % 5 === 0 && yr - y0 >= 3 && y1 - yr >= 3));
 
   const pick = (clientX: number) => {
     const b = ref.current?.getBoundingClientRect();
@@ -248,7 +250,7 @@ const s = stylex.create({
   key: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   kv: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums", marginLeft: "4px" },
   bandKey: { width: "14px", height: "8px", display: "block", backgroundColor: color.fg, opacity: 0.12 },
-  tick: { fontSize: "11px", fill: color.fg3, fontVariantNumeric: "tabular-nums" },
+  tick: { fontSize: t.xs, fill: color.fg3, fontVariantNumeric: "tabular-nums" },
   tickOn: { fill: color.fg },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" },
   stripLabel: { display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg2, marginTop: "2px" },

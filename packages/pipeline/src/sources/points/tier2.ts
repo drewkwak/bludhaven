@@ -16,12 +16,13 @@
 import { resolve } from "node:path";
 import { config, paths } from "../../config";
 import { log } from "../../log";
+import { badCategoryName, cleanName, domainByName, fallbackCategory, fallbackDate, isArchived, portalCategoryOk, type PortalCol } from "./quality";
 import type { Loc, PointSource } from "./sources";
 
-interface Col { fieldName: string; dataTypeName: string }
+type Col = PortalCol;
 export interface Tier2Detail { id: string; name: string; source: string; sourceUrl: string; geography: string; cadence: string; licence: string; domain: string; notes: string }
 
-const PERSON = /(^|_)(first|last|middle|full)?_?name|owner|contact|phone|telephone|email|e_mail|address|street|house|apt|apartment|unit_no|respondent|applicant|permittee|licensee|filer|agent|perp|vic_|susp_|race|ethnic|gender|sex|age_group|dob$|birth|ssn|signature|website|url|fax|mailing|zip|city|state$|county/i;
+export const PERSON = /(^|_)(first|last|middle|full)?_?name|middle_initial|initial$|liaison|owner|contact|phone|telephone|email|e_mail|address|street|house|apt|apartment|unit_no|respondent|applicant|permittee|licensee|filer|agent|perp|vic_|susp_|race|ethnic|gender|sex|age_group|dob$|birth|ssn|signature|website|url|fax|mailing|zip|city|state$|county/i;
 const LAT = /^(latitude|lat|gis_latitude|y_lat|.*_latitude|latitude_.*|lat_.*)$/i;
 const LON = /^(longitude|lon|long|lng|gis_longitude|x_lon|.*_longitude|longitude_.*|lon_.*|long_.*)$/i;
 
@@ -45,12 +46,18 @@ export function pickLoc(cols: Col[]): Loc | null {
   return null;
 }
 
+/**
+ * The inventory's first usable category column, else the best-looking type/status/class column.
+ * Usable: plain text, not about a person, not a date, number, identifier or place, and (when the
+ * portal summarises the column) a modest number of values that cover most rows.
+ */
 export function pickCat(cols: Col[], candidates: string[], privacy: Set<string>) {
+  const blocked = (name: string) => privacy.has(name) || PERSON.test(name);
   for (const name of candidates) {
     const c = cols.find((x) => x.fieldName === name);
-    if (c && c.dataTypeName === "text" && !privacy.has(name) && !PERSON.test(name)) return name;
+    if (c && c.dataTypeName === "text" && !blocked(name) && !badCategoryName(name) && portalCategoryOk(c)) return name;
   }
-  return undefined;
+  return fallbackCategory(cols, blocked);
 }
 
 const DOMAINS: [RegExp, string][] = [
@@ -58,8 +65,8 @@ const DOMAINS: [RegExp, string][] = [
   [/transit|transportation/i, "transit"], [/business|economic/i, "business"], [/safety|police/i, "safety"],
   [/social|human services/i, "social"], [/recreation|parks/i, "health"], [/quality of life/i, "311"],
 ];
-export const domainFor = (themes: string, category: string) =>
-  DOMAINS.find(([rx]) => rx.test(themes.split(";")[0] ?? ""))?.[1] ?? DOMAINS.find(([rx]) => rx.test(category))?.[1] ?? "government";
+export const domainFor = (themes: string, category: string, name = "") =>
+  domainByName(name) ?? DOMAINS.find(([rx]) => rx.test(themes.split(";")[0] ?? ""))?.[1] ?? DOMAINS.find(([rx]) => rx.test(category))?.[1] ?? "government";
 
 export const keyFor = (name: string, taken: Set<string>) => {
   const words = name.toLowerCase().replace(/\(.*?\)/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(" ");
@@ -99,8 +106,15 @@ export async function generateTier2(csvPath: string) {
   const inv = parseCsv(await Bun.file(csvPath).text()).filter((r) => r.tier === "2");
   const existing = new Set((await import("./sources")).TIER1_SOURCES.flatMap((s) => s.parts.map((p) => p.id)));
   const taken = new Set((await import("./sources")).TIER1_SOURCES.map((s) => s.dataset));
+  // Keys are URLs and layer ids: a dataset keeps the key it was first given.
+  const here = resolve(import.meta.dir);
+  const prevKeys = new Map<string, string>();
+  try {
+    for (const s of (await Bun.file(`${here}/tier2.points.gen.json`).json()) as PointSource[]) prevKeys.set(s.parts[0]!.id, s.dataset);
+  } catch {}
+  for (const k of prevKeys.values()) taken.add(k);
   const sources: PointSource[] = [];
-  const index: { id: string; name: string; domain: string; tier: number }[] = [];
+  const index: { id: string; name: string; domain: string; tier: number; archived?: true }[] = [];
   const details: Record<string, Tier2Detail> = {};
   const skipped: { id: string; name: string; why: string }[] = [];
   const thisYear = new Date().getFullYear();
@@ -119,15 +133,19 @@ export async function generateTier2(csvPath: string) {
     if (!cols.length) { skipped.push({ id, name: r.name!, why: "not a table (no columns)" }); continue; }
     const loc = pickLoc(cols);
     if (!loc) { skipped.push({ id, name: r.name!, why: `no location column (geo keys: ${r.geo_keys || "none"})` }); continue; }
-    const dcol = cols.find((c) => c.fieldName === r.date_column && c.dataTypeName === "calendar_date");
+    const dname = cols.find((c) => c.fieldName === r.date_column && c.dataTypeName === "calendar_date")?.fieldName ?? fallbackDate(cols);
+    const dcol = dname ? cols.find((c) => c.fieldName === dname) : undefined;
     const privacy = new Set((r.privacy_columns ?? "").split(",").map((x) => x.trim()).filter(Boolean));
     const cat = pickCat(cols, (r.category_columns ?? "").split(",").map((x) => x.trim()).filter(Boolean), privacy);
     const rows = Number(r.rows || 0);
     const minYear = Number((r.date_min ?? "").slice(0, 4)) || 2000;
     const from = Math.min(thisYear, Math.max(2000, minYear));
-    const key = keyFor(r.name!, taken);
+    const key = prevKeys.get(id) ?? keyFor(r.name!, taken);
+    const name = cleanName(r.name!);
+    const domainName = domainFor(r.themes ?? "", r.category ?? "", r.name!);
+    const archived = isArchived(r.name!, r.data_updated ?? "");
     sources.push({
-      dataset: key, name: r.name!,
+      dataset: key, name,
       parts: [{ id, ...(portal === "nyc" ? {} : { portal }) }],
       date: dcol ? { col: dcol.fieldName, kind: "date" } : null,
       loc, ...(cat ? { cat } : {}), topK: 6,
@@ -135,22 +153,117 @@ export async function generateTier2(csvPath: string) {
       ...(rows > 3_000_000 ? { grain: "year" as const } : {}),
       ...(dcol && rows < 400_000 ? { whole: true } : {}),
     });
-    index.push({ id: key, name: r.name!, domain: domainFor(r.themes ?? "", r.category ?? ""), tier: 2 });
+    index.push({ id: key, name, domain: domainName, tier: 2, ...(archived ? { archived: true } : {}) });
     details[key] = {
-      id: key, name: r.name!, source: r.agency || "NYC Open Data",
+      id: key, name, source: r.agency || "NYC Open Data",
       sourceUrl: `${domain}/d/${id}`, geography: loc.kind === "zip" ? "ZIPs" : "Census tracts, NTAs, ZIPs",
       cadence: r.update_freq || "As published", licence: portal === "nyc" ? "NYC Open Data, attribution requested" : "NY Open Data, attribution requested",
-      domain: domainFor(r.themes ?? "", r.category ?? ""),
-      notes: [r.entity && `One row: ${r.entity}.`, dcol ? `Counted by ${dcol.fieldName.replace(/_/g, " ")}${cat ? ` and ${cat.replace(/_/g, " ")}` : ""}.` : `A snapshot of the current file${cat ? `, by ${cat.replace(/_/g, " ")}` : ""}.`, r.coverage_gaps]
+      domain: domainName,
+      notes: [archived && `No longer updated${r.data_updated ? ` (last change ${r.data_updated.slice(0, 10)})` : ""}.`, r.entity && `One row: ${r.entity}.`, dcol ? `Counted by ${dcol.fieldName.replace(/_/g, " ")}${cat ? ` and ${cat.replace(/_/g, " ")}` : ""}.` : `A snapshot of the current file${cat ? `, by ${cat.replace(/_/g, " ")}` : ""}.`, r.coverage_gaps]
         .filter(Boolean).join(" "),
     };
     log(`${key}: ${loc.kind}${dcol ? `, ${dcol.fieldName}` : ", snapshot"}${cat ? `, by ${cat}` : ""}`);
   }
-  const here = resolve(import.meta.dir);
   const cat = resolve(config.root, "packages/catalog/src");
+  const drop = dedupe(sources, new Map(inv.map((r) => [r.id!, r])));
+  for (const [k, kept] of drop) {
+    skipped.push({ id: sources.find((s) => s.dataset === k)!.parts[0]!.id, name: k, why: `duplicate of ${kept}` });
+    delete details[k];
+  }
+  sources.splice(0, sources.length, ...sources.filter((s) => !drop.has(s.dataset)));
+  index.splice(0, index.length, ...index.filter((e) => !drop.has(e.id)));
+  for (const s of sources) { const e = index.find((x) => x.id === s.dataset); if (e) e.name = s.name; }
+  disambiguate(index);
+  for (const e of index) { details[e.id]!.name = e.name; const s = sources.find((x) => x.dataset === e.id); if (s) s.name = e.name; }
   await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(sources, null, 1) + "\n");
   await Bun.write(`${cat}/tier2.index.gen.json`, JSON.stringify(index) + "\n");
   await Bun.write(`${cat}/tier2.details.gen.json`, JSON.stringify(details, null, 1) + "\n");
   await Bun.write(paths.work("tier2-skipped.json"), JSON.stringify(skipped, null, 1));
   log(`tier 2: ${sources.length} sources, ${skipped.length} skipped`);
+}
+
+/**
+ * Two portal tables with the same name. From the same agency they are copies of one thing: the dated
+ * one with more rows (then more views) stays and the rest are dropped. From different agencies both
+ * stay, named by agency.
+ */
+export function dedupe(sources: PointSource[], inv: Map<string, Record<string, string>>) {
+  const byName = new Map<string, PointSource[]>();
+  for (const s of sources) byName.set(s.name.toLowerCase(), [...(byName.get(s.name.toLowerCase()) ?? []), s]);
+  const drop = new Map<string, string>();
+  for (const group of byName.values()) {
+    if (group.length < 2) continue;
+    const row = (s: PointSource) => inv.get(s.parts[0]!.id) ?? {};
+    const agencies = new Set(group.map((s) => row(s).agency ?? ""));
+    if (agencies.size === group.length) {
+      for (const s of group) if (row(s).agency) s.name = `${s.name} (${row(s).agency})`;
+      continue;
+    }
+    const rank = (s: PointSource) => [s.date ? 1 : 0, Number(row(s).rows || 0), Number(row(s).views || 0)];
+    const sorted = [...group].sort((a, b) => { const x = rank(a), y = rank(b); return y[0]! - x[0]! || y[1]! - x[1]! || y[2]! - x[2]!; });
+    for (const s of sorted.slice(1)) drop.set(s.dataset, sorted[0]!.dataset);
+  }
+  return drop;
+}
+
+/** Historical copies keep "(historical)" when their cleaned name would match a live dataset's. */
+export function disambiguate<T extends { name: string; archived?: true }>(entries: T[]) {
+  const live = new Set(entries.filter((e) => !e.archived).map((e) => e.name.toLowerCase()));
+  for (const e of entries) if (e.archived && !e.name.endsWith("(historical)") && live.has(e.name.toLowerCase())) e.name = `${e.name} (historical)`;
+  return entries;
+}
+
+/**
+ * Re-applies the quality rules to the generated files without the portal (no network): drops
+ * category columns that are dates, numbers, identifiers, places or people; cleans names; puts each
+ * dataset in the domain its name says; flags datasets that are no longer updated; drops duplicates.
+ * Keys never change.
+ *
+ *   bun pipeline points:tier2:refine <inventory.csv>
+ */
+export async function refineTier2(csvPath: string) {
+  const inv = new Map(parseCsv(await Bun.file(csvPath).text()).map((r) => [r.id!, r]));
+  const here = resolve(import.meta.dir);
+  const catDir = resolve(config.root, "packages/catalog/src");
+  const sources = (await Bun.file(`${here}/tier2.points.gen.json`).json()) as PointSource[];
+  const index = (await Bun.file(`${catDir}/tier2.index.gen.json`).json()) as { id: string; name: string; domain: string; tier: number; archived?: true }[];
+  const details = (await Bun.file(`${catDir}/tier2.details.gen.json`).json()) as Record<string, Tier2Detail>;
+  let dropped = 0;
+  for (const s of sources) {
+    const r = inv.get(s.parts[0]!.id);
+    const rawName = r?.name ?? s.name;
+    if (s.cat && (badCategoryName(s.cat) || PERSON.test(s.cat))) {
+      log(`${s.dataset}: category ${s.cat} dropped`);
+      delete s.cat;
+      dropped++;
+    }
+    s.name = cleanName(rawName);
+    const e = index.find((x) => x.id === s.dataset);
+    const det = details[s.dataset];
+    if (!e || !det) continue;
+    const archived = isArchived(rawName, r?.data_updated ?? "");
+    e.domain = domainFor(r?.themes ?? "", r?.category ?? "", rawName);
+    if (archived) e.archived = true; else delete e.archived;
+    det.domain = e.domain;
+    // Notes are rebuilt from the same parts the generator uses.
+    const dcol = s.date?.col;
+    det.notes = [
+      archived && `No longer updated${r?.data_updated ? ` (last change ${r.data_updated.slice(0, 10)})` : ""}.`,
+      r?.entity && `One row: ${r.entity}.`,
+      dcol ? `Counted by ${dcol.replace(/_/g, " ")}${s.cat ? ` and ${s.cat.replace(/_/g, " ")}` : ""}.` : `A snapshot of the current file${s.cat ? `, by ${s.cat.replace(/_/g, " ")}` : ""}.`,
+      r?.coverage_gaps,
+    ].filter(Boolean).join(" ");
+  }
+  const drop = dedupe(sources, inv);
+  for (const [k, kept] of drop) log(`${k}: duplicate of ${kept}, dropped`);
+  const keptSources = sources.filter((s) => !drop.has(s.dataset));
+  const keptIndex = index.filter((e) => !drop.has(e.id));
+  for (const k of drop.keys()) delete details[k];
+  for (const s of keptSources) { const e = keptIndex.find((x) => x.id === s.dataset); if (e) e.name = s.name; }
+  disambiguate(keptIndex);
+  for (const e of keptIndex) { details[e.id]!.name = e.name; const s = keptSources.find((x) => x.dataset === e.id); if (s) s.name = e.name; }
+  await Bun.write(`${here}/tier2.points.gen.json`, JSON.stringify(keptSources, null, 1) + "\n");
+  await Bun.write(`${catDir}/tier2.index.gen.json`, JSON.stringify(keptIndex) + "\n");
+  await Bun.write(`${catDir}/tier2.details.gen.json`, JSON.stringify(details, null, 1) + "\n");
+  log(`tier 2 refined: ${dropped} category columns dropped, ${keptIndex.filter((e) => e.archived).length} archived, ${drop.size} duplicates dropped`);
 }

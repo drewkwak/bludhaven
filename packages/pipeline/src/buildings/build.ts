@@ -5,14 +5,14 @@
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { readdir, rm } from "node:fs/promises";
-import { BUILDINGS_FORMAT, BUILDING_LANES, monthIndex, ownerKey, ownerShard, type OwnerFile } from "@bludhaven/schema/building";
+import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, ownerKey, ownerShard, type OwnerFile } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { lotRaw } from "./pull";
-import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS } from "./sources";
+import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
 /** Lots shown per owner, and per tract or ZIP. */
@@ -38,6 +38,9 @@ export const sqlMonth = (c: string) => `CASE
   WHEN regexp_matches(${c}, '^\\d{1,2}/\\d{1,2}/\\d{4}') THEN (TRY_CAST(split_part(${c}, '/', 3)[1:4] AS INT) - 2000) * 12 + TRY_CAST(split_part(${c}, '/', 1) AS INT) - 1
   END`;
 
+/** json_object writes every key, null or not; dropping the nulls keeps block files about a third smaller. Keys are short lower-case names. */
+export const dropNulls = (json: string) => json.replace(/"[a-z]+":null,/g, "").replace(/,"[a-z]+":null\}/g, "}").replace(/\{"[a-z]+":null\}/g, "{}");
+
 async function csvs(dir: string) {
   try {
     return (await readdir(dir)).filter((f) => /^\d{4}\.csv$/.test(f)).sort().map((f) => `${dir}/${f}`);
@@ -55,12 +58,13 @@ async function digest(files: string[]) {
   return h.digest("hex").slice(0, 10);
 }
 
-/** One raw folder's rows as (lane, bbl, m, c, n). */
-async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean) {
+/** One raw folder's rows as (lane, bbl, m, c, n); each of `sums` (measure -> column) as (lane.measure, ...). */
+async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean, sums: Record<string, string> = {}) {
   if (!files.length) return 0;
   const src = `read_csv([${files.map(q).join(",")}], header=true, all_varchar=true, union_by_name=true)`;
   const cols = (await d.all<{ column_name: string }>(`DESCRIBE SELECT * FROM ${src}`)).map((r) => r.column_name);
-  const nCol = cols.find((c) => c.startsWith("n_"));
+  const sumCols = new Set(Object.values(sums));
+  const nCol = cols.includes("n_events") ? "n_events" : cols.find((c) => c.startsWith("n_") && !sumCols.has(c));
   const n = nCol ? `TRY_CAST(${nCol} AS BIGINT)` : "1";
   const c = keepCat && cols.includes("c") ? "upper(trim(c))" : "NULL";
   let bbl: string;
@@ -72,10 +76,39 @@ async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean
     bbl = "x.bbl";
   } else throw new Error(`${lane}: no lot column in ${cols.join(",")}`);
   const before = (await d.one<{ n: number }>(`SELECT count(*)::INT n FROM ev`))?.n ?? 0;
+  const ok = `regexp_matches(b, '^[1-5]\\d{9}$') AND m BETWEEN 0 AND ${monthIndex(new Date().getFullYear(), new Date().getMonth() + 1)}`;
   await d.run(`INSERT INTO ev SELECT ${q(lane)}, b, m, c, n FROM (
       SELECT ${bbl} b, ${sqlMonth("m")} m, ${c} c, ${n} n FROM ${from}
-    ) WHERE regexp_matches(b, '^[1-5]\\d{9}$') AND m BETWEEN 0 AND ${monthIndex(new Date().getFullYear(), new Date().getMonth() + 1)} AND n > 0`);
-  return ((await d.one<{ n: number }>(`SELECT count(*)::INT n FROM ev`))?.n ?? 0) - before;
+    ) WHERE ${ok} AND n > 0`);
+  const loaded = ((await d.one<{ n: number }>(`SELECT count(*)::INT n FROM ev`))?.n ?? 0) - before;
+  // Sums carry no category: the measure is one number a month (hpdviol.open has its own pull for classes).
+  for (const [k, col] of Object.entries(sums)) {
+    if (!cols.includes(col)) continue;
+    await d.run(`INSERT INTO ev SELECT ${q(`${lane}.${k}`)}, b, m, NULL, n FROM (
+        SELECT ${bbl} b, ${sqlMonth("m")} m, CAST(round(TRY_CAST(${col} AS DOUBLE)) AS BIGINT) n FROM ${from}
+      ) WHERE ${ok} AND n > 0`);
+  }
+  return loaded;
+}
+
+/** Rent-stabilized units per lot and tax bill year, from whichever RENTSTAB files are pulled. */
+async function loadRentstab(d: Duck) {
+  await d.run(`CREATE TABLE rs (bbl VARCHAR, y INT, u INT)`);
+  const files: string[] = [];
+  for (const r of RENTSTAB) {
+    const file = lotRaw("rentstab", `${r.name}.csv`);
+    if (!(await Bun.file(file).exists())) continue;
+    const src = `read_csv(${q(file)}, header=true, all_varchar=true)`;
+    const cols = new Set((await d.all<{ column_name: string }>(`DESCRIBE SELECT * FROM ${src}`)).map((x) => x.column_name));
+    const years: number[] = [];
+    for (let y = r.years[0]; y <= r.years[1]; y++) if (cols.has(r.col(y))) years.push(y);
+    if (!cols.has("ucbbl") || !years.length) throw new Error(`rentstab ${r.name}: unexpected columns`);
+    await d.run(`INSERT INTO rs SELECT b, y, max(u) FROM (
+        ${years.map((y) => `SELECT ${sqlBbl10("ucbbl")} b, ${y} y, TRY_CAST("${r.col(y)}" AS INT) u FROM ${src}`).join(" UNION ALL ")}
+      ) WHERE regexp_matches(b, '^[1-5]\\d{9}$') AND u IS NOT NULL AND u >= 0 GROUP BY b, y`);
+    files.push(file);
+  }
+  return files;
 }
 
 /** PLUTO facts: the buildings pull when there is one, else the rent-map lab's residential extract (no owners or addresses). */
@@ -124,9 +157,9 @@ export async function buildBuildings() {
   const inputs: Record<string, string> = {};
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
-  const add = async (lane: string, id: string, dir: string, keepCat: boolean) => {
+  const add = async (lane: string, id: string, dir: string, keepCat: boolean, sums?: Record<string, string>) => {
     const files = await csvs(dir);
-    const rows = await loadLane(d, lane, files, keepCat);
+    const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
       inputs[id] = dir.replace(paths.raw(), "raw");
       used.push(...files);
@@ -135,8 +168,12 @@ export async function buildBuildings() {
     }
     log(`buildings: ${lane} from ${id}: ${files.length ? `${rows.toLocaleString()} lot-months` : "not pulled, skipped"}`);
   };
-  for (const s of LOT_PULLS) await add(s.lane, s.id, lotRaw(s.id), s.lane === "hpdviol");
-  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), false);
+  for (const s of LOT_PULLS) await add(s.key ?? s.lane, s.dir ?? s.id, lotRaw(s.dir ?? s.id), !!s.cat, Object.fromEntries(Object.keys(s.sums ?? {}).map((k) => [k, `n_${k}`])));
+  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), false, s.sums);
+  const rsFiles = await loadRentstab(d);
+  used.push(...rsFiles);
+  const rsSpan = await d.one<{ first: number | null; last: number | null; lots: number }>(`SELECT min(y) first, max(y) last, count(DISTINCT bbl)::INT lots FROM rs WHERE u > 0`);
+  log(`buildings: rent-stabilized units on ${(rsSpan?.lots ?? 0).toLocaleString()} lots, ${rsSpan?.first ?? "-"} to ${rsSpan?.last ?? "-"}`);
 
   const facts = await loadFacts(d);
   used.push(facts.file);
@@ -147,7 +184,7 @@ export async function buildBuildings() {
 
   // Lots: every PLUTO lot, and every BBL with an event (condo units, retired lots) even without facts.
   await d.run(`CREATE TABLE lots AS
-    WITH ids AS (SELECT bbl FROM facts UNION SELECT DISTINCT bbl FROM ev),
+    WITH ids AS (SELECT bbl FROM facts UNION SELECT DISTINCT bbl FROM ev UNION SELECT DISTINCT bbl FROM rs),
     aka AS (SELECT bbl, list(a ORDER BY a)[1:6] aka, first(z) z FROM addr GROUP BY bbl)
     SELECT ids.bbl, coalesce(f.a, aka.aka[1]) a, aka.aka, coalesce(f.z, aka.z) z, f.t, f.o, f.u, f.ut, f.y, f.f, f.c, f.lu, f.lon, f.lat,
       f.o IS NOT NULL AND f.o NOT IN ${NO_OWNER} AND (coalesce(f.u, 0) >= 3 OR (coalesce(f.u, 0) = 0 AND coalesce(f.lu, '') NOT IN ('1', ''))
@@ -163,28 +200,38 @@ export async function buildBuildings() {
     )
     SELECT bbl, k, flatten(list([m, n] ORDER BY m)) packed FROM g GROUP BY bbl, k`);
   await d.run(`CREATE TABLE lotjson AS
-    WITH e AS (SELECT bbl, json_group_object(k, packed) e FROM lanes GROUP BY bbl)
+    WITH e AS (SELECT bbl, json_group_object(k, packed) e FROM lanes GROUP BY bbl),
+    r AS (SELECT bbl, flatten(list([y, u] ORDER BY y)) rs FROM rs GROUP BY bbl HAVING max(u) > 0)
     SELECT l.bbl, substr(l.bbl, 1, 6) blk, l.o, l.show_owner, json_object(
       'a', l.a, 'aka', CASE WHEN len(l.aka) > 1 THEN l.aka END, 'z', l.z, 't', l.t,
       'o', CASE WHEN l.show_owner THEN l.o END, 'oh', CASE WHEN NOT l.show_owner AND l.o IS NOT NULL AND l.o NOT IN ${NO_OWNER} THEN 'small' END,
       'u', l.u, 'ut', l.ut, 'y', l.y, 'f', l.f, 'c', l.c, 'lu', l.lu, 'lon', round(l.lon, 6), 'lat', round(l.lat, 6),
-      'e', coalesce(e.e, '{}'::JSON)) j
-    FROM lots l LEFT JOIN e USING (bbl)`);
+      'e', coalesce(e.e, '{}'::JSON), 'rs', r.rs) j
+    FROM lots l LEFT JOIN e USING (bbl) LEFT JOIN r USING (bbl)`);
 
   const done = `${base}done.json`;
   if (await store.exists(PUB + done)) log(`buildings: set ${set} already written`);
   else {
-    // Block files.
-    const blocks = await d.all<{ blk: string; body: string }>(`SELECT blk, '{"v":${BUILDINGS_FORMAT},"lots":{' || string_agg('"' || bbl || '":' || j::VARCHAR, ',' ORDER BY bbl) || '}}' body FROM lotjson GROUP BY blk`);
-    let bytes = 0;
-    for (const [i, b] of blocks.entries()) {
-      // json_object writes nulls; dropping them keeps block files about a third smaller.
-      const body = JSON.stringify(JSON.parse(b.body), (_, v) => (v === null ? undefined : v));
-      bytes += body.length;
-      await store.put(`${PUB}${base}lots/${b.blk}.json`, body, "application/json");
-      if (i % 5000 === 0) log(`buildings: ${i.toLocaleString()} of ${blocks.length.toLocaleString()} blocks`);
+    // Block files, a few hundred blocks at a time: with 311 the lot JSON runs to gigabytes, so it
+    // never all sits in memory at once. Rows are sorted by BBL so each range scan is cheap.
+    await d.run(`CREATE TABLE lotsorted AS SELECT blk, bbl, j::VARCHAR j FROM lotjson ORDER BY bbl`);
+    await d.run(`DROP TABLE lotjson`);
+    const prefixes = (await d.all<{ p: string }>(`SELECT DISTINCT substr(bbl, 1, 3) p FROM lotsorted ORDER BY p`)).map((r) => r.p);
+    let bytes = 0, nBlocks = 0;
+    for (const p of prefixes) {
+      const blocks = await d.all<{ blk: string; body: string }>(`SELECT blk, '{"v":${BUILDINGS_FORMAT},"lots":{' || string_agg('"' || bbl || '":' || j, ',' ORDER BY bbl) || '}}' body
+        FROM lotsorted WHERE bbl >= '${p}0000000' AND bbl <= '${p}9999999' GROUP BY blk`);
+      await Promise.all(Array.from({ length: 16 }, async (_, w) => {
+        for (let i = w; i < blocks.length; i += 16) {
+          const body = dropNulls(blocks[i]!.body);
+          bytes += body.length;
+          await store.put(`${PUB}${base}lots/${blocks[i]!.blk}.json`, body, "application/json");
+        }
+      }));
+      nBlocks += blocks.length;
+      log(`buildings: ${nBlocks.toLocaleString()} blocks written (through ${p})`);
     }
-    log(`buildings: ${blocks.length.toLocaleString()} block files, ${(bytes / 1e6).toFixed(0)} MB`);
+    log(`buildings: ${nBlocks.toLocaleString()} block files, ${(bytes / 1e6).toFixed(0)} MB`);
 
     // Owner portfolios, sharded by key.
     if (facts.owners) {
@@ -210,7 +257,7 @@ export async function buildBuildings() {
     const since = monthIndex(new Date().getFullYear(), new Date().getMonth() + 1) - 35;
     for (const [kind, col] of [["tract", "t"], ["zip", "z"]] as const) {
       const rows = await d.all<{ g: string; body: string }>(`
-        WITH act AS (SELECT bbl, sum(n) FILTER (WHERE lane = 'hpdviol')::INT hpd, sum(n)::INT allv FROM ev WHERE m >= ${since} GROUP BY bbl),
+        WITH act AS (SELECT bbl, sum(n) FILTER (WHERE lane = 'hpdviol')::INT hpd, sum(n)::INT allv FROM ev WHERE m >= ${since} AND lane NOT LIKE '%.%' GROUP BY bbl),
         r AS (SELECT l.${col} g, l.bbl, l.a, l.u, coalesce(act.hpd, 0) hpd, coalesce(act.allv, 0) allv,
           row_number() OVER (PARTITION BY l.${col} ORDER BY coalesce(act.hpd, 0) DESC, coalesce(act.allv, 0) DESC, l.bbl) rk FROM lots l LEFT JOIN act USING (bbl) WHERE l.${col} IS NOT NULL)
         SELECT g, json_object('lots', count(*), 'units', sum(coalesce(u, 0)),
@@ -248,6 +295,14 @@ export async function buildBuildings() {
     const s = span.find((x) => x.lane === l.key);
     return { key: l.key, sources: coverage[l.key]!.ids, first: s?.first ?? null, last: s?.last ?? null, lots: s?.lots ?? 0 };
   });
+  const openMeta = Bun.file(lotRaw("wvxf-dwi5-open", "meta.json"));
+  const openAsOf = (await openMeta.exists()) ? ((await openMeta.json()) as { pulledAt: string }).pulledAt : null;
+  // Which measures this build has, and the stabilized-unit years, so pages can say what is missing.
+  const measures = LANE_MEASURES.filter((x) => span.some((s) => s.lane === x.key)).map((x) => {
+    const s = span.find((y) => y.lane === x.key)!;
+    return { key: x.key, first: s.first, last: s.last, lots: s.lots, ...(x.key === "hpdviol.open" ? { asOf: openAsOf } : {}) };
+  });
+  const rentstab = rsSpan?.lots ? { first: rsSpan.first, last: rsSpan.last, lots: rsSpan.lots, sources: RENTSTAB.filter((r) => rsFiles.some((f) => f.endsWith(`/${r.name}.csv`))).map((r) => r.credit) } : null;
   const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json")) ?? new TextEncoder().encode("{}"))) as { datasets?: Record<string, { manifest: string }> };
   const prev = root.datasets?.buildings;
   const v = await publishDataset(store, {
@@ -259,7 +314,7 @@ export async function buildBuildings() {
     years: {},
     breaks: {},
     cubes: {},
-    headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes },
+    headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
     files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap },
     changes: {
       kind: "publish",

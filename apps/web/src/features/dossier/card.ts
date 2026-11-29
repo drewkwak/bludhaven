@@ -1,0 +1,41 @@
+// The building report card: the plain answers people ask about one lot (are the violations fixed,
+// bedbugs, rats, what it sold for, how many homes are rent-stabilized), read from the block file's
+// lanes, measures and stabilized-unit years (ADR 0017). Pure functions, so the page and tests share them.
+import { laneSum, RODENT_ACTIVE, unpack, type Lot } from "@bludhaven/schema/building";
+
+/** Violations still open, by class. Counts every month on file, not only the strip's years. */
+export function openViolations(lot: Lot) {
+  const all = laneSum(lot.e["hpdviol.open"]);
+  return { all, c: laneSum(lot.e["hpdviol.open:C"]), b: laneSum(lot.e["hpdviol.open:B"]), a: laneSum(lot.e["hpdviol.open:A"]) };
+}
+
+/** The latest bedbug filing: its month and the units it reported infested. */
+export function lastBedbug(lot: Lot) {
+  const f = lot.e.bedbug;
+  if (!f?.length) return null;
+  const m = f[f.length - 2]!;
+  return { m, units: unpack(lot.e["bedbug.units"]).get(m) ?? 0, filings: laneSum(f) };
+}
+
+/** Rodent inspections in a span, and how many found rats. */
+export function rodents(lot: Lot, from: number, to: number) {
+  const n = laneSum(lot.e.rodent, from, to);
+  const rats = RODENT_ACTIVE.reduce((a, k) => a + laneSum(lot.e[k], from, to), 0);
+  const lastRats = Math.max(-1, ...RODENT_ACTIVE.map((k) => { const p = lot.e[k]; return p?.length ? p[p.length - 2]! : -1; }));
+  return { n, rats, lastRats: lastRats >= 0 ? lastRats : null };
+}
+
+/** Recorded sales, newest first: month, how many, the recorded price (a sum when several in a month). */
+export function sales(lot: Lot) {
+  const price = unpack(lot.e["sales.usd"]);
+  return [...unpack(lot.e.sales)].map(([m, n]) => ({ m, n, usd: price.get(m) ?? null })).reverse();
+}
+
+/** Rent-stabilized units by tax bill year, with the first and latest years and the peak. */
+export function stabilized(lot: Lot) {
+  const years = [...unpack(lot.rs)].map(([year, units]) => ({ year, units }));
+  if (!years.length) return null;
+  const first = years[0]!, last = years[years.length - 1]!;
+  const peak = years.reduce((a, b) => (b.units > a.units ? b : a));
+  return { years, first, last, peak };
+}

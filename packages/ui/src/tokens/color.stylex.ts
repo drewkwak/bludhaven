@@ -7,9 +7,9 @@ export const color = stylex.defineVars({
   raise: "#0e141b", // hover, inputs
   rule: "#1a232e", // hairlines
   rule2: "#263240",
-  fg: "#e6ebf0",
-  fg2: "#a3afbc",
-  fg3: "#7c8896", // 5.4:1 on panel
+  fg: "#eef1f4", // 17:1 on panel
+  fg2: "#c4ccd5", // 12:1 on panel
+  fg3: "#9ba6b2", // 7.9:1 on panel: the faintest text, never thinner than 400
   ice: "#a9dcff", // overlays and the focus ring, nothing else
   instrument: "rgba(5,8,12,0.78)",
   danger: "#f2a29a",

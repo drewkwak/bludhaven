@@ -6,3 +6,7 @@ export * from "./search";
 export * from "./api";
 export * from "./format";
 export * from "./ask";
+export * from "./finding";
+export * from "./sets";
+export * from "./query";
+export * from "./analytics";

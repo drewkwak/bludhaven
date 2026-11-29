@@ -1,0 +1,68 @@
+// Hand-configured datasets added after tier 1 (packages/pipeline/src/sources/points/expansion.ts).
+import type { DatasetInfo } from "./tier1";
+
+const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
+const OPEN = "NYC Open Data, attribution requested";
+
+export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
+  places: {
+    id: "places", name: "Adult health by tract (CDC PLACES)", source: "Centers for Disease Control and Prevention, PLACES",
+    sourceUrl: "https://data.cdc.gov/d/yjkw-uj5s", geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: "Public domain", domain: "health",
+    notes: "Model-based estimates of the share of adults with each condition or risk (obesity, diabetes, asthma, depression, no health insurance, food and housing insecurity and more), from the 2023 BRFSS survey and the census, on 2020 tracts. Estimates, not counts: small tracts carry wide intervals. NTA and ZIP values are the median of their tracts.",
+  },
+  fdny: {
+    id: "fdny", name: "FDNY fire and emergency dispatch", source: "Fire Department of the City of New York",
+    sourceUrl: NYC("8m42-w767"), geography: "ZIPs", cadence: "Yearly", licence: OPEN, domain: "safety",
+    notes: "Every incident FDNY fire units were dispatched to since 2005, by kind: structural and non-structural fires, medical and non-medical emergencies, and false alarms. Placed by the incident's ZIP only.",
+  },
+  grades: {
+    id: "grades", name: "Restaurant letter grades", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("43nn-pn8j"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Letter grades posted after restaurant inspections (A, B, C, or a pending placard), counted as graded inspections by grade month, since 2024. The share graded A is the food safety rating of an area. The source keeps only about the last three years of each restaurant's inspections.",
+  },
+  ems: {
+    id: "ems", name: "EMS dispatch", source: "Fire Department of the City of New York (EMS)",
+    sourceUrl: NYC("76xm-jjuj"), geography: "ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
+    notes: "Every ambulance incident since 2005 by its final call type (sick, injury, difficulty breathing, cardiac and more). Placed by the incident's ZIP only; counted by year.",
+  },
+  acs: {
+    id: "acs", name: "Population and housing units (ACS)", source: "U.S. Census Bureau, American Community Survey 5-year estimates",
+    sourceUrl: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", geography: "Census tracts, NTAs, ZIPs, boroughs", cadence: "Yearly, each December", licence: "Public domain", domain: "social",
+    notes: "Residents, housing units, occupied and vacant units, and owner and renter households from the 2020–2024 survey, each with its 90% margin of error. The denominators for rates: complaints per 1,000 residents, permits per 1,000 homes. NTAs sum their tracts; a sum's margin is the root of the summed squares. Small tracts carry wide margins.",
+  },
+  restaurants: {
+    id: "restaurants", name: "Restaurant inspections by restaurant", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("43nn-pn8j"), geography: "Restaurants, by tract, NTA and ZIP", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Every restaurant's latest inspection: score, letter grade, critical violations and closures. A restaurant fails when the health department closed it, its latest grade is C, or its latest score is 28 or more (the C range). Initial inspections scoring 28+ have no grade until re-inspection, so they count as failing.",
+  },
+  lotfacts: {
+    id: "lotfacts", name: "School zones, transit, parks and flood risk by lot", source: "NYC Department of Education, MTA, NYC Parks, FEMA, NYC DEP",
+    sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
+    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios. Straight-line distances and flood zones at the lot's PLUTO point.",
+  },
+  schools: {
+    id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",
+    sourceUrl: NYC("dnpx-dfnc"), geography: "Schools", cadence: "Yearly", licence: OPEN, domain: "education",
+    notes: "Every public school with a School Quality Report, by DBN, with its latest year's headline measures beside DOE's comparison group average: average student proficiency in ELA and math (DOE's 1–4.5 scale, 3 is proficient) and attendance for elementary and middle schools; 4- and 6-year graduation, college enrollment within 18 months and attendance for high schools. Locations from DOE's 2019–20 school points; schools opened since have none.",
+  },
+  environment: {
+    id: "environment", name: "Air quality and heat vulnerability", source: "NYC Department of Health and Mental Hygiene (NYC Community Air Survey, Heat Vulnerability Index)",
+    sourceUrl: NYC("c3uy-2p5r"), geography: "Community districts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
+    notes: "Yearly fine particles (PM2.5) and nitrogen dioxide annual means and summer ozone from the NYC Community Air Survey, by community district since 2009; NTAs and tracts take their district's value. The Heat Vulnerability Index ranks ZIPs from 1 (least) to 5 (most vulnerable to heat-related illness and death).",
+  },
+  precincts: {
+    id: "precincts", name: "NYPD by precinct", source: "New York City Police Department",
+    sourceUrl: NYC("y76i-bdw7"), geography: "Police precincts", cadence: "Quarterly", licence: OPEN, domain: "safety",
+    notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
+  },
+  bikelanes: {
+    id: "bikelanes", name: "Bike lanes by install year", source: "NYC Department of Transportation",
+    sourceUrl: NYC("mzxg-pwib"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "transit",
+    notes: "Kilometres of current bike route by DOT facility class (protected lanes and paths, painted lanes, shared lanes and signed routes) and by the year each segment was installed. Segments are placed by their midpoint; retired routes are left out.",
+  },
+  intersections: {
+    id: "intersections", name: "Collisions by intersection", source: "New York City Police Department",
+    sourceUrl: NYC("h9gi-nx95"), geography: "Intersections, NTAs", cadence: "Daily", licence: OPEN, domain: "transit",
+    notes: "Crashes, injuries and deaths by year since 2013 for every street pair on NYPD crash reports, with street spellings merged.",
+  },
+};

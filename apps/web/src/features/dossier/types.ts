@@ -1,5 +1,6 @@
 // What the building and place pages receive from the server: plain, serializable, already trimmed.
 import type { LaneKey, Lot } from "@bludhaven/schema/building";
+import type { NetworkFile, NetworkKey } from "@bludhaven/schema/owners";
 import type { Stand } from "./stand";
 
 export type PlaceKind = "tract" | "nta" | "zip";
@@ -35,7 +36,15 @@ export interface BuildingView {
   around: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
   /** Other lots on the same tax block, for links: [bbl, address, homes]. */
   block?: [bbl: string, address: string | null, units: number | null][];
-  meta: { set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string };
+  /** The owner network the lot is in (ADR 0013), if any. */
+  network?: NetworkSummary | null;
+  meta: {
+    set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string;
+    /** Lane measures in this build (ADR 0017); hpdviol.open carries the time its snapshot was pulled. Absent in older builds. */
+    measures?: { key: string; first: number | null; last: number | null; lots: number; asOf?: string | null }[];
+    /** Rent-stabilized unit years in this build, and whom to credit. */
+    rentstab?: { first: number; last: number; lots: number; sources: string[] } | null;
+  };
 }
 
 export interface PlaceEvents {
@@ -69,4 +78,25 @@ export interface PlaceView {
   borough?: string | null;
   /** Places to link to: tracts in the same neighborhood, neighborhoods nearby, nearby ZIPs. */
   nearby?: { kind: PlaceKind; id: string; name: string; sub?: string }[];
+}
+
+/** A building page's view of its owner network: who, how big, and what links this lot. */
+export interface NetworkSummary {
+  id: string;
+  name: string;
+  office: boolean;
+  n: number;
+  units: number;
+  orgs: number;
+  /** The keys that link this lot. */
+  via: NetworkKey[];
+  /** The network's largest other lots: [bbl, address, homes]. */
+  lots: [bbl: string, address: string | null, units: number | null][];
+}
+
+export interface NetworkView {
+  file: NetworkFile;
+  refreshed: string;
+  /** How many networks the build found, for scale. */
+  networks: number | null;
 }

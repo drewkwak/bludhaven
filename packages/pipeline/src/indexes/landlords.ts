@@ -1,0 +1,117 @@
+// The landlords index: every owner network (ADR 0013) with its housing-code record over the last
+// 36 months, summed from the building files, so Ask can answer "worst landlords in NYC" and "does
+// this landlord have a lot of violations?" against every other landlord of a similar size.
+// Derived only from published files (owners lot shards and building block files).
+//
+//   files.top    measure -> the 100 networks with the highest rate per 100 homes (MIN_HOMES or more)
+//   files.stats  <2 hex>.json: network id -> [homes, lots, ...counts in MEASURES order]
+//   files.dist   measure -> quantiles 0..100 of the rate among networks with MIN_HOMES or more
+import { decodeDataset, decodeRoot } from "@bludhaven/schema";
+import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/building";
+import type { NetworkIndex } from "@bludhaven/schema/owners";
+import { log } from "../log";
+import { openStore, publishDataset, PUB } from "../publish/publish";
+import type { Store } from "../publish/store";
+
+/** Building lanes counted, in the order of the stats rows. */
+export const LANDLORD_MEASURES = ["hpdviol", "hpdcomp", "litig", "evict", "dobviol", "ecb"] as const;
+export type LandlordMeasure = (typeof LANDLORD_MEASURES)[number];
+/** Networks smaller than this are ranked by nobody: one bad building is not a pattern. */
+export const MIN_HOMES = 50;
+export const WINDOW_MONTHS = 36;
+export const TOP_N = 100;
+
+/** [id, name, lots, homes, count, per 100 homes, 1 when the network is named after its office] */
+export type TopRow = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
+
+/** Map with at most `n` requests in flight, results in input order (R2 reads are latency-bound). */
+export async function pool<T, R>(xs: readonly T[], f: (x: T) => Promise<R>, n = 32): Promise<R[]> {
+  const out: R[] = Array.from({ length: xs.length });
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => {
+    while (next < xs.length) { const i = next++; out[i] = await f(xs[i]!); }
+  }));
+  return out;
+}
+
+export interface NetTotals { name: string; lots: number; homes: number; counts: number[] }
+
+/** Quantiles 0..100 of a sorted array, linear between ranks. */
+export function quantiles(sorted: readonly number[]): number[] {
+  if (!sorted.length) return [];
+  return Array.from({ length: 101 }, (_, p) => {
+    const x = (p / 100) * (sorted.length - 1), i = Math.floor(x), f = x - i;
+    const v = sorted[i]! + (sorted[Math.min(i + 1, sorted.length - 1)]! - sorted[i]!) * f;
+    return Math.round(v * 1000) / 1000;
+  });
+}
+
+/** Top lists and distributions from per-network totals. */
+export function rankNetworks(nets: Map<string, NetTotals>) {
+  const big = [...nets].filter(([, t]) => t.homes >= MIN_HOMES);
+  const top: Record<string, TopRow[]> = {}, dist: Record<string, number[]> = {};
+  LANDLORD_MEASURES.forEach((m, i) => {
+    const rows = big.map(([id, t]): TopRow => [id, t.name, t.lots, t.homes, t.counts[i]!, Math.round((t.counts[i]! / t.homes) * 10000) / 100]);
+    dist[m] = quantiles(rows.map((r) => r[5]).sort((a, b) => a - b));
+    top[m] = rows.filter((r) => r[4] > 0).sort((a, b) => b[5] - a[5] || b[4] - a[4]).slice(0, TOP_N);
+  });
+  return { top, dist, ranked: big.length };
+}
+
+export async function buildLandlords(store: Store = openStore(), now = new Date()) {
+  const json = async <T>(p: string) => { const b = await store.get(PUB + p); return b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined; };
+  const root = decodeRoot(await json("manifest.json"));
+  if (!root.datasets.owners || !root.datasets.buildings) return log("landlords: needs the owners and buildings datasets");
+  const owners = decodeDataset(await json(root.datasets.owners.manifest));
+  const buildings = decodeDataset(await json(root.datasets.buildings.manifest));
+  const lotShards = owners.files?.lots, blocks = buildings.files?.lots;
+  if (!lotShards || !blocks) return log("landlords: owners or buildings files missing");
+
+  // Every lot in a network, by tax block: the shards are the borough and first three block digits.
+  const byBlock = new Map<string, [bbl: string, net: string][]>();
+  const nets = new Map<string, NetTotals>();
+  const shardIds = Array.from({ length: 5000 }, (_, i) => `${Math.floor(i / 1000) + 1}${String(i % 1000).padStart(3, "0")}`);
+  const shardFiles = await pool(shardIds, (sh) => json<NetworkIndex>(`${lotShards}${sh}.json`));
+  for (const idx of shardFiles)
+    for (const [bbl, [id, name]] of Object.entries(idx ?? {})) {
+      (byBlock.get(blockOf(bbl)) ?? byBlock.set(blockOf(bbl), []).get(blockOf(bbl))!).push([bbl, id]);
+      if (!nets.has(id)) nets.set(id, { name, lots: 0, homes: 0, counts: LANDLORD_MEASURES.map(() => 0) });
+    }
+  const to = monthIndex(now.getFullYear(), now.getMonth() + 1), from = to - WINDOW_MONTHS + 1;
+  // Each block file is read, summed and dropped, so memory stays flat.
+  await pool([...byBlock], async ([block, lots]) => {
+    const f = await json<BlockFile>(`${blocks}${block}.json`);
+    for (const [bbl, id] of lots) {
+      const lot = f?.lots[bbl], t = nets.get(id)!;
+      t.lots++;
+      if (!lot) continue;
+      t.homes += lot.u ?? 0;
+      LANDLORD_MEASURES.forEach((m, i) => (t.counts[i]! += laneSum(lot.e[m], from, to)));
+    }
+  });
+  const { top, dist, ranked } = rankNetworks(nets);
+  // Name a network the way its page does: an office network by its address.
+  const ids = [...new Set(Object.values(top).flat().map((r) => r[0]))];
+  const office = new Set((await pool(ids, async (id) => ((await json<{ office?: boolean }>(`${owners.files!.networks}${id}.json`))?.office ? id : null))).filter(Boolean));
+  for (const rows of Object.values(top)) for (const r of rows) if (office.has(r[0])) r[6] = 1;
+  const base = `landlords/v-${now.toISOString().slice(0, 10)}-${Date.now().toString(36)}/`;
+  const shards = new Map<string, Record<string, number[]>>();
+  for (const [id, t] of nets) (shards.get(id.slice(0, 2)) ?? shards.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = [t.homes, t.lots, ...t.counts];
+  for (const [sh, rows] of shards) await store.put(`${PUB}${base}stats/${sh}.json`, JSON.stringify(rows), "application/json");
+  await store.put(`${PUB}${base}top.json`, JSON.stringify({ v: 1, measures: LANDLORD_MEASURES, min_homes: MIN_HOMES, window_months: WINDOW_MONTHS, from, to, top }), "application/json");
+  await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
+  log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked`);
+  await publishDataset(store, {
+    dataset: "landlords",
+    refreshed_at: now.toISOString(),
+    source_updated_at: {},
+    watermark: null,
+    inputs: { owners: root.datasets.owners.version, buildings: root.datasets.buildings.version },
+    years: {},
+    breaks: {},
+    cubes: {},
+    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/` },
+    headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
+    changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
+  } as never);
+}

@@ -3,7 +3,7 @@
 // said to be no clear difference, never a gap. For tracts, every dataset's latest count from the
 // Around index comes next, largest first.
 import * as stylex from "@stylexjs/stylex";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, usd, signed } from "@bludhaven/schema";
@@ -14,6 +14,9 @@ import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+
+// Loads on demand: Compare only shows after a second shift-click.
+const CompareTrend = lazy(() => import("./CompareTrend").then((m) => ({ default: m.CompareTrend })));
 
 type Around = Record<string, [number, number, number | null]>;
 
@@ -83,6 +86,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
             return { id: x.id, name: name(x).title, v: a?.change ?? null, m: a?.changeMoe ?? null, open: false, dashed: a?.change != null && !a.clear };
           })} />
         ) : null}
+        <Suspense fallback={null}><CompareTrend r={r} ids={ids.map((x) => x.id)} names={ids.map((x) => name(x).title)} nav={nav} /></Suspense>
       </div>
       {datasets.length ? (
         <div {...stylex.props(s.scroll)}>

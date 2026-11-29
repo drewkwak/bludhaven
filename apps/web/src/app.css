@@ -2,7 +2,7 @@
    from the StyleX tokens; this file has none of its own. */
 @font-face {
   font-family: Inter;
-  src: url(/fonts/inter-sub.woff2) format("woff2");
+  src: url(./fonts/inter-sub.woff2) format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }
@@ -16,7 +16,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { overflow: hidden; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "tnum"; }
+body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }

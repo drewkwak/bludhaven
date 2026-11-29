@@ -14,8 +14,9 @@ import { POINT_SOURCES, type Agg, type DateCol, type Loc, type Part, type PointS
 const PAGE = 1_000_000;
 
 export const domainOf = (p: Part) =>
-  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : config.socrata.domain;
-export const rawDir = (p: Part) => paths.raw("points", p.id);
+  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : p.portal === "cdc" ? config.socrata.cdcDomain : config.socrata.domain;
+/** One folder per pull: a part that queries a table another dataset also pulls names its own folder. */
+export const rawDir = (p: Part) => paths.raw("points", p.raw ?? p.id);
 
 export interface PartMeta {
   rowsUpdatedAt: number;
@@ -23,6 +24,8 @@ export interface PartMeta {
   through: string | null;
   years: number[];
   snapshotYear?: number;
+  /** Rows per year at the last pull: the fallback fingerprint when a source restamps every row. */
+  yearCounts?: Record<string, number>;
   pulledAt: string;
 }
 
@@ -80,6 +83,8 @@ export function queryFor(s: PointSource, p: Part, year: number | null, month?: n
   const aggs = Object.entries(s.measures).map(([k, a]: [string, Agg]) => {
     if (a === "count") return raw ? null : `count(*) as n_${k}`;
     const col = a.slice(a.indexOf(":") + 1);
+    if (a.startsWith("distinct:")) return raw ? null : `count(distinct ${col}) as n_${k}`;
+    if (a.startsWith("count:")) return raw ? null : `count(${col}) as n_${k}`;
     return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
   }).filter(Boolean);
   const span = s.whole && s.date?.kind === "date" ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'` : null;
@@ -120,7 +125,15 @@ async function pullYear(s: PointSource, p: Part, year: number | null, file: stri
   return rows;
 }
 
-export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean } = {}) {
+async function yearCounts(s: PointSource, p: Part) {
+  const where = [s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const r = (await get(resource(p, "json", {
+    $select: `date_trunc_y(${s.date!.col}) as y, count(*) as n`, $group: "y", ...(where ? { $where: where } : {}),
+  }), "json")) as { y?: string; n?: string }[];
+  return Object.fromEntries(r.filter((x) => x.y).map((x) => [x.y!.slice(0, 4), Number(x.n)]));
+}
+
+export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean; resume?: boolean } = {}) {
   const dir = rawDir(p);
   await mkdir(dir, { recursive: true });
   const view = (await get(new URL(`${domainOf(p)}/api/views/${p.id}.json`), "json")) as { rowsUpdatedAt: number };
@@ -145,11 +158,20 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
       }), "json")) as { y?: string }[];
       const t = new Set(touched.map((r) => Number(r.y?.slice(0, 4))));
       years = all.filter((y) => t.has(y) || y === thisYear || !prev.years.includes(y));
+      // Sources that restamp every row nightly (snapshot replace) mark every year touched. Then
+      // compare rows per year with the last pull instead, and re-pull only years whose count moved.
+      if (years.length > 3 && years.length >= all.length * 0.8 && prev.yearCounts) {
+        const now = await yearCounts(s, p);
+        years = all.filter((y) => y === thisYear || !prev.years.includes(y) || now[y] !== prev.yearCounts![y]);
+        log(`${s.dataset}/${p.id}: every row restamped; ${years.length} of ${all.length} years changed in count`);
+      }
     }
   }
   for (const y of years) {
     const t0 = performance.now();
     const label = y ?? (s.date ? "all" : "snapshot");
+    // --resume: an interrupted first pull keeps the years it already wrote.
+    if (opts.resume && y != null && y !== thisYear && (await Bun.file(`${dir}/${label}.csv.sha256`).exists())) continue;
     const n = await pullYear(s, p, y, `${dir}/${label}.csv`);
     log(`${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }
@@ -158,8 +180,9 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
     const r = (await get(resource(p, "json", { $select: `max(${s.date.col}) as d`, $where: `${s.date.col} < '${thisYear + 1}-01-01T00:00:00'` }), "json")) as { d?: string }[];
     through = r[0]?.d?.slice(0, 10) ?? null;
   }
+  const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
   const meta: PartMeta = {
-    rowsUpdatedAt: view.rowsUpdatedAt, watermark, through,
+    rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort(),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     pulledAt: new Date().toISOString(),
@@ -168,16 +191,21 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
   return meta;
 }
 
-export async function pullPoints(only: string[] = [], opts: { force?: boolean } = {}) {
-  for (const s of POINT_SOURCES) {
-    if (only.length && !only.includes(s.dataset)) continue;
-    for (const p of s.parts) {
-      if (p.external) continue;
-      try {
-        await pullPart(s, p, opts);
-      } catch (e) {
-        log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+export async function pullPoints(only: string[] = [], opts: { force?: boolean; resume?: boolean } = {}) {
+  // Four sources at a time: most runs are a metadata check per source, and the slow ones are
+  // server-side grouping, so the portal does the waiting, not us.
+  const queue = POINT_SOURCES.filter((s) => !only.length || only.includes(s.dataset));
+  const work = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      for (const p of s.parts) {
+        if (p.external) continue;
+        try {
+          await pullPart(s, p, opts);
+        } catch (e) {
+          log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+        }
       }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Number(process.env.PULL_CONCURRENCY ?? 4) }, work));
 }

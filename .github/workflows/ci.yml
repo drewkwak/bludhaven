@@ -1,5 +1,5 @@
 # The gates (G1 to G14). Not run yet: the repository cannot push or run Actions until GitHub
-# clears the account. Preview deploys and Lighthouse join once a Cloudflare preview exists.
+# clears the account. Lighthouse runs on staging after each deploy (deploy.yml, job vitals).
 name: ci
 on:
   pull_request:
@@ -21,6 +21,8 @@ jobs:
         run: bun run gates
       - name: G5 build
         run: bun run build
+      - name: G15 first-view budgets
+        run: bun scripts/gates/budget.ts
       - name: G13 gitleaks
         uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }

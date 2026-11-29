@@ -17,7 +17,17 @@ export const config = {
     nysDomain: env("SOCRATA_NYS_DOMAIN", "https://data.ny.gov")!,
     /** The state health department's portal (tier 2 health datasets). */
     nysHealthDomain: env("SOCRATA_NYS_HEALTH_DOMAIN", "https://health.data.ny.gov")!,
+    /** The CDC's portal (PLACES health estimates by tract). */
+    cdcDomain: env("SOCRATA_CDC_DOMAIN", "https://data.cdc.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
+  },
+  fema: {
+    /** FEMA's National Flood Hazard Layer, flood hazard zones (ArcGIS feature layer). */
+    nfhlZones: env("FEMA_NFHL_ZONES", "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28")!,
+  },
+  census: {
+    /** The Census Bureau's ACS summary files (keyless downloads). */
+    summaryFiles: env("CENSUS_SUMMARY_FILES", "https://www2.census.gov/programs-surveys/acs/summary_file")!,
   },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:

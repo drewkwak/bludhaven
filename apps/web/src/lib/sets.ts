@@ -1,6 +1,6 @@
 // Named sets (NYCHA developments) and the relations follow-up questions use. Thresholds are stated
 // once here and repeated in the dossier's method note.
-import type { DatasetManifest, Relation, SetId, Step } from "@bludhaven/schema";
+import type { DatasetManifest, Relation, SetId, Step, WhereCmp } from "@bludhaven/schema";
 import { pubJson } from "./pub";
 
 export interface SetFile {
@@ -38,11 +38,28 @@ export function tractsFor(set: SetFile, rel: Relation, allTracts: string[]): Set
 export const SET_NAMES: Record<SetId, string> = { nycha: "NYCHA developments" };
 const REL_WORDS: Record<Relation, string> = { around: "around", inside: "inside", outside: "away from", compare: "around vs away from" };
 
+/** "where it is highest", "with any", for a join step's chip and caption. */
+export const CMP_WORDS: Record<WhereCmp, string> = { top: "most", bottom: "fewest", any: "any", none: "none", vs: "compared with" };
+
+/** A join step in words: "Tracts with the most evictions", "Tracts where rent rose the most". */
+export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): string {
+  if (s.dataset === "rent") {
+    const ch = s.x !== "amount";
+    return s.cmp === "top" ? (ch ? "where rent rose the most" : "with the highest rent")
+      : s.cmp === "bottom" ? (ch ? "where rent rose the least" : "with the lowest rent")
+        : `compared with ${ch ? "rent change" : "rent"}`;
+  }
+  // The category ("tobacco-retail-dealer") is part of what picks the areas, so it is named too.
+  const n = `${name.toLowerCase()}${s.x ? ` (${s.x.replace(/-/g, " ")})` : ""}`;
+  return s.cmp === "top" ? `with the most ${n}` : s.cmp === "bottom" ? `with the fewest ${n}` : s.cmp === "any" ? `with any ${n}` : s.cmp === "none" ? `with no ${n}` : `compared with ${n}`;
+}
+
 export function stepLabel(s: Step, steps: Step[]): string {
   if (s.kind === "set") return SET_NAMES[s.set];
+  if (s.kind === "where") return `Tracts ${whereLabel(s, s.dataset)}`;
   const ref = steps[s.ref];
   const name = ref?.kind === "set" ? (ref.set === "nycha" ? "NYCHA" : SET_NAMES[ref.set]) : "it";
-  return `Rent ${REL_WORDS[s.rel]} ${name}`;
+  return `${s.measure === "rent" ? "Rent" : "Measured"} ${REL_WORDS[s.rel]} ${name}`;
 }
 
 /** The last measure step, and the set it builds on. */

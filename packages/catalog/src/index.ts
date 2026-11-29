@@ -1,6 +1,7 @@
 // The catalog: every dataset by domain, with what is live and where it comes from.
 import type { LayerId } from "@bludhaven/schema";
 import { TIER1_DATASETS, type DatasetInfo } from "./tier1";
+import { EXPANSION_DATASETS } from "./expansion";
 import TIER2_INDEX from "./tier2.index.gen.json";
 
 export interface LayerInfo {
@@ -13,7 +14,7 @@ export interface LayerInfo {
 
 export type { DatasetInfo } from "./tier1";
 
-/** Kept while the app moves to DATASET_INDEX + loadDatasetDetails(); tier 1 only. */
+/** The hand-configured (tier 1) datasets with their details; Ask's core set is built from these. */
 export const DATASETS: Record<string, DatasetInfo> = TIER1_DATASETS;
 
 const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings", geo: "reference" };
@@ -24,11 +25,13 @@ export interface DatasetIndexEntry {
   domain: string;
   /** 1: hand-configured; 2: generated from the inventory. */
   tier: number;
+  /** The source is no longer updated: marked inactive or historical, or untouched for three years. */
+  archived?: true;
 }
 
 /** Every dataset, small enough for the client bundle. Details load with loadDatasetDetails(). */
 export const DATASET_INDEX: DatasetIndexEntry[] = [
-  ...Object.values(TIER1_DATASETS).map((d) => ({ id: d.id, name: d.name, domain: d.domain ?? BASE_DOMAINS[d.id] ?? "reference", tier: 1 })),
+  ...[...Object.values(TIER1_DATASETS), ...Object.values(EXPANSION_DATASETS)].map((d) => ({ id: d.id, name: d.name, domain: d.domain ?? BASE_DOMAINS[d.id] ?? "reference", tier: 1 })),
   ...(TIER2_INDEX as DatasetIndexEntry[]),
 ];
 
@@ -67,7 +70,7 @@ function layerInfo(k: string): LayerInfo | undefined {
   if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
   const d = BY_ID.get(k);
   if (!d || k === "geo") return undefined;
-  const t1 = TIER1_DATASETS[k];
+  const t1 = TIER1_DATASETS[k] ?? EXPANSION_DATASETS[k];
   return { name: SHORT[k]?.name ?? d.name, sub: SHORT[k]?.sub ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k };
 }
 
@@ -75,3 +78,5 @@ function layerInfo(k: string): LayerInfo | undefined {
 export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
   ["rent", "boro", ...DATASET_INDEX.map((d) => d.id).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
 );
+
+export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

@@ -7,6 +7,8 @@
 # boundary GeoJSONSeq the cubes join to. The data pipeline seeds it once; until then this does
 # nothing. Turn it on with the repo variable REFRESH_ENABLED=true.
 #
+# Owner networks (ADR 0013) rebuild here too; their HPD contact files never go into state/.
+#
 # Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
 # points:tier2 (only when the inventory changes). Run those by hand.
 name: refresh
@@ -60,9 +62,32 @@ jobs:
         run: bun pipeline points:pull $DATASETS
       - name: Rebuild and publish the cubes
         run: bun pipeline points:cubes $DATASETS
+      - name: Owner networks
+        # HPD's registration contacts name people; ADR 0013 uses them only as hashed keys inside
+        # owners:build. Their CSVs stay on the runner (the state sync below leaves them out), so
+        # they are pulled again each day. PLUTO is pulled once per release. ACRIS deeds are kept in
+        # state: owners:acris writes only organizations' names, and later runs read only new deeds.
+        if: env.DATASETS == ''
+        run: |
+          bun pipeline buildings:pull pluto
+          bun pipeline owners:pull
+          bun pipeline owners:acris
+          bun pipeline owners:build
+      - name: Indexes
+        # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
+        # how each landlord network's record ranks.
+        if: env.DATASETS == ''
+        run: |
+          bun pipeline index:around
+          bun pipeline index:landlords
+      - name: Findings
+        # ADR 0014: the nightly scan over the monthly panel. Findings someone approved in
+        # packages/pipeline/src/discover/approved.json publish; the rest wait in review.
+        if: env.DATASETS == ''
+        run: bun pipeline discover
       - name: Save the pull state
         if: always()
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/contacts.csv*" --exclude "owners/registrations.csv*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done

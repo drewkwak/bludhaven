@@ -1,5 +1,5 @@
 // Grading for Spike Ask-3: what Ask would open (compiled C7 search, or a refusal) against a case.
-import { parseSearch } from "@bludhaven/schema";
+import { parseSearch, whereStep } from "@bludhaven/schema";
 import type { Refusal } from "@bludhaven/schema";
 import type { AskCatalog } from "../../src/ask/catalog";
 import { resolvePlace } from "../../src/ask/compile";
@@ -30,6 +30,9 @@ export function caseProblems(cat: AskCatalog, c: Case): string[] {
   for (const e of all) {
     const ids = e.dataset === undefined ? [] : Array.isArray(e.dataset) ? e.dataset : [e.dataset];
     if (ids.length && !ids.some((id) => cat.byId.has(id))) out.push(`no dataset ${ids.join("|")} in the catalog`);
+    const jids = e.join ? [e.join.dataset].flat() : [];
+    // A join whose second dataset is not mapped is skipped only when no alternative can be graded.
+    if (jids.length && !jids.some((id) => cat.byId.has(id)) && !c.alt?.length) out.push(`no join dataset ${jids.join("|")} in the catalog`);
     if (typeof e.place === "string" && !placeId(cat, e.place)) out.push(`place "${e.place}" does not resolve`);
   }
   return out;
@@ -64,6 +67,16 @@ function gradeExpect(cat: AskCatalog, e: Expect, o: Outcome): Omit<Grade, "unbou
   }
   if ((s.rank ?? undefined) !== e.rank) why.push(`rank ${s.rank ?? "none"} ≠ ${e.rank ?? "none"}`);
   if (nycha !== e.nycha) why.push(`nycha ${nycha ?? "none"} ≠ ${e.nycha ?? "none"}`);
+  const w = whereStep(s.steps);
+  if (e.join) {
+    const jw = [e.join.dataset].flat();
+    if (!jw.some((id) => cat.byId.has(id))) why.push(`join dataset ${jw.join("|")} not in the catalog`);
+    else if (!w) why.push(`no join ≠ ${jw.join("|")}`);
+    else {
+      if (!jw.includes(w.dataset)) why.push(`join ${w.dataset} ≠ ${jw.join("|")}`);
+      if (e.join.cmp && !e.join.cmp.includes(w.cmp)) why.push(`join cmp ${w.cmp} ≠ ${e.join.cmp.join("|")}`);
+    }
+  } else if (w) why.push(`stray join ${w.dataset}.${w.cmp}`);
   if (e.lens && s.lens !== e.lens) why.push(`lens ${s.lens} ≠ ${e.lens}`);
   if (e.year !== undefined && s.year !== e.year) why.push(`year ${s.year ?? "latest"} ≠ ${e.year}`);
   if (e.from !== undefined && s.from !== e.from) why.push(`from ${s.from ?? "none"} ≠ ${e.from}`);

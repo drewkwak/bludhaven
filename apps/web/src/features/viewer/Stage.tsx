@@ -1,8 +1,12 @@
-// W3.B: the stage. The map loads after first paint, once the main thread is quiet (no input for
-// 500 ms), into a box already sized for it, so nothing shifts. Instruments sit in a strip docked
-// under the map; nothing sits on the map except the hover readout.
+// W3.B: the stage. The first view shows a picture of the map, drawn on the server from the same
+// tiles and numbers (features/poster), and the live map starts only when someone reaches for it:
+// a pointer over the stage, a wheel, a touch, a focus, or a question that moves the camera. It
+// draws underneath, then fades in over the picture, which matches it pixel for pixel in color and
+// place, so nothing jumps. Views the picture can't show (3D, a selection, a turned camera) start
+// the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
+// nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -14,14 +18,21 @@ import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
-import { heightOf, type Frame, type Resolved } from "../../lib/view";
+import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
+import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
+import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
-import { Table } from "../table/Table";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
+
+// The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
+// Table button starts the download, so the switch is instant.
+const loadTable = () => import("../table/Table");
+const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
@@ -32,7 +43,7 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2 };
+const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZoom: 9.35 };
 const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
 const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
 
@@ -66,8 +77,17 @@ export const Stage = forwardRef<StageApi, {
   onAround?: (a: { id: string; x: number; y: number }) => void;
 }>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, onAround }, ref) {
   const box = useRef<HTMLDivElement>(null);
+  const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  const poster = usePoster(boot, r, search, eventFrame);
+  // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
+  const pictureFirst = useRef(!!poster).current;
+  const [want, setWant] = useState(!poster);
+  const [posterOn, setPosterOn] = useState(!!poster);
+  const [shown, setShown] = useState(!poster);
+  const firstSrc = useRef(poster?.src);
+  const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
@@ -83,16 +103,39 @@ export const Stage = forwardRef<StageApi, {
   focusRef.current = focus;
 
   useImperativeHandle(ref, () => ({
-    fly: (center, zoom, kind) => mapRef.current?.fly({ center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom }, kind),
-    fitBox: (b) => (mapRef.current ? mapRef.current.fitBox(b) : (pendingBox.current = b)),
+    fly: (center, zoom, kind) => {
+      const o = { center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom };
+      if (mapRef.current) return mapRef.current.fly(o, kind);
+      pendingFly.current = o;
+      setWant(true);
+    },
+    fitBox: (b) => {
+      if (mapRef.current) return mapRef.current.fitBox(b);
+      pendingBox.current = b;
+      setWant(true);
+    },
     areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
 
-  // Create the map on idle after first paint.
+  // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
+    const el = stageEl.current;
+    if (want || !el) return;
+    const go = () => setWant(true);
+    const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
+    evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
+    return () => evs.forEach((e) => el.removeEventListener(e, go));
+  }, [want]);
+  useEffect(() => {
+    if (!want && poster?.src !== firstSrc.current) setWant(true);
+  }, [poster?.src, want]);
+
+  // Create the map: at once when someone reached for it, or on idle after first paint.
+  useEffect(() => {
+    if (!want) return;
     let dead = false;
-    const stop = whenQuiet(async () => {
+    const start = async () => {
       const [RentMap, labels] = await Promise.all([import("@bludhaven/map").then((m) => m.loadRentMap()), loadLabels(geo)]);
       if (dead || !box.current) return;
       const origin = location.origin;
@@ -109,8 +152,9 @@ export const Stage = forwardRef<StageApi, {
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
-        camera: z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
-          : { center: LANDING.center, zoom: phone ? 9.35 : LANDING.zoom },
+        camera: pendingFly.current ? pendingFly.current
+          : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
+          : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onSelect: (id, add) => selectRef.current(id, add),
@@ -129,7 +173,8 @@ export const Stage = forwardRef<StageApi, {
       setReady(true);
       if (pendingBox.current) m.fitBox(pendingBox.current);
       else if (!z && focusRef.current?.bbox) m.fitBox(focusRef.current.bbox);
-    });
+    };
+    const stop = pictureFirst ? (void start(), () => {}) : whenQuiet(start);
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
@@ -144,7 +189,7 @@ export const Stage = forwardRef<StageApi, {
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [want]);
 
   // Push the frame into feature-state. Instant: year scrubbing and play never animate.
   // When the question is about a dataset and not rent, that dataset colors the map instead.
@@ -165,11 +210,50 @@ export const Stage = forwardRef<StageApi, {
     m.setStates(next);
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
+  // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
+  const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!search.net || !boot.root.datasets.owners) return setNet(null);
+    let live = true;
+    const id = search.net;
+    void import("../owners/onMap").then(({ showNetwork }) => showNetwork(boot, id, m, () => live)).then((n) => { if (live && n) setNet(n); });
+    return () => {
+      live = false;
+    };
+  }, [search.net, ready]);
+  // The handoff: once the live map has drawn this frame (or someone moves it), it fades in over
+  // the picture, and the picture goes when the fade is done.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready || shown || !F) return;
+    const show = () => setShown(true);
+    m.map.once("idle", show);
+    m.map.once("movestart", show);
+    return () => {
+      m.map.off("idle", show);
+      m.map.off("movestart", show);
+    };
+  }, [ready, F, shown]);
+  useEffect(() => {
+    if (!shown || !posterOn) return;
+    // The fade's end removes the picture; the timer covers a fade that never runs (reduced motion).
+    const el = box.current;
+    const end = (e: TransitionEvent) => e.target === el && setPosterOn(false);
+    el?.addEventListener("transitionend", end);
+    const t = setTimeout(() => setPosterOn(false), MOTION_MS.fade * 8);
+    return () => {
+      el?.removeEventListener("transitionend", end);
+      clearTimeout(t);
+    };
+  }, [shown, posterOn]);
+
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
   const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
-    if (!m || !ready) return;
+    if (!m || !ready || search.net) return;
     if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
     void (async () => {
@@ -195,7 +279,7 @@ export const Stage = forwardRef<StageApi, {
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready, !!eventFrame]);
+  }, [ovLayer, r.year, ready, !!eventFrame, search.net]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -203,14 +287,19 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready || !fr) return;
     if (!inside) return m.setFocus(null, null);
     const lvl = r.info.level;
+    // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
+    if (search.steps.some((st) => st.kind === "where"))
+      return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
     const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
-  }, [focus?.id, inside, ready, fr, r.info.level]);
+  }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
-  const neutral = search.steps.length > 0 && !search.steps.some((st) => st.kind === "measure");
+  // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
+  // An owner network on the map is the question, so the rent colors step back too.
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -249,14 +338,24 @@ export const Stage = forwardRef<StageApi, {
   for (const st of steps) if (st / mpp <= 110) sc = st;
   const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
 
+  const netCaption = net && search.net === net.id ? net.caption : undefined;
+  const cap = netCaption ?? caption;
   return (
-    <main {...stylex.props(s.stage)}>
-      {caption ? <p {...stylex.props(s.caption)} aria-live="polite" title={caption}>{caption}</p> : null}
-      <div ref={box} {...stylex.props(s.map, caption ? s.mapUnderCaption : null)} role="application"
+    <main ref={stageEl} {...stylex.props(s.stage)}>
+      {cap ? (
+        <p {...stylex.props(s.caption)} aria-live="polite" title={cap}>
+          {cap}
+          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
+        </p>
+      ) : null}
+      {posterOn && poster ? <Poster p={poster} under={!!cap} /> : null}
+      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
-      {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
+      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
-        <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        <Suspense fallback={null}>
+          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
@@ -289,6 +388,7 @@ export const Stage = forwardRef<StageApi, {
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
@@ -336,6 +436,26 @@ const s = stylex.create({
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
   },
   mapUnderCaption: { top: "30px" },
+  capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
+    textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  // Picture first: the live map draws unseen, then fades in over the picture.
+  mapWait: { opacity: 0 },
+  mapIn: { opacity: 1, transitionProperty: "opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  // The picture and its labels sit where MapLibre would put them: offsets from the box's center,
+  // one set per zoom (desktop, phone), passed in as custom properties.
+  posterImg: {
+    position: "absolute", maxWidth: "none",
+    left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
+    top: { default: "calc(50% + var(--py))", [media.phone]: "calc(50% + var(--qy))" },
+    width: { default: "var(--pw)", [media.phone]: "var(--qw)" },
+    height: { default: "var(--ph)", [media.phone]: "var(--qh)" },
+  },
+  posterLabel: {
+    position: "absolute", transform: "translate(-50%,-50%)",
+    left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
+    top: { default: "calc(50% + var(--py))", [media.phone]: "calc(50% + var(--qy))" },
+  },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",
@@ -374,3 +494,67 @@ const s = stylex.create({
   },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
+
+interface PosterView {
+  src: string;
+  phoneSrc: string;
+  vars: Record<string, string>;
+  labels: { name: string; vars: Record<string, string> }[];
+}
+
+/** The map picture for this view, or undefined when the picture can't show it as the map would. */
+function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined): PosterView | undefined {
+  const geo = boot.datasets.geo!;
+  const rent = boot.datasets.rent!;
+  const tk = TILE_KEY[r.info.level];
+  const area = tk ? geo.tiles?.[tk] : undefined;
+  const land = geo.tiles?.borough;
+  const bounds = area?.bounds;
+  const cur = r.info.entry.slices[r.year]?.[r.basis];
+  const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
+  const z = search.z;
+  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
+    search.layers.every((l) => l === "rent" || l === "boro") && !search.bearing && !search.pitch;
+  const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
+  if (!plain || !area || !land || !bounds || bounds.length !== 4 || !cur || (r.lens === "change" && !base) || (z && !inRange(z.zoom))) return undefined;
+  const bb = bounds as unknown as [number, number, number, number];
+  const center: [number, number] = z ? [z.lon, z.lat] : LANDING.center;
+  const at = (zoom: number) => ({
+    src: posterSrc({ z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
+      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro") }),
+    box: posterBox(bb, zoom),
+    zoom,
+  });
+  const d = at(z ? z.zoom : LANDING.zoom);
+  const q = at(z ? z.zoom : LANDING.phoneZoom);
+  const px = (n: number) => `${Math.round(n * 100) / 100}px`;
+  const vars = (a: typeof d, b: typeof q) => ({
+    "--px": px(a.box.x0 - worldX(center[0], a.zoom)), "--py": px(a.box.y0 - worldY(center[1], a.zoom)), "--pw": px(a.box.w), "--ph": px(a.box.h),
+    "--qx": px(b.box.x0 - worldX(center[0], b.zoom)), "--qy": px(b.box.y0 - worldY(center[1], b.zoom)), "--qw": px(b.box.w), "--qh": px(b.box.h),
+  });
+  const labels = d.zoom > LABEL_ZOOM.boroughBelow ? [] : boot.boroughLabels.map(([name, lon, lat]) => {
+    const [dx, dy] = offsetOf(lon, lat, center, d.zoom);
+    const [qx, qy] = offsetOf(lon, lat, center, q.zoom);
+    return { name, vars: { "--px": px(dx), "--py": px(dy), "--qx": px(qx), "--qy": px(qy) } };
+  });
+  return { src: d.src, phoneSrc: q.src, vars: vars(d, q), labels };
+}
+
+const BOROUGH_LABEL = labelStyle(true);
+
+/** The picture, under the live map's box, with the borough names the map would set on it. */
+function Poster({ p, under }: { p: PosterView; under: boolean }) {
+  return (
+    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null)} aria-hidden="true">
+      <picture>
+        <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
+        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />
+      </picture>
+      {p.labels.map((l) => (
+        <span key={l.name} {...stylex.props(s.posterLabel)} style={l.vars as React.CSSProperties}>
+          <span style={BOROUGH_LABEL}>{l.name}</span>
+        </span>
+      ))}
+    </div>
+  );
+}

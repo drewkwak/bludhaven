@@ -9,9 +9,10 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { LAYER_RE, span, RELATIONS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
+import { whereLabel } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -141,6 +142,18 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
 function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]; go: (p: Partial<ViewSearch>) => void }) {
   if (step.kind === "set")
     return <Chip k={i ? "Then" : "Set"} label="NYCHA developments" sections={() => []} clear={() => go({ steps: steps.slice(0, i) })} />;
+  if (step.kind === "where") {
+    const name = step.dataset === "rent" ? "rent" : LAYER_INFO[step.dataset]?.name ?? step.dataset;
+    const cmps = WHERE_CMPS.filter((c) => step.dataset !== "rent" || (c !== "any" && c !== "none"));
+    return (
+      <Chip k="Areas" label={whereLabel(step, name)}
+        sections={() => [{ title: "Which tracts", items: cmps.map((cmp) => {
+          const l = whereLabel({ ...step, cmp }, name);
+          return { key: cmp, label: l[0]!.toUpperCase() + l.slice(1), on: step.cmp === cmp, run: () => go({ steps: steps.map((x, j) => (j === i ? { ...step, cmp } : x)) }) };
+        }) }]}
+        clear={() => go({ steps: steps.filter((_, j) => j !== i) })} />
+    );
+  }
   return (
     <Chip k="Tracts" label={`${REL_WORD[step.rel]} NYCHA`}
       sections={() => [{ title: "Which tracts", items: RELATIONS.map((rel) => ({ key: rel, label: REL_WORD[rel][0]!.toUpperCase() + REL_WORD[rel].slice(1) + " NYCHA", on: step.rel === rel,

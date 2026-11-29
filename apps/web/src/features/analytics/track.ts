@@ -1,0 +1,42 @@
+// Product events and typed questions the browser answered itself (C12, ADR 0017). A queue in
+// memory, sent as one sendBeacon when the page is hidden (or when it fills), so tracking never
+// costs a request while someone is using the page. No cookies, no ids: the server adds only a
+// daily hash of Ask's own session, when there is one.
+import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
+import { routeShape } from "../perf/shape";
+
+const queue: BeaconEvent[] = [];
+let listening = false;
+
+function flush() {
+  if (!queue.length || typeof navigator === "undefined" || !("sendBeacon" in navigator)) return;
+  const e = queue.splice(0, EVENTS_PER_BEACON);
+  const phone = matchMedia("(max-width: 899.98px)").matches;
+  navigator.sendBeacon("/api/v1/events", JSON.stringify({ p: routeShape(location.pathname), d: phone ? "phone" : "desktop", e }));
+  if (queue.length) flush();
+}
+
+function push(ev: BeaconEvent) {
+  if (typeof window === "undefined") return;
+  if (!listening) {
+    listening = true;
+    addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+    addEventListener("pagehide", flush);
+  }
+  queue.push(ev);
+  if (queue.length >= EVENTS_PER_BEACON) flush();
+}
+
+/** A key click: kind, an optional short detail, and the answer's qid when it is about an answer. */
+export function track(k: EventKind, x?: string, qid?: string) {
+  push({ k, ...(x ? { x: x.slice(0, 48) } : {}), ...(qid ? { qid } : {}) });
+}
+
+/** A page view, by the route's shape (/t/:id), never the place. */
+export const trackView = (path: string) => track("view", routeShape(path));
+
+/** A typed question the command line answered without Ask. The server redacts it before storing. */
+export function trackQuestion(path: LocalPath, q: string, place?: string) {
+  const text = q.trim().slice(0, 300);
+  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(place && /^(tract|nta|zip|borough):/.test(place) ? { place } : {}) });
+}

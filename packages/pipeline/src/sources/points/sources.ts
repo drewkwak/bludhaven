@@ -1,4 +1,5 @@
 import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
+import { EXPANSION_SOURCES, TIER2_OVERRIDES } from "./expansion";
 import TIER2 from "./tier2.points.gen.json";
 
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
@@ -25,17 +26,21 @@ export interface DateCol {
   kind: "date" | "ymd" | "mdy";
 }
 
-export type Agg = "count" | `sum:${string}` | `median:${string}`;
+/** count(*), sum of a column, median of a column, or a count of distinct values (graded restaurants). */
+/** count rows; count:col counts non-null values; sum:expr sums a column or SoQL expression; median:col needs raw rows. */
+export type Agg = "count" | `count:${string}` | `sum:${string}` | `median:${string}` | `distinct:${string}`;
 
 export interface Part {
   id: string;
-  /** Which portal (config.socrata): NYC Open Data by default, or the state's. */
-  portal?: "nyc" | "nys" | "nyshealth";
+  /** Which portal (config.socrata): NYC Open Data by default, the state's, or the CDC's. */
+  portal?: "nyc" | "nys" | "nyshealth" | "cdc";
   from?: number;
   to?: number;
   /** Overrides for this part (sales: the rolling file has no coordinates). */
   loc?: Loc;
   where?: string;
+  /** Raw folder name when another dataset pulls the same table with a different query (default: id). */
+  raw?: string;
   /** Not on Socrata: pulled by its own module into the same raw folder (Citi Bike). */
   external?: boolean;
 }
@@ -107,7 +112,11 @@ export const TIER1_SOURCES: PointSource[] = [
     parts: [{ id: "erm2-nwe9" }],
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
-    cat: "complaint_type", topK: 15, measures: { requests: "count" }, from: 2020, grain: "year",
+    cat: "complaint_type", topK: 15, from: 2020, grain: "year",
+    // Time to close: closed requests and their summed whole days open (negative spans count as 0),
+    // so average days to close = days_open / closed for any place, year and type.
+    measures: { requests: "count", closed: "count:closed_date", days_open: "sum:case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)" },
+    units: { days_open: "days" },
     // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
     catGroups: [{ match: "noise", label: "Noise" }],
   },
@@ -316,6 +325,10 @@ export const TIER1_SOURCES: PointSource[] = [
 ];
 
 /** Tier 2 is generated from the inventory (`bun pipeline points:tier2 <inventory.csv>`). */
-export const POINT_SOURCES: PointSource[] = [...TIER1_SOURCES, ...(TIER2 as PointSource[])];
+export const POINT_SOURCES: PointSource[] = [
+  ...TIER1_SOURCES,
+  ...EXPANSION_SOURCES,
+  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...TIER2_OVERRIDES[s.dataset] })),
+];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);

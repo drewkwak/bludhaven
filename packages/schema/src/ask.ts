@@ -11,10 +11,20 @@ export interface AskRequest {
   deep?: boolean;
   /** The view the question builds on (serialized C7 search), for follow-ups like "now in Queens". */
   context?: Record<string, string | number>;
+  /** How the question was started, for the question log (C12): typed, a follow-up chip, a starter, a retry. */
+  via?: AskVia;
 }
 
+export const ASK_VIAS = ["typed", "followup", "starter", "retry"] as const;
+export type AskVia = (typeof ASK_VIAS)[number];
+
 /** Slots a headline may use; the browser fills them from the view it draws. */
-export const SLOTS = ["value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count"] as const;
+export const SLOTS = [
+  "value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count",
+  // A joined question (a where step): the primary measure in the lit areas and elsewhere, their
+  // ratio ("2.1×"), and the two measures' rank correlation in words and number ("moderate, 0.42").
+  "inValue", "outValue", "ratio", "corr",
+] as const;
 export type Slot = (typeof SLOTS)[number];
 
 export const REFUSALS = ["no_data", "private_person", "advice", "outside_nyc", "not_data"] as const;
@@ -44,6 +54,11 @@ export interface AskAnswer {
     ms: number;
     /** What each model did, in plain words, in order ("Show your work"). */
     steps?: string[];
+    /**
+     * The question's row in the question log (C12): a random id, not tied to the visitor, that the
+     * browser sends back with follow-up and drill-down clicks on this answer. Absent when nothing logs.
+     */
+    qid?: string;
   };
 }
 

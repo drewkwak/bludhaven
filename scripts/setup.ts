@@ -48,6 +48,14 @@ export interface Deployment {
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
    * Worker is attached to it as a Custom Domain, and its workers.dev address is turned off. */
   customDomain?: string;
+  /** The shared question pool (ADR 0016): Turnstile's public site key, the Stripe Payment Link
+   * "Chip in" opens, and the month cap that mirrors the AI Gateway spend limit. All public. */
+  turnstileSiteKey?: string;
+  supportUrl?: string;
+  monthCap?: string;
+  /** Cloudflare Access in front of /ops (ADR 0017): the team domain and the application's AUD tag. */
+  accessTeam?: string;
+  accessAud?: string;
 }
 
 export function deploymentFromEnv(): Deployment | undefined {
@@ -64,7 +72,19 @@ export function deploymentFromEnv(): Deployment | undefined {
     indexing: env("INDEXING"),
     og: env("OG_WORKER") !== "off",
     customDomain: hostname(env("CUSTOM_DOMAIN")),
+    turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
+    supportUrl: httpsUrl(env("ASK_SUPPORT_URL")),
+    monthCap: env("ASK_MONTH_CAP"),
+    accessTeam: env("ACCESS_TEAM_DOMAIN"),
+    accessAud: env("ACCESS_AUD"),
   };
+}
+
+/** A public https URL, or a clear error (it is shown to visitors as a link). */
+export function httpsUrl(v: string | undefined): string | undefined {
+  if (!v) return undefined;
+  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ASK_SUPPORT_URL "${v}" is not an https URL`);
+  return v;
 }
 
 /** Accepts example.org or https://example.org/ and returns the bare hostname. */
@@ -91,12 +111,31 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       AI_GATEWAY: d.aiGateway ?? "",
       SITE_ORIGIN: d.siteOrigin ?? "",
       INDEXING: d.indexing ?? "",
+      TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
+      ASK_SUPPORT_URL: d.supportUrl ?? "",
+      ASK_MONTH_CAP: d.monthCap ?? "",
+      ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
+      ACCESS_AUD: d.accessAud ?? "",
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
     services: [{ binding: "TILES", service: tilesName(tilesBase, d) }, ...(d.og ? [{ binding: "OG", service: `bludhaven-og${d.suffix}` }] : [])],
+    // Real-user vitals (features/perf) and the question log and product events (ADR 0017).
+    // Analytics Engine creates each dataset on its first write.
+    analytics_engine_datasets: [
+      { binding: "VITALS", dataset: vitalsDataset(base, d) },
+      { binding: "QUESTIONS", dataset: analyticsDataset(base, d, "questions") },
+      { binding: "EVENTS", dataset: analyticsDataset(base, d, "events") },
+    ],
   };
 }
+
+/** The Analytics Engine dataset real-user vitals go to, one per deployment. */
+export const vitalsDataset = (base: Record<string, unknown>, d: Deployment) => analyticsDataset(base, d, "vitals");
+
+/** An Analytics Engine dataset of the app Worker's, one per deployment: bludhaven_web_staging_questions. */
+export const analyticsDataset = (base: Record<string, unknown>, d: Deployment, kind: "vitals" | "questions" | "events") =>
+  `${base.name}${d.suffix}_${kind}`.replace(/[^a-z0-9_]/gi, "_");
 
 export function ogConfig(base: Record<string, unknown>, d: Deployment) {
   return {
