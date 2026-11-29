@@ -41,7 +41,7 @@ export function StandRow({ s: st, title, of, name }: { s: Stand; title: string; 
       </div>
       <div {...stylex.props(s.plot)}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" {...stylex.props(s.svg)}
-          aria-label={`${name}: ${full(st, st.value)}, ${Math.round(st.pct)}th percentile of ${st.of} ${of}. Typical: ${full(st, typical)}.`}>
+          aria-label={`${name}: ${full(st, st.value)}, ${ord(Math.min(99, Math.max(1, st.pct)))} percentile of ${st.of} ${of}. Typical: ${full(st, typical)}.`}>
           {st.q.map((v, i) => (
             <line key={i} x1={X(v)} x2={X(v)} y1={RUG_T} y2={RUG_T + RUG_H} vectorEffect="non-scaling-stroke" {...stylex.props(s.rug, i % 10 === 0 && s.rugDecile)} />
           ))}

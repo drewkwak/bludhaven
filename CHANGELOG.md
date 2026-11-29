@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:35 — The typical place over time
+
+- Each lane of the records strip on place pages carries a thin line for the typical place of the
+  same kind, year by year, on the same scale as the bars, so a place running above or below
+  typical shows across the whole history, not just last year. The readout gives it after a slash.
+- "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
+- The ranked list under an Ask answer can start after the rows the answer already shows.
+- On the map, a tract's "Across datasets" list gives each count against the median tract the same
+  year ("1.7×").
+
 ## 2026-11-28 20:06 — Ask answers take the shape of the question
 
 - While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
