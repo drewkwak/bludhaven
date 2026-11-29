@@ -18,6 +18,7 @@ import { schoolsByNta, type SchoolsSet } from "../../lib/schools";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { lowerName } from "../../lib/lowerName";
 
 const LABEL: Record<string, string> = {
   "nypd.felony": "Felonies", nypd: "Crime complaints", shootings: "Shootings", collisions: "Crashes",
@@ -66,7 +67,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
   // With columns beside the order, the name takes its own line so every column keeps its width.
   const stacked = besides.length > 0;
   const cols = !d ? undefined : stacked ? `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)` : `20px minmax(0,1fr) repeat(${d.series.length}, 72px)`;
-  const words = d?.series.map((x) => x.label.toLowerCase()) ?? [];
+  const words = d?.series.map((x) => lowerName(x.label)) ?? [];
   const headline = top && d ? (
     <>{name(top.id)} is the {safe} {ONE[level]} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
   ) : undefined;

@@ -28,6 +28,7 @@ import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
+import { lowerName } from "../../lib/lowerName";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -375,7 +376,7 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
             {eventFrame ? (
-              <>{ha.value == null ? "No data" : `${count(ha.value)} ${LAYER_INFO[eventFrame.dataset]?.name.toLowerCase() ?? ""}`}, {eventFrame.period}</>
+              <>{ha.value == null ? "No data" : `${count(ha.value)} ${lowerName(LAYER_INFO[eventFrame.dataset]?.name ?? "")}`}, {eventFrame.period}</>
             ) : r.lens === "amount" ? (
               ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
             ) : ha.change == null ? (

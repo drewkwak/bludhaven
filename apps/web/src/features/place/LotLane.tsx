@@ -12,6 +12,7 @@ import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
+import { lowerName } from "../../lib/lowerName";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -28,7 +29,7 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
     const to = new Date().getFullYear();
     return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
   }, [bbl, lane]).data;
-  const what = meta.label.toLowerCase();
+  const what = lowerName(meta.label);
   const here = d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
   const homes = d?.units && d.units > 0 ? d.units : undefined;
   const mine = d && homes ? per100(d.total, homes) : undefined;

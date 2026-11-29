@@ -10,6 +10,7 @@ import { cityDays, responseTimes } from "../../lib/response";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -44,7 +45,7 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["311x" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], cat, query: undefined }, { push: true });
-  const what = d?.label ? `${d.label.toLowerCase()} requests` : "311 requests";
+  const what = d?.label ? `${lowerName(d.label)} requests` : "311 requests";
   const top = shown[0];
   return (
     <Answer
@@ -54,7 +55,7 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
       lede={d === undefined ? "Reading 311 requests…" : d === null ? "Time to close isn't published for 311 yet."
         : `Average days from a request to the agency closing it, ${d.year}, by neighborhood. Each rail is every neighborhood: the notch is the median. Neighborhoods with fewer than 200 closed requests are left out.`}
       note={d ? "Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not counted, so the slowest places may read faster than they are. Which agency handles each kind is not in this view." : undefined}
-      next={d && ask ? (cat ? [{ label: "Every kind of request", go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: `${k.label} only`, go: () => ask(`where do ${k.label.toLowerCase()} requests take longest to close`) }))) : undefined}
+      next={d && ask ? (cat ? [{ label: "Every kind of request", go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: `${k.label} only`, go: () => ask(`where do ${lowerName(k.label)} requests take longest to close`) }))) : undefined}
     >
       {shown.length && d ? (
         <>
@@ -81,7 +82,7 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
               <ol {...stylex.props(s.rows)}>
                 {d.kinds.slice(0, KINDS).map((k) => (
                   <li key={k.key}>
-                    <button type="button" onClick={() => ask?.(`where do ${k.label.toLowerCase()} requests take longest to close`)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: KCOLS }}>
+                    <button type="button" onClick={() => ask?.(`where do ${lowerName(k.label)} requests take longest to close`)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: KCOLS }}>
                       <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>{k.label}</span><span {...stylex.props(s.sub)}>{count(k.closed)} closed</span></span>
                       <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{k.days.toFixed(1)} days</span></span>
                     </button>
