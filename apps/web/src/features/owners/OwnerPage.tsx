@@ -57,7 +57,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       where={f.office ? <span {...stylex.props(ps.dim)}>Named after the business address that links the most of its lots</span> : undefined}
       lede={lede}
       actions={<>
-        <a href={`/?net=${f.id}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
+        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
         <a href={CORRECTIONS} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
       </>}
       main={

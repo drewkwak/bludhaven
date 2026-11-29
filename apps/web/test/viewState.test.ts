@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_SEARCH, parseSearch, type ViewSearch } from "@bludhaven/schema";
-import { freshBase, nextSearch } from "../src/lib/viewState";
+import { changesQuestion, freshBase, nextSearch } from "../src/lib/viewState";
 import { viewOfQuery } from "../src/lib/queryView";
 
 // A view with every question field set, as after a few questions in a row.
@@ -74,6 +74,53 @@ describe("a new question replaces the view", () => {
         z: "12.00/40.7600/-73.9200",
       }),
     ).toEqual(v);
+  });
+});
+
+describe("the typed question always says what the screen shows", () => {
+  // A Brief card: evictions, highest first, in 2025.
+  const brief: ViewSearch = {
+    ...DEFAULT_SEARCH,
+    layers: ["evictions", "boro"],
+    rank: "top",
+    year: 2025,
+    q: "Evictions rose 14% in 2025. Where are there the most?",
+  };
+  test("another measure from a chip drops the question", () => {
+    const v = nextSearch(brief, { layers: ["voting-poll-sites", "boro"], cat: undefined, steps: [] });
+    expect(v.q).toBeUndefined();
+    expect(v.layers).toEqual(["voting-poll-sites", "boro"]);
+  });
+  test("another year, rank, place or kind drops it too", () => {
+    for (const p of [
+      { year: 2019 },
+      { rank: "bottom" as const },
+      { focus: "borough:36047" },
+      { cat: "felony" },
+      { lens: DEFAULT_SEARCH.lens === "change" ? ("amount" as const) : ("change" as const) },
+    ])
+      expect(nextSearch(brief, p).q, JSON.stringify(p)).toBeUndefined();
+  });
+  test("opening one place under the question keeps it; moving off the place asked about drops it", () => {
+    const open = nextSearch(brief, { sel: ["tract:36047030500"] });
+    expect(open.q).toBe(brief.q);
+    expect(nextSearch(open, { sel: ["tract:36047030600"] }).q).toBeUndefined();
+  });
+  test("display changes keep it: borough lines, the level, the camera, the rail", () => {
+    for (const p of [
+      { layers: ["evictions" as const] },
+      { level: "nta" as const },
+      { z: { zoom: 13, lat: 40.7, lon: -73.9 } },
+      { rail: true },
+      { relief: true },
+    ])
+      expect(nextSearch(brief, p).q, JSON.stringify(p)).toBe(brief.q);
+  });
+  test("a patch that brings its own question keeps that one", () => {
+    expect(nextSearch(brief, { layers: ["nypd", "boro"], q: "crime" }).q).toBe("crime");
+  });
+  test("changesQuestion ignores identical values", () => {
+    expect(changesQuestion(brief, { ...brief, layers: ["evictions", "boro"], steps: [] })).toBe(false);
   });
 });
 
