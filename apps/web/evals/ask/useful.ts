@@ -217,7 +217,7 @@ export const USEFUL: UsefulCase[] = [
   C(40, "housing-justice", "Do evictions track rent increases?", "none",
     { op: "relate", entity: "tract", measures: ["evictions", "rent"], norm: "per.homes", shows: "Scatter of eviction rate against real rent change, with the correlation, its confidence and the outliers named." },
     [],
-    e(4, "The scatter layout exists for joins.")),
+    e(5, "The join's scatter by rank with the rank correlation in words, its 95% interval (saying so when it includes no link), the not-causation line, and the places furthest off the pattern named on both sides, each selecting its area; \"track\", \"follow\" and \"related\" now count as join words. Read from code: the scatter needs a model answer, so not seen locally.")),
 
   // ── Health and environment ────────────────────────────────────────────────────────────────────
   C(41, "health", "Asthma rates by neighborhood", "none",

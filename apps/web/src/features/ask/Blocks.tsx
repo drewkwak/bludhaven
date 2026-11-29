@@ -10,7 +10,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, signed, usd } from "@bludhaven/schema";
 import { gapWords, shiftWords, type BodyData, type CompareData, type DeltaData, type FigureData, type PodiumData, type ScatterData, type SplitData, type TrendData } from "../../lib/answer";
-import { corrWords } from "../../lib/join";
+import { corrWords, offPattern, rhoInterval } from "../../lib/join";
 
 type Unit = "usd" | "pct" | "count";
 const fmt = (u: Unit | "rate", v: number) => (u === "usd" ? usd(v) : u === "pct" ? pct(v) : u === "rate" ? (v < 10 ? v.toFixed(1) : count(Math.round(v))) : count(v));
@@ -318,6 +318,8 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
   const [one, many] = AREA[d.level];
   const link = d.rho == null ? "Too few areas to measure a link" : `${corrWords(d.rho).replace(/^\w/, (c) => c.toUpperCase())} rank correlation`;
   const set = (p: typeof hot) => { setHot(p); onHover(p?.id ?? null); };
+  const ci = d.rho == null ? undefined : rhoInterval(d.rho, d.points.length);
+  const off = offPattern(d.points, 2);
   return (
     <div {...stylex.props(s.block)}>
       <figure {...stylex.props(s.fig)}>
@@ -339,7 +341,15 @@ function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string 
         {hot ? <><span {...stylex.props(s.name, s.first)}>{hot.name}</span> · <b {...stylex.props(s.v)}>{fmt(d.yUnit, hot.a)}</b> {d.yLabel} · <b {...stylex.props(s.v)}>{fmt(d.xUnit, hot.b)}</b> {d.xLabel}</>
           : <>Up: higher {d.yLabel}. Right: higher {d.xLabel}. One dot per {one}.</>}
       </p>
-      <p {...stylex.props(s.note)}>{link} across {count(d.points.length)} {many}.{d.rho != null && Math.abs(d.rho) >= 0.1 ? " That says they move together, not that one causes the other." : ""}</p>
+      <p {...stylex.props(s.note)}>{link} across {count(d.points.length)} {many}{ci ? ` (95% interval ${ci[0].toFixed(2)} to ${ci[1].toFixed(2)}${ci[0] < 0 && ci[1] > 0 ? ", which includes no link at all" : ""})` : ""}.{d.rho != null && Math.abs(d.rho) >= 0.1 ? " That says they move together, not that one causes the other." : ""}</p>
+      {off.upLeft.length || off.downRight.length ? (
+        <p {...stylex.props(s.note)}>
+          Off the pattern:{" "}
+          {[[off.upLeft, `high ${d.yLabel}, low ${d.xLabel}`], [off.downRight, `low ${d.yLabel}, high ${d.xLabel}`]].filter(([ps]) => (ps as typeof d.points).length).map(([ps, what], k) => (
+            <span key={k}>{k ? "; " : ""}{(ps as typeof d.points).map((p, i) => <span key={p.id}>{i ? ", " : ""}<button type="button" {...stylex.props(s.pick)} onClick={() => onPick(p.id)} onPointerEnter={() => onHover(p.id)} onPointerLeave={() => onHover(null)}>{p.name}</button></span>)} ({what as string})</span>
+          ))}.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -368,6 +378,7 @@ const s = stylex.create({
   axis: { display: "flex", justifyContent: "space-between", gap: "8px", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", marginTop: "2px" },
   axisMid: { textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  pick: { font: "inherit", color: color.fg2, backgroundColor: "transparent", borderWidth: 0, padding: 0, cursor: "pointer", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "2px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   row: {
     display: "grid", gridTemplateColumns: "16px minmax(0,1fr) auto", gridTemplateRows: "auto auto", columnGap: "8px", alignItems: "baseline", width: "100%",
     borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise }, textAlign: "left", cursor: "pointer",

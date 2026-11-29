@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 04:58 — How sure a link is, and who breaks it
+
+- When an answer sets two measures against each other ("do evictions track rent increases?"), it now
+  gives the rank correlation's 95% interval, says when that interval includes no link at all, and
+  names the places furthest off the pattern on each side, each selecting its area on the map.
+- "Track", "follow", "go with" and "related" now read as relating two datasets.
+
 ## 2026-11-29 04:31 — Cleanest restaurants by cuisine
 
 - "Best food safety grades in the East Village" now ends with the cleanest restaurant of each
