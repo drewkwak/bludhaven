@@ -1,7 +1,7 @@
 import { parseSearch } from "@bludhaven/schema";
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
-import { compile } from "../../src/ask/compile";
+import { compile, rentGuard, yearOutside } from "../../src/ask/compile";
 import { comparedPlaces, decide, nychaWords, shortlist, type RunAI } from "../../src/ask/decide";
 import { parseQuestion } from "../../src/lib/parse";
 import { CASES, type Case } from "./cases";
@@ -188,6 +188,24 @@ describe("Ask-3 grading", () => {
   });
 });
 
+describe("context the models dropped", () => {
+  test("a start year with change words is a change, even when the view it edits was an amount", () => {
+    const r = compile(cat, { dataset: "rent", place: "bushwick", from: 2010, lens: "amount" }, "what about since 2010");
+    expect(r.ok && parseSearch(r.search).lens).toBe("change");
+    const plain = compile(cat, { dataset: "rent", place: "bushwick", from: 2010, lens: "amount" }, "rent in bushwick from 2010 to 2020");
+    expect(plain.ok && parseSearch(plain.search).lens).toBe("amount");
+  });
+  test("rent is rent, not affordable housing, unless the question says so", () => {
+    expect(rentGuard({ dataset: "affordable", nycha: "inside" }, "rent inside NYCHA developments").dataset).toBe("rent");
+    expect(rentGuard({ dataset: "affordable" }, "affordable rent lotteries in the Bronx").dataset).toBe("affordable");
+  });
+  test("a year the dataset doesn't cover is caught, unless it may be a joined dataset's", () => {
+    expect(yearOutside(cat, { dataset: "evictions" }, "evictions in 2026")).toBe(2026);
+    expect(yearOutside(cat, { dataset: "evictions" }, "evictions in 2022")).toBeUndefined();
+    expect(yearOutside(cat, { dataset: "evictions", join: { dataset: "rent", cmp: "vs" } }, "evictions vs rent in 2026")).toBeUndefined();
+  });
+});
+
 describe("a dataset asked over time", () => {
   test("with no start year reads the last five full years, and says so", () => {
     const r = compile(cat, { dataset: "evictions", place: "bushwick" }, "how have evictions changed in bushwick");
@@ -220,5 +238,29 @@ describe("places side by side", () => {
     expect(boros).toEqual(["Brooklyn", "Bronx"]);
     expect(comparedPlaces("evictions in brooklyn and the bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
     expect(comparedPlaces("compare nycha in brooklyn vs bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
+  });
+});
+
+describe("the small model's loop", () => {
+  test("a rejected answer on the last step still gets its repair call", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    let n = 0;
+    const call = (name: string, args: unknown) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${n}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }], usage: {} });
+    const run: RunAI = async () => {
+      n++;
+      if (n < 5) return call("find_datasets", { words: "rats" });
+      if (n === 5) return call("answer", { dataset: "evictions", cat: "made-up" });
+      return call("answer", { dataset: "evictions", place: "bushwick" });
+    };
+    const r = await modelLoop(run, cat, "evictions in bushwick");
+    expect(r.compiled?.ok).toBe(true);
+    expect(n).toBe(6);
+  });
+
+  test("a headline about {top} is a ranking even when rank was left out", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    const run: RunAI = async () => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "a", type: "function", function: { name: "answer", arguments: JSON.stringify({ dataset: "evictions", headline: "Evictions are highest in {top}" }) } }] } }], usage: {} });
+    const r = await modelLoop(run, cat, "where are the most evictions");
+    expect(r.compiled?.ok && parseSearch(r.compiled.search).rank).toBe("top");
   });
 });

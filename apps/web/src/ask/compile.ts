@@ -71,12 +71,29 @@ export function resolvePlace(cat: AskCatalog, phrase: string) {
 const RENT_Q = /\b(rents?|rental|rented|renting|expensive|cheap\w*|pricey|priciest)\b/i;
 const SALE_Q = /\b(sales?|sold|sell|buy|bought|purchase|condos?|co-?ops?|home prices?|property values?|assess\w*|valuations?)\b/i;
 const CHANGE_Q = /\b(rose|rise|risen|rising|grew|grow|growing|fell|fall|falling|drop\w*|chang\w*|increas\w*|decreas\w*|since|over time|trend\w*)\b/i;
+const AFFORDABLE_Q = /\b(affordable|subsidi[sz]ed|income[- ]restricted|housing new york|lottery|lotteries|new homes?|units? built)\b/i;
+/** Years the question names (1900 to 2099). */
+const YEARS_Q = /\b(19\d{2}|20\d{2})\b/g;
+
+/**
+ * A year the question names that the dataset does not cover. The small model, told the year is out
+ * of range, dropped it and answered for the latest year ("citi bike trips in 2024" showed 2025), so
+ * this is a refusal instead. Joined questions are left alone: the year may be the other dataset's.
+ */
+export function yearOutside(cat: AskCatalog, spec: Pick<AskSpec, "dataset" | "join">, q: string): number | undefined {
+  const ds = cat.byId.get(spec.dataset);
+  if (!ds || spec.join) return undefined;
+  return [...q.matchAll(YEARS_Q)].map((m) => Number(m[1])).find((y) => y < ds.years[0] || y > ds.years[1]);
+}
+
 /** Sale prices, condo comparables and assessments read like rent to a model, but are not. */
 const SALE_LIKE = (id: string) => id === "sales" || /(^|-)(sales?|condo\w*|comparable\w*|assess\w*|valuation\w*)(-|$)/.test(id);
 
-/** A question that says rent, and nothing about sales, is answered with rent whatever was picked. */
+/** A question that says rent, and nothing about sales or subsidized housing, is answered with rent
+ * whatever was picked. Clef read "rent inside NYCHA developments" as affordable housing. */
 export function rentGuard(spec: AskSpec, q: string): AskSpec {
-  if (spec.join || !RENT_Q.test(q) || SALE_Q.test(q) || /affordable housing/i.test(q) || !SALE_LIKE(spec.dataset)) return spec;
+  const wrong = SALE_LIKE(spec.dataset) || (spec.dataset === "affordable" && !AFFORDABLE_Q.test(q));
+  if (spec.join || !RENT_Q.test(q) || SALE_Q.test(q) || /affordable housing/i.test(q) || !wrong) return spec;
   const { cat: _c, ...rest } = spec;
   return { ...rest, dataset: "rent", lens: CHANGE_Q.test(q) ? "change" : "amount" };
 }
@@ -142,7 +159,9 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   }
   if (ds.id === "rent") {
     raw.layers = "rent,boro";
-    raw.lens = spec.lens ?? (spec.from ? "change" : "amount");
+    // A start year with change words is a change, even when a follow-up carried "amount" over from
+    // the current view ("rent in Harlem", then "what about since 2010").
+    raw.lens = spec.from && CHANGE_Q.test(q) ? "change" : (spec.lens ?? (spec.from ? "change" : "amount"));
   } else {
     raw.layers = `${ds.id},boro`;
     if (spec.cat) raw.cat = spec.cat;
