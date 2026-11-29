@@ -58,7 +58,7 @@ const BIS_WANT: Want = {
   permitted: ["fully_permitted"],
   signoff: ["signoff_date"],
 };
-const CERT_WANT: Want = { job: ["job_number", "job_filing_name", "job__"] };
+const CERT_WANT: Want = { job: ["job_filing_name", "job_number", "job__"], type: ["job_type"] };
 const LOT_WANT: Want = { bbl: ["bbl"], geom: ["the_geom", "geom"] };
 
 /** One planned building before it has an outline. */
@@ -210,7 +210,7 @@ export async function buildPlanned() {
     BIS_WANT,
     (c) => `${c.type}='NB' AND ${c.doc}='01' AND ${c.status} in ('P','K','Q','R')`,
   );
-  const certs = await pull(CERTS, CERT_WANT, (c) => (c.job ? `${c.job} IS NOT NULL` : "1=0"));
+  const certs = await pull(CERTS, CERT_WANT, (c) => (c.job && c.type ? `${c.job} IS NOT NULL AND upper(${c.type}) like 'NEW BUILDING%'` : "1=0"));
   for (const [id, got, need] of [
     [DOB_NOW_JOBS, nowRows, NOW_WANT],
     [BIS_JOBS, bisRows, BIS_WANT],
