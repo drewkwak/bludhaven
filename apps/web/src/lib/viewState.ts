@@ -1,6 +1,6 @@
 // One source of truth for the workspace: the URL. A new question replaces the whole view; it never
 // patches the view before it. Only how the person likes to look at things carries over (dollars,
-// the price index, classes, the rail, relief, map or table, and the camera). Everything that says
+// the price index, classes, the rail, relief, map or table, the camera, and the answer on its own). Everything that says
 // what is being asked (place, measure, year, rank, steps, the grammar query, the question text)
 // starts from the defaults, so nothing from the last question lingers on the map or in the panel.
 import { DEFAULT_SEARCH, type ViewSearch } from "@bludhaven/schema";
@@ -16,6 +16,7 @@ export const KEPT = [
   "z",
   "pitch",
   "bearing",
+  "simple",
 ] as const satisfies readonly (keyof ViewSearch)[];
 
 /** The view a new question starts from: the defaults, plus the person's display preferences. */

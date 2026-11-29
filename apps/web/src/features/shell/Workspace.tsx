@@ -9,6 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { TextButton } from "@bludhaven/ui";
 import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
@@ -72,7 +73,13 @@ export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: 
 
 type Place = NonNullable<Parsed["place"]>;
 
-export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+  // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
+  // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
+  const guideRef = useRef(false);
+  const fromGuide = (patch: Partial<ViewSearch>) =>
+    guideRef.current && !("explore" in patch) && Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+  const navUrl = useCallback<Nav>((patch, opts) => navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, opts), [navProp]);
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws. The card belongs to one
   // question (askFor): when the URL's question is another, the card goes, and a request still
@@ -429,6 +436,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     // A new question replaces the view at once: the old place, layers and panel go now, not when
     // the answer arrives, and Back returns to the view it was asked from.
     const from = search;
+    const keepSimple = search.simple || guideRef.current;
     if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
     setBuilding(null);
     if (deep) return askModel(q, deep, turnstile, via, from);
@@ -462,7 +470,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(r.href);
+        } else pageLoad(keepSimple && r.href.startsWith("/?") ? `${r.href}&simple=1` : r.href);
       });
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
   useEffect(() => {
@@ -568,11 +576,20 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // On a phone a simple answer opens with its sheet up, so the answer is the first thing read (QA-86).
+  useEffect(() => {
+    if (search.simple && matchMedia("(max-width: 899.98px)").matches) setSheetFull(true);
+  }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
   const railShut = useRailShut();
-  const hasRail = !(level0 && !search.rail);
+  // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
+  const simple = search.simple;
+  // Under a simple answer the map's rent legend would describe something nobody asked about (QA-86):
+  // a panel answer that draws nothing of its own over the default rent map shows no legend.
+  const legendOff = simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  const hasRail = !(level0 && !search.rail) && !simple;
   useEffect(() => {
     if (!hasRail) return;
     const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
@@ -585,17 +602,18 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
   // Moving the quiet map (z, pitch, bearing) keeps the guide.
   const guide = !ask && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
+  guideRef.current = guide;
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
-      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
+      <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         {...(here ? { here } : {})} {...(handed ? { run: handed } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
@@ -625,14 +643,20 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
+      {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={neutralView} paint={paint} />
-        {paint ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        {paint || simple ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
-      </section>
+      </section>}
       <Sheet full={sheetFull} setFull={setSheetFull}>
+        {simple ? (
+          <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
+            <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
+            <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
+          </nav>
+        ) : null}
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
@@ -706,6 +730,21 @@ const s = stylex.create({
     gridTemplateAreas: { default: '"guide stage"', [media.phone]: '"guide" "stage"' },
     paddingBottom: 0,
   },
+  // The answer on its own: the map and the answer column, a legend under the map, nothing else.
+  simple: {
+    gridTemplateColumns: {
+      default: `minmax(0,1fr) minmax(${layout.dossier}, 32rem)`,
+      [media.narrow]: `minmax(0,1fr) ${layout.dossierNarrow}`,
+      [media.phone]: "minmax(0,1fr)",
+    },
+    gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr) auto`, [media.phone]: "auto minmax(0,1fr) auto" },
+    gridTemplateAreas: { default: '"cmd cmd" "stage dos" "lanes dos"', [media.phone]: '"cmd" "stage" "lanes"' },
+  },
+  simpleBar: {
+    display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
+    paddingBlock: "8px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, fontSize: t.sm,
+  },
+  simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   building: {
     display: "grid", gap: "2px", paddingBlock: "14px", paddingInline: "20px", textDecoration: "none", color: color.fg,
     borderBottom: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", ":hover": color.raise },
