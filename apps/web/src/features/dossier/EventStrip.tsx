@@ -246,7 +246,8 @@ const s = stylex.create({
   hitRatio: { right: { default: "308px", [media.phone]: "68px" } },
   group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, letterSpacing: "0.06em", textTransform: "uppercase", paddingBottom: "2px", paddingTop: "2px" },
   groupGap: { paddingTop: "12px" },
-  name: { position: "relative", fontSize: t.md, color: color.fg2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", height: "22px", lineHeight: "22px" },
+  // A long name ("Permits issued (DOB NOW)") wraps onto a second line rather than ending in an ellipsis.
+  name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "3px", display: "flex", alignItems: "center" },
   // The lane someone came for: its name bright with an ice tick before it; the others step back.
   nameOn: { color: color.fg, fontWeight: t.w500, paddingLeft: "10px" },
   flag: { position: "absolute", left: 0, top: "5px", bottom: "5px", width: "2px", backgroundColor: color.ice },
