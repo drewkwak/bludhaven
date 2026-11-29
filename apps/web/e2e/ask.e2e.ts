@@ -71,3 +71,11 @@ test("Ask refuses questions about a private person", async ({ request }) => {
   const a = (await (await request.post("/api/v1/ask", { data: { q: "who is my landlord" } })).json()) as AskAnswer;
   expect(a.refusal).toBe("private_person");
 });
+
+test("Ask explains why a place stands where it does from that place's own facts", async ({ request }) => {
+  const a = (await (await request.post("/api/v1/ask", { data: { q: "why is Bushwick (East) so expensive?" } })).json()) as AskAnswer;
+  expect(a.how.route).toBe("model");
+  expect(a.search.focus).toMatch(/^nta:/);
+  expect(a.message).toContain("From the facts:");
+  expect((a.how.steps ?? []).some((s) => /median rent/i.test(s)), (a.how.steps ?? []).join("; ")).toBe(true);
+});

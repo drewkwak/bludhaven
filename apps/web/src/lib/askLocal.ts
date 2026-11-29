@@ -345,7 +345,10 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
 ];
 
 /** Ask answers this question itself, or says plainly what it lacks: the bar must not open a map for it. */
-export const claimsLocal = (q: string) => asksLotHere(q) || asksPlaceHere(q) || GATED.some(([, test]) => !!test(q));
+export const claimsLocal = (q: string) => asksWhy(q) || asksLotHere(q) || asksPlaceHere(q) || GATED.some(([, test]) => !!test(q));
+
+/** "Why is Sunnyside Yards so expensive?": Ask explains from the place's own facts on the server (ask/explain; the same words as its WHY_Q). */
+export const asksWhy = (q: string) => /^\s*(why|how come)\b|\bwhat (makes|explains)\b|\bwhy (is|are|does|do|did|has|have)\b/i.test(q);
 
 /** What a question lacks: a building or a place on screen, or a dataset (`missing-<id>`). */
 export type Need = "building" | "place" | `missing-${string}`;
@@ -407,6 +410,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const ctx = contextNeed(q, c);
   if (ctx) return { kind: "query", query: needQuery(ctx) };
+  // A why-question is for the explanation, not a panel of the numbers.
+  if (asksWhy(q)) return undefined;
   const named = asksProfile(q) ? await namedProfileQuery(q, c.boot).catch(() => undefined) : undefined;
   if (named) return { kind: "query", query: named };
   const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;
