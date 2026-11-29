@@ -42,6 +42,8 @@ export const config = {
     relationships: env("CENSUS_RELATIONSHIPS", "https://www2.census.gov/geo/docs/maps-data/data")!,
     /** The Census Data API (keyless at this volume), for older ACS vintages. */
     api: env("CENSUS_API", "https://api.census.gov/data")!,
+    /** The Data API now refuses keyless calls (a redirect to missing_key.html); a free key from api.census.gov/data/key_signup.html. */
+    apiKey: env("CENSUS_API_KEY"),
   },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:
