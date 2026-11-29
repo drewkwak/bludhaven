@@ -75,12 +75,15 @@ export async function handleAsk(req: Request): Promise<Response> {
   const send = (ev: AskEvent) => w.write(enc.encode(`${JSON.stringify(ev)}\n`)).catch(() => {});
   // The cookie has to be known before the body starts, so the session id is settled here.
   const sid = sessionOf(req);
+  // The first line goes out at once, so the browser knows the stream is live. (no-transform below
+  // keeps a compressing proxy from holding the small lines back until the answer.)
+  void send({ type: "step", text: "Reading the question" });
   const work = answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid)
     .then(({ answer }) => send({ type: "answer", answer }))
     .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: "Ask is unavailable right now" }); })
     .finally(() => w.close().catch(() => {}));
   void work;
-  return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store", ...sessionCookie(sid) } });
+  return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
 }
 
 const sessionOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ?? crypto.randomUUID();
