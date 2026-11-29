@@ -11,7 +11,7 @@ import { catOf } from "./categoryRank";
 import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
-import { parseQuestion } from "./parse";
+import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { addressesIn } from "./addresses";
@@ -19,6 +19,14 @@ import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
 export { addressesIn };
+
+/** The question with its (first) address swapped for another: "is 123 Main St good" at "123 Main St, Queens". */
+export function withAddress(q: string, address: string): string {
+  const old = addressesIn(q, 1)[0];
+  if (!old) return `${q.replace(/[?.!\s]+$/, "")} at ${address}`;
+  const i = q.toLowerCase().indexOf(old.toLowerCase());
+  return i < 0 ? `${q.replace(/[?.!\s]+$/, "")} at ${address}` : q.slice(0, i) + address + q.slice(i + old.length);
+}
 
 const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
 /** The question is about the building on screen. */
@@ -240,6 +248,15 @@ export async function healthQuery(q: string, boot: Boot): Promise<Query | undefi
   return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
 }
 /** "Does a new bike lane reduce crashes?": lib/bikelanes' before-and-after with a comparison group. */
+/** "Do evictions track rent increases?": a count set against rent change, neighborhood by neighborhood. */
+const RELATE_Q = /\b(track|tracks|tracking|follow|follows|related|relate|linked|link|correlat\w*|tied to|go(?:es)? (?:up )?(?:along )?with|rise with|rises with)\b/i;
+export const relateRentQuery = (q: string): Query | undefined => {
+  if (!RELATE_Q.test(q) || !/\brents?\b/i.test(q)) return undefined;
+  const t = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  const ds = DATASET_WORDS.find(([re, id]) => id !== "rent" && re.test(t))?.[1];
+  return ds ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: ds }, { dataset: "rent" }] } : undefined;
+};
+
 export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) && /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q)
   ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "bikelanes" }, { dataset: "collisions", cat: "cyclists_injured" }] }
   : undefined);
@@ -332,6 +349,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["housing-database-project-level"], newHomesQuery],
   [["buildings"], topLotsQuery],
   [["bikelanes", "collisions"], bikeLaneQuery],
+  [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
   [["environment"], environmentQuery],
   [["trees"], shareQuery],
@@ -351,7 +369,7 @@ export const claimsLocal = (q: string) => asksWhy(q) || asksLotHere(q) || asksPl
 export const asksWhy = (q: string) => /^\s*(why|how come)\b|\bwhat (makes|explains)\b|\bwhy (is|are|does|do|did|has|have)\b/i.test(q);
 
 /** What a question lacks: a building or a place on screen, or a dataset (`missing-<id>`). */
-export type Need = "building" | "place" | `missing-${string}`;
+export type Need = "building" | "unfound" | "place" | `missing-${string}`;
 /** The measure dataset that marks a Need query; features/place/QueryPanel routes it to NeedPanel. */
 export const NEED = "ask";
 export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: NEED, cat: need }] });
@@ -434,6 +452,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (food) return { kind: "query", query: food };
   const rq = c.boot.root.datasets["311x"] && responseAsked(q) ? responseQuery(q, await categoriesOf(c.boot, "311x").catch(() => [])) : undefined;
   if (rq) return { kind: "query", query: rq };
+  const rel = c.boot.root.datasets.rent && c.boot.root.datasets.pluto ? relateRentQuery(q) : undefined;
+  if (rel && "dataset" in rel.measures[0]! && c.boot.root.datasets[rel.measures[0].dataset]) return { kind: "query", query: rel };
   const bq = c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions ? bikeLaneQuery(q) : undefined;
   if (bq) return { kind: "query", query: bq };
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
@@ -506,7 +526,8 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
   const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
-  if (bbls.some((b) => !b)) return undefined;
+  // An address the city's address points don't have: say so and ask again, never a model's guess.
+  if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
   const lane = bbls.length === 1 && laneAsked(q) ? laneOf(q) : undefined;
