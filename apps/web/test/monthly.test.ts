@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { clear, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
+import { describe, expect, test } from "bun:test";
+import { clear, fullMonth, measureKey, monthShift, yearToDate, type MonthlyFile } from "../src/lib/monthly";
 
 const months = ["2024-01", "2024-02", "2024-03", "2024-04", "2025-01", "2025-02", "2025-03", "2025-04"];
 
@@ -36,4 +36,13 @@ test("a category finds its measure; else the primary", () => {
   expect(measureKey(f, "felony-assault")).toBe("count.felony-assault");
   expect(measureKey(f, "nope")).toBe("count");
   expect(measureKey(f)).toBe("count");
+});
+
+describe("a month still under way is never the latest full month", () => {
+  const now = new Date("2026-11-29T15:00:00Z");
+  test("the current month steps back", () => expect(fullMonth("2026-11", undefined, now)).toBe("2026-10"));
+  test("a watermark inside October steps back to September", () => expect(fullMonth("2026-10", "2026-10-21", now)).toBe("2026-09"));
+  test("a watermark on October's last day keeps October", () => expect(fullMonth("2026-10", "2026-10-31", now)).toBe("2026-10"));
+  test("an older last_full is kept", () => expect(fullMonth("2026-08", "2026-11-20", now)).toBe("2026-08"));
+  test("January steps back into December", () => expect(fullMonth("2027-01", undefined, new Date("2027-01-05T00:00:00Z"))).toBe("2026-12"));
 });

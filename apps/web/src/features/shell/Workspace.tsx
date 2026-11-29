@@ -13,7 +13,7 @@ import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereS
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
-import { frame, inRank, resolve, type Frame } from "../../lib/view";
+import { frame, inRank, rankablePlace, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { rankTop } from "../../lib/rank";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
@@ -61,6 +61,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const geo = boot.datasets.geo!;
   const r = resolve(rent, search);
   const places = useAsync<Places>(() => loadPlaces(geo), [geo.version]).data;
+  const ntaOf = (t: string) => places?.tract[t]?.[1];
   const stage = useRef<StageApi | null>(null);
 
   // The shown year, the baseline, and their slices.
@@ -182,15 +183,15 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
       if (!evFrame.rankable) return [];
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
-        .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
+        .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
       const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
       return rankTop(rs, search.rank).rows;
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
-    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
+    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
     return rankTop(xs, search.rank).rows;
-  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer]);
+  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer, places]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);

@@ -31,3 +31,18 @@ test("bike lane questions", () => {
   expect(bikeLaneQuery("are protected lanes safer")).toBeDefined();
   expect(bikeLaneQuery("where are the bike lanes")).toBeUndefined();
 });
+
+test("with no comparison group there are no rows, never NaN", () => {
+  const injured = new Map([["T", series((y) => (y < 2017 ? 30 : 15))], ["U", series(() => 20)]]);
+  const lanes = { T: [[2017, 2.5, 0, 0, 0]], U: [[2016, 2, 0, 0, 0]] };
+  const out = laneEffect(lanes, injured, { first: 2015, last: 2019 });
+  expect(out.control).toBe(0);
+  expect(out.rows).toEqual([]);
+});
+
+test("non-residential areas are neither treated nor compared", () => {
+  const injured = new Map([["T", series((y) => (y < 2017 ? 30 : 15))], ["C", series(() => 30)], ["PARK", series(() => 0)]]);
+  const out = laneEffect({ T: [[2017, 2.5, 0, 0, 0]] }, injured, { first: 2015, last: 2019, keep: (id) => id !== "PARK" });
+  expect(out.control).toBe(1);
+  expect(out.rows.every((r) => Number.isFinite(r.diff))).toBe(true);
+});
