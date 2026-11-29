@@ -4,39 +4,77 @@ import { log } from "./log";
 
 const [cmd, ...args] = process.argv.slice(2);
 const commands: Record<string, () => Promise<unknown>> = {
-  "rent:import": async () => (await import("./sources/rent/import")).importRent(),
+  "rent:import": async () =>
+    (await import("./sources/rent/import")).importRent(),
   "geo:fetch": async () => (await import("./geo/fetch")).fetchBoundaries(),
   "geo:build": async () => (await import("./tiles/build")).buildGeo(),
   "rent:cubes": async () => (await import("./cubes/rent/build")).buildRent(),
-  "events:pull": async () => (await import("./sources/socrata/pull")).pullAll(args),
-  "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
+  "events:pull": async () =>
+    (await import("./sources/socrata/pull")).pullAll(args),
+  "events:cubes": async () =>
+    (await import("./cubes/events/build")).buildEvents(args),
   "points:refs": async () => (await import("./sources/points/refs")).pullRefs(),
-  "points:pull": async () => (await import("./sources/points/pull")).pullPoints(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force"), resume: args.includes("--resume") }),
-  "citibike:pull": async () => (await import("./sources/citibike/pull")).pullCitibike(args[0] ? Number(args[0]) : undefined),
-  "points:tier2:refine": async () => (await import("./sources/points/tier2")).refineTier2(args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv"),
-  "points:tier2": async () => (await import("./sources/points/tier2")).generateTier2(args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv"),
-  "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
+  "points:pull": async () =>
+    (await import("./sources/points/pull")).pullPoints(
+      args.filter((a) => !a.startsWith("--")),
+      { force: args.includes("--force"), resume: args.includes("--resume") },
+    ),
+  "citibike:pull": async () =>
+    (await import("./sources/citibike/pull")).pullCitibike(
+      args[0] ? Number(args[0]) : undefined,
+    ),
+  "points:tier2:refine": async () =>
+    (await import("./sources/points/tier2")).refineTier2(
+      args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv",
+    ),
+  "points:tier2": async () =>
+    (await import("./sources/points/tier2")).generateTier2(
+      args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv",
+    ),
+  "points:cubes": async () =>
+    (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   "sets:acs": async () => (await import("./sets/acs")).buildAcs(),
-  "sets:restaurants": async () => (await import("./sets/restaurants")).buildRestaurants(),
-  "sets:lotfacts": async () => (await import("./sets/lotfacts")).buildLotFacts(),
+  "sets:restaurants": async () =>
+    (await import("./sets/restaurants")).buildRestaurants(),
+  "sets:lotfacts": async () =>
+    (await import("./sets/lotfacts")).buildLotFacts(),
   "sets:schools": async () => (await import("./sets/schools")).buildSchools(),
-  "sets:environment": async () => (await import("./sets/environment")).buildEnvironment(),
-  "sets:precincts": async () => (await import("./sets/precincts")).buildPrecincts(),
-  "sets:bikelanes": async () => (await import("./sets/bikelanes")).buildBikeLanes(),
-  "sets:intersections": async () => (await import("./sets/intersections")).buildIntersections(),
+  "sets:environment": async () =>
+    (await import("./sets/environment")).buildEnvironment(),
+  "sets:precincts": async () =>
+    (await import("./sets/precincts")).buildPrecincts(),
+  "sets:bikelanes": async () =>
+    (await import("./sets/bikelanes")).buildBikeLanes(),
+  "sets:intersections": async () =>
+    (await import("./sets/intersections")).buildIntersections(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
-  "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
-  "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
-  "owners:pull": async () => (await import("./owners/pull")).pullOwners({ force: args.includes("--force") }),
-  "owners:acris": async () => (await import("./owners/acris")).pullAcris({ force: args.includes("--force") }),
+  "buildings:pull": async () =>
+    (await import("./buildings/pull")).pullLots(
+      args.filter((a) => !a.startsWith("--")),
+      { force: args.includes("--force") },
+    ),
+  "buildings:build": async () =>
+    (await import("./buildings/build")).buildBuildings(),
+  "owners:pull": async () =>
+    (await import("./owners/pull")).pullOwners({
+      force: args.includes("--force"),
+    }),
+  "owners:acris": async () =>
+    (await import("./owners/acris")).pullAcris({
+      force: args.includes("--force"),
+    }),
   "owners:build": async () => (await import("./owners/build")).buildOwners(),
-  "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
+  "index:addresses": async () =>
+    (await import("./indexes/addresses")).buildAddresses(),
   "index:around": async () => (await import("./indexes/around")).buildAround(),
-  "index:landlords": async () => { await (await import("./indexes/landlords")).buildLandlords(); },
+  "index:landlords": async () => {
+    await (await import("./indexes/landlords")).buildLandlords();
+  },
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
   discover: async () => (await import("./discover/run")).discover(),
-  "findings:approve": async () => (await import("./discover/run")).approve(args),
+  "findings:approve": async () =>
+    (await import("./discover/run")).approve(args),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
@@ -45,11 +83,40 @@ const commands: Record<string, () => Promise<unknown>> = {
   rollback: async () => {
     const p = await import("./publish/publish");
     const [dataset, version] = args;
-    if (!dataset || !version) throw new Error("usage: bun pipeline rollback <dataset> <version>");
+    if (!dataset || !version)
+      throw new Error("usage: bun pipeline rollback <dataset> <version>");
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "releases"]) {
+    for (const c of [
+      "rent:import",
+      "geo:fetch",
+      "geo:build",
+      "rent:cubes",
+      "events:pull",
+      "events:cubes",
+      "sets:nycha",
+      "sets:acs",
+      "sets:restaurants",
+      "points:refs",
+      "sets:lotfacts",
+      "sets:schools",
+      "sets:environment",
+      "sets:precincts",
+      "sets:bikelanes",
+      "sets:intersections",
+      "points:pull",
+      "points:cubes",
+      "index:around",
+      "index:binbbl",
+      "buildings:pull",
+      "buildings:build",
+      "owners:pull",
+      "owners:acris",
+      "owners:build",
+      "index:landlords",
+      "releases",
+    ]) {
       log(`— ${c}`);
       await commands[c]!();
     }

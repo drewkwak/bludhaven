@@ -38,17 +38,26 @@ export interface ShareTest {
   pDown: number;
 }
 
-const sum = (xs: number[], idx: number[]) => idx.reduce((a, i) => a + xs[i]!, 0);
+const sum = (xs: number[], idx: number[]) =>
+  idx.reduce((a, i) => a + xs[i]!, 0);
 
 /** Did the place's share of the city in months A differ from months B? */
-export function shareTest(yA: number, cA: number, yB: number, cB: number, phi: number): ShareTest {
+export function shareTest(
+  yA: number,
+  cA: number,
+  yB: number,
+  cB: number,
+  phi: number,
+): ShareTest {
   const n = yA + yB;
   const p0 = cA / (cA + cB);
-  const ratio = cA > 0 && cB > 0 && yB > 0 ? (yA / cA) / (yB / cB) : yA > 0 ? Infinity : 1;
+  const ratio =
+    cA > 0 && cB > 0 && yB > 0 ? yA / cA / (yB / cB) : yA > 0 ? Infinity : 1;
   // 90% interval on the log scale, with a half-count so an empty side stays finite.
   const se = Math.sqrt(phi * (1 / (yA + 0.5) + 1 / (yB + 0.5)));
-  const r = cA > 0 && cB > 0 ? ((yA + 0.5) / cA) / ((yB + 0.5) / cB) : 1;
-  if (!(n > 0) || !(p0 > 0 && p0 < 1)) return { ratio, lo: r, hi: r, pUp: 1, pDown: 1 };
+  const r = cA > 0 && cB > 0 ? (yA + 0.5) / cA / ((yB + 0.5) / cB) : 1;
+  if (!(n > 0) || !(p0 > 0 && p0 < 1))
+    return { ratio, lo: r, hi: r, pUp: 1, pDown: 1 };
   return {
     ratio,
     lo: r * Math.exp(-1.645 * se),
@@ -72,7 +81,8 @@ export function burstiness(series: number[][], city: number[]): number {
     const Y = y.reduce((a, b) => a + b, 0);
     if (Y < 30) continue;
     const s = Y / C;
-    let x2 = 0, n = 0;
+    let x2 = 0,
+      n = 0;
     for (let t = 0; t < y.length; t++) {
       const e = s * city[t]!;
       if (e <= 0) continue;
@@ -87,12 +97,19 @@ export function burstiness(series: number[][], city: number[]): number {
 }
 
 /** The dispersion factor for one place's tests: 1 + its mean monthly count ÷ k. */
-export const dispersionOf = (y: number[], k: number) => Math.min(100, 1 + y.reduce((a, b) => a + b, 0) / Math.max(1, y.length) / k);
+export const dispersionOf = (y: number[], k: number) =>
+  Math.min(100, 1 + y.reduce((a, b) => a + b, 0) / Math.max(1, y.length) / k);
 
 /** The typical dispersion factor across places (for reporting). */
 export function dispersion(series: number[][], city: number[]): number {
   const k = burstiness(series, city);
-  return median(series.filter((y) => y.reduce((a, b) => a + b, 0) >= 30).map((y) => dispersionOf(y, k))) || 1;
+  return (
+    median(
+      series
+        .filter((y) => y.reduce((a, b) => a + b, 0) >= 30)
+        .map((y) => dispersionOf(y, k)),
+    ) || 1
+  );
 }
 
 export interface Candidate {
@@ -112,24 +129,44 @@ export interface Candidate {
 }
 
 const halves = (from: number, to: number) => {
-  const even: number[] = [], odd: number[] = [];
+  const even: number[] = [],
+    odd: number[] = [];
   for (let t = from; t < to; t++) (t % 2 === 0 ? even : odd).push(t);
   return { even, odd };
 };
 
-function confirmOn(y: number[], c: number[], a: number[], b: number[], phi: number, dir: 1 | -1, discLog: number) {
+function confirmOn(
+  y: number[],
+  c: number[],
+  a: number[],
+  b: number[],
+  phi: number,
+  dir: 1 | -1,
+  discLog: number,
+) {
   const t = shareTest(sum(y, a), sum(c, a), sum(y, b), sum(c, b), phi);
   const pConfirm = dir > 0 ? t.pUp : t.pDown;
   const lr = Math.log(Math.max(1e-9, Number.isFinite(t.ratio) ? t.ratio : 1e9));
-  return { pConfirm, holds: Math.sign(lr) === dir && Math.abs(lr) >= Math.abs(discLog) / 2 };
+  return {
+    pConfirm,
+    holds: Math.sign(lr) === dir && Math.abs(lr) >= Math.abs(discLog) / 2,
+  };
 }
 
 function full(y: number[], c: number[], a: number[], b: number[], phi: number) {
-  const yA = sum(y, a), cA = sum(c, a), yB = sum(y, b), cB = sum(c, b);
-  return { test: shareTest(yA, cA, yB, cB, phi), observed: yA, expected: cB > 0 ? (yB / cB) * cA : 0 };
+  const yA = sum(y, a),
+    cA = sum(c, a),
+    yB = sum(y, b),
+    cB = sum(c, b);
+  return {
+    test: shareTest(yA, cA, yB, cB, phi),
+    observed: yA,
+    expected: cB > 0 ? (yB / cB) * cA : 0,
+  };
 }
 
-export const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+export const range = (from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 
 /**
  * Whether a tested candidate is a finding. Benjamini–Hochberg runs over every eligible test first;
@@ -142,51 +179,98 @@ export function passes(c: Candidate, q: number): boolean {
   // started late (a new inspection program, a new address), not a shift. Never a finding.
   if (!Number.isFinite(r) || r <= 0 || !(c.expected > 0)) return false;
   const dirOk = Math.sign(Math.log(r)) === c.dir;
-  const farEnough = Math.abs(Math.log(r)) >= Math.log(RULES.minRatio) && Math.abs(Math.log(r)) <= Math.log(RULES.maxRatio);
-  const bigEnough = c.observed >= RULES.minRecords && c.expected >= RULES.minRecords;
-  return q <= RULES.fdr && c.pConfirm < RULES.confirm && c.holds && dirOk && farEnough && bigEnough;
+  const farEnough =
+    Math.abs(Math.log(r)) >= Math.log(RULES.minRatio) &&
+    Math.abs(Math.log(r)) <= Math.log(RULES.maxRatio);
+  const bigEnough =
+    c.observed >= RULES.minRecords && c.expected >= RULES.minRecords;
+  return (
+    q <= RULES.fdr &&
+    c.pConfirm < RULES.confirm &&
+    c.holds &&
+    dirOk &&
+    farEnough &&
+    bigEnough
+  );
 }
 
 /** A series is tested only when it has enough records overall; decided before any test is run. */
-export const eligible = (y: number[]) => y.reduce((a, b) => a + b, 0) >= 2 * RULES.minRecords;
+export const eligible = (y: number[]) =>
+  y.reduce((a, b) => a + b, 0) >= 2 * RULES.minRecords;
 
 /** The last `window` months against the `baseline` months before them. */
-export function anomaly(y: number[], c: number[], phi: number): Candidate | null {
+export function anomaly(
+  y: number[],
+  c: number[],
+  phi: number,
+): Candidate | null {
   const T = y.length;
-  const w0 = T - RULES.window, b0 = w0 - RULES.baseline;
+  const w0 = T - RULES.window,
+    b0 = w0 - RULES.baseline;
   if (b0 < 0) return null;
-  const W = halves(w0, T), B = halves(b0, w0);
-  const d = shareTest(sum(y, W.even), sum(c, W.even), sum(y, B.even), sum(c, B.even), phi);
+  const W = halves(w0, T),
+    B = halves(b0, w0);
+  const d = shareTest(
+    sum(y, W.even),
+    sum(c, W.even),
+    sum(y, B.even),
+    sum(c, B.even),
+    phi,
+  );
   const dir: 1 | -1 = d.pUp <= d.pDown ? 1 : -1;
   const p = Math.min(1, 2 * Math.min(d.pUp, d.pDown));
-  const discLog = Math.log(Math.max(1e-9, Number.isFinite(d.ratio) ? d.ratio : 1e9));
+  const discLog = Math.log(
+    Math.max(1e-9, Number.isFinite(d.ratio) ? d.ratio : 1e9),
+  );
   const conf = confirmOn(y, c, W.odd, B.odd, phi, dir, discLog);
-  return { dir, p, ...conf, start: w0, ...full(y, c, range(w0, T), range(b0, w0), phi) };
+  return {
+    dir,
+    p,
+    ...conf,
+    start: w0,
+    ...full(y, c, range(w0, T), range(b0, w0), phi),
+  };
 }
 
 /**
  * One recent shift in the place's share: the split month is searched on the even months only (corrected
  * for the number of splits tried), then tested at that month on the odd months.
  */
-export function changepoint(y: number[], c: number[], phi: number): Candidate | null {
+export function changepoint(
+  y: number[],
+  c: number[],
+  phi: number,
+): Candidate | null {
   const T = y.length;
   const m = RULES.minSegment;
   if (T < 4 * m) return null;
   const ev = range(0, T).filter((t) => t % 2 === 0);
   // Prefix sums over the even months.
-  const Y = [0], C = [0];
-  for (const t of ev) { Y.push(Y.at(-1)! + y[t]!); C.push(C.at(-1)! + c[t]!); }
-  const n = ev.length, Yt = Y[n]!, Ct = C[n]!;
+  const Y = [0],
+    C = [0];
+  for (const t of ev) {
+    Y.push(Y.at(-1)! + y[t]!);
+    C.push(C.at(-1)! + c[t]!);
+  }
+  const n = ev.length,
+    Yt = Y[n]!,
+    Ct = C[n]!;
   if (Yt <= 0 || Ct <= 0) return null;
   let best = { lr: 0, k: -1 };
   // Splits in the last RULES.recent months only, with at least minSegment months on each side.
   const firstEven = ev.findIndex((t) => t >= Math.max(m, T - RULES.recent));
-  const lo = Math.max(Math.ceil(m / 2), firstEven < 0 ? n : firstEven), hi = n - Math.ceil(m / 2);
-  const xlogx = (a: number, e: number) => (a > 0 && e > 0 ? a * Math.log(a / e) : 0);
+  const lo = Math.max(Math.ceil(m / 2), firstEven < 0 ? n : firstEven),
+    hi = n - Math.ceil(m / 2);
+  const xlogx = (a: number, e: number) =>
+    a > 0 && e > 0 ? a * Math.log(a / e) : 0;
   for (let k = lo; k <= hi; k++) {
-    const y1 = Y[k]!, c1 = C[k]!, y2 = Yt - y1, c2 = Ct - c1;
+    const y1 = Y[k]!,
+      c1 = C[k]!,
+      y2 = Yt - y1,
+      c2 = Ct - c1;
     if (c1 <= 0 || c2 <= 0) continue;
-    const e1 = (Yt * c1) / Ct, e2 = (Yt * c2) / Ct;
+    const e1 = (Yt * c1) / Ct,
+      e2 = (Yt * c2) / Ct;
     const lr = (2 * (xlogx(y1, e1) + xlogx(y2, e2))) / phi;
     if (lr > best.lr) best = { lr, k };
   }
@@ -195,12 +279,29 @@ export function changepoint(y: number[], c: number[], phi: number): Candidate | 
   const p = Math.min(1, tries * chi2Tail1(best.lr));
   const split = ev[best.k]!; // first month of the new level
   if (split < m || T - split < m) return null;
-  const y1 = Y[best.k]!, c1 = C[best.k]!;
-  const discLog = Math.log(Math.max(1e-9, ((Yt - y1) / (Ct - c1)) / Math.max(1e-9, y1 / c1)));
+  const y1 = Y[best.k]!,
+    c1 = C[best.k]!;
+  const discLog = Math.log(
+    Math.max(1e-9, (Yt - y1) / (Ct - c1) / Math.max(1e-9, y1 / c1)),
+  );
   const dir: 1 | -1 = discLog >= 0 ? 1 : -1;
   const odd = range(0, T).filter((t) => t % 2 === 1);
-  const conf = confirmOn(y, c, odd.filter((t) => t >= split), odd.filter((t) => t < split), phi, dir, discLog);
-  return { dir, p, ...conf, start: split, ...full(y, c, range(split, T), range(0, split), phi) };
+  const conf = confirmOn(
+    y,
+    c,
+    odd.filter((t) => t >= split),
+    odd.filter((t) => t < split),
+    phi,
+    dir,
+    discLog,
+  );
+  return {
+    dir,
+    p,
+    ...conf,
+    start: split,
+    ...full(y, c, range(split, T), range(0, split), phi),
+  };
 }
 
 /**
@@ -209,7 +310,8 @@ export function changepoint(y: number[], c: number[], phi: number): Candidate | 
  * in how records are kept (a new form, a renamed category); sometimes a real event.
  */
 export function cityStep(c: number[]): { at: number; ratio: number } | null {
-  const T = c.length, w = 6;
+  const T = c.length,
+    w = 6;
   let best: { at: number; ratio: number } | null = null;
   for (let t = w; t <= T - w; t++) {
     const before = c.slice(t - w, t).reduce((a, b) => a + b, 0) / w;
@@ -217,8 +319,13 @@ export function cityStep(c: number[]): { at: number; ratio: number } | null {
     if (before < 20 || after < 20) continue;
     const r = after / before;
     const step = Math.log(Math.max(1, c[t]!) / Math.max(1, c[t - 1]!));
-    if (Math.abs(Math.log(r)) >= Math.log(1.6) && Math.sign(step) === Math.sign(Math.log(r)) && Math.abs(step) >= 0.7 * Math.abs(Math.log(r))) {
-      if (!best || Math.abs(Math.log(r)) > Math.abs(Math.log(best.ratio))) best = { at: t, ratio: r };
+    if (
+      Math.abs(Math.log(r)) >= Math.log(1.6) &&
+      Math.sign(step) === Math.sign(Math.log(r)) &&
+      Math.abs(step) >= 0.7 * Math.abs(Math.log(r))
+    ) {
+      if (!best || Math.abs(Math.log(r)) > Math.abs(Math.log(best.ratio)))
+        best = { at: t, ratio: r };
     }
   }
   return best;
@@ -241,16 +348,28 @@ export function lastFullMonth(city: number[]): number {
  * Used two ways: against the borough (a borough-wide shift is not a neighborhood's story), and
  * against an older window (a fall after a one-off campaign is a return to the usual level).
  */
-export function sameLevel(y: number[], ref: number[], after: number[], before: number[], dir: 1 | -1): boolean {
-  const yA = sum(y, after), rA = sum(ref, after), yB = sum(y, before), rB = sum(ref, before);
+export function sameLevel(
+  y: number[],
+  ref: number[],
+  after: number[],
+  before: number[],
+  dir: 1 | -1,
+): boolean {
+  // Against the rest of the reference: a place that is a large part of its borough would otherwise
+  // lift the borough with it and look borough-wide (Kensington's no-permit complaints, Nov 29 2026).
+  const yA = sum(y, after),
+    yB = sum(y, before),
+    rA = sum(ref, after) - yA,
+    rB = sum(ref, before) - yB;
   if (rA <= 0 || rB <= 0 || (yA <= 0 && yB <= 0)) return false;
-  const r = (yA / rA) / (yB / rB);
+  const r = yA / rA / (yB / rB);
   return dir > 0 ? r < RULES.minRatio : r > 1 / RULES.minRatio;
 }
 
 /** The older window for the return check: two to five years before the split, at least a year of it. */
 export function olderWindow(split: number): number[] | null {
-  const to = split - 24, from = Math.max(0, split - 60);
+  const to = split - 24,
+    from = Math.max(0, split - 60);
   return to - from >= 12 ? range(from, to) : null;
 }
 
@@ -262,10 +381,16 @@ export function olderWindow(split: number): number[] | null {
  * has a pair of unrelated ones that happen to balance (Kensington's no-permit complaints did).
  * Returns the ids to hold; each item's excess is observed minus expected.
  */
-export function balancing(items: { id: string; dir: 1 | -1; at: number; excess: number }[], window = 24, least = 3): Set<string> {
+export function balancing(
+  items: { id: string; dir: 1 | -1; at: number; excess: number }[],
+  window = 24,
+  least = 3,
+): Set<string> {
   const held = new Set<string>();
   for (const t of items) {
-    const opp = items.filter((u) => u.dir !== t.dir && Math.abs(u.at - t.at) <= window);
+    const opp = items.filter(
+      (u) => u.dir !== t.dir && Math.abs(u.at - t.at) <= window,
+    );
     if (opp.length < least) continue;
     const lost = -opp.reduce((a, u) => a + u.excess, 0);
     const r = lost !== 0 ? t.excess / lost : 0;

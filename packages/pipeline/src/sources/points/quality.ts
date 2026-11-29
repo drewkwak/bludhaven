@@ -225,9 +225,14 @@ export interface PortalCol {
  * The portal's distinct-value count, or NaN when it is not real: on many tables the summary reports
  * the row count as the cardinality (a 4-value column on 55M rows says "cardinality: 54892926").
  */
-export function portalCardinality(cc: NonNullable<PortalCol["cachedContents"]>) {
+export function portalCardinality(
+  cc: NonNullable<PortalCol["cachedContents"]>,
+) {
   const card = Number(cc.cardinality ?? NaN);
-  const rows = Math.max(Number(cc.non_null ?? NaN) || 0, Number(cc.count ?? NaN) || 0);
+  const rows = Math.max(
+    Number(cc.non_null ?? NaN) || 0,
+    Number(cc.count ?? NaN) || 0,
+  );
   return rows > 2000 && card >= rows ? NaN : card;
 }
 

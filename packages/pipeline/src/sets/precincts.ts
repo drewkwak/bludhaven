@@ -10,30 +10,96 @@ import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 
 export const PRECINCTS_ID = "y76i-bdw7";
 
-interface Part { id: string; pct: string; date: string; cat: string | null; from: number; to?: number }
+interface Part {
+  id: string;
+  pct: string;
+  date: string;
+  cat: string | null;
+  from: number;
+  to?: number;
+}
 /** Each measure's sources; a year is pulled from the part whose range holds it. */
 export const PRECINCT_MEASURES: Record<string, Part[]> = {
-  complaints: [{ id: "qgea-i56i", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2006, to: 2025 }, { id: "5uac-w243", pct: "addr_pct_cd", date: "cmplnt_fr_dt", cat: "law_cat_cd", from: 2026 }],
-  arrests: [{ id: "8h9b-rp9u", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2006, to: 2025 }, { id: "uip8-fykc", pct: "arrest_precinct", date: "arrest_date", cat: "law_cat_cd", from: 2026 }],
-  shootings: [{ id: "5ucz-vwe8", pct: "precinct", date: "occur_date", cat: null, from: 2006 }],
+  complaints: [
+    {
+      id: "qgea-i56i",
+      pct: "addr_pct_cd",
+      date: "cmplnt_fr_dt",
+      cat: "law_cat_cd",
+      from: 2006,
+      to: 2025,
+    },
+    {
+      id: "5uac-w243",
+      pct: "addr_pct_cd",
+      date: "cmplnt_fr_dt",
+      cat: "law_cat_cd",
+      from: 2026,
+    },
+  ],
+  arrests: [
+    {
+      id: "8h9b-rp9u",
+      pct: "arrest_precinct",
+      date: "arrest_date",
+      cat: "law_cat_cd",
+      from: 2006,
+      to: 2025,
+    },
+    {
+      id: "uip8-fykc",
+      pct: "arrest_precinct",
+      date: "arrest_date",
+      cat: "law_cat_cd",
+      from: 2026,
+    },
+  ],
+  shootings: [
+    {
+      id: "5ucz-vwe8",
+      pct: "precinct",
+      date: "occur_date",
+      cat: null,
+      from: 2006,
+    },
+  ],
 };
 /** Law categories as both datasets spell them, to one short key. */
-export const LAW_CAT: Record<string, string> = { FELONY: "F", F: "F", MISDEMEANOR: "M", M: "M", VIOLATION: "V", V: "V", I: "I" };
+export const LAW_CAT: Record<string, string> = {
+  FELONY: "F",
+  F: "F",
+  MISDEMEANOR: "M",
+  M: "M",
+  VIOLATION: "V",
+  V: "V",
+  I: "I",
+};
 
 export const precinctQuery = (p: Part, year: number) => ({
-  $select: [`${p.pct} as p`, ...(p.cat ? [`${p.cat} as c`] : []), "count(*) as n"].join(", "),
+  $select: [
+    `${p.pct} as p`,
+    ...(p.cat ? [`${p.cat} as c`] : []),
+    "count(*) as n",
+  ].join(", "),
   $where: `${p.date} >= '${year}-01-01T00:00:00' and ${p.date} < '${year + 1}-01-01T00:00:00'`,
   $group: p.cat ? "p, c" : "p",
   $limit: "50000",
 });
 
-const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
+const headers = (): Record<string, string> =>
+  config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
 
 async function getJson<T>(u: URL): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
+    const res = await fetch(u, {
+      headers: headers(),
+      signal: AbortSignal.timeout(600_000),
+    }).catch((e) => e as Error);
     if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${u.pathname}: ${res instanceof Error ? res.message : res.status}`);
+    if (attempt >= 4)
+      throw new Error(
+        `${u.pathname}: ${res instanceof Error ? res.message : res.status}`,
+      );
     await Bun.sleep(3000 * 2 ** attempt);
   }
 }
@@ -41,7 +107,10 @@ async function getJson<T>(u: URL): Promise<T> {
 /** Yearly counts by precinct, cached per source and year; past years are pulled once. */
 async function pullCounts(key: string, parts: Part[]) {
   const thisYear = new Date().getFullYear();
-  const out: Record<string, Record<string, Record<string, number> | number>> = {};
+  const out: Record<
+    string,
+    Record<string, Record<string, number> | number>
+  > = {};
   for (let y = Math.min(...parts.map((p) => p.from)); y <= thisYear; y++) {
     const p = parts.find((x) => y >= x.from && y <= (x.to ?? thisYear));
     if (!p) continue;
@@ -49,10 +118,12 @@ async function pullCounts(key: string, parts: Part[]) {
     await mkdir(dir, { recursive: true });
     const file = `${dir}/${p.id}-${y}.json`;
     let rows: { p?: string; c?: string; n: string }[];
-    if (y < thisYear - 1 && (await Bun.file(file).exists())) rows = await Bun.file(file).json();
+    if (y < thisYear - 1 && (await Bun.file(file).exists()))
+      rows = await Bun.file(file).json();
     else {
       const u = new URL(`${config.socrata.domain}/resource/${p.id}.json`);
-      for (const [k, v] of Object.entries(precinctQuery(p, y))) u.searchParams.set(k, v);
+      for (const [k, v] of Object.entries(precinctQuery(p, y)))
+        u.searchParams.set(k, v);
       rows = await getJson(u);
       await Bun.write(file, JSON.stringify(rows));
     }
@@ -71,24 +142,48 @@ async function pullCounts(key: string, parts: Part[]) {
 }
 
 export async function buildPrecincts() {
-  const meta = await getJson<{ rowsUpdatedAt: number }>(new URL(`${config.socrata.domain}/api/views/${PRECINCTS_ID}.json`));
+  const meta = await getJson<{ rowsUpdatedAt: number }>(
+    new URL(`${config.socrata.domain}/api/views/${PRECINCTS_ID}.json`),
+  );
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", PRECINCTS_ID);
   await mkdir(dir, { recursive: true });
   const shapes = `${dir}/${stamp}.geojson`;
   if (!(await Bun.file(shapes).exists())) {
-    const res = await fetch(`${config.socrata.domain}/resource/${PRECINCTS_ID}.geojson?$limit=1000`, { headers: headers() });
+    const res = await fetch(
+      `${config.socrata.domain}/resource/${PRECINCTS_ID}.geojson?$limit=1000`,
+      { headers: headers() },
+    );
     if (!res.ok) throw new Error(`${PRECINCTS_ID}: HTTP ${res.status}`);
     const body = new Uint8Array(await res.arrayBuffer());
     await Bun.write(shapes, body);
-    await Bun.write(`${shapes}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+    await Bun.write(
+      `${shapes}.sha256`,
+      createHash("sha256").update(body).digest("hex") + "\n",
+    );
   }
-  const counts = Object.fromEntries(await Promise.all(Object.entries(PRECINCT_MEASURES).map(async ([k, parts]) => [k, await pullCounts(k, parts)] as const)));
+  const counts = Object.fromEntries(
+    await Promise.all(
+      Object.entries(PRECINCT_MEASURES).map(
+        async ([k, parts]) => [k, await pullCounts(k, parts)] as const,
+      ),
+    ),
+  );
 
   const d = await Duck.open();
   await d.spatial();
-  await d.run(`CREATE TEMP TABLE pct AS SELECT CAST(TRY_CAST(precinct AS DOUBLE) AS INT)::VARCHAR id, ST_MakeValid(geom) geom FROM ST_Read(${q(shapes)}) WHERE geom IS NOT NULL`);
-  const places = await d.all<{ id: string; lon: number; lat: number; a: number; b: number; c: number; e: number }>(`
+  await d.run(
+    `CREATE TEMP TABLE pct AS SELECT CAST(TRY_CAST(precinct AS DOUBLE) AS INT)::VARCHAR id, ST_MakeValid(geom) geom FROM ST_Read(${q(shapes)}) WHERE geom IS NOT NULL`,
+  );
+  const places = await d.all<{
+    id: string;
+    lon: number;
+    lat: number;
+    a: number;
+    b: number;
+    c: number;
+    e: number;
+  }>(`
     SELECT id, round(ST_X(ST_PointOnSurface(geom)), 5) lon, round(ST_Y(ST_PointOnSurface(geom)), 5) lat,
       round(ST_XMin(geom), 5) a, round(ST_YMin(geom), 5) b, round(ST_XMax(geom), 5) c, round(ST_YMax(geom), 5) e FROM pct ORDER BY TRY_CAST(id AS INT)`);
   const tracts = await d.all<{ t: string; p: string }>(`
@@ -100,28 +195,53 @@ export async function buildPrecincts() {
     v: 1,
     as_of: { [PRECINCTS_ID]: stamp },
     /** Precinct number -> [lon, lat, [west, south, east, north]]. */
-    precincts: Object.fromEntries(places.map((p) => [p.id, [p.lon, p.lat, [p.a, p.b, p.c, p.e]]])),
+    precincts: Object.fromEntries(
+      places.map((p) => [p.id, [p.lon, p.lat, [p.a, p.b, p.c, p.e]]]),
+    ),
     /** complaints and arrests: precinct -> year -> { F, M, V, I, other }; shootings: precinct -> year -> count. */
     counts,
-    sources: Object.fromEntries(Object.entries(PRECINCT_MEASURES).map(([k, ps]) => [k, ps.map((p) => p.id)])),
+    sources: Object.fromEntries(
+      Object.entries(PRECINCT_MEASURES).map(([k, ps]) => [
+        k,
+        ps.map((p) => p.id),
+      ]),
+    ),
     /** 2020 tract GEOID -> precinct, by a point inside the tract. */
     tract_pct: Object.fromEntries(tracts.map((t) => [t.t, t.p])),
   };
   const store = openStore();
-  const rel = await putHashed(store, "sets", "precincts", "json", JSON.stringify(set));
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const rel = await putHashed(
+    store,
+    "sets",
+    "precincts",
+    "json",
+    JSON.stringify(set),
+  );
+  const root = JSON.parse(
+    new TextDecoder().decode((await store.get(PUB + "manifest.json"))!),
+  ) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "precincts",
     refreshed_at: new Date().toISOString(),
     source_updated_at: set.as_of,
     watermark: null,
-    inputs: { [PRECINCTS_ID]: shapes.replace(paths.raw(), "raw"), counts: paths.raw("precincts").replace(paths.raw(), "raw") },
+    inputs: {
+      [PRECINCTS_ID]: shapes.replace(paths.raw(), "raw"),
+      counts: paths.raw("precincts").replace(paths.raw(), "raw"),
+    },
     years: {},
     breaks: {},
     cubes: {},
     files: { set: rel },
     headline: { precincts: places.length, tracts: tracts.length },
-    changes: { kind: "publish", summary: root.datasets.precincts ? "Precinct counts refreshed" : "NYPD complaints, arrests and shootings by precinct" },
+    changes: {
+      kind: "publish",
+      summary: root.datasets.precincts
+        ? "Precinct counts refreshed"
+        : "NYPD complaints, arrests and shootings by precinct",
+    },
   });
-  log(`precincts: ${places.length} precincts, ${tracts.length} tracts mapped; ${v}`);
+  log(
+    `precincts: ${places.length} precincts, ${tracts.length} tracts mapped; ${v}`,
+  );
 }

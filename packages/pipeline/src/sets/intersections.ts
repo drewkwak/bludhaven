@@ -11,27 +11,80 @@ import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 
 export const COLLISIONS_ID = "h9gi-nx95";
 /** Measures in the order of each year's values. */
-export const CRASH_MEASURES = ["crashes", "injured", "killed", "ped_injured", "cyc_injured"] as const;
+export const CRASH_MEASURES = [
+  "crashes",
+  "injured",
+  "killed",
+  "ped_injured",
+  "cyc_injured",
+] as const;
 const FIRST_YEAR = 2013; // first full year of the dataset
 const TOP = 500;
 /** Years summed for ranking: the last five full years. */
 const RECENT = 5;
 
 const WORDS: Record<string, string> = {
-  STREET: "ST", STR: "ST", AVENUE: "AVE", AV: "AVE", AVNUE: "AVE", BOULEVARD: "BLVD", BLVD: "BLVD", ROAD: "RD", PLACE: "PL",
-  PARKWAY: "PKWY", PKY: "PKWY", EXPRESSWAY: "EXPY", EXPWY: "EXPY", EXWY: "EXPY", DRIVE: "DR", LANE: "LN", COURT: "CT",
-  TERRACE: "TER", HIGHWAY: "HWY", BRIDGE: "BR", SQUARE: "SQ", TURNPIKE: "TPKE", EAST: "E", WEST: "W", NORTH: "N", SOUTH: "S",
-  SAINT: "ST", FIRST: "1", SECOND: "2", THIRD: "3", FOURTH: "4", FIFTH: "5", SIXTH: "6", SEVENTH: "7", EIGHTH: "8", NINTH: "9", TENTH: "10", ELEVENTH: "11", TWELFTH: "12",
+  STREET: "ST",
+  STR: "ST",
+  AVENUE: "AVE",
+  AV: "AVE",
+  AVNUE: "AVE",
+  BOULEVARD: "BLVD",
+  BLVD: "BLVD",
+  ROAD: "RD",
+  PLACE: "PL",
+  PARKWAY: "PKWY",
+  PKY: "PKWY",
+  EXPRESSWAY: "EXPY",
+  EXPWY: "EXPY",
+  EXWY: "EXPY",
+  DRIVE: "DR",
+  LANE: "LN",
+  COURT: "CT",
+  TERRACE: "TER",
+  HIGHWAY: "HWY",
+  BRIDGE: "BR",
+  SQUARE: "SQ",
+  TURNPIKE: "TPKE",
+  EAST: "E",
+  WEST: "W",
+  NORTH: "N",
+  SOUTH: "S",
+  SAINT: "ST",
+  FIRST: "1",
+  SECOND: "2",
+  THIRD: "3",
+  FOURTH: "4",
+  FIFTH: "5",
+  SIXTH: "6",
+  SEVENTH: "7",
+  EIGHTH: "8",
+  NINTH: "9",
+  TENTH: "10",
+  ELEVENTH: "11",
+  TWELFTH: "12",
 };
 
 /** One spelling for a street name: upper case, single spaces, short suffixes and directions, no ordinal suffixes. */
 export function normStreet(s: string | null | undefined) {
-  const words = (s ?? "").toUpperCase().replace(/[.,']/g, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-  return words.map((w) => WORDS[w] ?? w.replace(/^(\d+)(ST|ND|RD|TH)$/, "$1")).join(" ");
+  const words = (s ?? "")
+    .toUpperCase()
+    .replace(/[.,']/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
+  return words
+    .map((w) => WORDS[w] ?? w.replace(/^(\d+)(ST|ND|RD|TH)$/, "$1"))
+    .join(" ");
 }
 
 /** The key of a street pair in a borough, in alphabetical order; null when either is missing or both are the same street. */
-export function pairKey(boro: string | null | undefined, a: string | null | undefined, b: string | null | undefined) {
+export function pairKey(
+  boro: string | null | undefined,
+  a: string | null | undefined,
+  b: string | null | undefined,
+) {
   const x = normStreet(a);
   const y = normStreet(b);
   if (!x || !y || x === y) return null;
@@ -41,9 +94,14 @@ export function pairKey(boro: string | null | undefined, a: string | null | unde
 /** The SoQL for one year's counts by borough and street pair. */
 export const collisionQuery = (year: number, offset: number) => ({
   $select: [
-    "borough b", "on_street_name s1", "cross_street_name s2", "count(*) n",
-    "sum(number_of_persons_injured) inj", "sum(number_of_persons_killed) k",
-    "sum(number_of_pedestrians_injured) ped", "sum(number_of_cyclist_injured) cyc",
+    "borough b",
+    "on_street_name s1",
+    "cross_street_name s2",
+    "count(*) n",
+    "sum(number_of_persons_injured) inj",
+    "sum(number_of_persons_killed) k",
+    "sum(number_of_pedestrians_injured) ped",
+    "sum(number_of_cyclist_injured) cyc",
     "sum(case(latitude > 40 and longitude < -73, latitude, true, 0)) slat",
     "sum(case(latitude > 40 and longitude < -73, longitude, true, 0)) slon",
     "sum(case(latitude > 40 and longitude < -73, 1, true, 0)) ngeo",
@@ -55,18 +113,52 @@ export const collisionQuery = (year: number, offset: number) => ({
   $offset: String(offset),
 });
 
-type Raw = { b?: string; s1?: string; s2?: string; n: string; inj?: string; k?: string; ped?: string; cyc?: string; slat?: string; slon?: string; ngeo?: string };
-export interface Intersection { boro: string; a: string; b: string; years: Map<number, number[]>; slat: number; slon: number; ngeo: number }
+type Raw = {
+  b?: string;
+  s1?: string;
+  s2?: string;
+  n: string;
+  inj?: string;
+  k?: string;
+  ped?: string;
+  cyc?: string;
+  slat?: string;
+  slon?: string;
+  ngeo?: string;
+};
+export interface Intersection {
+  boro: string;
+  a: string;
+  b: string;
+  years: Map<number, number[]>;
+  slat: number;
+  slon: number;
+  ngeo: number;
+}
 
 /** Merges raw grouped rows for one year into intersections keyed by pairKey. */
-export function addYear(into: Map<string, Intersection>, year: number, rows: Raw[]) {
+export function addYear(
+  into: Map<string, Intersection>,
+  year: number,
+  rows: Raw[],
+) {
   for (const r of rows) {
     const key = pairKey(r.b, r.s1, r.s2);
     if (!key) continue;
     const [boro, a, b] = key.split("|") as [string, string, string];
-    const x = into.get(key) ?? { boro, a, b, years: new Map(), slat: 0, slon: 0, ngeo: 0 };
+    const x = into.get(key) ?? {
+      boro,
+      a,
+      b,
+      years: new Map(),
+      slat: 0,
+      slon: 0,
+      ngeo: 0,
+    };
     const v = x.years.get(year) ?? CRASH_MEASURES.map(() => 0);
-    [r.n, r.inj, r.k, r.ped, r.cyc].forEach((s, i) => (v[i]! += Number(s ?? 0) || 0));
+    [r.n, r.inj, r.k, r.ped, r.cyc].forEach(
+      (s, i) => (v[i]! += Number(s ?? 0) || 0),
+    );
     x.years.set(year, v);
     x.slat += Number(r.slat ?? 0) || 0;
     x.slon += Number(r.slon ?? 0) || 0;
@@ -79,20 +171,29 @@ export function addYear(into: Map<string, Intersection>, year: number, rows: Raw
 /** Sum of the measures over the given years. */
 export const total = (x: Intersection, from = 0) => {
   const t = CRASH_MEASURES.map(() => 0);
-  for (const [y, v] of x.years) if (y >= from) v.forEach((n, i) => (t[i]! += n));
+  for (const [y, v] of x.years)
+    if (y >= from) v.forEach((n, i) => (t[i]! += n));
   return t;
 };
 
 /** Ranks by people killed, then injured, then crashes (worst first). */
-export const worstFirst = (a: number[], b: number[]) => b[2]! - a[2]! || b[1]! - a[1]! || b[0]! - a[0]!;
+export const worstFirst = (a: number[], b: number[]) =>
+  b[2]! - a[2]! || b[1]! - a[1]! || b[0]! - a[0]!;
 
-const headers = (): Record<string, string> => (config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {});
+const headers = (): Record<string, string> =>
+  config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
 
 async function getJson<T>(u: URL): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
+    const res = await fetch(u, {
+      headers: headers(),
+      signal: AbortSignal.timeout(600_000),
+    }).catch((e) => e as Error);
     if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
-    if (attempt >= 4) throw new Error(`${u.pathname}: ${res instanceof Error ? res.message : res.status}`);
+    if (attempt >= 4)
+      throw new Error(
+        `${u.pathname}: ${res instanceof Error ? res.message : res.status}`,
+      );
     await Bun.sleep(3000 * 2 ** attempt);
   }
 }
@@ -102,11 +203,15 @@ async function pullYear(year: number): Promise<Raw[]> {
   const dir = paths.raw("intersections", COLLISIONS_ID);
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${year}.json`;
-  if (year < new Date().getFullYear() - 1 && (await Bun.file(file).exists())) return Bun.file(file).json();
+  if (year < new Date().getFullYear() - 1 && (await Bun.file(file).exists()))
+    return Bun.file(file).json();
   const rows: Raw[] = [];
   for (let offset = 0; ; offset += 50000) {
-    const u = new URL(`${config.socrata.domain}/resource/${COLLISIONS_ID}.json`);
-    for (const [k, v] of Object.entries(collisionQuery(year, offset))) u.searchParams.set(k, v);
+    const u = new URL(
+      `${config.socrata.domain}/resource/${COLLISIONS_ID}.json`,
+    );
+    for (const [k, v] of Object.entries(collisionQuery(year, offset)))
+      u.searchParams.set(k, v);
     const page = await getJson<Raw[]>(u);
     rows.push(...page);
     if (page.length < 50000) break;
@@ -116,21 +221,35 @@ async function pullYear(year: number): Promise<Raw[]> {
 }
 
 export async function buildIntersections() {
-  const meta = await getJson<{ rowsUpdatedAt: number }>(new URL(`${config.socrata.domain}/api/views/${COLLISIONS_ID}.json`));
+  const meta = await getJson<{ rowsUpdatedAt: number }>(
+    new URL(`${config.socrata.domain}/api/views/${COLLISIONS_ID}.json`),
+  );
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const thisYear = new Date().getFullYear();
   const all = new Map<string, Intersection>();
-  for (let y = FIRST_YEAR; y <= thisYear; y++) addYear(all, y, await pullYear(y));
+  for (let y = FIRST_YEAR; y <= thisYear; y++)
+    addYear(all, y, await pullYear(y));
 
   // Place each geocoded intersection in an NTA.
   const list = [...all.values()];
   const work = paths.work("intersections");
   await mkdir(work, { recursive: true });
   const pts = `${work}/points.csv`;
-  await Bun.write(pts, "i,lon,lat\n" + list.map((x, i) => (x.ngeo ? `${i},${x.slon / x.ngeo},${x.slat / x.ngeo}` : "")).filter(Boolean).join("\n"));
+  await Bun.write(
+    pts,
+    "i,lon,lat\n" +
+      list
+        .map((x, i) =>
+          x.ngeo ? `${i},${x.slon / x.ngeo},${x.slat / x.ngeo}` : "",
+        )
+        .filter(Boolean)
+        .join("\n"),
+  );
   const d = await Duck.open();
   await d.spatial();
-  await d.run(`CREATE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`);
+  await d.run(
+    `CREATE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`,
+  );
   const placed = await d.all<{ i: number; nta: string }>(`
     SELECT p.i, any_value(n.geo_id) nta FROM read_csv(${q(pts)}, header = true) p JOIN poly n ON ST_Contains(n.geom, ST_Point(p.lon, p.lat)) GROUP BY 1`);
   d.close();
@@ -140,10 +259,17 @@ export async function buildIntersections() {
   const recentFrom = thisYear - RECENT;
   /** [on street, cross street, borough, lon, lat, NTA, [[year, crashes, injured, killed, ped injured, cyclist injured], ...]] */
   const enc = (x: Intersection, i: number) => [
-    x.a, x.b, x.boro, x.ngeo ? r5(x.slon / x.ngeo) : null, x.ngeo ? r5(x.slat / x.ngeo) : null, ntaOf.get(i) ?? null,
+    x.a,
+    x.b,
+    x.boro,
+    x.ngeo ? r5(x.slon / x.ngeo) : null,
+    x.ngeo ? r5(x.slat / x.ngeo) : null,
+    ntaOf.get(i) ?? null,
     [...x.years].sort(([a], [b]) => a - b).map(([y, v]) => [y, ...v]),
   ];
-  const ranked = list.map((x, i) => ({ x, i, t: total(x, recentFrom) })).sort((a, b) => worstFirst(a.t, b.t));
+  const ranked = list
+    .map((x, i) => ({ x, i, t: total(x, recentFrom) }))
+    .sort((a, b) => worstFirst(a.t, b.t));
   const byNta = new Map<string, typeof ranked>();
   for (const r of ranked) {
     const n = ntaOf.get(r.i) ?? "_";
@@ -152,10 +278,24 @@ export async function buildIntersections() {
 
   const store = openStore();
   const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t)])))}/`;
-  for (const [n, rs] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(rs.map((r) => enc(r.x, r.i))), "application/json");
+  for (const [n, rs] of byNta)
+    await store.put(
+      `${PUB}${base}nta/${n}.json`,
+      JSON.stringify(rs.map((r) => enc(r.x, r.i))),
+      "application/json",
+    );
   const city = new Map<number, number[]>();
-  for (const x of list) for (const [y, v] of x.years) city.set(y, (city.get(y) ?? CRASH_MEASURES.map(() => 0)).map((n, i) => n + v[i]!));
-  const totals = { intersections: list.length, placed: ntaOf.size, unplaced: list.length - ntaOf.size };
+  for (const x of list)
+    for (const [y, v] of x.years)
+      city.set(
+        y,
+        (city.get(y) ?? CRASH_MEASURES.map(() => 0)).map((n, i) => n + v[i]!),
+      );
+  const totals = {
+    intersections: list.length,
+    placed: ntaOf.size,
+    unplaced: list.length - ntaOf.size,
+  };
   const index = {
     v: 1,
     as_of: { [COLLISIONS_ID]: stamp },
@@ -164,26 +304,54 @@ export async function buildIntersections() {
     /** The worst intersections citywide, by people killed then injured then crashes since ranked_from; same row shape as the NTA files. */
     top: ranked.slice(0, TOP).map((r) => enc(r.x, r.i)),
     /** NTA -> [intersections, crashes, injured, killed, ped injured, cyclist injured] since ranked_from. */
-    nta: Object.fromEntries([...byNta].map(([n, rs]) => [n, [rs.length, ...rs.reduce((a, r) => a.map((v, i) => v + r.t[i]!), CRASH_MEASURES.map(() => 0))]])),
+    nta: Object.fromEntries(
+      [...byNta].map(([n, rs]) => [
+        n,
+        [
+          rs.length,
+          ...rs.reduce(
+            (a, r) => a.map((v, i) => v + r.t[i]!),
+            CRASH_MEASURES.map(() => 0),
+          ),
+        ],
+      ]),
+    ),
     /** Citywide by year, for crashes that name both streets: [[year, crashes, injured, killed, ped injured, cyclist injured], ...]. */
     city: [...city].sort(([a], [b]) => a - b).map(([y, v]) => [y, ...v]),
     totals,
   };
-  await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  await store.put(
+    `${PUB}${base}index.json`,
+    JSON.stringify(index),
+    "application/json",
+  );
 
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(
+    new TextDecoder().decode((await store.get(PUB + "manifest.json"))!),
+  ) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "intersections",
     refreshed_at: new Date().toISOString(),
     source_updated_at: index.as_of,
     watermark: null,
-    inputs: { [COLLISIONS_ID]: paths.raw("intersections", COLLISIONS_ID).replace(paths.raw(), "raw") },
+    inputs: {
+      [COLLISIONS_ID]: paths
+        .raw("intersections", COLLISIONS_ID)
+        .replace(paths.raw(), "raw"),
+    },
     years: {},
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, nta: `${base}nta/` },
     headline: totals,
-    changes: { kind: "publish", summary: root.datasets.intersections ? `Collisions by intersection refreshed (${stamp})` : `${totals.intersections.toLocaleString("en-US")} intersections with their crashes since ${FIRST_YEAR}` },
+    changes: {
+      kind: "publish",
+      summary: root.datasets.intersections
+        ? `Collisions by intersection refreshed (${stamp})`
+        : `${totals.intersections.toLocaleString("en-US")} intersections with their crashes since ${FIRST_YEAR}`,
+    },
   });
-  log(`intersections: ${totals.intersections} intersections, ${totals.placed} placed in an NTA; ${v}`);
+  log(
+    `intersections: ${totals.intersections} intersections, ${totals.placed} placed in an NTA; ${v}`,
+  );
 }

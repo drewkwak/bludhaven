@@ -19,10 +19,17 @@ export function openStore(): Store {
   return config.r2 ? new R2Store(config.r2) : new LocalStore(paths.bucket());
 }
 
-export const hash8 = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex").slice(0, 8);
+export const hash8 = (b: Uint8Array | string) =>
+  createHash("sha256").update(b).digest("hex").slice(0, 8);
 
 /** Upload one immutable file; returns its path relative to pub/. */
-export async function putHashed(store: Store, dir: string, name: string, ext: string, body: Uint8Array | string) {
+export async function putHashed(
+  store: Store,
+  dir: string,
+  name: string,
+  ext: string,
+  body: Uint8Array | string,
+) {
   const rel = `${dir}/${name}.${hash8(body)}.${ext}`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body);
   return rel;
@@ -40,7 +47,8 @@ interface Control {
 }
 
 const controlKey = (dataset: string) => `control/${dataset}.json`;
-const manifestRel = (dataset: string, version: string) => `manifests/${dataset}/${version}.json`;
+const manifestRel = (dataset: string, version: string) =>
+  `manifests/${dataset}/${version}.json`;
 const enc = (o: unknown) => JSON.stringify(o);
 const dec = <T>(b: Uint8Array | undefined): T | undefined =>
   b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined;
@@ -50,23 +58,41 @@ export async function readControl(store: Store, dataset: string) {
 }
 
 /** Write the dataset manifest (after its files are uploaded), point the dataset at it, rebuild the root. */
-export async function publishDataset(store: Store, m: Omit<DatasetManifest, "schema_version" | "version">) {
+export async function publishDataset(
+  store: Store,
+  m: Omit<DatasetManifest, "schema_version" | "version">,
+) {
   const draft = { schema_version: MANIFEST_SCHEMA_VERSION, ...m };
   const version = newVersion(enc(draft));
   const manifest = decodeDataset({ ...draft, version }); // fails loudly on a bad manifest
   for (const [, c] of Object.entries(manifest.cubes)) {
-    for (const p of [...Object.values(c.series), ...Object.values(c.slices).flatMap((s) => Object.values(s)), c.ids])
-      if (!(await store.exists(PUB + p))) throw new Error(`manifest names a missing file: ${p}`);
+    for (const p of [
+      ...Object.values(c.series),
+      ...Object.values(c.slices).flatMap((s) => Object.values(s)),
+      c.ids,
+    ])
+      if (!(await store.exists(PUB + p)))
+        throw new Error(`manifest names a missing file: ${p}`);
   }
-  await store.put(PUB + manifestRel(m.dataset, version), JSON.stringify(manifest, null, 1), "application/json");
+  await store.put(
+    PUB + manifestRel(m.dataset, version),
+    JSON.stringify(manifest, null, 1),
+    "application/json",
+  );
   const prev = await readControl(store, m.dataset);
   if (prev?.paused) {
-    console.warn(`${m.dataset} is paused (rolled back); the new manifest is stored but not made current.`);
+    console.warn(
+      `${m.dataset} is paused (rolled back); the new manifest is stored but not made current.`,
+    );
     return version;
   }
   await store.put(
     controlKey(m.dataset),
-    enc({ current: version, history: [...(prev?.history ?? []), version], paused: false } satisfies Control),
+    enc({
+      current: version,
+      history: [...(prev?.history ?? []), version],
+      paused: false,
+    } satisfies Control),
   );
   await rebuildRoot(store);
   return version;
@@ -75,12 +101,31 @@ export async function publishDataset(store: Store, m: Omit<DatasetManifest, "sch
 /** Point a dataset back at an earlier manifest and pause it. */
 export async function rollback(store: Store, dataset: string, version: string) {
   const c = await readControl(store, dataset);
-  if (!c?.history.includes(version)) throw new Error(`${dataset} has no version ${version}`);
-  const m = decodeDataset(dec(await store.get(PUB + manifestRel(dataset, version))));
-  const rb = { ...m, changes: { kind: "rollback" as const, summary: `Rolled back to ${version}` } };
+  if (!c?.history.includes(version))
+    throw new Error(`${dataset} has no version ${version}`);
+  const m = decodeDataset(
+    dec(await store.get(PUB + manifestRel(dataset, version))),
+  );
+  const rb = {
+    ...m,
+    changes: {
+      kind: "rollback" as const,
+      summary: `Rolled back to ${version}`,
+    },
+  };
   const rbVersion = newVersion(enc(rb));
-  await store.put(PUB + manifestRel(dataset, rbVersion), JSON.stringify({ ...rb, version: rbVersion }, null, 1));
-  await store.put(controlKey(dataset), enc({ current: rbVersion, history: [...c.history, rbVersion], paused: true }));
+  await store.put(
+    PUB + manifestRel(dataset, rbVersion),
+    JSON.stringify({ ...rb, version: rbVersion }, null, 1),
+  );
+  await store.put(
+    controlKey(dataset),
+    enc({
+      current: rbVersion,
+      history: [...c.history, rbVersion],
+      paused: true,
+    }),
+  );
   await rebuildRoot(store);
 }
 
@@ -91,7 +136,9 @@ export async function unpause(store: Store, dataset: string) {
 
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 export async function rebuildRoot(store: Store) {
-  const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
+  const controls = (await store.list("control/")).filter((k) =>
+    k.endsWith(".json"),
+  );
   const datasets: Record<string, RootManifest["datasets"][string]> = {};
   const log: ChangelogEntry[] = [];
   for (const key of controls) {
@@ -99,26 +146,49 @@ export async function rebuildRoot(store: Store) {
     const c = dec<Control>(await store.get(key));
     if (!c) continue;
     for (const v of c.history) {
-      const m = dec<DatasetManifest>(await store.get(PUB + manifestRel(dataset, v)));
+      const m = dec<DatasetManifest>(
+        await store.get(PUB + manifestRel(dataset, v)),
+      );
       if (!m) continue;
       if (v === c.current)
-        datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };
+        datasets[dataset] = {
+          version: v,
+          manifest: manifestRel(dataset, v),
+          refreshed_at: m.refreshed_at,
+          ...(c.paused ? { paused: true } : {}),
+        };
       log.push({
         at: m.refreshed_at,
         kind: "data",
         dataset,
         version: v,
-        title: m.changes.kind === "rollback" ? `${dataset}: rollback` : `${dataset}: ${m.changes.summary}`,
+        title:
+          m.changes.kind === "rollback"
+            ? `${dataset}: rollback`
+            : `${dataset}: ${m.changes.summary}`,
         summary: m.changes.summary,
         ...(m.changes.rows ? { rows: m.changes.rows } : {}),
         url: `/d/${dataset}`,
       });
     }
   }
-  const releases = dec<ChangelogEntry[]>(await store.get(PUB + "releases.json")) ?? [];
-  const root = decodeRoot({ schema_version: MANIFEST_SCHEMA_VERSION, generated_at: new Date().toISOString(), datasets });
-  await store.put(PUB + "manifest.json", JSON.stringify(root, null, 1), "application/json");
+  const releases =
+    dec<ChangelogEntry[]>(await store.get(PUB + "releases.json")) ?? [];
+  const root = decodeRoot({
+    schema_version: MANIFEST_SCHEMA_VERSION,
+    generated_at: new Date().toISOString(),
+    datasets,
+  });
+  await store.put(
+    PUB + "manifest.json",
+    JSON.stringify(root, null, 1),
+    "application/json",
+  );
   const all = [...log, ...releases].sort((a, b) => b.at.localeCompare(a.at));
-  await store.put(PUB + "changelog.json", JSON.stringify(all, null, 1), "application/json");
+  await store.put(
+    PUB + "changelog.json",
+    JSON.stringify(all, null, 1),
+    "application/json",
+  );
   return root;
 }

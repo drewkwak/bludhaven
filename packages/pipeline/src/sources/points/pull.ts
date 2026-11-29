@@ -9,12 +9,25 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../../config";
 import { log } from "../../log";
-import { POINT_SOURCES, type Agg, type DateCol, type Loc, type Part, type PointSource } from "./sources";
+import {
+  POINT_SOURCES,
+  type Agg,
+  type DateCol,
+  type Loc,
+  type Part,
+  type PointSource,
+} from "./sources";
 
 const PAGE = 1_000_000;
 
 export const domainOf = (p: Part) =>
-  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : p.portal === "cdc" ? config.socrata.cdcDomain : config.socrata.domain;
+  p.portal === "nys"
+    ? config.socrata.nysDomain
+    : p.portal === "nyshealth"
+      ? config.socrata.nysHealthDomain
+      : p.portal === "cdc"
+        ? config.socrata.cdcDomain
+        : config.socrata.domain;
 /** One folder per pull: a part that queries a table another dataset also pulls names its own folder. */
 export const rawDir = (p: Part) => paths.raw("points", p.raw ?? p.id);
 
@@ -30,140 +43,278 @@ export interface PartMeta {
 }
 
 async function get(url: URL, accept: "json" | "csv") {
-  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
+  const headers: Record<string, string> = config.socrata.appToken
+    ? { "X-App-Token": config.socrata.appToken }
+    : {};
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(900_000) }).catch((e) => e as Error);
-    if (!(res instanceof Error) && res.ok) return accept === "json" ? await res.json() : new Uint8Array(await res.arrayBuffer());
-    const why = res instanceof Error ? res.message : `HTTP ${res.status} ${(await res.text()).slice(0, 400)}`;
+    const res = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(900_000),
+    }).catch((e) => e as Error);
+    if (!(res instanceof Error) && res.ok)
+      return accept === "json"
+        ? await res.json()
+        : new Uint8Array(await res.arrayBuffer());
+    const why =
+      res instanceof Error
+        ? res.message
+        : `HTTP ${res.status} ${(await res.text()).slice(0, 400)}`;
     if (attempt >= 4) throw new Error(`${url.pathname}: ${why}`);
     log(`  retry ${attempt + 1} (${why.slice(0, 120)})`);
     await Bun.sleep(3000 * 2 ** attempt);
   }
 }
 
-const resource = (p: Part, ext: "json" | "csv", params: Record<string, string>) => {
+const resource = (
+  p: Part,
+  ext: "json" | "csv",
+  params: Record<string, string>,
+) => {
   const u = new URL(`${domainOf(p)}/resource/${p.id}.${ext}`);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   return u;
 };
 
 const yearWhere = (d: DateCol, y: number) => {
-  if (d.kind === "date") return `${d.col} >= '${y}-01-01T00:00:00' and ${d.col} < '${y + 1}-01-01T00:00:00'`;
+  if (d.kind === "date")
+    return `${d.col} >= '${y}-01-01T00:00:00' and ${d.col} < '${y + 1}-01-01T00:00:00'`;
   if (d.kind === "ymd") return `${d.col} >= '${y}' and ${d.col} < '${y + 1}'`;
   return `${d.col} like '%/${y}%'`;
 };
 
 const locCols = (l: Loc): [string, string][] => {
   switch (l.kind) {
-    case "latlon": return [[l.lat, "lat"], [l.lon, "lon"]];
-    case "bbl": return [[l.boro, "boro"], [l.block, "block"], [l.lot, "lot"]];
-    case "bin": return [[l.bin, "bin"]];
-    case "zip": return [[l.zip, "zip"]];
-    case "point": return [[l.col, "pt"]];
-    case "bblcol": return [[l.bbl, "bbl"]];
+    case "latlon":
+      return [
+        [l.lat, "lat"],
+        [l.lon, "lon"],
+      ];
+    case "bbl":
+      return [
+        [l.boro, "boro"],
+        [l.block, "block"],
+        [l.lot, "lot"],
+      ];
+    case "bin":
+      return [[l.bin, "bin"]];
+    case "zip":
+      return [[l.zip, "zip"]];
+    case "point":
+      return [[l.col, "pt"]];
+    case "bblcol":
+      return [[l.bbl, "bbl"]];
   }
 };
 
 /** The SoQL for one year (or the whole snapshot). Raw rows when a measure is a median. */
 const monthWhere = (d: DateCol, y: number, m: number) => {
   const a = `${y}-${String(m).padStart(2, "0")}-01T00:00:00`;
-  const b = m === 12 ? `${y + 1}-01-01T00:00:00` : `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00`;
+  const b =
+    m === 12
+      ? `${y + 1}-01-01T00:00:00`
+      : `${y}-${String(m + 1).padStart(2, "0")}-01T00:00:00`;
   return `${d.col} >= '${a}' and ${d.col} < '${b}'`;
 };
 
-export function queryFor(s: PointSource, p: Part, year: number | null, month?: number) {
+export function queryFor(
+  s: PointSource,
+  p: Part,
+  year: number | null,
+  month?: number,
+) {
   const loc = locCols(p.loc ?? s.loc);
   const raw = Object.values(s.measures).some((a) => a.startsWith("median:"));
   const keys: [string, string][] = [...loc];
   if (s.cat) keys.push([s.cat, "c"]);
   if (s.date) {
-    const m = s.date.kind !== "date" ? s.date.col : s.grain === "year" ? `date_trunc_y(${s.date.col})` : `date_trunc_ym(${s.date.col})`;
+    const m =
+      s.date.kind !== "date"
+        ? s.date.col
+        : s.grain === "year"
+          ? `date_trunc_y(${s.date.col})`
+          : `date_trunc_ym(${s.date.col})`;
     keys.push([m, "m"]);
   }
-  const aggs = Object.entries(s.measures).map(([k, a]: [string, Agg]) => {
-    if (a === "count") return raw ? null : `count(*) as n_${k}`;
-    const col = a.slice(a.indexOf(":") + 1);
-    if (a.startsWith("distinct:")) return raw ? null : `count(distinct ${col}) as n_${k}`;
-    if (a.startsWith("count:")) return raw ? null : `count(${col}) as n_${k}`;
-    return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
-  }).filter(Boolean);
-  const span = s.whole && s.date?.kind === "date" ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'` : null;
-  const where = [year != null && s.date ? (month ? monthWhere(s.date, year, month) : yearWhere(s.date, year)) : span, s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const aggs = Object.entries(s.measures)
+    .map(([k, a]: [string, Agg]) => {
+      if (a === "count") return raw ? null : `count(*) as n_${k}`;
+      const col = a.slice(a.indexOf(":") + 1);
+      if (a.startsWith("distinct:"))
+        return raw ? null : `count(distinct ${col}) as n_${k}`;
+      if (a.startsWith("count:")) return raw ? null : `count(${col}) as n_${k}`;
+      return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
+    })
+    .filter(Boolean);
+  const span =
+    s.whole && s.date?.kind === "date"
+      ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'`
+      : null;
+  const where = [
+    year != null && s.date
+      ? month
+        ? monthWhere(s.date, year, month)
+        : yearWhere(s.date, year)
+      : span,
+    s.where,
+    p.where,
+  ]
+    .filter(Boolean)
+    .map((w) => `(${w})`)
+    .join(" and ");
   const sel = [...keys.map(([e, a]) => `${e} as ${a}`), ...aggs].join(", ");
   return {
     $select: sel,
     ...(where ? { $where: where } : {}),
     // Points cannot be ordered; those pulls rely on fitting in one page (checked in pullYear).
-    ...(raw ? { $order: ":id" } : { $group: keys.map(([, a]) => a).join(","), ...((p.loc ?? s.loc).kind === "point" ? {} : { $order: keys.map(([, a]) => a).join(",") }) }),
+    ...(raw
+      ? { $order: ":id" }
+      : {
+          $group: keys.map(([, a]) => a).join(","),
+          ...((p.loc ?? s.loc).kind === "point"
+            ? {}
+            : { $order: keys.map(([, a]) => a).join(",") }),
+        }),
   };
 }
 
-async function pullYear(s: PointSource, p: Part, year: number | null, file: string) {
+async function pullYear(
+  s: PointSource,
+  p: Part,
+  year: number | null,
+  file: string,
+) {
   const chunks: Uint8Array[] = [];
   let rows = 0;
   // Very large sources (hourly ridership) time out grouping a whole year, so they go month by month.
-  const months = s.chunk === "month" && year != null && s.date?.kind === "date" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [undefined];
+  const months =
+    s.chunk === "month" && year != null && s.date?.kind === "date"
+      ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      : [undefined];
   for (const month of months) {
     const q = queryFor(s, p, year, month);
     for (let offset = 0; ; offset += PAGE) {
-      const body = (await get(resource(p, "csv", { ...q, $limit: String(PAGE), $offset: String(offset) }), "csv")) as Uint8Array;
+      const body = (await get(
+        resource(p, "csv", {
+          ...q,
+          $limit: String(PAGE),
+          $offset: String(offset),
+        }),
+        "csv",
+      )) as Uint8Array;
       // Each page repeats the header; keep the first one.
       const text = new TextDecoder().decode(body);
       const nl = text.indexOf("\n");
       const lines = text.trimEnd() ? text.trimEnd().split("\n").length - 1 : 0;
       if (lines === 0 && chunks.length) break;
-      chunks.push(chunks.length === 0 ? body : new TextEncoder().encode(text.slice(nl + 1).replace(/\n?$/, "\n")));
+      chunks.push(
+        chunks.length === 0
+          ? body
+          : new TextEncoder().encode(text.slice(nl + 1).replace(/\n?$/, "\n")),
+      );
       rows += lines;
       if (lines < PAGE) break;
     }
   }
   const out = new Uint8Array(chunks.reduce((a, c) => a + c.byteLength, 0));
   let o = 0;
-  for (const c of chunks) { out.set(c, o); o += c.byteLength; }
+  for (const c of chunks) {
+    out.set(c, o);
+    o += c.byteLength;
+  }
   await Bun.write(file, out);
-  await Bun.write(`${file}.sha256`, createHash("sha256").update(out).digest("hex") + "\n");
+  await Bun.write(
+    `${file}.sha256`,
+    createHash("sha256").update(out).digest("hex") + "\n",
+  );
   return rows;
 }
 
 async function yearCounts(s: PointSource, p: Part) {
-  const where = [s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
-  const r = (await get(resource(p, "json", {
-    $select: `date_trunc_y(${s.date!.col}) as y, count(*) as n`, $group: "y", ...(where ? { $where: where } : {}),
-  }), "json")) as { y?: string; n?: string }[];
-  return Object.fromEntries(r.filter((x) => x.y).map((x) => [x.y!.slice(0, 4), Number(x.n)]));
+  const where = [s.where, p.where]
+    .filter(Boolean)
+    .map((w) => `(${w})`)
+    .join(" and ");
+  const r = (await get(
+    resource(p, "json", {
+      $select: `date_trunc_y(${s.date!.col}) as y, count(*) as n`,
+      $group: "y",
+      ...(where ? { $where: where } : {}),
+    }),
+    "json",
+  )) as { y?: string; n?: string }[];
+  return Object.fromEntries(
+    r.filter((x) => x.y).map((x) => [x.y!.slice(0, 4), Number(x.n)]),
+  );
 }
 
-export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean; resume?: boolean } = {}) {
+export async function pullPart(
+  s: PointSource,
+  p: Part,
+  opts: { force?: boolean; resume?: boolean } = {},
+) {
   const dir = rawDir(p);
   await mkdir(dir, { recursive: true });
-  const view = (await get(new URL(`${domainOf(p)}/api/views/${p.id}.json`), "json")) as { rowsUpdatedAt: number };
+  const view = (await get(
+    new URL(`${domainOf(p)}/api/views/${p.id}.json`),
+    "json",
+  )) as { rowsUpdatedAt: number };
   const metaFile = `${dir}/meta.json`;
-  const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as PartMeta) : undefined;
+  const prev = (await Bun.file(metaFile).exists())
+    ? ((await Bun.file(metaFile).json()) as PartMeta)
+    : undefined;
   if (prev && prev.rowsUpdatedAt === view.rowsUpdatedAt && !opts.force) {
-    log(`${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`);
+    log(
+      `${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`,
+    );
     return prev;
   }
-  const wm = (await get(resource(p, "json", { $select: "max(:updated_at) as w" }), "json")) as { w?: string }[];
+  const wm = (await get(
+    resource(p, "json", { $select: "max(:updated_at) as w" }),
+    "json",
+  )) as { w?: string }[];
   const watermark = wm[0]?.w ?? null;
   const thisYear = new Date().getFullYear();
   let years: (number | null)[];
   if (!s.date || s.whole) years = [null];
   else {
     const all: number[] = [];
-    for (let y = Math.max(s.from, p.from ?? s.from); y <= Math.min(thisYear, p.to ?? thisYear); y++) all.push(y);
+    for (
+      let y = Math.max(s.from, p.from ?? s.from);
+      y <= Math.min(thisYear, p.to ?? thisYear);
+      y++
+    )
+      all.push(y);
     if (!prev?.watermark || s.date.kind !== "date" || opts.force) years = all;
     else {
-      const touched = (await get(resource(p, "json", {
-        $select: `date_trunc_y(${s.date.col}) as y, count(*) as n`, $where: `:updated_at > '${prev.watermark}'`, $group: "y",
-      }), "json")) as { y?: string }[];
+      const touched = (await get(
+        resource(p, "json", {
+          $select: `date_trunc_y(${s.date.col}) as y, count(*) as n`,
+          $where: `:updated_at > '${prev.watermark}'`,
+          $group: "y",
+        }),
+        "json",
+      )) as { y?: string }[];
       const t = new Set(touched.map((r) => Number(r.y?.slice(0, 4))));
-      years = all.filter((y) => t.has(y) || y === thisYear || !prev.years.includes(y));
+      years = all.filter(
+        (y) => t.has(y) || y === thisYear || !prev.years.includes(y),
+      );
       // Sources that restamp every row nightly (snapshot replace) mark every year touched. Then
       // compare rows per year with the last pull instead, and re-pull only years whose count moved.
-      if (years.length > 3 && years.length >= all.length * 0.8 && prev.yearCounts) {
+      if (
+        years.length > 3 &&
+        years.length >= all.length * 0.8 &&
+        prev.yearCounts
+      ) {
         const now = await yearCounts(s, p);
-        years = all.filter((y) => y === thisYear || !prev.years.includes(y) || now[y] !== prev.yearCounts![y]);
-        log(`${s.dataset}/${p.id}: every row restamped; ${years.length} of ${all.length} years changed in count`);
+        years = all.filter(
+          (y) =>
+            y === thisYear ||
+            !prev.years.includes(y) ||
+            now[y] !== prev.yearCounts![y],
+        );
+        log(
+          `${s.dataset}/${p.id}: every row restamped; ${years.length} of ${all.length} years changed in count`,
+        );
       }
     }
   }
@@ -171,30 +322,62 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     const t0 = performance.now();
     const label = y ?? (s.date ? "all" : "snapshot");
     // --resume: an interrupted first pull keeps the years it already wrote.
-    if (opts.resume && y != null && y !== thisYear && (await Bun.file(`${dir}/${label}.csv.sha256`).exists())) continue;
+    if (
+      opts.resume &&
+      y != null &&
+      y !== thisYear &&
+      (await Bun.file(`${dir}/${label}.csv.sha256`).exists())
+    )
+      continue;
     const n = await pullYear(s, p, y, `${dir}/${label}.csv`);
-    log(`${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    log(
+      `${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+    );
   }
   let through: string | null = null;
   if (s.date?.kind === "date") {
-    const r = (await get(resource(p, "json", { $select: `max(${s.date.col}) as d`, $where: `${s.date.col} < '${thisYear + 1}-01-01T00:00:00'` }), "json")) as { d?: string }[];
+    const r = (await get(
+      resource(p, "json", {
+        $select: `max(${s.date.col}) as d`,
+        $where: `${s.date.col} < '${thisYear + 1}-01-01T00:00:00'`,
+      }),
+      "json",
+    )) as { d?: string }[];
     through = r[0]?.d?.slice(0, 10) ?? null;
   }
-  const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
+  const counts =
+    s.date?.kind === "date" && !s.whole
+      ? await yearCounts(s, p).catch(() => undefined)
+      : undefined;
   const meta: PartMeta = {
-    rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
-    years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
-    ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
+    rowsUpdatedAt: view.rowsUpdatedAt,
+    watermark,
+    through,
+    ...(counts ? { yearCounts: counts } : {}),
+    years: [
+      ...new Set([
+        ...(prev?.years ?? []),
+        ...years.filter((y): y is number => y != null),
+      ]),
+    ].sort((a, b) => a - b),
+    ...(s.date
+      ? {}
+      : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     pulledAt: new Date().toISOString(),
   };
   await Bun.write(metaFile, JSON.stringify(meta, null, 1));
   return meta;
 }
 
-export async function pullPoints(only: string[] = [], opts: { force?: boolean; resume?: boolean } = {}) {
+export async function pullPoints(
+  only: string[] = [],
+  opts: { force?: boolean; resume?: boolean } = {},
+) {
   // Four sources at a time: most runs are a metadata check per source, and the slow ones are
   // server-side grouping, so the portal does the waiting, not us.
-  const queue = POINT_SOURCES.filter((s) => !only.length || only.includes(s.dataset));
+  const queue = POINT_SOURCES.filter(
+    (s) => !only.length || only.includes(s.dataset),
+  );
   const work = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       for (const p of s.parts) {
@@ -202,10 +385,14 @@ export async function pullPoints(only: string[] = [], opts: { force?: boolean; r
         try {
           await pullPart(s, p, opts);
         } catch (e) {
-          log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+          log(
+            `${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`,
+          );
         }
       }
     }
   };
-  await Promise.all(Array.from({ length: Number(process.env.PULL_CONCURRENCY ?? 4) }, work));
+  await Promise.all(
+    Array.from({ length: Number(process.env.PULL_CONCURRENCY ?? 4) }, work),
+  );
 }

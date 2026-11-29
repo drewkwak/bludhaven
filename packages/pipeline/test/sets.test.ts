@@ -16,17 +16,47 @@ const B25002 = [
 
 test("ACS rows keep NYC tracts, chosen ZCTAs and counties; annotations become null", () => {
   const m = parseAcsTable(B25002, "B25002", [1, 3], (z) => z === "10001");
-  expect([...m.keys()].sort()).toEqual(["county:36061", "tract:36061000100", "tract:36061000201", "zip:10001"]);
-  expect(m.get("tract:36061000201")).toEqual([[900, 120], [50, 30]]);
+  expect([...m.keys()].sort()).toEqual([
+    "county:36061",
+    "tract:36061000100",
+    "tract:36061000201",
+    "zip:10001",
+  ]);
+  expect(m.get("tract:36061000201")).toEqual([
+    [900, 120],
+    [50, 30],
+  ]);
   const two = parseAcsTable(B25002, "B25002", [2], () => false);
   expect(two.get("tract:36061000100")).toEqual([[0, null]]);
 });
 
 test("sums add estimates and root-sum-square the margins", () => {
-  expect(sumEst([[300, 30], [400, 40]])).toEqual([700, 50]);
-  expect(sumEst([[300, 30], [null, null]])).toEqual([null, null]);
-  expect(sumEst([[300, 30], [400, null]])).toEqual([700, null]);
-  const up = rollUp(new Map([["a", [[300, 30]]], ["b", [[400, 40]]], ["c", [[9, 9]]]]), (k) => (k === "c" ? null : "n1"));
+  expect(
+    sumEst([
+      [300, 30],
+      [400, 40],
+    ]),
+  ).toEqual([700, 50]);
+  expect(
+    sumEst([
+      [300, 30],
+      [null, null],
+    ]),
+  ).toEqual([null, null]);
+  expect(
+    sumEst([
+      [300, 30],
+      [400, null],
+    ]),
+  ).toEqual([700, null]);
+  const up = rollUp(
+    new Map([
+      ["a", [[300, 30]]],
+      ["b", [[400, 40]]],
+      ["c", [[9, 9]]],
+    ]),
+    (k) => (k === "c" ? null : "n1"),
+  );
   expect(up.get("n1")).toEqual([[700, 50]]);
   expect(up.size).toBe(1);
 });
@@ -35,14 +65,33 @@ test("a restaurant fails on a closure, a C, or a score of 28 or more", () => {
   expect(failFlags({ score: 12, grade: "A", closed: false })).toBe(0);
   expect(failFlags({ score: 27, grade: "B", closed: false })).toBe(0);
   expect(failFlags({ score: 28, grade: null, closed: false })).toBe(FAIL.score);
-  expect(failFlags({ score: 20, grade: "C", closed: false })).toBe(FAIL.grade_c);
-  expect(failFlags({ score: 45, grade: "C", closed: true })).toBe(FAIL.closed | FAIL.grade_c | FAIL.score);
+  expect(failFlags({ score: 20, grade: "C", closed: false })).toBe(
+    FAIL.grade_c,
+  );
+  expect(failFlags({ score: 45, grade: "C", closed: true })).toBe(
+    FAIL.closed | FAIL.grade_c | FAIL.score,
+  );
 });
 
 test("worst first: closed, then failing, then score, then most recent", () => {
-  const r = (camis: string, failed: number, score: number | null, inspected: string) => ({ camis, failed, score, inspected });
-  const list = [r("a", 0, 40, "2026-01-01"), r("b", FAIL.score, 30, "2026-01-01"), r("c", FAIL.closed, 20, "2025-01-01"), r("d", FAIL.score, 30, "2026-05-01")];
-  expect(list.sort(worstFirst).map((x) => x.camis)).toEqual(["c", "d", "b", "a"]);
+  const r = (
+    camis: string,
+    failed: number,
+    score: number | null,
+    inspected: string,
+  ) => ({ camis, failed, score, inspected });
+  const list = [
+    r("a", 0, 40, "2026-01-01"),
+    r("b", FAIL.score, 30, "2026-01-01"),
+    r("c", FAIL.closed, 20, "2025-01-01"),
+    r("d", FAIL.score, 30, "2026-05-01"),
+  ];
+  expect(list.sort(worstFirst).map((x) => x.camis)).toEqual([
+    "c",
+    "d",
+    "b",
+    "a",
+  ]);
 });
 
 test("the ACS builder writes the fields the shared schema names", async () => {
@@ -54,12 +103,20 @@ test("the ACS builder writes the fields the shared schema names", async () => {
 test("the lot-facts grid finds the true nearest point, within the limit", async () => {
   const { Grid, toXY } = await import("../src/sets/lotfacts");
   const g = new Grid<string>(250);
-  const pts: [string, number, number][] = [["a", -73.99, 40.75], ["b", -73.985, 40.752], ["c", -73.9, 40.8]];
+  const pts: [string, number, number][] = [
+    ["a", -73.99, 40.75],
+    ["b", -73.985, 40.752],
+    ["c", -73.9, 40.8],
+  ];
   for (const [id, lon, lat] of pts) g.add(...toXY(lon, lat), id);
   const [x, y] = toXY(-73.986, 40.7515);
   const hit = g.nearest(x, y, 5000)!;
   expect(hit.v).toBe("b");
-  const brute = Math.min(...pts.map(([, lon, lat]) => Math.hypot(toXY(lon, lat)[0] - x, toXY(lon, lat)[1] - y)));
+  const brute = Math.min(
+    ...pts.map(([, lon, lat]) =>
+      Math.hypot(toXY(lon, lat)[0] - x, toXY(lon, lat)[1] - y),
+    ),
+  );
   expect(hit.d).toBeCloseTo(brute, 6);
   expect(hit.d).toBeGreaterThan(80);
   expect(hit.d).toBeLessThan(120);
@@ -74,12 +131,16 @@ test("the lot-facts grid finds the true nearest point, within the limit", async 
 test("the school query asks only for the headline measures", async () => {
   const { sqrQuery, SCHOOL_MEASURES } = await import("../src/sets/schools");
   const qy = sqrQuery(2021);
-  expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
-  for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
+  expect(qy.$where).toStartWith(
+    "school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'",
+  );
+  for (const v of Object.values(SCHOOL_MEASURES))
+    expect(qy.$where).toContain(`'${v}'`);
 });
 
 test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
-  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/flood");
+  const { femaCode, femaTiles, femaQuery, scenarioOf } =
+    await import("../src/sets/flood");
   expect(femaCode("AE", null)).toBe("AE");
   expect(femaCode("VE", null)).toBe("VE");
   expect(femaCode("X", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD")).toBe("0.2%");
@@ -89,10 +150,26 @@ test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
   expect(tiles[0]).toBe("-74.2700,40.4900,-74.2100,40.5500");
   expect(femaQuery(tiles[0]!, 2000).where).toContain("DFIRM_ID = '360497'");
   const dir = "NYCFloodStormwaterFloodMaps/NYC Stormwater Flood Map - ";
-  expect(scenarioOf(`${dir}Limited Flood (1.77 inches per hr) with Current Sea Levels/NYC_Stormwater_Flood_Map_Limited_Flood_1_77_inches_per_hr_with_Current_Sea_Levels.gdb`)).toBe(0);
-  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with Current Sea Levels/x.gdb`)).toBe(1);
-  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`)).toBe(2);
-  expect(scenarioOf(`${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`)).toBe(3);
+  expect(
+    scenarioOf(
+      `${dir}Limited Flood (1.77 inches per hr) with Current Sea Levels/NYC_Stormwater_Flood_Map_Limited_Flood_1_77_inches_per_hr_with_Current_Sea_Levels.gdb`,
+    ),
+  ).toBe(0);
+  expect(
+    scenarioOf(
+      `${dir}Moderate Flood (2.13 inches per hr) with Current Sea Levels/x.gdb`,
+    ),
+  ).toBe(1);
+  expect(
+    scenarioOf(
+      `${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`,
+    ),
+  ).toBe(2);
+  expect(
+    scenarioOf(
+      `${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`,
+    ),
+  ).toBe(3);
 });
 
 test("environment: NTAs map to their community district", async () => {
@@ -107,30 +184,74 @@ test("environment: NTAs map to their community district", async () => {
 });
 
 test("precincts: yearly counts grouped by the recorded precinct", async () => {
-  const { precinctQuery, PRECINCT_MEASURES, LAW_CAT } = await import("../src/sets/precincts");
+  const { precinctQuery, PRECINCT_MEASURES, LAW_CAT } =
+    await import("../src/sets/precincts");
   const c = precinctQuery(PRECINCT_MEASURES.complaints![0]!, 2024);
   expect(c.$select).toBe("addr_pct_cd as p, law_cat_cd as c, count(*) as n");
-  expect(c.$where).toBe("cmplnt_fr_dt >= '2024-01-01T00:00:00' and cmplnt_fr_dt < '2025-01-01T00:00:00'");
-  expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe("p");
+  expect(c.$where).toBe(
+    "cmplnt_fr_dt >= '2024-01-01T00:00:00' and cmplnt_fr_dt < '2025-01-01T00:00:00'",
+  );
+  expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe(
+    "p",
+  );
   expect(LAW_CAT.FELONY).toBe(LAW_CAT.F);
 });
 
 test("bike lanes: km by install year and class", async () => {
   const { byYear } = await import("../src/sets/bikelanes");
-  expect(byYear([{ y: 2010, c: "I", km: 1.234 }, { y: 2010, c: "II", km: 2 }, { y: 2008, c: "III", km: 0.5 }, { y: null, c: "I", km: 1 }, { y: 2010, c: "I", km: 1 }, { y: 2012, c: "X", km: 9 }]))
-    .toEqual([[0, 1, 0, 0, 0], [2008, 0, 0, 0.5, 0], [2010, 2.23, 2, 0, 0]]);
+  expect(
+    byYear([
+      { y: 2010, c: "I", km: 1.234 },
+      { y: 2010, c: "II", km: 2 },
+      { y: 2008, c: "III", km: 0.5 },
+      { y: null, c: "I", km: 1 },
+      { y: 2010, c: "I", km: 1 },
+      { y: 2012, c: "X", km: 9 },
+    ]),
+  ).toEqual([
+    [0, 1, 0, 0, 0],
+    [2008, 0, 0, 0.5, 0],
+    [2010, 2.23, 2, 0, 0],
+  ]);
 });
 
 test("intersections: street pairs normalized, ordered and summed by year", async () => {
-  const { normStreet, pairKey, addYear, total, worstFirst, collisionQuery } = await import("../src/sets/intersections");
+  const { normStreet, pairKey, addYear, total, worstFirst, collisionQuery } =
+    await import("../src/sets/intersections");
   expect(normStreet(" East 14th  Street ")).toBe("E 14 ST");
   expect(normStreet("FIRST AVENUE")).toBe("1 AVE");
-  expect(pairKey("MANHATTAN", "1 AVENUE", "E 14 STREET")).toBe(pairKey("MANHATTAN", "EAST 14TH ST", "First Ave"));
+  expect(pairKey("MANHATTAN", "1 AVENUE", "E 14 STREET")).toBe(
+    pairKey("MANHATTAN", "EAST 14TH ST", "First Ave"),
+  );
   expect(pairKey("BROOKLYN", "ATLANTIC AVE", "Atlantic Avenue")).toBeNull();
   expect(pairKey("BROOKLYN", "ATLANTIC AVE", null)).toBeNull();
   const m = addYear(new Map(), 2024, [
-    { b: "MANHATTAN", s1: "1 AVENUE", s2: "E 14 STREET", n: "3", inj: "2", k: "0", ped: "1", cyc: "0", slat: "81.46", slon: "-147.96", ngeo: "2" },
-    { b: "MANHATTAN", s1: "EAST 14TH ST", s2: "FIRST AVE", n: "1", inj: "1", k: "1", ped: "0", cyc: "1", slat: "0", slon: "0", ngeo: "0" },
+    {
+      b: "MANHATTAN",
+      s1: "1 AVENUE",
+      s2: "E 14 STREET",
+      n: "3",
+      inj: "2",
+      k: "0",
+      ped: "1",
+      cyc: "0",
+      slat: "81.46",
+      slon: "-147.96",
+      ngeo: "2",
+    },
+    {
+      b: "MANHATTAN",
+      s1: "EAST 14TH ST",
+      s2: "FIRST AVE",
+      n: "1",
+      inj: "1",
+      k: "1",
+      ped: "0",
+      cyc: "1",
+      slat: "0",
+      slon: "0",
+      ngeo: "0",
+    },
   ]);
   addYear(m, 2020, [{ b: "MANHATTAN", s1: "1 AVE", s2: "E 14 ST", n: "5" }]);
   expect(m.size).toBe(1);
@@ -139,6 +260,18 @@ test("intersections: street pairs normalized, ordered and summed by year", async
   expect(total(x)).toEqual([9, 3, 1, 1, 1]);
   expect(total(x, 2021)).toEqual([4, 3, 1, 1, 1]);
   expect(x.slat / x.ngeo).toBeCloseTo(40.73);
-  expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
-  expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+  expect(
+    [
+      [9, 1, 0],
+      [1, 0, 1],
+      [3, 5, 0],
+    ].sort(worstFirst),
+  ).toEqual([
+    [1, 0, 1],
+    [3, 5, 0],
+    [9, 1, 0],
+  ]);
+  expect(collisionQuery(2024, 0).$where).toContain(
+    "crash_date >= '2024-01-01T00:00:00'",
+  );
 });

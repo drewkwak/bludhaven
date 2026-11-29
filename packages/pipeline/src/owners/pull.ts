@@ -11,7 +11,8 @@ import { ownersRaw } from "./load";
 export const HPD_REGISTRATIONS = {
   id: "tesw-yqqr",
   file: "registrations.csv",
-  select: "registrationid, buildingid, boroid, block, lot, bin, housenumber, streetname, zip, lastregistrationdate, registrationenddate",
+  select:
+    "registrationid, buildingid, boroid, block, lot, bin, housenumber, streetname, zip, lastregistrationdate, registrationenddate",
   order: "registrationid",
 } as const;
 
@@ -19,7 +20,8 @@ export const HPD_REGISTRATIONS = {
 export const HPD_CONTACTS = {
   id: "feu5-w2e2",
   file: "contacts.csv",
-  select: "registrationcontactid, registrationid, type, contactdescription, corporationname, firstname, middleinitial, lastname, businesshousenumber, businessstreetname, businessapartment, businesscity, businessstate, businesszip",
+  select:
+    "registrationcontactid, registrationid, type, contactdescription, corporationname, firstname, middleinitial, lastname, businesshousenumber, businessstreetname, businessapartment, businesscity, businessstate, businesszip",
   order: "registrationcontactid",
 } as const;
 
@@ -29,15 +31,33 @@ export async function pullOwners(opts: { force?: boolean } = {}) {
     try {
       const stamp = await rowsUpdatedAt(t.id);
       const meta = ownersRaw(`${t.id}.meta.json`);
-      const prev = (await Bun.file(meta).exists()) ? ((await Bun.file(meta).json()) as { rowsUpdatedAt: number }) : undefined;
-      if (!opts.force && prev?.rowsUpdatedAt === stamp && (await Bun.file(ownersRaw(t.file)).exists())) {
+      const prev = (await Bun.file(meta).exists())
+        ? ((await Bun.file(meta).json()) as { rowsUpdatedAt: number })
+        : undefined;
+      if (
+        !opts.force &&
+        prev?.rowsUpdatedAt === stamp &&
+        (await Bun.file(ownersRaw(t.file)).exists())
+      ) {
         log(`owners/${t.id}: unchanged, skipped`);
         continue;
       }
       const t0 = performance.now();
-      const n = await pullCsv(t.id, [{ $select: t.select, $order: t.order }], ownersRaw(t.file));
-      await Bun.write(meta, JSON.stringify({ rowsUpdatedAt: stamp, pulledAt: new Date().toISOString() }));
-      log(`owners/${t.id}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+      const n = await pullCsv(
+        t.id,
+        [{ $select: t.select, $order: t.order }],
+        ownersRaw(t.file),
+      );
+      await Bun.write(
+        meta,
+        JSON.stringify({
+          rowsUpdatedAt: stamp,
+          pulledAt: new Date().toISOString(),
+        }),
+      );
+      log(
+        `owners/${t.id}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+      );
     } catch (e) {
       log(`owners/${t.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
     }

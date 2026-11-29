@@ -10,7 +10,12 @@
 //   score   its latest score is 28 or more, the C range (14–27 is B, 0–13 is A). An initial
 //           inspection scoring 28+ gets no grade until re-inspection, so this catches those too.
 import { mkdir } from "node:fs/promises";
-import { RESTAURANT_FAIL, RESTAURANT_FAIL_SCORE, RESTAURANT_FIELDS, type RestaurantsIndex } from "@bludhaven/schema";
+import {
+  RESTAURANT_FAIL,
+  RESTAURANT_FAIL_SCORE,
+  RESTAURANT_FIELDS,
+  type RestaurantsIndex,
+} from "@bludhaven/schema";
 import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
@@ -33,45 +38,81 @@ export interface Latest {
 
 /** The ways a restaurant's latest inspection fails, as FAIL bits (0 = passing). */
 export function failFlags(r: Latest) {
-  return (r.closed ? FAIL.closed : 0) | (r.grade === "C" ? FAIL.grade_c : 0) | (r.score !== null && r.score >= FAIL_SCORE ? FAIL.score : 0);
+  return (
+    (r.closed ? FAIL.closed : 0) |
+    (r.grade === "C" ? FAIL.grade_c : 0) |
+    (r.score !== null && r.score >= FAIL_SCORE ? FAIL.score : 0)
+  );
 }
 
 /** Worst first: closed before open, then failing before passing, then by score, then most recent. */
-export function worstFirst<T extends { failed: number; score: number | null; inspected: string }>(a: T, b: T) {
-  return (b.failed & FAIL.closed) - (a.failed & FAIL.closed) || Number(b.failed > 0) - Number(a.failed > 0)
-    || (b.score ?? -1) - (a.score ?? -1) || b.inspected.localeCompare(a.inspected);
+export function worstFirst<
+  T extends { failed: number; score: number | null; inspected: string },
+>(a: T, b: T) {
+  return (
+    (b.failed & FAIL.closed) - (a.failed & FAIL.closed) ||
+    Number(b.failed > 0) - Number(a.failed > 0) ||
+    (b.score ?? -1) - (a.score ?? -1) ||
+    b.inspected.localeCompare(a.inspected)
+  );
 }
 
 async function pull() {
-  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${INSPECTIONS_ID}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const headers: Record<string, string> = config.socrata.appToken
+    ? { "X-App-Token": config.socrata.appToken }
+    : {};
+  const meta = (await (
+    await fetch(`${config.socrata.domain}/api/views/${INSPECTIONS_ID}.json`, {
+      headers,
+    })
+  ).json()) as { rowsUpdatedAt: number };
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", `${INSPECTIONS_ID}-restaurants`);
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${stamp}.csv`;
   if (!(await Bun.file(file).exists())) {
-    const u = new URL(`${config.socrata.domain}/resource/${INSPECTIONS_ID}.csv`);
-    u.searchParams.set("$select", "camis, dba, boro, building, street, zipcode, cuisine_description, inspection_date, inspection_type, action, violation_code, violation_description, critical_flag, score, grade, grade_date, latitude, longitude");
+    const u = new URL(
+      `${config.socrata.domain}/resource/${INSPECTIONS_ID}.csv`,
+    );
+    u.searchParams.set(
+      "$select",
+      "camis, dba, boro, building, street, zipcode, cuisine_description, inspection_date, inspection_type, action, violation_code, violation_description, critical_flag, score, grade, grade_date, latitude, longitude",
+    );
     u.searchParams.set("$where", "inspection_date > '1901-01-01'");
     u.searchParams.set("$order", ":id");
     u.searchParams.set("$limit", "2000000");
-    const res = await fetch(u, { headers, signal: AbortSignal.timeout(900_000) });
-    if (!res.ok) throw new Error(`${INSPECTIONS_ID}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+    const res = await fetch(u, {
+      headers,
+      signal: AbortSignal.timeout(900_000),
+    });
+    if (!res.ok)
+      throw new Error(
+        `${INSPECTIONS_ID}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`,
+      );
     const body = new Uint8Array(await res.arrayBuffer());
     await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+    await Bun.write(
+      `${file}.sha256`,
+      createHash("sha256").update(body).digest("hex") + "\n",
+    );
   }
   return { file, stamp };
 }
 
-type Row = Record<(typeof RESTAURANT_FIELDS)[number], unknown> & { failed: number; score: number | null; inspected: string };
+type Row = Record<(typeof RESTAURANT_FIELDS)[number], unknown> & {
+  failed: number;
+  score: number | null;
+  inspected: string;
+};
 
 export async function buildRestaurants() {
   const src = await pull();
   const store = openStore();
   const d = await Duck.open();
   await d.spatial();
-  await d.run(`CREATE TEMP TABLE r AS SELECT * FROM read_csv(${q(src.file)}, header = true, all_varchar = true)`);
+  await d.run(
+    `CREATE TEMP TABLE r AS SELECT * FROM read_csv(${q(src.file)}, header = true, all_varchar = true)`,
+  );
   // One row per inspection (the source has one row per violation cited).
   await d.run(`CREATE TEMP TABLE insp AS SELECT camis, TRY_CAST(inspection_date AS TIMESTAMP)::DATE d, inspection_type t,
       max(action) action, max(TRY_CAST(score AS INT)) score,
@@ -92,33 +133,68 @@ export async function buildRestaurants() {
     SELECT i.*, s.s.d inspected, s.s.score score, coalesce(s.s.action ILIKE '%closed%', false) closed, s.s.crit critical, s.s.codes codes,
       g.g.grade grade, g.g.d graded, c.last_closed
     FROM info i JOIN scored s USING (camis) LEFT JOIN graded g USING (camis) LEFT JOIN closed c USING (camis)`);
-  for (const [lvl, key] of [["tract", "tract-2020"], ["nta", "nta-2020"], ["zip", "zip-2020"]] as const)
-    await d.run(`CREATE TEMP TABLE poly_${lvl} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${key}.geojsons`))})`);
-  const placed = await d.all<{ camis: string; tract: string | null; nta: string | null; zip: string | null }>(`
+  for (const [lvl, key] of [
+    ["tract", "tract-2020"],
+    ["nta", "nta-2020"],
+    ["zip", "zip-2020"],
+  ] as const)
+    await d.run(
+      `CREATE TEMP TABLE poly_${lvl} AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", `${key}.geojsons`))})`,
+    );
+  const placed = await d.all<{
+    camis: string;
+    tract: string | null;
+    nta: string | null;
+    zip: string | null;
+  }>(`
     WITH p AS (SELECT camis, ST_Point(lon, lat) g FROM rest WHERE lat IS NOT NULL AND lon IS NOT NULL)
     SELECT p.camis, (SELECT any_value(geo_id) FROM poly_tract t WHERE ST_Contains(t.geom, p.g)) tract,
       (SELECT any_value(geo_id) FROM poly_nta t WHERE ST_Contains(t.geom, p.g)) nta,
       (SELECT any_value(geo_id) FROM poly_zip t WHERE ST_Contains(t.geom, p.g)) zip FROM p`);
   const at = new Map(placed.map((p) => [p.camis, p]));
-  const raw = await d.all<Record<string, unknown>>(`SELECT camis, name, address, zip0, cuisine, lon, lat, inspected::VARCHAR inspected, score, grade, graded::VARCHAR graded,
+  const raw = await d.all<
+    Record<string, unknown>
+  >(`SELECT camis, name, address, zip0, cuisine, lon, lat, inspected::VARCHAR inspected, score, grade, graded::VARCHAR graded,
     last_closed::VARCHAR last_closed, closed, critical, codes FROM rest`);
-  const violations = Object.fromEntries((await d.all<{ c: string; t: string }>(`SELECT violation_code c, arg_max(violation_description, TRY_CAST(inspection_date AS TIMESTAMP)) t
-    FROM r WHERE violation_code IS NOT NULL AND critical_flag = 'Critical' GROUP BY 1 ORDER BY 1`)).map((v) => [v.c, v.t]));
+  const violations = Object.fromEntries(
+    (
+      await d.all<{
+        c: string;
+        t: string;
+      }>(`SELECT violation_code c, arg_max(violation_description, TRY_CAST(inspection_date AS TIMESTAMP)) t
+    FROM r WHERE violation_code IS NOT NULL AND critical_flag = 'Critical' GROUP BY 1 ORDER BY 1`)
+    ).map((v) => [v.c, v.t]),
+  );
   d.close();
 
-  const r5 = (v: unknown) => (v == null ? null : Math.round(Number(v) * 1e5) / 1e5);
-  const rows: Row[] = raw.map((x) => {
-    const p = at.get(String(x.camis));
-    const score = x.score == null ? null : Number(x.score);
-    const grade = (x.grade as string | null) ?? null;
-    return {
-      camis: String(x.camis), name: x.name, address: x.address, zip: p?.zip ?? x.zip0 ?? null, cuisine: x.cuisine ?? null,
-      lon: r5(x.lon), lat: r5(x.lat), tract: p?.tract ?? null, nta: p?.nta ?? null,
-      inspected: String(x.inspected), score, grade, graded: x.graded ?? null, last_closed: x.last_closed ?? null,
-      critical: Number(x.critical ?? 0), codes: (x.codes as string[] | null) ?? [],
-      failed: failFlags({ score, grade, closed: Boolean(x.closed) }),
-    };
-  }).sort(worstFirst);
+  const r5 = (v: unknown) =>
+    v == null ? null : Math.round(Number(v) * 1e5) / 1e5;
+  const rows: Row[] = raw
+    .map((x) => {
+      const p = at.get(String(x.camis));
+      const score = x.score == null ? null : Number(x.score);
+      const grade = (x.grade as string | null) ?? null;
+      return {
+        camis: String(x.camis),
+        name: x.name,
+        address: x.address,
+        zip: p?.zip ?? x.zip0 ?? null,
+        cuisine: x.cuisine ?? null,
+        lon: r5(x.lon),
+        lat: r5(x.lat),
+        tract: p?.tract ?? null,
+        nta: p?.nta ?? null,
+        inspected: String(x.inspected),
+        score,
+        grade,
+        graded: x.graded ?? null,
+        last_closed: x.last_closed ?? null,
+        critical: Number(x.critical ?? 0),
+        codes: (x.codes as string[] | null) ?? [],
+        failed: failFlags({ score, grade, closed: Boolean(x.closed) }),
+      };
+    })
+    .sort(worstFirst);
   const enc = (r: Row) => RESTAURANT_FIELDS.map((f) => r[f]);
 
   // Counts per place: [restaurants, failing, closed].
@@ -136,25 +212,65 @@ export async function buildRestaurants() {
   };
   // Which NTA files hold each ZIP's restaurants.
   const zipNtas: Record<string, string[]> = {};
-  for (const r of rows) if (r.zip) zipNtas[r.zip as string] = [...new Set([...(zipNtas[r.zip as string] ?? []), (r.nta as string | null) ?? "_"])];
+  for (const r of rows)
+    if (r.zip)
+      zipNtas[r.zip as string] = [
+        ...new Set([
+          ...(zipNtas[r.zip as string] ?? []),
+          (r.nta as string | null) ?? "_",
+        ]),
+      ];
 
   const failing = rows.filter((r) => r.failed);
   const byNta = new Map<string, Row[]>();
-  for (const r of rows) byNta.set((r.nta as string | null) ?? "_", [...(byNta.get((r.nta as string | null) ?? "_") ?? []), r]);
+  for (const r of rows)
+    byNta.set((r.nta as string | null) ?? "_", [
+      ...(byNta.get((r.nta as string | null) ?? "_") ?? []),
+      r,
+    ]);
   const base = `restaurants/${hash8(await Bun.file(src.file).bytes())}/`;
-  for (const [n, list] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(list.map(enc)), "application/json");
-  await store.put(`${PUB}${base}failed.json`, JSON.stringify(failing.map(enc)), "application/json");
-  const totals = { restaurants: rows.length, failing: failing.length, closed: rows.filter((r) => r.failed & FAIL.closed).length, grade_c: rows.filter((r) => r.failed & FAIL.grade_c).length, score_28: rows.filter((r) => r.failed & FAIL.score).length, unplaced: byNta.get("_")?.length ?? 0 };
+  for (const [n, list] of byNta)
+    await store.put(
+      `${PUB}${base}nta/${n}.json`,
+      JSON.stringify(list.map(enc)),
+      "application/json",
+    );
+  await store.put(
+    `${PUB}${base}failed.json`,
+    JSON.stringify(failing.map(enc)),
+    "application/json",
+  );
+  const totals = {
+    restaurants: rows.length,
+    failing: failing.length,
+    closed: rows.filter((r) => r.failed & FAIL.closed).length,
+    grade_c: rows.filter((r) => r.failed & FAIL.grade_c).length,
+    score_28: rows.filter((r) => r.failed & FAIL.score).length,
+    unplaced: byNta.get("_")?.length ?? 0,
+  };
   const index: RestaurantsIndex = {
-    v: 1, as_of: src.stamp, fields: RESTAURANT_FIELDS, fail: { ...FAIL, score_from: FAIL_SCORE }, violations, totals,
+    v: 1,
+    as_of: src.stamp,
+    fields: RESTAURANT_FIELDS,
+    fail: { ...FAIL, score_from: FAIL_SCORE },
+    violations,
+    totals,
     /** place id -> [restaurants, failing, closed] */
-    tract: counts("tract"), nta: counts("nta"), zip: counts("zip"),
+    tract: counts("tract"),
+    nta: counts("nta"),
+    zip: counts("zip"),
     /** ZIP -> the NTA files ("nta/<id>.json", "_" for unplaced) that hold its restaurants. */
     zip_ntas: zipNtas,
   };
-  await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  await store.put(
+    `${PUB}${base}index.json`,
+    JSON.stringify(index),
+    "application/json",
+  );
 
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(
+    new TextDecoder().decode((await store.get(PUB + "manifest.json"))!),
+  ) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "restaurants",
     refreshed_at: new Date().toISOString(),
@@ -164,9 +280,20 @@ export async function buildRestaurants() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/` },
+    files: {
+      index: `${base}index.json`,
+      failed: `${base}failed.json`,
+      nta: `${base}nta/`,
+    },
     headline: totals,
-    changes: { kind: "publish", summary: root.datasets.restaurants ? `Restaurant inspections refreshed (${src.stamp})` : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing` },
+    changes: {
+      kind: "publish",
+      summary: root.datasets.restaurants
+        ? `Restaurant inspections refreshed (${src.stamp})`
+        : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing`,
+    },
   });
-  log(`restaurants: ${totals.restaurants} restaurants, ${totals.failing} failing (${totals.closed} closed, ${totals.grade_c} graded C, ${totals.score_28} scored 28+), ${totals.unplaced} unplaced; ${v}`);
+  log(
+    `restaurants: ${totals.restaurants} restaurants, ${totals.failing} failing (${totals.closed} closed, ${totals.grade_c} graded C, ${totals.score_28} scored 28+), ${totals.unplaced} unplaced; ${v}`,
+  );
 }

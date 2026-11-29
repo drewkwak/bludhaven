@@ -5,7 +5,11 @@ import { dirname, join } from "node:path";
 import { S3Client } from "bun";
 
 export interface Store {
-  put(key: string, body: Uint8Array | string, contentType?: string): Promise<void>;
+  put(
+    key: string,
+    body: Uint8Array | string,
+    contentType?: string,
+  ): Promise<void>;
   get(key: string): Promise<Uint8Array | undefined>;
   exists(key: string): Promise<boolean>;
   list(prefix: string): Promise<string[]>;
@@ -23,7 +27,9 @@ export class LocalStore implements Store {
   }
   async get(key: string) {
     const f = Bun.file(join(this.root, key));
-    return (await f.exists()) ? new Uint8Array(await f.arrayBuffer()) : undefined;
+    return (await f.exists())
+      ? new Uint8Array(await f.arrayBuffer())
+      : undefined;
   }
   exists(key: string) {
     return Bun.file(join(this.root, key)).exists();
@@ -41,7 +47,12 @@ export class LocalStore implements Store {
 
 export class R2Store implements Store {
   private s3: S3Client;
-  constructor(o: { endpoint: string; accessKeyId: string; secretAccessKey: string; bucket: string }) {
+  constructor(o: {
+    endpoint: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucket: string;
+  }) {
     this.s3 = new S3Client(o);
   }
   async put(key: string, body: Uint8Array | string, contentType?: string) {
@@ -49,7 +60,9 @@ export class R2Store implements Store {
   }
   async get(key: string) {
     const f = this.s3.file(key);
-    return (await f.exists()) ? new Uint8Array(await f.arrayBuffer()) : undefined;
+    return (await f.exists())
+      ? new Uint8Array(await f.arrayBuffer())
+      : undefined;
   }
   exists(key: string) {
     return this.s3.file(key).exists();

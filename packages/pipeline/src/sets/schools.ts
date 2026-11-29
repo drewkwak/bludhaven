@@ -33,14 +33,28 @@ export type SchoolMeasure = keyof typeof SCHOOL_MEASURES;
 
 /** The SoQL for the measures, in the last few school years. */
 export const sqrQuery = (sinceYear: number) => ({
-  $select: "dbn, school_name, report_type, school_year, metric_variable_name, metric_value, comparison_group_average, number_of_students",
-  $where: `school_year >= ${sinceYear} AND metric_variable_name IN (${Object.values(SCHOOL_MEASURES).map((m) => `'${m}'`).join(", ")})`,
+  $select:
+    "dbn, school_name, report_type, school_year, metric_variable_name, metric_value, comparison_group_average, number_of_students",
+  $where: `school_year >= ${sinceYear} AND metric_variable_name IN (${Object.values(
+    SCHOOL_MEASURES,
+  )
+    .map((m) => `'${m}'`)
+    .join(", ")})`,
   $limit: "1000000",
 });
 
-async function pull(domain: string, id: string, ext: "csv" | "geojson", params: Record<string, string>) {
-  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${domain}/api/views/${id}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+async function pull(
+  domain: string,
+  id: string,
+  ext: "csv" | "geojson",
+  params: Record<string, string>,
+) {
+  const headers: Record<string, string> = config.socrata.appToken
+    ? { "X-App-Token": config.socrata.appToken }
+    : {};
+  const meta = (await (
+    await fetch(`${domain}/api/views/${id}.json`, { headers })
+  ).json()) as { rowsUpdatedAt: number };
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", `${id}-schools`);
   await mkdir(dir, { recursive: true });
@@ -48,11 +62,20 @@ async function pull(domain: string, id: string, ext: "csv" | "geojson", params: 
   if (!(await Bun.file(file).exists())) {
     const u = new URL(`${domain}/resource/${id}.${ext}`);
     for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-    const res = await fetch(u, { headers, signal: AbortSignal.timeout(600_000) });
-    if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+    const res = await fetch(u, {
+      headers,
+      signal: AbortSignal.timeout(600_000),
+    });
+    if (!res.ok)
+      throw new Error(
+        `${id}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`,
+      );
     const body = new Uint8Array(await res.arrayBuffer());
     await Bun.write(file, body);
-    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+    await Bun.write(
+      `${file}.sha256`,
+      createHash("sha256").update(body).digest("hex") + "\n",
+    );
   }
   return { file, stamp };
 }
@@ -60,7 +83,9 @@ async function pull(domain: string, id: string, ext: "csv" | "geojson", params: 
 export async function buildSchools() {
   const since = new Date().getFullYear() - 4;
   const sqr = await pull(config.socrata.domain, SQR_ID, "csv", sqrQuery(since));
-  const pts = await pull(config.socrata.domain, SCHOOL_POINTS_ID, "geojson", { $limit: "10000" });
+  const pts = await pull(config.socrata.domain, SCHOOL_POINTS_ID, "geojson", {
+    $limit: "10000",
+  });
   const store = openStore();
   const d = await Duck.open();
   await d.spatial();
@@ -68,20 +93,56 @@ export async function buildSchools() {
       TRY_CAST(metric_value AS DOUBLE) val, TRY_CAST(comparison_group_average AS DOUBLE) cmp, TRY_CAST(number_of_students AS INT) n
     FROM read_csv(${q(sqr.file)}, header = true, all_varchar = true) WHERE dbn IS NOT NULL`);
   // Each school's latest year with any measure, and its name and report type in that year.
-  const rows = await d.all<{ dbn: string; name: string; type: string; y: number; v: string; val: number | null; cmp: number | null; n: number | null }>(`
+  const rows = await d.all<{
+    dbn: string;
+    name: string;
+    type: string;
+    y: number;
+    v: string;
+    val: number | null;
+    cmp: number | null;
+    n: number | null;
+  }>(`
     WITH last AS (SELECT dbn, max(y) y FROM m GROUP BY dbn)
     SELECT m.dbn, m.school_name name, m.report_type type, m.y, m.v, m.val, m.cmp, m.n FROM m JOIN last USING (dbn, y) ORDER BY m.dbn`);
-  const locs = await d.all<{ dbn: string; name: string | null; lon: number; lat: number }>(`
+  const locs = await d.all<{
+    dbn: string;
+    name: string | null;
+    lon: number;
+    lat: number;
+  }>(`
     SELECT trim(ats_code) dbn, any_value(loc_name) name, round(any_value(ST_X(geom)), 5) lon, round(any_value(ST_Y(geom)), 5) lat
     FROM ST_Read(${q(pts.file)}) WHERE geom IS NOT NULL AND ats_code IS NOT NULL GROUP BY 1`);
   d.close();
 
-  const byVar = Object.fromEntries(Object.entries(SCHOOL_MEASURES).map(([k, v]) => [v, k])) as Record<string, SchoolMeasure>;
+  const byVar = Object.fromEntries(
+    Object.entries(SCHOOL_MEASURES).map(([k, v]) => [v, k]),
+  ) as Record<string, SchoolMeasure>;
   const at = new Map(locs.map((l) => [l.dbn, l]));
-  const r3 = (v: number | null) => (v == null ? null : Math.round(v * 1000) / 1000);
-  const schools: Record<string, [string, string, number, number | null, number | null, Partial<Record<SchoolMeasure, [number | null, number | null, number | null]>>]> = {};
+  const r3 = (v: number | null) =>
+    v == null ? null : Math.round(v * 1000) / 1000;
+  const schools: Record<
+    string,
+    [
+      string,
+      string,
+      number,
+      number | null,
+      number | null,
+      Partial<
+        Record<SchoolMeasure, [number | null, number | null, number | null]>
+      >,
+    ]
+  > = {};
   for (const r of rows) {
-    const s = (schools[r.dbn] ??= [r.name, r.type, r.y, at.get(r.dbn)?.lon ?? null, at.get(r.dbn)?.lat ?? null, {}]);
+    const s = (schools[r.dbn] ??= [
+      r.name,
+      r.type,
+      r.y,
+      at.get(r.dbn)?.lon ?? null,
+      at.get(r.dbn)?.lat ?? null,
+      {},
+    ]);
     const k = byVar[r.v];
     if (k) s[5][k] = [r3(r.val), r3(r.cmp), r.n];
   }
@@ -94,22 +155,38 @@ export async function buildSchools() {
     /** Measure key -> DOE metric variable. ela and math are average proficiency on DOE's 1–4.5 scale; the rest are shares from 0 to 1. */
     measures: SCHOOL_MEASURES,
   };
-  const rel = await putHashed(store, "sets", "schools", "json", JSON.stringify(set));
+  const rel = await putHashed(
+    store,
+    "sets",
+    "schools",
+    "json",
+    JSON.stringify(set),
+  );
   const n = Object.keys(schools).length;
   const placed = Object.values(schools).filter((s) => s[3] !== null).length;
-  const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
+  const root = JSON.parse(
+    new TextDecoder().decode((await store.get(PUB + "manifest.json"))!),
+  ) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
     dataset: "schools",
     refreshed_at: new Date().toISOString(),
     source_updated_at: set.as_of,
     watermark: null,
-    inputs: { [SQR_ID]: sqr.file.replace(paths.raw(), "raw"), [SCHOOL_POINTS_ID]: pts.file.replace(paths.raw(), "raw") },
+    inputs: {
+      [SQR_ID]: sqr.file.replace(paths.raw(), "raw"),
+      [SCHOOL_POINTS_ID]: pts.file.replace(paths.raw(), "raw"),
+    },
     years: {},
     breaks: {},
     cubes: {},
     files: { set: rel },
     headline: { schools: n, placed },
-    changes: { kind: "publish", summary: root.datasets.schools ? "School measures refreshed" : `${n.toLocaleString("en-US")} public schools with their School Quality Report measures` },
+    changes: {
+      kind: "publish",
+      summary: root.datasets.schools
+        ? "School measures refreshed"
+        : `${n.toLocaleString("en-US")} public schools with their School Quality Report measures`,
+    },
   });
   log(`schools: ${n} schools (${placed} with a location); ${v}`);
 }
