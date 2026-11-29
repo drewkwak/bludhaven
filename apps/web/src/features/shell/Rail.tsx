@@ -6,12 +6,15 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, Level, ViewSearch } from "@bludhaven/schema";
 import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useDetails } from "../../lib/data";
 import { useCase } from "../../lib/casefile";
-import { CaseTab, SavedTab } from "../casefile/CaseTab";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
+
+// The case file's tabs open on a click; their code loads then.
+const CaseTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.CaseTab })));
+const SavedTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.SavedTab })));
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
@@ -47,7 +50,8 @@ export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r:
           </button>
         ))}
       </div>
-      {shown === "case" ? <CaseTab nav={nav} current={current} /> : shown === "saved" ? <SavedTab nav={nav} /> : <DataTab search={search} r={r} nav={nav} live={live} />}
+      {shown === "case" ? <Suspense fallback={null}><CaseTab nav={nav} current={current} /></Suspense>
+        : shown === "saved" ? <Suspense fallback={null}><SavedTab nav={nav} /></Suspense> : <DataTab search={search} r={r} nav={nav} live={live} />}
     </nav>
   );
 }
