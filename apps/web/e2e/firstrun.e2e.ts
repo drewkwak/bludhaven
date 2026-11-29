@@ -21,8 +21,8 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/");
   await commandLine(page).focus();
-  // "11216" is the fourth example.
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  // "11216" is the sixth example.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/z\/11216$/);
 });
