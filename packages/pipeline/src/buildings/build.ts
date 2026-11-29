@@ -38,6 +38,9 @@ export const sqlMonth = (c: string) => `CASE
   WHEN regexp_matches(${c}, '^\\d{1,2}/\\d{1,2}/\\d{4}') THEN (TRY_CAST(split_part(${c}, '/', 3)[1:4] AS INT) - 2000) * 12 + TRY_CAST(split_part(${c}, '/', 1) AS INT) - 1
   END`;
 
+/** json_object writes every key, null or not; dropping the nulls keeps block files about a third smaller. Keys are short lower-case names. */
+export const dropNulls = (json: string) => json.replace(/"[a-z]+":null,/g, "").replace(/,"[a-z]+":null\}/g, "}").replace(/\{"[a-z]+":null\}/g, "{}");
+
 async function csvs(dir: string) {
   try {
     return (await readdir(dir)).filter((f) => /^\d{4}\.csv$/.test(f)).sort().map((f) => `${dir}/${f}`);
@@ -174,17 +177,26 @@ export async function buildBuildings() {
   const done = `${base}done.json`;
   if (await store.exists(PUB + done)) log(`buildings: set ${set} already written`);
   else {
-    // Block files.
-    const blocks = await d.all<{ blk: string; body: string }>(`SELECT blk, '{"v":${BUILDINGS_FORMAT},"lots":{' || string_agg('"' || bbl || '":' || j::VARCHAR, ',' ORDER BY bbl) || '}}' body FROM lotjson GROUP BY blk`);
-    let bytes = 0;
-    for (const [i, b] of blocks.entries()) {
-      // json_object writes nulls; dropping them keeps block files about a third smaller.
-      const body = JSON.stringify(JSON.parse(b.body), (_, v) => (v === null ? undefined : v));
-      bytes += body.length;
-      await store.put(`${PUB}${base}lots/${b.blk}.json`, body, "application/json");
-      if (i % 5000 === 0) log(`buildings: ${i.toLocaleString()} of ${blocks.length.toLocaleString()} blocks`);
+    // Block files, a few hundred blocks at a time: with 311 the lot JSON runs to gigabytes, so it
+    // never all sits in memory at once. Rows are sorted by BBL so each range scan is cheap.
+    await d.run(`CREATE TABLE lotsorted AS SELECT blk, bbl, j::VARCHAR j FROM lotjson ORDER BY bbl`);
+    await d.run(`DROP TABLE lotjson`);
+    const prefixes = (await d.all<{ p: string }>(`SELECT DISTINCT substr(bbl, 1, 3) p FROM lotsorted ORDER BY p`)).map((r) => r.p);
+    let bytes = 0, nBlocks = 0;
+    for (const p of prefixes) {
+      const blocks = await d.all<{ blk: string; body: string }>(`SELECT blk, '{"v":${BUILDINGS_FORMAT},"lots":{' || string_agg('"' || bbl || '":' || j, ',' ORDER BY bbl) || '}}' body
+        FROM lotsorted WHERE bbl >= '${p}0000000' AND bbl <= '${p}9999999' GROUP BY blk`);
+      await Promise.all(Array.from({ length: 16 }, async (_, w) => {
+        for (let i = w; i < blocks.length; i += 16) {
+          const body = dropNulls(blocks[i]!.body);
+          bytes += body.length;
+          await store.put(`${PUB}${base}lots/${blocks[i]!.blk}.json`, body, "application/json");
+        }
+      }));
+      nBlocks += blocks.length;
+      log(`buildings: ${nBlocks.toLocaleString()} blocks written (through ${p})`);
     }
-    log(`buildings: ${blocks.length.toLocaleString()} block files, ${(bytes / 1e6).toFixed(0)} MB`);
+    log(`buildings: ${nBlocks.toLocaleString()} block files, ${(bytes / 1e6).toFixed(0)} MB`);
 
     // Owner portfolios, sharded by key.
     if (facts.owners) {
