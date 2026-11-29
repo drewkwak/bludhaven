@@ -14,7 +14,7 @@ import { POINT_SOURCES, type Agg, type DateCol, type Loc, type Part, type PointS
 const PAGE = 1_000_000;
 
 export const domainOf = (p: Part) =>
-  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : config.socrata.domain;
+  p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : p.portal === "cdc" ? config.socrata.cdcDomain : config.socrata.domain;
 export const rawDir = (p: Part) => paths.raw("points", p.id);
 
 export interface PartMeta {

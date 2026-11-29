@@ -202,8 +202,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const neutralView = search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure");
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
+  // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
+  // legend does not jump when they appear (CLS).
+  const pending = !fr;
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws.

@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:19 — Sparklines show the typical tract
+
+- In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
+  faint dotted line on the same scale, and a short tick at the map's year, so the "×" beside it
+  reads as a history: a restaurant block that was ordinary until 2021 and has run far above since.
+
+## 2026-11-28 21:05 — The table draws its margins
+
+- The Table view starts each row with its map color (dotted when the change is within its margin,
+  hatched with no estimate), and ends it with the value as a dot and its 90% margin as a whisker on
+  one axis from the 1st to the 99th percentile. A change within its margin is a hollow dot with a
+  dashed whisker; a value past either edge is an arrow. Sorting by the biggest rises now shows at a
+  glance which ones the survey can't tell apart from small ones.
+
 ## 2026-11-28 20:50 — Where records rose or fell
 
 - A dataset on the map (HPD violations, crime complaints, 311 and the rest) can show change as

@@ -2,7 +2,7 @@
 // 500 ms), into a box already sized for it, so nothing shifts. Instruments sit in a strip docked
 // under the map; nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -17,11 +17,15 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
-import { Table } from "../table/Table";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
+
+// The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
+// Table button starts the download, so the switch is instant.
+const loadTable = () => import("../table/Table");
+const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
@@ -260,7 +264,9 @@ export const Stage = forwardRef<StageApi, {
         aria-label="Map of New York City. The dossier and the table give the same values." />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
-        <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        <Suspense fallback={null}>
+          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
@@ -293,6 +299,7 @@ export const Stage = forwardRef<StageApi, {
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>

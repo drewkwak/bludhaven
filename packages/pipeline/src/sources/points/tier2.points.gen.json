@@ -16,7 +16,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "effective_date",
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -188,7 +188,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "expiration_date",
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -334,7 +334,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "expiration_date",
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -383,7 +383,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "filing_number",
+  "cat": "filing_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -433,7 +433,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "descriptor_1_311",
+  "cat": "complaint_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -458,7 +458,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "filing_number",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -483,7 +482,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "ptet",
+  "cat": "violationdescription",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -680,7 +679,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "dofaccounttype",
+  "cat": "lifecycle",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -878,7 +877,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "lot_type_code",
+  "cat": "major_use",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -899,7 +898,7 @@
    "kind": "point",
    "col": "the_geom"
   },
-  "cat": "validation",
+  "cat": "post_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1218,7 +1217,7 @@
  },
  {
   "dataset": "dohmh-childcare-center",
-  "name": "DOHMH Childcare Center Inspections (Historical)",
+  "name": "DOHMH Childcare Center Inspections (historical)",
   "parts": [
    {
     "id": "dsg6-ifza"
@@ -1232,7 +1231,7 @@
    "kind": "bin",
    "bin": "bin"
   },
-  "cat": "actual",
+  "cat": "facilitytype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1305,7 +1304,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "corner",
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1330,7 +1329,7 @@
    "block": "block",
    "lot": "lot"
   },
-  "cat": "failure_to_file_amt",
+  "cat": "filing_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1389,7 +1388,7 @@
  },
  {
   "dataset": "open-restaurant-applications",
-  "name": "Open Restaurant Applications (Historical)",
+  "name": "Open Restaurant Applications (historical)",
   "parts": [
    {
     "id": "pitm-atqc"
@@ -1480,7 +1479,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "ixn_corner",
+  "cat": "planned_kiosk_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1746,7 +1745,7 @@
  },
  {
   "dataset": "building-p",
-  "name": "BUILDING_P",
+  "name": "Building p",
   "parts": [
    {
     "id": "u9wf-3gbt"
@@ -1757,7 +1756,7 @@
    "kind": "point",
    "col": "the_geom"
   },
-  "cat": "geom_source",
+  "cat": "last_status_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1781,7 +1780,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "yearqtr",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1806,7 +1804,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "rc_1",
+  "cat": "bld_class",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1816,7 +1814,7 @@
  },
  {
   "dataset": "open-restaurants-inspections",
-  "name": "Open Restaurants Inspections (Historical)",
+  "name": "Open Restaurants Inspections (historical)",
   "parts": [
    {
     "id": "4dx7-axux"
@@ -2017,6 +2015,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "current_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2092,6 +2091,7 @@
    "block": "block",
    "lot": "lot"
   },
+  "cat": "job_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2122,7 +2122,7 @@
  },
  {
   "dataset": "bureau-of-fire-prevention",
-  "name": "Bureau of Fire Prevention - Inspections (Historical)",
+  "name": "Bureau of Fire Prevention - Inspections (historical)",
   "parts": [
    {
     "id": "ssq6-fkht"
@@ -2235,7 +2235,7 @@
  },
  {
   "dataset": "bureau-of-fire-prevention-active",
-  "name": "Bureau of Fire Prevention - Active Violation Orders (Historical)",
+  "name": "Bureau of Fire Prevention - Active Violation Orders (historical)",
   "parts": [
    {
     "id": "bi53-yph3"
@@ -2305,7 +2305,7 @@
  },
  {
   "dataset": "building-historic",
-  "name": "BUILDING_HISTORIC",
+  "name": "Building historic",
   "parts": [
    {
     "id": "ipkp-snf6"
@@ -2316,7 +2316,7 @@
    "kind": "bblcol",
    "bbl": "base_bbl"
   },
-  "cat": "geom_source",
+  "cat": "last_status_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2440,7 +2440,7 @@
    "kind": "point",
    "col": "geocoded_column"
   },
-  "cat": "total_available_category",
+  "cat": "bed_type_service_category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2465,6 +2465,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "planned_kiosk_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2489,7 +2490,7 @@
    "lat": "lat",
    "lon": "long"
   },
-  "cat": "bo",
+  "cat": "inspection_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2559,6 +2560,7 @@
    "kind": "point",
    "col": "location_1"
   },
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2616,7 +2618,7 @@
  },
  {
   "dataset": "mayor-s-office-to-end-domestic",
-  "name": "Mayor’s Office to End Domestic and Gender-Based Violence  Resource Dir",
+  "name": "Mayor’s Office to End Domestic and Gender-Based Violence Resource Dir",
   "parts": [
    {
     "id": "5ziv-wcy4"
@@ -2628,7 +2630,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "hotline_hours",
+  "cat": "language_interpretation_svcs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2744,7 +2746,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "yearqtr",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2864,7 +2865,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "insptn_typ_cd_fk",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2889,7 +2889,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "groups_with_access_code",
+  "cat": "geocode_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2956,7 +2956,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "stories",
+  "cat": "reportingconstructiontype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2980,7 +2980,7 @@
    "kind": "bin",
    "bin": "bin"
   },
-  "cat": "region",
+  "cat": "asbuiltsdone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3076,7 +3076,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "seniors",
+  "cat": "hospital_health_care",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3172,6 +3172,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "business_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3218,7 +3219,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "top_vehicle_models_1",
+  "cat": "base_provides_safety_training",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3248,7 +3249,7 @@
  },
  {
   "dataset": "bureau-of-fire-prevention-2",
-  "name": "Bureau of Fire Prevention - Certificates of Fitness (Historical)",
+  "name": "Bureau of Fire Prevention - Certificates of Fitness (historical)",
   "parts": [
    {
     "id": "pdiy-9ae5"
@@ -3263,7 +3264,7 @@
    "lat": "cent_latitude",
    "lon": "cent_longitude"
   },
-  "cat": "number",
+  "cat": "cof_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3306,7 +3307,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "year_awarded",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3413,7 +3413,7 @@
    "kind": "point",
    "col": "point"
   },
-  "cat": "districtcode",
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3463,7 +3463,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "ou",
+  "cat": "program_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3473,7 +3473,7 @@
  },
  {
   "dataset": "food-service-establishment-2",
-  "name": "Food Service Establishment Inspections: Beginning 2005 (INACTIVE)",
+  "name": "Food Service Establishment Inspections: Beginning 2005 (historical)",
   "parts": [
    {
     "id": "aaxz-j6pj",
@@ -3510,7 +3510,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "thuhourclose",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3519,7 +3518,7 @@
  },
  {
   "dataset": "tax-lot-polygon",
-  "name": "TAX_LOT_POLYGON",
+  "name": "Tax lot polygon",
   "parts": [
    {
     "id": "i38t-6if2"
@@ -3575,7 +3574,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "seats101",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3584,7 +3582,7 @@
  },
  {
   "dataset": "dohmh-school-cafeteria-2",
-  "name": "DOHMH School Cafeteria Inspections (Historical)",
+  "name": "DOHMH School Cafeteria Inspections (historical)",
   "parts": [
    {
     "id": "9hxz-c2kj"
@@ -3596,7 +3594,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "code",
+  "cat": "level",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3617,7 +3615,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "middle_initial",
+  "cat": "ny_registration_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3717,7 +3715,7 @@
  },
  {
   "dataset": "building-historic-p",
-  "name": "BUILDING_HISTORIC_P",
+  "name": "Building historic p",
   "parts": [
    {
     "id": "9xsq-wn7d"
@@ -3853,7 +3851,7 @@
  },
  {
   "dataset": "nyc-clean-heat-dataset",
-  "name": "NYC Clean Heat Dataset (Historical)",
+  "name": "NYC Clean Heat Dataset (historical)",
   "parts": [
    {
     "id": "8isn-pgv3"
@@ -3895,7 +3893,7 @@
  },
  {
   "dataset": "sidewalk-correspondences",
-  "name": "Sidewalk Correspondences (Historical)",
+  "name": "Sidewalk Correspondences (historical)",
   "parts": [
    {
     "id": "bheb-sjfi"
@@ -3985,7 +3983,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "deficiency_number",
+  "cat": "inspection_grade",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4010,7 +4008,6 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "middle_initial_of_designated",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4123,7 +4120,6 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "accuracy_code",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4145,7 +4141,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "method1",
+  "cat": "finalgrades",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4235,7 +4231,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "service_status_code",
+  "cat": "service_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4257,7 +4253,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "development",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4278,26 +4273,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "topK": 6,
-  "measures": {
-   "records": "count"
-  },
-  "from": 2000
- },
- {
-  "dataset": "tax-lot-polygon-2",
-  "name": "TAX_LOT_POLYGON",
-  "parts": [
-   {
-    "id": "nst5-iqiu"
-   }
-  ],
-  "date": null,
-  "loc": {
-   "kind": "bblcol",
-   "bbl": "bbl"
-  },
-  "cat": "last_edited_user",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4339,7 +4314,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "congressional_district",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4411,6 +4385,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "facility_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4452,7 +4427,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "program_area",
+  "cat": "age_range",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4473,7 +4448,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "individual_role_1",
+  "cat": "entity_role",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4512,7 +4487,7 @@
    "kind": "point",
    "col": "location_1"
   },
-  "cat": "start_time",
+  "cat": "ell_programs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4533,7 +4508,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "grade9swdfilledflag1",
+  "cat": "finalgrades",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4627,7 +4602,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "multifamily_home_market_rate",
+  "cat": "building_profile_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4649,7 +4624,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "extended_day",
+  "cat": "prek_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4759,7 +4734,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "avgofvio_n",
+  "cat": "engroupa",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4826,6 +4801,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4849,7 +4825,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "estimated_data_flag_fuel",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4874,7 +4849,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "thursday_opening_hours",
+  "cat": "office_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4905,7 +4880,7 @@
  },
  {
   "dataset": "linknyc-kiosk-status-2",
-  "name": "LinkNYC Kiosk Status (Historical)",
+  "name": "LinkNYC Kiosk Status (historical)",
   "parts": [
    {
     "id": "quxm-hmyr"
@@ -4917,7 +4892,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "generated_on",
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5013,7 +4988,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "district",
+  "cat": "proposed_leased_facility",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5022,7 +4997,7 @@
  },
  {
   "dataset": "leaning-bars",
-  "name": "Leaning Bars (Historical)",
+  "name": "Leaning Bars (historical)",
   "parts": [
    {
     "id": "iaig-3vs5"
@@ -5037,7 +5012,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "routeid",
+  "cat": "category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5152,7 +5127,7 @@
    "kind": "point",
    "col": "location"
   },
-  "cat": "item",
+  "cat": "variable_detail",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5174,7 +5149,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "notes",
+  "cat": "dsny_zone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5194,7 +5169,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
-  "cat": "mat_third",
+  "cat": "use_orig",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5203,7 +5178,7 @@
  },
  {
   "dataset": "commercial-bicycle-unit",
-  "name": "Commercial Bicycle Unit Inspections (Historical)",
+  "name": "Commercial Bicycle Unit Inspections (historical)",
   "parts": [
    {
     "id": "tg3t-nh4h"
@@ -5263,7 +5238,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "bo",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5285,7 +5259,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "measurement",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5354,7 +5327,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "calendar",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5400,7 +5372,6 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "status_code",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5468,7 +5439,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "swdappsperseat_prog1",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5572,7 +5542,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "bronx",
+  "cat": "housing",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5593,7 +5563,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "thursday",
+  "cat": "service_category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5722,6 +5692,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "location_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5764,7 +5735,7 @@
    "kind": "point",
    "col": "location_1"
   },
-  "cat": "highschool_network_location_code",
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5789,7 +5760,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "attested_by",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5813,6 +5783,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
+  "cat": "asset_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5837,7 +5808,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "sector_code",
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5904,7 +5875,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "start_time",
+  "cat": "ell_programs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5945,7 +5916,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "naics_code",
+  "cat": "subtype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6083,7 +6054,6 @@
    "kind": "zip",
    "zip": "zipcode"
   },
-  "cat": "nys_senate",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6105,7 +6075,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "start_time",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6126,7 +6095,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "congressional_district",
+  "cat": "dsny_zone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6159,7 +6128,7 @@
  },
  {
   "dataset": "tourism-grants",
-  "name": "Tourism Grants",
+  "name": "Tourism Grants (MBP)",
   "parts": [
    {
     "id": "x4ud-jhxu"
@@ -6211,6 +6180,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "disposition_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6345,7 +6315,7 @@
    "kind": "zip",
    "zip": "zip_code"
   },
-  "cat": "st",
+  "cat": "license_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6375,7 +6345,7 @@
  },
  {
   "dataset": "nyc-service-volunteer",
-  "name": "NYC Service: Volunteer Opportunities (Historical)",
+  "name": "NYC Service: Volunteer Opportunities (historical)",
   "parts": [
    {
     "id": "bquu-z2ht"
@@ -6396,7 +6366,7 @@
  },
  {
   "dataset": "current-bases",
-  "name": "CURRENT BASES",
+  "name": "Current bases",
   "parts": [
    {
     "id": "eccv-9dzr"
@@ -6421,7 +6391,7 @@
  },
  {
   "dataset": "bureau-of-fire-prevention-3",
-  "name": "Bureau of Fire Prevention - Building Summary (Historical)",
+  "name": "Bureau of Fire Prevention - Building Summary (historical)",
   "parts": [
    {
     "id": "nvgj-hbht"
@@ -6442,7 +6412,7 @@
  },
  {
   "dataset": "scout-core",
-  "name": "SCOUT CORE",
+  "name": "Scout core",
   "parts": [
    {
     "id": "xrwg-eczf"
@@ -6499,7 +6469,6 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "status_code_a_c_u",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6662,7 +6631,7 @@
  },
  {
   "dataset": "tax-lot-face",
-  "name": "TAX_LOT_FACE",
+  "name": "Tax lot face",
   "parts": [
    {
     "id": "sif6-3bej"
@@ -6833,7 +6802,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
-  "cat": "bor",
+  "cat": "ocpcy_desc",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6855,7 +6824,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "senate_district",
+  "cat": "site_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6876,6 +6845,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "organization_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6896,7 +6866,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "comparable_rental_1_building_classification",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6959,7 +6928,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "comparable_rental_3_year_built",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7103,7 +7071,7 @@
  },
  {
   "dataset": "tourism-grants-2",
-  "name": "Tourism Grants",
+  "name": "Tourism Grants (Office of the Brooklyn Borough)",
   "parts": [
    {
     "id": "rma9-fm39"
@@ -7228,7 +7196,7 @@
  },
  {
   "dataset": "nypd-criminal-court-summons-2",
-  "name": "NYPD Criminal Court Summons (Historic)",
+  "name": "NYPD Criminal Court Summons (historical)",
   "parts": [
    {
     "id": "sv2w-rv3k"
@@ -7306,7 +7274,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "start_time",
+  "cat": "ell_data",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7375,7 +7343,6 @@
    "kind": "point",
    "col": "the_geom"
   },
-  "cat": "congdist",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7446,7 +7413,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "congdist",
+  "cat": "asset_subtype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7517,7 +7484,7 @@
    "kind": "point",
    "col": "location"
   },
-  "cat": "measure_full",
+  "cat": "region",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7551,7 +7518,7 @@
  },
  {
   "dataset": "condo-area",
-  "name": "CONDO_AREA",
+  "name": "Condo area",
   "parts": [
    {
     "id": "b5bf-t8kd"
@@ -7562,7 +7529,6 @@
    "kind": "bblcol",
    "bbl": "base_bbl"
   },
-  "cat": "condo_key",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7641,7 +7607,7 @@
  },
  {
   "dataset": "library",
-  "name": "LIBRARY",
+  "name": "Library",
   "parts": [
    {
     "id": "feuq-due4"
@@ -7807,7 +7773,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "femafldz",
+  "cat": "program",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7817,7 +7783,7 @@
  },
  {
   "dataset": "dcas-managed-building-fuel-usage",
-  "name": "DCAS Managed Building Fuel Usage (Historical)",
+  "name": "DCAS Managed Building Fuel Usage (historical)",
   "parts": [
    {
     "id": "56u5-n9sa"
@@ -7849,7 +7815,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "rangea",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7891,7 +7856,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "priority4_prog2",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7940,7 +7904,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "projectliaison",
+  "cat": "currentphase",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7990,7 +7954,7 @@
    "kind": "zip",
    "zip": "zipcode"
   },
-  "cat": "wwtpname",
+  "cat": "sampletype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8011,7 +7975,6 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
-  "cat": "zoning_map_number",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8032,26 +7995,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "topK": 6,
-  "measures": {
-   "records": "count"
-  },
-  "from": 2000
- },
- {
-  "dataset": "e-designations",
-  "name": "E-Designations",
-  "parts": [
-   {
-    "id": "jsrs-ggnx"
-   }
-  ],
-  "date": null,
-  "loc": {
-   "kind": "point",
-   "col": "the_geom"
-  },
-  "cat": "ulurp_num",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8080,7 +8023,7 @@
  },
  {
   "dataset": "arches-organization-information",
-  "name": "Arches Organization  Information",
+  "name": "Arches Organization Information",
   "parts": [
    {
     "id": "jign-uhe6"
@@ -8112,7 +8055,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "comparable_rental_3_building_classification",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8133,7 +8075,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "comparable_rental_3_net_operating_income",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8291,7 +8232,7 @@
    "lat": "lat",
    "lon": "long"
   },
-  "cat": "top_sample_depth_ft",
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8315,7 +8256,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
-  "cat": "enumber",
+  "cat": "description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8358,7 +8299,7 @@
    "kind": "point",
    "col": "location"
   },
-  "cat": "indicator_number",
+  "cat": "measure_unit",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8451,7 +8392,7 @@
    "kind": "point",
    "col": "georeference"
   },
-  "cat": "subhauler_vehicle_count",
+  "cat": "diesel_infrastructure",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8513,6 +8454,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8557,7 +8499,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "priority2_prog1",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8578,7 +8519,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "comparable_rental_2_building_classification",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8663,7 +8603,6 @@
    "kind": "zip",
    "zip": "zipcode"
   },
-  "cat": "gsgroup",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8799,7 +8738,7 @@
    "block": "block",
    "lot": "lot"
   },
-  "cat": "condo_s1",
+  "cat": "zoning",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8825,7 +8764,7 @@
    "block": "block",
    "lot": "lot"
   },
-  "cat": "district",
+  "cat": "bldgcl",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8835,7 +8774,7 @@
  },
  {
   "dataset": "green-jobs-green-new-york",
-  "name": "Green Jobs - Green New York (GJGNY) Residential Loan Portfolio:  Begin",
+  "name": "Green Jobs - Green New York (GJGNY) Residential Loan Portfolio: Begin",
   "parts": [
    {
     "id": "9evn-drxk",
@@ -8914,7 +8853,7 @@
    "kind": "point",
    "col": "location"
   },
-  "cat": "data_years",
+  "cat": "measure_unit",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8981,7 +8920,6 @@
    "kind": "point",
    "col": "county_centroid"
   },
-  "cat": "year",
   "topK": 6,
   "measures": {
    "records": "count"

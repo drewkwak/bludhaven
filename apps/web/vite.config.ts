@@ -4,7 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
@@ -12,75 +12,81 @@ import { nodeDb } from "../api/src/node-db";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
 
 /**
- * Development only: serve the local bucket's pub/ folder at /pub, the way the production Worker
- * serves R2. Tiles go through the same handler the tile Worker uses.
+ * Development and `vite preview`: serve the local bucket's pub/ folder at /pub, the way the
+ * production Worker serves R2, so a production build can be measured on real data locally.
+ * Tiles go through the same handler the tile Worker uses.
  */
 function localPub(): Plugin {
   const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
   return {
     name: "bludhaven-local-pub",
-    apply: "serve",
     configureServer(server) {
-      // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
-      let api: ReturnType<typeof makeApp> | undefined;
-      server.middlewares.use(async (req, res, next) => {
-        // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
-        if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
-        try {
-          api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
-          const r = await api.fetch(new Request(`http://localhost${req.url}`));
-          res.statusCode = r.status;
-          r.headers.forEach((v, k) => res.setHeader(k, v));
-          res.end(Buffer.from(await r.arrayBuffer()));
-        } catch (e) {
-          res.statusCode = 503;
-          res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
-        }
-      });
-      server.middlewares.use(async (req, res, next) => {
-        const url = req.url ?? "";
-        if (!url.startsWith("/pub/")) return next();
-        const path = decodeURIComponent(url.slice(5).split("?")[0]!);
-        if (path.includes("..")) return next();
-        try {
-          const tile = await tileResponse(
-            async (key, offset, length) => {
-              const fh = await open(`${DATA}/${key}`).catch(() => undefined);
-              if (!fh) return undefined;
-              try {
-                const buf = Buffer.alloc(length);
-                const { bytesRead } = await fh.read(buf, 0, length, offset);
-                return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
-              } finally {
-                await fh.close();
-              }
-            },
-            "pub/",
-            path,
-          );
-          if (tile) {
-            res.statusCode = tile.status;
-            tile.headers.forEach((v, k) => res.setHeader(k, v));
-            res.end(Buffer.from(await tile.arrayBuffer()));
-            return;
-          }
-          const file = `${DATA}/pub/${path}`;
-          if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
-            res.statusCode = 404;
-            return res.end("not found");
-          }
-          const ext = path.split(".").pop() ?? "";
-          const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
-          res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
-          res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
-          res.end(await readFile(file));
-        } catch (e) {
-          res.statusCode = 500;
-          res.end(String(e));
-        }
-      });
+      mount(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      mount(server.middlewares);
     },
   };
+  function mount(middlewares: { use: ViteDevServer["middlewares"]["use"] }) {
+    // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
+    let api: ReturnType<typeof makeApp> | undefined;
+    middlewares.use(async (req, res, next) => {
+      // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
+      if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+      try {
+        api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
+        const r = await api.fetch(new Request(`http://localhost${req.url}`));
+        res.statusCode = r.status;
+        r.headers.forEach((v, k) => res.setHeader(k, v));
+        res.end(Buffer.from(await r.arrayBuffer()));
+      } catch (e) {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
+      }
+    });
+    middlewares.use(async (req, res, next) => {
+      const url = req.url ?? "";
+      if (!url.startsWith("/pub/")) return next();
+      const path = decodeURIComponent(url.slice(5).split("?")[0]!);
+      if (path.includes("..")) return next();
+      try {
+        const tile = await tileResponse(
+          async (key, offset, length) => {
+            const fh = await open(`${DATA}/${key}`).catch(() => undefined);
+            if (!fh) return undefined;
+            try {
+              const buf = Buffer.alloc(length);
+              const { bytesRead } = await fh.read(buf, 0, length, offset);
+              return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
+            } finally {
+              await fh.close();
+            }
+          },
+          "pub/",
+          path,
+        );
+        if (tile) {
+          res.statusCode = tile.status;
+          tile.headers.forEach((v, k) => res.setHeader(k, v));
+          res.end(Buffer.from(await tile.arrayBuffer()));
+          return;
+        }
+        const file = `${DATA}/pub/${path}`;
+        if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
+          res.statusCode = 404;
+          return res.end("not found");
+        }
+        const ext = path.split(".").pop() ?? "";
+        const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
+        res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
+        res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
+        res.end(await readFile(file));
+      } catch (e) {
+        res.statusCode = 500;
+        res.end(String(e));
+      }
+    });
+  }
 }
 
 /**

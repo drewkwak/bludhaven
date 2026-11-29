@@ -7,8 +7,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by created and effective date."
+  "domain": "311",
+  "notes": "Counted by created and application type."
  },
  "sbs-certified-business-list": {
   "id": "sbs-certified-business-list",
@@ -29,7 +29,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by violation issue date and violation type."
  },
  "medicaid-enrolled-provider": {
@@ -62,7 +62,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "buildings",
   "notes": "Counted by created and application type."
  },
  "dob-now-elevator-safety": {
@@ -73,7 +73,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by cat1 latest report filed and equipment type."
  },
  "self-hauler-registrants": {
@@ -85,7 +85,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by created and expiration date."
+  "notes": "Counted by created and application type."
  },
  "nyc-cooling-tower-registrations": {
   "id": "nyc-cooling-tower-registrations",
@@ -106,7 +106,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by filing date and coo related."
  },
  "dob-now-certificate-of-occupancy": {
@@ -117,7 +117,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by submitted date and job type."
  },
  "order-to-repair-vacate-orders": {
@@ -150,8 +150,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by created and expiration date."
+  "domain": "311",
+  "notes": "Counted by created and application type."
  },
  "open-market-order-charges": {
   "id": "open-market-order-charges",
@@ -161,7 +161,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "business",
   "notes": "Counted by omocreatedate and worktypegeneral."
  },
  "dob-now-build-elevator-permit": {
@@ -172,8 +172,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by filing date and filing number."
+  "domain": "buildings",
+  "notes": "Counted by filing date and filing type."
  },
  "self-reported-drinking-water": {
   "id": "self-reported-drinking-water",
@@ -183,7 +183,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by batch date and gi req access ladders."
  },
  "dohmh-indoor-environmental": {
@@ -195,7 +195,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by date received and descriptor 1 311."
+  "notes": "Counted by date received and complaint status."
  },
  "dob-now-build-limited-alteration": {
   "id": "dob-now-build-limited-alteration",
@@ -205,8 +205,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by inspection date and filing number."
+  "domain": "buildings",
+  "notes": "Counted by inspection date."
  },
  "dohmh-school-cafeteria": {
   "id": "dohmh-school-cafeteria",
@@ -216,8 +216,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by inspectiondate and ptet."
+  "domain": "education",
+  "notes": "Counted by inspectiondate and violationdescription."
  },
  "forestry-work-orders": {
   "id": "forestry-work-orders",
@@ -293,7 +293,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by variance start date time and ahvpermitstatus."
  },
  "fee-charges": {
@@ -305,7 +305,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by feeissueddate and dofaccounttype."
+  "notes": "Counted by feeissueddate and lifecycle."
  },
  "asbestos-control-program": {
   "id": "asbestos-control-program",
@@ -337,7 +337,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by aep start date and aep round."
  },
  "commissioned-nys-notaries-public": {
@@ -360,7 +360,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by opendateiso and amendedreturn."
+  "notes": "No longer updated (last change 2019-07-24). Counted by opendateiso and amendedreturn."
  },
  "forestry-planting-spaces": {
   "id": "forestry-planting-spaces",
@@ -381,7 +381,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by incident date mm dd yyyy and record type description."
  },
  "suitability-of-city-owned-and": {
@@ -392,8 +392,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 2 years",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by date created and lot type code."
+  "domain": "buildings",
+  "notes": "Counted by date created and major use."
  },
  "addresspoint": {
   "id": "addresspoint",
@@ -404,7 +404,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by validation."
+  "notes": "A snapshot of the current file, by post type."
  },
  "forestry-service-requests": {
   "id": "forestry-service-requests",
@@ -425,7 +425,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
+  "domain": "transit",
   "notes": "Counted by created date and resolution description."
  },
  "industrial-and-commercial": {
@@ -458,7 +458,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "transit",
   "notes": "Counted by inspection date and expedited."
  },
  "food-service-establishment-last": {
@@ -469,7 +469,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by date and description."
  },
  "bic-complaints-inquiries": {
@@ -524,7 +524,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by license type."
  },
  "active-projects-under": {
@@ -535,7 +535,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by consttype."
  },
  "mapped-in-ny-companies": {
@@ -547,18 +547,18 @@
   "cadence": "Every 2 weeks",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2018-07-27). A snapshot of the current file."
  },
  "dohmh-childcare-center": {
   "id": "dohmh-childcare-center",
-  "name": "DOHMH Childcare Center Inspections (Historical)",
+  "name": "DOHMH Childcare Center Inspections (historical)",
   "source": "DOHMH",
   "sourceUrl": "https://data.cityofnewyork.us/d/dsg6-ifza",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by inspectiondate and actual."
+  "notes": "No longer updated (last change 2023-04-26). Counted by inspectiondate and facilitytype."
  },
  "solar-electric-programs-reported": {
   "id": "solar-electric-programs-reported",
@@ -580,7 +580,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by activated and type."
+  "notes": "No longer updated (last change 2019-09-26). Counted by activated and type."
  },
  "linknyc-kiosk-status": {
   "id": "linknyc-kiosk-status",
@@ -591,7 +591,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by corner."
+  "notes": "A snapshot of the current file, by status."
  },
  "dob-now-safety-facades": {
   "id": "dob-now-safety-facades",
@@ -601,8 +601,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every weekday",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by filing date and failure to file amt."
+  "domain": "buildings",
+  "notes": "Counted by filing date and filing status."
  },
  "clergy-parking-permits": {
   "id": "clergy-parking-permits",
@@ -612,7 +612,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "transit",
   "notes": "Counted by dateissue and permittype."
  },
  "taxicab-partition-manufacturers": {
@@ -628,14 +628,14 @@
  },
  "open-restaurant-applications": {
   "id": "open-restaurant-applications",
-  "name": "Open Restaurant Applications (Historical)",
+  "name": "Open Restaurant Applications (historical)",
   "source": "DOT",
   "sourceUrl": "https://data.cityofnewyork.us/d/pitm-atqc",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by time of submission and sla license type."
+  "domain": "health",
+  "notes": "No longer updated (last change 2023-08-03). Counted by time of submission and sla license type."
  },
  "housing-database-project-level": {
   "id": "housing-database-project-level",
@@ -668,7 +668,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "Counted by link installation and ixn corner."
+  "notes": "Counted by link installation and planned kiosk type."
  },
  "weights-measures-and-other-tests": {
   "id": "weights-measures-and-other-tests",
@@ -711,7 +711,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by date complaint received."
  },
  "nyc-cooling-tower-system": {
@@ -722,7 +722,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by inspection date and inspection type."
  },
  "energy-and-water-data-disclosure": {
@@ -733,8 +733,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by release date."
+  "domain": "health",
+  "notes": "No longer updated (last change 2021-09-23). Counted by release date."
  },
  "licensed-wholesale-cigarette": {
   "id": "licensed-wholesale-cigarette",
@@ -777,7 +777,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by order issue date and current status."
  },
  "influenza-laboratory-confirmed": {
@@ -793,14 +793,14 @@
  },
  "building-p": {
   "id": "building-p",
-  "name": "BUILDING_P",
+  "name": "Building p",
   "source": "OTI",
   "sourceUrl": "https://data.cityofnewyork.us/d/u9wf-3gbt",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by geom source."
+  "notes": "A snapshot of the current file, by last status type."
  },
  "speculation-watch-list": {
   "id": "speculation-watch-list",
@@ -811,7 +811,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by deed date and yearqtr."
+  "notes": "Counted by deed date."
  },
  "revised-notice-of-property-value": {
   "id": "revised-notice-of-property-value",
@@ -821,19 +821,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by mailed date and rc 1."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2022-10-26). Counted by mailed date and bld class."
  },
  "open-restaurants-inspections": {
   "id": "open-restaurants-inspections",
-  "name": "Open Restaurants Inspections (Historical)",
+  "name": "Open Restaurants Inspections (historical)",
   "source": "DOT",
   "sourceUrl": "https://data.cityofnewyork.us/d/4dx7-axux",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by inspectedon and seatingchoice."
+  "notes": "No longer updated (last change 2024-05-01). Counted by inspectedon and seatingchoice."
  },
  "current-sla-pending-licenses": {
   "id": "current-sla-pending-licenses",
@@ -866,7 +866,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2022-04-08). A snapshot of the current file."
  },
  "bikes-in-buildings-requests": {
   "id": "bikes-in-buildings-requests",
@@ -876,7 +876,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by planddatereceived and requeststatus."
  },
  "active-appearance-enhancement": {
@@ -920,8 +920,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by program start date."
+  "domain": "buildings",
+  "notes": "Counted by program start date and current status."
  },
  "certification-of-no-harassment": {
   "id": "certification-of-no-harassment",
@@ -931,7 +931,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by date added and bqi."
  },
  "landmarks-complaints": {
@@ -953,8 +953,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by pre filing date."
+  "domain": "buildings",
+  "notes": "Counted by pre filing date and job type."
  },
  "city-owned-and-leased-property": {
   "id": "city-owned-and-leased-property",
@@ -964,19 +964,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by agency."
  },
  "bureau-of-fire-prevention": {
   "id": "bureau-of-fire-prevention",
-  "name": "Bureau of Fire Prevention - Inspections (Historical)",
+  "name": "Bureau of Fire Prevention - Inspections (historical)",
   "source": "Fire Department New York City",
   "sourceUrl": "https://data.cityofnewyork.us/d/ssq6-fkht",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by last visit dt and last insp stat."
+  "domain": "safety",
+  "notes": "No longer updated (last change 2019-03-07). Counted by last visit dt and last insp stat."
  },
  "bridge-ratings": {
   "id": "bridge-ratings",
@@ -1009,7 +1009,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2019-10-04). A snapshot of the current file."
  },
  "low-income-housing-tax-credits": {
   "id": "low-income-housing-tax-credits",
@@ -1024,14 +1024,14 @@
  },
  "bureau-of-fire-prevention-active": {
   "id": "bureau-of-fire-prevention-active",
-  "name": "Bureau of Fire Prevention - Active Violation Orders (Historical)",
+  "name": "Bureau of Fire Prevention - Active Violation Orders (historical)",
   "source": "Fire Department New York City",
   "sourceUrl": "https://data.cityofnewyork.us/d/bi53-yph3",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "Counted by vio date."
+  "notes": "No longer updated (last change 2019-03-07). Counted by vio date."
  },
  "food-service-establishment": {
   "id": "food-service-establishment",
@@ -1041,7 +1041,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by date of inspection and inspection type."
  },
  "greenthumb-garden-info": {
@@ -1057,14 +1057,14 @@
  },
  "building-historic": {
   "id": "building-historic",
-  "name": "BUILDING_HISTORIC",
+  "name": "Building historic",
   "source": "OTI",
   "sourceUrl": "https://data.cityofnewyork.us/d/ipkp-snf6",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by geom source."
+  "notes": "A snapshot of the current file, by last status type."
  },
  "serious-injury-response-tracking": {
   "id": "serious-injury-response-tracking",
@@ -1107,7 +1107,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by pre filing date and non profit."
  },
  "nursing-home-weekly-bed-census": {
@@ -1119,7 +1119,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by bed census date and total available category."
+  "notes": "Counted by bed census date and bed type service category."
  },
  "linknyc-new-site-permit": {
   "id": "linknyc-new-site-permit",
@@ -1129,8 +1129,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by gf cb comment period ends a."
+  "domain": "buildings",
+  "notes": "Counted by gf cb comment period ends a and planned kiosk type."
  },
  "nyc-pool-inspections": {
   "id": "nyc-pool-inspections",
@@ -1141,7 +1141,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by inspection date and bo."
+  "notes": "Counted by inspection date and inspection type."
  },
  "universal-solicitation-for": {
   "id": "universal-solicitation-for",
@@ -1152,7 +1152,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by asset class."
+  "notes": "No longer updated (last change 2021-03-12). A snapshot of the current file, by asset class."
  },
  "landmarks-violations": {
   "id": "landmarks-violations",
@@ -1174,7 +1174,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location category description."
  },
  "risk-based-inspections": {
   "id": "risk-based-inspections",
@@ -1200,14 +1200,14 @@
  },
  "mayor-s-office-to-end-domestic": {
   "id": "mayor-s-office-to-end-domestic",
-  "name": "Mayor’s Office to End Domestic and Gender-Based Violence  Resource Dir",
+  "name": "Mayor’s Office to End Domestic and Gender-Based Violence Resource Dir",
   "source": "Mayor’s Office to End Domestic",
   "sourceUrl": "https://data.cityofnewyork.us/d/5ziv-wcy4",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by hotline hours."
+  "notes": "No longer updated (last change 2019-07-15). A snapshot of the current file, by language interpretation svcs."
  },
  "nyc-ev-fleet-station-network": {
   "id": "nyc-ev-fleet-station-network",
@@ -1250,8 +1250,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by bldgcl."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2020-05-26). A snapshot of the current file, by bldgcl."
  },
  "local-law-7-2018-qualified": {
   "id": "local-law-7-2018-qualified",
@@ -1262,7 +1262,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by deed date and yearqtr."
+  "notes": "Counted by deed date."
  },
  "darp-rotow-enrollment-status-of": {
   "id": "darp-rotow-enrollment-status-of",
@@ -1306,7 +1306,7 @@
   "cadence": "Static - Not Updat",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by production date entered and producing formation."
+  "notes": "No longer updated (last change 2016-09-27). Counted by production date entered and producing formation."
  },
  "mandatory-inspections-by-fire": {
   "id": "mandatory-inspections-by-fire",
@@ -1316,8 +1316,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by insp inspect dt fk and insptn typ cd fk."
+  "domain": "safety",
+  "notes": "Counted by insp inspect dt fk."
  },
  "alternative-fuel-stations-in-new": {
   "id": "alternative-fuel-stations-in-new",
@@ -1328,7 +1328,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by open date and groups with access code."
+  "notes": "Counted by open date and geocode status."
  },
  "directory-of-homeless-drop-in": {
   "id": "directory-of-homeless-drop-in",
@@ -1338,7 +1338,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "social",
+  "domain": "housing",
   "notes": "A snapshot of the current file."
  },
  "low-income-housing-tax-credits-2": {
@@ -1360,8 +1360,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by stories."
+  "domain": "buildings",
+  "notes": "A snapshot of the current file, by reportingconstructiontype."
  },
  "nysdot-highway-record-plans": {
   "id": "nysdot-highway-record-plans",
@@ -1372,7 +1372,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by e spec date and region."
+  "notes": "Counted by e spec date and asbuiltsdone."
  },
  "current-cannabinoid-hemp": {
   "id": "current-cannabinoid-hemp",
@@ -1404,7 +1404,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "health",
+  "domain": "social",
   "notes": "A snapshot of the current file, by claims nys omig certified."
  },
  "safety-events": {
@@ -1415,8 +1415,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "transit",
-  "notes": "Counted by event date and seniors."
+  "domain": "safety",
+  "notes": "Counted by event date and hospital health care."
  },
  "advertised-lotteries-on-housing": {
   "id": "advertised-lotteries-on-housing",
@@ -1426,7 +1426,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by development type."
  },
  "value-of-energy-cost-savings": {
@@ -1437,8 +1437,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by effective date and industry."
+  "domain": "health",
+  "notes": "No longer updated (last change 2023-06-15). Counted by effective date and industry."
  },
  "dob-now-safety-parking-structure": {
   "id": "dob-now-safety-parking-structure",
@@ -1448,7 +1448,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by complience report created and filing status."
  },
  "contractor-registry-certificate": {
@@ -1460,7 +1460,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by issued date."
+  "notes": "Counted by issued date and business type."
  },
  "address-assignments": {
   "id": "address-assignments",
@@ -1471,7 +1471,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by created date and construction status."
+  "notes": "No longer updated (last change 2017-12-26). Counted by created date and construction status."
  },
  "vision-zero-base-report": {
   "id": "vision-zero-base-report",
@@ -1482,7 +1482,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "A snapshot of the current file, by top vehicle models 1."
+  "notes": "No longer updated (last change 2017-09-18). A snapshot of the current file, by base provides safety training."
  },
  "historical-dob-permit-issuance": {
   "id": "historical-dob-permit-issuance",
@@ -1492,19 +1492,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by job type."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2018-08-07). A snapshot of the current file, by job type."
  },
  "bureau-of-fire-prevention-2": {
   "id": "bureau-of-fire-prevention-2",
-  "name": "Bureau of Fire Prevention - Certificates of Fitness (Historical)",
+  "name": "Bureau of Fire Prevention - Certificates of Fitness (historical)",
   "source": "Fire Department New York City",
   "sourceUrl": "https://data.cityofnewyork.us/d/pdiy-9ae5",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "Counted by expires on and number."
+  "notes": "No longer updated (last change 2019-03-07). Counted by expires on and cof type."
  },
  "city-council-discretionary": {
   "id": "city-council-discretionary",
@@ -1515,7 +1515,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by source."
+  "notes": "No longer updated (last change 2021-04-20). A snapshot of the current file, by source."
  },
  "recognized-shop-healthy-stores": {
   "id": "recognized-shop-healthy-stores",
@@ -1526,7 +1526,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by year awarded."
+  "notes": "A snapshot of the current file."
  },
  "hotels-properties-citywide": {
   "id": "hotels-properties-citywide",
@@ -1547,7 +1547,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by lpc sitest."
  },
  "new-york-city-automated-external": {
@@ -1581,7 +1581,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file, by districtcode."
+  "notes": "A snapshot of the current file, by type."
  },
  "department-for-the-aging-senior": {
   "id": "department-for-the-aging-senior",
@@ -1591,8 +1591,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "health",
-  "notes": "Counted by from date and prep for others."
+  "domain": "social",
+  "notes": "No longer updated (last change 2021-03-08). Counted by from date and prep for others."
  },
  "environmental-remediation-sites": {
   "id": "environmental-remediation-sites",
@@ -1603,18 +1603,18 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by project completion date and ou."
+  "notes": "Counted by project completion date and program type."
  },
  "food-service-establishment-2": {
   "id": "food-service-establishment-2",
-  "name": "Food Service Establishment Inspections: Beginning 2005 (INACTIVE)",
+  "name": "Food Service Establishment Inspections: Beginning 2005 (historical)",
   "source": "New York State Department of Health",
   "sourceUrl": "https://health.data.ny.gov/d/aaxz-j6pj",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by date of inspection and food service type."
+  "domain": "health",
+  "notes": "No longer updated (last change 2026-11-22). Counted by date of inspection and food service type."
  },
  "department-for-the-aging-all": {
   "id": "department-for-the-aging-all",
@@ -1625,11 +1625,11 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by thuhourclose."
+  "notes": "A snapshot of the current file."
  },
  "tax-lot-polygon": {
   "id": "tax-lot-polygon",
-  "name": "TAX_LOT_POLYGON",
+  "name": "Tax lot polygon",
   "source": "DOF",
   "sourceUrl": "https://data.cityofnewyork.us/d/i38t-6if2",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -1646,7 +1646,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 2 years",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by data current as of and status."
  },
  "2017-doe-high-school-directory": {
@@ -1658,18 +1658,18 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by seats101."
+  "notes": "No longer updated (last change 2017-10-30). A snapshot of the current file."
  },
  "dohmh-school-cafeteria-2": {
   "id": "dohmh-school-cafeteria-2",
-  "name": "DOHMH School Cafeteria Inspections (Historical)",
+  "name": "DOHMH School Cafeteria Inspections (historical)",
   "source": "Department of Health and Menta",
   "sourceUrl": "https://data.cityofnewyork.us/d/9hxz-c2kj",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "A snapshot of the current file, by code."
+  "domain": "education",
+  "notes": "No longer updated (last change 2025-12-16). A snapshot of the current file, by level."
  },
  "new-york-state-registered-tax": {
   "id": "new-york-state-registered-tax",
@@ -1680,7 +1680,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by middle initial."
+  "notes": "A snapshot of the current file, by ny registration type."
  },
  "current-sla-inactive-licenses": {
   "id": "current-sla-inactive-licenses",
@@ -1691,7 +1691,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by last issue date and description."
+  "notes": "No longer updated (last change 2026-11-28). Counted by last issue date and description."
  },
  "directory-of-nycha-community": {
   "id": "directory-of-nycha-community",
@@ -1723,12 +1723,12 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
+  "domain": "transit",
   "notes": "Counted by last renewal date and business type."
  },
  "building-historic-p": {
   "id": "building-historic-p",
-  "name": "BUILDING_HISTORIC_P",
+  "name": "Building historic p",
   "source": "OTI",
   "sourceUrl": "https://data.cityofnewyork.us/d/9xsq-wn7d",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -1745,7 +1745,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "health",
   "notes": "Counted by expiration date and status."
  },
  "bulk-storage-facilities-in-new": {
@@ -1790,18 +1790,18 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2018-10-29). A snapshot of the current file."
  },
  "nyc-clean-heat-dataset": {
   "id": "nyc-clean-heat-dataset",
-  "name": "NYC Clean Heat Dataset (Historical)",
+  "name": "NYC Clean Heat Dataset (historical)",
   "source": "MOCEJ",
   "sourceUrl": "https://data.cityofnewyork.us/d/8isn-pgv3",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by boiler age range."
+  "notes": "No longer updated (last change 2019-04-30). A snapshot of the current file, by boiler age range."
  },
  "volunteer-opportunities-and": {
   "id": "volunteer-opportunities-and",
@@ -1812,18 +1812,18 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by recurrence type."
+  "notes": "No longer updated (last change 2019-10-04). A snapshot of the current file, by recurrence type."
  },
  "sidewalk-correspondences": {
   "id": "sidewalk-correspondences",
-  "name": "Sidewalk Correspondences (Historical)",
+  "name": "Sidewalk Correspondences (historical)",
   "source": "Department of Transportation",
   "sourceUrl": "https://data.cityofnewyork.us/d/bheb-sjfi",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
-  "notes": "Counted by date received and class."
+  "domain": "transit",
+  "notes": "No longer updated (last change 2026-02-26). Counted by date received and class."
  },
  "bus-pad-tracking": {
   "id": "bus-pad-tracking",
@@ -1855,8 +1855,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Quarterly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
-  "notes": "Counted by inspection date and deficiency number."
+  "domain": "safety",
+  "notes": "Counted by inspection date and inspection grade."
  },
  "current-licensed-real-estate": {
   "id": "current-licensed-real-estate",
@@ -1867,7 +1867,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by license issue date and middle initial of designated."
+  "notes": "Counted by license issue date."
  },
  "early-learn-project-sites": {
   "id": "early-learn-project-sites",
@@ -1878,7 +1878,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by constr start."
+  "notes": "No longer updated (last change 2023-07-18). Counted by constr start."
  },
  "transportable-classroom-units": {
   "id": "transportable-classroom-units",
@@ -1888,7 +1888,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by data as of."
  },
  "directory-of-homebase-locations": {
@@ -1911,7 +1911,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-05-18). A snapshot of the current file."
  },
  "solid-waste-management": {
   "id": "solid-waste-management",
@@ -1921,8 +1921,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
-  "domain": "health",
-  "notes": "Counted by authorization issue date and accuracy code."
+  "domain": "311",
+  "notes": "Counted by authorization issue date."
  },
  "2019-doe-high-school-directory": {
   "id": "2019-doe-high-school-directory",
@@ -1933,7 +1933,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by method1."
+  "notes": "No longer updated (last change 2018-08-16). A snapshot of the current file, by finalgrades."
  },
  "directory-of-snap-centers": {
   "id": "directory-of-snap-centers",
@@ -1955,7 +1955,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by status."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by status."
  },
  "application-for-state-aid": {
   "id": "application-for-state-aid",
@@ -1976,8 +1976,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by latest installation date and service status code."
+  "domain": "buildings",
+  "notes": "Counted by latest installation date and service status."
  },
  "nycha-residential-addresses": {
   "id": "nycha-residential-addresses",
@@ -1988,7 +1988,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by development."
+  "notes": "A snapshot of the current file."
  },
  "queens-library-branches": {
   "id": "queens-library-branches",
@@ -2000,17 +2000,6 @@
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
   "notes": "A snapshot of the current file."
- },
- "tax-lot-polygon-2": {
-  "id": "tax-lot-polygon-2",
-  "name": "TAX_LOT_POLYGON",
-  "source": "DOF",
-  "sourceUrl": "https://data.cityofnewyork.us/d/nst5-iqiu",
-  "geography": "Census tracts, NTAs, ZIPs",
-  "cadence": "Daily",
-  "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by last edited user."
  },
  "local-law-44-development-team": {
   "id": "local-law-44-development-team",
@@ -2032,7 +2021,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file, by congressional district."
+  "notes": "A snapshot of the current file."
  },
  "grant-applications-tracking": {
   "id": "grant-applications-tracking",
@@ -2042,7 +2031,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "business",
   "notes": "Counted by received and landm type."
  },
  "new-york-state-cooling-tower": {
@@ -2065,7 +2054,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by census date."
+  "notes": "Counted by census date and facility status."
  },
  "real-property-income-and-expense": {
   "id": "real-property-income-and-expense",
@@ -2075,8 +2064,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by bldg class."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2018-12-11). A snapshot of the current file, by bldg class."
  },
  "dycd-program-sites": {
   "id": "dycd-program-sites",
@@ -2087,7 +2076,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by program area."
+  "notes": "A snapshot of the current file, by age range."
  },
  "local-law-44-disqualified-list": {
   "id": "local-law-44-disqualified-list",
@@ -2098,7 +2087,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by individual role 1."
+  "notes": "A snapshot of the current file, by entity role."
  },
  "dsny-disposal-vendors": {
   "id": "dsny-disposal-vendors",
@@ -2108,7 +2097,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "311",
   "notes": "A snapshot of the current file."
  },
  "2014-2015-doe-high-school": {
@@ -2120,7 +2109,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by start time."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell programs."
  },
  "2018-doe-high-school-directory": {
   "id": "2018-doe-high-school-directory",
@@ -2131,7 +2120,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by grade9swdfilledflag1."
+  "notes": "No longer updated (last change 2017-10-23). A snapshot of the current file, by finalgrades."
  },
  "311-service-requests-from-2010": {
   "id": "311-service-requests-from-2010",
@@ -2152,7 +2141,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by vacatecode."
  },
  "dep-green-infrastructure-2": {
@@ -2174,8 +2163,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by period ending date and multifamily home market rate."
+  "domain": "health",
+  "notes": "No longer updated (last change 2021-09-29). Counted by period ending date and building profile status."
  },
  "universal-pre-k-school-locations": {
   "id": "universal-pre-k-school-locations",
@@ -2186,7 +2175,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by extended day."
+  "notes": "No longer updated (last change 2017-11-29). A snapshot of the current file, by prek type."
  },
  "participatory-budgeting-projects": {
   "id": "participatory-budgeting-projects",
@@ -2197,7 +2186,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by category."
+  "notes": "No longer updated (last change 2017-05-12). A snapshot of the current file, by category."
  },
  "update-to-submitted-state-aid": {
   "id": "update-to-submitted-state-aid",
@@ -2240,8 +2229,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "education",
-  "notes": "A snapshot of the current file, by avgofvio n."
+  "domain": "safety",
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by engroupa."
  },
  "large-scale-renewable-projects": {
   "id": "large-scale-renewable-projects",
@@ -2263,7 +2252,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by finalgrades."
+  "notes": "No longer updated (last change 2019-10-23). A snapshot of the current file, by finalgrades."
  },
  "2019-2020-school-locations": {
   "id": "2019-2020-school-locations",
@@ -2274,7 +2263,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2019-09-11). A snapshot of the current file, by location category description."
  },
  "energy-and-water-data-disclosure-3": {
   "id": "energy-and-water-data-disclosure-3",
@@ -2284,8 +2273,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by generation date and estimated data flag fuel."
+  "domain": "health",
+  "notes": "No longer updated (last change 2021-09-29). Counted by generation date."
  },
  "dmv-office-locations-hours-and": {
   "id": "dmv-office-locations-hours-and",
@@ -2296,7 +2285,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by message begin date and thursday opening hours."
+  "notes": "Counted by message begin date and office type."
  },
  "building-elevation-and-subgrade": {
   "id": "building-elevation-and-subgrade",
@@ -2306,19 +2295,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by subgrade."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2023-09-19). A snapshot of the current file, by subgrade."
  },
  "linknyc-kiosk-status-2": {
   "id": "linknyc-kiosk-status-2",
-  "name": "LinkNYC Kiosk Status (Historical)",
+  "name": "LinkNYC Kiosk Status (historical)",
   "source": "OTI",
   "sourceUrl": "https://data.cityofnewyork.us/d/quxm-hmyr",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by generated on."
+  "notes": "No longer updated (last change 2023-04-18). A snapshot of the current file, by status."
  },
  "nyc-drinking-water-tank": {
   "id": "nyc-drinking-water-tank",
@@ -2328,7 +2317,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by date of occurrence and activity type."
  },
  "charge-ready-ny-programs": {
@@ -2362,18 +2351,18 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by district."
+  "notes": "A snapshot of the current file, by proposed leased facility."
  },
  "leaning-bars": {
   "id": "leaning-bars",
-  "name": "Leaning Bars (Historical)",
+  "name": "Leaning Bars (historical)",
   "source": "DOT",
   "sourceUrl": "https://data.cityofnewyork.us/d/iaig-3vs5",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by installati and routeid."
+  "notes": "No longer updated (last change 2021-12-09). Counted by installati and category."
  },
  "designated-and-calendared": {
   "id": "designated-and-calendared",
@@ -2383,7 +2372,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by lm type."
  },
  "department-of-motor-vehicles": {
@@ -2405,7 +2394,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
+  "domain": "social",
   "notes": "A snapshot of the current file."
  },
  "historical-license-applications": {
@@ -2428,7 +2417,7 @@
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by date closed and item."
+  "notes": "No longer updated (last change 2019-05-20). Counted by date closed and variable detail."
  },
  "food-scrap-drop-off-locations-in": {
   "id": "food-scrap-drop-off-locations-in",
@@ -2439,7 +2428,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by notes."
+  "notes": "A snapshot of the current file, by dsny zone."
  },
  "individual-landmark-and-historic": {
   "id": "individual-landmark-and-historic",
@@ -2449,19 +2438,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by mat third."
+  "domain": "buildings",
+  "notes": "A snapshot of the current file, by use orig."
  },
  "commercial-bicycle-unit": {
   "id": "commercial-bicycle-unit",
-  "name": "Commercial Bicycle Unit Inspections (Historical)",
+  "name": "Commercial Bicycle Unit Inspections (historical)",
   "source": "DOT",
   "sourceUrl": "https://data.cityofnewyork.us/d/tg3t-nh4h",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by  2 novcode."
+  "notes": "No longer updated (last change 2026-05-01). A snapshot of the current file, by  2 novcode."
  },
  "2013-2014-school-locations": {
   "id": "2013-2014-school-locations",
@@ -2472,7 +2461,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date and location type description."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location type description."
  },
  "permitted-nonpotable-wells": {
   "id": "permitted-nonpotable-wells",
@@ -2483,7 +2472,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by expiration date and bo."
+  "notes": "Counted by expiration date."
  },
  "energy-usage-from-doe-buildings": {
   "id": "energy-usage-from-doe-buildings",
@@ -2493,8 +2482,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by measurement."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-26). A snapshot of the current file."
  },
  "lpc-permit-application": {
   "id": "lpc-permit-application",
@@ -2504,7 +2493,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by issue date and regulation type."
  },
  "community-board-contact-list": {
@@ -2515,8 +2504,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file."
+  "domain": "social",
+  "notes": "No longer updated (last change 2019-11-25). A snapshot of the current file."
  },
  "pre-application-meetings": {
   "id": "pre-application-meetings",
@@ -2527,7 +2516,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by date of meeting and calendar."
+  "notes": "Counted by date of meeting."
  },
  "radiation-producing-equipment": {
   "id": "radiation-producing-equipment",
@@ -2538,7 +2527,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by facility type."
+  "notes": "No longer updated (last change 2020-01-30). A snapshot of the current file, by facility type."
  },
  "new-york-state-tax-warrants": {
   "id": "new-york-state-tax-warrants",
@@ -2549,7 +2538,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by filed timestamp and status code."
+  "notes": "Counted by filed timestamp."
  },
  "active-retail-tobacco-and-vapor": {
   "id": "active-retail-tobacco-and-vapor",
@@ -2570,7 +2559,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by recordstatus."
  },
  "2018-doe-middle-school-directory": {
@@ -2582,7 +2571,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by swdappsperseat prog1."
+  "notes": "No longer updated (last change 2017-12-01). A snapshot of the current file."
  },
  "2005-street-tree-census": {
   "id": "2005-street-tree-census",
@@ -2592,8 +2581,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
-  "notes": "A snapshot of the current file, by tree loc."
+  "domain": "transit",
+  "notes": "No longer updated (last change 2017-10-10). A snapshot of the current file, by tree loc."
  },
  "love-your-local-business-list": {
   "id": "love-your-local-business-list",
@@ -2604,7 +2593,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by which type of business is this."
+  "notes": "No longer updated (last change 2018-07-16). A snapshot of the current file, by which type of business is this."
  },
  "2021-doe-high-school-directory": {
   "id": "2021-doe-high-school-directory",
@@ -2615,7 +2604,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by language classes."
+  "notes": "No longer updated (last change 2021-10-07). A snapshot of the current file, by language classes."
  },
  "medicaid-offices": {
   "id": "medicaid-offices",
@@ -2625,7 +2614,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "social",
+  "domain": "health",
   "notes": "A snapshot of the current file."
  },
  "nyc-women-s-resource-network": {
@@ -2637,7 +2626,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by bronx."
+  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file, by housing."
  },
  "dohmh-health-map-hepatitis": {
   "id": "dohmh-health-map-hepatitis",
@@ -2648,7 +2637,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by thursday."
+  "notes": "A snapshot of the current file, by service category."
  },
  "inclusionary-housing-properties": {
   "id": "inclusionary-housing-properties",
@@ -2659,7 +2648,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by property type."
+  "notes": "No longer updated (last change 2019-09-24). A snapshot of the current file, by property type."
  },
  "ged-plus-locations": {
   "id": "ged-plus-locations",
@@ -2670,7 +2659,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file."
  },
  "retail-food-stores": {
   "id": "retail-food-stores",
@@ -2691,7 +2680,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "transit",
+  "domain": "education",
   "notes": "Counted by date closed and school bus weight class."
  },
  "1995-street-tree-census": {
@@ -2702,8 +2691,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
-  "notes": "A snapshot of the current file, by support structure."
+  "domain": "transit",
+  "notes": "No longer updated (last change 2017-10-04). A snapshot of the current file, by support structure."
  },
  "center-and-service-locations": {
   "id": "center-and-service-locations",
@@ -2714,7 +2703,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-04-26). A snapshot of the current file, by location type."
  },
  "tlc-driver-education-24-hour": {
   "id": "tlc-driver-education-24-hour",
@@ -2724,7 +2713,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "transit",
+  "domain": "education",
   "notes": "A snapshot of the current file."
  },
  "2016-2017-school-locations": {
@@ -2736,7 +2725,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date and highschool network location code."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location category description."
  },
  "legal-defense-trust-expenditures": {
   "id": "legal-defense-trust-expenditures",
@@ -2747,7 +2736,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by date of incurrence and attested by."
+  "notes": "Counted by date of incurrence."
  },
  "dep-green-infrastructure-4": {
   "id": "dep-green-infrastructure-4",
@@ -2758,7 +2747,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by constructe."
+  "notes": "Counted by constructe and asset type."
  },
  "spdes-multi-sector-general": {
   "id": "spdes-multi-sector-general",
@@ -2768,8 +2757,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by effective date and sector code."
+  "domain": "buildings",
+  "notes": "Counted by effective date and status."
  },
  "borough-enrollment-offices": {
   "id": "borough-enrollment-offices",
@@ -2780,7 +2769,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-08-15). A snapshot of the current file."
  },
  "workplace-safety-and-loss": {
   "id": "workplace-safety-and-loss",
@@ -2790,7 +2779,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
-  "domain": "health",
+  "domain": "safety",
   "notes": "Counted by issue date and employer type."
  },
  "2016-doe-high-school-directory": {
@@ -2802,7 +2791,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by start time."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell programs."
  },
  "financial-empowerment-centers": {
   "id": "financial-empowerment-centers",
@@ -2813,7 +2802,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-11-27). A snapshot of the current file."
  },
  "worker-coops": {
   "id": "worker-coops",
@@ -2824,7 +2813,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by naics code."
+  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file, by subtype."
  },
  "all-statewide-energy-storage": {
   "id": "all-statewide-energy-storage",
@@ -2856,8 +2845,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "domain": "business",
+  "notes": "No longer updated (last change 2017-09-15). A snapshot of the current file."
  },
  "national-register-of-historic": {
   "id": "national-register-of-historic",
@@ -2890,7 +2879,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by retireddate and nys senate."
+  "notes": "Counted by retireddate."
  },
  "2021-doe-middle-school-directory": {
   "id": "2021-doe-middle-school-directory",
@@ -2901,7 +2890,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by start time."
+  "notes": "No longer updated (last change 2020-09-23). A snapshot of the current file."
  },
  "dsny-donatenyc-directory": {
   "id": "dsny-donatenyc-directory",
@@ -2912,7 +2901,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file, by congressional district."
+  "notes": "A snapshot of the current file, by dsny zone."
  },
  "2015-2016-school-locations": {
   "id": "2015-2016-school-locations",
@@ -2923,18 +2912,18 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date and principal title."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and principal title."
  },
  "tourism-grants": {
   "id": "tourism-grants",
-  "name": "Tourism Grants",
+  "name": "Tourism Grants (MBP)",
   "source": "MBP",
   "sourceUrl": "https://data.cityofnewyork.us/d/x4ud-jhxu",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file."
+  "domain": "business",
+  "notes": "No longer updated (last change 2017-09-18). A snapshot of the current file."
  },
  "community-board-leadership": {
   "id": "community-board-leadership",
@@ -2944,8 +2933,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "health",
-  "notes": "A snapshot of the current file."
+  "domain": "social",
+  "notes": "No longer updated (last change 2017-12-26). A snapshot of the current file."
  },
  "directory-of-dop-office": {
   "id": "directory-of-dop-office",
@@ -2956,7 +2945,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by disposition type."
  },
  "2018-pre-k-school-directory": {
   "id": "2018-pre-k-school-directory",
@@ -2967,7 +2956,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by prek type."
+  "notes": "No longer updated (last change 2017-12-26). A snapshot of the current file, by prek type."
  },
  "dcas-managed-public-buildings": {
   "id": "dcas-managed-public-buildings",
@@ -2977,7 +2966,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by court."
  },
  "nyc-veteran-owned-businesses": {
@@ -2989,7 +2978,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by certifications."
+  "notes": "No longer updated (last change 2022-12-29). A snapshot of the current file, by certifications."
  },
  "2014-2015-school-locations": {
   "id": "2014-2015-school-locations",
@@ -3000,7 +2989,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date and principal title."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and principal title."
  },
  "2012-2013-school-locations": {
   "id": "2012-2013-school-locations",
@@ -3011,7 +3000,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by open date and location type description."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location type description."
  },
  "currently-licensed-real-estate": {
   "id": "currently-licensed-real-estate",
@@ -3022,7 +3011,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by exp date and st."
+  "notes": "Counted by exp date and license type."
  },
  "dcas-managed-building-energy": {
   "id": "dcas-managed-building-energy",
@@ -3032,23 +3021,23 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-05-15). A snapshot of the current file."
  },
  "nyc-service-volunteer": {
   "id": "nyc-service-volunteer",
-  "name": "NYC Service: Volunteer Opportunities (Historical)",
+  "name": "NYC Service: Volunteer Opportunities (historical)",
   "source": "NYC Service",
   "sourceUrl": "https://data.cityofnewyork.us/d/bquu-z2ht",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file, by recurrence type."
+  "notes": "No longer updated (last change 2018-07-27). A snapshot of the current file, by recurrence type."
  },
  "current-bases": {
   "id": "current-bases",
-  "name": "CURRENT BASES",
+  "name": "Current bases",
   "source": "TLC",
   "sourceUrl": "https://data.cityofnewyork.us/d/eccv-9dzr",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -3059,18 +3048,18 @@
  },
  "bureau-of-fire-prevention-3": {
   "id": "bureau-of-fire-prevention-3",
-  "name": "Bureau of Fire Prevention - Building Summary (Historical)",
+  "name": "Bureau of Fire Prevention - Building Summary (historical)",
   "source": "Fire Department New York City",
   "sourceUrl": "https://data.cityofnewyork.us/d/nvgj-hbht",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by standpipe type."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2019-03-07). A snapshot of the current file, by standpipe type."
  },
  "scout-core": {
   "id": "scout-core",
-  "name": "SCOUT CORE",
+  "name": "Scout core",
   "source": "SCOUT",
   "sourceUrl": "https://data.cityofnewyork.us/d/xrwg-eczf",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -3088,7 +3077,7 @@
   "cadence": "Static - Not Updat",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by well type."
+  "notes": "No longer updated (last change 2014-11-25). A snapshot of the current file, by well type."
  },
  "new-york-state-child-support": {
   "id": "new-york-state-child-support",
@@ -3098,8 +3087,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
-  "domain": "government",
-  "notes": "Counted by warrant filed date and status code a c u."
+  "domain": "social",
+  "notes": "Counted by warrant filed date."
  },
  "dohmh-hiv-service-directory": {
   "id": "dohmh-hiv-service-directory",
@@ -3120,8 +3109,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As published",
   "licence": "NY Open Data, attribution requested",
-  "domain": "health",
-  "notes": "Counted by date sampling updated and sampling complete."
+  "domain": "education",
+  "notes": "No longer updated (last change 2020-03-20). Counted by date sampling updated and sampling complete."
  },
  "register-of-community-board": {
   "id": "register-of-community-board",
@@ -3131,7 +3120,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Other",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
+  "domain": "social",
   "notes": "A snapshot of the current file, by responsible agency."
  },
  "latin-cultural-organizations": {
@@ -3143,7 +3132,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by business organization."
+  "notes": "No longer updated (last change 2017-08-11). A snapshot of the current file, by business organization."
  },
  "non-public-school-security-guard": {
   "id": "non-public-school-security-guard",
@@ -3165,7 +3154,7 @@
   "cadence": "As Needed",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by type."
+  "notes": "No longer updated (last change 2021-12-22). A snapshot of the current file, by type."
  },
  "nyc-parks-monuments": {
   "id": "nyc-parks-monuments",
@@ -3180,7 +3169,7 @@
  },
  "tax-lot-face": {
   "id": "tax-lot-face",
-  "name": "TAX_LOT_FACE",
+  "name": "Tax lot face",
   "source": "DOF",
   "sourceUrl": "https://data.cityofnewyork.us/d/sif6-3bej",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -3208,7 +3197,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "safety",
+  "domain": "health",
   "notes": "A snapshot of the current file."
  },
  "facilities": {
@@ -3263,8 +3252,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by status change date and bor."
+  "domain": "buildings",
+  "notes": "Counted by status change date and ocpcy desc."
  },
  "pharmaceutical-and-syringe-drop": {
   "id": "pharmaceutical-and-syringe-drop",
@@ -3275,7 +3264,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file, by senate district."
+  "notes": "A snapshot of the current file, by site type."
  },
  "2019-volunteers-count-report": {
   "id": "2019-volunteers-count-report",
@@ -3286,7 +3275,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2021-01-27). A snapshot of the current file, by organization type."
  },
  "dof-condominium-comparable": {
   "id": "dof-condominium-comparable",
@@ -3296,8 +3285,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by comparable rental 1 building classification."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-11). A snapshot of the current file."
  },
  "manhattan-community-grants": {
   "id": "manhattan-community-grants",
@@ -3307,8 +3296,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by agency."
+  "domain": "social",
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by agency."
  },
  "school-immunization-survey-from": {
   "id": "school-immunization-survey-from",
@@ -3318,7 +3307,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "health",
+  "domain": "education",
   "notes": "A snapshot of the current file, by immunization group."
  },
  "dof-condominium-comparable-2": {
@@ -3329,8 +3318,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by comparable rental 3 year built."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-11). A snapshot of the current file."
  },
  "izone-school-list": {
   "id": "izone-school-list",
@@ -3341,7 +3330,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by initiative."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by initiative."
  },
  "farmers-markets-in-new-york": {
   "id": "farmers-markets-in-new-york",
@@ -3373,7 +3362,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
+  "domain": "health",
   "notes": "Counted by last inspected and site range."
  },
  "nypd-criminal-court-summons": {
@@ -3396,18 +3385,18 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "A snapshot of the current file, by school type."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by school type."
  },
  "tourism-grants-2": {
   "id": "tourism-grants-2",
-  "name": "Tourism Grants",
+  "name": "Tourism Grants (Office of the Brooklyn Borough)",
   "source": "Office of the Brooklyn Borough",
   "sourceUrl": "https://data.cityofnewyork.us/d/rma9-fm39",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file."
+  "domain": "business",
+  "notes": "No longer updated (last change 2019-11-13). A snapshot of the current file."
  },
  "street-closures-due-to": {
   "id": "street-closures-due-to",
@@ -3417,7 +3406,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
+  "domain": "buildings",
   "notes": "Counted by work start date and purpose."
  },
  "referral-centers-for-high-school": {
@@ -3429,7 +3418,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-15). A snapshot of the current file."
  },
  "bank-owned-atm-locations-in-new": {
   "id": "bank-owned-atm-locations-in-new",
@@ -3466,14 +3455,14 @@
  },
  "nypd-criminal-court-summons-2": {
   "id": "nypd-criminal-court-summons-2",
-  "name": "NYPD Criminal Court Summons (Historic)",
+  "name": "NYPD Criminal Court Summons (historical)",
   "source": "NYPD",
   "sourceUrl": "https://data.cityofnewyork.us/d/sv2w-rv3k",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "Counted by summons date and summons category type."
+  "notes": "No longer updated (last change 2026-04-28). Counted by summons date and summons category type."
  },
  "blood-pressure-checks-on-nyc": {
   "id": "blood-pressure-checks-on-nyc",
@@ -3484,7 +3473,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by service type."
+  "notes": "No longer updated (last change 2019-01-17). A snapshot of the current file, by service type."
  },
  "bronx-borough-president-capital": {
   "id": "bronx-borough-president-capital",
@@ -3506,7 +3495,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by start time."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell data."
  },
  "nyc-farmers-markets": {
   "id": "nyc-farmers-markets",
@@ -3528,7 +3517,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by type of business."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by type of business."
  },
  "accessible-pedestrian-signal": {
   "id": "accessible-pedestrian-signal",
@@ -3539,7 +3528,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by date insta and congdist."
+  "notes": "Counted by date insta."
  },
  "floodnet-sensor-deployment": {
   "id": "floodnet-sensor-deployment",
@@ -3560,7 +3549,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Quarterly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "business",
+  "domain": "social",
   "notes": "A snapshot of the current file, by site type."
  },
  "seating-locations": {
@@ -3572,7 +3561,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by installation date and congdist."
+  "notes": "Counted by installation date and asset subtype."
  },
  "spill-incidents": {
   "id": "spill-incidents",
@@ -3605,7 +3594,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by measure full."
+  "notes": "A snapshot of the current file, by region."
  },
  "nypd-calls-for-service": {
   "id": "nypd-calls-for-service",
@@ -3620,14 +3609,14 @@
  },
  "condo-area": {
   "id": "condo-area",
-  "name": "CONDO_AREA",
+  "name": "Condo area",
   "source": "DOF",
   "sourceUrl": "https://data.cityofnewyork.us/d/b5bf-t8kd",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by condo key."
+  "notes": "A snapshot of the current file."
  },
  "bridge-conditions-nys-department": {
   "id": "bridge-conditions-nys-department",
@@ -3648,7 +3637,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "education",
+  "domain": "buildings",
   "notes": "Counted by contract end date and mwbe."
  },
  "dob-now-safety-boiler": {
@@ -3659,19 +3648,19 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "A snapshot of the current file, by report status."
  },
  "library": {
   "id": "library",
-  "name": "LIBRARY",
+  "name": "Library",
   "source": "New York Public Library",
   "sourceUrl": "https://data.cityofnewyork.us/d/feuq-due4",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "business",
-  "notes": "A snapshot of the current file, by system."
+  "domain": "education",
+  "notes": "No longer updated (last change 2016-06-22). A snapshot of the current file, by system."
  },
  "queens-community-board-district": {
   "id": "queens-community-board-district",
@@ -3681,8 +3670,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "health",
-  "notes": "A snapshot of the current file."
+  "domain": "social",
+  "notes": "No longer updated (last change 2019-01-07). A snapshot of the current file."
  },
  "zoning-application-portal-bbl": {
   "id": "zoning-application-portal-bbl",
@@ -3692,7 +3681,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "buildings",
   "notes": "Counted by validated date."
  },
  "street-seats": {
@@ -3703,8 +3692,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
-  "notes": "A snapshot of the current file."
+  "domain": "transit",
+  "notes": "No longer updated (last change 2019-12-23). A snapshot of the current file."
  },
  "parking-meters-locations-and": {
   "id": "parking-meters-locations-and",
@@ -3748,18 +3737,18 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by date inst and femafldz."
+  "notes": "Counted by date inst and program."
  },
  "dcas-managed-building-fuel-usage": {
   "id": "dcas-managed-building-fuel-usage",
-  "name": "DCAS Managed Building Fuel Usage (Historical)",
+  "name": "DCAS Managed Building Fuel Usage (historical)",
   "source": "DCAS",
   "sourceUrl": "https://data.cityofnewyork.us/d/56u5-n9sa",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-14). A snapshot of the current file."
  },
  "2016-2017-school-safety-report": {
   "id": "2016-2017-school-safety-report",
@@ -3769,8 +3758,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "education",
-  "notes": "A snapshot of the current file, by rangea."
+  "domain": "safety",
+  "notes": "No longer updated (last change 2018-10-09). A snapshot of the current file."
  },
  "mbpo-broadway-storefront-vacancy": {
   "id": "mbpo-broadway-storefront-vacancy",
@@ -3781,7 +3770,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file, by east or west side of the."
+  "notes": "No longer updated (last change 2021-08-02). A snapshot of the current file, by east or west side of the."
  },
  "2019-doe-middle-school-directory": {
   "id": "2019-doe-middle-school-directory",
@@ -3792,7 +3781,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by priority4 prog2."
+  "notes": "No longer updated (last change 2019-06-05). A snapshot of the current file."
  },
  "local-mental-health-programs": {
   "id": "local-mental-health-programs",
@@ -3814,7 +3803,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by procurementstart and projectliaison."
+  "notes": "Counted by procurementstart and currentphase."
  },
  "currently-registered-pesticide": {
   "id": "currently-registered-pesticide",
@@ -3836,7 +3825,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by samplecollectdate and wwtpname."
+  "notes": "Counted by samplecollectdate and sampletype."
  },
  "nyc-zoning-tax-lot-database": {
   "id": "nyc-zoning-tax-lot-database",
@@ -3846,8 +3835,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by zoning map number."
+  "domain": "buildings",
+  "notes": "A snapshot of the current file."
  },
  "directory-of-nyc-cable-providers": {
   "id": "directory-of-nyc-cable-providers",
@@ -3858,18 +3847,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file."
- },
- "e-designations": {
-  "id": "e-designations",
-  "name": "E-Designations",
-  "source": "DCP",
-  "sourceUrl": "https://data.cityofnewyork.us/d/jsrs-ggnx",
-  "geography": "Census tracts, NTAs, ZIPs",
-  "cadence": "Monthly",
-  "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by ulurp num."
+  "notes": "No longer updated (last change 2017-09-22). A snapshot of the current file."
  },
  "production-office-space": {
   "id": "production-office-space",
@@ -3880,18 +3858,18 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-21). A snapshot of the current file."
  },
  "arches-organization-information": {
   "id": "arches-organization-information",
-  "name": "Arches Organization  Information",
+  "name": "Arches Organization Information",
   "source": "DOP",
   "sourceUrl": "https://data.cityofnewyork.us/d/jign-uhe6",
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file."
  },
  "dof-condominium-comparable-3": {
   "id": "dof-condominium-comparable-3",
@@ -3901,8 +3879,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by comparable rental 3 building classification."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-11). A snapshot of the current file."
  },
  "dof-condominium-comparable-4": {
   "id": "dof-condominium-comparable-4",
@@ -3912,8 +3890,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by comparable rental 3 net operating income."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-11). A snapshot of the current file."
  },
  "manhattan-community-garden-sites": {
   "id": "manhattan-community-garden-sites",
@@ -3923,8 +3901,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by type."
+  "domain": "social",
+  "notes": "No longer updated (last change 2018-01-24). A snapshot of the current file, by type."
  },
  "mta-bus-automated-camera": {
   "id": "mta-bus-automated-camera",
@@ -3934,7 +3912,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "safety",
+  "domain": "transit",
   "notes": "Counted by last occurrence and violation type."
  },
  "state-university-of-new-york": {
@@ -3968,7 +3946,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2019-09-04). A snapshot of the current file."
  },
  "nursery-growers-and-greenhouse": {
   "id": "nursery-growers-and-greenhouse",
@@ -3990,7 +3968,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by sample date and top sample depth ft."
+  "notes": "Counted by sample date and type."
  },
  "e-designations-2": {
   "id": "e-designations-2",
@@ -4001,7 +3979,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by effective date and enumber."
+  "notes": "Counted by effective date and description."
  },
  "local-law-161-escorts-at": {
   "id": "local-law-161-escorts-at",
@@ -4023,7 +4001,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by indicator number."
+  "notes": "A snapshot of the current file, by measure unit."
  },
  "oil-gas-and-other-regulated": {
   "id": "oil-gas-and-other-regulated",
@@ -4044,8 +4022,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by service taxonomy."
+  "domain": "social",
+  "notes": "No longer updated (last change 2021-05-13). A snapshot of the current file, by service taxonomy."
  },
  "database-of-economic-incentives": {
   "id": "database-of-economic-incentives",
@@ -4055,7 +4033,7 @@
   "geography": "ZIPs",
   "cadence": "Quarterly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "housing",
+  "domain": "business",
   "notes": "Counted by start date and program through which the funding was awarded."
  },
  "advanced-clean-trucks-one-time": {
@@ -4067,7 +4045,7 @@
   "cadence": "As needed",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "A snapshot of the current file, by subhauler vehicle count."
+  "notes": "A snapshot of the current file, by diesel infrastructure."
  },
  "capital-grant-awards-2014": {
   "id": "capital-grant-awards-2014",
@@ -4077,8 +4055,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file, by agency."
+  "domain": "business",
+  "notes": "No longer updated (last change 2017-09-18). A snapshot of the current file, by agency."
  },
  "dof-condominium-comparable-5": {
   "id": "dof-condominium-comparable-5",
@@ -4088,8 +4066,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file."
  },
  "street-seats-2": {
   "id": "street-seats-2",
@@ -4099,8 +4077,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "311",
-  "notes": "A snapshot of the current file."
+  "domain": "transit",
+  "notes": "No longer updated (last change 2023-04-03). A snapshot of the current file, by type."
  },
  "parks-closure-status-due-to": {
   "id": "parks-closure-status-due-to",
@@ -4111,7 +4089,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by approx date reopened and status."
+  "notes": "No longer updated (last change 2021-11-22). Counted by approx date reopened and status."
  },
  "2020-doe-middle-school-directory": {
   "id": "2020-doe-middle-school-directory",
@@ -4122,7 +4100,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file, by priority2 prog1."
+  "notes": "No longer updated (last change 2020-02-12). A snapshot of the current file."
  },
  "dof-condominium-comparable-6": {
   "id": "dof-condominium-comparable-6",
@@ -4132,8 +4110,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by comparable rental 2 building classification."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-11). A snapshot of the current file."
  },
  "wirednyc-certified-buildings": {
   "id": "wirednyc-certified-buildings",
@@ -4143,8 +4121,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "A snapshot of the current file, by additional telecom space."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2017-09-14). A snapshot of the current file, by additional telecom space."
  },
  "community-health-obesity-and": {
   "id": "community-health-obesity-and",
@@ -4155,7 +4133,7 @@
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by indicator."
+  "notes": "No longer updated (last change 2016-07-01). A snapshot of the current file, by indicator."
  },
  "verified-locations-for-nyc-city-2": {
   "id": "verified-locations-for-nyc-city-2",
@@ -4165,8 +4143,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "government",
-  "notes": "A snapshot of the current file."
+  "domain": "social",
+  "notes": "No longer updated (last change 2021-05-13). A snapshot of the current file."
  },
  "greenstreets": {
   "id": "greenstreets",
@@ -4177,7 +4155,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by commissiondate and gsgroup."
+  "notes": "Counted by commissiondate."
  },
  "dof-cooperative-comparable": {
   "id": "dof-cooperative-comparable",
@@ -4188,7 +4166,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file."
  },
  "directory-of-family-justice": {
   "id": "directory-of-family-justice",
@@ -4220,7 +4198,7 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
-  "domain": "education",
+  "domain": "buildings",
   "notes": "Counted by contract advertise date."
  },
  "energy-and-water-data-disclosure-4": {
@@ -4231,8 +4209,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by year ending."
+  "domain": "health",
+  "notes": "No longer updated (last change 2022-10-19). Counted by year ending."
  },
  "property-valuation-and-2": {
   "id": "property-valuation-and-2",
@@ -4242,8 +4220,8 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by chgdt and condo s1."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2019-04-30). Counted by chgdt and zoning."
  },
  "property-valuation-and-3": {
   "id": "property-valuation-and-3",
@@ -4253,12 +4231,12 @@
   "geography": "Census tracts, NTAs, ZIPs",
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
-  "domain": "housing",
-  "notes": "Counted by sm chgdt and district."
+  "domain": "buildings",
+  "notes": "No longer updated (last change 2019-04-30). Counted by sm chgdt and bldgcl."
  },
  "green-jobs-green-new-york": {
   "id": "green-jobs-green-new-york",
-  "name": "Green Jobs - Green New York (GJGNY) Residential Loan Portfolio:  Begin",
+  "name": "Green Jobs - Green New York (GJGNY) Residential Loan Portfolio: Begin",
   "source": "New York State Energy Research",
   "sourceUrl": "https://data.ny.gov/d/9evn-drxk",
   "geography": "Census tracts, NTAs, ZIPs",
@@ -4287,7 +4265,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by delivery type."
+  "notes": "No longer updated (last change 2016-03-01). A snapshot of the current file, by delivery type."
  },
  "prevention-agenda-2019-2024": {
   "id": "prevention-agenda-2019-2024",
@@ -4298,7 +4276,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by data years."
+  "notes": "No longer updated (last change 2022-06-08). A snapshot of the current file, by measure unit."
  },
  "2012-2013-young-adult-borough": {
   "id": "2012-2013-young-adult-borough",
@@ -4309,7 +4287,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-14). A snapshot of the current file."
  },
  "mined-land-permits-beginning": {
   "id": "mined-land-permits-beginning",
@@ -4331,7 +4309,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by year."
+  "notes": "A snapshot of the current file."
  },
  "number-of-participants-in-nyc": {
   "id": "number-of-participants-in-nyc",

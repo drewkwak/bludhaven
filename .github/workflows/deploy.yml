@@ -26,3 +26,20 @@ jobs:
       worker_suffix: ${{ vars.WORKER_SUFFIX || '-staging' }}
       tiles: ${{ inputs.tiles || false }}
     secrets: inherit
+
+  # Core Web Vitals on the deployment that just went out: Lighthouse (desktop) on the pages in
+  # scripts/gates/budgets.json, failing when a median goes over its budget. The bundle budgets
+  # (G15) already ran on the PR; this is the check on real data, over the real network.
+  vitals:
+    needs: staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Lighthouse against the budgets
+        env: { URL: "${{ needs.staging.outputs.url }}" }
+        run: bun scripts/perf/vitals.ts "$URL"

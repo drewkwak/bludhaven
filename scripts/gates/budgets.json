@@ -1,0 +1,21 @@
+{
+  "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); TBT on / is higher because GitHub's runners draw the map with software WebGL. Raise a number only in the PR that needs it, and say why.",
+  "routes": {
+    "/": {"js": 216, "css": 10, "font": 20, "total": 245},
+    "/t/$geoid": {"js": 132, "css": 10, "font": 20, "total": 160},
+    "/b/$bbl": {"js": 132, "css": 10, "font": 20, "total": 160},
+    "/places": {"js": 122, "css": 10, "font": 20, "total": 150},
+    "/catalog": {"js": 138, "css": 10, "font": 20, "total": 166},
+    "/changelog": {"js": 136, "css": 10, "font": 20, "total": 164}
+  },
+  "lazyChunk": 310,
+  "vitals": {
+    "runs": 3,
+    "pages": {
+      "/": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 500},
+      "/t/36005015900": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
+      "/n/BK0302": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
+      "/places": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200}
+    }
+  }
+}

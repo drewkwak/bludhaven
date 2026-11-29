@@ -24,13 +24,14 @@ const grey = (h: string) => {
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
-export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
+/** pending: keeps the key's line while its data loads, unseen. */
+export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
 export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
 }) {
   const [open, setOpen] = useState(false);
-  const details = useDetails();
+  const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
   const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
@@ -94,7 +95,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         {keys.length ? (
           <div {...stylex.props(s.keys)}>
             {keys.map((k) => (
-              <span key={k.label} {...stylex.props(s.nc)}>
+              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
                 {k.label}
               </span>
@@ -115,7 +116,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
-            <span key={k.label} {...stylex.props(s.nc)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
               {k.label}
             </span>
@@ -154,7 +155,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
       {keys.length ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
           {keys.map((k) => (
-            <span key={k.label} {...stylex.props(s.nc)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
               {k.label}
             </span>
@@ -242,6 +243,7 @@ const s = stylex.create({
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  pending: { visibility: "hidden" },
   keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
   kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
