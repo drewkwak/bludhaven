@@ -40,7 +40,7 @@ describe("question log", () => {
   });
 
   test("the session hash changes every day and needs a session", async () => {
-    const sid = "0f8b6c1e-6b0b-4c55-9f43-2f0d7f8f8d21";
+    const sid = crypto.randomUUID();
     const a = await log.sessionHash(sid, new Date("2026-11-29T10:00:00Z"));
     expect(a).toMatch(/^[0-9a-f]{12}$/);
     expect(await log.sessionHash(sid, new Date("2026-11-29T23:00:00Z"))).toBe(a);
