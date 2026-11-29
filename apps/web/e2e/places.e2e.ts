@@ -30,16 +30,13 @@ test("a lot that doesn't exist says so, and isn't indexed", async ({ page }) => 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
-test("an address typed in the command line leads to its building page", async ({ page }) => {
+test("an address picked in the command line opens its building page", async ({ page }) => {
   await open(page, "/");
   const box = page.getByRole("combobox", { name: "Ask about any place or dataset" });
   await box.fill("475 tompkins");
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
   await expect(option).toBeVisible();
   await option.click();
-  const link = page.getByRole("link", { name: /Building · tax lot 3018520001/ });
-  await expect(link).toBeVisible();
-  await link.click();
   await expect(page).toHaveURL(/\/b\/3018520001$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
 });

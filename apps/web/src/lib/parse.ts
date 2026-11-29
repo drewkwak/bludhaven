@@ -75,6 +75,9 @@ function ntas(p: Places) {
 }
 
 /** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
+/** A ZIP code alone ("11216", "zip 11216", "ZIP code 11216"), which opens its page. */
+export const zipOnly = (text: string): string | undefined => /^\s*(?:zip(?:\s*code)?\s*)?(\d{5})\s*$/i.exec(text)?.[1];
+
 export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**
