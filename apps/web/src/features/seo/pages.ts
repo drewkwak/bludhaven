@@ -32,7 +32,7 @@ const latestRent = (r: RentSeries | null) => {
 function rentTrend(r: RentSeries | null) {
   const pts = r?.points.filter((p) => p.v != null) ?? [];
   const last = pts[pts.length - 1];
-  const base = pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
+  const base = pts.find((p) => p.year === 2010) ?? pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
   if (!last || !base || base === last) return null;
   const ch = rentChange(base, last);
   return ch ? { ...ch, from: base.period, to: last.period } : null;
