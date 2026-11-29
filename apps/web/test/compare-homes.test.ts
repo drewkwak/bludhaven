@@ -1,21 +1,67 @@
 import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
-import { parseEntities, serializeEntities } from "../src/features/compare/grammar";
-import { better, compareCounts, gapSentence, perThousand, rowVerdict, timesText, type Cell } from "../src/features/compare/resolve";
+import {
+  parseEntities,
+  serializeEntities,
+} from "../src/features/compare/grammar";
+import {
+  highlights,
+  outcome,
+  sectionMark,
+} from "../src/features/compare/digest";
+import {
+  femaOf,
+  femaRank,
+  femaText,
+  safer,
+  stormRank,
+  stormText,
+} from "../src/features/compare/flood";
+import {
+  better,
+  compareCounts,
+  gapSentence,
+  perThousand,
+  rowVerdict,
+  timesText,
+  type Cell,
+} from "../src/features/compare/resolve";
 
-const cell = (v: number, homes: number | null, area: string, grain: Cell["grain"] = "tract"): Cell => ({
-  v, per: perThousand(v, homes), base: homes, denom: homes ? "homes" : null, grain, via: grain !== "lot", area: { kind: grain, id: area, name: area },
-  window: "2025", typical: null, pctile: null, href: null,
+const cell = (
+  v: number,
+  homes: number | null,
+  area: string,
+  grain: Cell["grain"] = "tract",
+): Cell => ({
+  v,
+  per: perThousand(v, homes),
+  base: homes,
+  denom: homes ? "homes" : null,
+  grain,
+  via: grain !== "lot",
+  area: { kind: grain, id: area, name: area },
+  window: "2025",
+  typical: null,
+  pctile: null,
+  href: null,
 });
 
 describe("compare: entities in the link", () => {
   test("reads lots and areas, drops junk, dedupes and caps at four", () => {
-    expect(serializeEntities(parseEntities("lot:1008350041,b:3012340005,tract:36047042500,zip:11216,nta:BK0302"))).toBe(
-      "lot:1008350041,lot:3012340005,tract:36047042500,zip:11216",
-    );
+    expect(
+      serializeEntities(
+        parseEntities(
+          "lot:1008350041,b:3012340005,tract:36047042500,zip:11216,nta:BK0302",
+        ),
+      ),
+    ).toBe("lot:1008350041,lot:3012340005,tract:36047042500,zip:11216");
     expect(parseEntities("lot:1008350041,lot:1008350041")).toHaveLength(1);
-    expect(parseEntities("lot:6008350041,lot:1000000041,tract:12345,network:0a1b2c3d4e,zip:90210,lot:")).toEqual([]);
+    expect(
+      parseEntities(
+        "lot:6008350041,lot:1000000041,tract:12345,network:0a1b2c3d4e,zip:90210,lot:",
+      ),
+    ).toEqual([]);
     expect(parseEntities(undefined)).toEqual([]);
   });
 });
@@ -34,14 +80,21 @@ describe("compare: counts", () => {
     expect(compareCounts(55, 1000, 45, 1000).kind).toBe("even");
     const v = compareCounts(80, 1000, 20, 1000);
     expect(v.kind).toBe("apart");
-    if (v.kind === "apart") { expect(v.hi).toBe(0); expect(v.lo).toBe(1); expect(v.times).toBeCloseTo(4); }
+    if (v.kind === "apart") {
+      expect(v.hi).toBe(0);
+      expect(v.lo).toBe(1);
+      expect(v.times).toBeCloseTo(4);
+    }
   });
 
   test("exposure matters: the same counts over very different homes are a gap", () => {
     // 50 records over 100 homes against 50 over 1,000 homes: ten times the rate.
     const v = compareCounts(50, 100, 50, 1000);
     expect(v.kind).toBe("apart");
-    if (v.kind === "apart") { expect(v.hi).toBe(0); expect(v.times).toBeCloseTo(10); }
+    if (v.kind === "apart") {
+      expect(v.hi).toBe(0);
+      expect(v.times).toBeCloseTo(10);
+    }
     // Without homes the split is even, so the same counts are no gap.
     expect(compareCounts(50, null, 50, null).kind).toBe("even");
   });
@@ -55,16 +108,29 @@ describe("compare: counts", () => {
   });
 
   test("rows: same area, mixed grains and missing cells get no gap", () => {
-    expect(rowVerdict([cell(10, 100, "A"), cell(10, 100, "A")])).toEqual({ kind: "same-area" });
-    expect(rowVerdict([cell(10, 100, "A", "lot"), cell(90, 100, "B")])).toBeNull();
+    expect(rowVerdict([cell(10, 100, "A"), cell(10, 100, "A")])).toEqual({
+      kind: "same-area",
+    });
+    expect(
+      rowVerdict([cell(10, 100, "A", "lot"), cell(90, 100, "B")]),
+    ).toBeNull();
     // A tract against a ZIP: only as rates over the same denominator.
-    expect(rowVerdict([cell(10, 1000, "A", "tract"), cell(90, 1000, "B", "zip")])?.kind).toBe("apart");
-    expect(rowVerdict([cell(10, null, "A", "tract"), cell(90, null, "B", "zip")])).toBeNull();
+    expect(
+      rowVerdict([cell(10, 1000, "A", "tract"), cell(90, 1000, "B", "zip")])
+        ?.kind,
+    ).toBe("apart");
+    expect(
+      rowVerdict([cell(10, null, "A", "tract"), cell(90, null, "B", "zip")]),
+    ).toBeNull();
     // Two tracts with no denominator: bare counts are not compared.
     expect(rowVerdict([cell(10, null, "A"), cell(90, null, "B")])).toBeNull();
     expect(rowVerdict([cell(10, 100, "A"), null])).toBeNull();
-    expect(rowVerdict([cell(10, 100, "A"), cell(90, 100, "B"), cell(1, 1, "C")])).toBeNull();
-    expect(rowVerdict([cell(10, 1000, "A"), cell(90, 1000, "B")])?.kind).toBe("apart");
+    expect(
+      rowVerdict([cell(10, 100, "A"), cell(90, 100, "B"), cell(1, 1, "C")]),
+    ).toBeNull();
+    expect(rowVerdict([cell(10, 1000, "A"), cell(90, 1000, "B")])?.kind).toBe(
+      "apart",
+    );
   });
 
   test("gaps read in words", () => {
@@ -77,21 +143,38 @@ describe("compare: counts", () => {
 });
 
 describe("compare: gap sentences", () => {
-  const row = (label: string, a: number, b: number) => ({ def: { id: "x", label, polarity: "worse" as const, denominator: "homes" as const }, cells: [cell(a, 100, "A", "lot"), cell(b, 100, "B", "lot")] });
-  const es = [{ title: "475 Tompkins Avenue" }, { title: "120 Bedford Avenue" }];
+  const row = (label: string, a: number, b: number) => ({
+    def: {
+      id: "x",
+      label,
+      polarity: "worse" as const,
+      denominator: "homes" as const,
+    },
+    cells: [cell(a, 100, "A", "lot"), cell(b, 100, "B", "lot")],
+  });
+  const es = [
+    { title: "475 Tompkins Avenue" },
+    { title: "120 Bedford Avenue" },
+  ];
   test("names the one with more, keeps acronyms, and says none plainly", () => {
     const v = compareCounts(0, 100, 14, 100);
     if (v.kind !== "apart") throw new Error("expected a gap");
-    expect(gapSentence(es, row("HPD violations", 0, 14), v)).toBe("120 Bedford Avenue has 14 HPD violations and 475 Tompkins Avenue has none");
+    expect(gapSentence(es, row("HPD violations", 0, 14), v)).toBe(
+      "120 Bedford Avenue has 14 HPD violations and 475 Tompkins Avenue has none",
+    );
     const w = compareCounts(40, 100, 10, 100);
     if (w.kind !== "apart") throw new Error("expected a gap");
-    expect(gapSentence(es, row("Evictions", 40, 10), w)).toBe("475 Tompkins Avenue has 4 times as many evictions per home");
+    expect(gapSentence(es, row("Evictions", 40, 10), w)).toBe(
+      "475 Tompkins Avenue has 4 times as many evictions per home",
+    );
   });
 });
 
 describe("compare: the home preset is data the page can read", () => {
   const lanes = new Set<string>(BUILDING_LANES.map((l) => l.key));
-  const all = Object.values(PRESETS).flatMap((p) => p.groups.flatMap((g) => g.measures));
+  const all = Object.values(PRESETS).flatMap((p) =>
+    p.groups.flatMap((g) => g.measures),
+  );
   test("every measure has a source, a known lane, and a unique id", () => {
     for (const m of all) {
       expect(!!(m.lane || m.dataset)).toBe(true);
@@ -103,6 +186,141 @@ describe("compare: the home preset is data the page can read", () => {
     }
   });
   test("neutral measures never claim better or worse in their wording", () => {
-    for (const m of all.filter((x) => x.polarity === "neutral")) expect(m.label).not.toMatch(/\b(better|worse|safe|dangerous)\b/i);
+    for (const m of all.filter((x) => x.polarity === "neutral"))
+      expect(m.label).not.toMatch(/\b(better|worse|safe|dangerous)\b/i);
+  });
+});
+
+describe("compare: what stands out", () => {
+  const titles = ["475 Tompkins Avenue", "120 Bedford Avenue"];
+  const def = (
+    label: string,
+    polarity: "worse" | "better" | "neutral" = "worse",
+  ) => ({ id: label, label, polarity });
+  const lot = (a: number, b: number, ha = 8, hb = 8) => ({
+    def: def("HPD violations"),
+    cells: [cell(a, ha, "A", "lot"), cell(b, hb, "B", "lot")],
+  });
+  const area = (
+    label: string,
+    a: number,
+    b: number,
+    polarity: "worse" | "better" | "neutral" = "worse",
+  ) => ({
+    def: def(label, polarity),
+    cells: [
+      { ...cell(a, 1000, "A"), denom: "residents" as const },
+      { ...cell(b, 1000, "B"), denom: "residents" as const },
+    ],
+  });
+
+  test("only gaps beyond chance differ; ties and shared areas fold", () => {
+    expect(outcome(lot(19, 0)).differs).toBe(true);
+    expect(outcome(lot(6, 5)).differs).toBe(false);
+    expect(
+      outcome({
+        def: def("Shootings"),
+        cells: [cell(10, 100, "A"), cell(10, 100, "A")],
+      }).differs,
+    ).toBe(false);
+  });
+
+  test("a building's own records read as counts", () => {
+    const [h] = highlights([lot(19, 0)], titles, 0);
+    expect(h).toMatchObject({
+      tone: "worse",
+      text: "19 HPD violations in the last 12 months; 120 Bedford Avenue has none",
+    });
+    expect(highlights([lot(19, 0)], titles, 1)[0]).toMatchObject({
+      tone: "better",
+      text: "No HPD violations in the last 12 months; 475 Tompkins Avenue has 19",
+    });
+  });
+
+  test("buildings of different sizes say so, and give the rate per home", () => {
+    const [h] = highlights([lot(40, 50, 10, 200)], titles, 0);
+    expect(h!.text).toBe(
+      "40 HPD violations in the last 12 months across 10 homes; 120 Bedford Avenue has 50 across 200 homes, 16 times the rate per home",
+    );
+  });
+
+  test("area figures read as rates against the other place", () => {
+    expect(
+      highlights([area("Felony complaints", 80, 20)], titles, 0)[0]!.text,
+    ).toBe(
+      "4 times as many felony complaints nearby as at 120 Bedford Avenue (80 against 20 per 1,000 residents)",
+    );
+    expect(
+      highlights([area("Felony complaints", 80, 20)], titles, 1)[0]!.text,
+    ).toBe(
+      "Fewer felony complaints nearby than at 475 Tompkins Avenue (20 against 80 per 1,000 residents)",
+    );
+    expect(highlights([area("Crashes", 140, 100)], titles, 0)[0]!.text).toBe(
+      "40% more crashes nearby than at 120 Bedford Avenue (140 against 100 per 1,000 residents)",
+    );
+    // More trees is better, and a neutral measure is never a highlight.
+    expect(
+      highlights([area("Street trees", 80, 20, "better")], titles, 0)[0]!.tone,
+    ).toBe("better");
+    expect(highlights([area("Arrests", 80, 20, "neutral")], titles, 0)).toEqual(
+      [],
+    );
+  });
+
+  test("worst first, capped, and only for two places", () => {
+    const rows = [
+      area("Felony complaints", 80, 20),
+      area("Shootings", 300, 30),
+      area("Crashes", 150, 50),
+      area("Noise", 400, 100),
+      lot(0, 30),
+    ];
+    const hs = highlights(rows, titles, 0);
+    expect(hs.map((h) => h.tone)).toEqual([
+      "worse",
+      "worse",
+      "worse",
+      "better",
+    ]);
+    expect(hs[0]!.text).toMatch(/^10 times as many shootings/);
+    expect(highlights(rows, [...titles, "C"], 0)).toEqual([]);
+  });
+
+  test("a section leans to the place ahead on most of its gaps", () => {
+    expect(
+      sectionMark(
+        [area("X", 80, 20), area("Y", 90, 20), area("Z", 99, 20), lot(0, 30)],
+        2,
+      ),
+    ).toEqual({ kind: "lean", who: 1, wins: 3, of: 4 });
+    expect(
+      sectionMark([area("X", 80, 20), area("Y", 90, 20), lot(0, 30)], 2),
+    ).toEqual({ kind: "mixed" });
+    expect(sectionMark([area("X", 80, 20), area("Y", 20, 80)], 2)).toEqual({
+      kind: "mixed",
+    });
+    expect(sectionMark([lot(6, 5)], 2)).toEqual({ kind: "even" });
+    expect(sectionMark([area("X", 80, 20)], 3)).toEqual({ kind: "none" });
+  });
+});
+
+describe("compare: flood risk", () => {
+  test("FEMA zones by tier and the stormwater scenarios in words", () => {
+    expect(femaRank("VE")).toBeLessThan(femaRank("AE"));
+    expect(femaRank("AE")).toBe(femaRank("AO"));
+    expect(femaRank("0.2%")).toBeLessThan(femaRank(null));
+    expect(femaText("AE").head).toBe("100-year floodplain (AE)");
+    expect(stormRank(null)).toBe(4);
+    expect(stormRank([0, 1, 2, 2])).toBe(1);
+    expect(stormText([0, 0, 1, 2]).head).toBe(
+      "Floods in a moderate downpour with 2050 sea levels",
+    );
+    expect(stormText(null).head).toBe("Stays dry");
+    expect(
+      safer({ fema: "AE", storm: null }, { fema: null, storm: null }, femaOf),
+    ).toBe(1);
+    expect(
+      safer({ fema: "AE", storm: null }, { fema: "A", storm: null }, femaOf),
+    ).toBeNull();
   });
 });

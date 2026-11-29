@@ -26,15 +26,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 21:17 — Compare two homes
 
-- New page, /compare: put two addresses (up to four) side by side. Each column is a home: when it
-  was built, its homes, its owner or landlord network, and rent in its tract. Rows cover the
-  building's own records over the last 12 months (HPD and DOB violations, hazardous violations,
-  complaints, evictions, housing court cases), the zoned elementary, middle and high schools with
-  DOE's results beside similar schools, the nearest subway entrance and parks, and the tract's
-  crime, shootings, crashes, noise, rats, restaurants and trees.
-- Counts become rates per 1,000 homes or residents, and the last column names the home with fewer
-  only when the gap is bigger than chance; otherwise it says too close to call. Every number links
-  to the records behind it.
+- New page, /compare: put two addresses (up to four) side by side. Each home gets a card with when
+  it was built, its homes, its owner or landlord network, rent in its tract, and a short list of
+  what stands out, in plain sentences: "19 HPD violations in the last 12 months; the other has none".
+- Sections follow: the building, tenancy, safety, schools, getting around, flood risk and the
+  streets. Each one says which home comes out ahead, and only the measures that really differ are
+  open, drawn as bars. The rest fold into one line, such as "8 more measures: too close to call".
+- A building's own records are counts; crime, crashes, noise and the rest are rates per 1,000
+  residents for the tract. A home is called better only when the gap is bigger than chance. Every
+  number links to the records behind it.
+- Flood risk: FEMA's flood zone at the building and the city's stormwater maps, today and with
+  sea level rise.
 - The sex offender registry is linked to the state's own search rather than copied.
 - A building page has a "Compare with another home" link.
 
