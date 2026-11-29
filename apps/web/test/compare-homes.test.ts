@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
 import { frameOf, meters } from "../src/features/compare/mapframe";
-import { districtOf, metersApart, nearestSchools, periodYear, worthSkip, type SchoolRow } from "../src/features/compare/extras";
+import { districtOf, isNegative, metersApart, nearestSchools, periodYear, pickWorth, worthSkip, type SchoolRow, type WorthPick } from "../src/features/compare/extras";
 import { worldX, worldY } from "../src/features/poster/geometry";
 import {
   parseEntities,
@@ -366,8 +366,7 @@ describe("compare extras", () => {
   test("Worth knowing skips the preset's datasets and their categories", () => {
     const skip = worthSkip(PRESETS.home!);
     for (const g of PRESETS.home!.groups) for (const d of g.measures) if (d.dataset) {
-      expect(skip.has(d.dataset)).toBe(true);
-      if (d.cat) expect(skip.has(`${d.dataset}.${d.cat}`)).toBe(true);
+      expect(skip.has(d.cat ? `${d.dataset}.${d.cat}` : d.dataset)).toBe(true);
     }
   });
   test("district rent leads with recent movers, then all renters", () => {
@@ -404,5 +403,34 @@ describe("compare: schools near a lot", () => {
     expect(nearestSchools(schools, at, "es", new Set(["13K001"])).map((x) => x.dbn)).toEqual(["13K006", "13K002"]);
     expect(nearestSchools(schools, at, "hs", new Set()).map((x) => x.dbn)).toEqual(["13K003"]);
     expect(nearestSchools(schools, at, "es", new Set(), 1)).toHaveLength(1);
+  });
+});
+
+describe("compare: worth knowing, with what counts against a home", () => {
+  const so = (m: string, score: number, polarity: "worse" | "better" | "neutral", dir: 1 | -1 = 1) => ({
+    m, label: m, dir, polarity, year: 2025, n: 10, rate: 5, peer_rate: 1, ratio: 5, rank: 3, of: 100, borough: "Brooklyn", pct: 99, z: 3, z_prev: 2, q: 0.01, score,
+  });
+  const pick = (s: ReturnType<typeof so>, scope: WorthPick["scope"] = "tract"): WorthPick => ({ s, scope });
+  test("negative means more of a bad thing, or less of a good one", () => {
+    expect(isNegative({ polarity: "worse", dir: 1 })).toBe(true);
+    expect(isNegative({ polarity: "better", dir: -1 })).toBe(true);
+    expect(isNegative({ polarity: "worse", dir: -1 })).toBe(false);
+    expect(isNegative({ polarity: "neutral", dir: 1 })).toBe(false);
+  });
+  test("strongest first, the bar and the asked measures left out, one per measure", () => {
+    const r = pickWorth([pick(so("trees", 0.9, "better")), pick(so("hpd", 0.95, "worse")), pick(so("low", 0.2, "worse")), pick(so("ems", 0.6, "neutral")), pick(so("ems", 0.7, "neutral"), "building")], new Set(["hpd"]));
+    expect(r.map((x) => `${x.scope}:${x.s.m}`)).toEqual(["tract:trees", "building:ems"]);
+  });
+  test("the strongest negative always shows, even below the top three", () => {
+    const r = pickWorth([pick(so("a", 0.9, "better")), pick(so("b", 0.8, "neutral")), pick(so("c", 0.7, "better")), pick(so("rats", 0.5, "worse"), "building")], new Set());
+    expect(r.map((x) => x.s.m)).toEqual(["a", "b", "rats"]);
+    expect(pickWorth([pick(so("a", 0.9, "better")), pick(so("rats", 0.5, "worse"))], new Set()).map((x) => x.s.m)).toEqual(["a", "rats"]);
+  });
+  test("a category shown skips only that category; a whole dataset skips all of it", () => {
+    expect(pickWorth([pick(so("311x.heat", 0.9, "worse")), pick(so("311x.noise", 0.8, "worse")), pick(so("hpd.C", 0.7, "worse"))], new Set(["311x.noise", "hpd"])).map((x) => x.s.m)).toEqual(["311x.heat"]);
+  });
+  test("building lanes in the preset are skipped by their base lane", () => {
+    const skip = worthSkip(PRESETS.home!);
+    for (const g of PRESETS.home!.groups) for (const d of g.measures) if (d.lane) expect(skip.has(d.lane.split(":")[0]!)).toBe(true);
   });
 });

@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 07:20 — Compare says when the winner has something against it
+
+- "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings
+  of its size and age, beside its tract's, strongest first. The strongest one that counts against
+  the home always shows. When the home that wins on what you asked has one, the verdict over the
+  map says so too.
+
 ## 2026-11-29 06:40 — What isn't fixed, by name
 
 - A building's page now lists its worst open HPD violations under the report card, immediately
