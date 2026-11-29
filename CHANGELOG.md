@@ -16,6 +16,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   streets inside, an "at a glance" card, and the records under the map.
 - The maps are drawn on the server from the basemap, so they arrive as one picture with no map code
   in the browser. The compare page now shares the same frame.
+## 2026-11-28 22:50 — Every ranked answer on one frame
+
+- Landlords, precincts, air quality, heat, dangerous intersections and 311 response times now
+  answer in the same frame as "safest neighborhoods": the answer as one sentence first, each value
+  on a rail of every place it is ranked against (the notch is the median), what the data can't
+  show, and buttons for the next question (another measure, the other end, a borough). The 311
+  answer ends with Worth knowing for the slowest neighborhood. "Landlords with the most DOB or ECB
+  violations" now ranks by those, not by HPD's.
 
 ## 2026-11-28 22:35 — Worth knowing
 

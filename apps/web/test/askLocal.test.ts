@@ -109,3 +109,15 @@ describe("responseQuery", () => {
     expect(responseQuery("Where are the most 311 complaints about noise?")).toBeUndefined();
   });
 });
+
+describe("landlord follow-ups", () => {
+  test("every follow-up the landlord answer offers routes to its own measure", async () => {
+    const { landlordMeasure } = await import("../src/lib/askLocal");
+    expect(landlordMeasure("which landlords have the most tenant complaints")).toBe("hpdcomp");
+    expect(landlordMeasure("which landlords have the most housing court cases")).toBe("litig");
+    expect(landlordMeasure("which landlords have the most evictions")).toBe("evict");
+    expect(landlordMeasure("which landlords have the most dob violations")).toBe("dobviol");
+    expect(landlordMeasure("which landlords have the most ecb violations")).toBe("ecb");
+    expect(landlordMeasure("worst landlords by hpd violations")).toBe("hpdviol");
+  });
+});
