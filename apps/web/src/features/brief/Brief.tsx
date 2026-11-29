@@ -29,7 +29,43 @@ function toggleFollow(id: string) {
 }
 const EMPTY: string[] = [];
 
-export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[] }) {
+/** The command line runs these as if typed (features/search/CommandLine listens for RUN_EVENT). */
+export const RUN_EVENT = "bh-run";
+const INTRO_KEY = "bh-intro-hidden";
+const TRY: [string, string][] = [
+  ["406 Monroe St, Brooklyn", "that building's records"],
+  ["is 406 Monroe St a good building to rent in?", "a report card"],
+  ["rats in Bushwick", "a map, ranked"],
+  ["Williamsburg vs Bushwick", "side by side"],
+];
+const introSubs = new Set<() => void>();
+const readHidden = () => { try { return localStorage.getItem(INTRO_KEY) === "1"; } catch { return false; } };
+
+/** What this is and what to type, for a first visit; Hide keeps it away in this browser. */
+function Intro({ datasets }: { datasets: number }) {
+  const hidden = useSyncExternalStore((f) => { introSubs.add(f); return () => introSubs.delete(f); }, readHidden, () => false);
+  if (hidden) return null;
+  return (
+    <section aria-label="New here" {...stylex.props(s.intro)}>
+      <div {...stylex.props(s.introK)}>
+        <span>New here</span>
+        <button type="button" onClick={() => { try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* storage off */ } introSubs.forEach((f) => f()); }} {...stylex.props(s.follow)}>Hide</button>
+      </div>
+      <p {...stylex.props(s.introH)}>Every public record about a New York City place, on one map.</p>
+      <p {...stylex.props(s.introP)}>Rent, housing violations, 311, crime, schools and {datasets > 20 ? `${Math.floor(datasets / 10) * 10}+` : "more"} city datasets. Type a place or a question above, or try one:</p>
+      <ul {...stylex.props(s.list)}>
+        {TRY.map(([q, what]) => (
+          <li key={q} {...stylex.props(s.tryRow)}>
+            <button type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.q, s.tryQ)}>{q}</button>
+            <span {...stylex.props(s.why, s.tryWhat)}>{what}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[]; datasets?: number }) {
   const followed = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, readFollows, () => EMPTY);
   const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, undefined, PINNED);
   const cards: (Card & { size: number })[] = [];
@@ -53,10 +89,11 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
   }
   cards.sort((a, b) => Number(followed.includes(b.id)) - Number(followed.includes(a.id)) || b.size - a.size);
   const shown = cards.slice(0, 3);
-  if (!shown.length && !found.length) return null;
+  if (!shown.length && !found.length) return <section {...stylex.props(s.brief)}><Intro datasets={datasets} /></section>;
   return (
     <section aria-label="Brief" {...stylex.props(s.brief)}>
-      <h2 {...stylex.props(s.h)}>Brief <span {...stylex.props(s.sub)}>the biggest changes in the data right now</span></h2>
+      <Intro datasets={datasets} />
+      <h2 {...stylex.props(s.h)}>What changed lately <span {...stylex.props(s.sub)}>· the biggest moves in the city's data</span></h2>
       <ul {...stylex.props(s.list)}>
         {shown.map((c) => (
           <li key={c.id} {...stylex.props(s.card)}>
@@ -73,7 +110,7 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
       </ul>
       {found.length ? (
         <>
-          <h2 {...stylex.props(s.h, s.h2)}>Found <span {...stylex.props(s.sub)}>patterns the nightly scan tested and kept</span> <a href="/findings" {...stylex.props(s.all)}>All findings</a></h2>
+          <h2 {...stylex.props(s.h, s.h2)}>Patterns we found <span {...stylex.props(s.sub)}>· checked every night against the whole city</span> <a href="/findings" {...stylex.props(s.all)}>All findings</a></h2>
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
@@ -110,4 +147,11 @@ const s = stylex.create({
   h2: { marginTop: space.s3 },
   all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
   more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
+  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  introK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
+  introH: { margin: "0 0 6px", fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg, textWrap: "balance" },
+  introP: { margin: "0 0 10px", fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
+  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTop: `1px solid ${color.rule}` },
+  tryQ: { fontSize: t.md },
+  tryWhat: { flex: "none", whiteSpace: "nowrap" },
 });
