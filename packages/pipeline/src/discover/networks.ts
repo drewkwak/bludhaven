@@ -6,6 +6,7 @@
 import { monthOf } from "@bludhaven/schema/building";
 import type { Duck } from "../duck";
 import { q } from "../duck";
+import { ORG_RE } from "../buildings/build";
 import { groupRates, measureOf, type LotData, type LotRow } from "../lots/peers";
 import type { Fresh } from "./findings";
 import { bh } from "./stats";
@@ -53,7 +54,7 @@ export function testNetworks(data: LotData, members: ReadonlyMap<string, string>
     const id = members.get(l.bbl);
     if (id && meta.has(id)) (byNet.get(id) ?? byNet.set(id, []).get(id)!).push(l);
   }
-  const nets = [...byNet].filter(([, ls]) => ls.length >= NETWORK_RULES.minLots && ls.reduce((a, l) => a + l.homes, 0) >= NETWORK_RULES.minHomes);
+  const nets = [...byNet].filter(([id]) => nameable(meta.get(id)!)).filter(([, ls]) => ls.length >= NETWORK_RULES.minLots && ls.reduce((a, l) => a + l.homes, 0) >= NETWORK_RULES.minHomes);
   const cands: (Omit<NetworkResult, "q"> & { p: number })[] = [];
   let untested = 0;
   for (const [key, byYear] of data.counts) {
@@ -110,6 +111,13 @@ export function testNetworks(data: LotData, members: ReadonlyMap<string, string>
 
 /** The finding's place words: "the network around Acme Management LLC", or "run from 185 MADISON AVE". */
 export const networkPlace = (m: NetworkMeta) => (m.office ? `the network run from ${cleanName(m.name)}` : `the network around ${cleanName(m.name)}`);
+
+/**
+ * A network may be named only after an organization or an address (ADR 0013: people are never
+ * shown). A name that reads as neither, such as a person or a court receiver, keeps its finding off
+ * the list entirely: there is no way to write the sentence without naming someone.
+ */
+export const nameable = (m: NetworkMeta) => m.office || /^\d/.test(m.name.trim()) || (new RegExp(ORG_RE).test(m.name.toUpperCase()) && !/\bAS RECEIVER\b|\bRECEIVER\b/.test(m.name.toUpperCase()));
 
 /** A name as records truncate it ("... FUN D COMPANY,"): single spaces, no trailing punctuation. */
 export const cleanName = (s: string) => s.replace(/\s+/g, " ").replace(/[\s,.;:&-]+$/, "").trim();

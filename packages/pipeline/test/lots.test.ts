@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { bandOf, eraOf, groupOf, measureOf, slug, widenGroups, type LotData, type LotRow } from "../src/lots/peers";
 import { scanLots } from "../src/standouts/lots";
-import { cleanName, networkFresh, testNetworks, type NetworkMeta } from "../src/discover/networks";
+import { cleanName, nameable, networkFresh, testNetworks, type NetworkMeta } from "../src/discover/networks";
 import { caveatFor, merge, sentence } from "../src/discover/findings";
 
 /** A peer group of `n` lots with 20 homes built in 1930 in Brooklyn, and counts from `f`. */
@@ -31,6 +31,14 @@ describe("peers", () => {
     expect(new Set(w.filter((l) => l.boro === "5").map((l) => l.group))).toEqual(new Set(["5|100|*"]));
     expect(w.filter((l) => l.boro === "1").every((l) => l.era && l.group === "1|100|-")).toBe(true);
     expect(w.some((l) => l.boro === "2")).toBe(false);
+  });
+  test("a network named after a person or a receiver is never tested", () => {
+    const m = (name: string, office = false): NetworkMeta => ({ name, n: 8, units: 160, office });
+    expect(nameable(m("BUFNY JV LLC"))).toBe(true);
+    expect(nameable(m("1726 DAVIDSON AVENUE"))).toBe(true);
+    expect(nameable(m("MADISON/PUTNAM HSG DEVLPMT FD CO"))).toBe(true);
+    expect(nameable(m("HARRY RUBIN"))).toBe(false);
+    expect(nameable(m("ARIEL E BELEN AS RECEIVER"))).toBe(false);
   });
   test("names as records truncate them", () => {
     expect(cleanName("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY, ")).toBe("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY");
