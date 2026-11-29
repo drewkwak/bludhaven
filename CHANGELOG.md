@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 16:45 — Building pages: stabilized counts that don't double, sale prices that don't overlap
+
+- A building's rent-stabilized units no longer jump to twice the count for one year. The tax bill
+  scrapes sometimes read a building's units twice (599 Baltic St read 70, then 140 in 2017, then 70
+  again), so the page said it lost 70. About 500 such bill years now read as the years around them.
+- Sale prices on a building's month-by-month strip no longer run into each other or into the
+  "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
+  are too close, only the later one is labeled (the line for each stays).
+
 ## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
 
 - Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
