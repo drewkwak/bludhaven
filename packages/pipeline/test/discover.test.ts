@@ -136,6 +136,11 @@ describe("discovery on synthetic data", () => {
     const v = world(62, 120, 96, (i, t) => (i === 0 && t >= 60 ? 0.4 : 1));
     const vb = Array.from({ length: 96 }, (_, t) => v.ys.slice(0, 20).reduce((a, y) => a + y[t]!, 0));
     expect(sameLevel(v.ys[0]!, vb, range(60, 96), range(0, 60), -1)).toBe(false);
+    // Nor is a place so large in its borough that its own rise lifts the borough total.
+    // Half the borough doubles while the other half holds: its share of the whole goes only 0.5 → 0.67.
+    const k = Array.from({ length: 96 }, (_, t) => (t >= 60 ? 20 : 10));
+    const kb = k.map((v) => v + 10);
+    expect(sameLevel(k, kb, range(60, 96), range(0, 60), 1)).toBe(false);
   });
 
   test("a fall after a one-off campaign is a return to the older level, not a new pattern", () => {
@@ -162,6 +167,17 @@ describe("discovery on synthetic data", () => {
     // One rise beside a single small fall is not a drift; nor is a rise far larger than the falls.
     expect(balancing([items[0]!, items[1]!]).size).toBe(0);
     expect(balancing([{ ...items[0]!, excess: 5000 }, ...items.slice(1)]).size).toBe(0);
+    // Two unrelated falls that happen to balance a real rise are not a drift.
+    expect(balancing([{ id: "BK1203", dir: 1, at: 24, excess: 200 }, { id: "BK0501", dir: -1, at: 6, excess: -122 }, { id: "BK1701", dir: -1, at: 20, excess: -100 }]).size).toBe(0);
+    // Brooklyn no-permit complaints, Nov 29 2026: a 2024 drift (four falls, two rises in May 2024)
+    // and Kensington's rise in March 2026, 18 to 28 months after the falls. Kensington is not held with them.
+    const bk = [
+      { id: "BK1701", dir: -1 as const, at: 24290, excess: -103 }, { id: "BK1203", dir: 1 as const, at: 24314, excess: 200 },
+      { id: "BK1503", dir: 1 as const, at: 24292, excess: 219 }, { id: "BK0501", dir: -1 as const, at: 24296, excess: -122 },
+      { id: "BK1502", dir: 1 as const, at: 24292, excess: 182 }, { id: "BK0401", dir: -1 as const, at: 24294, excess: -134 },
+      { id: "BK0302", dir: -1 as const, at: 24286, excess: -213 },
+    ];
+    expect(balancing(bk).has("BK1203")).toBe(false);
   });
 
   test("a place with no records before never passes: there is no earlier share to compare with", () => {
