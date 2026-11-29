@@ -17,6 +17,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A line that more than doubles in one year is circled and flagged as more likely a change in how
   records are kept.
 - The Measures chip gives a count, so it never names a measure differently from the panel.
+## 2026-11-29 15:00 — Rank leaders you can believe
+
+- "Where is rent rising fastest?" now ranks neighborhoods, so one tract with a few new buildings
+  (+234%) no longer leads. Ask for tracts to rank them.
+- Ranking by resident, a ZIP code needs 10,000 residents. Business districts like the Garment
+  District, with few residents and many workers, no longer top "most ambulance calls".
+- A landlord filed under a street address reads "Owner at 1200 Grand Concourse", and big rates read
+  "3,036 per 100 homes, about 30 a home".
+- A building with no house number in the records names its block and lot, instead of a bare street.
 
 ## 2026-11-29 14:00 — See several measures for one place side by side
 

@@ -1,0 +1,4 @@
+{
+  "reason": "#241: the tenant warning on a rent-stabilized building that sold in the last two years (its words, odds and three steps). It shows above the fold on the pages it applies to, so it is not lazy.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}
