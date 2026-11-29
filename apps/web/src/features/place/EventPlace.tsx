@@ -9,10 +9,12 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, pct } from "@bludhaven/schema";
 import type { PlaceLots } from "@bludhaven/schema/building";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { DATASET_INDEX, LAYER_INFO } from "@bludhaven/catalog";
 import { TrendChart } from "@bludhaven/charts";
 import { loadCube, loadIds, loadManifest, useAsync, useDetails, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
+import { loadAcs } from "../../lib/rates";
+import { perFor, perThousand, rateText, type Per } from "../../lib/per";
 import { countChange, type EventFrame } from "../../lib/eventFrame";
 import { trend, tractsIn } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
@@ -39,7 +41,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
 
   const st = useAsync(boot ? async () => {
-    const m = await loadManifest(boot.root, boot.datasets, ev.dataset);
+    const [m, acs] = await Promise.all([loadManifest(boot.root, boot.datasets, ev.dataset), boot.root.datasets.acs ? loadAcs(boot).catch(() => null) : null]);
     const head = m?.cubes[`${ev.dataset}.${lvl}.2020`];
     if (!m || !head) return null;
     const key = `${ev.dataset}.${lvl}.2020${ev.cat ? `.${ev.cat}` : ""}`;
@@ -77,7 +79,8 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
     let f = 0;
     while (f < years.length - 2 && !own[f] && !tr.city[f]) f++;
     return { here, all, breaks, years: years.slice(f), own: own.slice(f), near: tr.area.slice(f).map((v) => (v == null ? null : v * k)), city: tr.city.slice(f).map((v) => (v == null ? null : v * k)),
-      mix: mix.filter((x): x is NonNullable<typeof x> => !!x), cityTotal: hy >= 0 ? h?.city.values[hy] ?? null : null };
+      mix: mix.filter((x): x is NonNullable<typeof x> => !!x), cityTotal: hy >= 0 ? h?.city.values[hy] ?? null : null,
+      rate: acs && here != null ? perThousand(acs, lvl, id, here, ev.cat ? null : hy >= 0 ? h?.city.values[hy] ?? null : null, perOf(m.measure?.denominator, ev.dataset)) : null };
   } : null, [ev.dataset, ev.cat, ev.year, lvl, id, nta]).data;
 
   const v = st?.here ?? null;
@@ -101,6 +104,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
             {ch && !partial ? (
               <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
             ) : "."}
+            {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
           </>
         )}
       </p>
@@ -152,6 +156,12 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} hpd={ev.dataset === "hpd"} /> : null}
     </div>
   );
+}
+
+/** Which denominator a dataset's rate uses: the measure's own (C11), else homes for housing records. */
+function perOf(den: string | undefined, dataset: string): Per {
+  if (den === "homes" || den === "residents") return den;
+  return perFor(DATASET_INDEX.find((d) => d.id === dataset)?.domain ?? "");
 }
 
 /** Datasets filed against a building: their panel names the buildings behind the count. */
