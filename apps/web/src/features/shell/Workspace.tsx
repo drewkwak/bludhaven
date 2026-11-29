@@ -262,7 +262,8 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   // A mostly empty map says so in words: blank tracts read as missing data, not as none.
   const share = evFrame && !evFrame.change ? anyShare(evFrame, withinAt(evFrame.level, inside, places)) : undefined;
   const areaPl = evFrame?.level === "nta" ? "neighborhoods" : evFrame?.level === "zip" ? "ZIP codes" : "tracts";
-  const emptyWords = !share || !share.of ? undefined
+  const emptyWords = evFrame?.before ? `No records for ${evFrame.year}: this dataset starts in ${evFrame.before}, so nothing is drawn.`
+    : !share || !share.of ? undefined
     : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
@@ -567,7 +568,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={neutralView} />
-        <Lanes r={r} rent={rent} search={search} nav={nav} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>

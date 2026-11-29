@@ -227,8 +227,9 @@ test("removing the place chip under a question clears the question line too", as
 });
 
 test("a dataset question: the table lists its counts and the rent dossier waits closed", async ({ page }) => {
-  await open(page, "/");
-  await search(page, "evictions in the Bronx");
+  // Building permits: a dataset the fixture draws (open the view the way a chip or a link does).
+  await open(page, "/?layers=dob,boro&q=building+permits");
+  await expect(page.getByText(/Building permits|DOB NOW/).first()).toBeVisible();
   await expect(dossier(page).locator("details summary", { hasText: /^Rent in/ })).toBeVisible();
   await page.getByRole("button", { name: "Table", exact: true }).click();
   const table = page.getByRole("table").first();
@@ -239,4 +240,18 @@ test("a dataset question: the table lists its counts and the rent dossier waits 
       .first(),
   ).toBeVisible();
   await expect(table.getByRole("columnheader", { name: /^Rent,/ })).toHaveCount(0);
+});
+
+test("a year before a dataset begins draws nothing and says so; play starts at its first year", async ({ page }) => {
+  await open(page, "/?layers=dob,boro&year=2016");
+  const note = page.getByText(/No records for 2016: this dataset starts in (\d{4})/);
+  await expect(note).toBeVisible();
+  const first = Number(/starts in (\d{4})/.exec(await note.innerText())![1]);
+  await page.getByRole("button", { name: "Play years" }).click();
+  await expect.poll(() => Number(params(page).get("year") ?? 0)).toBeGreaterThanOrEqual(first);
+  await page.getByRole("button", { name: "Pause" }).click();
+  // Every year the slider offers is a year with records.
+  expect(Number(await page.getByRole("slider", { name: "Year" }).getAttribute("aria-valuemin"))).toBeGreaterThanOrEqual(
+    first,
+  );
 });
