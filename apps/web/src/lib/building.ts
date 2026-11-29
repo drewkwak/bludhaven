@@ -1,5 +1,6 @@
 // An address's building page: the address index carries the building's BIN, and the "binbbl" index
 // (one small shard per BIN prefix) gives its tax lot, so the building page is /b/{BBL}.
+import { networkShard, type NetworkIndex } from "@bludhaven/schema/owners";
 import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
@@ -20,4 +21,12 @@ export async function bblOfAddress(boot: Boot, address: string, signal?: AbortSi
   if (!r.ok) return undefined;
   const hit = ((await r.json()) as { data?: { bin?: string | null }[] }).data?.[0];
   return hit?.bin ? bblForBin(boot, hit.bin) : undefined;
+}
+
+/** The landlord network a lot belongs to (ADR 0013), from the owners lot shards. */
+export async function networkOfLot(boot: Boot, bbl: string): Promise<{ id: string; name: string } | undefined> {
+  const m = await loadManifest(boot.root, boot.datasets, "owners");
+  if (!m?.files?.lots) return undefined;
+  const hit = (await pubJson<NetworkIndex>(`${m.files.lots}${networkShard(bbl)}.json`).catch(() => null))?.[bbl];
+  return hit ? { id: hit[0], name: hit[1] } : undefined;
 }

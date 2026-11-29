@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, lotQuery } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, lotQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 
 describe("building questions without a model", () => {
   test("addresses", () => {
@@ -46,5 +46,15 @@ describe("lotHref", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
     expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(home);
     expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
+  });
+});
+
+describe("thisLandlordMeasure", () => {
+  test("asks about the landlord of the building on screen", () => {
+    expect(thisLandlordMeasure("Does this landlord have a lot of violations?")).toBe("hpdviol");
+    expect(thisLandlordMeasure("Does my landlord evict a lot of tenants?")).toBe("evict");
+    expect(thisLandlordMeasure("Has the owner been taken to housing court?")).toBe("litig");
+    expect(thisLandlordMeasure("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(thisLandlordMeasure("Worst landlords in NYC")).toBeUndefined();
   });
 });
