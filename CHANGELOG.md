@@ -11,6 +11,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   still fails to load, the page reloads once onto the new version, on the same view, instead of
   showing an error.
 
+## 2026-11-29 09:30 — A roomier sidebar you can hide
+
+- The left sidebar is a little wider and has more space between its sections, tabs and layers, so
+  it no longer feels crammed against the map.
+- Hide it for more map with the panel button at its top right, or press \\ anywhere outside a text
+  field. The same button or key brings it back.
+- The side panel no longer scrolls sideways when a finding's note is long; the note wraps onto
+  more lines instead.
+
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
 - Adding another address on a comparison opened a blank "Something broke" page; it now loads the

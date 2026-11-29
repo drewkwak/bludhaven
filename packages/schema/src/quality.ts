@@ -35,6 +35,8 @@ export const QUALITY_CHECKS = [
   "duplicate",
   /** Values of one measure span orders of magnitude no real distribution does (cents vs dollars, bulk sales). */
   "scale",
+  /** Records pile on a few days of the month (undated reports filed on the 1st): day-level counts aren't real there. */
+  "heaping",
 ] as const;
 export type QualityCheck = (typeof QUALITY_CHECKS)[number];
 
@@ -93,7 +95,26 @@ export interface DatasetQuality {
   /** Keyed by measure as cube entries name it. */
   measures: Readonly<Record<string, MeasureQuality>>;
   issues: readonly QualityIssue[];
+  /**
+   * Day-of-month heaping in the record date (ADR 0022): in `year`, these days hold far more records
+   * than the calendar gives them, mostly reports with no real date defaulted to that day. Monthly and
+   * yearly counts are fine; anything by day, or "on the 1st", is not.
+   */
+  dates?: DateHeaping;
 }
+
+export interface DateHeaping {
+  /** The date column checked, as the source names it. */
+  column: string;
+  year: number;
+  /** Days of the month (1 to 31) with the heap. */
+  heaped_days: readonly number[];
+  /** Records on those days beyond what the calendar gives them, as a share of the year's records. */
+  excess_share: number;
+}
+
+/** Days of the month whose records are a default, not a real date (empty when none). */
+export const heapedDays = (q: DatasetQuality | undefined): readonly number[] => q?.dates?.heaped_days ?? [];
 
 /** pub/quality.json: every dataset's issues in one file, for the report and the ops page. */
 export interface QualityReport {
