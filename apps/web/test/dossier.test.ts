@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildingClass, prettyAddress, prettyOwner, ratioText, rentChange } from "../src/features/dossier/format";
+import { buildingClass, prettyAddress, prettyOwner, ratioText, rentChange, niceStep } from "../src/features/dossier/format";
 
 describe("dossier formatting", () => {
   test("DOF addresses read as addresses", () => {
@@ -36,5 +36,14 @@ describe("counts against the typical place", () => {
     expect(ratioText(0, 5)).toBe("none");
     expect(ratioText(5, 0)).toBeNull();
     expect(ratioText(null, 5)).toBeNull();
+  });
+});
+
+describe("grid steps", () => {
+  test("round up to 1, 2, 2.5 or 5 times a power of ten", () => {
+    expect(niceStep(370)).toBe(500);
+    expect(niceStep(1800)).toBe(2000);
+    expect(niceStep(2100)).toBe(2500);
+    expect(niceStep(0.3)).toBe(1);
   });
 });
