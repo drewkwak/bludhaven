@@ -9,7 +9,7 @@ import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
-import { deepLoop, modelLoop, SMALL_MODEL } from "./loop";
+import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
 import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
@@ -60,9 +60,9 @@ function stepsOf(model: string, reply: unknown, cat: AskCatalog): string[] {
   return calls.map((c) => {
     let a: Record<string, unknown> = {};
     try { a = JSON.parse(c.function.arguments || "{}"); } catch { /* shown without its argument */ }
-    const words = String(a.words ?? a.phrase ?? "").replace(/\d+/g, "").slice(0, 40).trim();
+    const words = (text(a.words) || text(a.phrase)).replace(/\d+/g, "").slice(0, 40).trim();
     if (c.function.name === "find_datasets") return `${who} is searching the catalog${words ? ` for "${words}"` : ""}`;
-    if (c.function.name === "describe_dataset") return `${who} is reading the details of ${cat.byId.get(String(a.id))?.name ?? "a dataset"}`;
+    if (c.function.name === "describe_dataset") return `${who} is reading the details of ${cat.byId.get(text(a.id))?.name ?? "a dataset"}`;
     if (c.function.name === "resolve_place") return `${who} is looking up ${words ? `"${words}"` : "the place"}`;
     if (c.function.name === "report") return `${who} is writing up the views it planned`;
     return `${who} is filling in the answer form, and our checks are reading it`;

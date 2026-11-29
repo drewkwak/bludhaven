@@ -106,7 +106,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
       let id: unknown;
       for (let i = 0; i < tags.length; i += 2) if (tags[i] === idIx) id = values[tags[i + 1]!];
       if (id == null) continue;
-      features.push({ id: String(id), rings: rings(geom) });
+      features.push({ id: String(id as string | number), rings: rings(geom) });
     }
     return { name, extent, features };
   }

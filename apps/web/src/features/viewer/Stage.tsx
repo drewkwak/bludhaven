@@ -402,7 +402,7 @@ export const Stage = forwardRef<StageApi, {
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
         </div>
         <span {...stylex.props(s.sp)} />
-        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.attr)}>© OpenStreetMap</a> : null}
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
         <div {...stylex.props(s.compass)}>
           <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
@@ -426,6 +426,11 @@ export const Stage = forwardRef<StageApi, {
     </main>
   );
 });
+
+// Container widths at which the map strip drops its least needed readouts. tokens-allow: layout breakpoints for this one bar.
+const STRIP_NO_CURSOR = "@container strip (max-width: 839.98px)";
+const STRIP_NO_BEARING = "@container strip (max-width: 679.98px)";
+const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
 
 const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
@@ -470,20 +475,25 @@ const s = stylex.create({
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
     display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
-    color: color.fg2, zIndex: 3, whiteSpace: "nowrap",
+    color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
-  scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
+  // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
+  // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
+  // scale and the compass always stay.
+  scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
-  ro: { color: color.fg3, minWidth: "17ch", display: { default: "block", [media.narrow]: "none" } },
-  brg: { display: { default: "inline", [media.narrow]: "none" } },
+  ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
+  brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   sp: { flex: 1 },
-  attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 } },
-  compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px" },
+  attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 }, flexShrink: 0 },
+  attrShort: { display: { default: "none", [STRIP_SHORT_CREDIT]: "inline" } },
+  attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
+  compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}` },
+  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },

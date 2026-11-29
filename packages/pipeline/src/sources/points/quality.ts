@@ -238,7 +238,7 @@ export function portalCategoryOk(col: PortalCol): boolean {
   const card = portalCardinality(cc);
   if (Number.isFinite(card) && (card < 2 || card > 2000)) return false;
   const top = (cc.top ?? []).map((t) => ({
-    c: String(t.item ?? ""),
+    c: t.item == null ? "" : String(t.item as string | number),
     n: Number(t.count) || 0,
   }));
   if (top.length >= 2) {
