@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { findingId, findingPath, isFindingId, type Finding } from "@bludhaven/schema/finding";
 import { certainty, headline, mapHref, times } from "../src/features/findings/words";
+import { lede, marks } from "../src/features/findings/page-words";
 import { findingCard } from "../../og/src/card";
 
 const f: Finding = {
@@ -37,5 +38,19 @@ describe("findings in the app", () => {
     expect(c.stats.map((s) => s.value)).toEqual(["2.5×", "1,234", "Held"]);
     expect(c.where).toContain("not why");
     expect(c.chart!.values).toEqual([30, 40]);
+  });
+});
+
+describe("the finding page's words", () => {
+  const g: Finding = { ...f, months: [["2025-01", 10, 10], ["2025-02", 12, 11], ["2025-03", 30, 12], ["2025-04", 44, 12], ["2025-05", 35, 12]], since: "2025-03", from: "2025-03", to: "2025-05", observed: 109, expected: 36 };
+  test("the lede gives the counts behind the ratio", () => {
+    expect(lede(g)).toBe("109 recorded from March to May 2025, where Greenpoint's earlier share of the city's total would give about 36.");
+    expect(lede({ ...g, kind: "anomaly" })).toContain("usual share");
+  });
+  test("the chart notes: where the claim starts, the usual level before it, and its peak", () => {
+    const m = marks(g);
+    expect(m.at).toBe(2);
+    expect(m.usual).toBe(11);
+    expect(m.peak).toEqual({ ym: "2025-04", value: 44, index: 3 });
   });
 });

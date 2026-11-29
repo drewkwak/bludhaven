@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:20 — Finding pages you could put on a screen
+
+- A finding's page now leads with its ratio as a large figure beside the claim, then the evidence at
+  full width with its notes written on the chart: where the shift starts, the usual level, and the
+  peak month. Under it: how sure we are, what it does not show, a map link, and a share button that
+  copies the link (or opens the share sheet on a phone). Other findings in the same place are listed.
+- /findings lists each finding with its ratio, where and since when, and a small chart of its months.
+
 ## 2026-11-29 11:30 — Dangerous intersections
 
 - Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,

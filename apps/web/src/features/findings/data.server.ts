@@ -32,3 +32,12 @@ export async function loadFindings(): Promise<PublicFindings | null> {
 export async function loadFinding(id: string): Promise<Finding | null> {
   return (await loadFindings())?.findings.find((f) => f.id === id) ?? null;
 }
+
+/** A finding with what its page needs besides itself: other published findings in the same place, and its family's test count. */
+export async function loadFindingPage(id: string): Promise<{ f: Finding; related: Finding[]; tested?: number; fdr: number } | null> {
+  const v = await loadFindings();
+  const f = v?.findings.find((x) => x.id === id);
+  if (!v || !f) return null;
+  const related = v.findings.filter((x) => x.id !== f.id && x.status === "published" && x.geo_id === f.geo_id && x.level === f.level).slice(0, 3);
+  return { f, related, tested: v.families[f.kind]?.tested, fdr: v.fdr };
+}
