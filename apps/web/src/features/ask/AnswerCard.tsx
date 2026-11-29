@@ -13,6 +13,7 @@ const ROUTE: Record<AskAnswer["how"]["route"], string> = {
   model: "Read by a small language model that looked up our catalog, then filled in a checked form",
   cache: "Answered from the cache: the same question was asked earlier today",
   fallback: "No model answered",
+  local: "Opened in the browser from the last answer's follow-ups, so no model ran",
 };
 
 const MODEL_NAME: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
