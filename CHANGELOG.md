@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 05:50 — Restaurant closures as a history; parks and schools for families
+
+- "Which restaurants have been closed by the health department?" now lists every restaurant closed
+  in the last 12 months, newest first, each marked reopened or still closed, with how many reopened.
+  Asked about a neighborhood, it reads that neighborhood's restaurants. Citywide it needs the
+  closures file the next restaurants refresh writes; until then it lists the ones closed today.
+- "Safest neighborhoods for families" now shows, beside the order, how much of each neighborhood is
+  park and how many of its public elementary and middle schools score at or above schools serving
+  similar students. The schools column needs the next schools build, which places each school in
+  its neighborhood.
+
 ## 2026-11-29 03:25 — Rent rising fastest, who owns the worst buildings, and the findings
 
 - "Where is rent rising fastest?" now ranks the change in rent, not the rent itself: the largest

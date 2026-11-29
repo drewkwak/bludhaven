@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Restaurant } from "../src/features/place/failing";
-import { bestByCuisine, bestFirst, closedFirst, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
+import { bestByCuisine, bestFirst, closedFirst, closuresSince, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
 
 const r = (camis: string, o: Partial<Restaurant>): Restaurant => ({ camis, name: camis, address: "", cuisine: "", inspected: null, score: null, grade: null, graded: null, last_closed: null, critical: 0, codes: [], failed: 0, ...o });
 
@@ -86,4 +86,15 @@ describe("cuisine", () => {
     const rs = [r("a", { grade: "A", score: 9, cuisine: "Pizza" }), r("b", { grade: "A", score: 2, cuisine: "Pizza" }), r("c", { grade: "A", score: 5, cuisine: "Thai" }), r("d", { grade: "C", score: 40, cuisine: "Thai", failed: 2 })];
     expect(bestByCuisine(rs, 5).map((x) => [x.cuisine, x.best.camis, x.count])).toEqual([["Pizza", "b", 2], ["Thai", "c", 1]]);
   });
+});
+
+test("closures since a date are a history: reopened or still closed, newest first", () => {
+  const FAILED_CLOSED = 1;
+  const rows = [
+    r("old", { last_closed: "2025-01-05" }),
+    r("open-again", { last_closed: "2026-04-02", score: 9, grade: "A" }),
+    r("shut", { last_closed: "2026-09-10", failed: FAILED_CLOSED }),
+    r("never", {}),
+  ];
+  expect(closuresSince(rows, "2025-11-15").map((x) => [x.camis, x.reopened])).toEqual([["shut", false], ["open-again", true]]);
 });

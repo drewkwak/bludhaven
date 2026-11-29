@@ -1,7 +1,8 @@
 // Every restaurant's latest inspection, from DOHMH's inspection results (43nn-pn8j): one row per
 // restaurant with its latest score, letter grade, critical violations and closures, placed in a
 // tract, NTA and ZIP. Shipped as small files: an index with counts per place, one file per NTA
-// (every restaurant there, worst first), and the citywide list of restaurants that fail today.
+// (every restaurant there, worst first), the citywide list of restaurants that fail today, and every
+// restaurant closed in the last year, open again or not (closures.json).
 //
 // "Fails" is defined from the city's own scale, on the restaurant's latest inspection:
 //   closed  DOHMH closed it (the action says "closed" or "re-closed"); it stays so until a reopening
@@ -40,6 +41,17 @@ export function failFlags(r: Latest) {
 export function worstFirst<T extends { failed: number; score: number | null; inspected: string }>(a: T, b: T) {
   return (b.failed & FAIL.closed) - (a.failed & FAIL.closed) || Number(b.failed > 0) - Number(a.failed > 0)
     || (b.score ?? -1) - (a.score ?? -1) || b.inspected.localeCompare(a.inspected);
+}
+
+/** How far back closures.json reaches. */
+export const CLOSURE_MONTHS = 12;
+/** Restaurants whose latest closure falls within `months` of `asOf` (YYYY-MM-DD), most recent first. */
+export function recentClosures<T extends { last_closed: unknown }>(rows: readonly T[], asOf: string, months = CLOSURE_MONTHS): T[] {
+  const d = new Date(`${asOf}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - months);
+  const from = d.toISOString().slice(0, 10);
+  return rows.filter((r) => typeof r.last_closed === "string" && r.last_closed >= from)
+    .sort((a, b) => String(b.last_closed).localeCompare(String(a.last_closed)));
 }
 
 async function pull() {
@@ -144,6 +156,8 @@ export async function buildRestaurants() {
   const base = `restaurants/${hash8(await Bun.file(src.file).bytes())}/`;
   for (const [n, list] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(list.map(enc)), "application/json");
   await store.put(`${PUB}${base}failed.json`, JSON.stringify(failing.map(enc)), "application/json");
+  const closures = recentClosures(rows, src.stamp);
+  await store.put(`${PUB}${base}closures.json`, JSON.stringify(closures.map(enc)), "application/json");
   const totals = { restaurants: rows.length, failing: failing.length, closed: rows.filter((r) => r.failed & FAIL.closed).length, grade_c: rows.filter((r) => r.failed & FAIL.grade_c).length, score_28: rows.filter((r) => r.failed & FAIL.score).length, unplaced: byNta.get("_")?.length ?? 0 };
   const index: RestaurantsIndex = {
     v: 1, as_of: src.stamp, fields: RESTAURANT_FIELDS, fail: { ...FAIL, score_from: FAIL_SCORE }, violations, totals,
@@ -164,7 +178,7 @@ export async function buildRestaurants() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/` },
+    files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/`, closures: `${base}closures.json` },
     headline: totals,
     changes: { kind: "publish", summary: root.datasets.restaurants ? `Restaurant inspections refreshed (${src.stamp})` : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing` },
   });

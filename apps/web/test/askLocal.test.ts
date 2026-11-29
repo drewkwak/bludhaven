@@ -64,7 +64,9 @@ describe("safety ranks", () => {
   test("ranks places on several measures per resident", () => {
     const q = safetyQuery("Safest neighborhoods for families")!;
     expect(q.op).toBe("rank");
-    expect(q.measures.length).toBe(3);
+    // Three ranked measures; for families, park land and schools ride beside.
+    expect(q.measures.map((m) => ("dataset" in m ? m.dataset : ""))).toEqual(["nypd", "shootings", "collisions", "area", "schools"]);
+    expect(safetyQuery("Safest neighborhoods")!.measures.length).toBe(3);
     expect(q.norm).toEqual({ kind: "per", denominator: "residents" });
     expect(multiRanked(q, "Safest neighborhoods for families")).toMatchObject({ dir: "low", level: "nta" });
     expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
