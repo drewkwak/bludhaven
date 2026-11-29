@@ -43,7 +43,6 @@ export interface UsefulCase {
 }
 
 const C = (n: number, who: Who, q: string, ctx: Ctx, ideal: Ideal, needs: string[], today: UsefulCase["today"]): UsefulCase => ({ n, who, q, ctx, ideal, needs, today });
-const m = (score: number, note: string) => ({ score, measured: true, note });
 const e = (score: number, note: string) => ({ score, measured: false, note });
 
 const CARD = "Building report card: address, homes, year built, owner; each lane (HPD violations, complaints, DOB, evictions, sales, 311) as a count over the last 3 years against the typical building of its size; the worst records named; the owner network.";
@@ -65,7 +64,7 @@ export const USEFUL: UsefulCase[] = [
   C(4, "renter", "Does this landlord have a lot of violations?", "building",
     { op: "profile", entity: "network", measures: ["hpd", "dobviol", "ecb", "litigations"], norm: "per.homes", shows: "The network's violations per home against all networks of similar size, with its worst buildings named." },
     ["Ask context: the building on screen", "network percentiles"],
-    e(5, "The building's landlord network against every network of 50+ homes: rate per 100 homes, percentile rail, the typical rate, its rank; worst buildings not yet named.")),
+    e(5, "The building's landlord network against every network of 50+ homes: rate per 100 homes, percentile rail, the typical rate, its rank, then its five worst buildings on the same measure and months per 100 homes, each opening its report card (read from its 60 largest lots; not yet seen against real owners data).")),
   C(5, "renter", "Has this building had heat complaints in winter?", "building",
     { op: "trend", entity: "lot", measures: ["hpdcomplaints.heat"], shows: "Heat complaints at this lot each winter (Oct to May), the latest winter against the typical building of its size, and the dates of the last few." },
     ["Ask context: the building on screen", "monthly lane categories at the lot (hpdcomp:heat)"],
@@ -115,7 +114,7 @@ export const USEFUL: UsefulCase[] = [
   C(16, "neighborhood", "Where is rent rising fastest?", "none",
     { op: "rank", entity: "tract", measures: ["rent"], shows: "Top ten places by real rent change with margins, only clear rises counted, each named, with the city's change for scale." },
     [],
-    m(4, "Ranked podium, fast and cheap; ranks tracts whose rise may be inside the margin.")),
+    e(5, "From the command line, a rise or fall in any wording (rising, grew, declining) ranks the change: the ten largest clear rises after inflation, changes inside their margin left out, each named and outlined, the typical tract's rise and how many rose or fell clearly beside; \"falling fastest\" ranks the falls.")),
   C(17, "neighborhood", "Cheapest neighborhoods near Midtown with low crime", "none",
     { op: "rank", entity: "nta", measures: ["rent", "nypd"], norm: "per.residents", shows: "Neighborhoods within a commute of Midtown, ranked by rent, with crime per 1,000 residents beside it, filtered to below the city's typical rate." },
     ["two-measure filter in rank (join exists for tracts)", "near X: distance or travel time from a place", "per residents (ACS)"],
@@ -209,7 +208,7 @@ export const USEFUL: UsefulCase[] = [
   C(38, "housing-justice", "Buildings with the most open violations", "none",
     { op: "rank", entity: "lot", measures: ["hpd"], norm: "per.homes", shows: "Top buildings by open HPD class C violations per home, named, with owner and link to each report card." },
     ["lot rank (busiest lots exist per tract and ZIP)", "open vs closed status"],
-    e(4, "Buildings ranked by open HPD violations, or per home among buildings with 6 or more, class C beside, each opening its report card; owners not named in the list.")),
+    e(5, "Buildings ranked by open HPD violations, or per home among buildings with 6 or more, class C beside, each opening its report card, each with its landlord network or owner of record (where the display rule allows), and the network holding several of them named; from the command line too.")),
   C(39, "housing-justice", "Where are rent-stabilized units disappearing?", "none",
     { op: "rank", entity: "nta", measures: ["stabilized"], shows: "Change in stabilized units by neighborhood from DHCR building lists and tax bills, the largest losses named." },
     ["data: rent-stabilized unit counts per building over time"],
@@ -261,7 +260,7 @@ export const USEFUL: UsefulCase[] = [
   C(50, "civic", "What's the weirdest pattern in the data?", "none",
     { op: "records", entity: "city", measures: ["findings"], shows: "The strongest published findings, each as its figure card with the caveat, and a link to all." },
     ["a find_findings tool in Ask"],
-    e(4, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map; published findings are on their own page.")),
+    e(5, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map, then the top published findings as cards with their sentence, caveat and 24-month line, each opening its finding page, and a link to all findings.")),
 ];
 
 export const usefulTotal = (cases = USEFUL) => cases.reduce((a, c) => a + c.today.score, 0);

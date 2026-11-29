@@ -39,3 +39,22 @@ export function laneYears(lots: Record<string, Lot>, bbl: string, lane: string, 
   if (p) for (let i = 0; i < p.length; i += 2) if (p[i + 1]! > 0) last = Math.max(last, p[i]!);
   return { a: me.a ?? null, years, here, block, total: here.reduce((a, b) => a + b, 0), units: me.u ?? null, blockUnits: others.reduce((a, [, l]) => a + (l.u ?? 0), 0), blockLots: others.length, last };
 }
+
+export interface WorstLot { bbl: string; a: string | null; units: number; n: number; per100: number }
+/**
+ * A landlord's worst buildings on one lane (usefulness Q4): each lot's records from month `from`
+ * through `to` per 100 homes, worst first, among lots with at least `minUnits` homes so one bad
+ * apartment in a two-family house doesn't lead. Lots with no record in the window are left out.
+ */
+export function worstLots(lots: Record<string, Lot>, lane: string, from: number, to: number, minUnits = 3): WorstLot[] {
+  const out: WorstLot[] = [];
+  for (const [bbl, l] of Object.entries(lots)) {
+    const units = l.u ?? 0;
+    if (units < minUnits) continue;
+    const p = l.e[lane];
+    let n = 0;
+    if (p) for (let i = 0; i < p.length; i += 2) if (p[i]! >= from && p[i]! <= to) n += p[i + 1]!;
+    if (n > 0) out.push({ bbl, a: l.a ?? null, units, n, per100: (n * 100) / units });
+  }
+  return out.sort((x, y) => y.per100 - x.per100 || y.n - x.n);
+}

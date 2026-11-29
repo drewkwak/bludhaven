@@ -57,3 +57,12 @@ test("trend questions", () => {
   expect(trendQuestion("are shootings falling in the Bronx")).toBe(true);
   expect(trendQuestion("crime in Bushwick")).toBe(false);
 });
+
+test("a rank of a move ranks the change, falls first when falling", () => {
+  const up = parseQuestion("Where is rent rising fastest?", places).patch;
+  expect([up.lens, up.rank]).toEqual(["change", "top"]);
+  const down = parseQuestion("where is rent falling fastest", places).patch;
+  expect([down.lens, down.rank]).toEqual(["change", "bottom"]);
+  expect(parseQuestion("highest rent in Queens", places).patch.lens).toBe("amount");
+  expect(parseQuestion("flood risk in Queens", places).patch.lens).not.toBe("change");
+});

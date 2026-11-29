@@ -4,13 +4,16 @@
 // never ranked: one bad building is not a pattern, and a person's home is not a landlord.
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
-import { monthOf } from "@bludhaven/schema/building";
+import { blockOf, monthOf, type BlockFile, type Lot } from "@bludhaven/schema/building";
+import type { NetworkFile } from "@bludhaven/schema/owners";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import { networkTitle } from "../owners/words";
 import { standingOf } from "../../lib/landlords";
+import { worstLots } from "../../lib/lotLane";
+import { titleCase } from "./failing";
 import { Answer, Rail, s } from "./Answer";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
@@ -30,6 +33,11 @@ const mon = (m: number) => { const x = monthOf(m); return `${MONTHS[x.month - 1]
 const SHOWN = 15;
 const COLS = "20px minmax(0,1fr) 112px";
 const per = (v: number) => v.toFixed(v >= 10 ? 0 : 1);
+/** The network's largest lots read for its worst buildings: block files are fetched per lot's block. */
+const WORST_OF = 60;
+const WORST_SHOWN = 5;
+const WORST_COLS = "minmax(0,1fr) 64px";
+const st2 = stylex.create({ h: { margin: "14px 0 4px" } });
 
 export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Boot; ask?: (q: string) => void }) {
   const f = useAsync(async () => {
@@ -87,11 +95,21 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
       pubJson<TopFile>(m.files.top),
       pubJson<Dist>(m.files.dist),
       pubJson<Record<string, number[]>>(`${m.files.stats}${id.slice(0, 2)}.json`).catch(() => null),
-      o?.files?.networks ? pubJson<{ name: string; office?: boolean }>(`${o.files.networks}${id}.json`).catch(() => null) : null,
+      o?.files?.networks ? pubJson<NetworkFile>(`${o.files.networks}${id}.json`).catch(() => null) : null,
     ]);
     const q = dist.dist[measure];
     return { top, st: standingOf(stats?.[id], top.measures, measure, q, top.min_homes), net, scale: q ? railScale(q) : null };
   }, [id, measure]).data;
+  // Its worst buildings on the same measure and months, from the block files of its largest lots.
+  const worst = useAsync(d?.net?.lots?.length ? async () => {
+    const bm = await loadManifest(boot.root, boot.datasets, "buildings");
+    if (!bm?.files?.lots) return null;
+    const mine = d.net!.lots.slice(0, WORST_OF).map((l) => l[0]);
+    const blocks = await Promise.all([...new Set(mine.map(blockOf))].map((b) => pubJson<BlockFile>(`${bm.files!.lots}${b}.json`).catch(() => null)));
+    const lots: Record<string, Lot> = {};
+    for (const b of blocks) for (const k of mine) if (b?.lots[k]) lots[k] = b.lots[k]!;
+    return { rows: worstLots(lots, measure, d.top.from, d.top.to), read: Object.keys(lots).length, of: d.net!.n };
+  } : null, [id, measure, d?.net?.id]).data;
   const [title, unit] = WHAT[measure] ?? [measure, "records", ""];
   const name = d?.net ? networkTitle(d.net.name, d.net.office === true) : "This landlord";
   const st = d?.st;
@@ -122,6 +140,24 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
               </p>
             </>
           ) : <p {...stylex.props(s.lede)}>Networks with fewer than {count(d.top.min_homes)} homes are not ranked: a few buildings can't show a pattern.</p>}
+          {worst?.rows.length ? (
+            <>
+              <p {...stylex.props(s.kick, st2.h)}>Its worst buildings, per 100 homes{worst.read < worst.of ? ` · of its ${count(worst.read)} largest` : ""}</p>
+              <ol {...stylex.props(s.rows)}>
+                {worst.rows.slice(0, WORST_SHOWN).map((r) => (
+                  <li key={r.bbl}>
+                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
+                      <span {...stylex.props(s.who)}>
+                        <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : `Lot ${r.bbl}`}</span>
+                        <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.units)} homes</span>
+                      </span>
+                      <span {...stylex.props(s.val)}>{per(r.per100)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
         </>
       ) : null}
     </Answer>
