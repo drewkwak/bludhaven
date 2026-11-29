@@ -3,13 +3,18 @@
 // pair NYPD recorded. Street names are normalized and each pair is ordered, so "1 AVENUE & E 14 STREET"
 // and "EAST 14TH ST & FIRST AVE" meet. An intersection's place is the mean of its geocoded crashes.
 // Shipped as one file per NTA plus an index with the citywide worst intersections.
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { BIKE_CLASSES, BIKE_ID } from "./bikelanes";
 
 export const COLLISIONS_ID = "h9gi-nx95";
+/** A bike route this close to an intersection's point counts as at the intersection. */
+export const BIKE_NEAR_M = 25;
+/** Best facility first: protected, painted, shared, link. */
+const BIKE_RANK_SQL = "CASE s.c WHEN 'I' THEN 1 WHEN 'II' THEN 2 WHEN 'III' THEN 3 ELSE 4 END";
 /** Measures in the order of each year's values. */
 export const CRASH_MEASURES = ["crashes", "injured", "killed", "ped_injured", "cyc_injured"] as const;
 const FIRST_YEAR = 2013; // first full year of the dataset
@@ -133,15 +138,35 @@ export async function buildIntersections() {
   await d.run(`CREATE TEMP TABLE poly AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`);
   const placed = await d.all<{ i: number; nta: string }>(`
     SELECT p.i, any_value(n.geo_id) nta FROM read_csv(${q(pts)}, header = true) p JOIN poly n ON ST_Contains(n.geom, ST_Point(p.lon, p.lat)) GROUP BY 1`);
+  // The best bike facility within BIKE_NEAR_M of each intersection, from the latest DOT bike routes pull (sets:bikelanes).
+  const bikeOf = new Map<number, [string, number | null]>();
+  const bikeDir = paths.raw("socrata", BIKE_ID);
+  const bikeFile = (await readdir(bikeDir).catch(() => [] as string[])).filter((f) => f.endsWith(".geojson")).sort().pop();
+  if (bikeFile) {
+    const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;
+    await d.run(`CREATE TEMP TABLE seg AS SELECT facilitycl c, year(TRY_CAST(instdate AS TIMESTAMP)) y, ${sp("geom")} g
+      FROM ST_Read(${q(`${bikeDir}/${bikeFile}`)}) WHERE geom IS NOT NULL AND coalesce(status, 'Current') = 'Current' AND ret_date IS NULL`);
+    const near = await d.all<{ i: number; c: string; y: number | null }>(`
+      SELECT p.i, arg_min(s.c, ${BIKE_RANK_SQL}) c, arg_min(s.y, ${BIKE_RANK_SQL}) y
+      FROM (SELECT i, ${sp("ST_Point(lon, lat)")} g FROM read_csv(${q(pts)}, header = true)) p
+      JOIN seg s ON ST_DWithin(p.g, s.g, ${Math.round(BIKE_NEAR_M / 0.3048)}) GROUP BY 1`);
+    for (const r of near) bikeOf.set(Number(r.i), [r.c, r.y == null ? null : Number(r.y)]);
+    log(`intersections: ${bikeOf.size.toLocaleString()} within ${BIKE_NEAR_M} m of a bike route (${bikeFile})`);
+  } else log("intersections: no bike routes pulled (run sets:bikelanes first); bike facility left empty");
   d.close();
   const ntaOf = new Map(placed.map((p) => [Number(p.i), p.nta]));
 
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
   const recentFrom = thisYear - RECENT;
-  /** [on street, cross street, borough, lon, lat, NTA, [[year, crashes, injured, killed, ped injured, cyclist injured], ...]] */
+  /**
+   * [on street, cross street, borough, lon, lat, NTA, [[year, crashes, injured, killed, ped injured, cyclist injured], ...],
+   *  [bike class, install year] | null]. Bike class is DOT's facility class (I protected, II painted, III shared, L link) of the
+   *  best route within BIKE_NEAR_M; null when none is that near or the intersection has no coordinates.
+   */
   const enc = (x: Intersection, i: number) => [
     x.a, x.b, x.boro, x.ngeo ? r5(x.slon / x.ngeo) : null, x.ngeo ? r5(x.slat / x.ngeo) : null, ntaOf.get(i) ?? null,
     [...x.years].sort(([a], [b]) => a - b).map(([y, v]) => [y, ...v]),
+    bikeOf.get(i) ?? null,
   ];
   const ranked = list.map((x, i) => ({ x, i, t: total(x, recentFrom) })).sort((a, b) => worstFirst(a.t, b.t));
   const byNta = new Map<string, typeof ranked>();
@@ -151,7 +176,7 @@ export async function buildIntersections() {
   }
 
   const store = openStore();
-  const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t)])))}/`;
+  const base = `intersections/${hash8(new TextEncoder().encode(JSON.stringify([stamp, list.length, ranked.slice(0, 50).map((r) => r.t), bikeFile ?? null, bikeOf.size])))}/`;
   for (const [n, rs] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(rs.map((r) => enc(r.x, r.i))), "application/json");
   const city = new Map<number, number[]>();
   for (const x of list) for (const [y, v] of x.years) city.set(y, (city.get(y) ?? CRASH_MEASURES.map(() => 0)).map((n, i) => n + v[i]!));
@@ -160,6 +185,9 @@ export async function buildIntersections() {
     v: 1,
     as_of: { [COLLISIONS_ID]: stamp },
     measures: CRASH_MEASURES,
+    /** The 8th row field: DOT bike facility class within this many metres. */
+    bike_near_m: BIKE_NEAR_M,
+    bike_classes: BIKE_CLASSES,
     ranked_from: recentFrom,
     /** The worst intersections citywide, by people killed then injured then crashes since ranked_from; same row shape as the NTA files. */
     top: ranked.slice(0, TOP).map((r) => enc(r.x, r.i)),
