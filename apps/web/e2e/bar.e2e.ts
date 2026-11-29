@@ -1,0 +1,138 @@
+import { expect, test, type Page } from "@playwright/test";
+import { USEFUL } from "../evals/ask/useful";
+import { commandLine, mapReady, open } from "./helpers";
+
+// The fifty usefulness questions, typed into the ⌘K bar from the home page and sent with Enter, the
+// way a person asks them. Scoring the panels from queries sent straight to them once hid that the bar
+// opened citywide maps for half of these. Each question must open an answer: a panel, a building or
+// compare page, or Ask's own answer. Never a map of a loosely related dataset, and never Ask's
+// "nearest data" list. With no building or place on screen, "this building" and "my neighborhood"
+// ask which one.
+
+/** What opened after the question was sent. */
+/**
+ * What a person must never read in an answer: a number that failed (NaN, undefined), a count out of
+ * nothing ("none of the 0", "0 of 0"), or a raw neighborhood code where its name belongs.
+ */
+const GARBLED = [/\bNaN\b/, /\bundefined\b/, /\b(?:none|any) of (?:the )?0\b/i, /\b0 of 0\b/, /\b(?:MN|BK|QN|BX|SI)\d{4}\b/];
+async function readsClean(page: Page, q: string) {
+  const text = [
+    await page.getByRole("complementary", { name: "Dossier" }).innerText({ timeout: 2000 }).catch(() => ""),
+    await page.getByRole("region", { name: "Answer" }).innerText({ timeout: 500 }).catch(() => ""),
+  ].join("\n");
+  for (const re of GARBLED) {
+    const m = re.exec(text);
+    expect(m ? text.slice(Math.max(0, m.index - 50), m.index + 50) : "", `${q} shows ${re}`).toBe("");
+  }
+}
+
+async function outcome(page: Page) {
+  const url = new URL(page.url());
+  const panel = page.locator("section[aria-label]").filter({ has: page.locator("h2, p") });
+  const ask = page.getByRole("region", { name: "Answer" });
+  return {
+    path: url.pathname,
+    // A query panel, or the dossier's ranked list ("where is rent rising fastest").
+    query: url.searchParams.has("op") || url.searchParams.has("rank"),
+    panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label") : null,
+    ask: (await ask.count()) > 0 ? await ask.first().innerText() : null,
+  };
+}
+
+const PLACE = new Set([15, 25, 30, 46]);
+
+/**
+ * Known gaps, marked so they pass while broken and fail once fixed (remove the mark then).
+ * None today.
+ */
+const KNOWN = new Set<number>();
+
+for (const u of USEFUL) {
+  test(`Q${u.n}: ${u.q}`, async ({ page }) => {
+    test.fail(KNOWN.has(u.n), "known gap");
+    await open(page, "/");
+    await mapReady(page);
+    await commandLine(page).fill(u.q);
+    await commandLine(page).press("Enter");
+    if (u.ctx === "building") {
+      await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
+      return;
+    }
+    if (PLACE.has(u.n)) {
+      await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeVisible();
+      return;
+    }
+    // A page, a query panel, or Ask's answer: whichever comes first.
+    await expect
+      .poll(
+        async () => {
+          const o = await outcome(page);
+          return o.path !== "/" || o.query || !!o.ask;
+        },
+        { timeout: 30_000, message: `${u.q} opened nothing` },
+      )
+      .toBe(true);
+    const o = await outcome(page);
+    expect(o.ask ?? "", `${u.q} fell to the nearest-data list`).not.toMatch(/Nearest data/i);
+    expect(o.path !== "/" || o.query || !!o.ask, `${u.q}: ${JSON.stringify(o)}`).toBe(true);
+    await page.waitForTimeout(1500); // panels fill in after the URL moves; nothing marks "done"
+    await readsClean(page, u.q);
+  });
+}
+
+test("a building picked from the 'which building' panel answers the same question there", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Is this block in a flood zone?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Address" }).fill("475 Tompkins Ave");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  // The building page, or the home view for questions about its surroundings.
+  await expect(page).toHaveURL(/3018520001/);
+});
+
+test("a neighborhood picked from the 'which neighborhood' panel answers for it", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Is crime going up in my neighborhood?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Neighborhood" }).fill("Bushwick (East)");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeHidden();
+  await expect
+    .poll(
+      () =>
+        new URL(page.url()).searchParams.has("op") ||
+        page
+          .getByRole("region", { name: "Answer" })
+          .count()
+          .then((n) => n > 0),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await readsClean(page, "crime in Bushwick (East)");
+});
+
+test("a name that covers several neighborhoods reads all of them, by name", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Which restaurants in Bushwick are failing inspections?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
+  await readsClean(page, "restaurants in Bushwick");
+});
+
+test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("cheapest neighborhood in manhattan");
+  await commandLine(page).press("Enter");
+  // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  // Manhattan becomes the focus, and the question's level survives it.
+  await expect(page).toHaveURL(/[?&]focus=borough%3A36061/);
+  await expect(page).toHaveURL(/[?&]level=nta/);
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side).toContainText("Lowest rent");
+});

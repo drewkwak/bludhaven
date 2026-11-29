@@ -2,6 +2,7 @@
 // cached readers. A lot brings its building file (monthly lanes, owner, network) and its tract; an
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
+import { dropGone, nameEntities } from "./names";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -39,15 +40,20 @@ import { districtRent, type PumsRentSet } from "../place/pumsRent";
 import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSkip, type District, type SchoolRow, type WorthPick, type WorthScope } from "./extras";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { laneHref } from "../dossier/links";
 
 export interface CompareEntity {
   ref: EntityRef;
   key: string;
   title: string;
+  /** The lot's own address, or the tract shown, when `title` is the address the person asked for (names.ts). */
+  listed?: string;
   /** Neighborhood, borough and ZIP. */
   where: string;
   href: string;
   missing?: string;
+  /** Not in the city's files at all (a lot not in PLUTO, a tract or neighborhood code that doesn't exist): left out of the comparison and named in its place. */
+  gone?: boolean;
   lot?: {
     homes: number | null;
     year: number | null;
@@ -128,6 +134,8 @@ export interface CompareRow {
 export interface CompareView {
   preset: { id: string; title: string; notYet: string[] };
   entities: CompareEntity[];
+  /** Asked-for places the city's files don't have, in the order asked. */
+  notFound: { ref: EntityRef; title: string; why: string }[];
   groups: { title: string; rows: CompareRow[] }[];
   /** "12 months to Oct 2026": the window every lot lane uses. */
   lotWindow: string | null;
@@ -389,6 +397,7 @@ async function entityOf(
           title: `Lot ${ref.id}`,
           where: BOROUGH[ref.id[0]!] ?? "",
           href: `/b/${ref.id}`,
+          gone: b.missing !== "data",
           missing:
             b.missing === "data"
               ? "Building files are not built on this server, so only area figures can be shown."
@@ -447,6 +456,7 @@ async function entityOf(
           where: "",
           href: `/t/${ref.id}`,
           missing: "No census tract with this code.",
+          gone: !!pl,
         },
       };
     const nta = { id: t[1], name: pl?.nta[t[1]]?.[0] ?? t[1] };
@@ -473,6 +483,7 @@ async function entityOf(
           where: "",
           href: `/n/${ref.id}`,
           missing: "No neighborhood with this code.",
+          gone: !!pl,
         },
       };
     return {
@@ -523,9 +534,13 @@ function areaFor(
 export async function loadCompare(
   refs: EntityRef[],
   preset: Preset,
+  /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
+  names?: string[],
 ): Promise<CompareView> {
-  const loaded = await Promise.all(refs.map(entityOf));
-  const entities = loaded.map((x) => x.e);
+  const all = await Promise.all(refs.map(entityOf));
+  // Homes the city's files don't have are named once and left out, so nothing is compared against an empty dossier.
+  const { kept: loaded, notFound, refs: keptRefs, names: keptNames } = dropGone(all, refs, names);
+  const entities = keptNames ? nameEntities(loaded.map((x) => x.e), keptRefs, keptNames) : loaded.map((x) => x.e);
   const bf = await buildingsFiles();
   const buildings = !!bf;
   const lanesMeta =
@@ -588,7 +603,7 @@ export async function loadCompare(
         window: lotWindow ?? "",
         typical: null,
         pctile: null,
-        href: `/b/${e.ref.id}#strip`,
+        href: laneHref(e.ref.id, def.lane),
         months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
@@ -643,6 +658,7 @@ export async function loadCompare(
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
+    notFound,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
     lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
@@ -688,7 +704,7 @@ async function worthOf(entities: CompareEntity[], preset: Preset) {
       const items = pickWorth(cands, skip).map(({ s, scope }) => {
         const [ds, cat] = s.m.split(".");
         return scope === "building"
-          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: `/b/${lot}#strip`, bad: isNegative(s), scope }
+          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: laneHref(lot!, s.m), bad: isNegative(s), scope }
           : { m: s.m, text: standoutSentence(s, at!.level), facts: standoutFacts(s), href: mapHref(ds!, cat, at!.level, at!.id), bad: isNegative(s), scope };
       });
       const also = isStandoutArea(area) ? (area.breaks[0]?.text ?? null) : null;

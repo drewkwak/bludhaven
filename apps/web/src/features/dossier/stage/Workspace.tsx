@@ -63,18 +63,21 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
 }
 
 const s = stylex.create({
-  page: { height: "100%", display: "grid", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
+  // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
+  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
     overflow: { default: "hidden", [media.narrow]: "auto" }, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflow: { default: "hidden", [media.phone]: "auto" } },
-  grid: { display: "grid", minHeight: 0,
+  // Below the wide layout the page scrolls as one column, so the grid and its columns take their
+  // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
+  grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },
-  gridPair: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
+  gridPair: { minHeight: { default: 0, [media.phone]: "auto" }, gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
-  col: { minWidth: 0, minHeight: 0, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
-  colPair: { overflowY: { default: "auto", [media.phone]: "visible" } },
+  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
+  colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },
   midPair: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", overflowY: { default: "hidden", [media.phone]: "visible" },

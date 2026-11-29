@@ -13,6 +13,7 @@
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
 import { binHex, CubeFlag, encodeCube } from "@bludhaven/schema";
+import { cellOf } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -227,6 +228,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
         const sel = rows.filter((r) => r.k === k);
         const name = [s.dataset, L.level, "2020", ...(m === primary ? [] : [m]), ...(k ? [k] : [])].join(".");
         const max = Math.max(0, ...sel.map((r) => r.v[m] ?? 0));
+        let negative = 0;
         const scale = Math.max(1, Math.ceil(max / 65000));
         const isMedian = s.measures[m]!.startsWith("median:");
         const cyear = years.map((year) => {
@@ -238,8 +240,10 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
             const i = idx.get(r.geo_id);
             const v = r.v[m];
             if (i !== undefined && v != null) {
-              value[i] = Math.min(65534, Math.round(v / scale));
-              flags[i] = 0;
+              const c = cellOf(v, scale);
+              value[i] = c.value;
+              flags[i] = c.flags;
+              if (c.flags) negative++;
             }
           }
           return { year, value, moe, flags };
@@ -254,6 +258,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
         const lastFull = full[full.length - 1] ?? years[years.length - 1]!;
         const pool = sel.filter((r) => r.y === lastFull && (r.v[m] ?? 0) > 0).map((r) => r.v[m]!).sort((a, b) => a - b);
         const br = pool.length ? [1, 2, 3, 4, 5, 6].map((i) => nice(quantile(pool, i / 7))) : [];
+        if (negative) log(`${name}: ${negative} cells below zero have no value (cubes are unsigned; see the measure's gains and losses)`);
         cubeBreaks[name] = br;
         if (m === primary && k === null) breaks[L.level] = { amount: { [unitOf(m)]: br } };
         cubes[name] = {

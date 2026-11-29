@@ -116,7 +116,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
         {have.map((p) => (
           <i key={p.year} {...stylex.props(s.dot, p === at && s.dotOn, p.top && s.dotTop)} style={{ left: `${(X(p.year) / W) * 100}%`, top: `${Y(p.v!)}px` }} />
         ))}
-        {yearTicks.map((p) => <span key={p.year} {...stylex.props(s.xl, p.year === at.year && s.xlOn)} style={{ left: `${(X(p.year) / W) * 100}%` }}>{p.period}</span>)}
+        {yearTicks.map((p) => <span key={p.year} {...stylex.props(s.xl, p.year === yr0 && s.xlFirst, p.year === yr1 && s.xlLast, p.year === at.year && s.xlOn)} style={{ left: `${(X(p.year) / W) * 100}%` }}>{p.period}</span>)}
         <div {...stylex.props(s.hit)} tabIndex={0} role="slider" aria-label="Rent by five-year estimate"
           aria-valuemin={years[0]} aria-valuemax={years[years.length - 1]} aria-valuenow={at.year}
           aria-valuetext={`${at.period}: ${usd(at.v!)}${at.m != null ? ` plus or minus ${usd(at.m)}` : ""}`}
@@ -156,6 +156,9 @@ const s = stylex.create({
   cursor: { stroke: color.fg3, strokeWidth: 1 },
   yl: { position: "absolute", left: "-52px", width: "44px", textAlign: "right", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   xl: { position: "absolute", bottom: 0, transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  // The end labels sit inside the chart, so the last period ("2020–24") never spills past the panel.
+  xlFirst: { transform: "none" },
+  xlLast: { transform: "translateX(-100%)" },
   xlOn: { color: color.fg },
   dot: { position: "absolute", width: "5px", height: "5px", marginLeft: "-2.5px", marginTop: "-2.5px", borderRadius: "50%", backgroundColor: color.fg2, pointerEvents: "none" },
   dotOn: { width: "7px", height: "7px", marginLeft: "-3.5px", marginTop: "-3.5px", backgroundColor: color.fg },

@@ -83,3 +83,9 @@ export function projectStage(p: HousingRow): string {
   const st = (p[4] ?? "").replace(/^\d+\.\s*/, "").toLowerCase();
   return st ? `${st}${p[7] ? `, filed ${p[7].slice(0, 4)}` : ""}` : p[7] ? `filed ${p[7].slice(0, 4)}` : "";
 }
+
+/**
+ * Net units can be negative (a demolition removes homes), and the pipeline's sum lands in the cube's
+ * unsigned 16-bit cells as two's complement: 65,534 is −2. A place never nets 32,768 homes in a year.
+ */
+export const signed16 = (v: number) => (v >= 0x8000 ? v - 0x10000 : v);

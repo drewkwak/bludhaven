@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
-import { monthShift, type MonthlyFile, type MonthlyIndex, type MonthShift } from "../../lib/monthly";
+import { fullMonth, monthShift, type MonthlyFile, type MonthlyIndex, type MonthShift } from "../../lib/monthly";
 import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
@@ -29,7 +29,7 @@ export function MonthChanged({ boot, nav, ask }: { boot: Boot; nav: Nav; ask?: (
     const rows = (await Promise.all(idx.datasets.map(async (x) => {
       const f = await pubJson<MonthlyFile>(`${m.files!.ds}${x.dataset}.json`).catch(() => null);
       const lane = f?.measures[f.primary]?.city;
-      const r = f && lane ? monthShift(f.primary, f.months, lane, f.last_full) : undefined;
+      const r = f && lane ? monthShift(f.primary, f.months, lane, fullMonth(f.last_full, f.watermark)) : undefined;
       return r ? { ...r, ds: x.dataset, name: x.name } : undefined;
     }))).filter((r): r is MonthShift & { ds: string; name: string } => !!r);
     const shifted = rows.filter((r) => Math.abs(r.z) >= Z).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));

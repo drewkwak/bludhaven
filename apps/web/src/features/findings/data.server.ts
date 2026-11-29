@@ -3,6 +3,7 @@
 // waiting for review stay private until a person approves them (ADR 0014).
 import { checkFindingsFile, decodeDataset, decodeRoot, type Finding, type FindingsFile } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "../../lib/pub.server";
+import { plainFinding } from "./words";
 
 export type PublicFindings = Omit<FindingsFile, "findings"> & { findings: Finding[] };
 
@@ -19,7 +20,7 @@ export async function loadFindings(): Promise<PublicFindings | null> {
       const rel = m.files?.findings;
       if (rel) {
         const f = checkFindingsFile(await serverPubJson(rel));
-        v = { ...f, findings: f.findings.filter((x) => x.status !== "review") };
+        v = { ...f, findings: f.findings.filter((x) => x.status !== "review").map(plainFinding) };
       }
     }
   } catch (e) {

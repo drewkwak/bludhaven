@@ -48,7 +48,13 @@ export interface BuildingView {
   /** Worth knowing about the lot itself, against buildings like it (ADR 0020). */
   worthLot?: Worth | null;
   /** The worst still-open HPD violations by name (the hpdopen set), with open counts by class; absent when not published. */
-  openViol?: { open: Partial<Record<"C" | "B" | "A" | "I", number>>; worst: OpenViolation[] } | null;
+  openViol?: {
+    open: Partial<Record<"C" | "B" | "A" | "I", number>>; worst: OpenViolation[];
+    /** Of every open violation published by name (up to ten), the ones HPD placed on a floor: for the 3D view. */
+    onFloors?: { cls: string; story: number }[];
+  } | null;
+  /** The footprints set's cell folder (ADR 0022), when published: the 3D view reads the cells around the lot. */
+  footprints?: string | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
@@ -117,4 +123,6 @@ export interface NetworkView {
   networks: number | null;
   /** Every tax lot in the city frame (CITY_FRAME), the ground the footprint is drawn on. */
   city: string | null;
+  /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
+  ground: string | null;
 }

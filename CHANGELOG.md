@@ -5,6 +5,214 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
+## 2026-11-29 10:40 — Every count on a building page opens its records
+
+- On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales
+  and the rest) or its count. The row lights up, and a box above names its months and, where the
+  city publishes them, the records themselves: date, what it was, its status and apartment, newest
+  first. Click the row again to see every record type.
+## 2026-11-29 12:00 — Building records stay current
+
+- The named records behind a building's counts (violations, complaints, evictions, sales and the
+  rest) now refresh every day: this year's records daily, the three years before weekly. A day's
+  update uploads only the blocks whose records changed.
+## 2026-11-29 11:45 — Rent rankings skip guesses
+
+- "Where is rent rising fastest?" no longer leads with a Midtown tract at +288% whose margin was
+  ±190 points. A change now ranks only when the change itself passes the Census Bureau's reliability
+  test, not just the two rents it compares. It still shows on the map.
+
+## 2026-11-29 11:17 — Evictions against rent, and an address we can't find
+
+- "Do evictions track rent increases?" answers: every residential neighborhood's evictions per 1,000
+  homes against its rent change after inflation, by rank, with the correlation, its 95% interval
+  and the neighborhoods furthest off the pattern. Any "does X track rent" question works the same way.
+- An address the city's address points don't have ("123 Main St") says so and asks for it again
+  (with the borough), instead of a model's refusal to advise.
+- "Does a new bike lane reduce crashes?" works on the published data: the lanes file writes install
+  years as text, which put every after-period in the year 20171. The map's note under a neighborhood
+  ranking says neighborhoods, not tracts.
+
+
+## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
+
+- "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
+  non-residential (rail yards, parks, airports, cemeteries, Rikers). Sunnyside Yards topped the
+  list on a rent from a handful of homes.
+- Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
+  numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
+  census counts there, its tracts. When a number rests on too few homes, it says so first.
+- Rent rankings leave out estimates the Census Bureau would call unreliable (a margin of error
+  more than about half the number), so a tract that "rose 365%" on a handful of homes no longer
+  leads "where is rent rising fastest". Neighborhood rankings show names, not codes.
+- "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
+- "What changed this month" compares the last month that is really over, not the one under way.
+- "Does a new bike lane reduce crashes?" no longer prints NaN: parks are left out, and when nearly
+  every neighborhood got a lane, the comparison is the quarter that got the least.
+- Intersections on airport or park land (JFK's Brewer Blvd & Rockaway Blvd) and tracts inside parks
+  no longer lead the "most dangerous" and "most crashes" lists. Every question typed into the bar
+  in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
+- "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
+  datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
+## 2026-11-29 10:55 — Who owns a building, in plain words
+
+- When a building's owner of record isn't the name its landlord network goes by, the page now says
+  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  The header links to the network too, and the links under it are labelled "How this building is
+  linked".
+- The 3D building no longer draws over the owner card while it loads.
+
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
+## 2026-11-29 10:30 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
+
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
+## 2026-11-29 09:45 — A clicked count lands on that count
+
+- Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
+  construction on the block, Worth knowing) opens the building page scrolled to that record type. Its
+  row is lit and the others step back, and a box above names the months it happened in, with a way
+  back.
+
+## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
+
+- A tab left open across a deploy keeps working: every build's code files stay available. If one
+  still fails to load, the page reloads once onto the new version, on the same view, instead of
+  showing an error.
+
+## 2026-11-29 10:05 — Three homes compared as three, and one count of open violations
+
+- Add a third home to a comparison and the verdict now covers all of them: which home reads better
+  than each of the others (or that none does), and every pair's score. Click a pair with A to see
+  it side by side. The new home is the one shown first, and the month-by-month records list every
+  home, not only the first two.
+- A building page gave two counts of open violations (12 in the report card, 13 under Still open).
+  Both now use HPD's live list of open violations, which is newer than the monthly records.
+- The street map's legend sits on its own plate, so a street name under it no longer runs through
+  "Same block".
+
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+## 2026-11-29 10:15 — Ask keeps its own words, and its machinery private
+
+- Ask no longer names the AI behind it anywhere on the page: not in the answer card, the steps it
+  streams, the Case tab or this changelog. The browser isn't told which models ran.
+- Everything the AI writes (messages, follow-ups, headlines, report titles, the words in its steps)
+  passes one check before it is shown or cached: it is dropped whole if it carries a link, markup,
+  a model's name or talk about its own instructions, and hidden characters are stripped.
+- Ask answers only this site's own pages: another site can't make its visitors' browsers spend the
+  shared question pool, and oversized requests are turned away before any model runs.
+- A follow-up's view is rebuilt from the fields a view can have before the AI reads it.
+- An adversarial suite (jailbreaks, prompt-leak tries, link bait, made-up tools, endless loops) runs
+  offline in the tests, and against a live Ask with `bun apps/web/evals/ask/adversarial.ts <url>`.
+
+## 2026-11-29 09:30 — A roomier sidebar you can hide
+
+- The left sidebar is a little wider and has more space between its sections, tabs and layers, so
+  it no longer feels crammed against the map.
+- Hide it for more map with the panel button at its top right, or press \\ anywhere outside a text
+  field. The same button or key brings it back.
+- The side panel no longer scrolls sideways when a finding's note is long; the note wraps onto
+  more lines instead.
+
+## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
+
+- Adding another address on a comparison opened a blank "Something broke" page; it now loads the
+  comparison with the new home. The warning under the verdict reads "B’s tract stands out against it".
+
+## 2026-11-29 08:45 — Two addresses compare even before the building files are built
+
+- Where the server hasn't built the building files yet (staging today), two addresses now open the
+  comparison of the census tracts they sit in, instead of falling through to a guess by the model.
+
+## 2026-11-29 08:40 — Easier on the eyes: graphite panels and map
+
+- The workspace is no longer near-black. Panels, water and the city's land now sit at distinct
+  graphite steps, with a visible hairline where each panel meets the map, so the regions separate.
+- Land outside the five boroughs (New Jersey, Long Island) has its own quiet tone, and roads are a
+  little firmer, so the shoreline and the city read at a glance.
+- The cheapest rent and lowest count classes are lifted, so those tracts no longer disappear into
+  the background. Areas with no estimate are a softer gray.
+- The faintest text is brighter (about 8:1 against the panels).
+
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
+
+## 2026-11-29 08:35 — The search bar shows what it understands
+
+- Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
+  neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
+- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+  building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
+
+## 2026-11-29 08:30 — Two addresses open the comparison
+
+- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
+  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+  rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
+  opens that building's answer; a bare address still finds it on the map.
+
 ## 2026-11-29 07:20 — Compare says when the winner has something against it
 
 - "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings
@@ -242,8 +450,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
 - They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
   manifests, so Ask is tested against the real catalog size, plus invented building lots.
-- A fake model service stands in for Workers AI and rejects what the real models reject (more
-  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- A fake model service stands in for the real one and rejects what the real models reject (more
+  than 255 options for one, a forced tool choice for the other). CI needs no account.
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
 
@@ -675,8 +883,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:06 — Ask answers take the shape of the question
 
-- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
-  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+- While Ask works, its steps stream in as plain words ("Reading the question",
+  "Looking up “queens”"), newest brightest. No extra model calls; the JSON route is
   unchanged for the eval runner.
 - Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
   place against its borough and the city, and where its middle half of tracts sits on the city's
@@ -808,7 +1016,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:20 — Deep analysis
 
-- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+- Next to Ask there is now Deep (⌘⇧↵). Ask plans two to five views that together answer a
   bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
   there). Our checks validate each view like any Ask answer, and the report lists them with
   headlines whose numbers come from each view's own data. Click a section to show it on the map;
@@ -823,9 +1031,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 19:55 — Steps for every Ask answer, and Present
 
-- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+- An Ask answer now lists its steps in plain words: how sure Ask was that it is a data
   question, which dataset and ranking it chose and how sure it was, where the place came from, or,
-  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  when the question needed a closer reading, each catalog search and place lookup it made and whether our
   checks accepted its answer the first time.
 - Present: the Case tab's Present button replays the case one step at a time over the map, with
   arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
@@ -887,9 +1095,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
   "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
-  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  Ask: a decision model (about $0.00007 a question, 150 to 600 ms) picks a
   dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
-  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  model (about $0.0008 a question, 3 to 6 s) look things up and fill in the same
   checked form.
 - The answer opens the view and an answer card at the top of the right panel. The headline's numbers
   are filled from the map's own data, never from a model; a headline with any other number is

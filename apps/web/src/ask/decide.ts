@@ -1,4 +1,4 @@
-// Tier one: the decision model (Clef-flash). It reads the question and answers typed questions with
+// Tier one: the decision model (DECISION_MODEL). It reads the question and answers typed questions with
 // a probability for every allowed option, chosen from the catalog's own lists, so it costs about a
 // hundredth of a cent and cannot name anything that does not exist. The place and the years come
 // from the local parser, which already knows every NYC neighborhood. When every answer is confident,
@@ -72,6 +72,11 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 
+/** Categories that only split a count by time of day ("day", "night", "unknown"). */
+export const timeSplit = (cats: { key: string }[]) => cats.length > 0 && cats.every((c) => /^(day|night|unknown)$/.test(c.key));
+/** Words that ask for a time of day. */
+export const WHEN_WORDS = /\b(day|daytime|night|nights|nighttime|overnight|evening|evenings|late|morning|after dark|\d{1,2} ?(am|pm))\b/i;
+
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
@@ -128,9 +133,9 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
-  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: ["A follow-up, so Muse Ember edits the current view"] };
-  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so the question went to Muse Ember"] };
-  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Muse Ember fills in the join`] };
+  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: ["A follow-up, so Ask edits the current view"] };
+  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so Ask reads it more closely"] };
+  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Ask fills in the join`] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   const sl = shortlist(cat, q);
@@ -168,7 +173,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
   } catch (err) {
     // A decision-model failure is never the answer: the small model still gets the question.
-    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: ["Clef-flash failed, so the question went to Muse Ember"] };
+    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: ["The first reading failed, so Ask reads it more closely"] };
   }
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
@@ -176,16 +181,16 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const trace: string[] = [];
   const P = (p: number) => `${Math.round(p * 100)}%`;
   const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
-  trace.push(`Clef-flash read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  trace.push(`Ask read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
   // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
-  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so the question went to Muse Ember`] };
+  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so Ask reads it more closely`] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
   // Two datasets at once: the small model fills the join (ADR 0012); Clef picks only one dataset.
   const join = pick(a.join);
-  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `It relates two datasets (${P(join.p)}), so Muse Ember fills in the join`] };
+  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `It relates two datasets (${P(join.p)}), so Ask fills in the join`] };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.
-  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so the question went to Muse Ember"] };
+  if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so Ask reads it more closely"] };
   // Close call: ask again among the top four with each one's kinds spelled out.
   if (ds.p < CONFIDENT && ds.ranked.length > 1) {
     const top = ds.ranked.slice(0, 4).filter(([id]) => cat.byId.has(id)).map(([id]) => cat.byId.get(id)!);
@@ -199,7 +204,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   }
   const dsName = (id?: string) => (id && cat.byId.get(id)?.name) ?? id ?? "none";
   if (!ds.choice || ds.choice === "none" || ds.p < CONFIDENT)
-    return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `Its best dataset guess, ${dsName(ds.choice)}, was only ${P(ds.p)} sure, so the question went to Muse Ember`] };
+    return { unsure: `dataset ${ds.choice} at ${ds.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `Its best dataset guess, ${dsName(ds.choice)}, was only ${P(ds.p)} sure, so Ask reads it more closely`] };
   const d = cat.byId.get(ds.choice)!;
   trace.push(`It chose ${d.name} (${P(ds.p)})`);
   if (parsed.place) trace.push(`The place, ${parsed.place.name}, came from our own list of NYC places`);
@@ -225,11 +230,12 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     const lens = pick(a.lens);
     spec.lens = lens.p >= CONFIDENT ? (lens.choice as "amount" | "change") : spec.from ? "change" : "amount";
   }
-  // A category is a second, tiny call, only for datasets that have them.
-  if (d.categories.length) {
-    const criteria: Record<string, string> = { all: `All ${d.noun}` };
+  // A category is a second, tiny call, only for datasets that have them. A day and night split
+  // (noise311) is asked only when the question says when: Clef picked Night for plain "noise".
+  if (d.categories.length && !(timeSplit(d.categories) && !WHEN_WORDS.test(q))) {
+    const criteria: Record<string, string> = { all: `All ${d.noun}, when the question names no kind` };
     for (const c of d.categories.slice(0, 40)) criteria[c.key] = c.label;
-    const r2 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { cat: { type: "choice", instructions: `Which kind of ${d.noun} does the question ask about?`, criteria } } });
+    const r2 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { cat: { type: "choice", instructions: `Which kind of ${d.noun} does the question ask about?${d.note ? ` ${d.note}.` : ""}`, criteria } } });
     const u2 = usageOf(r2);
     usage.in += u2.in;
     usage.out += u2.out;

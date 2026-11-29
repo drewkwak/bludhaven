@@ -56,3 +56,22 @@ export const worthHref = (level: string, id: string, m: string) => {
   const [ds, cat] = m.split(".");
   return `/?layers=${encodeURIComponent(ds!)},boro&level=${level}&sel=${level}:${encodeURIComponent(id)}${cat ? `&cat=${encodeURIComponent(cat)}` : ""}`;
 };
+
+const LANE_KEYS = new Set(["hpdviol", "hpdcomp", "litig", "bedbug", "rodent", "dobviol", "ecb", "dobcomp", "permits", "filings", "sales", "evict", "311"]);
+/**
+ * The building page opened on one lane of its strip: #lane-<key>, or #lane-hpdviol-c for class C
+ * violations. The page lights that lane, names its months and scrolls to it (BuildingPage). A key
+ * that isn't a lane ("rodent:active", a measure) opens on its lane's root, else on the whole strip.
+ */
+export function laneHref(bbl: string, lane?: string | null): string {
+  if (lane === "hpdviol:C") return `/b/${bbl}#lane-hpdviol-c`;
+  const root = lane?.split(/[:.]/)[0];
+  return root && LANE_KEYS.has(root) ? `/b/${bbl}#lane-${root}` : `/b/${bbl}#strip`;
+}
+
+/** A map layer's lane on the building page, so a building opens on the records behind a place's count (QA-49). */
+export const LAYER_LANE: Record<string, string> = {
+  hpd: "hpdviol", hpdcomplaints: "hpdcomp", litigations: "litig", evictions: "evict", bedbugs: "bedbug", rodents: "rodent", dobviol: "dobviol", ecb: "ecb", sales: "sales",
+};
+/** The building page opened on the lane behind a map layer, else on its whole strip. */
+export const layerLaneHref = (bbl: string, layer: string) => laneHref(bbl, LAYER_LANE[layer]);

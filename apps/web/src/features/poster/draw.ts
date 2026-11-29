@@ -153,7 +153,7 @@ export function drawPoster(inp: PosterInput): string {
       if (!a) g = { fill: litNoData, patterns: [] };
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
-        const patterns = [wm && "d", a.top && "l", a.k < 0 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
+        const patterns = [wm && "d", a.top && "l", a.k === -1 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
         const cls = inp.fade && a.k >= 0 ? litFade[a.k * 4 + fadeOf(a.value, a.moe)] : lit[a.k];
         g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (cls ?? litNoData), patterns };
       }

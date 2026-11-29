@@ -14,6 +14,7 @@ import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 /** What a walk passes: dataset, category, and the words for it. Change the list, not the panel. */
 const MEASURES = [
@@ -54,7 +55,7 @@ export function WalkRank({ boot, places, nav, ask }: { boot: Boot; places: Place
     <Answer
       label="Most walkable neighborhoods with parks"
       kick={`Rank · ${MEASURES.length + 1} measures · per km² of land`}
-      headline={top && d ? <>{name(top.id)} has the most to walk to: {d.series.map((x, k) => `${val(k, top.vals[k]!)} ${x.label.toLowerCase()}${x.key === "park" ? "" : " per km²"}`).join(", ")}.</> : "Most walkable neighborhoods with parks"}
+      headline={top && d ? <>{name(top.id)} has the most to walk to: {d.series.map((x, k) => `${val(k, top.vals[k]!)} ${lowerName(x.label)}${x.key === "park" ? "" : " per km²"}`).join(", ")}.</> : "Most walkable neighborhoods with parks"}
       lede={d === undefined ? "Reading shops, subway entries, trees and park land…" : d === null ? "Land area per neighborhood isn't published yet, so nothing can be counted per km²."
         : `Neighborhoods ordered by the average of their percentiles on open shops, subway entries and street trees per km² of land, and the share of land that is park, among ${d.rows.length} neighborhoods. Each rail is every neighborhood: the notch is the median, the mark is this one.`}
       note={d?.rows.length ? `A proxy for walkability, not a walk score: sidewalks, crossings, block length and hills aren't in it. Shops are storefronts registered as occupied; trees are the 2015 street tree census. Places under a quarter km² of land are left out.` : undefined}

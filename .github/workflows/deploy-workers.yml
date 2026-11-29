@@ -119,9 +119,25 @@ jobs:
           jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
           bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA" --secrets-file "$secrets"
           shred -u "$secrets" 2>/dev/null || true
+          # The token must reach the workflow: a wrong or expired one would only show at the next cron.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $REFRESH_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml")
+          [ "$code" = 200 ] || { echo "::error::REFRESH_DISPATCH_TOKEN cannot read refresh.yml (HTTP $code)"; exit 1; }
+          echo "refresh scheduler deployed; its token reads refresh.yml"
       - name: Build the app
         run: bun run --cwd apps/web routes && bun run build
         env: { WRANGLER_CONFIG: wrangler.local.jsonc }
+      - name: Keep this build's files for tabs opened on it
+        # Hashed names never change, so nothing is overwritten and nothing is deleted: a tab opened
+        # before the next deploy still loads its code-split chunks (server.ts serves /assets/ misses
+        # from app/assets/). A few MB a build.
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$id"; echo "::add-mask::$secret"
+          export AWS_ACCESS_KEY_ID=$id AWS_SECRET_ACCESS_KEY=$secret AWS_DEFAULT_REGION=auto
+          aws s3 sync --only-show-errors --size-only --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
+            apps/web/dist/client/assets "s3://$R2_BUCKET/app/assets"
       - name: Deploy the app Worker
         id: web
         working-directory: apps/web

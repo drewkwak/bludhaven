@@ -15,6 +15,7 @@ import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, s } from "./Answer";
 import { Spark } from "./Spark";
+import { lowerName } from "../../lib/lowerName";
 
 const COLS = "minmax(0,1fr) 64px 72px";
 // The dataset's name takes the row's width; its numbers, line and change sit beneath.
@@ -92,7 +93,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       headline={d && (d.rent || lead) ? (
         <>
           {d.rent ? <>In {name}, the typical rent went from {usd(d.rent.p0)} to {usd(d.rent.p1)} in today's dollars ({pc(d.rent.pc)}, against {pc(d.rent.cc)} for the city)</> : <>{name} changed</>}
-          {lead ? <>{d.rent ? "; " : " most on "}{d.rent ? `${dsName(lead.ds).toLowerCase()} moved most: ` : `${dsName(lead.ds).toLowerCase()}: `}{num(lead.p0)} a year to {num(lead.p1)} ({pc(lead.pc)}) while the city went {pc(lead.cc)}</> : null}.
+          {lead ? <>{d.rent ? "; " : " most on "}{d.rent ? `${lowerName(dsName(lead.ds))} moved most: ` : `${lowerName(dsName(lead.ds))}: `}{num(lead.p0)} a year to {num(lead.p1)} ({pc(lead.pc)}) while the city went {pc(lead.cc)}</> : null}.
         </>
       ) : `How ${name} has changed`}
       lede={d === undefined ? "Reading every yearly dataset for the neighborhood…" : !all.length ? "No yearly dataset has enough records here to say how it changed."

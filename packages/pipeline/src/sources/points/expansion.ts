@@ -73,5 +73,9 @@ EXPANSION_SOURCES.push({
 /** Better measures for generated tier 2 sources, by dataset key (keys stay as generated). */
 export const TIER2_OVERRIDES: Record<string, Partial<PointSource>> = {
   // Net new apartments (class A units proposed minus existing) is what the Housing Database is for.
-  "housing-database-project-level": { measures: { records: "count", net_units: "sum:classanet" }, units: { net_units: "units" } },
+  "housing-database-project-level": {
+    // Net units go below zero (a demolition); cube cells can't, so gains and losses are published too.
+    measures: { records: "count", net_units: "sum:classanet", units_added: "sum:case(classanet > 0, classanet, true, 0)", units_removed: "sum:case(classanet < 0, -classanet, true, 0)" },
+    units: { net_units: "units", units_added: "units", units_removed: "units" },
+  },
 };

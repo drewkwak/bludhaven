@@ -8,19 +8,27 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { moeUsd, pct, span, usd } from "@bludhaven/schema";
+import { count, moeUsd, pct, span, usd } from "@bludhaven/schema";
+import type { EventFrame } from "../../lib/eventFrame";
 import type { Places } from "../../lib/data";
 import type { Frame, Resolved } from "../../lib/view";
 import palettes from "@bludhaven/ui/palettes.json";
 
 type Key = "name" | "nta" | "value" | "moe" | "change";
 
-export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
+/**
+ * `ev`: a dataset colors the map (evictions, rats), so the table lists its counts, not rent: the
+ * same rows the map draws, at the dataset's own level.
+ */
+export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHover, ev }: {
   r: Resolved; fr: Frame; places: Places | undefined; inside?: Set<string>; selected: string | null;
-  onSelect: (id: string) => void; onHover: (id: string | null) => void;
+  onSelect: (id: string) => void; onHover: (id: string | null) => void; ev?: EventFrame;
 }) {
-  const [sort, setSort] = useState<{ k: Key; desc: boolean }>({ k: r.lens === "change" ? "change" : "value", desc: true });
+  const fr = ev?.frame ?? rentFr;
+  const evChange = !!ev?.change;
+  const [sort, setSort] = useState<{ k: Key; desc: boolean }>({ k: (ev ? evChange : r.lens === "change") ? "change" : "value", desc: true });
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
+  const level = ev?.level ?? r.info.level;
   const rows = useMemo(() => {
     const out = fr.ids.map((id, i) => {
       const a = fr.areas[i]!;
@@ -42,8 +50,9 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
   }, [fr, places, inside, sort]);
 
   // One shared axis for the interval column: the 1st to 99th percentile of the lens's values, and zero.
-  const chg = r.lens === "change";
-  const ramp = chg ? palettes.dark.change : palettes.dark.amount;
+  const chg = ev ? evChange : r.lens === "change";
+  const ramp = ev ? (evChange ? palettes.dark.change : palettes.dark.count) : chg ? palettes.dark.change : palettes.dark.amount;
+  const fmt = (v: number) => (ev ? count(Math.round(v)) : usd(v));
   const [d0, d1] = useMemo(() => {
     const xs = fr.areas.map((a) => (chg ? a.change : a.value)).filter((x): x is number => x != null).sort((a, b) => a - b);
     if (!xs.length) return [0, 1];
@@ -64,15 +73,15 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
     <div {...stylex.props(s.wrap)} role="table" aria-label={`${rows.length} areas`} aria-rowcount={rows.length}>
       <div {...stylex.props(s.row, s.headRow)} role="row">
         <span role="columnheader"><span {...stylex.props(s.sr)}>Map color</span></span>
-        {head("name", r.info.level === "tract" ? "Tract" : "Area")}
-        {head("nta", r.info.level === "tract" ? "Neighborhood" : "Borough")}
-        {head("value", `Rent, ${per(r.year)}`, true)}
-        {head("moe", "Margin", true)}
-        {head("change", `Since ${per(r.from)}`, true)}
+        {head("name", level === "tract" ? "Tract" : level === "zip" ? "ZIP code" : "Neighborhood")}
+        {head("nta", level === "tract" ? "Neighborhood" : "Borough")}
+        {head("value", ev ? `${ev.unit === "count" || !ev.unit ? "Count" : ev.unit}, ${ev.period}` : `Rent, ${per(r.year)}`, true)}
+        {head("moe", ev ? "" : "Margin", true)}
+        {head("change", ev ? (ev.change ? `Since ${ev.change.fromPeriod}` : "") : `Since ${per(r.from)}`, true)}
         <span role="columnheader" {...stylex.props(s.th, s.axisHead)}>
-          <span>{chg ? pct(d0, 0) : usd(d0)}</span>
+          <span>{chg ? pct(d0, 0) : fmt(d0)}</span>
           {chg && d0 < 0 ? <span {...stylex.props(s.axisZero)} style={{ left: `${X(0)}%` }}>0</span> : null}
-          <span>{chg ? pct(d1, 0) : usd(d1)}</span>
+          <span>{chg ? pct(d1, 0) : fmt(d1)}</span>
         </span>
       </div>
       <div ref={box} {...stylex.props(s.scroll)}>
@@ -96,7 +105,7 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
                   style={x.a.k >= 0 ? { backgroundColor: ramp[x.a.k], backgroundImage: chg && x.a.change != null && !x.a.clear ? DOTS : undefined } : undefined} />
                 <span role="cell" {...stylex.props(s.td)}>{x.name}</span>
                 <span role="cell" {...stylex.props(s.td, s.dim)}>{x.nta}</span>
-                <span role="cell" {...stylex.props(s.td, s.num)}>{x.a.value == null ? "–" : `${usd(x.a.value, x.a.moe)}${x.a.top ? "+" : ""}`}</span>
+                <span role="cell" {...stylex.props(s.td, s.num)}>{x.a.value == null ? "–" : ev ? fmt(x.a.value) : `${usd(x.a.value, x.a.moe)}${x.a.top ? "+" : ""}`}</span>
                 <span role="cell" {...stylex.props(s.td, s.num, s.dim)}>{x.a.moe == null ? "" : moeUsd(x.a.moe, x.a.value ?? undefined)}</span>
                 <span role="cell" {...stylex.props(s.td, s.num, x.a.change != null && !x.a.clear && s.dim)}>
                   {x.a.change == null ? "–" : `${pct(x.a.change)}${x.a.clear ? "" : " ·"}`}
@@ -107,7 +116,7 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
           })}
         </div>
       </div>
-      <div {...stylex.props(s.foot)}>{rows.length.toLocaleString("en-US")} areas. A dot marks a change within its margin of error. The last column draws each value with its 90% margin on one axis, from the 1st to the 99th percentile; an arrow means the value itself is past the edge. Arrow keys move between rows; Enter opens one.</div>
+      <div {...stylex.props(s.foot)}>{rows.length.toLocaleString("en-US")} areas. {ev ? "Counts of records, as the map colors them. The last column draws each on one axis, from the 1st to the 99th percentile. Arrow keys move between rows; Enter opens one." : <>A dot marks a change within its margin of error. The last column draws each value with its 90% margin on one axis, from the 1st to the 99th percentile; an arrow means the value itself is past the edge. Arrow keys move between rows; Enter opens one.</>}</div>
     </div>
   );
 }

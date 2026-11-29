@@ -8,6 +8,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { worthHref } from "../links";
 import type { Worth as W } from "../types";
+import { laneHref } from "../links";
 
 const KIND = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
 const NOTE = "Counts are records, not conditions: more inspections can mean more attention.";
@@ -21,7 +22,7 @@ export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined
       <ul {...stylex.props(s.list)}>
         {w.items.map((x) => (
           <li key={x.m}>
-            <a href={w.level === "lot" ? "#strip" : worthHref(w.level, w.id, x.m)} {...stylex.props(s.item)}>
+            <a href={w.level === "lot" ? laneHref(w.id, x.m) : worthHref(w.level, w.id, x.m)} {...stylex.props(s.item)}>
               <span {...stylex.props(s.text)}>{x.text}</span>
               <span {...stylex.props(s.facts)}>{x.facts}</span>
             </a>
@@ -30,7 +31,7 @@ export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined
       </ul>
       {w.also ? <p {...stylex.props(s.facts)}>Also found here: {w.also}</p> : null}
       <p {...stylex.props(s.note)}>
-        {w.level === "lot" ? `Compared per home with buildings in the same borough with about as many homes, built in the same era. ${NOTE}` : `Compared with every ${KIND[w.level]} in its borough, per home. ${NOTE}`}
+        {w.level === "lot" ? `Compared per home with buildings in the same borough with about as many homes, built in the same era. ${NOTE}` : `Compared with every ${KIND[w.level]} in its borough, per home. Homes here are the Census Bureau's count of housing units (ACS), which runs higher than the tax lot file's count of apartments. ${NOTE}`}
       </p>
     </section>
   );

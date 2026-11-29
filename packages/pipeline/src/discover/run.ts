@@ -316,6 +316,7 @@ export async function discover() {
 
     // Owner networks against buildings like theirs (ADR 0020): always reviewed by a person.
     const nets = paths.warehouse("owners", "networks.json");
+    const skipped = new Set<string>();
     if (hasLotWarehouse() && existsSync(nets)) {
       const nj = (await Bun.file(nets).json()) as { networks: Record<string, [string, number, number, boolean]>; lots: Record<string, string> };
       const meta = new Map(Object.entries(nj.networks).map(([id, [name, n, units, office]]) => [id, { name, n, units, office }]));
@@ -333,11 +334,14 @@ export async function discover() {
       }
       await Bun.write(NOTES(), JSON.stringify(notes));
       log(`discover: ${r.tested.toLocaleString()} network tests, ${r.discovered} past the bar, ${r.held} held the year before and across their lots, ${r.passed.length} after one per network and lane, in ${new Set(r.passed.map((x) => x.id)).size} networks`);
-    } else log("discover: no lot warehouse or owner networks yet (run buildings:build and owners:build), so no network tests");
+    } else {
+      skipped.add("network");
+      log("discover: no lot warehouse or owner networks yet (run buildings:build and owners:build), so no network tests; earlier network findings are kept as they were");
+    }
 
     const prev = (await readFindings(store)).file;
     const today = new Date().toISOString().slice(0, 10);
-    const findings = merge(fresh, prev, { approved: new Set(await readApproved()), autopublish: process.env.FINDINGS_AUTOPUBLISH === "1", today });
+    const findings = merge(fresh, prev, { approved: new Set(await readApproved()), autopublish: process.env.FINDINGS_AUTOPUBLISH === "1", today, skipped });
     const file: FindingsFile = { schema_version: FINDINGS_SCHEMA_VERSION, generated_at: new Date().toISOString(), data_versions: versions, fdr: RULES.fdr, families, findings };
     const ver = await publishFindings(store, checkFindingsFile(file));
     const n = (s: Finding["status"]) => findings.filter((f) => f.status === s).length;

@@ -104,4 +104,16 @@ describe("owner networks against buildings like theirs", () => {
     expect(out!.status).toBe("review");
     expect(out!.id).toBe("network~hpdviol~hpdviol~network~a");
   });
+
+  test("a night without the lot warehouse keeps network findings as they were, and approval still publishes them", () => {
+    const r = testNetworks(d, members, meta);
+    const f = networkFresh(r.passed[0]!, meta.get("a")!, []);
+    const opts = { approved: new Set<string>(), autopublish: false, today: "2026-11-29" };
+    const prev = { schema_version: 1 as const, generated_at: "", data_versions: {}, fdr: 0.05, families: {}, findings: merge([f], undefined, opts) };
+    expect(merge([], prev, { ...opts, today: "2026-11-30" })).toEqual([]);
+    const kept = merge([], prev, { ...opts, today: "2026-11-30", skipped: new Set(["network"]) });
+    expect(kept.map((x) => x.status)).toEqual(["review"]);
+    const approved = merge([], prev, { ...opts, approved: new Set([kept[0]!.id]), skipped: new Set(["network"]) });
+    expect(approved.map((x) => x.status)).toEqual(["published"]);
+  });
 });

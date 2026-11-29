@@ -12,6 +12,7 @@ import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
+import { groundSrc } from "../owners/ground.server";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
@@ -158,7 +159,7 @@ function standing(c: Cube, i: number, scale: number, points: RentSeries["points"
   const vals = (y: Cube["years"][number]) => Array.from(y.value, (v) => (v === NO_VALUE ? null : v * scale));
   const cur = vals(yl);
   const amount = stand("amount", cur.filter((v): v is number => v != null), last.v!, last.m, bk?.amount?.["real-all"] ?? [], last.top);
-  const base = have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
+  const base = have.find((p) => p.year === 2010) ?? have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
   let change = null;
   if (base && base !== last && !base.top && !last.top) {
     const yb = c.years.find((y) => y.year === base.year)!;
@@ -249,7 +250,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const [pl, geo] = await Promise.all([places(), manifest("geo")]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth, worthLot, openViol] = await Promise.all([
+  const [rent, owner, around, network, worth, worthLot, openViol, foot] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
@@ -257,6 +258,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
     (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
     openViolationsAt(bbl).catch(() => null),
+    manifest("footprints").catch(() => undefined),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -274,6 +276,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     worth,
     worthLot,
     openViol,
+    footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -286,7 +289,9 @@ async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> 
   if (!p) return null;
   const path = `${p}${bbl.slice(0, 4)}.json`;
   const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
-  return f ? { open: f.open ?? {}, worst: openViolationsOf(f) } : null;
+  if (!f) return null;
+  const onFloors = openViolationsOf(f, 10).flatMap((x) => (x.story != null ? [{ cls: x.cls, story: x.story }] : []));
+  return { open: f.open ?? {}, worst: openViolationsOf(f), onFloors };
 }
 
 async function ownerOf(name: string | undefined, prefix: string | undefined) {
@@ -326,7 +331,8 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}` : null };
+  const geo = await manifest("geo");
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough) };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to

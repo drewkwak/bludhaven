@@ -22,7 +22,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
-  [/ (restaurant|restaurants|food safety) /, "restaurants"],
+  [/ (restaurant|restaurants|food safety|pizza|pizzeria|diner|deli|cafe|bakery|eatery|takeout|health grade|letter grade) /, "restaurants"],
   [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
   [/ (citi ?bike|bike share|bikes?) /, "citibike"],
   [/ (subway|ridership|metro|train) /, "subway"],
@@ -75,6 +75,9 @@ function ntas(p: Places) {
 }
 
 /** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
+/** A ZIP code alone ("11216", "zip 11216", "ZIP code 11216"), which opens its page. */
+export const zipOnly = (text: string): string | undefined => /^\s*(?:zip(?:\s*code)?\s*)?(\d{5})\s*$/i.exec(text)?.[1];
+
 export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**
@@ -137,7 +140,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) patch.level = "nta";
+  // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 

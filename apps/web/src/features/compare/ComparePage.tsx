@@ -5,7 +5,8 @@
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
 import { Workspace } from "../dossier/stage/Workspace";
-import { useNavigate } from "@tanstack/react-router";
+import { pageLoad } from "../../lib/pageLoad";
+import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -14,17 +15,23 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
-import { highlights, outcome, sectionMark, type Highlight, type Mark } from "./digest";
+import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
 import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
 import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import { lowerName } from "../../lib/lowerName";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
 
 const rate = (v: number) => (v >= 100 ? count(v) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v === 0 ? "0" : v.toFixed(2));
+/** A compare link: the entities, the addresses asked for (lib/asked), and the preset when not the default. */
+const compareHref = (es: EntityRef[], names: (string | undefined)[], m: string) => {
+  const n = namesParam(names);
+  return `/compare?${new URLSearchParams({ e: es.map(entityStr).join(","), ...(n ? { n } : {}), ...(m && m !== "home" ? { m } : {}) })}`;
+};
 const lowerFirst = (x: string) => (/^[A-Z0-9]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
 const andList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const KIND = { lot: "Building", tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
@@ -45,12 +52,15 @@ const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
 /** The pair being compared: the first place and one other. Rows and places are cut down to those two. */
 interface Pair { es: CompareEntity[]; idx: [number, number]; groups: { title: string; rows: CompareRow[] }[] }
-function pairOf(v: CompareView, other: number): Pair {
-  const idx: [number, number] = [0, other];
+function pairOf(v: CompareView, other: number, first = 0): Pair {
+  const idx: [number, number] = [first, other];
   const es = v.entities.length >= 2 ? idx.map((i) => v.entities[i]!) : v.entities;
   const cut = (r: CompareRow): CompareRow => ({ def: r.def, cells: v.entities.length >= 2 ? idx.map((i) => r.cells[i] ?? null) : r.cells });
   return { es, idx, groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map(cut) })) };
 }
+
+/** Every home at once, for the month-by-month strip. */
+const pairAll = (v: CompareView): Pair => ({ es: v.entities, idx: [0, 1], groups: v.groups });
 
 const dist = (x: CompareEntity | undefined, k: AroundKey) => x?.near?.[k]?.m ?? null;
 /** A distance gap counts when it is at least 150 m and a third of the longer walk. */
@@ -66,10 +76,14 @@ const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) => (es.length 
 function calls(p: Pair) {
   const out: { section: string; label: string; who: number }[] = [];
   for (const g of p.groups) for (const r of g.rows) { const o = outcome(r); if (o.win != null) out.push({ section: g.title, label: r.def.label, who: o.win }); }
-  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${r.label.toLowerCase()}`, who: w }); }
-  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: f.label.toLowerCase(), who: w }); }
+  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${lowerName(r.label)}`, who: w }); }
+  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: lowerName(f.label), who: w }); }
   return out;
 }
+
+/** Three or more homes: every pair scored the way the two-home verdict scores one (digest.ts tournament). */
+const roundRobin = (v: CompareView) =>
+  tournament(v.entities.length, (i, j) => { const cs = calls(pairOf(v, j, i)); const a = cs.filter((c) => c.who === 0).length; return { a, b: cs.length - a }; });
 const markOf = (cs: { who: number }[]): Mark => {
   const a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
   if (!cs.length) return { kind: "even" };
@@ -101,13 +115,16 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: "schools" }) {
   const entities = v?.entities ?? [];
   const refs = entities.map((x) => x.ref);
-  const [other, setOther] = useState(1);
+  // The newest home is the one just added, so it is the one compared first.
+  const [other, setOther] = useState(Math.max(1, entities.length - 1));
   const vs = Math.min(other, Math.max(1, entities.length - 1));
   const p = v && entities.length ? pairOf(v, vs) : null;
   const two = !!p && p.es.length === 2;
   const letters = two ? [LETTERS[0]!, LETTERS[vs]!] : ["A"];
-  const href = (es: EntityRef[]) => `/compare?e=${es.map(entityStr).join(",")}${m !== "home" ? `&m=@${m}` : ""}`;
-  const remove = (i: number) => href(refs.filter((_, j) => j !== i));
+  const names = askedNames(entities);
+  const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
+  // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
+  const gone = !!v?.notFound?.length || (!!e && !entities.length);
   const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
 
   return (
@@ -130,15 +147,16 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       leftLabel={p?.es[0]?.title ?? "First home"}
       left={<>
           {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
+            : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away.</p>}</div>}
       </>}
       midLabel="Map and verdict"
       mid={<>
-          <MapStage v={v} p={p} letters={letters} two={two} />
-          {two && p ? <Strip p={p} letters={letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
+          <MapStage v={v} p={p} letters={letters} two={two} pick={setOther} />
+          {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : "Add a home"}
       right={<>
+          {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
               {entities.slice(1).map((x, k) => (
@@ -149,10 +167,25 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             </div>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
-          {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} m={m} compact /></div> : null}
+            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>
+            // One address box at a time: the second opens once the first is picked.
+            : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> The second home goes here once the first is picked.</p></div>}
+          {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} names={names} m={m} compact /></div> : null}
       </>}
     />
+  );
+}
+
+/** The homes a link asked for that the city's files don't have, named, with what to do instead. */
+function Gone({ gone, raw }: { gone: { title: string; why: string }[]; raw?: string }) {
+  return (
+    <div role="status" {...stylex.props(s.gone)}>
+      <b {...stylex.props(s.goneH)}>{gone.length ? `Couldn't find ${andList(gone.map((x) => x.title))}` : "Couldn't find that home"}</b>
+      <p {...stylex.props(s.p)}>
+        {gone.length ? gone.map((x) => x.why).filter((w, i, a) => w && a.indexOf(w) === i).join(" ") : `The link names ${raw ? `“${raw.slice(0, 40)}”` : "nothing"}, which isn't a tax lot, tract or neighborhood the city lists.`}
+        {" "}Search for the address instead{gone.length ? "; it was left out of the comparison" : ""}.
+      </p>
+    </div>
   );
 }
 
@@ -180,6 +213,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
           <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
         </div>
         <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
+        {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
@@ -221,6 +255,8 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
 }
 
 const SCOPE = { building: "The building", tract: "Its tract", nta: "Its neighborhood" } as const;
+/** The scope after a home's letter: "B’s tract". */
+const OWN = { building: "building", tract: "tract", nta: "neighborhood" } as const;
 
 /** Which home the asked-for measures favor, when one clearly does (two homes only). */
 function leader(p: Pair): number | null {
@@ -398,7 +434,8 @@ function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: numbe
 }
 
 /** The map of both tracts with the places pinned, and the verdict card over it. */
-function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean }) {
+function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean; pick: (k: number) => void }) {
+  const rr = v && v.entities.length > 2 ? roundRobin(v) : null;
   const map = v?.map;
   const cs = two && p ? calls(p) : [];
   const sections = two && p ? [...p.groups.map((g) => g.title), ...(p.es.some((x) => x.near) ? ["Getting around"] : []), ...(p.es.some((x) => x.near?.flood) ? ["Flood risk"] : [])] : [];
@@ -435,8 +472,9 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
       ) : <div {...stylex.props(s.noMap)}>{p ? "No map for these places yet." : ""}</div>}
       {two && p ? (
         <div {...stylex.props(s.verdict)}>
-          <div {...stylex.props(s.vk)}><span>Verdict</span><span>{total} measures · {folded} too close to call or shared</span></div>
-          <p {...stylex.props(s.vp)}>
+          {rr ? <AllHomes v={v!} rr={rr} shown={p.idx[1]} pick={pick} /> : null}
+          <div {...stylex.props(s.vk, !!rr && s.vkPair)}><span>{rr ? <><Letter l={letters[0]!} /> against <Letter l={letters[1]!} /></> : "Verdict"}</span><span>{total} measures · {folded} too close to call or shared</span></div>
+          <p {...stylex.props(s.vp, !!rr && s.vpPair)}>
             {!cs.length ? <>No measure clearly separates them.</> : <>
               <Letter l={letters[lead]!} /> {p.es[lead]!.title} reads better on <b {...stylex.props(s.vb)}>{win.length} of the {cs.length}</b> measures that clearly differ.
               {lose.length ? <> <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is ahead on {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}{lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.</> : null}
@@ -445,9 +483,10 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
           {(() => {
             // A winner with a standout against it says so here, not only at the end of its dossier.
             const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
-            return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked: {lowerFirst(SCOPE[bad.scope])} of <Letter l={letters[lead]!} /> stands out against it. {bad.text}</p> : null;
+            return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked, <Letter l={letters[lead]!} />’s {OWN[bad.scope]} stands out against it. {bad.text}</p> : null;
           })()}
-          <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {/* With three or more homes the section marks stay in the dossiers, so the card leaves the pins in view. */}
+          {rr ? null : <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
               return (
@@ -457,12 +496,40 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
                 </div>
               );
             })}
-          </div>
+          </div>}
         </div>
       ) : null}
-      {map && two && map.meters != null ? (
-        <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
-      ) : null}
+      {(() => {
+        // The pair shown, not always A and B: with three homes, A to C is its own distance.
+        const d = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
+        return d != null ? <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`} in a straight line</div> : null;
+      })()}
+    </div>
+  );
+}
+
+/** The verdict across three or more homes: who reads better than whom, each pair one click away. */
+function AllHomes({ v, rr, shown, pick }: { v: CompareView; rr: ReturnType<typeof roundRobin>; shown: number; pick: (k: number) => void }) {
+  const n = v.entities.length;
+  const name = (k: number) => <><Letter l={LETTERS[k]!} /> {v.entities[k]!.title}</>;
+  return (
+    <div {...stylex.props(s.all)}>
+      <div {...stylex.props(s.vk)}><span>Verdict, all {n} homes</span><span>each pair on the measures that clearly differ</span></div>
+      <p {...stylex.props(s.vp)}>
+        {rr.best != null ? <>{name(rr.best)} reads better than {n === 3 ? "both" : "each of the"} others.</>
+          : <>No home reads better than every other. {andList(rr.beats.flatMap((b, k) => (b.length ? [`${LETTERS[k]} beats ${andList(b.map((x) => LETTERS[x]!))}`] : [])))}{rr.beats.some((b) => b.length) ? "." : ""}</>}
+      </p>
+      <ul {...stylex.props(s.pairs)}>
+        {rr.pairs.map((x) => {
+          const on = x.i === 0 && x.j === shown;
+          const label = <><Letter l={LETTERS[x.i]!} ghost={x.win !== x.i} /> vs <Letter l={LETTERS[x.j]!} ghost={x.win !== x.j} /> <span {...stylex.props(s.soft)}>{x.win == null ? (x.of ? "even" : "no clear gap") : `${LETTERS[x.win]} on ${x.by} of ${x.of}`}</span></>;
+          return (
+            <li key={`${x.i}${x.j}`}>
+              {x.i === 0 ? <button type="button" aria-pressed={on} onClick={() => pick(x.j)} {...stylex.props(s.pairB, on && s.pairOn)}>{label}</button> : <span {...stylex.props(s.pairS)}>{label}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -499,10 +566,12 @@ interface Hit {
 /** Address typeahead from our own index; a pick becomes a lot through the BIN, or the tract when there is no BIN. */
 function AddHome({
   refs,
+  names,
   m,
   compact = false,
 }: {
   refs: EntityRef[];
+  names: (string | undefined)[];
   m: string;
   compact?: boolean;
 }) {
@@ -510,7 +579,6 @@ function AddHome({
   const [hits, setHits] = useState<Hit[]>([]);
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (q.trim().length < 4) return setHits([]);
@@ -545,14 +613,11 @@ function AddHome({
     if (!ref) return;
     setQ("");
     setHits([]);
-    const es = [
-      ...refs.filter((x) => entityStr(x) !== entityStr(ref)),
-      ref,
-    ].slice(0, MAX_ENTITIES);
-    void navigate({
-      to: "/compare",
-      search: { e: es.map(entityStr).join(","), m },
-    });
+    const keep = refs.map((x, i) => [x, names[i]] as const).filter(([x]) => entityStr(x) !== entityStr(ref));
+    const es = [...keep, [ref, h.label] as const].slice(0, MAX_ENTITIES);
+    // A full load, not a client route change: /compare is server-rendered, and swapping it in on the
+    // client trips the Trusted Types policy (lib/pageLoad).
+    pageLoad(compareHref(es.map(([x]) => x), es.map(([, n]) => n), m));
   };
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>
@@ -655,6 +720,8 @@ const s = stylex.create({
     ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
   where: { marginTop: "4px", color: color.fg2 },
   warn: { marginTop: "6px", color: color.danger },
+  gone: { display: "grid", gap: "6px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  goneH: { fontSize: t.lg, fontWeight: t.w600, color: color.fg },
   lede: { margin: 0, padding: "16px 22px 18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
   n: { color: color.fg, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
   nBad: { color: color.danger },
@@ -717,6 +784,16 @@ const s = stylex.create({
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
   verdict: { position: "absolute", left: "50%", top: "20px", transform: "translateX(-50%)", width: "min(600px, calc(100% - 40px))", backgroundColor: color.instrument,
     border: `1px solid ${color.rule2}`, padding: "16px 20px 14px", backdropFilter: "blur(6px)" },
+  all: { paddingBottom: "10px", marginBottom: "10px", borderBottom: `1px solid ${color.rule2}` },
+  vkPair: { marginTop: "2px" },
+  // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
+  vpPair: { fontSize: t.md, marginBottom: "10px" },
+  pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
+  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  pairOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg3 },
+  pairS: { fontSize: t.sm, color: color.fg2, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px" },
   vk: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   vp: { margin: 0, marginTop: "8px", marginBottom: "14px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, textWrap: "pretty" },
   vb: { fontWeight: t.w600, color: color.fg },

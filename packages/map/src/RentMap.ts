@@ -161,17 +161,20 @@ export class RentMap {
     for (const [k, t] of Object.entries(this.o.layers)) m.addSource(k, src(t));
     if (this.o.basemap) m.addSource("base", { type: "vector", tiles: [this.o.basemap.url], minzoom: 0, maxzoom: this.o.basemap.maxzoom });
 
+    // Land beyond the five boroughs (New Jersey, Long Island): its own quiet tone between water and
+    // the city's land, so the shoreline reads and the boroughs stay the subject.
+    if (this.o.basemap) m.addLayer({ id: "region", type: "fill", source: "base", "source-layer": "earth", paint: { "fill-color": P.region } });
     m.addLayer({ id: "land", type: "fill", source: "borough", "source-layer": "geo", paint: { "fill-color": P.land } });
     m.addLayer({ id: "coast", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.coast, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 14, 1.6] } });
     this.addAreaLayers();
     if (this.o.basemap) {
-      // Roads as hairlines: 8% white from z13 for minor roads, a little earlier and firmer for major ones.
+      // Roads as hairlines: 10% white from z13 for minor roads, a little earlier and firmer for major ones.
       m.addLayer({ id: "roads", type: "line", source: "base", "source-layer": "roads", minzoom: 11,
         filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "medium_road", "minor_road"]]],
         paint: {
           "line-color": P.hover,
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "kind"], ["highway", "major_road"], 0.1, 0], 13, ["match", ["get", "kind"], ["highway", "major_road"], 0.16, 0.08], 16, ["match", ["get", "kind"], ["highway", "major_road"], 0.22, 0.12]],
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "kind"], ["highway", "major_road"], 0.14, 0], 13, ["match", ["get", "kind"], ["highway", "major_road"], 0.2, 0.1], 16, ["match", ["get", "kind"], ["highway", "major_road"], 0.26, 0.15]],
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, ["match", ["get", "kind"], ["highway", "major_road"], 1.6, 0.8]],
         } });
     }

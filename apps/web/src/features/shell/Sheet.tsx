@@ -43,8 +43,20 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
     setFull(Math.abs(v) > 0.11 ? v < 0 : d.base + dy < travel / 2);
   };
 
+  // Peeking, the sheet doesn't scroll, so swiping up anywhere on it (or a wheel) opens it: what's
+  // below the fold (the Brief's items) is one gesture away, not only behind Expand.
+  const touchY = useRef<number | null>(null);
+  const peek = {
+    onTouchStart: (e: React.TouchEvent) => { touchY.current = !full && isPhone() && e.touches.length === 1 ? e.touches[0]!.clientY : null; },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (touchY.current == null || drag.current) return;
+      if (touchY.current - e.touches[0]!.clientY > 24) { touchY.current = null; setFull(true); }
+    },
+    onWheel: (e: React.WheelEvent) => { if (!full && isPhone() && e.deltaY > 0) setFull(true); },
+  };
+
   return (
-    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)}>
+    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)} {...peek}>
       <div {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -63,6 +75,8 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
     overflow: { default: "auto", [media.phone]: "hidden" },
+    // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
+    overflowX: "hidden",
     overscrollBehavior: "contain",
     position: { default: "relative", [media.phone]: "fixed" },
     left: { default: null, [media.phone]: 0 },

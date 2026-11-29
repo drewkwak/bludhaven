@@ -9,7 +9,6 @@ import { restoreSearch } from "@bludhaven/schema";
 import { clearCase, deleteSaved, openSaved, removeStep, saveCase, setPresent, useCase, type CaseStep } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
-const MODEL: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
 const time = (at: number) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, string | number> }) {
@@ -18,7 +17,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
   const [name, setName] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const cur = JSON.stringify(current);
-  const go = (st: CaseStep) => nav({ ...restoreSearch(st.search) }, { push: true });
+  const go = (st: CaseStep) => nav({ ...restoreSearch(st.search) }, { push: true, fresh: true });
   if (!steps.length)
     return <p {...stylex.props(s.empty)}>Each question, chip change and Around pick becomes a step here. Click a step to go back to it; save the case to keep it.</p>;
   return (
@@ -39,7 +38,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
               </button>
               {open === i ? (
                 <div {...stylex.props(s.detail)}>
-                  {st.ask ? <p {...stylex.props(s.p)}>Read by {st.ask.models.map((m) => MODEL[m] ?? m).join(", ") || "no model"}.</p> : null}
+                  {st.ask ? <p {...stylex.props(s.p)}>{st.ask.route === "cache" ? "Answered by Ask from today's cache." : st.ask.route === "local" ? "Opened from a follow-up." : "Answered by Ask."}</p> : null}
                   <code {...stylex.props(s.code)}>{new URLSearchParams(Object.entries(st.search).filter(([k]) => !["z", "q"].includes(k)).map(([k, v]) => [k, String(v)])).toString() || "the default view"}</code>
                 </div>
               ) : null}
@@ -76,7 +75,7 @@ export function SavedTab({ nav }: { nav: Nav }) {
           <button type="button" {...stylex.props(s.go)} onClick={() => {
             openSaved(c);
             const last = c.steps[c.steps.length - 1];
-            if (last) nav({ ...restoreSearch(last.search) }, { push: true });
+            if (last) nav({ ...restoreSearch(last.search) }, { push: true, fresh: true });
           }}>
             <span {...stylex.props(s.q)}>{c.name}</span>
             <span {...stylex.props(s.label)}>{c.steps.length} steps · {new Date(c.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
@@ -89,9 +88,9 @@ export function SavedTab({ nav }: { nav: Nav }) {
 }
 
 const s = stylex.create({
-  empty: { margin: 0, padding: "14px 16px", fontSize: t.sm, lineHeight: 1.45, color: color.fg3 },
-  list: { listStyle: "none", margin: 0, padding: "6px 0" },
-  step: { display: "grid", gridTemplateColumns: "22px minmax(0,1fr) 20px", columnGap: "6px", paddingInline: "12px 8px", paddingBlock: "6px",
+  empty: { margin: 0, padding: "16px 20px", fontSize: t.sm, lineHeight: 1.45, color: color.fg3 },
+  list: { listStyle: "none", margin: 0, padding: "8px 0" },
+  step: { display: "grid", gridTemplateColumns: "22px minmax(0,1fr) 20px", columnGap: "8px", paddingInline: "18px 12px", paddingBlock: "10px",
     borderLeft: "2px solid transparent", backgroundColor: { default: "transparent", ":hover": color.raise } },
   stepOn: { borderLeftColor: color.ice },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: "1px" },
@@ -104,7 +103,7 @@ const s = stylex.create({
   detail: { gridColumn: "2 / 4", display: "grid", gap: "4px", paddingTop: "4px" },
   p: { margin: 0, fontSize: t.sm, color: color.fg3 },
   code: { fontSize: t.xs, color: color.fg2, overflowWrap: "anywhere" },
-  actions: { display: "flex", gap: "14px", paddingInline: "16px", paddingBlock: "10px", borderTop: `1px solid ${color.rule}` },
+  actions: { display: "flex", gap: "16px", paddingInline: "20px", paddingBlock: "14px", borderTop: `1px solid ${color.rule}` },
   btn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, color: { default: color.fg, ":hover": color.ice }, cursor: "pointer" },
   quiet: { color: { default: color.fg3, ":hover": color.fg2 } },
   form: { display: "flex", gap: "10px", flex: 1 },

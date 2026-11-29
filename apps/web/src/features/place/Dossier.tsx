@@ -15,8 +15,8 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { lazy, Suspense, useMemo, useState } from "react";
-import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { inRank, LEVEL_CUBES, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -27,6 +27,7 @@ import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
+import { lowerName } from "../../lib/lowerName";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -64,12 +65,14 @@ export function Dossier(p: DossierProps) {
   );
 }
 
-function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame, podium = 0 }: {
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame, withFrame, podium = 0 }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
+  /** A second dataset asked with rent ("rent and crime in Bushwick"): its own answer beside rent's. */
+  withFrame?: EventFrame;
   /** How many of the ranked rows an Ask answer above already shows; the list starts after them. */
   podium?: number;
 }) {
@@ -90,9 +93,23 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where={focus.name}><FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}{withFrame && !eventFrame && places ? <EventLead ev={withFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
+}
+
+/**
+ * Under a question about a dataset (evictions, rats, crime), the place's rent dossier is not the
+ * answer, so it waits closed under its own heading instead of reading as the answer in big type.
+ */
+function RentBelow({ on, where, children }: { on: boolean; where: string; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <details {...stylex.props(s.rentBelow)}>
+      <summary {...stylex.props(s.rentSum)}>Rent in {where}</summary>
+      {children}
+    </details>
+  );
 }
 
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
@@ -108,7 +125,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
   const prev = yi > 0 ? lane!.values[yi - 1] : null;
-  const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)))
+  const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)) && rankablePlace(ev.level, x.id, (t) => places.tract[t]?.[1]))
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
   const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
@@ -131,7 +148,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
           ))}
         </tbody>
       </table>}
-      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
+      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }
@@ -146,7 +163,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
   // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
   const capped = ranked.filter((x) => x.capped);
-  const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
+  const unit = (ev ? ev.level : r.info.level) === "nta" ? "neighborhoods" : (ev ? ev.level : r.info.level) === "zip" ? "ZIPs" : "tracts";
+  const evName = ev ? `${ev.catLabel ? `${lowerName(ev.catLabel)} ` : ""}${lowerName(LAYER_INFO[ev.dataset]?.name ?? ev.dataset)}` : "";
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>
@@ -155,13 +173,13 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         <tbody>
           {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
-            const t0 = places?.tract[x.id];
+            const t0 = places?.tract[x.id], n0 = places?.nta[x.id];
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
-                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
+                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : n0 ? n0[0] : unit === "ZIPs" ? `ZIP ${x.id}` : x.id}<span {...stylex.props(s.dimText)}>{t0 ? ` · ${places?.nta[t0[1]]?.[0] ?? ""}` : n0?.[1] ? ` · ${n0[1]}` : ""}</span></td>
                 <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
               </tr>
             );
@@ -169,8 +187,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         </tbody>
       </table>
       <p {...stylex.props(s.mth)}>
-        {capped.length > 1 ? `${count(capped.length)} tracts are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
-        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+        {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>
     </div>
   );
@@ -190,6 +208,9 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
   const cityM = city.moe[r.basis]?.[ci];
   const latestPer = per(r, h.latest);
   const isDefault = r.lens === "change" && r.from === h.baseline && r.year === h.latest && r.basis === "real-all";
+  // Rises whose estimates the map holds out of ranks (a margin over half the value) don't lead here either.
+  const sure = new Map(fr && r.info.level === "tract" ? fr.ids.map((id, k) => [id, inRank(fr.areas[k]!)] as const) : []);
+  const rises = (h?.rises ?? []).filter((x) => sure.get(x.id) !== false);
   return (
     <div>
       <div {...stylex.props(s.dh)}>
@@ -214,10 +235,10 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
         )}
       </p>
       <details {...stylex.props(s.blk)} open={!!search.rail}>
-        <summary {...stylex.props(s.summary)}><span {...stylex.props(s.sumL)}>Largest clear rises after inflation</span><span>{h.rises.length} neighborhoods</span></summary>
+        <summary {...stylex.props(s.summary)}><span {...stylex.props(s.sumL)}>Largest clear rises after inflation</span><span>{rises.length} neighborhoods</span></summary>
         <table {...stylex.props(s.table)}>
           <tbody>
-            {h.rises.map((x, i) => {
+            {rises.map((x, i) => {
               const tr = places?.tract[x.id];
               return (
                 <tr key={x.id} onClick={() => onSelect(x.id)} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0}
@@ -597,6 +618,9 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  rentBelow: { borderTop: `1px solid ${color.rule}` },
+  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },

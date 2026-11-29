@@ -3,6 +3,8 @@
 // or per 1,000 homes. Read from the keyless table-based summary files, one pipe-delimited file per
 // table, each row a geography with an estimate (E) and a 90% margin of error (M) per line of the table.
 //   B01003 total population · B25002 occupancy (housing units, occupied, vacant) · B25003 tenure (owner, renter)
+//   B19001 households by income bracket · B19013 median household income (ADR 0021: a median does not
+//   sum, so NTAs and the city interpolate one from summed brackets; both are capped)
 // Tracts and ZCTAs come straight from the files; NTAs are sums of their tracts (2020 tracts nest in
 // 2020 NTAs), boroughs are the five counties, and the city is their sum. A sum's margin of error is the
 // root of the summed squares, the Census Bureau's approximation for aggregated estimates.
@@ -12,6 +14,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { QUALITY_VERSION, type AcsIncome } from "@bludhaven/schema";
 
 export const ACS_YEAR = 2024;
 const BASE = `${config.census.summaryFiles}/${ACS_YEAR}/table-based-SF/data/5YRData`;
@@ -24,9 +27,105 @@ export const ACS_FIELDS = [
   ["vacant", "B25002", 3],
   ["owner_occupied", "B25003", 2],
   ["renter_occupied", "B25003", 3],
+  ["households", "B19001", 1],
+  ["median_household_income", "B19013", 1],
 ] as const;
 export type AcsField = (typeof ACS_FIELDS)[number][0];
 const TABLES = [...new Set(ACS_FIELDS.map((f) => f[1]))];
+const MEDIAN = ACS_FIELDS.findIndex((f) => f[0] === "median_household_income");
+
+/** Lower bounds of B19001's brackets (lines 2 to 17); the last is "$200,000 or more". */
+export const INCOME_BRACKETS = [0, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 60000, 75000, 100000, 125000, 150000, 200000];
+/** B19013 publishes this for "$250,000 or more". */
+export const INCOME_TOPCODE = 250001;
+/** The earlier 5-year vintage for change (2015–2019: no years shared with 2020–2024), and CPI-U annual averages. */
+export const INCOME_THEN = 2019;
+export const CPI_U: Record<number, number> = { 2019: 255.657, 2024: 313.689 };
+
+/**
+ * The median of grouped counts: linear within the bracket holding the middle household. A median in the
+ * open top bracket returns that bracket's lower bound (read "this or more"); no households, null.
+ */
+export function bracketMedian(counts: (number | null)[], bounds = INCOME_BRACKETS, openTop: "bound" | "null" = "bound") {
+  const n = counts.reduce<number>((a, c) => a + (c ?? 0), 0);
+  if (!(n > 0)) return null;
+  const half = n / 2;
+  let cum = 0;
+  for (let i = 0; i < bounds.length; i++) {
+    const c = counts[i] ?? 0;
+    if (cum + c >= half && c > 0) {
+      if (i === bounds.length - 1) return openTop === "null" ? null : bounds[i]!;
+      return Math.round(bounds[i]! + ((half - cum) / c) * (bounds[i + 1]! - bounds[i]!));
+    }
+    cum += c;
+  }
+  return openTop === "null" ? null : bounds[bounds.length - 1]!;
+}
+
+/** Sum bracket rows (one count per bracket) into parents. */
+export function sumBrackets(rows: Map<string, number[]>, parentOf: (k: string) => string | null | undefined) {
+  const out = new Map<string, number[]>();
+  for (const [k, v] of rows) {
+    const p = parentOf(k);
+    if (!p) continue;
+    const a = out.get(p) ?? INCOME_BRACKETS.map(() => 0);
+    v.forEach((x, i) => (a[i]! += x));
+    out.set(p, a);
+  }
+  return out;
+}
+
+/** Parse a Census Data API table (header row, then rows) into key -> bracket counts, keyed like parseAcsTable. */
+export function parseApiBrackets(json: string[][], level: "tract" | "county") {
+  const [head, ...rows] = json;
+  const cols = INCOME_BRACKETS.map((_, i) => head!.indexOf(`B19001_${String(i + 2).padStart(3, "0")}E`));
+  if (cols.some((c) => c < 0)) throw new Error("B19001: missing bracket columns");
+  const st = head!.indexOf("state"), co = head!.indexOf("county"), tr = head!.indexOf("tract");
+  const out = new Map<string, number[]>();
+  for (const r of rows) {
+    const id = level === "tract" ? `${r[st]}${r[co]}${r[tr]}` : `${r[st]}${r[co]}`;
+    out.set(id, cols.map((c) => Math.max(0, Number(r[c]) || 0)));
+  }
+  return out;
+}
+
+/**
+ * The 2020-from-2010 tract relationship file, NYC rows only: 2020 tract -> [2010 tract, share of the 2010
+ * tract's land inside it]. Columns are found by name; the file is pipe-delimited.
+ */
+export function parseTractRelationship(text: string) {
+  const rows = text.split("\n");
+  const head = rows[0]!.replace(/^\uFEFF/, "").trim().split("|");
+  const col = (n: string) => { const i = head.indexOf(n); if (i < 0) throw new Error(`relationship file: no ${n}`); return i; };
+  const t20 = col("GEOID_TRACT_20"), t10 = col("GEOID_TRACT_10"), land10 = col("AREALAND_TRACT_10"), part = col("AREALAND_PART");
+  const out = new Map<string, [string, number][]>();
+  for (let i = 1; i < rows.length; i++) {
+    const f = rows[i]!.trim().split("|");
+    const a = f[t20], b = f[t10];
+    if (!a || !b || !NYC_COUNTIES.includes(a.slice(0, 5))) continue;
+    const l = Number(f[land10]), p = Number(f[part]);
+    if (!(l > 0) || !(p > 0)) continue;
+    (out.get(a) ?? out.set(a, []).get(a)!).push([b, p / l]);
+  }
+  return out;
+}
+
+/** Carry older-tract bracket counts onto 2020 tracts by land share. */
+export function crosswalkBrackets(old: Map<string, number[]>, rel: Map<string, [string, number][]>) {
+  const out = new Map<string, number[]>();
+  for (const [t20, parts] of rel) {
+    const a = INCOME_BRACKETS.map(() => 0);
+    let any = false;
+    for (const [t10, w] of parts) {
+      const v = old.get(t10);
+      if (!v) continue;
+      any = true;
+      v.forEach((x, i) => (a[i]! += x * w));
+    }
+    if (any) out.set(t20, a);
+  }
+  return out;
+}
 
 /** The five boroughs' counties: Bronx, Kings, New York, Queens, Richmond. */
 export const NYC_COUNTIES = ["36005", "36047", "36061", "36081", "36085"];
@@ -115,6 +214,38 @@ async function download(table: string) {
   return file;
 }
 
+async function cached(dir: string, name: string, url: string) {
+  await mkdir(dir, { recursive: true });
+  const file = `${dir}/${name}`;
+  if (!(await Bun.file(file).exists())) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(300_000) });
+    if (!res.ok || res.redirected) throw new Error(`${name}: HTTP ${res.status}${res.redirected ? " (redirected)" : ""}`);
+    const body = new Uint8Array(await res.arrayBuffer());
+    if (name.endsWith(".json")) JSON.parse(new TextDecoder().decode(body)); // never cache an error page
+    await Bun.write(file, body);
+    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+  }
+  return file;
+}
+
+/** The older vintage's B19001 for NYC tracts (2010 geography) and counties, from the Data API. */
+async function incomeThen() {
+  const dir = paths.raw("acs", String(INCOME_THEN));
+  const cols = ["NAME", ...INCOME_BRACKETS.map((_, i) => `B19001_${String(i + 2).padStart(3, "0")}E`)].join(",");
+  if (!config.census.apiKey) throw new Error("set CENSUS_API_KEY (the Data API refuses keyless calls)");
+  const api = `${config.census.api}/${INCOME_THEN}/acs/acs5?key=${encodeURIComponent(config.census.apiKey)}&get=${cols}`;
+  const tracts = new Map<string, number[]>();
+  for (const c of NYC_COUNTIES) {
+    const f = await cached(dir, `b19001-tract-${c}.json`, `${api}&for=tract:*&in=state:36%20county:${c.slice(2)}`);
+    for (const [k, v] of parseApiBrackets(await Bun.file(f).json(), "tract")) tracts.set(k, v);
+  }
+  const cf = await cached(dir, "b19001-county.json", `${api}&for=county:${NYC_COUNTIES.map((c) => c.slice(2)).join(",")}&in=state:36`);
+  const counties = parseApiBrackets(await Bun.file(cf).json(), "county");
+  const rf = await cached(paths.raw("census", "rel2020"), "tab20_tract20_tract10_natl.txt", `${config.census.relationships}/rel2020/tract/tab20_tract20_tract10_natl.txt`);
+  const rel = parseTractRelationship(await Bun.file(rf).text());
+  return { tracts, counties, rel, inputs: { b19001_then: dir.replace(paths.raw(), "raw"), tract_relationship: rf.replace(paths.raw(), "raw") } };
+}
+
 export async function buildAcs() {
   const store = openStore();
   const J = (b: Uint8Array | undefined) => JSON.parse(new TextDecoder().decode(b!));
@@ -152,6 +283,40 @@ export async function buildAcs() {
   const ntas = rollUp(tracts, (k) => ntaOf.get(k));
   const city = rollUp(counties, () => "nyc");
 
+  // A median does not sum: NTAs and the city get one interpolated from their summed brackets (ADR 0021).
+  const bracketFile = await download("B19001");
+  const bk = parseAcsTable(await Bun.file(bracketFile).text(), "B19001", INCOME_BRACKETS.map((_, i) => i + 2), (z) => zipIds.has(z));
+  const counts = (prefix: string) => new Map([...bk].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v.map((e) => e[0] ?? 0)]));
+  const tractBk = counts("tract:"), countyBk = counts("county:");
+  const ntaBk = sumBrackets(tractBk, (k) => ntaOf.get(k)), cityBk = sumBrackets(countyBk, () => "nyc");
+  for (const [k, row] of ntas) row[MEDIAN] = [bracketMedian(ntaBk.get(k) ?? []), null];
+  for (const [k, row] of city) row[MEDIAN] = [bracketMedian(cityBk.get(k) ?? []), null];
+  const withMedian = [...tracts].filter(([k, r]) => tractIds.has(k) && r[MEDIAN]![0] !== null);
+  const atCap = withMedian.filter(([, r]) => r[MEDIAN]![0]! >= INCOME_TOPCODE).length;
+
+  let earlier: AcsIncome["earlier"];
+  const thenInputs: Record<string, string> = {};
+  try {
+    const t = await incomeThen();
+    const cpi = Math.round((CPI_U[ACS_YEAR]! / CPI_U[INCOME_THEN]!) * 1e4) / 1e4;
+    const med = (c: number[] | undefined) => { const m = c ? bracketMedian(c, INCOME_BRACKETS, "null") : null; return m === null ? null : Math.round(m * cpi); };
+    const tBk = crosswalkBrackets(t.tracts, t.rel);
+    const nBk = sumBrackets(new Map([...tBk].filter(([k]) => tractIds.has(k))), (k) => ntaOf.get(k));
+    const rec = (ids: Iterable<string>, m: Map<string, number[]>) => Object.fromEntries([...ids].sort().map((k) => [k, med(m.get(k))]));
+    earlier = {
+      vintage: `${INCOME_THEN} 5-year`,
+      cpi_factor: cpi,
+      tract: rec([...tractIds].filter((k) => tBk.has(k)), tBk),
+      nta: rec(nBk.keys(), nBk),
+      borough: rec(t.counties.keys(), t.counties),
+      city: { nyc: med(sumBrackets(t.counties, () => "nyc").get("nyc")) },
+    };
+    Object.assign(thenInputs, t.inputs);
+  } catch (e) {
+    log(`acs: no ${INCOME_THEN} income for change (${(e as Error).message}); publishing without it`);
+  }
+  const income: AcsIncome = { brackets: INCOME_BRACKETS, derived: ["nta", "city"], topcoded_at: INCOME_TOPCODE, derived_top: INCOME_BRACKETS.at(-1)!, ...(earlier ? { earlier } : {}) };
+
   const missing = [...tractIds].filter((t) => !tracts.has(t));
   if (missing.length > 20) throw new Error(`ACS: ${missing.length} of ${tractIds.size} tracts missing; wrong file?`);
   const obj = (m: Map<string, Est[]>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, flat(v)]));
@@ -166,6 +331,7 @@ export async function buildAcs() {
     zip: obj(zips),
     borough: obj(counties),
     city: obj(city),
+    income,
   };
   const setRel = await putHashed(store, "sets", "acs", "json", JSON.stringify(set));
   const c = city.get("nyc")!;
@@ -174,13 +340,22 @@ export async function buildAcs() {
     refreshed_at: new Date().toISOString(),
     source_updated_at: { acs: `${ACS_YEAR} 5-year` },
     watermark: null,
-    inputs,
+    inputs: { ...inputs, ...thenInputs },
     years: {},
     breaks: {},
     cubes: {},
     files: { set: setRel },
-    headline: { vintage: set.vintage, population: c[0]![0], housing_units: c[1]![0], renter_occupied: c[5]![0], tracts: Object.keys(set.tract).length, ntas: ntas.size, zips: zips.size },
+    headline: { vintage: set.vintage, population: c[0]![0], housing_units: c[1]![0], renter_occupied: c[5]![0], median_household_income: c[MEDIAN]![0], tracts: Object.keys(set.tract).length, ntas: ntas.size, zips: zips.size },
+    // C13: B19013 caps tract and ZIP medians at "$250,000 or more"; NTA and city medians cap at $200,000+.
+    quality: {
+      version: QUALITY_VERSION,
+      checked_at: new Date().toISOString(),
+      measures: { median_household_income: { topcoded: { at: INCOME_TOPCODE, share: withMedian.length ? Math.round((atCap / withMedian.length) * 1000) / 1000 : 0, years: [ACS_YEAR] } } },
+      issues: atCap ? [{ check: "cap", severity: "warn", measure: "median_household_income", level: "tract", year: ACS_YEAR,
+        summary: `${Math.round((atCap / withMedian.length) * 1000) / 10}% of tracts sit at the source's cap of $250,000+; they tie at the top of any rank.` }] : [],
+    },
     changes: { kind: "publish", summary: root.datasets.acs ? `ACS ${set.vintage} refreshed` : `Population and housing units (ACS ${set.vintage}) for every tract, NTA and ZIP` },
   });
+  log(`acs: median household income ${c[MEDIAN]![0]} (city, interpolated), ${atCap} tracts capped${earlier ? `, change from ${earlier.vintage}` : ""}`);
   log(`acs: ${set.vintage}, ${Object.keys(set.tract).length} tracts (${missing.length} without a row), ${ntas.size} NTAs, ${zips.size} ZIPs; population ${c[0]![0]?.toLocaleString()}; ${v}`);
 }

@@ -29,3 +29,23 @@ export function ftsQuery(q: string): string | null {
   if (!toks.length) return null;
   return toks.map((t, i) => `"${t}"${i === toks.length - 1 && /[A-Z]/.test(t) ? "*" : ""}`).join(" ");
 }
+
+// Short borough names people type ("bklyn", "bx"), as the index spells them.
+const BORO_ALIAS: Record<string, string> = { BKLYN: "BROOKLYN", BK: "BROOKLYN", BKN: "BROOKLYN", BX: "BRONX", MN: "MANHATTAN", MANH: "MANHATTAN", QNS: "QUEENS", QN: "QUEENS" };
+const TYPES = new Set(Object.values(WORDS).filter((w) => w.length <= 4 && !["E", "W", "N", "S", "NEW"].includes(w)));
+
+/**
+ * A forgiving query for "did you mean": the house number exact, borough nicknames spelled out, the
+ * street type left out (St for Ave is a common slip), and each word of the street name matched by
+ * its first letters ("monro" finds MONROE, "tompkns" finds TOMPKINS). Only for suggestions the
+ * person picks from; never to answer as if the address were found.
+ */
+export function fuzzyQuery(q: string): string | null {
+  const toks = normalizeTokens(q).map((t) => BORO_ALIAS[t] ?? t);
+  const house = toks.filter((t) => /^\d+$/.test(t));
+  const words = toks.filter((t) => /[A-Z]/.test(t) && !TYPES.has(t));
+  if (!house.length || !words.length) return null;
+  const stem = (t: string) => (t.length >= 5 ? t.slice(0, Math.max(3, Math.ceil(t.length * 0.6))) : t.length >= 3 ? t.slice(0, 3) : t);
+  const BOROS = new Set(["BROOKLYN", "BRONX", "MANHATTAN", "QUEENS"]);
+  return [...house.map((t) => `"${t}"`), ...words.map((t) => (BOROS.has(t) ? `"${t}"` : `"${stem(t)}"*`))].join(" ");
+}

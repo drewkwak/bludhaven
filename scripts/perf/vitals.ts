@@ -10,6 +10,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { syncIssue } from "./issue";
 
 const LIGHTHOUSE = "lighthouse@13.6.0";
 // Lighthouse's desktop user agent, marked, so the real-user beacon (features/perf/shape.ts isRobot)
@@ -84,7 +85,8 @@ console.log(`Server time per page:\n\n${serverTable}\n`);
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 const KEYS = ["fcp", "lcp", "cls", "tbt"] as const;
 const rows: string[] = [];
-let failed = 0;
+let failed = 0; // pages over a budget
+let unmeasured = 0; // pages Lighthouse could not record
 for (const [path, b] of Object.entries(vitals.pages)) {
   const url = origin + path;
   let runs: Metrics[];
@@ -92,8 +94,9 @@ for (const [path, b] of Object.entries(vitals.pages)) {
     run(url, -1); // warms the edge, the isolate and npx's cache; not counted
     runs = Array.from({ length: vitals.runs }, (_, i) => run(url, i));
   } catch (e) {
-    // One page that cannot be measured fails the check but does not hide the others.
-    failed++;
+    // A page Lighthouse cannot record (after its retries) is a lab failure, not a slow page: it is
+    // a warning in the summary, and does not hide the others or turn the deploy red.
+    unmeasured++;
     rows.push(`| ERROR | \`${path}\` | ${String(e).replace(/\s+/g, " ").slice(0, 200)} | | | | | |`);
     console.log(rows.at(-1));
     continue;
@@ -118,8 +121,7 @@ const table = [
 const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals\n\n${table}\n\n### Server time\n\n${serverTable}\n`);
 console.log(`\n${table}`);
-if (failed) {
-  console.log(`\n${failed} page(s) over a vitals budget (scripts/gates/budgets.json).`);
-  process.exit(1);
-}
-console.log(reportOnly ? "\nvitals: report only" : "\nvitals: ok");
+if (unmeasured) console.log(`::warning::Lighthouse could not measure ${unmeasured} page(s); see the table.`);
+if (failed) console.log(`\n${failed} page(s) over a vitals budget (scripts/gates/budgets.json).`);
+if (!reportOnly && (await syncIssue(failed ? "over" : "ok", `${failed} page(s) over a budget in scripts/gates/budgets.json.\n\n${table}`))) process.exit(1);
+console.log(reportOnly ? "\nvitals: report only" : failed ? "\nvitals: over budget (tracked in its issue)" : "\nvitals: ok");

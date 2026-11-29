@@ -5,7 +5,8 @@ import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
-export interface Building { label: string; bbl: string }
+/** The address searched last, shown over the tract when it has no building page to open. */
+export interface Building { label: string; bbl?: string; /** The question that found it, when it wasn't the address alone. */ q?: string }
 
 export async function bblForBin(boot: Boot, bin: string): Promise<string | undefined> {
   if (!/^[1-5]\d{6}$/.test(bin)) return undefined;

@@ -10,6 +10,7 @@ import { CITY_FRAME, cityXY, networkShard, NETWORKS_FORMAT, type NetworkFile, ty
 import { config, paths } from "../config";
 import { Duck } from "../duck";
 import { log } from "../log";
+import { pool } from "../publish/pool";
 import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
 import { loadContacts, loadFacts, ownersRaw, plutoFile } from "./load";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "./pull";
@@ -130,14 +131,15 @@ export async function buildOwners() {
   }));
   if (await store.exists(PUB + done)) log(`owners: set ${set} already written`);
   else {
-    let bytes = 0;
-    for (const [i, f] of files.entries()) {
+    // R2 puts are latency-bound: one at a time, 11,880 files took ~50 minutes in Actions.
+    let bytes = 0, put = 0;
+    await pool(files, async (f) => {
       const body = JSON.stringify(f);
       bytes += body.length;
       await store.put(`${PUB}${base}n/${f.id}.json`, body, "application/json");
-      if (i % 2000 === 0) log(`owners: ${i.toLocaleString()} of ${files.length.toLocaleString()} network files`);
-    }
-    for (const [sh, m] of index) await store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(m), "application/json");
+      if (++put % 2000 === 0) log(`owners: ${put.toLocaleString()} of ${files.length.toLocaleString()} network files`);
+    });
+    await pool([...index], ([sh, m]) => store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(m), "application/json"));
     await store.put(`${PUB}${base}city.svg`, citySvg(facts.values()), "image/svg+xml");
     log(`owners: ${files.length.toLocaleString()} network files (${(bytes / 1e6).toFixed(1)} MB), ${index.size} lot shards`);
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));

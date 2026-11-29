@@ -17,6 +17,7 @@ bun run e2e --ui                             # Playwright's UI mode
 | `map.e2e.ts` | The landing map (rent change by tract), legend, city dossier, URL state |
 | `ask.e2e.ts` | Parser-only questions, model questions over the full catalog, the Ask API, refusals |
 | `places.e2e.ts` | `/b/{BBL}`, `/t/`, `/n/`, `/z/` pages, server-rendered HTML, missing lots, address search to building page |
+| `bar.e2e.ts` | Each of the 50 usefulness questions typed into the ⌘K bar and sent with Enter: it opens an answer, or asks which building or neighborhood, never a related citywide map or Ask's nearest-data list |
 | `catalog.e2e.ts` | `/catalog` |
 | `a11y.e2e.ts` | axe (WCAG 2.2 AA + best practice) on every page and the main workspace states, a keyboard walk that checks each stop shows focus, the skip link, map-only shortcuts, and the nonce CSP with Trusted Types |
 | `layout.e2e.ts` | At 1280, 1440 and 1512 px, with and without a selection: Flat/3D stays in the map footer, nothing in the footer or top bar overlaps or is cut off, the side panel fits; screenshots of the footer |

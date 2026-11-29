@@ -14,9 +14,44 @@ for (const p of pages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.h1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${p.path}$`));
     expect(errors).toEqual([]);
+    // The building's 3D view loads once the page is idle; shoot it drawn, so the picture is stable.
+    if (p.path.startsWith("/b/")) await expect(page.getByRole("button", { name: "3D" })).toBeVisible();
     await expect(page).toHaveScreenshot(p.shot, { fullPage: true });
   });
 }
+
+test("the building rises out of the street map as a 3D model, and Plan brings the map back", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  const model = page.getByRole("img", { name: /^3D model of 475 Tompkins Avenue: 17 metres, 5 floors/ });
+  await expect(model).toBeVisible();
+  await expect(page.getByText("17 m to the roof · 5 floors · 1931")).toBeVisible();
+  // Arrow keys turn it.
+  await model.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("button", { name: "Plan" }).click();
+  await expect(model).toBeHidden();
+  await expect(page.getByRole("img", { name: /^Street map: 475 Tompkins Avenue/ })).toBeVisible();
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("img", { name: /^3D model of/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
+test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  await page.getByRole("button", { name: "Sun" }).click();
+  await page.getByRole("button", { name: "Dec 21" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sunrise 7:1\d AM, sunset 4:3\d PM/ })).toBeVisible();
+  const clock = page.getByRole("slider", { name: "Time of day" });
+  await clock.fill("720");
+  await expect(page.getByRole("img", { name: /^Sun on 475 Tompkins Avenue: 475 Tompkins Avenue, 12:00 PM · sun 2\d° up in the south/ })).toBeVisible();
+  // One lane and one table row per floor of a five-storey building.
+  for (let f = 1; f <= 5; f++) await expect(page.getByRole("img", { name: new RegExp(`^Floor ${f}: `) })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("South side");
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
 
 test("the server-rendered HTML already holds the building's facts", async ({ request }) => {
   const html = await (await request.get("/b/3018520001")).text();
@@ -30,16 +65,81 @@ test("a lot that doesn't exist says so, and isn't indexed", async ({ page }) => 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
-test("an address typed in the command line leads to its building page", async ({ page }) => {
+test("an address picked in the command line opens its building page", async ({ page }) => {
   await open(page, "/");
   const box = page.getByRole("combobox", { name: "Ask about any place or dataset" });
   await box.fill("475 tompkins");
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
   await expect(option).toBeVisible();
   await option.click();
-  const link = page.getByRole("link", { name: /Building · tax lot 3018520001/ });
-  await expect(link).toBeVisible();
-  await link.click();
-  await expect(page).toHaveURL(/\/b\/3018520001$/);
+  // The picked address goes along, so the page can name the building by it.
+  await expect(page).toHaveURL(/\/b\/3018520001\?a=475(%20|\+)Tompkins/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
+  // Same address as the lot's, so no "Tax lot listed as" line.
+  await expect(page.getByText(/Tax lot listed as/)).toHaveCount(0);
+});
+
+test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: "What you clicked: HPD complaints" });
+  await expect(box).toBeVisible();
+  await expect(box).toContainText(/HPD complaints: \d+ at this building in the twelve months/);
+  await expect(page.locator("#strip")).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
+  await box.getByRole("link", { name: "Show every record type" }).click();
+  await expect(box).toBeHidden();
+});
+
+test("a record type on the building page opens its records", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  await page.getByRole("link", { name: "HPD violations: show the records" }).click();
+  await expect(page).toHaveURL(/#lane-hpdviol$/);
+  await expect(page.getByRole("region", { name: /^What you clicked: HPD violations/ })).toBeVisible();
+  await page.getByRole("link", { name: "HPD violations: show every record type" }).click();
+  await expect(page.getByRole("region", { name: /^What you clicked/ })).toBeHidden();
+});
+
+test("an opened record type names its records when they're published", async ({ page }) => {
+  // The fixture has no lotrecords set: serve a small one beside the real root manifest.
+  await page.route("**/pub/manifest.json", async (route) => {
+    const r = await route.fetch();
+    const j = await r.json();
+    j.datasets.lotrecords = { version: "t", manifest: "manifests/lotrecords/t.json" };
+    await route.fulfill({ response: r, json: j });
+  });
+  await page.route("**/pub/manifests/lotrecords/t.json", (route) => route.fulfill({ json: { files: { index: "lotrecords/t/index.json", lots: "lotrecords/t/lots/" } } }));
+  await page.route("**/pub/lotrecords/t/index.json", (route) => route.fulfill({ json: { v: 1, from: "2024-01-01" } }));
+  await page.route("**/pub/lotrecords/t/lots/301852.json", (route) => route.fulfill({ json: { "3018520001": {
+    records: { hpdcomp: [
+      ["2026-04-14", "9001", "HEAT/HOT WATER", "ENTIRE BUILDING", "CLOSE", "3B", null],
+      ["2026-02-02", "9000", "PLUMBING", "LEAKY FAUCET", "OPEN", null, null],
+    ] },
+    total: { hpdcomp: 2 },
+  } } }));
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: /^What you clicked: HPD complaints/ });
+  await expect(box.getByRole("list", { name: /newest first$/ }).getByRole("listitem").filter({ hasText: "Apr 14, 2026" })).toContainText("Entire building");
+  await expect(box).toContainText("All 2 since January 2024");
+  await box.screenshot({ path: "test-results/lane-records.png" });
+});
+
+test("on a narrower window the building page's columns stack instead of drawing over each other", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/b/3018520001");
+  const mid = await page.getByRole("region", { name: "Map" }).boundingBox();
+  const right = await page.getByRole("complementary", { name: "Connected records" }).boundingBox();
+  expect(mid && right).toBeTruthy();
+  expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
+  expect(right!.height).toBeGreaterThan(100);
+});
+
+test("a record type on a tract page opens those records on the map, the tract selected", async ({ page }) => {
+  await open(page, "/t/36047026900");
+  const link = page.getByRole("link", { name: /: show the records$/ }).first();
+  // The fixture has no lot-level files, so the named buildings are checked on staging; here the
+  // link must land on the map with that dataset drawn and the tract selected.
+  const name = (await link.textContent())!;
+  await link.click();
+  await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
 });

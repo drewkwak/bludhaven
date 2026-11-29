@@ -11,6 +11,7 @@ import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludha
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
+import type { AnswerPaint } from "../../lib/answerMap";
 import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -30,8 +31,11 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame, encoding }: {
-  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame; encoding?: EncodingView;
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame, paint, encoding }: {
+  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+  /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
+  paint?: AnswerPaint | null;
+  encoding?: EncodingView;
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
@@ -52,7 +56,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   if (search.relief) sub += ". Height, same value";
   if (fade) sub += ". Faded where the survey's margin is wide";
 
-  const bi = enc === "bivariate" ? encoding?.bi : undefined;
+  const bi = enc === "bivariate" && !paint ? encoding?.bi : undefined;
   if (bi) {
     const level = eventFrame?.level ?? r.info.level;
     const word = WORD[level as keyof typeof WORD] ?? "areas";
@@ -90,9 +94,49 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
     );
   }
 
+  if (paint) {
+  const pf = paint.kind === "areas" ? paint : undefined;
+  const pc = pf ? palettes.dark.count.slice(pf.shift) : [];
+  return (
+    <div {...stylex.props(s.legend)}>
+      <div {...stylex.props(s.t)}>
+        <b {...stylex.props(s.b)}>{paint.title}</b>
+        <span {...stylex.props(s.sub)}>{paint.unit}</span>
+      </div>
+      {pf ? (
+        <div {...stylex.props(s.ramp)}>
+          <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} word={WORD[pf.level]} />
+          <div {...stylex.props(s.sw)}>
+            {pc.map((c, i) => (
+              <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />
+            ))}
+            <span {...stylex.props(s.gapCell)} />
+            <span {...stylex.props(s.cell, s.none)} title="No value" />
+          </div>
+          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+          {pf.frame.breaks.map((b, i) => (
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}>
+              {b.toFixed(pf.digits ?? 0)}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div {...stylex.props(s.keys)}>
+          <span {...stylex.props(s.nc)}>
+            <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
+            Sized by {paint.unit.split(",")[0]}
+          </span>
+        </div>
+      )}
+      <div />
+    </div>
+  );
+  }
   if (eventFrame) {
     const ch = eventFrame.change;
-    const cols = ch ? palettes.dark.change : hex ? hexRamp() : palettes.dark.count;
+    // Counts use the top of the ramp only (lib/countScale), so the legend shows the colors in use.
+    const shift = (eventFrame as { shift?: number }).shift ?? 0;
+    const cols = ch ? palettes.dark.change : hex ? hexRamp() : palettes.dark.count.slice(shift);
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
@@ -125,7 +169,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
-          <Bars areas={hex ? hex.classes : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
+          <Bars areas={hex ? hex.classes : shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />
@@ -142,7 +186,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         {keys.length ? (
           <div {...stylex.props(s.keys)}>
             {keys.map((k) => (
-              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
                 {k.label}
               </span>
@@ -163,7 +207,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
               {k.label}
             </span>
@@ -210,7 +254,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
             </span>
           ) : null}
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
               {k.label}
             </span>
@@ -294,7 +338,9 @@ const s = stylex.create({
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
   },
-  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
+  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", minWidth: 0, maxWidth: "100%" },
+  // A long key wraps instead of pushing the page wider on a phone.
+  ncLong: { whiteSpace: "normal" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   pending: { visibility: "hidden" },
