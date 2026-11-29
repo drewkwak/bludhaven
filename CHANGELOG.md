@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 21:17 — Compare two homes
+
+- New page, /compare: put two addresses (up to four) side by side. Each column is a home: when it
+  was built, its homes, its owner or landlord network, and rent in its tract. Rows cover the
+  building's own records over the last 12 months (HPD and DOB violations, hazardous violations,
+  complaints, evictions, housing court cases), the zoned elementary, middle and high schools with
+  DOE's results beside similar schools, the nearest subway entrance and parks, and the tract's
+  crime, shootings, crashes, noise, rats, restaurants and trees.
+- Counts become rates per 1,000 homes or residents, and the last column names the home with fewer
+  only when the gap is bigger than chance; otherwise it says too close to call. Every number links
+  to the records behind it.
+- The sex offender registry is linked to the state's own search rather than copied.
+- A building page has a "Compare with another home" link.
+
 ## 2026-11-28 20:59 — A new question starts from its own view
 
 - An Ask answer opened after another view kept that view's place, year and baseline when the new
