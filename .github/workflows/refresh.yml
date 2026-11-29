@@ -7,6 +7,8 @@
 # boundary GeoJSONSeq the cubes join to. The data pipeline seeds it once; until then this does
 # nothing. Turn it on with the repo variable REFRESH_ENABLED=true.
 #
+# Owner networks (ADR 0013) rebuild here too; their HPD contact files never go into state/.
+#
 # Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
 # points:tier2 (only when the inventory changes). Run those by hand.
 name: refresh
@@ -60,9 +62,18 @@ jobs:
         run: bun pipeline points:pull $DATASETS
       - name: Rebuild and publish the cubes
         run: bun pipeline points:cubes $DATASETS
+      - name: Owner networks
+        # HPD's registration contacts name people; ADR 0013 uses them only as hashed keys inside
+        # owners:build. Their CSVs stay on the runner (the state sync below leaves them out), so
+        # they are pulled again each day. PLUTO is pulled once per release.
+        if: env.DATASETS == ''
+        run: |
+          bun pipeline buildings:pull pluto
+          bun pipeline owners:pull
+          bun pipeline owners:build
       - name: Save the pull state
         if: always()
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*.csv" --exclude "owners/*.csv.sha256" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
