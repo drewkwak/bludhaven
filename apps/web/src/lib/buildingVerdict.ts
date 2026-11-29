@@ -114,13 +114,15 @@ export function reasons(v: Verdict): string {
   return `more ${list(worse)} per home than the rest of its block ${span}${good.length ? `, though ${list(good)}` : ""}.`;
 }
 
-/** A row's comparison in words: "about 3 times its block per home", never only a rate. */
+/** A row's comparison in words: "about 3 times its block, per home", never only a rate. */
 export function versusWords(l: LaneRead): string {
   if (l.side === "unknown") return l.per100 == null ? "no homes on record to compare" : "too few neighbors to compare";
   if (l.side === "worse")
     return !l.block100
       ? "where the rest of its block has none"
-      : `about ${(l.per100! / l.block100).toFixed(l.per100! / l.block100 < 3 ? 1 : 0)} times its block per home`;
-  if (l.side === "better") return l.n === 0 ? "none, where its block has some" : "fewer than its block per home";
-  return l.n === 0 ? "none here or on its block" : "about the same as its block per home";
+      : l.per100! / l.block100 >= 1.95
+        ? `about ${Math.round(l.per100! / l.block100)} times its block, per home`
+        : `about ${Math.round((l.per100! / l.block100 - 1) * 100)}% more than its block, per home`;
+  if (l.side === "better") return l.n === 0 ? "none, where its block has some" : "fewer than its block, per home";
+  return l.n === 0 ? "none here or on its block" : "about the same as its block, per home";
 }

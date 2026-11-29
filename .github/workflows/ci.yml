@@ -84,6 +84,10 @@ jobs:
       - name: Playwright
         if: steps.app.outputs.run == 'true'
         run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web
+      # The page as each failing test left it, in the log: the report artifact can't always be downloaded.
+      - name: Show each failure's page snapshot
+        if: failure()
+        run: find test-results -name error-context.md -exec sh -c 'echo "::group::$1"; head -c 20000 "$1"; echo "::endgroup::"' _ {} \;
       - name: Keep the report and the screenshot diffs
         if: failure()
         uses: actions/upload-artifact@v4

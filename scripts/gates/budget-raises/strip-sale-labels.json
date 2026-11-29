@@ -1,0 +1,4 @@
+{
+  "reason": "QA-109: the event strip places sale-price labels left or right so they never overlap (features/dossier/markLabels.ts). EventStrip is shared by the building and place pages, and /t/$geoid sat within 0.05 KB of its JS cap.",
+  "routes": { "/t/$geoid": { "js": 1, "total": 1 } }
+}

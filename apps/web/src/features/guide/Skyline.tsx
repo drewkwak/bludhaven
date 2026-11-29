@@ -2,9 +2,10 @@
 // column of light as tall as its 311 requests this year. The map picture is the same one the
 // first view already draws (neutral), so the only extra cost is one small cube. The columns rise
 // once, busiest first; with reduced motion they are simply there. The busiest ZIPs are listed,
-// and each one asks its question.
+// and each one asks its question. The city can be turned and tilted (drag), zoomed (wheel or
+// pinch-free +/- keys) and reset (double-click); a column names its ZIP on hover and asks on click.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
@@ -35,17 +36,77 @@ export function Skyline({
 }) {
   const data = useAsync(places ? () => loadSkyline(boot.root, boot.datasets, places) : null, [!!places]).data;
   const plane = useRef<HTMLDivElement>(null);
+  const floor = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
   const max = data?.columns[0]?.count ?? 1;
+  const view = useRef({ ...HOME });
+  const [hot, setHot] = useState<{ zip: string; x: number; y: number } | null>(null);
+  const draw = useCallback(() => {
+    for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
+  }, []);
+
+  // Drag turns (sideways) and tilts (up and down); the wheel zooms; a double-click goes back.
+  useEffect(() => {
+    const el = scene.current;
+    if (!el) return;
+    let from: { x: number; y: number; v: View; id: number } | null = null;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || (e.target as HTMLElement).closest("[data-ui]")) return;
+      from = { x: e.clientX, y: e.clientY, v: { ...view.current }, id: e.pointerId };
+    };
+    const move = (e: PointerEvent) => {
+      if (!from || e.pointerId !== from.id) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3 && !el.hasPointerCapture(e.pointerId)) {
+        el.setPointerCapture(e.pointerId);
+        el.dataset.drag = "";
+      }
+      view.current = { ...from.v, spin: from.v.spin + dx * 0.3, tilt: clamp(from.v.tilt - dy * 0.25, 0, 72) };
+      draw();
+    };
+    const up = (e: PointerEvent) => {
+      if (!from || e.pointerId !== from.id) return;
+      from = null;
+      // The click that ends a drag asks nothing.
+      if (el.hasPointerCapture(e.pointerId)) setTimeout(() => delete el.dataset.drag, 0);
+    };
+    const wheel = (e: WheelEvent) => {
+      if ((e.target as HTMLElement).closest("[data-ui]")) return;
+      e.preventDefault();
+      view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 2.4) };
+      draw();
+    };
+    const home = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("[data-ui]")) return;
+      view.current = { ...HOME };
+      draw();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("wheel", wheel, { passive: false });
+    el.addEventListener("dblclick", home);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("dblclick", home);
+    };
+  }, [draw]);
 
   // One entrance: the city tilts back, then the columns rise, busiest first.
   useEffect(() => {
     const el = plane.current;
     if (!el || !data || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate([{ transform: "rotateX(0deg) rotateZ(0deg) scale(0.9)" }, { transform: TILT }], {
-      duration: MOTION_MS.city,
-      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-      fill: "backwards",
-    });
+    for (const p of [el, floor.current])
+      p?.animate([{ transform: "rotateX(0deg) rotateZ(0deg) scale(0.9)" }, { transform: TILT }], {
+        duration: MOTION_MS.city,
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+        fill: "backwards",
+      });
     const beams = el.querySelectorAll<HTMLElement>("[data-beam]");
     beams.forEach((b, i) =>
       b.animate([{ transform: "rotateX(-90deg) scaleY(0)" }, { transform: "rotateX(-90deg) scaleY(1)" }], {
@@ -57,28 +118,49 @@ export function Skyline({
     );
   }, [data]);
 
-  const ask = (zip: string) => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `311 complaints in ${zip}` }));
+  const ask = (zip: string) => {
+    if (scene.current?.dataset.drag !== undefined) return;
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: `311 complaints in ${zip}` }));
+  };
+  const point = (zip: string) => (e: React.PointerEvent) => {
+    const r = scene.current?.getBoundingClientRect();
+    if (r && scene.current?.dataset.drag === undefined) setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top });
+  };
+  const hotCol = hot ? data?.columns.find((c) => c.zip === hot.zip) : undefined;
+  const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
   const when = data ? (data.through ? `Jan 1 to ${data.through}, ${data.year}` : String(data.year)) : "";
 
   return (
-    <div {...stylex.props(s.scene)} aria-hidden={data ? undefined : true}>
-      <div ref={plane} {...stylex.props(s.plane)}>
+    <div ref={scene} {...stylex.props(s.scene)} aria-hidden={data ? undefined : true}>
+      {/* The ground and the columns are two planes turned the same way: blending the ground
+          (lighten, below) would flatten a shared 3D plane and lay the columns down. */}
+      <div ref={floor} {...stylex.props(s.plane, s.floor)}>
         <div {...stylex.props(s.ground)}>{children}</div>
+      </div>
+      <div ref={plane} {...stylex.props(s.plane)}>
         {data?.columns.map((c) => {
           const [dx, dy] = offsetOf(c.lon, c.lat, center, zoom);
           const k = c.count / max;
+          // Opacity or a filter on the column itself would flatten its 3D, so only the leaves dim.
+          const mark = hot ? (hot.zip === c.zip ? s.hot : s.dim) : null;
           return (
             <span
               key={c.zip}
               {...stylex.props(s.col)}
               style={{ left: `calc(50% + ${dx}px)`, top: `calc(50% + ${dy}px)` }}
             >
-              <i {...stylex.props(s.foot)} style={{ opacity: 0.25 + 0.5 * k }} />
+              <i {...stylex.props(s.foot, mark)} style={{ opacity: 0.25 + 0.5 * k }} />
               <i
                 data-beam=""
                 {...stylex.props(s.beam)}
-                style={{ height: `${Math.max(4, Math.round(k * TALL))}px`, opacity: 0.35 + 0.65 * k }}
-              />
+                style={{ height: `${Math.max(8, Math.round(k * TALL))}px` }}
+                onPointerEnter={point(c.zip)}
+                onPointerMove={point(c.zip)}
+                onPointerLeave={() => setHot(null)}
+                onClick={() => ask(c.zip)}
+              >
+                <i {...stylex.props(s.line, mark)} style={{ opacity: 0.35 + 0.65 * k }} />
+              </i>
             </span>
           );
         })}
@@ -89,10 +171,31 @@ export function Skyline({
       <i aria-hidden="true" {...stylex.props(s.br, s.bl)} />
       <i aria-hidden="true" {...stylex.props(s.br, s.brr)} />
 
+      {hot && hotCol ? (
+        <p role="status" {...stylex.props(s.tip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
+          <b {...stylex.props(s.tipH)}>
+            {hotCol.zip} · {hotCol.near}
+          </b>
+          <span {...stylex.props(s.tipV)}>{fmt(hotCol.count)} requests</span>
+          <span {...stylex.props(s.tipS)}>
+            {rank === 1 ? "The busiest ZIP" : `${ordinal(rank)} busiest of ${data!.columns.length}`} · click to see them
+          </span>
+        </p>
+      ) : null}
+
       {data ? (
         <>
           <p {...stylex.props(s.cap)}>311 requests by ZIP code · {when}</p>
-          <section aria-label="311 requests this year" {...stylex.props(s.read)}>
+          <div data-ui="" {...stylex.props(s.key)}>
+            <span {...stylex.props(s.keyRow)}>
+              <i {...stylex.props(s.keyTall)} />
+              <i {...stylex.props(s.keyMid)} />
+              <i {...stylex.props(s.keyLow)} />
+              <span>Taller column, more 311 requests. The tallest is {fmt(max)}.</span>
+            </span>
+            <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
+          </div>
+          <section data-ui="" aria-label="311 requests this year" {...stylex.props(s.read)}>
             <h2 {...stylex.props(s.readK)}>City-wide this year</h2>
             <p {...stylex.props(s.readV)}>{fmt(data.total)}</p>
             <p {...stylex.props(s.readS)}>
@@ -104,6 +207,8 @@ export function Skyline({
                   <button
                     type="button"
                     onClick={() => ask(c.zip)}
+                    onPointerEnter={() => setHot(null)}
+                    onFocus={() => setHot(null)}
                     {...stylex.props(s.row)}
                     title={`311 complaints in ${c.zip}`}
                   >
@@ -124,7 +229,19 @@ export function Skyline({
   );
 }
 
-const TILT = "rotateX(56deg) rotateZ(-24deg) scale(0.9)";
+interface View {
+  tilt: number;
+  spin: number;
+  zoom: number;
+}
+const HOME: View = { tilt: 56, spin: -24, zoom: 0.84 };
+const tiltOf = (v: View) => `rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
+const TILT = tiltOf(HOME);
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const ordinal = (n: number) => {
+  const t = n % 100, u = n % 10;
+  return `${n}${t >= 11 && t <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`;
+};
 
 const s = stylex.create({
   scene: {
@@ -134,16 +251,24 @@ const s = stylex.create({
     perspective: "1400px",
     backgroundColor: color.void,
     zIndex: 1,
+    cursor: { default: "grab", ":active": "grabbing" },
+    touchAction: "none",
+    userSelect: "none",
   },
-  plane: { position: "absolute", inset: 0, transformStyle: "preserve-3d", transform: TILT, transformOrigin: "50% 55%" },
+  plane: { position: "absolute", inset: 0, pointerEvents: "none", transformStyle: "preserve-3d", transform: TILT, transformOrigin: "50% 55%" },
   ground: {
     position: "absolute",
     inset: 0,
-    // The neutral picture, recolored toward ice and faded at its edges so the tilt has no hard border.
+    // The neutral picture, recolored toward ice. No edge fade: the lighten blend (floor) drops its
+    // water, so there is no border to hide.
+    // Lighten keeps only what is brighter than the water around it: the picture's own water,
+    // darkened by the recolor, used to show as a dark halo under the city (Andrew, Nov 29).
     filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
-    maskImage: "radial-gradient(closest-side, black 70%, transparent)",
   },
+  floor: { transformStyle: "flat", mixBlendMode: "lighten", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
+  hot: { filter: "brightness(1.8)" },
+  dim: { filter: "brightness(0.35)" },
   foot: {
     position: "absolute",
     left: "-3px",
@@ -154,16 +279,62 @@ const s = stylex.create({
     backgroundColor: color.ice,
     boxShadow: `0 0 8px ${color.ice}`,
   },
+  // The beam is a wide, clear target (hover and click) around a thin line of light.
   beam: {
     position: "absolute",
-    left: "-1px",
+    left: "-6px",
     bottom: 0,
-    width: "2px",
+    width: "12px",
     transformOrigin: "bottom center",
     transform: "rotateX(-90deg)",
+    cursor: "pointer",
+    pointerEvents: "auto",
+  },
+  line: {
+    position: "absolute",
+    left: "5px",
+    top: 0,
+    bottom: 0,
+    width: "2px",
+    pointerEvents: "none",
     backgroundImage: `linear-gradient(to top, transparent, ${color.ice})`,
     boxShadow: `0 0 6px ${color.ice}`,
   },
+  tip: {
+    position: "absolute",
+    zIndex: 3,
+    margin: 0,
+    transform: `translate(${space.s3}, -50%)`,
+    display: "grid",
+    rowGap: space.s1,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    pointerEvents: "none",
+    backgroundColor: color.panel,
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: color.rule2,
+    whiteSpace: "nowrap",
+  },
+  tipH: { fontSize: t.sm, fontWeight: t.w600, color: color.fg },
+  tipV: { fontSize: t.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
+  tipS: { fontSize: t.sm, color: color.fg3 },
+  key: {
+    position: "absolute",
+    left: `calc(${space.s5} + ${space.s6})`,
+    bottom: `calc(${space.s5} + ${space.s2})`,
+    zIndex: 2,
+    display: "grid",
+    rowGap: space.s1,
+    fontSize: t.sm,
+    color: color.fg2,
+    cursor: "default",
+  },
+  keyRow: { display: "flex", alignItems: "flex-end", columnGap: space.s1 },
+  keyTall: { width: "2px", height: "18px", backgroundColor: color.ice, marginInlineEnd: "1px" },
+  keyMid: { width: "2px", height: "11px", backgroundColor: color.ice, opacity: 0.7, marginInlineEnd: "1px" },
+  keyLow: { width: "2px", height: "5px", backgroundColor: color.ice, opacity: 0.45, marginInlineEnd: space.s2 },
+  hint: { color: color.fg3 },
   br: {
     position: "absolute",
     width: "14px",
