@@ -17,7 +17,7 @@ import { ordinal } from "../dossier/stand";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 
 import { better, rowVerdict, timesText, type Cell, type Verdict } from "./resolve";
-import type { CompareEntity, CompareRow, CompareView } from "./data.server";
+import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -180,7 +180,8 @@ function NearRows({ entities, cols }: { entities: CompareEntity[]; cols: number 
         const z = x.near?.schools.find((s0) => s0.level === lv);
         if (!x.near) return null;
         if (!z || !z.dbns.length) return <span {...stylex.props(s.dim)}>{z?.remark ?? "No zoned school"}</span>;
-        return <><span {...stylex.props(s.num)}>{z.dbns.join(", ")}</span>{z.remark ? <span {...stylex.props(s.sub)}>{z.remark}</span> : null}</>;
+        if (!z.info.length) return <><span {...stylex.props(s.num)}>{z.dbns.join(", ")}</span>{z.remark ? <span {...stylex.props(s.sub)}>{z.remark}</span> : null}</>;
+        return <>{z.info.map((sc) => <SchoolLine key={sc.dbn} sc={sc} hs={lv === "hs"} />)}{z.remark ? <span {...stylex.props(s.sub)}>{z.remark}</span> : null}</>;
       },
     })),
     { label: "Nearest subway entrance", cell: (x) => x.near?.station ? <><span {...stylex.props(s.num)}>{x.near.station.name}</span><span {...stylex.props(s.sub)}>{x.near.station.routes} · {walk(x.near.station.m)}</span></> : x.near ? <span {...stylex.props(s.dim)}>None within 5 km</span> : null,
@@ -194,7 +195,7 @@ function NearRows({ entities, cols }: { entities: CompareEntity[]; cols: number 
     <div role="rowgroup" {...stylex.props(s.group)}>
       <div role="row" {...stylex.props(s.groupRow)}>
         <div role="rowheader" {...stylex.props(s.groupTitle)}>Schools and getting around</div>
-        <div {...stylex.props(s.groupAside)}>DOE zones for 2024–25. Distances from the lot, in a straight line.</div>
+        <div {...stylex.props(s.groupAside)}>DOE zones for 2024–25. School results are DOE's School Quality Reports: ELA and math on DOE's 1 to 4.5 scale, where 3 is proficient.</div>
       </div>
       {rows.map((r) => {
         const d = r.dist ? entities.map(r.dist) : [];
@@ -222,6 +223,25 @@ function NearRows({ entities, cols }: { entities: CompareEntity[]; cols: number 
         );
       })}
     </div>
+  );
+}
+
+const prof = (v: number) => v.toFixed(2).replace(/0$/, "");
+const share = (v: number) => `${Math.round(v * 100)}%`;
+/** A school's name and DOE's headline numbers beside the average of schools serving similar students. */
+function SchoolLine({ sc, hs }: { sc: SchoolInfo; hs: boolean }) {
+  const parts = hs
+    ? ([["Graduated in 4 years", sc.m.grad_4yr, share], ["In college within 18 months", sc.m.college_18mo, share]] as const)
+    : ([["ELA", sc.m.ela, prof], ["Math", sc.m.math, prof]] as const);
+  const shown = parts.filter((p) => p[1]);
+  return (
+    <span {...stylex.props(s.school)}>
+      <span {...stylex.props(s.schoolName)}>{sc.name}</span>
+      <span {...stylex.props(s.sub)}>{sc.dbn}{sc.year ? ` · ${sc.year}` : ""}</span>
+      {shown.length ? <span {...stylex.props(s.schoolM)}>{shown.map(([label, x, f], i) => (
+        <span key={label}>{i ? " · " : ""}{label} <B>{f(x![0])}</B>{x![1] != null ? <span {...stylex.props(s.dim)}> (similar schools {f(x![1])})</span> : null}</span>
+      ))}</span> : null}
+    </span>
   );
 }
 
@@ -413,5 +433,8 @@ const s = stylex.create({
   hits: { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 4, listStyle: "none", margin: 0, marginTop: "4px", padding: "4px 0",
     backgroundColor: color.raise, border: `1px solid ${color.rule2}` },
   hit: { paddingBlock: "7px", paddingInline: "10px", cursor: "pointer", color: color.fg2, fontSize: t.md, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  school: { display: "grid", gap: "2px", ":not(:first-child)": { marginTop: "8px" } },
+  schoolName: { fontSize: t.md, fontWeight: t.w500, color: color.fg },
+  schoolM: { fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   hitOn: { backgroundColor: color.rule, color: color.fg },
 });

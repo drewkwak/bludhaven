@@ -37,9 +37,12 @@ export interface CompareEntity {
   at: [number, number] | null;
 }
 
+/** A zoned school with DOE's School Quality Report headline measures: [value, similar schools' average]. */
+export interface SchoolInfo { dbn: string; name: string; year: string | null; m: Partial<Record<"ela" | "math" | "grad_4yr" | "college_18mo", [number, number | null]>> }
+
 export interface LotNear {
   /** Zoned schools by level: DBNs (one or several) and DOE's remark; null outside any zone. */
-  schools: { level: "es" | "ms" | "hs"; dbns: string[]; remark: string | null }[];
+  schools: { level: "es" | "ms" | "hs"; dbns: string[]; remark: string | null; info: SchoolInfo[] }[];
   station: { name: string; routes: string; m: number } | null;
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
@@ -100,6 +103,13 @@ async function areaDenoms(grain: "tract" | "nta" | "zip", id: string): Promise<R
   return { homes: set ? acsValue(set, row, "housing_units").e : null, residents: set ? acsValue(set, row, "population").e : null };
 }
 
+type SchoolsSet = { schools: Record<string, [string, string, string | null, number, number, Record<string, [number | null, number | null, number | null]>]> };
+async function schoolsSet(): Promise<SchoolsSet | undefined> {
+  const m = await manifest("schools").catch(() => undefined);
+  const p = m?.files?.set;
+  return p ? immutable(p, () => json<SchoolsSet>(p)) : undefined;
+}
+
 type LotFactsIndex = {
   fields: string[];
   as_of: Record<string, string>;
@@ -130,8 +140,17 @@ async function lotNear(bbl: string): Promise<LotNear | null> {
   const schools = (["es", "ms", "hs"] as const).map((level) => {
     const z = f(level);
     const hit = z != null ? idx.zones[level]?.[String(z)] : undefined;
-    return { level, dbns: hit?.[0] ? hit[0].split(",").map((x) => x.trim()).filter(Boolean) : [], remark: hit?.[1] ?? null };
+    return { level, dbns: hit?.[0] ? hit[0].split(",").map((x) => x.trim()).filter(Boolean) : [], remark: hit?.[1] ?? null, info: [] as SchoolInfo[] };
   });
+  const sch = await schoolsSet().catch(() => undefined);
+  const info = (dbns: string[]): SchoolInfo[] => dbns.flatMap((dbn) => {
+    const r = sch?.schools[dbn];
+    if (!r) return [];
+    const m: SchoolInfo["m"] = {};
+    for (const k of ["ela", "math", "grad_4yr", "college_18mo"] as const) { const x = r[5]?.[k]; if (x && x[0] != null) m[k] = [x[0], x[1] ?? null]; }
+    return [{ dbn, name: r[0], year: r[2] ?? null, m }];
+  });
+  for (const z of schools) z.info = info(z.dbns);
   const dates = Object.values(idx.as_of).filter(Boolean).sort();
   return {
     schools,

@@ -22,7 +22,7 @@ export interface Preset { id: string; title: string; groups: PresetGroup[]; /** 
 export const HOME: Preset = {
   id: "home",
   title: "Choosing a home",
-  notYet: ["School results for the zoned schools", "Flood zones"],
+  notYet: ["Flood zones"],
   groups: [
     {
       title: "The building",
