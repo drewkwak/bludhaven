@@ -34,3 +34,19 @@ describe("security headers", () => {
     expect(atob(a).length).toBe(16);
   });
 });
+
+import { scriptUrlAllowed, TURNSTILE } from "../src/lib/trusted-types";
+
+describe("Trusted Types default policy", () => {
+  const o = "https://bludhaven.example";
+  test("allows the app's own hashed files and Turnstile's loader", () => {
+    expect(scriptUrlAllowed(`${o}/assets/maplibre-gl-worker-abc123.mjs`, o)).toBe(true);
+    expect(scriptUrlAllowed(`${TURNSTILE}?render=explicit`, o)).toBe(true);
+  });
+  test("refuses everything else", () => {
+    expect(scriptUrlAllowed(`${o}/pub/manifest.json`, o)).toBe(false);
+    expect(scriptUrlAllowed("https://evil.example/assets/x.js", o)).toBe(false);
+    expect(scriptUrlAllowed("data:text/javascript,alert(1)", o)).toBe(false);
+    expect(scriptUrlAllowed("https://challenges.cloudflare.com/other.js", o)).toBe(false);
+  });
+});
