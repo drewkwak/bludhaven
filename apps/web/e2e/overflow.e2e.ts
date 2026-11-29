@@ -29,7 +29,6 @@ const PAGES: [string, string][] = [
   ["a neighborhood page", "/n/BK0302"],
 ];
 
-const isWorkspace = (path: string) => path === "/" || path.startsWith("/?");
 
 /** The window and each scrolling box whose content is wider than the box. */
 function sideways(page: Page) {
@@ -60,8 +59,9 @@ for (const size of SIZES)
   });
 
 // The legend and timeline under the map sit in a row of their own. When the legend took a second
-// line, the year axis and the play buttons ran off the bottom of the window (1440 × 900).
-const WORKSPACE = PAGES.filter(([, path]) => isWorkspace(path));
+// line, the year axis and the play buttons ran off the bottom of the window (1440 × 900). The
+// first-timer guide at "/" has no timeline, so it is left out.
+const WORKSPACE = PAGES.filter(([, path]) => path.startsWith("/?"));
 for (const size of SIZES.filter((x) => x.width >= 1280))
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
