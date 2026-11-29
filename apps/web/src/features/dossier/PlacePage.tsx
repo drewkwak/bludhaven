@@ -17,6 +17,7 @@ import { Standing } from "./Standing";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
+import { busiestHref } from "./links";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -154,7 +155,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <Panel title="Most active buildings" aside="36 months" id="buildings"
               caption={`Lots in this ${OF[v.kind]} with the most HPD violations, then the most records of any kind, in the last 36 months.`}>
               {v.lots.top.length ? (
-                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
+                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
               ) : <Empty>No records in the last 36 months.</Empty>}
             </Panel>
           ) : null}
