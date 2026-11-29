@@ -108,7 +108,7 @@ export interface LotNear {
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
   /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
-  flood: { fema: string | null; storm: number[] | null } | null;
+  flood: { fema: string | null; storm: (number | null)[] | null } | null;
   asOf: string | null;
 }
 
@@ -255,8 +255,21 @@ type LotFactsIndex = {
   zones: Record<string, Record<string, [string | null, string | null]>>;
   stations: Record<string, [string, string, number, number]>;
   parks: Record<string, [string, number | null, string, number, number]>;
+  /** Scenario keys, in the order of each lot's storm values. */
+  storm_scenarios?: [string, string][];
+  /** Scenarios this build couldn't read: unknown, not "no flooding". */
+  storm_missing?: string[];
 };
 type LotFactsRow = (string | number | number[] | null)[];
+
+/** A lot's storm values with the scenarios this build couldn't read set to null (unknown). */
+function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
+  const missing = new Set(idx.storm_missing ?? []);
+  const keys = idx.storm_scenarios?.map((x) => x[0]) ?? [];
+  const known = Array.isArray(v) ? (v as number[]) : null;
+  if (!missing.size || !keys.length) return known;
+  return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
+}
 
 async function lotNear(bbl: string): Promise<LotNear | null> {
   const m = await manifest("lotfacts").catch(() => undefined);
@@ -325,9 +338,7 @@ async function lotNear(bbl: string): Promise<LotNear | null> {
     flood: idx.fields.includes("fema")
       ? {
           fema: typeof f("fema") === "string" ? (f("fema") as string) : null,
-          storm: Array.isArray(f("storm"))
-            ? (f("storm") as unknown as number[])
-            : null,
+          storm: stormOfLot(f("storm"), idx),
         }
       : null,
     asOf: dates[dates.length - 1] ?? null,

@@ -18,6 +18,7 @@ import {
   femaRank,
   femaText,
   safer,
+  stormOf,
   stormRank,
   stormText,
 } from "../src/features/compare/flood";
@@ -325,6 +326,15 @@ describe("compare: flood risk", () => {
     expect(
       safer({ fema: "AE", storm: null }, { fema: "A", storm: null }, femaOf),
     ).toBeNull();
+  });
+  test("a stormwater scenario that couldn't be read is unknown, not dry", () => {
+    expect(stormRank([null, null, null, null])).toBeNull();
+    expect(stormText([null, null, null, null]).head).toBe("Not known");
+    // A flood in a milder scenario is still known; an unread milder one hides the first flood.
+    expect(stormRank([1, null, 2, 2])).toBe(0);
+    expect(stormRank([0, null, 2, 2])).toBeNull();
+    expect(stormText([0, 0, 0, null]).head).toBe("Not known");
+    expect(safer({ fema: null, storm: [null, null, null, null] }, { fema: null, storm: [0, 1, 1, 2] }, stormOf)).toBeNull();
   });
 });
 

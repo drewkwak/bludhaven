@@ -8,7 +8,7 @@
     "/catalog": {"js": 139, "css": 13, "font": 20, "total": 169},
     "/changelog": {"js": 138, "css": 13, "font": 20, "total": 168},
     "/o/$id": {"js": 127, "css": 13, "font": 20, "total": 157},
-    "/compare": {"js": 132, "css": 13, "font": 20, "total": 162}
+    "/compare": {"js": 133, "css": 13, "font": 20, "total": 163}
   },
   "lazyChunk": 310,
   "vitals": {

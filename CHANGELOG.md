@@ -13,6 +13,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - After the measures you asked about, "Worth knowing" lists up to three things that stand out about
   each home's tract against its borough, leaving out what the comparison already shows. Each opens
   the map on that measure.
+- Rainfall flooding reads "Not known" when the city's stormwater maps couldn't be read in a build,
+  instead of calling the home dry, and it no longer counts toward either home.
 
 ## 2026-11-29 02:01 — Construction next door, noise at night, heat in winter, trends, walkability
 
