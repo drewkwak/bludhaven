@@ -4,7 +4,7 @@
 // One building opens its own page at the section that answers, or the home view for its surroundings.
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
-import { bblOfAddress, networkOfLot } from "./building";
+import { bblOfAddress, networkOfLot, tractOfAddress } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { perHomeAsked, topLotsAsked } from "./topLots";
 import { catOf } from "./categoryRank";
@@ -396,6 +396,16 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
 type LocalCtx = Parameters<typeof localRoute>[1];
 /** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
 async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // Homes side by side without the building files (a server that hasn't built them): each address's
+  // census tract, which /compare reads from the area sets, the same as adding a home there would.
+  const many = addressesIn(q, 4);
+  if (many.length >= 2 && "/compare" in c.routes && !c.boot.root.datasets.buildings) {
+    c.onStep("Finding the addresses in the city's address points");
+    const tracts = await Promise.all(many.map((a) => tractOfAddress(a, c.signal).catch(() => undefined)));
+    if (tracts.some((t) => !t)) return undefined;
+    const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
+    return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e! })}` };
+  }
   const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
   if (!plan) return undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");

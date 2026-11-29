@@ -49,3 +49,37 @@ describe("address questions in the command line", () => {
       expect(asksAboutAddress(t)).toBe(false);
   });
 });
+
+describe("Ask opens two addresses side by side", () => {
+  const bins: Record<string, string> = { "406 Monroe Street": "3051500", "1200 Bedford Ave": "3429199" };
+  const tracts: Record<string, string> = { "406 Monroe Street": "36047026500", "1200 Bedford Ave": "36047022700" };
+  const shards: Record<string, Record<string, string>> = { "3051": { "500": "3018200038" }, "3429": { "199": "3019960035" } };
+  const route = async (datasets: Record<string, unknown>) => {
+    const { localRoute } = await import("../src/lib/askLocal");
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const u = String(input);
+      const q = /\/api\/v1\/search\?q=(.*)$/.exec(u);
+      if (q) { const a = decodeURIComponent(q[1]!); return Response.json({ data: [{ bin: bins[a], tract: tracts[a] }] }); }
+      const s = /\/pub\/binbbl\/(\d{4})\.json$/.exec(u);
+      return s && shards[s[1]!] ? Response.json(shards[s[1]!]) : new Response("", { status: 404 });
+    }) as typeof fetch;
+    try {
+      const boot = { root: { datasets }, datasets: { binbbl: { profiles: "binbbl/" } } } as never;
+      const r = await localRoute("compare 406 Monroe Street with 1200 Bedford Ave", {
+        search: { sel: [], focus: undefined }, boot, routes: { "/compare": {} }, signal: new AbortController().signal, onStep: () => {},
+      });
+      const href = r?.kind === "href" ? r.href : "";
+      expect(href.startsWith("/compare?")).toBe(true);
+      return new URLSearchParams(href.split("?")[1]).get("e");
+    } finally {
+      globalThis.fetch = real;
+    }
+  };
+  test("with the building files: the two lots", async () => {
+    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" }, buildings: { manifest: "buildings/manifest.json" } })).toBe("lot:3018200038,lot:3019960035");
+  });
+  test("without them: each address's tract, so the comparison still has its area figures", async () => {
+    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" } })).toBe("tract:36047026500,tract:36047022700");
+  });
+});

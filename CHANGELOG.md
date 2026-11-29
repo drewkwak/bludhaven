@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 08:45 — Two addresses compare even before the building files are built
+
+- Where the server hasn't built the building files yet (staging today), two addresses now open the
+  comparison of the census tracts they sit in, instead of falling through to a guess by the model.
+
 ## 2026-11-29 08:30 — Two addresses open the comparison
 
 - Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
