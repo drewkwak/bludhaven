@@ -189,15 +189,20 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
 }
 
 export async function pullPoints(only: string[] = [], opts: { force?: boolean; resume?: boolean } = {}) {
-  for (const s of POINT_SOURCES) {
-    if (only.length && !only.includes(s.dataset)) continue;
-    for (const p of s.parts) {
-      if (p.external) continue;
-      try {
-        await pullPart(s, p, opts);
-      } catch (e) {
-        log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+  // Four sources at a time: most runs are a metadata check per source, and the slow ones are
+  // server-side grouping, so the portal does the waiting, not us.
+  const queue = POINT_SOURCES.filter((s) => !only.length || only.includes(s.dataset));
+  const work = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      for (const p of s.parts) {
+        if (p.external) continue;
+        try {
+          await pullPart(s, p, opts);
+        } catch (e) {
+          log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+        }
       }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Number(process.env.PULL_CONCURRENCY ?? 4) }, work));
 }
