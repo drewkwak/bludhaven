@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+
+## 2026-11-29 10:40 — Every count on a building page opens its records
+
+- On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales
+  and the rest) or its count. The row lights up, and a box above names its months and, where the
+  city publishes them, the records themselves: date, what it was, its status and apartment, newest
+  first. Click the row again to see every record type.
 ## 2026-11-29 10:20 — The right distance between three homes
 
 - With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to

@@ -169,9 +169,9 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
       mid={
         <MapColumn stage={<StreetStage v={v} title={title} />}>
           <div {...stylex.props(s.strip)} id="strip">
-            {focus ? <Suspense fallback={null}><LaneFocus lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
+            {focus ? <Suspense fallback={null}><LaneFocus bbl={v.bbl} lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
               openHere={focus.key === "hpdviol" && !!v.openViol?.worst.length} /></Suspense> : null}
-            <EventStrip focus={focus?.key}
+            <EventStrip focus={focus?.key} laneHref={(k) => (focus?.key === k ? "#strip" : `#lane-${k}`)}
               lanes={lanes} start={START} end={end} label="Records filed against this lot by month"
               recentLabel="12 months" totalLabel="Since 2010" unitWord="month"
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}

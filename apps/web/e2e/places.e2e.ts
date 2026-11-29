@@ -72,3 +72,36 @@ test("a count clicked elsewhere opens the building page on that lane, named and 
   await box.getByRole("link", { name: "Show every record type" }).click();
   await expect(box).toBeHidden();
 });
+
+test("a record type on the building page opens its records", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  await page.getByRole("link", { name: "HPD violations: show the records" }).click();
+  await expect(page).toHaveURL(/#lane-hpdviol$/);
+  await expect(page.getByRole("region", { name: /^What you clicked: HPD violations/ })).toBeVisible();
+  await page.getByRole("link", { name: "HPD violations: show every record type" }).click();
+  await expect(page.getByRole("region", { name: /^What you clicked/ })).toBeHidden();
+});
+
+test("an opened record type names its records when they're published", async ({ page }) => {
+  // The fixture has no lotrecords set: serve a small one beside the real root manifest.
+  await page.route("**/pub/manifest.json", async (route) => {
+    const r = await route.fetch();
+    const j = await r.json();
+    j.datasets.lotrecords = { version: "t", manifest: "manifests/lotrecords/t.json" };
+    await route.fulfill({ response: r, json: j });
+  });
+  await page.route("**/pub/manifests/lotrecords/t.json", (route) => route.fulfill({ json: { files: { index: "lotrecords/t/index.json", lots: "lotrecords/t/lots/" } } }));
+  await page.route("**/pub/lotrecords/t/index.json", (route) => route.fulfill({ json: { v: 1, from: "2024-01-01" } }));
+  await page.route("**/pub/lotrecords/t/lots/301852.json", (route) => route.fulfill({ json: { "3018520001": {
+    records: { hpdcomp: [
+      ["2026-04-14", "9001", "HEAT/HOT WATER", "ENTIRE BUILDING", "CLOSE", "3B", null],
+      ["2026-02-02", "9000", "PLUMBING", "LEAKY FAUCET", "OPEN", null, null],
+    ] },
+    total: { hpdcomp: 2 },
+  } } }));
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: /^What you clicked: HPD complaints/ });
+  await expect(box.getByRole("list", { name: /newest first$/ }).getByRole("listitem").filter({ hasText: "Apr 14, 2026" })).toContainText("Entire building");
+  await expect(box).toContainText("All 2 since January 2024");
+  await box.screenshot({ path: "test-results/lane-records.png" });
+});
