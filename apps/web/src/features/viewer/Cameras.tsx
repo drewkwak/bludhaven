@@ -1,6 +1,7 @@
 // The license-plate reader layer's words on the map (alpr set): who runs the readers and where the
 // map comes from, always on screen with the pins, and the card a clicked pin opens. Loaded only
 // with the layer, so none of it is in the map's first view.
+import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -32,11 +33,26 @@ export function Cameras({
 /** Who runs the cameras on the map, and where the map comes from: always on screen with the layer (ODbL credit). */
 function CameraKey({ v }: { v: CameraView }) {
   const total = v.set.cameras.length;
+  // Folds to its first line so it doesn't cover the map (QA-110); the credit stays on that line.
+  const [open, setOpen] = useState(true);
   return (
     <aside aria-label="License-plate readers" {...stylex.props(c.camKey)}>
-      <div {...stylex.props(c.head)}>
-        License-plate readers <span {...stylex.props(c.camN)}>{total.toLocaleString("en-US")} mapped</span>
+      <div {...stylex.props(c.head, c.headRow)}>
+        <span {...stylex.props(c.title)}>License-plate readers</span>
+        <span {...stylex.props(c.camN)} title="Readers mapped citywide">{total.toLocaleString("en-US")}</span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(c.close, c.fold)}>
+          {open ? "Hide" : "Show"}
+        </button>
       </div>
+      {open ? null : (
+        <p {...stylex.props(c.camNote)}>
+          Not complete · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
+            {v.set.attribution}
+          </a>
+        </p>
+      )}
+      {open ? (
+      <>
       <ul {...stylex.props(c.camOps)}>
         {v.set.operators.map((o, i) =>
           v.byOperator[i] ? (
@@ -57,6 +73,8 @@ function CameraKey({ v }: { v: CameraView }) {
         </a>
         , {v.set.licence}, as of {v.set.as_of.openstreetmap}
       </p>
+      </>
+      ) : null}
     </aside>
   );
 }
@@ -113,6 +131,9 @@ function CameraCard({
 
 const c = stylex.create({
   head: { fontWeight: t.w500, color: color.fg },
+  headRow: { display: "flex", alignItems: "baseline" },
+  fold: { marginInlineStart: "10px" },
+  title: { whiteSpace: "nowrap" },
   line: {
     fontSize: t.sm,
     color: color.fg2,

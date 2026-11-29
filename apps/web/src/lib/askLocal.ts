@@ -220,7 +220,8 @@ export const cameraWords = (q: string) => /\b(flock( safety)?|deflock|a?lprs?|li
  * from the alpr set (features/place/CameraCount). A plain "flock cameras" is a map, not a count.
  */
 export function cameraQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">): Query | undefined {
-  if (!cameraWords(q) || !/\b(how many|number of|count|are there|is there|any|near|nearby|around|within|close to|by me|where are)\b/i.test(q)) return undefined;
+  // Camera words alone ("flock cameras") get the citywide count too, so the panel says what the dots are (QA-112).
+  if (!cameraWords(q)) return undefined;
   const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
   return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "alpr" }] };
 }
