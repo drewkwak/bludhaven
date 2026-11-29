@@ -136,6 +136,9 @@ The Query rides in the existing C7 search, so links already in circulation still
 - `op`, `e` (entities) and `m` (measures) are new keys;
 - `t` and `norm` are new keys for time and normalization.
 
+`parseSearch` reads them into `ViewSearch.query` with `parseQuery`, and `serializeSearch` writes
+them back, so a profile or compare link survives every navigation like any other key.
+
 Old keys map onto the Query by one function (`queryOf(ViewSearch)`):
 - `layers[0]` and `cat` give `m`;
 - `focus` gives the scope;
