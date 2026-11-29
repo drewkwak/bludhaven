@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
-# pull-requests: read lets gitleaks list a PR's commits (it 403s without it on some runs).
-permissions: { contents: read, pull-requests: read }
+permissions: { contents: read }
 jobs:
   gates:
     runs-on: ubuntu-24.04
@@ -25,9 +24,7 @@ jobs:
         run: bun scripts/gates/budget.ts
       - name: G13 gitleaks
         uses: gitleaks/gitleaks-action@v2
-        # No SARIF artifact: the scan's result is the step's exit code, and the account's artifact
-        # storage quota can fill up (then the upload fails a clean scan).
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
   # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
   # Its own job, so the other gates stay on the Bun they were tested with.
   format:
