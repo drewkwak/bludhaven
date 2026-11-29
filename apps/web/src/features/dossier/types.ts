@@ -28,6 +28,8 @@ export interface BuildingView {
   rent: RentSeries | null;
   owner: { name: string; n: number; units: number; lots: [string, string | null, number | null][] } | null;
   around: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  /** Other lots on the same tax block, for links: [bbl, address, homes]. */
+  block?: [bbl: string, address: string | null, units: number | null][];
   meta: { set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string };
 }
 
@@ -56,4 +58,10 @@ export interface PlaceView {
   events: PlaceEvents[];
   lots: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
   buildingsRefreshed: string | null;
+  /** [lon, lat] of a point inside the place. */
+  at?: [number, number] | null;
+  /** The borough, also for a ZIP (from its nearest tract). */
+  borough?: string | null;
+  /** Places to link to: tracts in the same neighborhood, neighborhoods nearby, nearby ZIPs. */
+  nearby?: { kind: PlaceKind; id: string; name: string; sub?: string }[];
 }

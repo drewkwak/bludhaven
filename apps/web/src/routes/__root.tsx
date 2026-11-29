@@ -4,15 +4,25 @@ import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
+import { getSite } from "../features/seo/site";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
 
 export const Route = createRootRoute({
-  head: () => ({
+  // The deployment's origin and indexing switch, read once on the server and hydrated with the
+  // page; client navigations never refetch it.
+  loader: async () => ({ site: await getSite() }),
+  staleTime: Infinity,
+  shouldReload: false,
+  // Defaults; every route sets its own title, description, canonical and cards (features/seo).
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
-      { title: "bludhaven: New York City rent, block by block" },
-      { name: "description", content: "Median gross rent by census tract since 2000, after inflation, with every margin of error shown." },
+      { title: `${HOME_TITLE} · ${SITE_NAME}` },
+      { name: "description", content: HOME_DESCRIPTION },
+      { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
+      { property: "og:site_name", content: SITE_NAME },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

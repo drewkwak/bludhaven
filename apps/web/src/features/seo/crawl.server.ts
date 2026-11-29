@@ -1,0 +1,79 @@
+// Serves /robots.txt, /sitemap.xml and /sitemaps/*.xml from the published files: tracts,
+// neighborhoods and ZIPs from the place index, buildings from the pipeline's shard lists.
+import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/schema";
+import { serverPubFetch } from "../../lib/pub.server";
+import type { Places } from "../../lib/data";
+import type { Site } from "./head";
+import { day, robotsTxt, sitemapIndex, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
+
+async function json<T>(path: string): Promise<T | undefined> {
+  const r = await serverPubFetch(path);
+  return r.ok ? ((await r.json()) as T) : undefined;
+}
+
+async function datasets() {
+  const raw = await json("manifest.json");
+  if (!raw) return undefined;
+  const root = decodeRoot(raw);
+  const one = async (id: string): Promise<DatasetManifest | undefined> => {
+    const e = root.datasets[id];
+    const m = e ? await json(e.manifest) : undefined;
+    return m ? decodeDataset(m) : undefined;
+  };
+  return { root, one };
+}
+
+async function buildingShards(m: DatasetManifest | undefined) {
+  const prefix = m?.files?.sitemap;
+  if (!prefix) return undefined;
+  const idx = await json<BuildingShards>(`${prefix}index.json`);
+  return idx?.v === 1 ? { prefix, idx } : undefined;
+}
+
+const xml = (body: string) =>
+  new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+const notFound = () => new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+
+export async function crawlResponse(pathname: string, site: Site): Promise<Response | undefined> {
+  if (pathname === "/robots.txt") {
+    return new Response(robotsTxt(site), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  }
+  if (pathname !== "/sitemap.xml" && !pathname.startsWith("/sitemaps/")) return undefined;
+  const ds = await datasets();
+  if (!ds) return notFound();
+  const geoAt = day(ds.root.datasets.geo?.refreshed_at);
+  const placesAt = day(ds.root.datasets.rent?.refreshed_at) ?? geoAt;
+  const buildingsAt = day(ds.root.datasets.buildings?.refreshed_at);
+
+  if (pathname === "/sitemap.xml") {
+    const b = await buildingShards(await ds.one("buildings"));
+    return xml(sitemapIndex(site, [
+      { path: "/sitemaps/pages.xml", lastmod: day(ds.root.generated_at) },
+      { path: "/sitemaps/places.xml", lastmod: placesAt },
+      ...(b?.idx.shards.map((_, i) => ({ path: `/sitemaps/buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
+    ]));
+  }
+  if (pathname === "/sitemaps/pages.xml") return xml(urlset(site, STATIC_PAGES.map((path) => ({ path }))));
+  if (pathname === "/sitemaps/places.xml") {
+    const p = (await ds.one("geo"))?.files?.places;
+    const pl = p ? await json<Places>(p) : undefined;
+    if (!pl) return notFound();
+    const urls: Loc[] = [
+      ...Object.keys(pl.nta).sort().map((id) => ({ path: `/n/${id}`, lastmod: placesAt })),
+      ...Object.keys(pl.zip ?? {}).sort().map((id) => ({ path: `/z/${id}`, lastmod: placesAt })),
+      ...Object.keys(pl.tract).sort().map((id) => ({ path: `/t/${id}`, lastmod: placesAt })),
+    ];
+    return xml(urlset(site, urls));
+  }
+  const m = /^\/sitemaps\/buildings-(\d{1,3})\.xml$/.exec(pathname);
+  if (m) {
+    const b = await buildingShards(await ds.one("buildings"));
+    const name = b?.idx.shards[Number(m[1]) - 1];
+    if (!b || !name) return notFound();
+    const r = await serverPubFetch(`${b.prefix}${name}`);
+    if (!r.ok) return notFound();
+    const bbls = (await r.text()).split("\n").filter((x) => /^\d{10}$/.test(x));
+    return xml(urlset(site, bbls.map((bbl) => ({ path: `/b/${bbl}`, lastmod: buildingsAt }))));
+  }
+  return notFound();
+}

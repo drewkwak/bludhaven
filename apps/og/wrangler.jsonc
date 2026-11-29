@@ -1,0 +1,14 @@
+{
+  // Public defaults only. `bun run setup` writes wrangler.local.jsonc (gitignored) with your
+  // account's bucket (C9). The app Worker reaches this one over a service binding (OG) at /og/*.
+  // Workers Cache keeps every drawn card in front of this code, so a card is drawn once per
+  // deploy and data refresh, never per view.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "bludhaven-og",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/worker.ts",
+  "vars": { "SITE_ORIGIN": "" },
+  "cache": { "enabled": true },
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }]
+}
