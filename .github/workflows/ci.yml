@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
-# gitleaks lists the PR's commits, which needs pull-requests: read (a 403 without it).
-permissions: { contents: read, pull-requests: read }
+permissions: { contents: read }
 jobs:
   gates:
     runs-on: ubuntu-24.04
