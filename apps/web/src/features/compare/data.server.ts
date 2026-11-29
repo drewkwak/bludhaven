@@ -36,7 +36,7 @@ import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
 import { compareMap, type CompareMap } from "./map.server";
 import { perThousand, type Cell, type Denom } from "./resolve";
 import { districtRent, type PumsRentSet } from "../place/pumsRent";
-import { districtOf, worthSkip, type District } from "./extras";
+import { districtOf, metersApart, nearestSchools, worthSkip, type District, type SchoolRow } from "./extras";
 import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 
@@ -88,6 +88,8 @@ export interface SchoolInfo {
   dbn: string;
   name: string;
   year: string | null;
+  /** Straight-line meters from the lot, when both points are known. */
+  dist?: number | null;
   m: Partial<
     Record<
       "ela" | "math" | "grad_4yr" | "college_18mo",
@@ -103,6 +105,8 @@ export interface LotNear {
     dbns: string[];
     remark: string | null;
     info: SchoolInfo[];
+    /** The nearest schools of this level the lot isn't zoned for, within 2 km, nearest first. */
+    nearby?: SchoolInfo[];
   }[];
   station: { name: string; routes: string; m: number } | null;
   park: { name: string; acres: number | null; m: number } | null;
@@ -230,19 +234,7 @@ async function areaDenoms(
   return { homes: lots?.units ?? null, residents };
 }
 
-type SchoolsSet = {
-  schools: Record<
-    string,
-    [
-      string,
-      string,
-      string | null,
-      number,
-      number,
-      Record<string, [number | null, number | null, number | null]>,
-    ]
-  >;
-};
+type SchoolsSet = { schools: Record<string, SchoolRow> };
 async function schoolsSet(): Promise<SchoolsSet | undefined> {
   const m = await manifest("schools").catch(() => undefined);
   const p = m?.files?.set;
@@ -271,7 +263,7 @@ function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
   return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
 }
 
-async function lotNear(bbl: string): Promise<LotNear | null> {
+async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
   const m = await manifest("lotfacts").catch(() => undefined);
   const idxP = m?.files?.index,
     lotsP = m?.files?.lots;
@@ -323,9 +315,13 @@ async function lotNear(bbl: string): Promise<LotNear | null> {
         const x = r[5]?.[k];
         if (x && x[0] != null) m[k] = [x[0], x[1] ?? null];
       }
-      return [{ dbn, name: r[0], year: r[2] ?? null, m }];
+      const dist = at && r[3] != null && r[4] != null ? metersApart(at, [r[3], r[4]]) : null;
+      return [{ dbn, name: r[0], year: r[2] != null ? String(r[2]) : null, dist, m }];
     });
-  for (const z of schools) z.info = info(z.dbns);
+  for (const z of schools) {
+    z.info = info(z.dbns);
+    if (at && sch) (z as LotNear["schools"][number]).nearby = info(nearestSchools(sch.schools, at, z.level, new Set(z.dbns)).map((x) => x.dbn));
+  }
   const dates = Object.values(idx.as_of).filter(Boolean).sort();
   return {
     schools,
@@ -430,7 +426,7 @@ async function entityOf(
           ? { id: place.nta, name: place.ntaName ?? place.nta }
           : null,
         zip: lot.z,
-        near: await lotNear(ref.id).catch(() => null),
+        near: await lotNear(ref.id, lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null).catch(() => null),
         rent: latestRent(b.rent),
         at: lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null,
       },

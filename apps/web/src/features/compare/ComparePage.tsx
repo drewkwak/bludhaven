@@ -98,7 +98,7 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
   return [...pick("worse", 3), ...pick("better", 2)];
 }
 
-export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: string }) {
+export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: "schools" }) {
   const entities = v?.entities ?? [];
   const refs = entities.map((x) => x.ref);
   const [other, setOther] = useState(1);
@@ -129,7 +129,7 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
       }
       leftLabel={p?.es[0]?.title ?? "First home"}
       left={<>
-          {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} />
+          {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
             : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
       </>}
       midLabel="Map and verdict"
@@ -148,7 +148,7 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
               ))}
             </div>
           ) : null}
-          {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} />
+          {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
             : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
           {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} m={m} compact /></div> : null}
       </>}
@@ -166,7 +166,7 @@ function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
 }
 
-function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string }) {
+function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string; at?: "schools" }) {
   const x = p.es[i]!;
   const two = p.es.length === 2;
   const other = two ? p.es[1 - i] : undefined;
@@ -183,6 +183,7 @@ function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; let
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
+      {at === "schools" && x.near ? <Schools x={x} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
           {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
@@ -191,7 +192,7 @@ function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; let
         </p>
       ) : null}
       {p.groups.map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
-      {x.near ? <WhereItSits p={p} i={i} /> : null}
+      {x.near ? <WhereItSits p={p} i={i} schools={at !== "schools"} /> : null}
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
           <div><dt {...stylex.props(s.dt)}>Owner</dt><dd {...stylex.props(s.dd)}>
@@ -300,11 +301,11 @@ function Spark({ v, bad, label }: { v: number[]; bad: boolean; label: string }) 
 const prof = (v: number) => v.toFixed(2).replace(/0$/, "");
 const share = (v: number) => `${Math.round(v * 100)}%`;
 /** Zoned schools, walks and flood risk for one place, each marked when it clearly differs from the other. */
-function WhereItSits({ p, i }: { p: Pair; i: number }) {
+function WhereItSits({ p, i, schools = true }: { p: Pair; i: number; schools?: boolean }) {
   const x = p.es[i]!;
   const tone = (w: number | null) => (w == null ? null : w === i ? "better" : "worse");
   const rows: { label: string; body: ReactNode; tone: "better" | "worse" | null }[] = [];
-  for (const lv of ["es", "ms", "hs"] as const) {
+  if (schools) for (const lv of ["es", "ms", "hs"] as const) {
     const z = x.near!.schools.find((y) => y.level === lv);
     const sc = z?.info[0];
     rows.push({ label: `${LEVEL[lv]} zone`, tone: null, body: !z || !z.dbns.length ? <span {...stylex.props(s.soft)}>{z?.remark ?? "No zoned school"}</span>
@@ -332,12 +333,48 @@ function WhereItSits({ p, i }: { p: Pair; i: number }) {
   );
 }
 
+/**
+ * A school-zone question, answered first: the zoned schools by name with their walk and DOE's
+ * School Quality Report results against similar schools, then the nearest schools it isn't zoned
+ * for. Zones are the DOE's for this school year; high school is by application, so its zone is rare.
+ */
+function Schools({ x }: { x: CompareEntity }) {
+  const zs = x.near!.schools;
+  const named = zs.filter((z) => z.info[0]).map((z) => `${z.info[0]!.name} (${LEVEL[z.level].toLowerCase()}${z.info[0]!.dist != null ? `, ${minutes(z.info[0]!.dist)} min walk` : ""})`);
+  return (
+    <section {...stylex.props(s.sec)} aria-label="School zones">
+      <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>School zones</h2><span {...stylex.props(s.secUnit)}>DOE zones{x.near!.asOf ? `, ${x.near!.asOf.slice(0, 4)}` : ""}</span></div>
+      <p {...stylex.props(s.lede, s.ledeTight)}>
+        {named.length ? <>Zoned for {named.join(", ").replace(/, ([^,]*)$/, named.length > 1 ? " and $1" : ", $1")}.</> : <>This address isn't in a school zone on the DOE's map.</>}
+        {!zs.find((z) => z.level === "hs")?.dbns.length ? <> High school is by application across the city, so most addresses have no zoned high school.</> : null}
+      </p>
+      {zs.map((z) => (
+        <div key={z.level}>
+          <div {...stylex.props(s.row, s.rowText)}>
+            <span {...stylex.props(s.rowLabel)}>{LEVEL[z.level]} zone</span>
+            <span {...stylex.props(s.rowBody)}>{!z.dbns.length ? <span {...stylex.props(s.soft)}>{z.remark ?? "No zoned school"}</span>
+              : z.info[0] ? <SchoolText sc={z.info[0]} hs={z.level === "hs"} more={z.dbns.length - 1} /> : <>{z.dbns.join(", ")}</>}</span>
+            <i aria-hidden="true" {...stylex.props(s.sq)} />
+          </div>
+          {z.nearby?.length ? (
+            <div {...stylex.props(s.row, s.rowText)}>
+              <span {...stylex.props(s.rowLabel, s.soft)}>Nearby, not zoned</span>
+              <span {...stylex.props(s.rowBody)}>{z.nearby.map((sc) => <span key={sc.dbn} {...stylex.props(s.block)}><SchoolText sc={sc} hs={z.level === "hs"} more={0} /></span>)}</span>
+              <i aria-hidden="true" {...stylex.props(s.sq)} />
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: number }) {
   const m = hs ? ([["4-year graduation", sc.m.grad_4yr, share]] as const) : ([["ELA", sc.m.ela, prof], ["math", sc.m.math, prof]] as const);
   const shown = m.filter((q) => q[1]);
   return (
     <>
-      {sc.name}{more > 0 ? <span {...stylex.props(s.soft)}> and {more} more</span> : null}
+      {sc.name}{more > 0 ? <span {...stylex.props(s.soft)}> and {more} more</span> : null}{sc.dist != null ? <span {...stylex.props(s.soft)}> · {minutes(sc.dist)} min walk</span> : null}
       {shown.length ? <span {...stylex.props(s.subLine)}>{shown.map(([l, v, f]) => `${l} ${f(v![0])}${v![1] != null ? ` (similar schools ${f(v![1])})` : ""}`).join(" · ")}</span> : null}
     </>
   );
@@ -627,6 +664,7 @@ const s = stylex.create({
   dd: { margin: 0, marginTop: "2px", fontSize: t.md, color: color.fg },
   a: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   p: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lhLede },
+  ledeTight: { paddingInline: 0, paddingTop: "8px", paddingBottom: "12px", fontSize: t.md },
   block: { display: "block", marginTop: "2px", fontSize: t.sm, lineHeight: t.lh },
   worth: { padding: "14px 22px 24px", display: "grid", rowGap: "8px", borderTop: `1px solid ${color.rule}` },
   worthLead: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh },
