@@ -89,6 +89,12 @@ export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\
 export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
 /** "How many evictions has this building had?": one lane's records at the lot by year. */
 export const laneQuery = (bbl: string, lane: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: `lane-${lane}` }] });
+/** "Is 406 Monroe St a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
+export const verdictQuestion = (q: string) =>
+  !/\b(neighbou?rhood|area|block|street|school|subway|train|crime|safe|safety|flood|noise|noisy)\b/i.test(q)
+  && (/\b(red flags?|should i (?:rent|live|move|sign|take)|worth renting)\b/i.test(q)
+    || (/\b(good|bad|decent|okay|ok|worth|recommend\w*|avoid)\b/i.test(q) && /\b(building|apartment|apt|place|rent|renting|live|living|move|lease|landlord|here)\b/i.test(q)));
+export const verdictQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: "verdict" }] });
 export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "heat" }] });
 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
@@ -540,6 +546,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
+  if (bbls.length === 1 && verdictQuestion(q) && !laneAsked(q)) return { kind: "query", query: verdictQuery(bbls[0]!) };
   const lane = bbls.length === 1 && laneAsked(q) ? laneOf(q) : undefined;
   if (lane && lane !== "rodent") return { kind: "query", query: laneQuery(bbls[0]!, lane) };
   if (bbls.length === 1 && ratQuestion(q)) return { kind: "query", query: ratQuery(bbls[0]!) };
