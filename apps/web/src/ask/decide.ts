@@ -37,7 +37,7 @@ const pick = (a: unknown): { choice?: string; p: number; ranked: [string, number
 };
 
 const describe = (d: AskCatalog["datasets"][number], rich = false) =>
-  `${d.name}: counts ${d.noun}${d.words.length ? `; people say ${d.words.slice(0, 8).join(", ")}` : ""}` +
+  `${d.name}: counts ${d.noun}${d.note ? `. ${d.note}` : ""}${d.words.length ? `; people say ${d.words.slice(0, 8).join(", ")}` : ""}` +
   (rich && d.categories.length ? `. Kinds: ${d.categories.slice(0, 24).map((c) => c.label.toLowerCase()).join(", ")}` : "");
 
 const usageOf = (r: unknown) => {
@@ -47,7 +47,14 @@ const usageOf = (r: unknown) => {
 
 export const CONFIDENT = 0.6;
 
+/** Chinese, Japanese or Korean script: the local place parser only knows English names. */
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
 export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+  // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
+  // the new words, so it would drop the place. The small model sees the view and edits it.
+  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 } };
+  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 } };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   for (const d of cat.datasets) datasets[d.id] = describe(d);
@@ -75,6 +82,8 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
   const kind = pick(a.kind);
+  // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
+  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.

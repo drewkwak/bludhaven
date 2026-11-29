@@ -17,7 +17,17 @@ export interface AskDataset {
   years: [number, number];
   categories: { key: string; label: string }[];
   words: string[];
+  /** A sentence that tells two similar datasets apart, for the models. */
+  note?: string;
 }
+
+/** Datasets that read alike. Without these the decision model sent named complaint types to plain 311. */
+const NOTES: Record<string, string> = {
+  "311": "Only the total of all 311 requests, by ZIP code, with no complaint types. Never use it for a named kind of complaint",
+  "311x": "311 complaints by type (noise, heat and hot water, illegal parking, blocked driveway, rats and more). Use it for any named kind of complaint",
+  rent: "The rent level or its change over time. Not property sale prices",
+  sales: "Property sale prices and counts. Not rent",
+};
 
 export interface AskCatalog {
   version: string;
@@ -37,7 +47,7 @@ const wordsFor = (id: string) =>
 function fromManifest(m: DatasetManifest): AskDataset | undefined {
   if (m.dataset === "rent") {
     return { id: "rent", name: "Median gross rent (ACS)", noun: "median rent", kind: "rent", levels: ["tract", "nta", "zip"], years: [2000, 2024], categories: [],
-      words: ["rent", "rents", "rental", "how much", "expensive", "cheap", "afford"] };
+      words: ["rent", "rents", "rental", "how much", "expensive", "cheap", "afford"], note: NOTES.rent };
   }
   const c = headlineCube(m);
   if (!c || !LAYER_RE.test(m.dataset)) return undefined;
@@ -49,6 +59,7 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   return {
     id: m.dataset, name: indexEntry(m.dataset)?.name ?? m.dataset, noun: c.measure.split(".")[0]!.replace(/_/g, " "), kind: "count",
     levels, years: [ys[0]!, ys[ys.length - 1]!], categories: (h.categories ?? []).map(({ key, label }) => ({ key, label })), words: wordsFor(m.dataset),
+    note: NOTES[m.dataset],
   };
 }
 

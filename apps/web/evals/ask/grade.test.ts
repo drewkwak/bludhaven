@@ -66,4 +66,11 @@ describe("Ask-3 grading", () => {
     const r = compile(cat, d.spec!, c.q);
     expect(r.ok && grade(cat, c, { search: r.search, headline: r.headline }).ok).toBe(true);
   });
+  test("follow-ups, CJK and an NYC place called outside NYC go to the small model", async () => {
+    const stub = (kind: string): RunAI => async () => ({ answers: { kind: { choice: kind, probabilities: { [kind]: 0.9 } } }, usage: {} });
+    expect((await decide(stub("data"), cat, "show evictions instead", "q=rent+in+bushwick")).unsure).toBe("follow-up");
+    expect((await decide(stub("data"), cat, "布鲁克林的驱逐案件")).unsure).toBe("non-Latin script");
+    expect((await decide(stub("outside_nyc"), cat, "smoke shops in Bushwick")).unsure).toContain("NYC place");
+    expect((await decide(stub("outside_nyc"), cat, "rent in Hoboken")).refusal).toBe("outside_nyc");
+  });
 });
