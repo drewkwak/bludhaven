@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:25 — Compare shows the margins
+
+- Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
+  of error as a whisker on one shared axis, then says in a sentence whether the gap is clear of the
+  combined margin. Rent change gets the same plot around zero; a change within its margin is a
+  hollow dot with a dashed whisker.
+- Record counts in Compare read as rows: the dataset's name across, then each area's count with a
+  bar against the largest in the row. The Difference column is gone, so three or four areas fit.
+- Compare leaves out lists of places and infrastructure (tax lots, subway stations, bike docks,
+  trees) and keeps the twelve record types with the most activity.
+
 ## 2026-11-28 20:10 — Records against the typical place
 
 - On tract, neighborhood and ZIP pages, the records strip has an "Against typical" column: the
