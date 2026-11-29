@@ -16,13 +16,17 @@ export const QUERY_TIMEOUT_MS = 600;
 /** Embeds texts, one vector each, in order. */
 export type Embed = (texts: string[]) => Promise<number[][]>;
 
+/** EmbeddingGemma 2 takes `{ input }` and answers `{ data: [{ embedding }] }`; older embedding
+ * models answer `{ data: number[][] }`. Either way, one vector per text, in order. */
+export function vectorsOf(out: unknown, n: number): number[][] {
+  const data = (out as { data?: unknown[] } | undefined)?.data;
+  if (!Array.isArray(data) || data.length !== n) throw new Error("embedding: unexpected response");
+  return data.map((x) => (Array.isArray(x) ? (x as number[]) : ((x as { embedding?: number[] }).embedding ?? [])));
+}
+
 /** The Workers AI binding as an Embed, through the AI Gateway like every other Ask call. */
 export function embedderFor(ai: { run: (model: never, input: never, opts?: never) => Promise<unknown> }, gateway?: string): Embed {
-  return async (texts) => {
-    const out = (await ai.run(EMBED_MODEL as never, { text: texts } as never, { gateway: { id: gateway || "default" } } as never)) as { data?: number[][] };
-    if (!Array.isArray(out?.data) || out.data.length !== texts.length) throw new Error("embedding: unexpected response");
-    return out.data;
-  };
+  return async (texts) => vectorsOf(await ai.run(EMBED_MODEL as never, { input: texts } as never, { gateway: { id: gateway || "default" } } as never), texts.length);
 }
 
 /** What a dataset's card says, for the embedding: its name, what it counts, its note and its kinds. */

@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { askCatalog, type AskCatalog } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
 import { decide, DECISION_MODEL, shortlist, SIM_BAND, SIM_MIN, type Decision, type RunAI } from "../../src/ask/decide";
-import { cardVectors, EMBED_MODEL, queryText, rank, truncate, type Embed } from "../../src/ask/vectors";
+import { cardVectors, EMBED_MODEL, queryText, rank, truncate, vectorsOf, type Embed } from "../../src/ask/vectors";
 import { modelLoop } from "../../src/ask/loop";
 import { PRICES } from "../../src/ask/budget";
 import { CASES, type Case } from "./cases";
@@ -169,11 +169,8 @@ async function probe(ai: Ai) {
 }
 
 /** The embedding shortlist through the same gateway, uncached, so a run measures real latency. */
-const embedder = (ai: Ai): Embed => async (texts) => {
-  const out = (await ai.run(EMBED_MODEL as never, { text: texts } as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never)) as { data?: number[][] };
-  if (!Array.isArray(out?.data)) throw new Error("embedding: unexpected response");
-  return out.data;
-};
+const embedder = (ai: Ai): Embed => async (texts) =>
+  vectorsOf(await ai.run(EMBED_MODEL as never, { input: texts } as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never), texts.length);
 
 /** --retrieval: for each case, whether its expected dataset reaches the decision model's list by
  * words alone and with meaning, and how many narrower datasets meaning adds to tier 1 questions.

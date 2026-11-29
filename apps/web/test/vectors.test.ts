@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../src/ask/catalog";
 import { shortlist, SIM_BAND, SIM_MIN } from "../src/ask/decide";
-import { cardText, cardVectors, queryText, rank, similar, truncate, type Embed } from "../src/ask/vectors";
+import { cardText, cardVectors, queryText, rank, similar, truncate, vectorsOf, type Embed } from "../src/ask/vectors";
 
 const ds = (id: string, name = id): AskDataset => ({ id, name, noun: "things", kind: "count", levels: ["tract"], years: [2020, 2024], categories: [], words: [] });
 // "rent" and "evictions" are tier 1 (always listed); the rest are narrower record sets.
@@ -24,6 +24,12 @@ describe("vectors", () => {
     const v = truncate(Array.from({ length: 768 }, (_, i) => (i < 256 ? 2 : 9)));
     expect(v.length).toBe(256);
     expect(Math.hypot(...v)).toBeCloseTo(1, 5);
+  });
+
+  test("both embedding response shapes read as one vector per text", () => {
+    expect(vectorsOf({ data: [{ embedding: [1, 2] }, { embedding: [3] }] }, 2)).toEqual([[1, 2], [3]]);
+    expect(vectorsOf({ data: [[1, 2]] }, 1)).toEqual([[1, 2]]);
+    expect(() => vectorsOf({ data: [] }, 1)).toThrow();
   });
 
   test("cards and queries use EmbeddingGemma's retrieval prompts", () => {

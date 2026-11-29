@@ -11,7 +11,7 @@ export function Share({ title, text }: { title: string; text: string }) {
   const go = async () => {
     const url = location.href;
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) return void (await navigator.share({ title, text, url }));
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title, text, url }); return; }
       await navigator.clipboard.writeText(url);
       setSaid("Link copied");
     } catch {
