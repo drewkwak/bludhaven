@@ -108,6 +108,15 @@ export function environmentQuery(q: string): Query | undefined {
   if (!cat || !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "environment", cat }] };
 }
+/** "Most dangerous intersections in Queens", "where do cyclists get hit most?": the intersections set. */
+export function intersectionQuery(q: string): Query | undefined {
+  const s = q.toLowerCase();
+  const cyc = /\b(cyclists?|bikers?|bicycl|bikes?)\b/.test(s) && /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
+  const ped = /\b(pedestrians?|walkers?)\b/.test(s) && /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
+  if (!/\b(intersections?|corners?|crossings?)\b/.test(s) && !cyc && !ped) return undefined;
+  if (/\b(this|my|our)\b/.test(s) || !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)) return undefined;
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
+}
 export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
 
 /**
@@ -121,6 +130,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
+  if (xq) return { kind: "query", query: xq };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;

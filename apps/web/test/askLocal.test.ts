@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -89,5 +89,15 @@ describe("environmentQuery", () => {
     expect(environmentQuery("Which areas have the most nitrogen dioxide?")?.measures).toEqual([{ dataset: "environment", cat: "no2" }]);
     expect(environmentQuery("Is the air quality bad in my neighborhood?")).toBeUndefined();
     expect(environmentQuery("Where is rent rising fastest?")).toBeUndefined();
+  });
+});
+
+describe("intersectionQuery", () => {
+  test("intersections by severity, pedestrians or cyclists", () => {
+    expect(intersectionQuery("Most dangerous intersections in Queens")?.measures).toEqual([{ dataset: "intersections", cat: "severity" }]);
+    expect(intersectionQuery("Where do cyclists get hit most?")?.measures).toEqual([{ dataset: "intersections", cat: "cyc" }]);
+    expect(intersectionQuery("Where are pedestrians hit most?")?.measures).toEqual([{ dataset: "intersections", cat: "ped" }]);
+    expect(intersectionQuery("Where can I park my bike?")).toBeUndefined();
+    expect(intersectionQuery("Does a new bike lane reduce crashes?")).toBeUndefined();
   });
 });
