@@ -40,7 +40,7 @@ export function toRestaurant(r: readonly unknown[], fields: readonly string[]): 
   const o: Record<string, unknown> = {};
   fields.forEach((f, i) => (o[f] = r[i]));
   return {
-    camis: String(o.camis), name: String(o.name ?? ""), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
+    camis: String(o.camis as string | number), name: o.name == null ? "" : String(o.name as string), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
     inspected: o.inspected as string | null, score: (o.score as number | null) ?? null, grade: (o.grade as string | null) || null,
     graded: (o.graded as string | null) ?? null, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
     codes: Array.isArray(o.codes) ? (o.codes as string[]) : typeof o.codes === "string" && o.codes ? (o.codes as string).split(/[ ,;]+/) : [],

@@ -38,7 +38,7 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
       if (!m?.profiles || !levels.includes(level)) return setRow(null);
       const r = await pubJson<Row>(`${m.profiles}${level}/${id}.json`).catch(() => null);
       if (!dead) setRow(r);
-    })();
+    })().catch(() => { if (!dead) setRow(null); });
     return () => { dead = true; };
   }, [level, id]);
   useEffect(() => {

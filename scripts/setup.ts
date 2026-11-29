@@ -14,6 +14,9 @@ const root = resolve(import.meta.dir, "..");
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
 /** Reads a .jsonc file: drops // comments outside strings and trailing commas. */
+/** A Wrangler config's Worker name. */
+export const nameOf = (c: Record<string, unknown>): string => (typeof c.name === "string" ? c.name : "");
+
 export function parseJsonc(text: string): Record<string, unknown> {
   let out = "";
   let inStr = false;
@@ -96,12 +99,12 @@ export function hostname(v: string | undefined): string | undefined {
 }
 
 /** The tile Worker's name for a deployment; the app Worker binds to it. */
-export const tilesName = (base: Record<string, unknown>, d: Deployment) => `${base.name}${d.suffix}`;
+export const tilesName = (base: Record<string, unknown>, d: Deployment) => `${nameOf(base)}${d.suffix}`;
 
 export function webConfig(base: Record<string, unknown>, tilesBase: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
-    name: `${base.name}${d.suffix}`,
+    name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     // One public address: with a custom domain the workers.dev copy would be a second origin.
     workers_dev: !d.customDomain,
@@ -135,12 +138,12 @@ export const vitalsDataset = (base: Record<string, unknown>, d: Deployment) => a
 
 /** An Analytics Engine dataset of the app Worker's, one per deployment: bludhaven_web_staging_questions. */
 export const analyticsDataset = (base: Record<string, unknown>, d: Deployment, kind: "vitals" | "questions" | "events") =>
-  `${base.name}${d.suffix}_${kind}`.replace(/[^a-z0-9_]/gi, "_");
+  `${nameOf(base)}${d.suffix}_${kind}`.replace(/[^a-z0-9_]/gi, "_");
 
 export function ogConfig(base: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
-    name: `${base.name}${d.suffix}`,
+    name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: false,
     vars: { ...(base.vars as object), SITE_ORIGIN: d.siteOrigin ?? "" },
@@ -178,5 +181,5 @@ if (import.meta.main) {
   const og = parseJsonc(await Bun.file(resolve(root, "apps/og/wrangler.jsonc")).text());
   og.$schema = web.$schema;
   await Bun.write(resolve(root, "apps/og/wrangler.local.jsonc"), HEADER + JSON.stringify(ogConfig(og, d), null, 2) + "\n");
-  console.log(`setup: wrote wrangler.local.jsonc for ${web.name}${d.suffix} and ${tiles.name}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
+  console.log(`setup: wrote wrangler.local.jsonc for ${nameOf(web)}${d.suffix} and ${nameOf(tiles)}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
 }

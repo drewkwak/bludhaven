@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { hostname, httpsUrl, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -11,10 +11,10 @@ test("parseJsonc keeps // inside strings and drops comments and trailing commas"
 
 test("the app config binds the bucket, D1, the suffixed tile Worker and the gateway", () => {
   const c = webConfig(web, tiles, d) as Record<string, any>;
-  expect(c.name).toBe(`${web.name}-x`);
+  expect(c.name).toBe(`${nameOf(web)}-x`);
   expect(c.r2_buckets).toEqual([{ binding: "PUB", bucket_name: "a-bucket" }]);
   expect(c.d1_databases[0]).toMatchObject({ binding: "DB", database_id: "db-id" });
-  expect(c.services).toEqual([{ binding: "TILES", service: `${tiles.name}-x` }]);
+  expect(c.services).toEqual([{ binding: "TILES", service: `${nameOf(tiles)}-x` }]);
   expect(c.vars.AI_GATEWAY).toBe("gw");
   expect(c.durable_objects).toEqual(web.durable_objects);
   const ds = String(web.name).replace(/-/g, "_");
