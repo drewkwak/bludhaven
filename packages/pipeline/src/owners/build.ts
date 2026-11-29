@@ -9,7 +9,7 @@ import { networkShard, NETWORKS_FORMAT, type NetworkFile, type NetworkIndex, typ
 import { config } from "../config";
 import { Duck } from "../duck";
 import { log } from "../log";
-import { openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
 import { loadContacts, loadFacts, ownersRaw, plutoFile } from "./load";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "./pull";
 import { resolve, RULES, type LotFact, type Network } from "./resolve";
@@ -68,6 +68,13 @@ export async function buildOwners() {
   const set = await digest([pluto.file, regs, contacts]);
   const base = `owners/${set}/`;
   const store = openStore();
+  // Same inputs and rules as the published version: nothing to do (the daily refresh runs this).
+  const cur = await readControl(store, "owners");
+  if (cur && !cur.paused) {
+    const m = await store.get(`${PUB}manifests/owners/${cur.current}.json`);
+    const h = m ? (JSON.parse(new TextDecoder().decode(m)) as { headline?: { set?: string } }).headline : undefined;
+    if (h?.set === set) return log(`owners: set ${set} is already current`);
+  }
   const d = await Duck.open();
   const facts = await loadFacts(d, pluto.file);
   const c = await loadContacts(d, regs, contacts);
