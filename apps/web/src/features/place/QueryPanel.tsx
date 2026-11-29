@@ -1,0 +1,32 @@
+// The panel for a question Ask answered on its own (ADR 0015): which one a query opens. Loaded only
+// when there is a query, so none of this code is in the map's first view; each panel loads on its own.
+import { lazy, Suspense } from "react";
+import type { Query } from "@bludhaven/schema";
+import type { Boot } from "../../lib/boot";
+import type { Places } from "../../lib/data";
+import { multiRanked, profiled } from "../../lib/profileRef";
+import type { Nav } from "../shell/Workspace";
+
+const ProfilePanel = lazy(() => import("./Profile").then((m) => ({ default: m.ProfilePanel })));
+const LandlordRank = lazy(() => import("./Landlords").then((m) => ({ default: m.LandlordRank })));
+const LandlordStanding = lazy(() => import("./Landlords").then((m) => ({ default: m.LandlordStanding })));
+const MultiRank = lazy(() => import("./MultiRank").then((m) => ({ default: m.MultiRank })));
+const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
+
+export function QueryPanel({ query, q, boot, places, nav }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav }) {
+  const m0 = query.measures[0];
+  const ds = m0 && "dataset" in m0 ? m0 : undefined;
+  const area = profiled(query);
+  const multi = multiRanked(query, q);
+  const net = query.op === "profile" && query.entities[0]?.kind === "network" ? query.entities[0].id : undefined;
+  let el = null;
+  if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
+  else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;
+  else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} />;
+  else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} />;
+  else if (query.op === "rank" && ds?.dataset === "precincts") {
+    const [measure, cat] = (ds.cat ?? "complaints").split(".");
+    el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat} q={q} boot={boot} />;
+  }
+  return el ? <Suspense fallback={null}>{el}</Suspense> : null;
+}

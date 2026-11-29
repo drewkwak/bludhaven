@@ -35,14 +35,11 @@ import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
-import { multiRanked, profiled, profileQuery } from "../../lib/profileRef";
+import { profileQuery } from "../../lib/profileRef";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
-const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
-const LandlordRank = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordRank })));
-const MultiRank = lazy(() => import("../place/MultiRank").then((m) => ({ default: m.MultiRank })));
-const LandlordStanding = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordStanding })));
+const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
 import { bblForBin, type Building } from "../../lib/building";
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
@@ -310,12 +307,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
-  const profiledArea = profiled(search.query);
-  const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
-  const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
-  const multi = multiRanked(search.query, search.q);
-  const net = search.query?.op === "profile" && search.query.entities[0]?.kind === "network" ? search.query.entities[0].id : undefined;
-  const nm = net ? search.query!.measures[0] : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined, rankPer, ranked]);
@@ -475,26 +466,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
         ) : null}
-        {landlordMeasure ? (
-          <Suspense fallback={null}>
-            <LandlordRank key={landlordMeasure} measure={landlordMeasure} boot={boot} />
-          </Suspense>
-        ) : null}
-        {multi ? (
-          <Suspense fallback={null}>
-            <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} />
-          </Suspense>
-        ) : null}
-        {net ? (
-          <Suspense fallback={null}>
-            <LandlordStanding key={net} id={net} measure={(nm && "cat" in nm && nm.cat) || "hpdviol"} boot={boot} />
-          </Suspense>
-        ) : null}
-        {profiledArea ? (
-          <Suspense fallback={null}>
-            <ProfilePanel key={`${profiledArea.level}:${profiledArea.id}`} level={profiledArea.level} id={profiledArea.id} boot={boot} places={places} nav={nav} />
-          </Suspense>
-        ) : null}
+        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}

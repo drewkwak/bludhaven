@@ -91,6 +91,13 @@ export function safetyQuery(q: string): Query | undefined {
     measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
   };
 }
+/** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
+export function precinctQuery(q: string): Query | undefined {
+  if (!/\bprecincts?\b/i.test(q) || !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  const s = q.toLowerCase();
+  const [dataset, cat] = /shoot/.test(s) ? ["shootings"] : /arrest/.test(s) ? ["arrests"] : /felon|violent|serious/.test(s) ? ["complaints", "F"] : ["complaints"];
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat: cat ? `${dataset}.${cat}` : dataset }] };
+}
 export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
 
 /**
@@ -104,6 +111,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
+  if (pq) return { kind: "query", query: pq };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
   if (sq0) return { kind: "query", query: sq0 };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
