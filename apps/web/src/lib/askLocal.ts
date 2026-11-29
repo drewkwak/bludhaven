@@ -393,9 +393,26 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   return lotRoute(q, c);
 }
 
+/** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
+async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
+  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
+  if (!r.ok) return undefined;
+  return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
+}
+
 type LocalCtx = Parameters<typeof localRoute>[1];
 /** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
 async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // Homes side by side without the building files (a server that hasn't built them): each address's
+  // census tract, which /compare reads from the area sets, the same as adding a home there would.
+  const many = addressesIn(q, 4);
+  if (many.length >= 2 && "/compare" in c.routes && !c.boot.root.datasets.buildings) {
+    c.onStep("Finding the addresses in the city's address points");
+    const tracts = await Promise.all(many.map((a) => tractOfAddress(a, c.signal).catch(() => undefined)));
+    if (tracts.some((t) => !t)) return undefined;
+    const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
+    return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e! })}` };
+  }
   const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
   if (!plan) return undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
