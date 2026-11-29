@@ -14,6 +14,16 @@ export async function loadStandouts(root: RootManifest, inline: Record<string, D
   return isStandoutArea(f) ? f : null;
 }
 
+export interface TopStandout { level: StandoutLevel; id: string; s: Standout }
+
+/** The city's strongest standouts, one per dataset, from the standouts manifest's headline. */
+export async function loadTopStandouts(root: RootManifest, inline: Record<string, DatasetManifest>): Promise<TopStandout[] | null> {
+  const m = await loadManifest(root, inline, "standouts");
+  if (!m) return null;
+  const top = (m.headline as { top?: TopStandout[] } | undefined)?.top;
+  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number") : [];
+}
+
 /** What a view shows: what clears the bar, strongest first, leaving out the measures it already shows (`dataset` or `dataset.cat`). */
 export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
   (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m)).slice(0, k);
@@ -21,11 +31,15 @@ export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<st
 const ORD = ["", "", "second ", "third ", "fourth ", "fifth "];
 const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : r.toFixed(1).replace(/\.0$/, ""));
 
-/** "Noise (311 service requests)": a category first, its dataset after. */
+/** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string): string {
   const i = label.indexOf(": ");
-  return i < 0 ? label : `${label.slice(i + 2)} (${label.slice(0, i)})`;
+  const w = i < 0 ? label : `${label.slice(i + 2)} (${label.slice(0, i)})`;
+  return /^[A-Z][a-z]/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w;
 }
+
+/** "the Bronx's", "Brooklyn's". */
+const boroOf = (b: string) => `${b === "Bronx" ? "the Bronx" : b}'s`;
 
 /**
  * The standout as one sentence: its rank in the borough when it is near the top, else how many
@@ -34,9 +48,9 @@ export function measureWords(label: string): string {
 export function standoutSentence(s: Standout, level: StandoutLevel): string {
   const [, many] = KIND[level];
   const what = measureWords(s.label);
-  if (s.dir === -1) return `Among the fewest ${what} per home of ${s.borough}'s ${s.of} ${many}: ${times(1 / Math.max(s.ratio, 0.01))} times below the borough's rate.`;
-  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${s.borough}'s ${s.of} ${many}, ${times(s.ratio)} times the borough's.`;
-  return `${times(s.ratio)} times ${s.borough}'s rate of ${what}, higher than ${Math.floor(s.pct)}% of ${many} in the city.`;
+  if (s.dir === -1) return `Among the fewest ${what} per home of ${boroOf(s.borough)} ${s.of} ${many}: ${times(1 / Math.max(s.ratio, 0.01))} times below the borough's rate.`;
+  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${boroOf(s.borough)} ${s.of} ${many}, ${times(s.ratio)} times the borough's.`;
+  return `${times(s.ratio)} times ${boroOf(s.borough)} rate of ${what}, higher than ${Math.floor(s.pct)}% of ${many} in the city.`;
 }
 
 /** The numbers under the sentence: count, year and rate per 1,000 homes against the borough's. */

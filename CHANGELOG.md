@@ -5,7 +5,44 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 23:00 — Ties at the Census cap
+## 2026-11-28 22:50 — Trees, restaurants and the worst buildings
+
+- Ask "where are street trees dying?" and neighborhoods rank by the share of their street trees in
+  poor health or dead, each with its count, against the city's share. "Healthiest trees" ranks the
+  other way. It works for any dataset with categories, not only trees.
+- Ask which restaurants the Health Department has closed, which failed inspection near you, or the
+  best grades in a neighborhood, and the answer is the list: names, addresses, grades, points and the
+  violation cited.
+- Ask for the buildings with the most open violations, by count or per home, and each one opens
+  its report card. It fills in after tonight's building data run.
+
+## 2026-11-28 22:45 — The strangest patterns
+
+- Ask "what's the weirdest pattern in the data?" and the answer is tonight's strongest standouts
+  across the city: neighborhoods that stand furthest from the rest of their borough on something,
+  one per dataset, each opening the map there. "What changed this month?" opens the findings page.
+- A standout no longer counts when one place holds most of the city's records for a measure (one
+  filing listing every unit of a complex is a record-keeping artifact, not a pattern).
+
+## 2026-11-28 23:15 — Rent without the cap
+
+- A tract's or neighborhood's panel now leads its rent with the community district's median from
+  the Census Bureau's ACS microdata, which isn't cut off at $3,500: what renters who moved in within
+  the last two years pay (the nearest public measure of a new lease) against the city, all renters,
+  and studios to three bedrooms, each with its margin. It appears once that set is published.
+- A tract whose published median sits at the survey's cap now reads "$3,500+" (or "$2,000+" before
+  the 2011–15 estimates) instead of an inflated dollar figure.
+- Comparing places adds the districts' recent-mover rent, with the margin-of-error test on the gap,
+  and shows capped tract medians as "$3,500+".
+
+## 2026-11-28 22:55 — The question chips fit
+
+- On a 1280- or 1440-pixel screen the question chips above the map no longer cut off the When
+  chip mid-date. The long values (a place's name, "all five boroughs, by …") shorten with an
+  ellipsis first, the When chip always shows in full, and the "or ask in your own words" hint
+  steps aside when there's no room for it.
+
+## 2026-11-28 22:45 — Ties at the Census cap
 
 - "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
   Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and

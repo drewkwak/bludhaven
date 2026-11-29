@@ -142,3 +142,35 @@ test("intersections: street pairs normalized, ordered and summed by year", async
   expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
   expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
 });
+
+test("pumsrent: weighted medians with replicate margins, by measure", async () => {
+  const { weightedMedian, medianWithMoe, measuresOf, summarize, pumsYears, pumaVintage, MIN_SAMPLE } = await import("../src/sets/pumsrent");
+  expect(weightedMedian([3000, 1000, 2000], [1, 1, 1])).toBe(2000);
+  expect(weightedMedian([3000, 1000, 2000], [5, 1, 1])).toBe(3000);
+  expect(weightedMedian([1000, 2000], [0, 0])).toBeNull();
+  expect(measuresOf({ mv: 2, br: 1 })).toEqual(["all", "recent", "br1"]);
+  expect(measuresOf({ mv: 5, br: 4 })).toEqual(["all", "br3"]);
+  expect(pumsYears(2024)).not.toContain(2020);
+  expect(pumsYears(2024)[0]).toBe(2012);
+  expect([pumaVintage(2021), pumaVintage(2022)]).toEqual([2010, 2020]);
+  // Above the old $3,500 cap, and identical replicates give no margin.
+  const hs = Array.from({ length: MIN_SAMPLE }, (_, i) => ({ puma: "04121", mv: i % 2 ? 1 : 6, br: 1, rent: 4000 + i * 100, w: 10, reps: Array(80).fill(10) }));
+  expect(medianWithMoe(hs)).toEqual([5400, 0, MIN_SAMPLE]);
+  expect(medianWithMoe(hs.slice(1))[0]).toBeNull();
+  const s = summarize(hs, (h) => h.puma).get("04121")!;
+  expect(s[0]![0]).toBe(5400);
+  expect(s[1]![2]).toBe(15); // recent movers: below the minimum sample
+  expect(s[1]![0]).toBeNull();
+});
+
+test("ehdp: portal columns reshaped by measure, geography and place, in time order", async () => {
+  const { reshape, ntaCode, plain } = await import("../src/sets/ehdp");
+  expect(ntaCode("50101")).toBe("BX0101");
+  expect(ntaCode("471503")).toBe("BK1503");
+  expect(ntaCode("12345")).toBeNull();
+  expect(plain('Rate per <a href="x">10,000</a>\n residents')).toBe("Rate per 10,000 residents");
+  const order = new Map([[7, 1], [3, 0]]);
+  const label = new Map([[7, "2023"], [3, "2019"]]);
+  const out = reshape({ MeasureID: [1198, 1198, 1198, 1198], GeoType: ["CD", "CD", "NYCKIDS2017", "CD"], GeoID: [101, 101, 1, 102], TimePeriodID: [7, 3, 7, 7], Value: [13.8, 11.5, 2, null] }, order, label);
+  expect(out).toEqual({ "1198": { CD: { "101": [["2019", 11.5], ["2023", 13.8]], "102": [["2023", null]] } } });
+});

@@ -25,6 +25,8 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:precincts": async () => (await import("./sets/precincts")).buildPrecincts(),
   "sets:bikelanes": async () => (await import("./sets/bikelanes")).buildBikeLanes(),
   "sets:intersections": async () => (await import("./sets/intersections")).buildIntersections(),
+  "sets:pumsrent": async () => (await import("./sets/pumsrent")).buildPumsRent(),
+  "sets:ehdp": async () => (await import("./sets/ehdp")).buildEhdp(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
   "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
   "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
@@ -50,7 +52,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "sets:pumsrent", "sets:ehdp", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

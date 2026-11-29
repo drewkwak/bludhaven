@@ -121,3 +121,16 @@ describe("landlord follow-ups", () => {
     expect(landlordMeasure("worst landlords by hpd violations")).toBe("hpdviol");
   });
 });
+
+describe("strange patterns and what changed", () => {
+  test("weirdest pattern goes to the city's standouts; my neighborhood does not", async () => {
+    const { strangeQuery, changedQuestion } = await import("../src/lib/askLocal");
+    expect(strangeQuery("What's the weirdest pattern in the data?")?.measures[0]).toEqual({ dataset: "standouts" });
+    expect(strangeQuery("show me something surprising")).toBeDefined();
+    expect(strangeQuery("What's unusual about my neighborhood right now?")).toBeUndefined();
+    expect(strangeQuery("rent in Astoria")).toBeUndefined();
+    expect(changedQuestion("What changed in NYC this month?")).toBe(true);
+    expect(changedQuestion("what's new")).toBe(true);
+    expect(changedQuestion("has this building changed owners")).toBe(false);
+  });
+});

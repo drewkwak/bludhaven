@@ -66,7 +66,7 @@ const SHORT: Record<string, { name: string; sub: string }> = {
 };
 
 function layerInfo(k: string): LayerInfo | undefined {
-  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" };
+  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts, capped at $3,500", overlay: false, dataset: "rent" };
   if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
   const d = BY_ID.get(k);
   if (!d || k === "geo") return undefined;

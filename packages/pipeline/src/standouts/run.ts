@@ -1,7 +1,7 @@
 // bun pipeline standouts (ADR 0018): every published count cube and category, at each level it is
 // published at, scanned for places that stand apart from their borough; one small file per place,
 // published as the "standouts" dataset. Reads only published files, so it runs after the cubes.
-import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, STANDOUTS_SCHEMA_VERSION, type AcsSet, type DatasetManifest, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
+import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, STANDOUT_BAR, STANDOUTS_SCHEMA_VERSION, type AcsSet, type Standout, type DatasetManifest, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import { readFindings } from "../discover/run";
 import { log } from "../log";
@@ -10,6 +10,7 @@ import { polarityOf, relevanceOf } from "./relevance";
 import { scanLevel, type MeasureIn, type Place } from "./scan";
 
 const LEVELS: StandoutLevel[] = ["tract", "nta", "zip"];
+const TOP = 15;
 /** Fewer homes than this and a place is not compared (ADR 0018, 1). */
 export const MIN_HOMES: Record<StandoutLevel, number> = { tract: 50, nta: 500, zip: 500 };
 /** Stock tables and our own derived sets: counts of what exists, not of what happens. */
@@ -98,6 +99,8 @@ export async function buildStandouts() {
   const version = `v-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}`;
   const dir = `profiles/standouts/${version}`;
   const counts: Record<string, number> = {};
+  /** The city's strongest standouts, one per dataset, for "what's the weirdest pattern?" (neighborhoods: names people know). */
+  let top: { level: StandoutLevel; id: string; s: Standout }[] = [];
   for (const level of LEVELS) {
     const ps: Place[] = [...homes[level]].flatMap(([id, h]) => { const b = boroughOf[level](id); return b ? [{ id, borough: b, homes: h }] : []; });
     const out = scanLevel(ps, measures[level], MIN_HOMES[level]);
@@ -107,6 +110,11 @@ export async function buildStandouts() {
       await store.put(`${PUB}${dir}/${level}/${id}.json`, JSON.stringify(f), "application/json");
     }
     counts[level] = [...out.values()].reduce((a, x) => a + x.length, 0);
+    if (level === "nta") {
+      const seen = new Set<string>();
+      top = [...out].flatMap(([id, xs]) => xs.map((x) => ({ level, id, s: x }))).sort((a, b) => b.s.score - a.s.score || Math.abs(b.s.z) - Math.abs(a.s.z))
+        .filter((x) => x.s.score >= STANDOUT_BAR && !seen.has(x.s.m.split(".")[0]!) && !!seen.add(x.s.m.split(".")[0]!)).slice(0, TOP);
+    }
     log(`standouts: ${level}: ${measures[level].length} measures × ${ps.length} places → ${counts[level]} standouts in ${out.size} places`);
   }
   await publishDataset(store, {
@@ -119,7 +127,7 @@ export async function buildStandouts() {
     breaks: {},
     cubes: {},
     profiles: dir + "/",
-    headline: { schema_version: STANDOUTS_SCHEMA_VERSION, levels: LEVELS, counts },
+    headline: { schema_version: STANDOUTS_SCHEMA_VERSION, levels: LEVELS, counts, top },
     changes: { kind: "publish", summary: `Standouts: ${Object.values(counts).reduce((a, b) => a + b, 0)} across ${LEVELS.join(", ")}` },
   } as never);
 }
