@@ -6,7 +6,7 @@ import { createServerEntry, createStartHandler, defaultStreamHandler } from "@ta
 import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
-import { askStatus, handleAsk } from "./ask/handler";
+import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
@@ -46,6 +46,7 @@ export default createServerEntry({
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
+    if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));

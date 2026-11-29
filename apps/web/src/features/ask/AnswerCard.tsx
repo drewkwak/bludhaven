@@ -11,7 +11,9 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { fillHeadline, type AskAnswer, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { BodyData, Layout, NextView } from "../../lib/answer";
+import type { PoolStatus } from "../../lib/pool";
 import { Body, BodySkeleton, Enter } from "./Blocks";
+import { HumanCheck, PoolMeter } from "./Pool";
 
 const ROUTE: Record<AskAnswer["how"]["route"], string> = {
   decision: "Read by a decision model that picks from our own lists of datasets and places",
@@ -27,19 +29,24 @@ const KICKER: Record<Layout, string> = { figure: "Answer", podium: "Ranking", de
 
 export type AskState =
   | { status: "asking"; q: string; deep?: boolean; steps: string[] }
+  | { status: "checking"; q: string; deep?: boolean; sitekey: string }
   | { status: "done"; answer: AskAnswer & { q: string } }
   | { status: "error"; q: string; error: string };
 
 /** A follow-up: a view that opens at once, or a question that goes back to Ask. */
 export type Next = { kind: "view"; label: string; patch: Partial<ViewSearch> } | { kind: "ask"; label: string };
 
-export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report }: {
+export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report, pool, onToken }: {
   state: AskState; values: Partial<Record<Slot, string>>;
   layout?: Layout; body?: BodyData; next: Next[];
   onAsk: (q: string) => void; onView: (v: NextView) => void; onClose: () => void;
   onHover: (id: string | null) => void; onPick: (id: string) => void;
   /** Renders a deep-analysis report in place of the single headline. */
   report?: (a: AskAnswer) => ReactNode;
+  /** The shared question pool, once it has been read (after the first answer). */
+  pool?: PoolStatus;
+  /** A Turnstile token for the question being checked: ask it again with the token. */
+  onToken: (token: string) => void;
 }) {
   const [how, setHow] = useState(false);
   const q = state.status === "done" ? state.answer.q : state.q;
@@ -57,6 +64,8 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
       <div aria-live="polite">
         {state.status === "asking" ? (
           <Working steps={state.steps} deep={state.deep} />
+        ) : state.status === "checking" ? (
+          <HumanCheck sitekey={state.sitekey} onToken={onToken} onFail={() => {}} />
         ) : state.status === "error" ? (
           <p {...stylex.props(s.msg)}>{state.error}</p>
         ) : (
@@ -64,6 +73,7 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
             onHover={onHover} onPick={onPick} how={how} setHow={setHow} report={report} />
         )}
       </div>
+      {pool && (state.status === "done" || state.status === "error") ? <PoolMeter pool={pool} /> : null}
     </section>
   );
 }
@@ -88,7 +98,6 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
   onAsk: (q: string) => void; onView: (v: NextView) => void; onHover: (id: string | null) => void; onPick: (id: string) => void;
   how: boolean; setHow: (v: boolean) => void; report?: (a: AskAnswer) => ReactNode;
 }) {
-  const cents = a.how.cost * 100;
   let i = 0;
   return (
     <>
@@ -131,8 +140,7 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
             ) : null}
             <p {...stylex.props(s.howP)}>{ROUTE[a.how.route]}. The numbers come from the map's own data, never from the model.</p>
             <p {...stylex.props(s.howP)}>
-              {a.how.models.length ? a.how.models.map((m) => MODEL_NAME[m] ?? m).join(", ") : "No model"} · {a.how.ms.toLocaleString("en-US")} ms ·{" "}
-              {cents === 0 ? "free" : cents < 0.01 ? "under a hundredth of a cent" : `${cents.toFixed(2)}¢`}
+              {a.how.models.length ? a.how.models.map((m) => MODEL_NAME[m] ?? m).join(", ") : "No model"} · {a.how.ms.toLocaleString("en-US")} ms
             </p>
             {Object.keys(a.search).length ? <p {...stylex.props(s.howP)}>View: <code {...stylex.props(s.code)}>{new URLSearchParams(Object.entries(a.search).filter(([k]) => k !== "q").map(([k, v]) => [k, String(v)])).toString()}</code></p> : null}
           </div>

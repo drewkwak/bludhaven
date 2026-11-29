@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { hostname, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { hostname, httpsUrl, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -52,4 +52,11 @@ test("CUSTOM_DOMAIN takes a hostname or an origin and refuses anything else", ()
   expect(hostname(undefined)).toBeUndefined();
   expect(() => hostname("example.org/path")).toThrow();
   expect(() => hostname("localhost")).toThrow();
+});
+
+test("ASK_SUPPORT_URL must be an https link, since visitors open it", () => {
+  expect(httpsUrl(undefined)).toBeUndefined();
+  expect(httpsUrl("https://buy.stripe.com/abc123")).toBe("https://buy.stripe.com/abc123");
+  expect(() => httpsUrl("http://buy.stripe.com/abc")).toThrow();
+  expect(() => httpsUrl("javascript:alert(1)")).toThrow();
 });
