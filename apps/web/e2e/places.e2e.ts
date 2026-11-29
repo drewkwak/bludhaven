@@ -36,6 +36,7 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   expect(errors).toEqual([]);
 });
 
+// The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
 test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
   const errors = await open(page, "/b/3018520001");
   await page.getByRole("button", { name: "Sun" }).click();
