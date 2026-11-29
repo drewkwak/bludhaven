@@ -142,6 +142,9 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
         changeMoe = (Math.sqrt(m0 * m0 + (moe ?? 0) ** 2) / v0) * 100;
         clear = Math.abs(change) > changeMoe;
         sure &&= reliable(v0, b.moe[i]! === NO_VALUE ? null : b.moe[i]!);
+        // A ranking of changes ranks the change, so the change must pass the same test: a +288% whose
+        // margin is +/-190 points is a guess, even when both rents squeak under the line on their own.
+        if (lens === "change") sure &&= reliable(Math.abs(change), changeMoe);
       }
     }
     let k = -1;
