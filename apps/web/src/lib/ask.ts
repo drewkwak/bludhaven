@@ -6,7 +6,7 @@ import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
 import { frame, resolve, type Frame, type Resolved } from "./view";
-import { corrWords, joinStats, loadSecond, type JoinStats, type Series } from "./join";
+import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series } from "./join";
 
 export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false): Promise<AskAnswer & { q: string }> {
   const r = await fetch("/api/v1/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}) }), signal });
@@ -82,7 +82,7 @@ export async function valuesFor(boot: Boot, places: Places, raw: Record<string, 
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => l !== "boro") : undefined;
   if (primary) {
     const m = await loadManifest(boot.root, boot.datasets, primary);
-    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat) : undefined;
+    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, whereStep(search.steps) ? search.level : undefined) : undefined;
     if (!ev) return {};
     const join = await joinFor(boot, search, places, { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: ev.unit }, working);
     return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : ev.level === "tract" ? working : undefined, placeName, places, join });
@@ -101,5 +101,5 @@ async function joinFor(boot: Boot, search: ViewSearch, places: Places, primary: 
   const step = whereStep(search.steps);
   if (!step) return undefined;
   const second = await loadSecond(boot, search, step, primary.level, places);
-  return second ? joinStats(primary, second, step.cmp, within) : undefined;
+  return second ? joinStats(primary, second, step.cmp, withinAt(primary.level, within, places)) : undefined;
 }

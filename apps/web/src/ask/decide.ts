@@ -79,6 +79,16 @@ const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 const RELATE = /\b(near|nearby|next to|close to|around|where|with|vs\.?|versus|compared? (to|with)|correlat\w*)\b/i;
 const HOUSING = /\b(nycha|public housing|housing projects?)\b/i;
 
+/** How a question relates to public housing, from its words alone. */
+export function nychaWords(q: string): AskSpec["nycha"] | undefined {
+  if (/\b(compar\w*|vs\.?|versus)\b/i.test(q)) return "compare";
+  if (/\b(away from|far from|outside|not near|without)\b/i.test(q)) return "outside";
+  if (/\b(inside|within|on)\b/i.test(q)) return "inside";
+  if (/\b(near|nearby|around|close to|next to|by)\b/i.test(q)) return "around";
+  if (/^\s*(where|show|map)\b/i.test(q)) return "only";
+  return undefined;
+}
+
 /** Datasets the question names by their own words ("smoke shops", "evictions"), at most a few. */
 export function namedDatasets(cat: AskCatalog, q: string): string[] {
   const t = ` ${q.toLowerCase().replace(/[^a-z0-9' ]+/g, " ")} `;
@@ -186,6 +196,11 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT && RANK_WORDS.test(q)) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
   const ny = pick(a.nycha);
   if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(`NYCHA: ${spec.nycha} (${P(ny.p)})`); }
+  else if (HOUSING.test(q)) {
+    // The question says public housing but Clef was unsure how: read the relation off the words.
+    const rel = nychaWords(q);
+    if (rel) { spec.nycha = rel; trace.push(`NYCHA: ${rel}, from the question's own words`); }
+  }
   const view = pick(a.view);
   if (view.choice && view.choice !== "map" && view.p >= CONFIDENT) spec.view = view.choice as AskSpec["view"];
   if (d.kind === "rent") {

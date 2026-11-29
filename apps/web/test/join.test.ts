@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { corrWords, joinStats, spearman, toNta, type Series } from "../src/lib/join";
+import { corrWords, joinStats, spearman, toNta, withinAt, type Series } from "../src/lib/join";
 import type { Places } from "../src/lib/data";
 
 const ids = Array.from({ length: 10 }, (_, i) => `t${i}`);
@@ -52,6 +52,13 @@ describe("joins by area", () => {
     const s = toNta(evictions, places);
     expect(s.level).toBe("nta");
     expect(Object.fromEntries(s.ids.map((id, i) => [id, s.values[i]]))).toEqual({ A: 6, B: 28 });
+  });
+  test("a focus maps to NTAs and to the nearest ZIP codes", () => {
+    const places = { tract: { a: ["", "N1", "", 0, 0], b: ["", "N2", "", 10, 10] }, nta: {}, borough: {}, zip: { "10001": [0.1, 0], "10002": [9, 9], "10003": [50, 50] } } as unknown as Places;
+    const t = new Set(["a", "b"]);
+    expect(withinAt("tract", t, places)).toBe(t);
+    expect([...withinAt("nta", t, places)!].sort()).toEqual(["N1", "N2"]);
+    expect([...withinAt("zip", t, places)!].sort()).toEqual(["10001", "10002"]);
   });
   test("spearman needs enough areas and handles ties", () => {
     expect(spearman([1, 2, 3], [1, 2, 3])).toBeNull();

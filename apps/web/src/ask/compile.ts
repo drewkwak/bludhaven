@@ -26,9 +26,6 @@ export type Compiled =
   | { ok: true; search: Record<string, string | number>; headline: string; assumptions: string[]; followups: string[] }
   | { ok: false; error: string };
 
-/** The finest level a dataset is drawn at, as the app draws it. */
-const finest = (d: AskDataset) => (["tract", "nta", "zip"] as const).find((l) => d.levels.includes(l));
-
 /** Words for the areas a join picks: "with the most evictions", "where rent rose the most". */
 function joinPhrase(b: AskDataset, j: NonNullable<AskSpec["join"]>, catLabel?: string): string {
   const what = `${catLabel ? `${catLabel} ` : ""}${b.noun}`;
@@ -39,6 +36,11 @@ function joinPhrase(b: AskDataset, j: NonNullable<AskSpec["join"]>, catLabel?: s
     return "";
   }
   return j.cmp === "top" ? `with the most ${what}` : j.cmp === "bottom" ? `with the fewest ${what}` : j.cmp === "any" ? `with any ${what}` : j.cmp === "none" ? `with no ${what}` : "";
+}
+
+/** The finest level both datasets publish (or the one asked for, if both have it). */
+export function joinLevel(a: AskDataset, b: AskDataset, asked?: string): "tract" | "nta" | "zip" | undefined {
+  return (["tract", "nta", "zip"] as const).find((l) => (!asked || l === asked) && a.levels.includes(l) && b.levels.includes(l));
 }
 
 /** Check a join against the catalog; the error says what the model can do instead. */
@@ -53,11 +55,7 @@ function checkJoin(cat: AskCatalog, a: AskDataset, spec: AskSpec, level: string 
   if (j.cat && !b.categories.some((c) => c.key === j.cat)) return `"${j.cat}" is not a category of ${b.id}; categories: ${b.categories.map((c) => c.key).join(", ") || "none"}`;
   if (b.id === a.id && (j.cat ?? "") === (spec.cat ?? "") && (b.kind !== "rent" || (j.lens ?? "change") === (spec.lens ?? "amount")))
     return "a join needs two different datasets (or two categories of one)";
-  const al = level ?? finest(a);
-  const bl = finest(b);
-  // A tract dataset sums into neighborhoods; nothing else changes level.
-  if (al !== bl && !(al === "nta" && b.levels.includes("tract") && b.kind === "count"))
-    return `${a.id} is drawn by ${al} and ${b.id} by ${bl}, so they cannot be joined${b.levels.includes(al ?? "") ? "" : "; pick datasets that share a level"}`;
+  if (!joinLevel(a, b, level)) return `${a.id} has ${a.levels.join(", ")} and ${b.id} has ${b.levels.join(", ")}${level ? ` (asked: ${level})` : ""}, with no level in common, so they cannot be joined`;
   return undefined;
 }
 
@@ -68,7 +66,7 @@ export function resolvePlace(cat: AskCatalog, phrase: string) {
   return p && p.kind !== "address" ? p : undefined;
 }
 
-const RENT_Q = /\b(rents?|rental|rented|renting)\b/i;
+const RENT_Q = /\b(rents?|rental|rented|renting|expensive|cheap\w*|pricey|priciest)\b/i;
 const SALE_Q = /\b(sales?|sold|sell|buy|bought|purchase|condos?|co-?ops?|home prices?|property values?|assess\w*|valuations?)\b/i;
 const CHANGE_Q = /\b(rose|rise|risen|rising|grew|grow|growing|fell|fall|falling|drop\w*|chang\w*|increas\w*|decreas\w*|since|over time|trend\w*)\b/i;
 /** Sale prices, condo comparables and assessments read like rent to a model, but are not. */
@@ -76,7 +74,7 @@ const SALE_LIKE = (id: string) => id === "sales" || /(^|-)(sales?|condo\w*|compa
 
 /** A question that says rent, and nothing about sales, is answered with rent whatever was picked. */
 export function rentGuard(spec: AskSpec, q: string): AskSpec {
-  if (spec.join || !RENT_Q.test(q) || SALE_Q.test(q) || !SALE_LIKE(spec.dataset)) return spec;
+  if (spec.join || !RENT_Q.test(q) || SALE_Q.test(q) || /affordable housing/i.test(q) || !SALE_LIKE(spec.dataset)) return spec;
   const { cat: _c, ...rest } = spec;
   return { ...rest, dataset: "rent", lens: CHANGE_Q.test(q) ? "change" : "amount" };
 }
@@ -100,6 +98,9 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     const bad = checkJoin(cat, ds, spec, spec.level && !raw.focus && !raw.sel ? spec.level : undefined);
     if (bad) return { ok: false, error: bad };
     const x = jb!.kind === "rent" ? (spec.join.lens ?? "change") : spec.join.cat;
+    // Joined at the finest level both publish; a ZIP-only dataset makes the whole view ZIP codes.
+    const jl = joinLevel(ds, jb!, spec.level && !raw.focus && !raw.sel ? spec.level : undefined)!;
+    if (jl !== "tract") raw.joinLevel = jl;
     steps.push({ kind: "where", dataset: jb!.id, cmp: spec.join.cmp, ...(x ? { x } : {}) });
   }
   if (spec.nycha) {
@@ -120,6 +121,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (spec.rank) raw.rank = spec.rank;
   // A focused place is drawn tract by tract, so a level only applies to citywide views.
   if (spec.level && !raw.focus && !raw.sel) raw.level = spec.level;
+  if (raw.joinLevel) { raw.level = raw.joinLevel; delete raw.joinLevel; }
   if (spec.view && spec.view !== "map") raw.view = spec.view;
   const s: ViewSearch = { ...parseSearch(raw), steps };
   if (spec.nycha === "only") s.layers = ["rent", "boro"];
@@ -135,7 +137,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (headline) {
     const bad = checkHeadline(headline, [spec.year, spec.from].filter((y): y is number => !!y));
     if (bad) return { ok: false, error: `headline rejected: ${bad}. Use slots like {value}, {place}, {period}, {top}, {topValue}; never write numbers` };
-  } else if (jb && spec.join!.cmp === "vs") headline = `${measure[0]!.toUpperCase()}${measure.slice(1)} and ${jMeasure} by ${s.level === "nta" ? "neighborhood" : "tract"} in {place}: {corr} rank correlation.`;
+  } else if (jb && spec.join!.cmp === "vs") headline = `${measure[0]!.toUpperCase()}${measure.slice(1)} and ${jMeasure} by ${s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "tract"} in {place}: {corr} rank correlation.`;
   else if (jb) {
     const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";
     const lead = ds.kind === "rent" ? `{inValue} ${measure}` : `{inValue} ${measure} per ${unit.replace(/s$/, "").replace("ZIP code", "ZIP")}`;
@@ -152,7 +154,9 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level}, latest full year unless one is named`);
   if (place?.kind === "nta") assumptions.push("2020 neighborhood boundaries");
   if (jb) {
-    assumptions.push(`Joined by ${s.level === "nta" ? "neighborhood" : "census tract"}: "near" means in the same ${s.level === "nta" ? "neighborhood" : "tract"}`);
+    const unitWord = s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "census tract";
+    assumptions.push(`Joined by ${unitWord}: "near" means in the same ${unitWord.replace("census ", "")}`);
+    if (s.level === "zip" && place) assumptions.push(`ZIP codes around ${place.name}`);
     if (spec.join!.cmp === "top" || spec.join!.cmp === "bottom") assumptions.push(`${spec.join!.cmp === "top" ? "Most" : "Fewest"} means the ${spec.join!.cmp} fifth of ${s.level === "nta" ? "neighborhoods" : "tracts"} by ${jMeasure}`);
     if (spec.join!.cmp === "vs") assumptions.push("Rank correlation (Spearman) over areas with both values; it shows a link, not a cause");
     if (/\bbuildings?\b/i.test(q)) assumptions.push("Answered by tract, not building by building");

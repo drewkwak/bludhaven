@@ -16,7 +16,7 @@ import { eventFrame } from "../../lib/eventFrame";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
-import { joinStats, loadSecond, type Series } from "../../lib/join";
+import { joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
@@ -116,11 +116,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     [focus?.id, r?.basis, inside],
   ).data;
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
+  // A joined view can be drawn at a coarser level (ZIP codes) than the primary's finest.
+  const joinView = search.steps.some((x) => x.kind === "where");
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat) : undefined; } : null,
-    [primaryDs, search.year, search.cat],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, joinView ? search.level : undefined) : undefined; } : null,
+    [primaryDs, search.year, search.cat, joinView ? search.level : ""],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // A joined question (ADR 0012): the second dataset picks the tracts, the primary colors them.
@@ -133,7 +135,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [!!join, evFrame, fr, r?.lens, primaryDs]);
   const second = useAsync(join && primarySeries ? () => loadSecond(boot, search, join, primarySeries.level, places) : null,
     [join?.dataset, join?.x, primarySeries?.level, search.year, !!places]).data;
-  const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, inside) : undefined), [join?.cmp, primarySeries, second, inside]);
+  const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, withinAt(primarySeries.level, inside, places)) : undefined), [join?.cmp, primarySeries, second, inside, places]);
   const joinLit = joined && join?.cmp !== "vs" ? joined.lit : undefined;
   const working = joinLit ?? inside ?? stepTracts;
   // Brushing and list hover in the dossier light areas on the map.

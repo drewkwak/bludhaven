@@ -90,6 +90,25 @@ export function toNta(s: Series, places: Places): Series {
 }
 
 /**
+ * A focused place's tracts as ids at the join's level: the tracts, their NTAs, or the ZIP code
+ * whose center is nearest each tract's center (ZIP codes and tracts do not nest).
+ */
+export function withinAt(level: Series["level"], tracts: Set<string> | undefined, places: Places | undefined): Set<string> | undefined {
+  if (!tracts || level === "tract" || !places) return tracts;
+  const out = new Set<string>();
+  const zips = Object.entries(places.zip ?? {});
+  for (const id of tracts) {
+    const t = places.tract[id];
+    if (!t) continue;
+    if (level === "nta") { out.add(t[1]); continue; }
+    let best: string | undefined, d = Infinity;
+    for (const [z, [x, y]] of zips) { const e = (x - t[3]) ** 2 + (y - t[4]) ** 2; if (e < d) { d = e; best = z; } }
+    if (best) out.add(best);
+  }
+  return out;
+}
+
+/**
  * Join a primary and a second dataset on the area. `within` limits both sides (a focused place).
  * Areas missing either value are left out of every number.
  */

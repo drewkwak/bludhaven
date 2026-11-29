@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
-import { decide, shortlist, type RunAI } from "../../src/ask/decide";
+import { decide, nychaWords, shortlist, type RunAI } from "../../src/ask/decide";
 import { CASES, type Case } from "./cases";
 import { caseProblems, grade } from "./grade";
 
 const ds = (id: string, kind: "rent" | "count", categories: { key: string; label: string }[] = []): AskDataset =>
   ({ id, name: id, noun: id === "rent" ? "median rent" : "things", kind, levels: ["tract", "nta"], years: [2000, 2024], categories, words: [] });
-const datasets = [ds("rent", "rent"), ds("dcwp", "count", [{ key: "trd", label: "Tobacco Retail Dealer" }, { key: "ecd", label: "Electronic Cigarette Dealer" }]), ds("evictions", "count"), ds("311x", "count", [{ key: "noise", label: "Noise" }]), { ...ds("zips", "count"), levels: ["zip"] }];
+const datasets = [ds("rent", "rent"), ds("dcwp", "count", [{ key: "trd", label: "Tobacco Retail Dealer" }, { key: "ecd", label: "Electronic Cigarette Dealer" }]), ds("evictions", "count"), { ...ds("311x", "count", [{ key: "noise", label: "Noise" }]), levels: ["tract", "nta", "zip"] }, { ...ds("zips", "count"), levels: ["zip"] }];
 const cat: AskCatalog = {
   version: "test", datasets, byId: new Map(datasets.map((d) => [d.id, d])),
   places: {
@@ -95,10 +95,20 @@ describe("Ask-3 grading", () => {
     expect(err({ dataset: "dcwp", cat: "trd", join: { dataset: "dcwp", cat: "ecd", cmp: "any" } })).toBe("");
     expect(err({ dataset: "evictions", join: { dataset: "rent", cmp: "any" } })).toContain("every tract has rent");
     expect(err({ dataset: "evictions", join: { dataset: "311x", cat: "heat", cmp: "any" } })).toContain("not a category");
-    expect(err({ dataset: "evictions", join: { dataset: "zips", cmp: "top" } })).toContain("cannot be joined");
+    expect(err({ dataset: "evictions", join: { dataset: "zips", cmp: "top" } })).toContain("no level in common");
+    // A ZIP-only dataset joins another at ZIP codes when both publish them.
+    const z = compile(cat, { dataset: "zips", join: { dataset: "311x", cat: "noise", cmp: "vs" } }, "liquor vs noise");
+    expect(z.ok && z.search.level).toBe("zip");
+    expect(z.ok && z.assumptions.join(" ")).toContain("Joined by ZIP code");
     expect(err({ dataset: "rent", nycha: "around", join: { dataset: "evictions", cmp: "top" } })).toContain("not both");
     const vs = compile(cat, { dataset: "311x", cat: "noise", place: "bed stuy", join: { dataset: "dcwp", cmp: "vs" } }, "noise vs smoke shops in bed stuy");
     expect(vs.ok && vs.headline).toBe("Noise things and things by tract in {place}: {corr} rank correlation.");
+  });
+  test("public housing relations from the words", () => {
+    expect(nychaWords("rent away from public housing in Brooklyn")).toBe("outside");
+    expect(nychaWords("shootings near public housing")).toBe("around");
+    expect(nychaWords("rent inside NYCHA developments")).toBe("inside");
+    expect(nychaWords("compare rent near and away from NYCHA")).toBe("compare");
   });
   test("Clef sends a two-dataset question to the small model", async () => {
     const run: RunAI = async () => ({ answers: { kind: { choice: "data", probabilities: { data: 0.9 } }, join: { choice: "two", probabilities: { two: 0.8 } }, dataset: { choice: "evictions", probabilities: { evictions: 0.9 } } }, usage: {} });

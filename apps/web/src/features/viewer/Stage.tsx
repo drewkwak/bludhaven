@@ -203,10 +203,13 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready || !fr) return;
     if (!inside) return m.setFocus(null, null);
     const lvl = r.info.level;
+    // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
+    if (search.steps.some((st) => st.kind === "where"))
+      return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
     const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
-  }, [focus?.id, inside, ready, fr, r.info.level]);
+  }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;

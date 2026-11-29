@@ -4,6 +4,7 @@
 //   bun apps/web/evals/ask/run.ts --probe                     check which model ids answer (a few tokens each)
 //   bun apps/web/evals/ask/run.ts --pairs A,D --limit 10      a quick look
 //   bun apps/web/evals/ask/run.ts --pairs A --group join      one group's cases only
+//   bun apps/web/evals/ask/run.ts --regrade out/<run>-A.json  grade a saved run against today's cases
 //   bun apps/web/evals/ask/run.ts --pairs all --budget 3      the full spike, stops before $3
 //
 // Wrangler refuses remote bindings under Bun, so run the bundle under Node:
@@ -240,6 +241,25 @@ async function main() {
   for (const c of CASES) { const pr = caseProblems(cat, c); if (pr.length) skipped.push({ id: c.id, why: pr }); else valid.push(c); }
   if (skipped.length) console.log(`skipping ${skipped.length} cases the data cannot pose:`, skipped);
   if (flag("check")) return;
+  // --regrade out/<run>-A.json: grade a saved run's outcomes against today's cases (no model calls),
+  // so runs graded under older cases compare like for like.
+  const re = arg("regrade");
+  if (re) {
+    const rows = JSON.parse(readFileSync(re, "utf8")) as { id: string; outcome: Outcome }[];
+    const byId = new Map(CASES.map((c) => [c.id, c]));
+    const groups: Record<string, { n: number; ok: number }> = {};
+    const fails: string[] = [];
+    for (const r of rows) {
+      const c = byId.get(r.id);
+      if (!c) continue;
+      const g = grade(cat, c, r.outcome);
+      const t = (groups[c.group] ??= { n: 0, ok: 0 });
+      t.n++;
+      if (g.ok) t.ok++; else fails.push(`${c.id} ${c.q}: ${g.why.join("; ")}`);
+    }
+    console.log(JSON.stringify({ groups: Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, `${v.ok}/${v.n}`])), fails }, null, 2));
+    return;
+  }
 
   const { ai, dispose } = await binding();
   mkdirSync(OUT, { recursive: true });
