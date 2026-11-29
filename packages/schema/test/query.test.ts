@@ -50,3 +50,15 @@ describe("C4 carries a measure's meaning", () => {
     expect(() => decodeDataset({ ...base, measure: { ...m, polarity: "bad" } })).toThrow();
   });
 });
+
+describe("C7 carries the query", () => {
+  test("op, e, m, t and norm ride in the search and come back", async () => {
+    const { serializeSearch } = await import("../src");
+    const s = parseSearch({ op: "profile", e: "tract:36047042500", m: "@all", layers: "rent,boro" });
+    expect(s.query).toMatchObject({ op: "profile", entities: [{ kind: "tract", id: "36047042500" }], measures: [{ preset: "all" }] });
+    expect(serializeSearch(s)).toMatchObject({ op: "profile", e: "tract:36047042500", m: "@all" });
+    expect(parseSearch(serializeSearch(s)).query).toEqual(s.query!);
+    expect(parseSearch({ layers: "rent,boro" }).query).toBeUndefined();
+    expect(parseSearch({ op: "nope", m: "@all" }).query).toBeUndefined();
+  });
+});
