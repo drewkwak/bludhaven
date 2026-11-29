@@ -66,7 +66,7 @@ function Catalog() {
                 ))}
               </div>
               <div {...stylex.props(s.src)}>
-                {d.sourceUrl ? <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{d.source}</a> : <span>{d.source}</span>}
+                {d.sourceUrl ? <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
                 <div {...stylex.props(s.sub)}>{d.licence} · refreshed {new Date(d.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
               </div>
             </section>
@@ -98,4 +98,6 @@ const s = stylex.create({
   yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRight: `1px solid ${color.panel}` },
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
+  // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).
+  srcA: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.rule2, ":hover": color.fg2 }, textUnderlineOffset: "3px" },
 });
