@@ -114,3 +114,9 @@ test("precincts: yearly counts grouped by the recorded precinct", async () => {
   expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe("p");
   expect(LAW_CAT.FELONY).toBe(LAW_CAT.F);
 });
+
+test("bike lanes: km by install year and class", async () => {
+  const { byYear } = await import("../src/sets/bikelanes");
+  expect(byYear([{ y: 2010, c: "I", km: 1.234 }, { y: 2010, c: "II", km: 2 }, { y: 2008, c: "III", km: 0.5 }, { y: null, c: "I", km: 1 }, { y: 2010, c: "I", km: 1 }, { y: 2012, c: "X", km: 9 }]))
+    .toEqual([[0, 1, 0, 0, 0], [2008, 0, 0, 0.5, 0], [2010, 2.23, 2, 0, 0]]);
+});
