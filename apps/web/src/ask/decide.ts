@@ -62,7 +62,7 @@ const EXTRA_MIN_SCORE = 2;
  * pull in extras. A match must also stand out from the other narrower sets for the same question:
  * `z` standard deviations above their mean. At most `max` join, ahead of the word matches. */
 export interface SimRule { min: number; z: number; max: number }
-export const SIM_RULE: SimRule = { min: 0.7, z: 3, max: 2 };
+export const SIM_RULE: SimRule = { min: 0.75, z: 3, max: 1 };
 
 /** The narrower datasets that stand out by meaning, best first. */
 export function standouts(sims: [string, number][], rule: SimRule = SIM_RULE): string[] {
