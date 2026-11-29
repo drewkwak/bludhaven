@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:17 — Evictions against rent, and an address we can't find
+
+- "Do evictions track rent increases?" answers: every residential neighborhood's evictions per 1,000
+  homes against its rent change after inflation, by rank, with the correlation, its 95% interval
+  and the neighborhoods furthest off the pattern. Any "does X track rent" question works the same way.
+- An address the city's address points don't have ("123 Main St") says so and asks for it again
+  (with the borough), instead of a model's refusal to advise.
+- "Does a new bike lane reduce crashes?" works on the published data: the lanes file writes install
+  years as text, which put every after-period in the year 20171. The map's note under a neighborhood
+  ranking says neighborhoods, not tracts.
+
 ## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
 
 - "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
