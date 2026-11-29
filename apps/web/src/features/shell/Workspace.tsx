@@ -315,7 +315,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : paint
       ? paint.kind === "points"
         ? `${paint.title}: ${paint.unit}. Rent is grayed under them.`
-        : `${paint.title}, ${paint.unit}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
+        : `${[paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", ")}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs"
         ? `Colored by ${primaryWord}, compared with ${second?.label ?? lowerName(joinName)} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
@@ -637,7 +637,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint}
-        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} />
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} plain={legendOff} />
       {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 

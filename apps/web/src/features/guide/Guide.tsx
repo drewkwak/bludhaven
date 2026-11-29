@@ -15,6 +15,8 @@ import { GOALS, questionFor, type GoalId } from "./goals";
 export function Guide({ onExplore, datasets, updated }: { onExplore: () => void; datasets: number; updated?: string }) {
   const [goal, setGoal] = useState<GoalId>("building");
   const [text, setText] = useState("");
+  // Enter on an empty blank asks for something to type, not the example's answer (QA-107).
+  const [nudge, setNudge] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const g = GOALS.find((x) => x.id === goal)!;
@@ -23,7 +25,14 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
     setGoal(next);
     input.current?.focus();
   };
-  const run = () => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+  const run = () => {
+    if (!text.trim()) {
+      setNudge(true);
+      input.current?.focus();
+      return;
+    }
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+  };
   return (
     <section aria-label="Start here" {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
@@ -76,7 +85,11 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
             id={id}
             ref={input}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setNudge(false);
+            }}
+            aria-invalid={nudge || undefined}
             placeholder={`e.g. ${g.example}`}
             autoComplete="off"
             spellCheck={false}
@@ -84,7 +97,7 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
           />
           <p {...stylex.props(s.preview)} aria-live="polite">
             {/* Until something is typed, the question is only an example of what will be asked. */}
-            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : "For example"}</span>
+            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : nudge ? "Type one first, like" : "For example"}</span>
             {q.charAt(0).toUpperCase() + q.slice(1)}
             {/[?]$/.test(q) ? "" : "?"}
           </p>

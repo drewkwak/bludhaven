@@ -83,7 +83,11 @@ export const Stage = forwardRef<StageApi, {
   onAround?: (a: { id: string; x: number; y: number }) => void;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, quiet = false }, ref) {
+  /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
+  simple?: boolean;
+  /** Draw the map neutral: an answer that paints nothing of its own over the rent map (QA-106). */
+  plain?: boolean;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, quiet = false, simple = false, plain = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -335,7 +339,7 @@ export const Stage = forwardRef<StageApi, {
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
   // An owner network on the map is the question, so the rent colors step back too.
-  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || quiet;
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || quiet || plain;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -430,7 +434,7 @@ export const Stage = forwardRef<StageApi, {
         </div>
       ) : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        <div {...stylex.props(s.mode)} role="group" aria-label="View as">
+        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
@@ -438,16 +442,17 @@ export const Stage = forwardRef<StageApi, {
               {v === "map" ? "Map" : "Table"}
             </button>
           ))}
-        </div>
+        </div>}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
-        <div {...stylex.props(s.ro)}>
+        {simple ? null : <div {...stylex.props(s.ro)}>
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
-        </div>
+        </div>}
         <span {...stylex.props(s.sp)} />
         {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
+        {simple ? null : <>
         <div {...stylex.props(s.compass)}>
           <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. With the map focused, [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
@@ -467,6 +472,7 @@ export const Stage = forwardRef<StageApi, {
             </button>
           ))}
         </div>
+        </>}
       </div>
     </main>
   );
