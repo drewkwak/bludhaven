@@ -26,7 +26,14 @@ test("hexKey finds the category's file, or the dataset's, or nothing", () => {
 });
 
 test("hexView reads one year and drops empty cells", () => {
-  const f = binHex([[-73.99, 40.73, 3, 0], [-73.9, 40.85, 4, 1]], 250, ["2024", "2025"]);
+  const f = binHex(
+    [
+      [-73.99, 40.73, 3, 0],
+      [-73.9, 40.85, 4, 1],
+    ],
+    250,
+    ["2024", "2025"],
+  );
   const v = hexView(f, "hex.250", 2025, "2025")!;
   expect(v.fc.features.length).toBe(1);
   expect(v.fc.features[0]!.properties.v).toBe(4);

@@ -9,12 +9,23 @@ const rgb = (h: string) => {
 };
 /** `t` of `a` and the rest of `b`, in sRGB. */
 export function mixHex(a: string, b: string, t: number) {
-  const x = rgb(a), y = rgb(b);
-  return "#" + x.map((v, i) => Math.round(v * t + y[i]! * (1 - t)).toString(16).padStart(2, "0")).join("");
+  const x = rgb(a),
+    y = rgb(b);
+  return (
+    "#" +
+    x
+      .map((v, i) =>
+        Math.round(v * t + y[i]! * (1 - t))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
 }
 
 /** Colors in k × 4 + fade order: class 0 at each fade step, then class 1, and so on. */
-export const fadeRamp = (ramp: readonly string[], neutral: string) => ramp.flatMap((c) => FADE_MIX.map((t) => mixHex(c, neutral, t)));
+export const fadeRamp = (ramp: readonly string[], neutral: string) =>
+  ramp.flatMap((c) => FADE_MIX.map((t) => mixHex(c, neutral, t)));
 
 /**
  * Hex cells in the count ramp, with the top class in the overlay ice: the ramp's own top is muted
