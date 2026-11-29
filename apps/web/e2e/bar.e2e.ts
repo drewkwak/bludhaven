@@ -14,23 +14,11 @@ import { commandLine, mapReady, open } from "./helpers";
  * What a person must never read in an answer: a number that failed (NaN, undefined), a count out of
  * nothing ("none of the 0", "0 of 0"), or a raw neighborhood code where its name belongs.
  */
-const GARBLED = [
-  /\bNaN\b/,
-  /\bundefined\b/,
-  /\b(?:none|any) of (?:the )?0\b/i,
-  /\b0 of 0\b/,
-  /\b(?:MN|BK|QN|BX|SI)\d{4}\b/,
-];
+const GARBLED = [/\bNaN\b/, /\bundefined\b/, /\b(?:none|any) of (?:the )?0\b/i, /\b0 of 0\b/, /\b(?:MN|BK|QN|BX|SI)\d{4}\b/];
 async function readsClean(page: Page, q: string) {
   const text = [
-    await page
-      .getByRole("complementary", { name: "Dossier" })
-      .innerText({ timeout: 2000 })
-      .catch(() => ""),
-    await page
-      .getByRole("region", { name: "Answer" })
-      .innerText({ timeout: 500 })
-      .catch(() => ""),
+    await page.getByRole("complementary", { name: "Dossier" }).innerText({ timeout: 2000 }).catch(() => ""),
+    await page.getByRole("region", { name: "Answer" }).innerText({ timeout: 500 }).catch(() => ""),
   ].join("\n");
   for (const re of GARBLED) {
     const m = re.exec(text);
@@ -48,20 +36,8 @@ async function outcome(page: Page) {
     query: url.searchParams.has("op") || url.searchParams.has("rank"),
     // Short reads: a card that goes between the count and the read (Ask's card giving way to the
     // ranked list) must not hold the poll until it times out.
-    panel:
-      (await panel.count()) > 0
-        ? await panel
-            .first()
-            .getAttribute("aria-label", { timeout: 1000 })
-            .catch(() => null)
-        : null,
-    ask:
-      (await ask.count()) > 0
-        ? await ask
-            .first()
-            .innerText({ timeout: 1000 })
-            .catch(() => null)
-        : null,
+    panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label", { timeout: 1000 }).catch(() => null) : null,
+    ask: (await ask.count()) > 0 ? await ask.first().innerText({ timeout: 1000 }).catch(() => null) : null,
   };
 }
 
@@ -146,10 +122,7 @@ test("a name that covers several neighborhoods reads all of them, by name", asyn
   await mapReady(page);
   await commandLine(page).fill("Which restaurants in Bushwick are failing inspections?");
   await commandLine(page).press("Enter");
-  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(
-    "Bushwick (West) and Bushwick (East)",
-    { timeout: 30_000 },
-  );
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
   await readsClean(page, "restaurants in Bushwick");
 });
 
@@ -174,10 +147,7 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
   // The fixture has no bike-lane set, so the answer here is the bike-lane panel's "not published yet";
   // staging, which has the set, opens the panel itself.
   const side = page.getByRole("complementary", { name: "Dossier" });
-  await expect(side.getByRole("region", { name: /Bike lanes and crashes|Not published yet/ })).toContainText(
-    /bike lane/i,
-    { timeout: 30_000 },
-  );
+  await expect(side.getByRole("region", { name: /Bike lanes and crashes|Not published yet/ })).toContainText(/bike lane/i, { timeout: 30_000 });
   await expect(side).not.toContainText("Citi Bike");
   await readsClean(page, "bike lanes");
 });
@@ -209,20 +179,11 @@ test("a building question from a building page keeps the map and chips on the bu
   await expect(page).toHaveURL(/lot(%3A|:)3018520001/, { timeout: 30_000 });
   // The map rings the building and says so; the answer opens on its own (ADR 0029), so no chips claim the city.
   await expect(page.getByText("Evictions: 475 Tompkins Avenue, ringed on the map")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("group", { name: "The question, as chips" }).or(page.locator("main"))).not.toContainText(
-    /all five boroughs/i,
-  );
+  await expect(page.getByRole("group", { name: "The question, as chips" }).or(page.locator("main"))).not.toContainText(/all five boroughs/i);
   // One case step for the question, named for the building, never a "Rent change · New York City" one (QA-90).
-  await expect
-    .poll(async () =>
-      page.evaluate(() =>
-        (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label).join(" | "),
-      ),
-    )
+  await expect.poll(async () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label).join(" | ")))
     .toMatch(/^Evictions: 475 Tompkins Avenue|Evictions · 475 Tompkins Avenue/i);
-  const labels = await page.evaluate(() =>
-    (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label),
-  );
+  const labels = await page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label));
   expect(labels.join(" | ")).not.toMatch(/Rent change|New York City/);
 });
 
@@ -234,15 +195,11 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   const side = page.getByRole("complementary", { name: "Dossier" });
   const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
   await expect(v).toBeVisible({ timeout: 30_000 });
-  await expect(v.getByRole("heading").first()).toHaveText(
-    /^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/,
-  );
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
 });
 
-test("'is this a good building to rent in?' on a building page gives that building's verdict (QA-94)", async ({
-  page,
-}) => {
+test("'is this a good building to rent in?' on a building page gives that building's verdict (QA-94)", async ({ page }) => {
   await open(page, "/b/3018520001");
   const box = page.getByRole("searchbox", { name: /^Ask about / });
   await box.fill("is this a good building to rent in?");
@@ -251,20 +208,13 @@ test("'is this a good building to rent in?' on a building page gives that buildi
   await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
 });
 
-test("a building named by number and name ('1 City Point') is looked up, not read as citywide rent (QA-84)", async ({
-  page,
-}) => {
+test("a building named by number and name ('1 City Point') is looked up, not read as citywide rent (QA-84)", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).fill("is 1 City Point a good building to rent in?");
   await commandLine(page).press("Enter");
   await expect(page).toHaveURL(/op=records/, { timeout: 30_000 });
   const side = page.getByRole("complementary", { name: "Dossier" });
-  await expect(
-    side
-      .getByRole("region", { name: /Is it a good building to rent in|Address not found/ })
-      .or(side.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ }))
-      .first(),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(side.getByRole("region", { name: /Is it a good building to rent in|Address not found/ }).or(side.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ })).first()).toBeVisible({ timeout: 30_000 });
   await expect(side).not.toContainText("Five boroughs");
 });
 
@@ -273,12 +223,7 @@ test("the guide's building question about '1 City Point' looks the building up t
   await page.getByLabel("Type an address").fill("1 City Point");
   await page.getByLabel("Type an address").press("Enter");
   await expect(page).toHaveURL(/op=records/, { timeout: 30_000 });
-  await expect(
-    page
-      .getByRole("region", { name: /Is it a good building to rent in|Address not found/ })
-      .or(page.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ }))
-      .first(),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: /Is it a good building to rent in|Address not found/ }).or(page.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ })).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("body")).not.toContainText("Five boroughs");
 });
 
@@ -288,10 +233,7 @@ test("'is bushwick expensive' opens with a plain call on its median rent against
   await commandLine(page).fill("is bushwick expensive");
   await commandLine(page).press("Enter");
   const v = page.getByRole("complementary", { name: "Dossier" }).getByRole("region", { name: "Is it expensive" });
-  await expect(v.getByRole("heading").first()).toHaveText(
-    /^(Cheaper than most of the city|About typical for the city|More expensive than most of the city): Bushwick has a median rent of \$[\d,]+/,
-    { timeout: 30_000 },
-  );
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Cheaper than most of the city|About typical for the city|More expensive than most of the city): Bushwick has a median rent of \$[\d,]+/, { timeout: 30_000 });
   await readsClean(page, "is bushwick expensive");
 });
 
