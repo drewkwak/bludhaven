@@ -14,9 +14,27 @@ for (const p of pages) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.h1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${p.path}$`));
     expect(errors).toEqual([]);
+    // The building's 3D view loads once the page is idle; shoot it drawn, so the picture is stable.
+    if (p.path.startsWith("/b/")) await expect(page.getByRole("button", { name: "3D" })).toBeVisible();
     await expect(page).toHaveScreenshot(p.shot, { fullPage: true });
   });
 }
+
+test("the building rises out of the street map as a 3D model, and Plan brings the map back", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  const model = page.getByRole("img", { name: /^3D model of 475 Tompkins Avenue: 17 metres, 5 floors/ });
+  await expect(model).toBeVisible();
+  await expect(page.getByText("17 m to the roof · 5 floors · 1931")).toBeVisible();
+  // Arrow keys turn it.
+  await model.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("button", { name: "Plan" }).click();
+  await expect(model).toBeHidden();
+  await expect(page.getByRole("img", { name: /^Street map: 475 Tompkins Avenue/ })).toBeVisible();
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("img", { name: /^3D model of/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test("the server-rendered HTML already holds the building's facts", async ({ request }) => {
   const html = await (await request.get("/b/3018520001")).text();
