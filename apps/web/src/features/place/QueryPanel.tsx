@@ -20,6 +20,10 @@ const RestaurantList = lazy(() => import("./RestaurantList").then((m) => ({ defa
 const TopLots = lazy(() => import("./TopLots").then((m) => ({ default: m.TopLots })));
 const AffordableRank = lazy(() => import("./AffordableRank").then((m) => ({ default: m.AffordableRank })));
 const GentrifyRank = lazy(() => import("./GentrifyRank").then((m) => ({ default: m.GentrifyRank })));
+const HealthRank = lazy(() => import("./HealthRank").then((m) => ({ default: m.HealthRank })));
+const BikeLaneEffect = lazy(() => import("./BikeLaneEffect").then((m) => ({ default: m.BikeLaneEffect })));
+const StabLoss = lazy(() => import("./StabLoss").then((m) => ({ default: m.StabLoss })));
+const NewHomes = lazy(() => import("./NewHomes").then((m) => ({ default: m.NewHomes })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
@@ -45,6 +49,10 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
     el = <RestaurantList key={`${ds.cat}:${e?.id ?? ""}`} kind={ds.cat} at={e && (e.kind === "nta" || e.kind === "tract" || e.kind === "zip") ? { level: e.kind, id: e.id } : undefined} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   }
   else if (query.op === "rank" && ds?.dataset === "buildings" && ds.cat === "open") el = <TopLots key={query.norm.kind} perHome={query.norm.kind === "per"} boot={boot} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "ehdp" && ds.cat && /^\d+-\d+(-low)?$/.test(ds.cat)) el = <HealthRank key={ds.cat} ind={Number(ds.cat.split("-")[0])} measure={Number(ds.cat.split("-")[1])} low={ds.cat.endsWith("-low")} boot={boot} nav={nav} ask={ask} />;
+  else if (query.op === "relate" && ds?.dataset === "bikelanes") el = <BikeLaneEffect boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "rentstab" && ds.cat === "lost") el = <StabLoss boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "housing-database-project-level" && ds.cat === "net_units") el = <NewHomes boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "standouts") el = <StandoutsTop boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;

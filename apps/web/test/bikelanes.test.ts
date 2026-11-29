@@ -1,0 +1,33 @@
+import { describe, expect, test } from "bun:test";
+import { laneEffect } from "../src/lib/bikelanes";
+
+const series = (f: (y: number) => number) => new Map(Array.from({ length: 12 }, (_, i) => [2012 + i, f(2012 + i)]));
+
+describe("laneEffect", () => {
+  test("a drop after the lane counts only beyond the comparison group's drop", () => {
+    const injured = new Map([
+      ["T", series((y) => (y < 2017 ? 30 : 15))], // halves after its 2017 lane
+      ["C1", series((y) => (y < 2017 ? 30 : 24))], // the city fell 20% anyway
+      ["C2", series((y) => (y < 2017 ? 30 : 24))],
+      ["small", series(() => 1)],
+    ]);
+    const lanes = { T: [[2017, 2.5, 0, 0, 0], [2012, 0.2, 1, 0, 0]], small: [[2017, 3, 0, 0, 0]] };
+    const out = laneEffect(lanes, injured, { first: 2015, last: 2019 });
+    expect(out.control).toBe(2);
+    expect(out.rows.map((r) => r.id)).toEqual(["T"]);
+    const t = out.rows[0]!;
+    expect(t.year).toBe(2017);
+    expect(t.km).toBe(2.5);
+    expect(Math.round(t.chg)).toBe(-50);
+    expect(Math.round(t.ctrlChg)).toBe(-20);
+    expect(Math.round(t.diff)).toBe(-30);
+    expect(out.better).toBe(1);
+  });
+});
+
+import { bikeLaneQuery } from "../src/lib/askLocal";
+test("bike lane questions", () => {
+  expect(bikeLaneQuery("Does a new bike lane reduce crashes?")?.op).toBe("relate");
+  expect(bikeLaneQuery("are protected lanes safer")).toBeDefined();
+  expect(bikeLaneQuery("where are the bike lanes")).toBeUndefined();
+});
