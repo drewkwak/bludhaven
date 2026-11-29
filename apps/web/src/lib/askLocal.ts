@@ -66,7 +66,9 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
  */
 export function lotHref(q: string, bbl: string, homeView: string): string {
   const s = q.toLowerCase();
-  if (/flood|storm|school|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
+  if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
+  if (/flood|storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
   const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"
