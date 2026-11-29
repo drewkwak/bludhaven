@@ -169,7 +169,7 @@ export const USEFUL: UsefulCase[] = [
   C(29, "safety", "Which precincts have the most complaints?", "none",
     { op: "rank", entity: "precinct", measures: ["nypd"], norm: "per.residents", shows: "Precincts ranked by complaints per resident and by count, with the precinct house named." },
     ["precinct grain"],
-    e(2, "Ranks tracts or neighborhoods, not precincts.")),
+    e(5, "Precincts ranked by complaints per 1,000 residents for the latest full year, the count and residents beside, with the commuter caveat; precinct houses not named.")),
 
   // ── Food and daily life ───────────────────────────────────────────────────────────────────────
   C(30, "daily", "Restaurants that failed inspection near me", "tract",

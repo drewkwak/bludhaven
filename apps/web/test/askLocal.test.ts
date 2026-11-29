@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, lotQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -70,5 +70,14 @@ describe("safety ranks", () => {
     expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
     expect(safetyQuery("Is my neighborhood safe?")).toBeUndefined();
     expect(safetyQuery("Where is rent rising fastest?")).toBeUndefined();
+  });
+});
+
+describe("precinctQuery", () => {
+  test("ranks precincts by the measure asked", () => {
+    expect(precinctQuery("Which precincts have the most complaints?")?.measures).toEqual([{ dataset: "precincts", cat: "complaints" }]);
+    expect(precinctQuery("Precincts with the most shootings")?.measures).toEqual([{ dataset: "precincts", cat: "shootings" }]);
+    expect(precinctQuery("Which precinct has the most felonies?")?.measures).toEqual([{ dataset: "precincts", cat: "complaints.F" }]);
+    expect(precinctQuery("What precinct is my building in?")).toBeUndefined();
   });
 });

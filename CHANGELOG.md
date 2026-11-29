@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:00 — Precincts ranked
+
+- Ask "which precincts have the most complaints?" (or felonies, arrests, shootings) and the panel
+  ranks NYPD precincts per 1,000 residents for the latest full year, with the count and the
+  residents beside. Counts are by the precinct NYPD records; residents are summed from the census
+  tracts inside each precinct. No model call.
+
 ## 2026-11-29 10:40 — Safest neighborhoods, on more than one measure
 
 - Ask "safest neighborhoods for families" (or "most dangerous ZIP codes") and the panel ranks
