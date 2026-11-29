@@ -6,6 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { count } from "@bludhaven/schema/format";
 import { ratioText } from "./format";
+import { labelSides } from "./markLabels";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { data } from "@bludhaven/ui/tokens/data.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -54,6 +55,8 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
   caption: React.ReactNode;
 }) {
   const n = end - start + 1;
+  const shown = (marks ?? []).filter((m) => m.at >= start && m.at <= end).map((m) => ({ ...m, f: (m.at - start + 0.5) / n }));
+  const sides = labelSides(shown.map((m) => m.f));
   const hatch = useId().replace(/:/g, "");
   const [cur, setCur] = useState<number | null>(null);
   // Months pack tight; years get a thinner mark so a dozen of them still read as a series.
@@ -123,7 +126,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         <div {...stylex.props(s.colHead, s.names)} />
         <div {...stylex.props(s.colHead)} />
         <div {...stylex.props(s.num, s.colHead)}>{recentLabel}</div>
-        <div {...stylex.props(s.num, s.colHead)}>{totalLabel}</div>
+        <div {...stylex.props(s.num, s.colHead, s.totalCol)}>{totalLabel}</div>
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
@@ -146,7 +149,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
             {l.note ? <div {...stylex.props(s.num, s.dim, ratio ? s.span3 : s.span2)}>{l.note}</div> : (
               <>
                 <div {...stylex.props(s.num, !!focus && focus !== l.key && s.faded, focus === l.key && s.numOn)}>{laneHref && l.recent ? <a href={laneHref(l.key)} tabIndex={-1} {...stylex.props(s.laneA)}>{count(l.recent)}</a> : l.recent != null ? count(l.recent) : "–"}</div>
-                <div {...stylex.props(s.num, s.dim)}>{l.total != null ? count(l.total) : "–"}</div>
+                <div {...stylex.props(s.num, s.dim, s.totalCol)}>{l.total != null ? count(l.total) : "–"}</div>
                 {ratio ? <Ratio v={l.recent} typical={l.total} /> : null}
               </>
             )}
@@ -171,8 +174,10 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         <div {...stylex.props(s.hit, ratio && s.hitRatio)} tabIndex={0} role="slider" aria-label={`${label}: choose a ${unitWord}`}
           aria-valuemin={start} aria-valuemax={end} aria-valuenow={cur ?? end} aria-valuetext={cur == null ? "none" : fmt(cur)}
           onPointerMove={atX} onPointerDown={atX} onPointerLeave={() => setCur(null)} onKeyDown={onKey} onBlur={() => setCur(null)}>
-          {marks?.filter((m) => m.at >= start && m.at <= end).map((m) => (
-            <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${((m.at - start + 0.5) / n) * 100}%` }}><span {...stylex.props(s.mkL)}>{m.label}</span></i>
+          {shown.map((m, i) => (
+            <i key={m.at} {...stylex.props(s.mk)} style={{ left: `${m.f * 100}%` }} title={m.label}>
+              {sides[i] ? <span {...stylex.props(s.mkL, sides[i] === "left" && s.mkLeft)}>{m.label}</span> : null}
+            </i>
           ))}
           {cur != null ? <i {...stylex.props(s.cursor)} style={{ left: `${((cur - start + 0.5) / n) * 100}%` }} /> : null}
         </div>
@@ -266,6 +271,8 @@ const s = stylex.create({
   hatch: { fill: data.noDataHatch },
   num: { textAlign: "right", fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   dim: { color: color.fg3 },
+  // On a phone the total column is 0 wide; its text is hidden rather than spilling past the page.
+  totalCol: { overflow: { default: null, [media.phone]: "hidden" }, visibility: { default: null, [media.phone]: "hidden" } },
   span2: { gridColumn: "span 2", fontSize: t.sm },
   span3: { gridColumn: "span 3", fontSize: t.sm },
   axis: { position: "relative", height: "22px", borderTop: `1px solid ${color.rule2}`, marginTop: "4px" },
@@ -278,5 +285,6 @@ const s = stylex.create({
   cursor: { position: "absolute", top: 0, bottom: 0, width: "1px", backgroundColor: color.fg3, pointerEvents: "none" },
   mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeft: `1px dashed ${color.ice}`, opacity: 0.55, pointerEvents: "none" },
   mkL: { position: "absolute", bottom: "100%", left: "4px", fontSize: t.xs, color: color.ice, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+  mkLeft: { left: "auto", right: "4px" },
   cap: { marginTop: "10px", fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
 });

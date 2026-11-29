@@ -139,10 +139,12 @@ const s = stylex.create({
   key: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "20px", rowGap: "4px", minHeight: "22px", marginBottom: "10px",
     fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   when: { color: color.fg, fontWeight: t.w500, minWidth: "56px" },
-  item: { display: "inline-flex", alignItems: "baseline", gap: "6px", whiteSpace: "nowrap" },
-  val: { color: color.fg, fontWeight: t.w500 },
+  // An item wraps between its parts on a narrow panel ("this tract is 12% higher" drops to its own
+  // line) instead of running past the edge; each part stays whole.
+  item: { display: "inline-flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "6px", rowGap: "2px", minWidth: 0 },
+  val: { color: color.fg, fontWeight: t.w500, whiteSpace: "nowrap" },
   valRef: { color: color.fg2 },
-  dim: { color: color.fg3 },
+  dim: { color: color.fg3, whiteSpace: "nowrap" },
   sw: { alignSelf: "center", overflow: "visible" },
   swOwn: { stroke: color.fg, strokeWidth: 1.75 },
   swRef: { stroke: color.fg2, strokeWidth: 1.25 },

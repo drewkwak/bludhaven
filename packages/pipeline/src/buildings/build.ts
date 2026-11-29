@@ -13,7 +13,7 @@ import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
-import { publishRentstab, stabLost, type StabLot } from "./rentstab";
+import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
 import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
@@ -211,6 +211,8 @@ export async function buildBuildings() {
   for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), s.cats ?? false, s.sums);
   const rsFiles = await loadRentstab(d);
   used.push(...rsFiles);
+  const undoubled = await undouble(d);
+  if (undoubled) log(`buildings: ${undoubled.toLocaleString()} bill years read twice, put back to the count around them`);
   const rsSpan = await d.one<{ first: number | null; last: number | null; lots: number }>(`SELECT min(y) first, max(y) last, count(DISTINCT bbl)::INT lots FROM rs WHERE u > 0`);
   log(`buildings: rent-stabilized units on ${(rsSpan?.lots ?? 0).toLocaleString()} lots, ${rsSpan?.first ?? "-"} to ${rsSpan?.last ?? "-"}`);
 
