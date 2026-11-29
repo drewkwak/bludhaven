@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { mapReady, open, volatile } from "./helpers";
+import { mapReady, open } from "./helpers";
 
 // Laptop widths. A 14-inch MacBook (1512 × 982) once pushed Flat/3D off the map footer: its readouts
 // grew until they overlapped. Each width is checked with nothing selected and with a tract selected
@@ -108,10 +108,8 @@ for (const size of SIZES) {
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
         expect(await clipped(side)).toEqual([]);
-        await expect(side).toHaveScreenshot(
-          `dossier-${size.width}-${state.path === "/" ? "home" : "sel"}.png`,
-          { mask: volatile(page) },
-        );
+        // No screenshot here: the dossier's words change with the data, and the place pages already
+        // compare them. The checks above are what keep the panel inside the window.
       });
     });
   }
