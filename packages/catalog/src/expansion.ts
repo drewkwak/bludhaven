@@ -36,9 +36,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     notes: "Every restaurant's latest inspection: score, letter grade, critical violations and closures. A restaurant fails when the health department closed it, its latest grade is C, or its latest score is 28 or more (the C range). Initial inspections scoring 28+ have no grade until re-inspection, so they count as failing.",
   },
   lotfacts: {
-    id: "lotfacts", name: "School zones, nearest subway and park by lot", source: "NYC Department of Education, MTA, NYC Parks",
+    id: "lotfacts", name: "School zones, transit, parks and flood risk by lot", source: "NYC Department of Education, MTA, NYC Parks, FEMA, NYC DEP",
     sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
-    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more. Straight-line distances from the lot's PLUTO point.",
+    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios. Straight-line distances and flood zones at the lot's PLUTO point.",
   },
   schools: {
     id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",

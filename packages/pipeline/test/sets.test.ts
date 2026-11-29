@@ -77,3 +77,20 @@ test("the school query asks only for the headline measures", async () => {
   expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
   for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
 });
+
+test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
+  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/flood");
+  expect(femaCode("AE", null)).toBe("AE");
+  expect(femaCode("VE", null)).toBe("VE");
+  expect(femaCode("X", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD")).toBe("0.2%");
+  expect(femaCode("X", "AREA OF MINIMAL FLOOD HAZARD")).toBeNull();
+  const tiles = femaTiles();
+  expect(tiles.length).toBeGreaterThan(50);
+  expect(tiles[0]).toBe("-74.2700,40.4900,-74.2100,40.5500");
+  expect(femaQuery(tiles[0]!, 2000).where).toContain("DFIRM_ID = '360497'");
+  const dir = "NYCFloodStormwaterFloodMaps/NYC Stormwater Flood Map - ";
+  expect(scenarioOf(`${dir}Limited Flood (1.77 inches per hr) with Current Sea Levels/NYC_Stormwater_Flood_Map_Limited_Flood_1_77_inches_per_hr_with_Current_Sea_Levels.gdb`)).toBe(0);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with Current Sea Levels/x.gdb`)).toBe(1);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`)).toBe(2);
+  expect(scenarioOf(`${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`)).toBe(3);
+});
