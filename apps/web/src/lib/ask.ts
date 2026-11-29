@@ -1,6 +1,6 @@
 // The browser side of Ask: send the question, and fill the answer's headline slots from the data
 // this view already draws. The server never sends a number to show; this is where numbers come from.
-import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type Slot, type ViewSearch } from "@bludhaven/schema";
+import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type AskVia, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
@@ -13,10 +13,10 @@ import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series
  * Send the question and read the answer as a stream: each plain-words step arrives as the models
  * run (onStep), then the answer. A server that answers with plain JSON works the same, minus steps.
  */
-export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void, turnstile?: string): Promise<AskAnswer & { q: string }> {
+export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void, turnstile?: string, via?: AskVia): Promise<AskAnswer & { q: string }> {
   const r = await fetch("/api/v1/ask", {
     method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, ...(turnstile ? { "x-turnstile": turnstile } : {}) },
-    body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}) }), signal,
+    body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}), ...(via ? { via } : {}) }), signal,
   });
   if (!r.ok) {
     const p = (await r.json().catch(() => ({}))) as { title?: string; type?: string; detail?: string };

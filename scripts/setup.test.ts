@@ -17,7 +17,12 @@ test("the app config binds the bucket, D1, the suffixed tile Worker and the gate
   expect(c.services).toEqual([{ binding: "TILES", service: `${tiles.name}-x` }]);
   expect(c.vars.AI_GATEWAY).toBe("gw");
   expect(c.durable_objects).toEqual(web.durable_objects);
-  expect(c.analytics_engine_datasets).toEqual([{ binding: "VITALS", dataset: `${String(web.name).replace(/-/g, "_")}_x_vitals` }]);
+  const ds = String(web.name).replace(/-/g, "_");
+  expect(c.analytics_engine_datasets).toEqual([
+    { binding: "VITALS", dataset: `${ds}_x_vitals` },
+    { binding: "QUESTIONS", dataset: `${ds}_x_questions` },
+    { binding: "EVENTS", dataset: `${ds}_x_events` },
+  ]);
 });
 
 test("without D1 the app config has no database binding", () => {
