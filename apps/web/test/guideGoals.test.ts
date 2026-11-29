@@ -27,8 +27,8 @@ describe("guide goals", () => {
 
 describe("the sunlight goal (QA-118)", () => {
   test("asks a question Ask sends to the building's sunlight", () => {
-    const q = questionFor("sun", "475 Tompkins Ave, Brooklyn");
-    expect(q).toBe("how much sun does 475 Tompkins Ave, Brooklyn get?");
+    const q = questionFor("sun", "350 5th Ave, Manhattan");
+    expect(q).toBe("how much sun does 350 5th Ave, Manhattan get?");
     expect(sunQuestion(q)).toBe(true);
   });
 });
