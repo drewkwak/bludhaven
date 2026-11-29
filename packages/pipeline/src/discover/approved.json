@@ -1,1 +1,8 @@
-[]
+[
+ "anomaly~dobcomplaints~complaints~nta~BK1203",
+ "changepoint~dobcomplaints~complaints.building-shaking-vibrating-struct-stabil~nta~QN0503",
+ "changepoint~dobcomplaints~complaints.permit-none-building-pa-demo-etc~nta~BK1203",
+ "changepoint~dobcomplaints~complaints.sidewalk-shed-supported-scaffold-inadequ~nta~BX0901",
+ "changepoint~ecb~violations~nta~BK1203",
+ "changepoint~rodents~inspections.bait-applied~nta~MN0903"
+]
