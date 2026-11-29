@@ -28,11 +28,15 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const end = Math.max(...years, start + 1);
   const lanes = useMemo<StripLane[]>(() => v.events.map((e) => {
     const cells = new Map<number, number>();
-    e.years.forEach((y, i) => e.values[i] != null && cells.set(y, e.values[i]!));
+    const ref = new Map<number, number>();
+    e.years.forEach((y, i) => {
+      if (e.values[i] != null) cells.set(y, e.values[i]!);
+      if (e.typical[i] != null && y !== e.partialYear) ref.set(y, e.typical[i]!);
+    });
     const last = e.partialYear != null && e.years.includes(e.partialYear) ? e.partialYear - 1 : e.years[e.years.length - 1]!;
     const li = e.years.indexOf(last);
     return {
-      key: e.ds, label: e.label, group: GROUP[e.ds] ?? "Other", cells, from: e.years[0] ?? null,
+      key: e.ds, label: e.label, group: GROUP[e.ds] ?? "Other", cells, ref, from: e.years[0] ?? null,
       recent: li >= 0 ? e.values[li] ?? 0 : null,
       total: li >= 0 ? (e.typical[li] ?? null) : null,
     };
@@ -86,7 +90,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
                 recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
-                  One mark per year; taller means more, on a square-root scale. The right-hand columns compare {lastFull}, the last full year,
+                  One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
                   with the median {OF[v.kind]} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.

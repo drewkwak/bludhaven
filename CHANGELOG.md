@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:35 — The typical place over time
+
+- Each lane of the records strip on place pages carries a thin line for the typical place of the
+  same kind, year by year, on the same scale as the bars, so a place running above or below
+  typical shows across the whole history, not just last year. The readout gives it after a slash.
+- "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
+
 ## 2026-11-28 20:25 — Compare shows the margins
 
 - Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
