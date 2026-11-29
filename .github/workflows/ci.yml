@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
-# pull-requests: read lets gitleaks list a pull request's commits (it got a 403 on #200 without it).
-permissions: { contents: read, pull-requests: read }
+permissions: { contents: read, pull-requests: read } # gitleaks-action lists the PR's commits (private repo)
 jobs:
   gates:
     runs-on: ubuntu-24.04
@@ -25,12 +24,15 @@ jobs:
         run: bun scripts/gates/budget.ts
       - name: G13 gitleaks
         uses: gitleaks/gitleaks-action@v2
-        # No SARIF artifact: the scan's verdict is the step's exit code, and an upload fails the step
-        # whenever the account's artifact storage is full (it did on #200 with no leaks found).
+        # No report artifact: the job log already names any leak, and the account's artifact storage fills up.
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
   # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
   # Its own job, so the other gates stay on the Bun they were tested with.
+  # Format and e2e run on pull requests only: the PR already ran them on this tree, and on a
+  # private repository every runner minute counts. Main keeps the gates, which catch two merges
+  # that are each under a budget but over it together.
   format:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -43,23 +45,43 @@ jobs:
   # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
   # drawn with the same browser and fonts every run. No secrets and no network.
   e2e:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 20
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # A PR that touches nothing the browser loads (the data pipeline, docs, workflows' scripts)
+      # skips the build and Playwright: about 3 of the job's 4 minutes.
+      - name: Does this PR change the app?
+        id: app
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(apps/web/|packages/(ui|schema|catalog)/|package\.json$|bun\.lock$|bunfig\.toml$|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No app files changed; Playwright skipped"; echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       # setup-bun unpacks a zip; Playwright's image has no unzip.
-      - run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
-      - uses: oven-sh/setup-bun@v2
+      - if: steps.app.outputs.run == 'true'
+        run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
+      - if: steps.app.outputs.run == 'true'
+        uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
-      - run: bun install --frozen-lockfile
+      - if: steps.app.outputs.run == 'true'
+        run: bun install --frozen-lockfile
       - name: Build the app for the tests
+        if: steps.app.outputs.run == 'true'
         working-directory: apps/web
         run: bun run routes && E2E=1 bunx vite build
       - name: Playwright
+        if: steps.app.outputs.run == 'true'
         run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web
       - name: Keep the report and the screenshot diffs
         if: failure()
         uses: actions/upload-artifact@v4
-        with: { name: playwright-report, path: "playwright-report/\ntest-results/", retention-days: 14 }
+        with: { name: playwright-report, path: "playwright-report/\ntest-results/", retention-days: 5 }
