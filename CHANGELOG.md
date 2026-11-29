@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:05 — Sunrise and sunset to the minute
+
+- The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
+  them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+
 ## 2026-11-29 10:35 — Every home's pin in view
 
 - With three homes, the comparison map now zooms out far enough to show every home's pin and keeps

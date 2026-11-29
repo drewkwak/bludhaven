@@ -87,7 +87,7 @@ export default function SunPanel({
         <span {...stylex.props(s.h2L)}>Direct sun</span>
         <span>
           {d
-            ? `${choice.label}${choice.note ? `, ${choice.note}` : ""} · sun up about ${clock(d.sunrise)} to ${clock(d.sunset)}`
+            ? `${choice.label}${choice.note ? `, ${choice.note}` : ""} · sunrise ${clock(d.sunrise)}, sunset ${clock(d.sunset)}`
             : "Working out the day…"}
         </span>
       </h2>
@@ -127,7 +127,7 @@ export default function SunPanel({
               type="range"
               min={d.sunrise}
               max={d.sunset}
-              step={5}
+              step={1}
               value={Math.min(d.sunset, Math.max(d.sunrise, minute))}
               aria-valuetext={clock(minute)}
               onChange={(e) => {
