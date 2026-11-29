@@ -6,7 +6,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./src/server.ts",
-  "vars": { "PUB_ORIGIN": "", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "ASK_MONTH_CAP": "" },
+  "vars": { "PUB_ORIGIN": "", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "", "TURNSTILE_SITE_KEY": "", "ASK_SUPPORT_URL": "", "ASK_MONTH_CAP": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
   // The shared question pool (ADR 0016). Secrets, set by the deploy from GitHub secrets, never
   // here: TURNSTILE_SECRET and STRIPE_WEBHOOK_SECRET. With neither, Ask has no check and no top-ups.
   // Ask (C9): Workers AI through AI Gateway, and one Durable Object that keeps the spend cap.
