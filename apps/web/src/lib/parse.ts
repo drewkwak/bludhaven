@@ -18,6 +18,8 @@ export interface Parsed {
 }
 
 export const DATASET_WORDS: [RegExp, string][] = [
+  // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
+  [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
   [/ (shooting|shootings|gun|guns) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],

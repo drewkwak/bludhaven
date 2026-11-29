@@ -179,6 +179,18 @@ export function environmentQuery(q: string): Query | undefined {
   if (!cat || !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "environment", cat }] };
 }
+/** License-plate readers: Flock and the others, by the words people use (lib/parse turns the same words into the layer). */
+export const cameraWords = (q: string) => /\b(flock( safety)?|deflock|a?lprs?|licen[cs]e[ -]?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?)\b/i.test(q);
+/**
+ * "How many license plate readers are in Bushwick?", "flock cameras near 406 Monroe St": a count
+ * from the alpr set (features/place/CameraCount). A plain "flock cameras" is a map, not a count.
+ */
+export function cameraQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">): Query | undefined {
+  if (!cameraWords(q) || !/\b(how many|number of|count|are there|is there|any|near|nearby|around|within|close to|by me|where are)\b/i.test(q)) return undefined;
+  const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
+  return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "alpr" }] };
+}
+
 /** "Most dangerous intersections in Queens", "where do cyclists get hit most?": the intersections set. */
 export function intersectionQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -367,6 +379,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["bikelanes", "collisions"], bikeLaneQuery],
   [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
+  [["alpr"], (q) => cameraQuery(q, { sel: [], focus: undefined })],
   [["environment"], environmentQuery],
   [["trees"], shareQuery],
   [["precincts", "acs"], precinctQuery],
@@ -472,6 +485,15 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (rel && "dataset" in rel.measures[0]! && c.boot.root.datasets[rel.measures[0].dataset]) return { kind: "query", query: rel };
   const bq = c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions ? bikeLaneQuery(q) : undefined;
   if (bq) return { kind: "query", query: bq };
+  const camQ = c.boot.root.datasets.alpr ? cameraQuery(q, c.search) : undefined;
+  if (camQ) {
+    // A named neighborhood, tract or borough becomes the query's place, so the map frames it.
+    const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+    const p = geo && camQ.entities[0]?.kind === "city" && !addressesIn(q).length ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+    // A name over several neighborhoods ("Bushwick" is two) has no single id; the panel reads it from the question.
+    const e: EntityRef | undefined = (p?.kind === "nta" || p?.kind === "tract" || p?.kind === "borough") && !p.id.includes("+") ? { kind: p.kind, id: p.id } : undefined;
+    return { kind: "query", query: e ? { ...camQ, entities: [e] } : camQ };
+  }
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
   if (xq) return { kind: "query", query: xq };
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.

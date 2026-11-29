@@ -36,6 +36,13 @@ export interface AreaState {
   b?: number;
 }
 
+/** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
+export interface CameraLayer {
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  colors: readonly string[];
+}
+
 /** Hex bins to draw (ADR 0019): cells with a count `v`, the class breaks, and the cell width in metres. */
 export interface HexLayer {
   fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
@@ -59,6 +66,8 @@ export interface MapOptions {
   /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
   onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
+  /** A click on a camera pin (setCameras): its index in the set, and the point in the map box; null when a click misses. */
+  onCamera?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -297,7 +306,8 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      m.getCanvas().style.cursor = dev ? "pointer" : "";
+      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       if (id !== this.hovered) {
@@ -330,11 +340,55 @@ export class RentMap {
       this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
     });
     m.on("click", (e) => {
+      // A camera pin opens its card and keeps the selection; any other click closes the card.
+      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y } : null);
+      if (cam) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
+  }
+
+  private camOn = false;
+
+  /**
+   * Cameras over everything: wedges (from street zoom, faint) under 1 px-ringed pins, colored by
+   * who runs each. null removes them.
+   */
+  setCameras(c: CameraLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.camOn = !!c;
+    const empty = { type: "FeatureCollection" as const, features: [] };
+    const color: unknown[] = ["match", ["get", "op"]];
+    (c?.colors ?? []).forEach((x, i) => color.push(i, x));
+    color.push(P.mapDot);
+    const colorExpr = color as maplibregl.ExpressionSpecification;
+    const ws = m.getSource("camw") as maplibregl.GeoJSONSource | undefined;
+    const ps = m.getSource("camp") as maplibregl.GeoJSONSource | undefined;
+    if (ws && ps) {
+      void ws.setData((c?.wedges ?? empty) as GeoJSONData);
+      void ps.setData((c?.points ?? empty) as GeoJSONData);
+      if (c) {
+        m.setPaintProperty("camw", "fill-color", colorExpr);
+        m.setPaintProperty("camp", "circle-color", colorExpr);
+      }
+    } else if (c) {
+      m.addSource("camw", { type: "geojson", data: c.wedges as GeoJSONData });
+      m.addSource("camp", { type: "geojson", data: c.points as GeoJSONData });
+      m.addLayer({ id: "camw", type: "fill", source: "camw", minzoom: 12.5, paint: { "fill-color": colorExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] } });
+      m.addLayer({
+        id: "camp", type: "circle", source: "camp",
+        paint: {
+          "circle-color": colorExpr,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 3, 16, 5],
+          "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+        },
+      });
+    }
+    for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
   }
 
   /** The two-variable color on the areas (ADR 0019), by each area's `b`. */

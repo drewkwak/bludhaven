@@ -16,6 +16,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
+import type { CameraView } from "../../lib/cameras";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
@@ -36,6 +37,7 @@ import { lowerName } from "../../lib/lowerName";
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
+const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -92,7 +94,11 @@ export const Stage = forwardRef<StageApi, {
   onAround?: (a: { id: string; x: number; y: number }) => void;
   /** The mark (ADR 0019): hex bins, the margin fade, the two-variable color, or plain areas. */
   encoding?: EncodingView;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding }, ref) {
+  /** License-plate readers (the alpr layer), drawn over everything with their credit. */
+  cameras?: CameraView;
+  /** Draw the areas uncolored (cameras asked about alone). */
+  neutral?: boolean;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -106,6 +112,8 @@ export const Stage = forwardRef<StageApi, {
   const firstSrc = useRef(poster?.src);
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
+  // The camera card: a clicked pin's index in the set, where it was clicked.
+  const [cam, setCam] = useState<{ i: number; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -174,6 +182,7 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
+        onCamera: setCam,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -252,6 +261,20 @@ export const Stage = forwardRef<StageApi, {
     m.setStates(next);
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
 
+  // License-plate readers: pins and wedges over the map; a new set closes any open card.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null);
+    setCam(null);
+  }, [cameras, ready]);
+  useEffect(() => {
+    if (!cam) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCam(null);
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [cam]);
+
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
   const hex = encoding?.enc === "hex" && !paint ? encoding.hex : undefined;
   useEffect(() => {
@@ -300,7 +323,7 @@ export const Stage = forwardRef<StageApi, {
   }, [shown, posterOn]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
+  const ovLayer = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
@@ -356,7 +379,7 @@ export const Stage = forwardRef<StageApi, {
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
   // An owner network on the map is the question, so the rent colors step back too.
-  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || !!plain;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -397,7 +420,7 @@ export const Stage = forwardRef<StageApi, {
 
   // The measure's own mark beside plain areas (ADR 0019); choosing areas writes enc=areas to the URL.
   const best = encoding?.options[0];
-  const markBest = best && best !== "areas" && !(best === "fade" && eventFrame) ? best : undefined;
+  const markBest = best && best !== "areas" && !plain && !(best === "fade" && eventFrame) ? best : undefined;
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
@@ -429,7 +452,7 @@ export const Stage = forwardRef<StageApi, {
             })()}
           </div>
         </div>
-      ) : hover && ha ? (
+      ) : hover && ha && !plain ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
@@ -453,6 +476,7 @@ export const Stage = forwardRef<StageApi, {
           })() : null}
         </div>
       ) : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} onClose={() => setCam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip)}>
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (

@@ -31,11 +31,13 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame, paint, encoding }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
   paint?: AnswerPaint | null;
   encoding?: EncodingView;
+  /** What an uncolored map shows instead, when it isn't NYCHA developments. */
+  neutralText?: { title: string; sub: string };
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
@@ -200,8 +202,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
-          <b {...stylex.props(s.b)}>NYCHA developments</b>
-          <span {...stylex.props(s.sub)}>Tracts are left uncolored until you ask about a measure, such as "rent around it"</span>
+          <b {...stylex.props(s.b)}>{neutralText?.title ?? "NYCHA developments"}</b>
+          <span {...stylex.props(s.sub)}>{neutralText?.sub ?? "Tracts are left uncolored until you ask about a measure, such as \"rent around it\""}</span>
         </div>
         <div />
         <div />
