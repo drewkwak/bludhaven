@@ -13,9 +13,6 @@ import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schem
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
-import { pubJson } from "../../lib/pub";
-import { prettyAddress, prettyOwner } from "../dossier/format";
-import type { NetworkFile } from "@bludhaven/schema/owners";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
@@ -173,24 +170,14 @@ export const Stage = forwardRef<StageApi, {
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
-  const [net, setNet] = useState<{ id: string; name: string; office: boolean; n: number } | null>(null);
+  const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     if (!search.net || !boot.root.datasets.owners) return setNet(null);
     let live = true;
-    void (async () => {
-      const ds = await loadManifest(boot.root, boot.datasets, "owners");
-      const f = ds?.files?.networks ? await pubJson<NetworkFile>(`${ds.files.networks}${search.net}.json`).catch(() => null) : null;
-      if (!live || !f) return;
-      const pts = f.at.filter((p) => p[0] !== 0).map(([x, y, u]) => [x, y, Math.max(1, u)] as [number, number, number]);
-      if (!pts.length) return;
-      m.setOverlay(pts);
-      m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
-      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-      m.fitBox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
-      setNet({ id: f.id, name: f.name, office: !!f.office, n: f.n });
-    })();
+    const id = search.net;
+    void import("../owners/onMap").then(({ showNetwork }) => showNetwork(boot, id, m, () => live)).then((n) => { if (live && n) setNet(n); });
     return () => {
       live = false;
     };
@@ -285,9 +272,7 @@ export const Stage = forwardRef<StageApi, {
   for (const st of steps) if (st / mpp <= 110) sc = st;
   const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
 
-  const netCaption = net && search.net === net.id
-    ? `Rings: the ${net.n.toLocaleString("en-US")} lots of the owner network ${net.office ? `at ${prettyAddress(net.name)}` : `around ${prettyOwner(net.name)}`}, sized by homes.`
-    : undefined;
+  const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
     <main {...stylex.props(s.stage)}>

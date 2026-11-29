@@ -2,9 +2,10 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { Missing } from "../dossier/Page";
 import type { NetworkView } from "../dossier/types";
+import type { PageSeo } from "../seo/head";
 import { OwnerPage } from "./OwnerPage";
 
-export type NetworkResult = { ok: true; v: NetworkView | { missing: "data" | "network" } } | { ok: false; error: string };
+export type NetworkResult = { ok: true; v: NetworkView | { missing: "data" | "network" }; seo?: PageSeo } | { ok: false; error: string };
 
 const o = getRouteApi("/o/$id");
 export function OwnerRoute() {
