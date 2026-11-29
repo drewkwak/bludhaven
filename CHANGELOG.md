@@ -13,6 +13,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   copies the link (or opens the share sheet on a phone). Other findings in the same place are listed.
 - /findings lists each finding with its ratio, where and since when, and a small chart of its months.
 
+## 2026-11-28 22:40 — The map's footer fits
+
+- The bar under the map no longer runs its readouts into each other on smaller screens (a 14-inch
+  laptop at full screen). As it narrows, the cursor position goes first, then the bearing, then
+  the map credit shortens to "© OSM"; Map/Table, the scale, the compass and Flat/3D always stay.
+- Chart value labels sit in their own gutter, so a line ending near a label no longer runs
+  through it, and the rent chart no longer crowds "2020" into "2024".
+
 ## 2026-11-28 22:20 — Counts as a rate
 
 - A place's panel for a dataset now gives the count per 1,000 residents (or per 1,000 homes for
