@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:50 — Findings: patterns nobody asked about
+
+- A nightly scan (`bun pipeline discover`) compares every neighborhood's monthly records with its
+  own earlier share of the city and keeps only shifts and unusual months that hold on months they
+  were not found in, at a 5% false-discovery rate. Citywide one-month jumps are labelled as
+  changes in the records. Findings wait for review until approved.
+- The Brief shows the top published findings under "Found", each opening its data on the map.
+  Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
+  not show, a share image, and a list at /findings that keeps retired findings.
+
 ## 2026-11-28 20:19 — Sparklines show the typical tract
 
 - In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a

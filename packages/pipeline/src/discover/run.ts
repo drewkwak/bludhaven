@@ -1,0 +1,265 @@
+// bun pipeline discover: the nightly scan (ADR 0014).
+//
+// 1. The monthly place panel: every point dataset's monthly counts per NTA (or ZIP, for datasets that
+//    only know ZIPs), zero-filled, beside the city's count and the place's homes (PLUTO), written to
+//    warehouse/panel/month.parquet. Later scans (pairs, leading indicators) read the same panel.
+// 2. For each measure and place: an anomaly test (the last six months) and a changepoint test.
+// 3. Each family through Benjamini–Hochberg, then the confirming half; citywide one-month jumps
+//    and clusters of same-month shifts become data changes.
+// 4. The findings file, published as the "findings" dataset; review.md lists what waits for a person.
+import { existsSync } from "node:fs";
+import { mkdir, readdir } from "node:fs/promises";
+import { checkFindingsFile, FINDINGS_SCHEMA_VERSION, type Finding, type FindingKind, type FindingsFile } from "@bludhaven/schema";
+import { LAYER_INFO } from "@bludhaven/catalog";
+import { paths } from "../config";
+import { Duck, q } from "../duck";
+import { log } from "../log";
+import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import type { Store } from "../publish/store";
+import { POINT_SOURCES } from "../sources/points/sources";
+import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
+import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, RULES, type Candidate } from "./scan";
+import { selectFamily } from "./select";
+
+const APPROVED = new URL("./approved.json", import.meta.url).pathname;
+const J = (b: Uint8Array | undefined) => (b ? JSON.parse(new TextDecoder().decode(b)) : undefined);
+
+interface Test { c: Candidate; dataset: string; measure: string; cat?: string; level: "nta" | "zip"; geo_id: string; y: number[]; city: number[]; m0: number }
+
+export async function readFindings(store: Store): Promise<{ file?: FindingsFile; manifest?: Record<string, unknown> }> {
+  const root = J(await store.get(PUB + "manifest.json"));
+  const entry = root?.datasets?.findings;
+  if (!entry) return {};
+  const manifest = J(await store.get(PUB + entry.manifest));
+  const rel = manifest?.files?.findings;
+  return { manifest, file: rel ? checkFindingsFile(J(await store.get(PUB + rel))) : undefined };
+}
+
+export async function readApproved(): Promise<string[]> {
+  return existsSync(APPROVED) ? ((await Bun.file(APPROVED).json()) as string[]) : [];
+}
+
+/** Write the findings file and its manifest; the manifest's headline carries the Brief's cards. */
+export async function publishFindings(store: Store, file: FindingsFile) {
+  const rel = await putHashed(store, "findings", "findings", "json", JSON.stringify(file));
+  const count = (s: Finding["status"]) => file.findings.filter((f) => f.status === s).length;
+  const version = await publishDataset(store, {
+    dataset: "findings",
+    refreshed_at: file.generated_at,
+    source_updated_at: {},
+    watermark: null,
+    inputs: { panel: "warehouse/panel/month.parquet" },
+    years: {},
+    breaks: {},
+    cubes: {},
+    files: { findings: rel },
+    headline: { top: cards(file.findings), published: count("published"), review: count("review"), retired: count("retired"), families: file.families },
+    changes: { kind: "publish", summary: `${count("published")} published, ${count("review")} waiting for review, ${count("retired")} retired` },
+  });
+  await writeReview(file);
+  return version;
+}
+
+async function writeReview(file: FindingsFile) {
+  const waiting = file.findings.filter((f) => f.status === "review");
+  await mkdir(paths.work("findings"), { recursive: true });
+  const lines = [
+    `# Findings waiting for review (${waiting.length})`,
+    "",
+    `Scan of ${file.generated_at}. Approve with \`bun pipeline findings:approve <id> …\` or \`bun pipeline findings:approve --all\`.`,
+    "",
+    ...waiting.flatMap((f) => [
+      `## ${f.text}`,
+      "",
+      `- id: \`${f.id}\``,
+      `- ${f.observed.toLocaleString()} records against ${Math.round(f.expected).toLocaleString()} expected; ratio ${f.ratio.toFixed(2)} (90% interval ${f.ratio_lo.toFixed(2)} to ${f.ratio_hi.toFixed(2)})`,
+      `- discovery q ${f.q.toExponential(1)}, confirming half p ${f.p_confirm.toExponential(1)}`,
+      `- ${f.caveat}`,
+      "",
+    ]),
+  ];
+  await Bun.write(paths.work("findings", "review.md"), lines.join("\n"));
+}
+
+async function buildPanel(d: Duck) {
+  const dirs = (await readdir(paths.warehouse("obs")).catch(() => [] as string[])).filter((x) => x.startsWith("dataset=") && x !== "dataset=rent");
+  const files: string[] = [];
+  for (const dd of dirs)
+    for (const s of await readdir(paths.warehouse("obs", dd)).catch(() => [] as string[]))
+      if (existsSync(paths.warehouse("obs", dd, s, "data.parquet"))) files.push(paths.warehouse("obs", dd, s, "data.parquet"));
+  if (!files.length) return false;
+  const monthly = new Set(POINT_SOURCES.filter((s) => s.date && s.grain !== "year").map((s) => s.dataset));
+  await d.run(`CREATE OR REPLACE TEMP TABLE ob AS SELECT dataset, measure, geo_type, geo_id, (year * 12 + month - 1)::INT ym, value
+    FROM read_parquet([${files.map(q).join(",")}], union_by_name = true)
+    WHERE month IS NOT NULL AND unit = 'count' AND value IS NOT NULL AND geo_type IN ('nta', 'zip', 'city')
+      AND dataset IN (${[...monthly].map(q).join(",") || "''"})`);
+  const pluto = files.find((f) => f.includes("dataset=pluto/"));
+  await d.run(pluto
+    ? `CREATE OR REPLACE TEMP TABLE homes AS SELECT geo_type, geo_id, arg_max(value, year) units FROM read_parquet(${q(pluto)})
+        WHERE measure = 'units_res' AND geo_type IN ('nta', 'zip') GROUP BY ALL`
+    : `CREATE OR REPLACE TEMP TABLE homes (geo_type VARCHAR, geo_id VARCHAR, units DOUBLE)`);
+  await mkdir(paths.warehouse("panel"), { recursive: true });
+  await d.run(`CREATE OR REPLACE TEMP TABLE panel AS
+    WITH span AS (SELECT dataset, min(ym) lo, max(ym) hi FROM ob GROUP BY 1),
+      places AS (SELECT DISTINCT dataset, measure, geo_type, geo_id FROM ob WHERE geo_type <> 'city'),
+      grid AS (SELECT p.*, unnest(range(s.lo, s.hi + 1)) ym FROM places p JOIN span s USING (dataset))
+    SELECT g.dataset, g.measure, g.geo_type, g.geo_id, g.ym, coalesce(o.value, 0) n, coalesce(c.value, 0) city_n, h.units
+    FROM grid g
+    LEFT JOIN ob o ON o.dataset = g.dataset AND o.measure = g.measure AND o.geo_type = g.geo_type AND o.geo_id = g.geo_id AND o.ym = g.ym
+    LEFT JOIN ob c ON c.dataset = g.dataset AND c.measure = g.measure AND c.geo_type = 'city' AND c.ym = g.ym
+    LEFT JOIN homes h ON h.geo_type = g.geo_type AND h.geo_id = g.geo_id`);
+  await d.run(`COPY (SELECT dataset, measure, geo_type, geo_id, (ym // 12)::SMALLINT "year", (ym % 12 + 1)::TINYINT "month", n, city_n, units
+    FROM panel ORDER BY dataset, measure, geo_type, geo_id, ym) TO ${q(paths.warehouse("panel", "month.parquet"))} (FORMAT parquet, COMPRESSION zstd)`);
+  const n = await d.one<{ n: number; s: number }>(`SELECT count(*)::INT n, count(DISTINCT dataset)::INT s FROM panel`);
+  log(`panel: ${n?.n.toLocaleString()} place-months across ${n?.s} datasets`);
+  return true;
+}
+
+export async function discover() {
+  const store = openStore();
+  const d = await Duck.open();
+  try {
+    if (!(await buildPanel(d))) return log("discover: no monthly observations yet; run points:cubes first");
+    const root = J(await store.get(PUB + "manifest.json"));
+    const geo = J(await store.get(PUB + root.datasets.geo.manifest));
+    const places = J(await store.get(PUB + geo.files.places)) as { nta: Record<string, [string, ...unknown[]]> };
+    const nowYm = new Date().getUTCFullYear() * 12 + new Date().getUTCMonth();
+    const tests: Record<"anomaly" | "changepoint", Test[]> = { anomaly: [], changepoint: [] };
+    const steps: Fresh[] = [];
+    const versions: Record<string, string> = {};
+    const labels = new Map<string, string>();
+
+    for (const s of POINT_SOURCES) {
+      const primary = Object.keys(s.measures)[0]!;
+      if (!root.datasets[s.dataset] || s.measures[primary]!.startsWith("median:") || (s.units?.[primary] ?? "count") !== "count") continue;
+      const has = await d.all<{ geo_type: string }>(`SELECT DISTINCT geo_type FROM panel WHERE dataset = ${q(s.dataset)}`);
+      if (!has.length) continue;
+      const level = has.some((h) => h.geo_type === "nta") ? "nta" : "zip";
+      versions[s.dataset] = root.datasets[s.dataset].version;
+      const manifest = J(await store.get(PUB + root.datasets[s.dataset].manifest));
+      const catLabel = new Map(((manifest?.headline?.categories ?? []) as { key: string; label: string }[]).map((c) => [c.key, c.label]));
+      const name = (LAYER_INFO as Record<string, { name: string } | undefined>)[s.dataset]?.name ?? s.name;
+      const rows = await d.all<{ measure: string; geo_id: string; ns: number[]; cs: number[]; m0: number }>(`
+        SELECT measure, geo_id, list(n ORDER BY ym) ns, list(city_n ORDER BY ym) cs, min(ym)::INT m0 FROM panel
+        WHERE dataset = ${q(s.dataset)} AND geo_type = ${q(level)} AND ym < ${nowYm}
+          AND (measure = ${q(primary)} OR (measure LIKE ${q(primary + ".%")} AND measure NOT LIKE '%.other' AND measure NOT LIKE '%.unknown'))
+        GROUP BY ALL`);
+      const byMeasure = new Map<string, typeof rows>();
+      for (const r of rows) (byMeasure.get(r.measure) ?? byMeasure.set(r.measure, []).get(r.measure)!).push(r);
+      for (const [measure, rs] of byMeasure) {
+        const cat = measure.includes(".") ? measure.slice(measure.indexOf(".") + 1) : undefined;
+        labels.set(`${s.dataset}|${measure}`, cat ? `${catLabel.get(cat) ?? cat} (${name})` : name);
+        // The span: up to the last month reported in full, at most ten years.
+        const city0 = rs[0]!.cs.map(Number);
+        const end = lastFullMonth(city0) + 1;
+        const start = Math.max(0, end - RULES.maxMonths);
+        const city = city0.slice(start, end);
+        const ys = rs.map((r) => r.ns.slice(start, end).map(Number));
+        const m0 = rs[0]!.m0 + start;
+        const step = cityStep(city);
+        if (step) {
+          const at = m0 + step.at;
+          steps.push({ kind: "data_change", dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: "city", geo_id: "nyc", place: "New York City",
+            label: labels.get(`${s.dataset}|${measure}`)!, since: ymOf(at), from: ymOf(at - 6), to: ymOf(at + 5),
+            observed: Math.round(city.slice(step.at, step.at + 6).reduce((a, b) => a + b, 0)), expected: Math.round(city.slice(step.at - 6, step.at).reduce((a, b) => a + b, 0)),
+            ratio: step.ratio, ratio_lo: step.ratio, ratio_hi: step.ratio, q: 0, p_confirm: 0,
+            months: city.slice(Math.max(0, step.at - 18), step.at + 18).map((v, i) => [ymOf(m0 + Math.max(0, step.at - 18) + i), v, 0]),
+            go: { layers: [s.dataset, "boro"], ...(cat ? { cat } : {}) } });
+        }
+        const k = burstiness(ys, city);
+        rs.forEach((r, i) => {
+          const y = ys[i]!;
+          if (!eligible(y)) return;
+          const phi = dispersionOf(y, k);
+          const base = { dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: level as "nta" | "zip", geo_id: r.geo_id, y, city, m0 };
+          const a = anomaly(y, city, phi);
+          if (a) tests.anomaly.push({ c: a, ...base });
+          const c = changepoint(y, city, phi);
+          if (c) tests.changepoint.push({ c, ...base });
+        });
+      }
+    }
+
+    const families: FindingsFile["families"] = {};
+    const fresh: Fresh[] = [...steps];
+    const passed: Record<string, (Test & { q: number })[]> = {};
+    for (const kind of ["anomaly", "changepoint"] as const) {
+      const sel = selectFamily(tests[kind]);
+      passed[kind] = sel.filter((t) => t.pass);
+      families[kind] = { tested: sel.length, discovered: sel.filter((t) => t.q <= RULES.fdr).length, confirmed: passed[kind]!.length };
+    }
+    families.data_change = { tested: 0, discovered: steps.length, confirmed: steps.length };
+
+    // Many places shifting in the same month is a record-keeping change, not many stories.
+    const held = new Set<string>();
+    const cluster = new Map<string, (Test & { q: number })[]>();
+    for (const t of passed.changepoint!) {
+      const key = `${t.dataset}|${t.measure}`;
+      (cluster.get(key) ?? cluster.set(key, []).get(key)!).push(t);
+    }
+    for (const [key, ts] of cluster) {
+      const at = (t: Test) => t.m0 + t.c.start;
+      for (const t of ts) {
+        const near = ts.filter((u) => Math.abs(at(u) - at(t)) <= 1);
+        if (near.length >= 5 && near.length >= 0.3 * ts.length) near.forEach((u) => held.add(`${key}|${u.geo_id}`));
+      }
+      for (const s of steps.filter((s) => `${s.dataset}|${s.measure}` === key))
+        for (const t of ts) if (Math.abs(at(t) - (Number(s.since!.slice(0, 4)) * 12 + Number(s.since!.slice(5)) - 1)) <= 1) held.add(`${key}|${t.geo_id}`);
+    }
+
+    const placeName = (t: Test) => (t.level === "nta" ? places.nta[t.geo_id]?.[0] ?? t.geo_id : `ZIP ${t.geo_id}`);
+    const toFresh = (kind: FindingKind, t: Test & { q: number }): Fresh => {
+      const T = t.y.length, c = t.c;
+      const base0 = kind === "anomaly" ? c.start - RULES.baseline : 0;
+      const by = t.y.slice(base0, c.start).reduce((a, b) => a + b, 0), bc = t.city.slice(base0, c.start).reduce((a, b) => a + b, 0);
+      const share = bc > 0 ? by / bc : 0;
+      const from = Math.max(0, T - 36);
+      return {
+        kind, dataset: t.dataset, measure: t.measure, ...(t.cat ? { cat: t.cat } : {}), level: t.level, geo_id: t.geo_id, place: placeName(t),
+        label: labels.get(`${t.dataset}|${t.measure}`)!, ...(kind === "changepoint" ? { since: ymOf(t.m0 + c.start) } : {}),
+        from: ymOf(t.m0 + c.start), to: ymOf(t.m0 + T - 1),
+        observed: Math.round(c.observed), expected: Math.round(c.expected * 10) / 10,
+        ratio: c.test.ratio, ratio_lo: c.test.lo, ratio_hi: c.test.hi, q: t.q, p_confirm: c.pConfirm,
+        months: t.y.slice(from).map((v, i) => [ymOf(t.m0 + from + i), v, Math.round(share * t.city[from + i]! * 10) / 10]),
+        go: { layers: [t.dataset, "boro"], focus: `${t.level}:${t.geo_id}`, ...(t.cat ? { cat: t.cat } : {}) },
+      };
+    };
+    const cps = new Map<string, Test & { q: number }>();
+    for (const t of passed.changepoint!) if (!held.has(`${t.dataset}|${t.measure}|${t.geo_id}`)) { cps.set(`${t.dataset}|${t.measure}|${t.geo_id}`, t); fresh.push(toFresh("changepoint", t)); }
+    for (const t of passed.anomaly!) {
+      // A recent shift already tells the anomaly's story.
+      const cp = cps.get(`${t.dataset}|${t.measure}|${t.geo_id}`);
+      if (cp && cp.c.start >= cp.y.length - 12) continue;
+      fresh.push(toFresh("anomaly", t));
+    }
+
+    const prev = (await readFindings(store)).file;
+    const today = new Date().toISOString().slice(0, 10);
+    const findings = merge(fresh, prev, { approved: new Set(await readApproved()), autopublish: process.env.FINDINGS_AUTOPUBLISH === "1", today });
+    const file: FindingsFile = { schema_version: FINDINGS_SCHEMA_VERSION, generated_at: new Date().toISOString(), data_versions: versions, fdr: RULES.fdr, families, findings };
+    const ver = await publishFindings(store, checkFindingsFile(file));
+    const n = (s: Finding["status"]) => findings.filter((f) => f.status === s).length;
+    log(`discover: ${families.anomaly?.tested ?? 0} anomaly and ${families.changepoint?.tested ?? 0} changepoint tests; ` +
+      `${families.anomaly?.confirmed ?? 0} + ${families.changepoint?.confirmed ?? 0} held, ${held.size} held back as data changes, ${steps.length} citywide jumps; ` +
+      `${n("published")} published, ${n("review")} for review (${paths.work("findings", "review.md")}), ${n("retired")} retired; ${ver}`);
+    for (const f of findings.filter((f) => f.status !== "retired").slice(0, 5)) log(`  ${f.status}: ${f.text} (since ${f.since ? monthWords(f.since) : f.from})`);
+  } finally {
+    d.close();
+  }
+}
+
+/** Approve findings waiting for review (ids, or --all), record them, and republish without a rescan. */
+export async function approve(args: string[]) {
+  const store = openStore();
+  const { file } = await readFindings(store);
+  if (!file) throw new Error("no findings published yet: run `bun pipeline discover` first");
+  const waiting = file.findings.filter((f) => f.status === "review").map((f) => f.id);
+  const ids = args.includes("--all") ? waiting : args.filter((a) => waiting.includes(a));
+  const unknown = args.filter((a) => a !== "--all" && !waiting.includes(a));
+  if (unknown.length) log(`not waiting for review: ${unknown.join(", ")}`);
+  if (!ids.length) return log("nothing to approve");
+  const approved = [...new Set([...(await readApproved()), ...ids])].sort();
+  await Bun.write(APPROVED, JSON.stringify(approved, null, 1) + "\n");
+  const next = { ...file, findings: file.findings.map((f) => (ids.includes(f.id) ? { ...f, status: "published" as const } : f)) };
+  log(`approved ${ids.length}; ${await publishFindings(store, next)}`);
+}
