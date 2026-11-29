@@ -12,7 +12,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema/format";
 import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../../../lib/pub";
-import { buildScene, cellsAround, ring, type LitFloor } from "./scene";
+import { buildScene, cellsAround, restOpen, ring, type LitFloor } from "./scene";
 import { clock, floorsText, nyInstant, sideOf, stepAt, sunAt } from "./sun";
 import type { DaySummary } from "./sunwork";
 import type { Anchors, Palette } from "./draw";
@@ -328,7 +328,7 @@ export default function Hologram(p: HologramProps) {
 
 function plainLabels(p: HologramProps, info: Info): Label[] {
   const lit = info.lit.slice(0, 2);
-  const unplaced = Math.max(0, p.open - info.lit.reduce((a, f) => a + f.n, 0));
+  const { unplaced, sub: restSub } = restOpen(p.open, lit, info.lit);
   return [
     {
       key: "roof",
@@ -361,7 +361,7 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
               unplaced === p.open
                 ? `${count(p.open)} open ${p.open === 1 ? "violation" : "violations"}`
                 : `${count(unplaced)} more open`,
-            sub: "no floor recorded on these",
+            sub: restSub,
           },
         ]
       : []),

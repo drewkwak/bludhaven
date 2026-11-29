@@ -64,3 +64,11 @@ test("a first visit says what this is and runs an example from the side panel; H
   await expect(page.getByRole("heading", { name: /What changed lately/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "New here" })).toBeHidden();
 });
+
+test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bh-saved", JSON.stringify([{ id: "c1", name: "Rats in Bushwick", at: Date.now(), steps: [] }])));
+  await open(page, "/");
+  await page.getByRole("button", { name: "Saved · 1" }).or(page.getByRole("link", { name: "Saved · 1" })).click();
+  await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("navigation", { name: "Casefile" })).toContainText("Rats in Bushwick");
+});
