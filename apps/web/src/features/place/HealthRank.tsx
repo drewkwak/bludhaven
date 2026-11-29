@@ -6,7 +6,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import { loadManifest, useAsync, type Places } from "../../lib/data";
+import { loadManifest, useAsync } from "../../lib/data";
 import { latest, type EhdpData, type EhdpIndex } from "../../lib/health";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
@@ -17,7 +17,7 @@ const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
 const GEO_WORD = { CD: "community districts", UHF42: "health neighborhoods" } as const;
 
-export function HealthRank({ ind, measure, low = false, boot, places, nav, ask }: { ind: number; measure: number; low?: boolean; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
+export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind: number; measure: number; low?: boolean; boot: Boot; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "ehdp");
     if (!m?.files?.index || !m.files.ind) return null;
