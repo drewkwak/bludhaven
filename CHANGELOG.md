@@ -17,6 +17,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A line that more than doubles in one year is circled and flagged as more likely a change in how
   records are kept.
 - The Measures chip gives a count, so it never names a measure differently from the panel.
+## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
+
+- Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
+  greenberg's bagels have rats") now opens its page, with its grade and inspections. Before, only a
+  bare name did, so a question fell through to a citywide map. When the name is a chain, the bar
+  says how many locations it has and lists them, and adding a street picks one.
+- The home page's "A restaurant" goal opens the same page ("Joe's Pizza, Carmine St"). Until the
+  businesses list is published on a site, that goal is hidden rather than leading to a citywide map.
 ## 2026-11-29 15:00 — Rank leaders you can believe
 
 - "Where is rent rising fastest?" now ranks neighborhoods, so one tract with a few new buildings

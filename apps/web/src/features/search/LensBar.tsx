@@ -17,8 +17,12 @@ import type { EventFrame } from "../../lib/eventFrame";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+import { addressesIn } from "../../lib/addresses";
 import { measuresOf } from "../../lib/profileRef";
 
+/** Measures that aren't map layers, as the Measure chip names them. */
+const NOT_LAYER: Record<string, string> = { buildings: "building records" };
+const BORO_NAME = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
@@ -135,7 +139,12 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
   // pedestrians hurt) names its own measures, so the chips never claim rent under it.
   const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
-  const askedLabel = asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d)).join(" + ") : undefined;
+  const askedLabel = asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
+  // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
+  const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
+  const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
+  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
   const measureLabel = several
@@ -145,7 +154,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = several ? "last three full years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
@@ -156,8 +165,8 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
         clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
-      <Chip k="Where" give label={focusName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
-        clear={focusName ? () => go({ focus: undefined, sel: [] }) : undefined} />
+      <Chip k="Where" give label={focusName ?? lotName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />
       <Chip k="When" keep label={whenLabel} sections={several ? () => [] : whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
