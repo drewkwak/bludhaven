@@ -49,15 +49,26 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
   return undefined;
 }
 
+const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
+/** The landlords index's measures, by the words that ask for them. */
+export function landlordMeasure(q: string): string | undefined {
+  if (!LANDLORD_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  const s = q.toLowerCase();
+  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
+}
+export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+
 /**
  * The answer to a question Ask can give from the screen alone: a profile of the place on screen,
  * or the home view for the buildings asked about. Undefined sends the question to the models,
  * as does an address the index can't find. Loaded only when a question is asked.
  */
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; canCompare: boolean; signal: AbortSignal; onStep: (s: string) => void }):
-  Promise<{ kind: "profile"; query: Query } | { kind: "href"; href: string } | undefined> {
+  Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const prof = profileQuestion(q, c.search);
-  if (prof) return { kind: "profile", query: prof };
+  if (prof) return { kind: "query", query: prof };
+  const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
+  if (lm) return { kind: "query", query: landlordQuery(lm) };
   const plan = c.canCompare && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
   if (!plan) return undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");

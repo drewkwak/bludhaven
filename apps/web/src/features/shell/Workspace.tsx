@@ -39,6 +39,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
+const LandlordRank = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordRank })));
 import { bblForBin, type Building } from "../../lib/building";
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
@@ -287,7 +288,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (ctl.signal.aborted) return;
         if (!r) return askModel(q, deep, turnstile);
         setAsk(null);
-        if (r.kind === "profile") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
+        if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
         else void navigate({ href: r.href });
       });
   }, [nav, navigate, search, building, askModel, canCompare]);
@@ -296,6 +297,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
   const profiledArea = profiled(search.query);
+  const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
+  const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
@@ -449,6 +452,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
+        ) : null}
+        {landlordMeasure ? (
+          <Suspense fallback={null}>
+            <LandlordRank key={landlordMeasure} measure={landlordMeasure} boot={boot} />
+          </Suspense>
         ) : null}
         {profiledArea ? (
           <Suspense fallback={null}>

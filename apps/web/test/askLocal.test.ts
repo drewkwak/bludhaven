@@ -21,3 +21,14 @@ describe("building questions without a model", () => {
     expect(lotQuery(["1"])).toMatchObject({ op: "profile", entities: [{ kind: "lot", id: "1" }], measures: [{ preset: "home" }] });
   });
 });
+
+describe("landlord questions", () => {
+  test("measure by words", async () => {
+    const { landlordMeasure } = await import("../src/lib/askLocal");
+    expect(landlordMeasure("Worst landlords in NYC")).toBe("hpdviol");
+    expect(landlordMeasure("Which landlords file the most evictions?")).toBe("evict");
+    expect(landlordMeasure("Which landlords are sued most in housing court?")).toBe("litig");
+    expect(landlordMeasure("Does this landlord have a lot of violations?")).toBeUndefined();
+    expect(landlordMeasure("Where is rent rising fastest?")).toBeUndefined();
+  });
+});

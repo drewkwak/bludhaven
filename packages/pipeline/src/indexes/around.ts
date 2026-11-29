@@ -10,7 +10,7 @@
 // tract" can lead with what is unusual here without loading any distribution in the browser.
 import { existsSync } from "node:fs";
 import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, type AcsSet, type DatasetManifest } from "@bludhaven/schema";
-import { config } from "../config";
+import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
@@ -77,14 +77,18 @@ export function rankLevel(level: Level, areas: readonly string[], counts: Map<st
 
 /** Tract -> ZIP by the tract's point on surface, from the ZCTA shapes in the boundaries file. */
 async function tractZips(points: Record<string, [string, string, string, number, number]>): Promise<Map<string, string>> {
-  const gpkg = `${config.rentMapDir}/boundaries.gpkg`;
-  if (!existsSync(gpkg)) { log("around: no boundaries.gpkg, so ZIPs get only ZIP datasets"); return new Map(); }
+  // The ZCTA shapes: the rent map's boundaries file locally, else the ZIP tiles' source the
+  // points cubes use (the daily refresh restores work/tiles).
+  const gpkg = `${config.rentMapDir}/boundaries.gpkg`, tiles = paths.work("tiles", "zip-2020.geojsons");
+  const src = existsSync(gpkg) ? { geom: "ST_Transform(geom, 'EPSG:4269', 'EPSG:4326', always_xy := true)", from: `ST_Read(${q(gpkg)}, layer='zcta_2020')` }
+    : existsSync(tiles) ? { geom: "geom", from: `ST_Read(${q(tiles)})` } : undefined;
+  if (!src) { log("around: no ZIP shapes, so ZIPs get only ZIP datasets"); return new Map(); }
   const d = await Duck.open();
   try {
     await d.spatial();
     const vals = Object.entries(points).map(([id, t]) => `(${q(id)}, ${t[3]}, ${t[4]})`).join(",");
     await d.run(`CREATE TEMP TABLE pts AS SELECT * FROM (VALUES ${vals}) v(id, x, y)`);
-    await d.run(`CREATE TEMP TABLE z AS SELECT geo_id, ST_MakeValid(ST_Transform(geom, 'EPSG:4269', 'EPSG:4326', always_xy := true)) geom FROM ST_Read(${q(gpkg)}, layer='zcta_2020')`);
+    await d.run(`CREATE TEMP TABLE z AS SELECT geo_id, ST_MakeValid(${src.geom}) geom FROM ${src.from}`);
     const rows = await d.all<{ id: string; zip: string }>(`SELECT pts.id, z.geo_id zip FROM pts JOIN z ON ST_Contains(z.geom, ST_Point(pts.x, pts.y))`);
     return new Map(rows.map((r) => [r.id, r.zip]));
   } finally { d.close(); }

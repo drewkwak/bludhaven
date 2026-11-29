@@ -18,6 +18,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   in?"), two addresses ("compare 475 Tompkins Ave and 300 Jefferson Ave"), or "this building" while
   one is on screen. Ask opens the home view for those buildings straight from the city's address
   points, with no model call. Before, Ask refused these questions or showed a citywide map.
+- Ask "worst landlords in NYC" or "which landlords file the most evictions?" and the panel ranks
+  owner networks with 50 or more homes by violations, complaints, housing court cases or
+  evictions per 100 homes over the last three years. Each row links to the network's page.
 - Right-click a place and pick "Everything here" to open the same view. It follows the selection,
   and the link keeps it (`?op=profile&e=tract:…&m=@all`).
 
