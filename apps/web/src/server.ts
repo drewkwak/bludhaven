@@ -11,6 +11,7 @@ import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
 import { vitalsResponse } from "./features/perf/field.server";
+import { withTiming } from "./lib/timing.server";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -61,7 +62,7 @@ export default createServerEntry({
       if (bindings.OG) return bindings.OG.fetch(req);
       return Response.redirect(new URL("/og/default.png", url).href, 302);
     }
-    const res = await start(req);
+    const res = await withTiming(() => start(req));
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);
