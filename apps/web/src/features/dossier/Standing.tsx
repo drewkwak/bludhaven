@@ -4,7 +4,7 @@
 // gray tick. The sentence beside it gives the percentile and, when the margin is wide, the range
 // of percentiles the estimate allows. Nothing animates.
 import * as stylex from "@stylexjs/stylex";
-import { pct, usd } from "@bludhaven/schema/format";
+import { count, pct, usd } from "@bludhaven/schema/format";
 import palettes from "@bludhaven/ui/palettes.json";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -16,28 +16,35 @@ const MINUS = "−";
 const W = 600, RUG_T = 18, RUG_H = 16, RAMP_Y = 38, RAMP_H = 4, H = 62;
 
 const short = (s: Stand, v: number) =>
-  s.kind === "amount" ? (v >= 1000 ? `$${(v / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(v)) : `${v > 0 ? "+" : v < 0 ? MINUS : ""}${Math.abs(Math.round(v))}%`;
-const full = (s: Stand, v: number, m?: number) => (s.kind === "amount" ? usd(v, m || null) : pct(v));
+  s.kind === "amount" ? (v >= 1000 ? `$${(v / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(v))
+    : s.kind === "count" ? (v >= 1000 ? `${(v / 1000).toFixed(1).replace(/[.]0$/, "")}k` : count(Math.round(v)))
+    : `${v > 0 ? "+" : v < 0 ? MINUS : ""}${Math.abs(Math.round(v))}%`;
+const full = (s: Stand, v: number, m?: number) => (s.kind === "amount" ? usd(v, m || null) : s.kind === "count" ? count(Math.round(v)) : pct(v));
 
 /** `stack` puts the sentence above the strip, for a narrow column such as the workspace's side panel. */
-export function StandRow({ s: st, title, of, name, stack = false }: { s: Stand; title: string; of: string; name: string; stack?: boolean }) {
+export function StandRow({ s: st, title, of, name, stack = false, hideValue = false }: {
+  s: Stand; title: string; of: string; name: string; stack?: boolean;
+  /** The value is already said just above (a lede), so the row gives only where it stands. */
+  hideValue?: boolean;
+}) {
   // The axis runs from the 1st to the 99th percentile, widened to keep the place's bracket in view.
   const a = Math.min(st.q[1]!, st.lo), b = Math.max(st.q[99]!, st.hi);
   const pad = (b - a) * 0.02;
   const d0 = a - pad, d1 = b + pad;
   const X = (v: number) => ((Math.min(d1, Math.max(d0, v)) - d0) / (d1 - d0 || 1)) * W;
-  const ramp = st.kind === "amount" ? palettes.dark.amount : palettes.dark.change;
+  const ramp = st.kind === "amount" ? palettes.dark.amount : st.kind === "count" ? palettes.dark.count : palettes.dark.change;
   const edges = [d0, ...st.breaks.filter((x) => x > d0 && x < d1), d1];
   // Class k of an edge's left side, so segments line up with the map's classes.
   const classOf = (v: number) => { let k = 0; while (k < st.breaks.length && v >= st.breaks[k]!) k++; return k; };
   const typical = st.q[50]!;
   const within = st.kind === "change" && st.clear === false;
   const pctX = (X(st.value) / W) * 100;
+  const typX = (X(typical) / W) * 100;
   return (
     <div {...stylex.props(s.row, stack && s.stack)}>
       <div {...stylex.props(s.head)}>
         <span {...stylex.props(s.title)}>{title}</span>
-        <span {...stylex.props(s.big)}>{full(st, st.value, (st.hi - st.lo) / 2)}{st.top ? " or more" : ""}</span>
+        {hideValue ? null : <span {...stylex.props(s.big)}>{full(st, st.value, (st.hi - st.lo) / 2)}{st.top ? " or more" : ""}</span>}
         <span {...stylex.props(s.sent)}>{standSentence(st, of)}{within ? " The change itself is within its margin of error." : ""}</span>
       </div>
       <div {...stylex.props(s.plot)}>
@@ -59,9 +66,10 @@ export function StandRow({ s: st, title, of, name, stack = false }: { s: Stand; 
         <span {...stylex.props(s.meL)} style={{ left: `${pctX}%`, transform: `translateX(${pctX > 82 ? "-100%" : pctX < 18 ? "0" : "-50%"})` }}>
           {name} <b {...stylex.props(s.meV)}>{ordinal(st.pct)}</b>
         </span>
-        <span {...stylex.props(s.axL)}>{short(st, d0)}</span>
-        <span {...stylex.props(s.typL)} style={{ left: `${(X(typical) / W) * 100}%` }}>typical {short(st, typical)}</span>
-        <span {...stylex.props(s.axR)}>{short(st, d1)}</span>
+        {/* An axis end gives way to the typical label when they would touch. */}
+        {typX >= 16 ? <span {...stylex.props(s.axL)}>{short(st, d0)}</span> : null}
+        <span {...stylex.props(s.typL)} style={{ left: `${typX}%`, transform: `translateX(${typX < 8 ? "0" : typX > 92 ? "-100%" : "-50%"})` }}>typical {short(st, typical)}</span>
+        {typX <= 84 ? <span {...stylex.props(s.axR)}>{short(st, d1)}</span> : null}
       </div>
     </div>
   );
@@ -98,7 +106,7 @@ const s = stylex.create({
   meWithin: { strokeDasharray: "2 2" },
   meL: { position: "absolute", top: "-4px", fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   meV: { color: color.fg, fontWeight: t.w500 },
-  typL: { position: "absolute", top: `${RAMP_Y + RAMP_H + 6}px`, transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+  typL: { position: "absolute", top: `${RAMP_Y + RAMP_H + 6}px`, fontSize: t.xs, color: color.fg3, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   axL: { position: "absolute", left: 0, top: `${RAMP_Y + RAMP_H + 6}px`, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   axR: { position: "absolute", right: 0, top: `${RAMP_Y + RAMP_H + 6}px`, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
 });

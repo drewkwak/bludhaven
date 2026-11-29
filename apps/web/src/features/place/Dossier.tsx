@@ -23,6 +23,7 @@ import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { AreaDetail } from "./AreaDetail";
+import { EventPlace } from "./EventPlace";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
@@ -80,8 +81,10 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
-  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
-  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!] }} />;
+  // A dataset on the map leads the selected place's panel, at the place's own level.
+  const lead = sel && eventFrame && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? eventFrame : undefined;
+  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
+  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
@@ -248,9 +251,11 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
   );
 }
 
-function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav }: {
+function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav, ev }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; id: string; selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   onFocus: (f: string) => void;
+  /** The dataset the map shows: it leads, and rent moves down as context. */
+  ev?: EventFrame;
 }) {
   const rent = boot.datasets.rent!;
   const prof = useAsync(() => loadProfile(rent, id), [id, rent.version]).data;
@@ -266,14 +271,8 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const top = a?.top;
   const yearsWith = p ? p.years.filter((_, j) => vals[j] != null) : [];
   if (!p || !fr || !places) return <Skeleton kind="Census tract" id={id} />;
-  return (
-    <div>
-      <div {...stylex.props(s.dh)}>
-        <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
-        <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
-        <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
-        <PageLink href={`/t/${id}`} what="tract" />
-      </div>
+  const rentBlock = (
+    <>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
           <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
@@ -293,6 +292,17 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         )}
       </p>
       <TractTrend r={r} id={id} nta={t0?.[1]} ntaName={nta?.[0]} borough={t0?.[2] ?? ""} places={places} prof={p} nav={nav} baseYear={rent.base_year} />
+    </>
+  );
+  return (
+    <div>
+      <div {...stylex.props(s.dh)}>
+        <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
+        <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
+        <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
+        <PageLink href={`/t/${id}`} what="tract" />
+      </div>
+      {ev ? <EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
@@ -303,7 +313,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
               <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
-            {events.map((e) => {
+            {events.filter((e) => e.id !== ev?.dataset).map((e) => {
               const j = e.years.indexOf(r.year);
               const x = j >= 0 ? e.values[j] : null;
               const ty = j >= 0 ? e.typical?.[j] ?? null : null;
@@ -322,6 +332,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         </table>
         {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.</p> : null}
       </div>
+      {ev ? <><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3>{rentBlock}</> : null}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
         <table {...stylex.props(s.table)}>
@@ -497,7 +508,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
   );
 }
 
-function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry }) {
+function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, ev }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry; ev?: EventFrame }) {
   const a = fr.areas[selIndex]!;
   const n = places?.nta[id];
   const kind = r.info.level === "nta" ? "Neighborhood (NTA 2020)" : "ZIP code (ZCTA 2020)";
@@ -509,6 +520,7 @@ function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry }:
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
+      {ev ? <><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
       <p {...stylex.props(s.lede)}>
         {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
           <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
@@ -586,6 +598,7 @@ const s = stylex.create({
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  ctx: { paddingTop: "16px", paddingInline: "20px", marginBottom: 0 },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   summary: {
     listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg3,

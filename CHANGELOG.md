@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:36 — The panel leads with what you asked about
+
+- Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
+  lead with rent. The panel now leads with that dataset: the count here this year against the
+  typical place, the change on the year before tested against chance, where the place stands
+  among every place of its kind, the count over time against the typical place nearby and
+  citywide, and the categories behind it (critical and not critical violations, for
+  restaurants) against the city's mix. Rent follows lower down, as context. It works for a
+  tract, a neighborhood or a ZIP code.
+
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 
 - "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
