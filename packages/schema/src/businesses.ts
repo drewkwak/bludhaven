@@ -37,19 +37,59 @@ export function businessShard(id: string): string {
  * "Greenberg's" and "GREENBERGS" are the same word), "&" read as "and", other marks as spaces.
  */
 export function nameWords(s: string): string[] {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/['’‘`´]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/['’‘`´]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean);
 }
 
 /** Words too common to pick a names file by (they still count when matching). */
 export const NAME_STOP = new Set([
-  "the", "and", "of", "a", "an", "at", "on", "in", "for", "to", "by", "de", "la", "el", "le", "nyc", "ny", "new", "york",
-  "inc", "llc", "corp", "co", "ltd", "lp", "llp", "corporation", "company",
+  "the",
+  "and",
+  "of",
+  "a",
+  "an",
+  "at",
+  "on",
+  "in",
+  "for",
+  "to",
+  "by",
+  "de",
+  "la",
+  "el",
+  "le",
+  "nyc",
+  "ny",
+  "new",
+  "york",
+  "inc",
+  "llc",
+  "corp",
+  "co",
+  "ltd",
+  "lp",
+  "llp",
+  "corporation",
+  "company",
 ]);
 
 /** The names files a name is listed in: the first two letters of each word, stop words left out. */
 export function nameKeys(name: string): string[] {
-  return [...new Set(nameWords(name).filter((w) => w.length >= 2 && !NAME_STOP.has(w)).map((w) => w.slice(0, 2)))];
+  return [
+    ...new Set(
+      nameWords(name)
+        .filter((w) => w.length >= 2 && !NAME_STOP.has(w))
+        .map((w) => w.slice(0, 2)),
+    ),
+  ];
 }
 
 /**
@@ -59,9 +99,22 @@ export function nameKeys(name: string): string[] {
 export type NameEntry = [id: string, name: string, sub: string, tag: string];
 
 /** [date YYYY-MM-DD, inspection type, score, grade, index into BusinessIndex.actions, violation codes]. */
-export type FoodInspection = [date: string, type: string, score: number | null, grade: string | null, action: number, codes: string[]];
+export type FoodInspection = [
+  date: string,
+  type: string,
+  score: number | null,
+  grade: string | null,
+  action: number,
+  codes: string[],
+];
 /** [license number, category, status, created YYYY-MM-DD, expires YYYY-MM-DD]. */
-export type DcwpLicense = [number: string, category: string, status: string, created: string | null, expires: string | null];
+export type DcwpLicense = [
+  number: string,
+  category: string,
+  status: string,
+  created: string | null,
+  expires: string | null,
+];
 /** [date, inspection type, result]. */
 export type DcwpInspection = [date: string, type: string, result: string];
 /** [intake date, category, complaint, result, refund in dollars]. */
