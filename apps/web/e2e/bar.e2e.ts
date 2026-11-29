@@ -34,8 +34,10 @@ async function outcome(page: Page) {
     path: url.pathname,
     // A query panel, or the dossier's ranked list ("where is rent rising fastest").
     query: url.searchParams.has("op") || url.searchParams.has("rank"),
-    panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label") : null,
-    ask: (await ask.count()) > 0 ? await ask.first().innerText() : null,
+    // Short reads: a card that goes between the count and the read (Ask's card giving way to the
+    // ranked list) must not hold the poll until it times out.
+    panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label", { timeout: 1000 }).catch(() => null) : null,
+    ask: (await ask.count()) > 0 ? await ask.first().innerText({ timeout: 1000 }).catch(() => null) : null,
   };
 }
 
