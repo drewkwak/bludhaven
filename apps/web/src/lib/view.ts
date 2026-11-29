@@ -71,6 +71,19 @@ export interface Area {
 /** Whether an area may be ranked: drawn and in the dossier either way (ADR 0019). */
 export const inRank = (a: Area) => a.rank !== false;
 
+/**
+ * True for a 2020 NTA code whose area is mostly homes ("BK0101"). City Planning numbers the
+ * non-residential areas of each district from 50 up: 51 Rikers Island, 61 special areas (the Navy
+ * Yard, the UN, Sunnyside Yards), 71 cemeteries, 81 airports, 91 to 93 parks. A median rent or a rate
+ * per resident there rests on a handful of homes, so rankings of neighborhoods leave them out.
+ */
+export const isResidentialNta = (id: string) => {
+  const n = Number(id.slice(-2));
+  return !Number.isFinite(n) || n < 50;
+};
+/** Whether an area at this level may be ranked as a place people live. */
+export const rankablePlace = (level: string, id: string) => level !== "nta" || isResidentialNta(id);
+
 export interface Frame {
   ids: string[];
   areas: Area[];

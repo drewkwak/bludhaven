@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
+
+- "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
+  non-residential (rail yards, parks, airports, cemeteries, Rikers). Sunnyside Yards topped the
+  list on a rent from a handful of homes.
+- Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
+  numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
+  census counts there, its tracts. When a number rests on too few homes, it says so first.
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so

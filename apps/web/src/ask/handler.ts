@@ -10,6 +10,7 @@ import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
+import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
 import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
@@ -201,6 +202,26 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   let answer: AskAnswer;
   let failed: string | undefined;
   const version = `${LOGIC}|${cat.version}`;
+  // "Why is Sunnyside Yards so expensive?": one call over our own facts about the place (ask/explain).
+  const why = deep ? undefined : whyPlace(cat, q, body.context);
+  if (why) {
+    try {
+      step("Ask is reading what our data holds about the place");
+      const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
+      const x = await explain(run, small, q, why);
+      if (x) {
+        cost += costOf(small, x.usage);
+        const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
+        answer = { search, headline: "", message: x.text, assumptions: ["Explained only from the facts below, all from data published here"], followups: [`Everything about ${x.place.name}`],
+          how: { route: "model", models: [...models], cost, ms: Date.now() - t0, steps: x.facts } };
+        await ledger.settle(seat.id!, cost);
+        await ledger.store(key, JSON.stringify(answer));
+        return { answer, headers, version };
+      }
+    } catch (err) {
+      console.error("ask explain failed", String(err));
+    }
+  }
   if (deep) {
     try {
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
