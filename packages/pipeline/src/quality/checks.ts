@@ -1,7 +1,7 @@
 // The checks behind `bun pipeline quality` (C13, ADR 0019), as pure functions over numbers, so
 // each threshold has a test. run.ts feeds them every published cube and writes what they return.
 // Every threshold has its reason beside it; a false positive costs one area its rank, never its value.
-import { cvOf, QUALITY_CV_MAX, type QualityBreak } from "@bludhaven/schema";
+import { cvOf, PLACEMENT_SHIFT, QUALITY_CV_MAX, type Placement, type QualityBreak } from "@bludhaven/schema";
 
 export interface AreaValue { i: number; v: number }
 
@@ -184,4 +184,32 @@ export function datasetHeaping(parts: readonly { column: string; year: number; c
   }
   if (!days.size || !total) return undefined;
   return { column: same[0]!.column, year, heaped_days: [...days].sort((a, b) => a - b), excess_share: Math.round((extra / total) * 1000) / 1000 };
+}
+
+/** Years with fewer records than this are too small to judge a placement shift on. */
+export const PLACEMENT_MIN_ROWS = 1000;
+
+/**
+ * The share of records without a location, by full year, summed over a dataset's parts, and the
+ * years it moved more than PLACEMENT_SHIFT from the year before (ADR 0026). Undefined when no part
+ * has counts.
+ */
+export function datasetPlacement(parts: readonly { columns: readonly string[]; years: Readonly<Record<string, readonly [number, number]>> }[], nowYear: number): Placement | undefined {
+  if (!parts.length) return undefined;
+  const by = new Map<number, [number, number]>();
+  for (const p of parts)
+    for (const [y, [n, u]] of Object.entries(p.years)) {
+      const year = Number(y);
+      if (!(year < nowYear)) continue;
+      const a = by.get(year) ?? [0, 0];
+      by.set(year, [a[0] + n, a[1] + u]);
+    }
+  const years = [...by.keys()].filter((y) => by.get(y)![0] >= PLACEMENT_MIN_ROWS).sort((a, b) => a - b);
+  if (!years.length) return undefined;
+  const share = (y: number) => Math.round((by.get(y)![1] / by.get(y)![0]) * 1000) / 1000;
+  const shifts = years
+    .slice(1)
+    .filter((y, i) => y === years[i]! + 1 && Math.abs(share(y) - share(years[i]!)) > PLACEMENT_SHIFT)
+    .map((y) => ({ year: y, from: share(y - 1), to: share(y) }));
+  return { columns: [...new Set(parts.flatMap((p) => p.columns))], unplaced: Object.fromEntries(years.map((y) => [String(y), share(y)])), shifts };
 }

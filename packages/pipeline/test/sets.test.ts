@@ -473,3 +473,19 @@ test("license-plate readers: operators merged from their spellings, directions a
   expect(row).toEqual([-74.006, 40.7128, 200, OPERATORS.indexOf("NYPD"), 0, "n42", "2026-03-01"]);
   expect(cameraRow({ type: "node", id: 1, tags: {} }, makers)).toBeNull();
 });
+
+test("intersections: crashes with the borough left blank join the same pair in its borough", async () => {
+  const { addYear, foldBlankBoroughs } = await import("../src/sets/intersections");
+  const all = new Map();
+  const row = (b: string | undefined, s1: string, s2: string, n: number, lat?: number, lon?: number) => ({ b, s1, s2, n: String(n), slat: String((lat ?? 0) * n), slon: String((lon ?? 0) * n), ngeo: String(lat ? n : 0) });
+  // 2024: mostly blank; 2025: NYPD names the borough.
+  addYear(all, 2024, [row(undefined, "ATLANTIC AVE", "FLATBUSH AVE", 9, 40.684, -73.977), row(undefined, "BROADWAY", "W 72 ST", 4), row(undefined, "MAIN ST", "OAK ST", 2, 40.6, -74.1)]);
+  addYear(all, 2025, [row("BROOKLYN", "ATLANTIC AVE", "FLATBUSH AVE", 10, 40.684, -73.977), row("MANHATTAN", "BROADWAY", "W 72 ST", 5), row("QUEENS", "MAIN ST", "OAK ST", 3, 40.75, -73.83), row("STATEN ISLAND", "MAIN ST", "OAK ST", 1, 40.6001, -74.1)]);
+  expect(foldBlankBoroughs(all)).toBe(3);
+  expect(all.get("BROOKLYN|ATLANTIC AVE|FLATBUSH AVE").years.get(2024)[0]).toBe(9);
+  expect(all.get("MANHATTAN|BROADWAY|W 72 ST").years.get(2024)[0]).toBe(4);
+  // Two boroughs have that pair: the blank one joins the nearer.
+  expect(all.get("STATEN ISLAND|MAIN ST|OAK ST").years.get(2024)[0]).toBe(2);
+  expect(all.get("QUEENS|MAIN ST|OAK ST").years.get(2024)).toBeUndefined();
+  expect([...all.keys()].some((k) => k.startsWith("?"))).toBe(false);
+});
