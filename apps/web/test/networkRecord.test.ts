@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { networkRecordText } from "../src/features/dossier/networkRecord";
+import { landlordSub, networkRecordText } from "../src/features/dossier/networkRecord";
 import type { NetworkRecord } from "../src/features/dossier/types";
 
 const m = (y: number, mo: number) => (y - 2000) * 12 + mo - 1;
@@ -35,5 +35,19 @@ describe("networkRecordText", () => {
     expect(networkRecordText({ ...base, violations: 0 })).toBe(
       "Across this building and its 41 others, HPD issued no housing-code violations from Dec 2023 to Nov 2026.",
     );
+  });
+});
+
+describe("landlordSub", () => {
+  const addr = (a: string | null) => a ?? "a lot";
+  const net = { n: 151, units: 1520, orgs: 100, record: { ...base, worst: { bbl: "3000000001", address: "965 Willoughby Avenue", homes: 63, violations: 48 } } };
+  test("names the size and the worst building", () => {
+    expect(landlordSub(net, "3000000002", addr)).toBe("151 buildings and 1,520 homes under 100 owner names. Its worst: 965 Willoughby Avenue, 48 HPD violations in 3 years for 63 homes.");
+  });
+  test("says so when this is the worst building", () => {
+    expect(landlordSub(net, "3000000001", addr)).toContain("This is its worst building: 48 HPD violations");
+  });
+  test("without the index it gives the size alone", () => {
+    expect(landlordSub({ n: 2, units: 20, orgs: 1 }, "3000000002", addr)).toBe("2 buildings and 20 homes.");
   });
 });

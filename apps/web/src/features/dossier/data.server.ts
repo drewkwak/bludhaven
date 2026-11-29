@@ -334,11 +334,14 @@ async function recordOf(id: string): Promise<NetworkRecord | null> {
   const m = await manifest("landlords");
   const f = m?.files;
   if (!f?.top || !f.dist || !f.stats) return null;
-  const [top, dist, stats] = await Promise.all([
+  const sh = id.slice(0, 2);
+  const [top, dist, stats, worst] = await Promise.all([
     immutable(f.top, () => json<LandlordTop>(f.top!)),
     immutable(f.dist, () => json<{ dist: Record<string, number[]> }>(f.dist!)),
-    immutable(`${f.stats}${id.slice(0, 2)}.json`, () => json<Record<string, number[]>>(`${f.stats}${id.slice(0, 2)}.json`)),
+    immutable(`${f.stats}${sh}.json`, () => json<Record<string, number[]>>(`${f.stats}${sh}.json`)),
+    f.worst ? immutable(`${f.worst}${sh}.json`, () => json<Record<string, [string, string | null, number, number]>>(`${f.worst}${sh}.json`)).catch(() => undefined) : undefined,
   ]);
+  const w = worst?.[id];
   const row = stats?.[id];
   if (!top || !row) return null;
   const at = (k: string) => standingOf(row, top.measures, k, dist?.dist[k], top.min_homes);
@@ -347,6 +350,7 @@ async function recordOf(id: string): Promise<NetworkRecord | null> {
   return {
     from: top.from, to: top.to, homes: v.homes, lots: v.lots, ranked: v.ranked, minHomes: top.min_homes,
     violations: v.count, per100: v.per100, pct: v.pct, median: v.median, complaints: c?.count ?? null,
+    worst: w ? { bbl: w[0], address: w[1], homes: w[2], violations: w[3] } : null,
   };
 }
 

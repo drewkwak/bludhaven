@@ -126,6 +126,8 @@ export interface NetworkRecord {
   /** Ranked only with min_homes or more: then pct is the share of ranked networks with a lower rate. */
   ranked: boolean; minHomes: number; pct: number | null; median: number | null;
   complaints: number | null;
+  /** Its worst building on HPD violations per home over the same months (3 homes or more), when the index has one. */
+  worst?: { bbl: string; address: string | null; homes: number; violations: number } | null;
 }
 
 export interface NetworkView {

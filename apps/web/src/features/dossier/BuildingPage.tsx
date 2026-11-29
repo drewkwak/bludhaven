@@ -23,7 +23,7 @@ import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized
 import { Stabilized } from "./Stabilized";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
-import { networkRecordText } from "./networkRecord";
+import { landlordSub, networkRecordText } from "./networkRecord";
 import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
 import type { DaySummary } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
@@ -418,6 +418,13 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
 }): CardRow[] {
   const { lot, meta } = v;
   const out: CardRow[] = [];
+  // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
+  const net = v.network;
+  if (net)
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{networkTitle(net.name, net.office)}</a>,
+      sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
+  else if (lot.o && v.owner && v.owner.n > 1)
+    out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });
   if (openLoaded) {
     const issued = laneSum(lot.e.hpdviol);
     out.push(open.all
