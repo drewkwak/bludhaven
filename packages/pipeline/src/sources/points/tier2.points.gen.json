@@ -1620,7 +1620,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "fuel_oil_1_use_kbtu",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4826,7 +4825,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "worship_facility_computer",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8715,7 +8713,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "outdoor_water_use_all_water",
   "topK": 6,
   "measures": {
    "records": "count"

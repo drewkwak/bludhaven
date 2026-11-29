@@ -159,7 +159,7 @@ const WORDS = new Set([
   "tues",
 ]);
 const SUBSTRINGS =
-  /comparable_rental|femafld|outdoor_use|potable|months_in_use|swimming|constr_start|opening_hours|closing_hours|(mon|tue|wed|thu|fri|sat|sun)(day|hour)|^is_|^has_|[0-9]+$|description_long|name$|^(bronx|brooklyn|manhattan|queens|staten)/i;
+  /comparable_rental|femafld|outdoor_use|potable|kbtu|water_use|_computer|fuel_oil|months_in_use|swimming|constr_start|opening_hours|closing_hours|(mon|tue|wed|thu|fri|sat|sun)(day|hour)|^is_|^has_|[0-9]+$|description_long|name$|^(bronx|brooklyn|manhattan|queens|staten)/i;
 
 export const badCategoryName = (name: string) =>
   SUBSTRINGS.test(name) ||
@@ -228,7 +228,7 @@ export interface PortalCol {
 export function portalCardinality(cc: NonNullable<PortalCol["cachedContents"]>) {
   const card = Number(cc.cardinality ?? NaN);
   const rows = Math.max(Number(cc.non_null ?? NaN) || 0, Number(cc.count ?? NaN) || 0);
-  return rows > 0 && card >= rows && rows > 2000 ? NaN : card;
+  return rows > 2000 && card >= rows ? NaN : card;
 }
 
 /** Portal-side check before anything is pulled: cardinality and coverage from the column summary. */

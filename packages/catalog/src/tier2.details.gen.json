@@ -734,7 +734,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2021-09-23). Counted by release date and fuel oil 1 use kbtu."
+  "notes": "No longer updated (last change 2021-09-23). Counted by release date."
  },
  "licensed-wholesale-cigarette": {
   "id": "licensed-wholesale-cigarette",
@@ -2274,7 +2274,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2021-09-29). Counted by generation date and worship facility computer."
+  "notes": "No longer updated (last change 2021-09-29). Counted by generation date."
  },
  "dmv-office-locations-hours-and": {
   "id": "dmv-office-locations-hours-and",
@@ -4210,7 +4210,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2022-10-19). Counted by year ending and outdoor water use all water."
+  "notes": "No longer updated (last change 2022-10-19). Counted by year ending."
  },
  "property-valuation-and-2": {
   "id": "property-valuation-and-2",

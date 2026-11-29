@@ -44,6 +44,9 @@ describe("category columns", () => {
       "last_edited_user",
       "routeid",
       "wwtpname",
+      "fuel_oil_1_use_kbtu",
+      "worship_facility_computer",
+      "outdoor_water_use_all_water",
     ])
       expect(badCategoryName(n)).toBe(true);
     for (const n of [
