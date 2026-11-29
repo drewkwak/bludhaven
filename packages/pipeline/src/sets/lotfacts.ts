@@ -12,6 +12,7 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
+import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
 
 export const LOTFACT_SOURCES = {
   es: { domain: "nyc", id: "cmjf-yawu", name: "School Zones 2024-2025 (Elementary School)" },
@@ -29,7 +30,7 @@ export const LARGE_PARK_ACRES = 10;
 export const MAX_DISTANCE = 5000;
 
 /** The columns of each lot row, in order. Zone values are ids in index.zones; station and park ids are keys in index.stations / index.parks. */
-export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m"] as const;
+export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm"] as const;
 
 // ── nearest-point search on a grid (metres on a local plane; fine at city scale) ───────────────────
 const KX = 111_320 * Math.cos((40.7 * Math.PI) / 180), KY = 110_950;
@@ -138,6 +139,37 @@ export async function buildLotFacts() {
     subway.add(x, y, e.complex);
   }
 
+  // Flood: FEMA's worst zone at the lot's point, and the stormwater category in each scenario.
+  const fema = await pullFema();
+  await d.run(`CREATE TEMP TABLE fz AS SELECT FLD_ZONE zone, ZONE_SUBTY sub, ST_MakeValid(geom) geom FROM ST_Read(${q(fema.file)}) WHERE geom IS NOT NULL`);
+  const femaRows = await d.all<{ bbl: string; zone: string | null; sub: string | null }>(`SELECT l.bbl, z.zone, z.sub FROM lots l JOIN fz z ON ST_Contains(z.geom, l.g)`);
+  const femaOf = new Map<string, string>();
+  for (const r of femaRows) {
+    const c = femaCode(r.zone, r.sub);
+    const was = femaOf.get(r.bbl);
+    if (c && (!was || FEMA_RANK.indexOf(c as (typeof FEMA_RANK)[number]) < FEMA_RANK.indexOf(was as (typeof FEMA_RANK)[number]))) femaOf.set(r.bbl, c);
+  }
+  const storm = await pullStormwater();
+  const stormOf = new Map<string, number[]>();
+  const stormCats: Record<string, string[]> = {};
+  for (const [i, gdb] of storm.gdbs.entries()) {
+    if (!gdb) { log(`lotfacts: no geodatabase for ${STORM_SCENARIOS[i]!.key}`); continue; }
+    const cols = (await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ST_Read(${q(gdb)}) LIMIT 0`));
+    const cat = cols.find((c) => /categ/i.test(c.column_name)) ?? cols.find((c) => /INT/i.test(c.column_type) && !/objectid|shape/i.test(c.column_name));
+    if (!cat) throw new Error(`stormwater ${STORM_SCENARIOS[i]!.key}: no category column in ${cols.map((c) => c.column_name).join(", ")}`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} by ${cat.column_name}`);
+    // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, geom FROM ST_Read(${q(gdb)}) WHERE geom IS NOT NULL`);
+    const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
+    for (const r of await d.all<{ bbl: string; c: number }>(`SELECT l.bbl, max(s.c) c FROM lots l JOIN sw s ON ST_Contains(s.geom, l.g) GROUP BY l.bbl`)) {
+      const a = stormOf.get(r.bbl) ?? STORM_SCENARIOS.map(() => 0);
+      a[i] = r.c;
+      stormOf.set(r.bbl, a);
+    }
+  }
+
   const lots = await d.all<{ bbl: string; lon: number; lat: number; es: string | null; ms: string | null; hs: string | null }>(`
     SELECT l.bbl, l.lon, l.lat, e.id es, m.id ms, h.id hs FROM lots l LEFT JOIN l_es e USING (bbl) LEFT JOIN l_ms m USING (bbl) LEFT JOIN l_hs h USING (bbl) ORDER BY l.bbl`);
   d.close();
@@ -149,13 +181,14 @@ export async function buildLotFacts() {
     const ip = inPark.get(l.bbl);
     const pk = ip ? { v: ip.id, d: 0 } : near.nearest(x, y, MAX_DISTANCE);
     const lg = ip?.large ? { v: ip.large, d: 0 } : nearLarge.nearest(x, y, MAX_DISTANCE);
-    const row = [l.es, l.ms, l.hs, st?.v ?? null, st ? Math.round(st.d) : null, pk?.v ?? null, pk ? Math.round(pk.d) : null, lg?.v ?? null, lg ? Math.round(lg.d) : null];
+    const row = [l.es, l.ms, l.hs, st?.v ?? null, st ? Math.round(st.d) : null, pk?.v ?? null, pk ? Math.round(pk.d) : null, lg?.v ?? null, lg ? Math.round(lg.d) : null,
+      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null];
     const b = blocks.get(blockOf(l.bbl)) ?? {};
     b[l.bbl] = row;
     blocks.set(blockOf(l.bbl), b);
   }
 
-  const set = hash8(Object.values(src).map((s) => s.stamp).join("|") + `|${lots.length}`);
+  const set = hash8([...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|") + `|${lots.length}`);
   const base = `lotfacts/${set}/`;
   const list = [...blocks];
   await Promise.all(Array.from({ length: 16 }, async (_, w) => {
@@ -164,7 +197,7 @@ export async function buildLotFacts() {
   const index = {
     v: 1,
     fields: LOTFACT_FIELDS,
-    as_of: Object.fromEntries(Object.entries(src).map(([k, s]) => [LOTFACT_SOURCES[k as keyof typeof LOTFACT_SOURCES].id, s.stamp])),
+    as_of: { ...Object.fromEntries(Object.entries(src).map(([k, s]) => [LOTFACT_SOURCES[k as keyof typeof LOTFACT_SOURCES].id, s.stamp])), fema_nfhl: fema.stamp, [STORMWATER_ID]: storm.stamp },
     /** Zone id -> [DBN or DBNs (comma-separated), DOE's remark]. */
     zones,
     /** Station complex id -> [name, daytime routes, lon, lat]. */
@@ -172,6 +205,11 @@ export async function buildLotFacts() {
     /** Park property number -> [name, acres, kind, lon, lat]. */
     parks: parkIndex,
     large_park_acres: LARGE_PARK_ACRES,
+    /** fema: FEMA zone at the lot's point, worst first: VE/V (coastal 1%, waves), AE/AO/AH/A (1%), "0.2%" (500-year); null outside. */
+    fema_zones: FEMA_RANK,
+    /** storm: one number per scenario, in this order; 0 = no flooding, else DEP's flooding category in that scenario (see storm_categories). */
+    storm_scenarios: STORM_SCENARIOS.map((s) => [s.key, s.label]),
+    storm_categories: stormCats,
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
   const zoned = lots.filter((l) => l.es).length;
@@ -181,12 +219,12 @@ export async function buildLotFacts() {
     refreshed_at: new Date().toISOString(),
     source_updated_at: index.as_of,
     watermark: null,
-    inputs: Object.fromEntries(Object.entries(src).map(([k, s]) => [LOTFACT_SOURCES[k as keyof typeof LOTFACT_SOURCES].id, s.file.replace(paths.raw(), "raw")])),
+    inputs: { ...Object.fromEntries(Object.entries(src).map(([k, s]) => [LOTFACT_SOURCES[k as keyof typeof LOTFACT_SOURCES].id, s.file.replace(paths.raw(), "raw")])), fema_nfhl: fema.file.replace(paths.raw(), "raw"), [STORMWATER_ID]: storm.file.replace(paths.raw(), "raw") },
     years: {},
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
+    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
     changes: { kind: "publish", summary: root.datasets.lotfacts ? "Lot facts refreshed" : `School zones, nearest subway and nearest park for ${lots.length.toLocaleString("en-US")} tax lots` },
   });
   log(`lotfacts: ${lots.length.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks, ${zoned.toLocaleString()} in an elementary zone, ${Object.keys(stations).length} stations, ${Object.keys(parkIndex).length} parks; ${v}`);

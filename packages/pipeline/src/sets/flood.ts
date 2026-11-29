@@ -1,0 +1,108 @@
+// Flood layers for lotfacts: FEMA's flood zones (the National Flood Hazard Layer, NYC's FIRM) and the
+// city's Stormwater Flood Maps (DEP / MOCEJ: rainfall flooding under four scenarios).
+import { mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { config, paths } from "../config";
+import { log } from "../log";
+
+/** NYC's FIRM in the NFHL; the five boroughs share one DFIRM. */
+export const NYC_DFIRM = "360497";
+/** NYC's bounding box, west south east north. */
+const BBOX = [-74.27, 40.49, -73.68, 40.92] as const;
+const TILE = 0.06;
+
+/** FEMA zone codes, worst first. "0.2%" is FEMA's shaded X: the 0.2-percent-annual-chance (500-year) floodplain. */
+export const FEMA_RANK = ["VE", "V", "AE", "AO", "AH", "A", "0.2%"] as const;
+export const femaCode = (zone: string | null, subtype: string | null) => {
+  const z = (zone ?? "").trim().toUpperCase();
+  if (z && z !== "X" && z !== "D" && !z.startsWith("OPEN")) return z;
+  return /0\.2 PCT/i.test(subtype ?? "") ? "0.2%" : null;
+};
+
+/** Tiles covering the city, as west,south,east,north strings. */
+export function femaTiles(size = TILE) {
+  const out: string[] = [];
+  for (let x = BBOX[0]; x < BBOX[2]; x += size)
+    for (let y = BBOX[1]; y < BBOX[3]; y += size)
+      out.push([x, y, Math.min(x + size, BBOX[2]), Math.min(y + size, BBOX[3])].map((v) => v.toFixed(4)).join(","));
+  return out;
+}
+
+export const femaQuery = (bbox: string, offset: number) => ({
+  where: `DFIRM_ID = '${NYC_DFIRM}' AND (SFHA_TF = 'T' OR ZONE_SUBTY LIKE '0.2 PCT%')`,
+  geometry: bbox,
+  geometryType: "esriGeometryEnvelope",
+  inSR: "4326",
+  outSR: "4326",
+  spatialRel: "esriSpatialRelIntersects",
+  outFields: "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE",
+  returnGeometry: "true",
+  geometryPrecision: "6",
+  resultOffset: String(offset),
+  resultRecordCount: "1000",
+  f: "geojson",
+});
+
+/** FEMA's flood hazard zones over the city, as one GeoJSON file; pulled once a month. */
+export async function pullFema() {
+  const stamp = new Date().toISOString().slice(0, 7);
+  const dir = paths.raw("fema", "nfhl");
+  await mkdir(dir, { recursive: true });
+  const file = `${dir}/${stamp}.geojson`;
+  if (await Bun.file(file).exists()) return { file, stamp };
+  const features: unknown[] = [];
+  for (const bbox of femaTiles()) {
+    for (let offset = 0; ; offset += 1000) {
+      const u = new URL(config.fema.nfhlZones + "/query");
+      for (const [k, v] of Object.entries(femaQuery(bbox, offset))) u.searchParams.set(k, v);
+      let body: { features?: unknown[]; properties?: { exceededTransferLimit?: boolean }; exceededTransferLimit?: boolean } | null = null;
+      for (let attempt = 0; attempt < 5 && !body; attempt++) {
+        const res = await fetch(u, { signal: AbortSignal.timeout(300_000) }).catch((e) => e as Error);
+        if (!(res instanceof Error) && res.ok) body = await res.json();
+        else await Bun.sleep(3000 * 2 ** attempt);
+      }
+      if (!body) throw new Error(`FEMA NFHL: tile ${bbox} failed`);
+      features.push(...(body.features ?? []));
+      if (!(body.exceededTransferLimit || body.properties?.exceededTransferLimit) && (body.features?.length ?? 0) < 1000) break;
+    }
+  }
+  const text = JSON.stringify({ type: "FeatureCollection", features });
+  await Bun.write(file, text);
+  await Bun.write(`${file}.sha256`, createHash("sha256").update(text).digest("hex") + "\n");
+  log(`fema: ${features.length} flood zone pieces`);
+  return { file, stamp };
+}
+
+export const STORMWATER_ID = "9i7c-xyvv";
+/** The four scenarios, in the order of the lot row's storm array. */
+export const STORM_SCENARIOS = [
+  { key: "limited_now", match: /Limited[ _]Flood.*Current/i, label: "Limited flood (1.77 in/hr), current sea levels" },
+  { key: "moderate_now", match: /Moderate[ _]Flood.*Current/i, label: "Moderate flood (2.13 in/hr), current sea levels" },
+  { key: "moderate_2050", match: /Moderate[ _]Flood.*2050/i, label: "Moderate flood (2.13 in/hr), 2050 sea level rise" },
+  { key: "extreme_2080", match: /Extreme[ _]Flood.*2080/i, label: "Extreme flood (3.66 in/hr), 2080 sea level rise" },
+] as const;
+
+/** Which scenario a file geodatabase path inside the zip belongs to. */
+export const scenarioOf = (path: string) => STORM_SCENARIOS.findIndex((s) => s.match.test(path));
+
+/** The Stormwater Flood Maps zip (a portal file, not a table) and the geodatabases inside it, by scenario. */
+export async function pullStormwater() {
+  const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
+  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${STORMWATER_ID}.json`, { headers })).json()) as { viewLastModified?: number; rowsUpdatedAt?: number; createdAt: number };
+  const stamp = new Date((meta.rowsUpdatedAt ?? meta.viewLastModified ?? meta.createdAt) * 1000).toISOString().slice(0, 10);
+  const dir = paths.raw("socrata", STORMWATER_ID);
+  await mkdir(dir, { recursive: true });
+  const file = `${dir}/${stamp}.zip`;
+  if (!(await Bun.file(file).exists())) {
+    const res = await fetch(`${config.socrata.domain}/download/${STORMWATER_ID}/application%2Fzip`, { headers, signal: AbortSignal.timeout(900_000) });
+    if (!res.ok) throw new Error(`${STORMWATER_ID}: HTTP ${res.status}`);
+    const body = new Uint8Array(await res.arrayBuffer());
+    await Bun.write(file, body);
+    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+  }
+  const p = Bun.spawn(["unzip", "-Z1", file], { stdout: "pipe" });
+  const names = (await new Response(p.stdout).text()).split("\n");
+  const gdbs = [...new Set(names.map((n) => n.match(/^(.*?\.gdb)\//)?.[1]).filter((n): n is string => Boolean(n)))];
+  const byScenario = STORM_SCENARIOS.map((_, i) => gdbs.find((g) => scenarioOf(g) === i) ?? null);
+  return { file, stamp, gdbs: byScenario.map((g) => (g ? `/vsizip/${file}/${g}` : null)) };
+}
