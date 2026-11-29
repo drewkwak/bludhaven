@@ -55,7 +55,8 @@ describe("standouts", () => {
     expect(out[0]!.m).toBe("x.b");
   });
   test("one place holding most of the city's count is an artifact, not a standout", () => {
-    const m = measure("filings", (p) => (p.id === "P4" ? 4000 : 10), 4);
+    // The test generator caps a draw at 1,000, so the pileup is kept under it.
+    const m = measure("filings", (p) => (p.id === "P4" ? 400 : 1), 4);
     expect(scanLevel(places, [m], 500).get("P4")).toBeUndefined();
   });
   test("robust z and percentiles", () => {
