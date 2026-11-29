@@ -34,10 +34,10 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   if (tile) return tile;
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
+  const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/") || path.startsWith("owners/");
   return new Response(obj.body, {
     headers: {
-      "content-type": obj.httpMetadata?.contentType ?? (path.endsWith(".json") ? "application/json" : "application/octet-stream"),
+      "content-type": obj.httpMetadata?.contentType ?? (path.endsWith(".json") ? "application/json" : path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream"),
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "public, max-age=60",
       etag: obj.httpEtag,
     },

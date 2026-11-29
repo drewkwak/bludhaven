@@ -277,7 +277,7 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null };
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}` : null };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to

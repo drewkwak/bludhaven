@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { addressKey, isNetworkId, networkShard, orgKey } from "@bludhaven/schema/owners";
-import { networkFile, networkId } from "../src/owners/build";
+import { citySvg, networkFile, networkId } from "../src/owners/build";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "../src/owners/pull";
 import { asOrg, keepDeed, readDeeds } from "../src/owners/acris";
 import { tmpdir } from "node:os";
@@ -209,5 +209,14 @@ describe("ACRIS deeds", () => {
     const file = `${tmpdir()}/acris-deeds-${process.pid}.csv`;
     await Bun.write(file, 'document_id,recorded,bbl,grantor,grantee\n2019010700512001,2019-01-07,1000010001,"ACME, ONE LLC","THE ""BEST"" LLC"\n');
     expect(await readDeeds(file)).toEqual([{ doc: "2019010700512001", recorded: "2019-01-07", bbl: "1000010001", grantor: "ACME, ONE LLC", grantee: 'THE "BEST" LLC' }]);
+  });
+});
+
+describe("the city ground", () => {
+  test("every lot is one cell; two lots in a cell draw once; lots outside the frame or without a point draw nothing", () => {
+    const svg = citySvg([lot("1000010001", 5), lot("1000010002", 5), lot("1000010003", 5, null, { lon: -73.95, lat: 40.65 }),
+      lot("1000010004", 5, null, { lon: null, lat: null }), lot("1000010005", 5, null, { lon: -75, lat: 40.7 })]);
+    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 987 1000">')).toBe(true);
+    expect(svg.match(/M\d+ \d+h3v3h-3z/g)).toHaveLength(2);
   });
 });

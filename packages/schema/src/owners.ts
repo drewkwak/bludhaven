@@ -60,6 +60,16 @@ export interface NetworkFile {
 /** The lot index: BBL -> [network id, name, lots, homes]. */
 export type NetworkIndex = Record<string, [id: string, name: string, n: number, units: number]>;
 
+/**
+ * The city frame network maps draw in: lon/lat to x/y in a box `CITY_FRAME.w` x `CITY_FRAME.h`
+ * (north up, true proportions at 40.7° N). The owners dataset's optional `files.city` is an SVG of
+ * every tax lot in this frame, the grey the network's lots are drawn on.
+ */
+export const CITY_FRAME = { w: 987, h: 1000, west: -74.26, north: 40.92, scale: 1000 / 0.43 } as const;
+const COS = Math.cos((40.7 * Math.PI) / 180);
+export const cityXY = (lon: number, lat: number): [number, number] =>
+  [(lon - CITY_FRAME.west) * COS * CITY_FRAME.scale, (CITY_FRAME.north - lat) * CITY_FRAME.scale];
+
 /** The lot index shard a BBL lives in: borough and the first three block digits. */
 export const networkShard = (bbl: string) => bbl.slice(0, 4);
 
