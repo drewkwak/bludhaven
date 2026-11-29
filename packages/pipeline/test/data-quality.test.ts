@@ -144,3 +144,11 @@ test("the cube check compares the same year on both sides", async () => {
   expect(cubeMismatch({ unit: "count", scale: 1 }, c, { pos: 5152 }, 2025)).toBeNull();
   expect(cubeMismatch({ unit: "count", scale: 1 }, c, { pos: 5152 }, 2026)).not.toBeNull();
 });
+
+test("the cube check leaves medians and rates alone whatever their unit", async () => {
+  const { cubeMismatch } = await import("../src/quality/run");
+  const { NO_VALUE } = await import("@bludhaven/schema");
+  const c = { kind: "series" as const, basis: "nominal" as const, dollarYear: 0, nAreas: 1, years: [{ year: 2025, value: Uint16Array.from([60]), moe: new Uint16Array(1).fill(NO_VALUE), flags: new Uint8Array(1) }] };
+  expect(cubeMismatch({ unit: "kbtu_sqft", scale: 1, measure: "median_site_eui.warehouse" }, c, { pos: 70 }, 2025)).toBeNull();
+  expect(cubeMismatch({ unit: "count", scale: 1, measure: "records" }, c, { pos: 70 }, 2025)).not.toBeNull();
+});

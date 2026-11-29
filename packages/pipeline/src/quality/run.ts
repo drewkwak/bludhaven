@@ -165,8 +165,8 @@ export function judgeCube(entry: Pick<CubeEntry, "unit" | "measure" | "periods" 
  * net loss read as 65,534) or were cut at the cell's limit. Places below zero have no value in the
  * cube, so the source's total leaves them out too. Dollar cubes (medians) don't add up and are skipped.
  */
-export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale">, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
-  if (!source || entry.unit === "usd") return null;
+export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale"> & { measure?: string }, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
+  if (!source || entry.unit === "usd" || /\b(median|mean|average|avg|rate|share|pct|eui)/i.test(entry.measure ?? "")) return null;
   const y = cube.years.find((x) => x.year === year);
   if (!y) return null;
   const scale = entry.scale ?? 1;
