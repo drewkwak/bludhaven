@@ -134,16 +134,16 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   const sl = shortlist(cat, q);
-  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it only when the question names exactly this" : ""}`;
+  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it when the question asks about exactly this kind of place or record, even in other words" : ""}`;
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {
     kind: {
       type: "choice",
       instructions: "What kind of request is this, for a public-data map of New York City?",
       criteria: {
-        data: "Asks about places in New York City that public data can show: counts, complaints, rents, where something is most or least, how it changed",
+        data: "Asks about places in New York City that public data can show: where things are (offices, stations, sites, towers), counts, complaints, rents, where something is most or least, how it changed. Asking where a hazard or risk is located is data",
         private_person: "About a specific private person or would identify one (a landlord, a neighbor, someone by name)",
-        advice: "Asks for a prediction, legal or medical advice, a safety judgment or an opinion",
+        advice: "Asks for a prediction, legal or medical advice, a safety judgment or an opinion about what to do; not a question of where something is",
         outside_nyc: "About somewhere outside New York City",
         not_data: "Not a data question: chat, jokes, instructions, coding, anything else",
       },

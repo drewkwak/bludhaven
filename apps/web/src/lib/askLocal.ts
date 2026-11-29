@@ -210,6 +210,20 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
   if (!p.compare || p.compare.length < 2 || p.patch.layers?.length) return undefined;
   return { op: "compare", entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })), time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: [{ preset: "all" }] };
 }
+/**
+ * "How has Bushwick changed since 2010?": one neighborhood named, a change word and no dataset, so
+ * every yearly dataset over the span (features/place/ChangeSince). "Since 2010" sets the start;
+ * otherwise fifteen years back.
+ */
+export async function changeSinceQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!/\b(chang\w*|evolv\w*|transform\w*|different)\b/i.test(q) || !/\b(how|what)\b|\bsince\b/i.test(q) || /\b(this|my|our) (month|week|year)\b|\b(vs\.?|versus|compare)\b/i.test(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  if (p.place?.kind !== "nta" || p.patch.layers?.length) return undefined;
+  const y = /\bsince (19|20)(\d\d)\b/.exec(q);
+  return { op: "trend", entities: p.place.id.split("+").slice(0, 4).map((id) => ({ kind: "nta", id })), time: { kind: "span", from: y ? Number(y[1]! + y[2]!) : new Date().getFullYear() - 15 }, norm: { kind: "raw" }, measures: [{ preset: "all" }] };
+}
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -266,6 +280,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (sq0) return { kind: "query", query: sq0 };
   const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hq) return { kind: "query", query: hq };
+  const csq = c.boot.root.datasets.around ? await changeSinceQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (csq) return { kind: "query", query: csq };
   const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
   if (cq) return { kind: "query", query: cq };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
