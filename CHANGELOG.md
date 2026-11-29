@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:45 — Rent rankings skip guesses
+
+- "Where is rent rising fastest?" no longer leads with a Midtown tract at +288% whose margin was
+  ±190 points. A change now ranks only when the change itself passes the Census Bureau's reliability
+  test, not just the two rents it compares. It still shows on the map.
+
 ## 2026-11-29 11:17 — Evictions against rent, and an address we can't find
 
 - "Do evictions track rent increases?" answers: every residential neighborhood's evictions per 1,000
