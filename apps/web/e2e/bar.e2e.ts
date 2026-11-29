@@ -163,7 +163,7 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
 });
 
 test("'is bushwick expensive' opens with a plain call on its median rent against the city", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("is bushwick expensive");
   await commandLine(page).press("Enter");
