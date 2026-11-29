@@ -137,3 +137,13 @@ describe("strange patterns and what changed", () => {
     expect(changedQuestion("has this building changed owners")).toBe(false);
   });
 });
+
+describe("nearest subway", () => {
+  test("asks about the nearest station, not subway ridership", async () => {
+    const { subwayQuestion, subwayQuery } = await import("../src/lib/askLocal");
+    expect(subwayQuestion("How far is the nearest subway?")).toBe(true);
+    expect(subwayQuestion("closest train station to this building")).toBe(true);
+    expect(subwayQuestion("subway ridership by station")).toBe(false);
+    expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
+  });
+});

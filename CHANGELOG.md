@@ -5,6 +5,22 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 06:05 — What's being built, bike lanes, travel time and nearby stations
+
+- "Is there construction planned next door?" now says what each job is: each lot on the block is
+  described by its largest DOB job in two years (new building, demolition, alteration), how it
+  changes the stories and homes, and the filing's own words.
+- "Where are new apartments being built?" now names the projects: each neighborhood's largest, and
+  the largest citywide with their stage and HPD's affordable homes.
+- "Where do cyclists get hit most?" shows whether each corner has a protected, painted or shared
+  bike lane within 25 m, and when it went in, and counts how many of the worst corners have none.
+- "Cheapest neighborhoods near Midtown" keeps neighborhoods within a 30-minute weekday-morning
+  subway trip, waits and transfers included, instead of a straight-line radius ("within 45 minutes"
+  works too). From the command line it now opens this ranking instead of a crime map.
+- "How far is the nearest subway?" opens an answer for the building: the nearest entrance and its
+  lines, every station within a 10-minute walk, and how many stations a half-hour trip reaches.
+- These read the projects and transit data from the next data build; until it lands, each answer
+  shows what it showed before.
 
 ## 2026-11-28 22:20 — Owner networks: the proof sheet
 
@@ -13,7 +29,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   filled cell for each public record that links them. Hover a column to light its lots on the map.
 - The network's map draws its lots on every tax lot in the city, framed to the network.
 - Nominal ACRIS deeds between two companies (for $100 or less) now link their buildings.
-## 2026-11-29 11:30 — Dangerous intersections
+
 ## 2026-11-29 05:50 — Restaurant closures as a history; parks and schools for families
 
 - "Which restaurants have been closed by the health department?" now lists every restaurant closed
