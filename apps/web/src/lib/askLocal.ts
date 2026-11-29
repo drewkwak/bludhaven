@@ -247,7 +247,6 @@ export async function healthQuery(q: string, boot: Boot): Promise<Query | undefi
   const pm = ind && pickMeasure(ind);
   return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
 }
-/** "Does a new bike lane reduce crashes?": lib/bikelanes' before-and-after with a comparison group. */
 /** "Do evictions track rent increases?": a count set against rent change, neighborhood by neighborhood. */
 const RELATE_Q = /\b(track|tracks|tracking|follow|follows|related|relate|linked|link|correlat\w*|tied to|go(?:es)? (?:up )?(?:along )?with|rise with|rises with)\b/i;
 export const relateRentQuery = (q: string): Query | undefined => {
@@ -257,9 +256,20 @@ export const relateRentQuery = (q: string): Query | undefined => {
   return ds ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: ds }, { dataset: "rent" }] } : undefined;
 };
 
-export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) && /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q)
-  ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "bikelanes" }, { dataset: "collisions", cat: "cyclists_injured" }] }
-  : undefined);
+/**
+ * "Does a new bike lane reduce crashes?", or just "bike lanes": lib/bikelanes' before-and-after with a
+ * comparison group, which lists where the protected lanes went. Another dataset named alongside
+ * ("bike lanes and rent") is a different question.
+ */
+const LANE_WORDS = /\bbike ?lanes?\b|\bprotected (bike )?lanes?\b|\bbike routes?\b|\bcycle ?(lanes?|tracks?)\b/i;
+export const bikeLaneQuery = (q: string): Query | undefined => {
+  if (!LANE_WORDS.test(q)) return undefined;
+  const t = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  const other = / rents? /.test(t) || DATASET_WORDS.some(([re, id]) => id !== "collisions" && re.test(t));
+  return /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q) || !other
+    ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "bikelanes" }, { dataset: "collisions", cat: "cyclists_injured" }] }
+    : undefined;
+};
 /** "Where are rent-stabilized units disappearing?": stabilized units lost on tax bills, by neighborhood. */
 export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(q) && /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "lost" }] }

@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 12:36 — An address that's in two boroughs asks which, and "bike lanes" means bike lanes
+
+- Typing a bare address the city doesn't have ("123 Main St") says it couldn't find it, instead of
+  opening the geocoder's nearest guess (a Main Street building on Roosevelt Island). An address that
+  exists in several boroughs ("1 Main St") lists each one and asks which.
+- "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
+  not Citi Bike trips.
+
 ## 2026-11-29 11:00 — "Couldn't find that home"
 
 - A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
