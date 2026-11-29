@@ -40,4 +40,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
     notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more. Straight-line distances from the lot's PLUTO point.",
   },
+  schools: {
+    id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",
+    sourceUrl: NYC("dnpx-dfnc"), geography: "Schools", cadence: "Yearly", licence: OPEN, domain: "education",
+    notes: "Every public school with a School Quality Report, by DBN, with its latest year's headline measures beside DOE's comparison group average: average student proficiency in ELA and math (DOE's 1–4.5 scale, 3 is proficient) and attendance for elementary and middle schools; 4- and 6-year graduation, college enrollment within 18 months and attendance for high schools. Locations from DOE's 2019–20 school points; schools opened since have none.",
+  },
 };

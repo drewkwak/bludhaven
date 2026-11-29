@@ -70,3 +70,10 @@ test("the lot-facts grid finds the true nearest point, within the limit", async 
   h.add(101, 0, "across");
   expect(h.nearest(99, 1, 1000)!.v).toBe("across");
 });
+
+test("the school query asks only for the headline measures", async () => {
+  const { sqrQuery, SCHOOL_MEASURES } = await import("../src/sets/schools");
+  const qy = sqrQuery(2021);
+  expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
+  for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
+});
