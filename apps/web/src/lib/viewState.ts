@@ -25,7 +25,29 @@ export function freshBase(prev: ViewSearch): ViewSearch {
   return out;
 }
 
-/** The next view: a new question replaces it (fresh), a refinement (a chip, a year, a click) patches it. */
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const measured = (layers: readonly string[]) => layers.filter((l) => l !== "boro");
+
+/**
+ * Whether a refinement changed what is asked, so the typed question no longer says what the screen
+ * shows: another measure, kind, year, baseline, rank, place, step or grammar query. Opening one
+ * place on the map under a question (nothing selected before) is looking closer, not a new
+ * question; moving off a place the question was about is.
+ */
+export function changesQuestion(prev: ViewSearch, next: ViewSearch): boolean {
+  if (!same(measured(prev.layers), measured(next.layers))) return true;
+  for (const k of ["lens", "cat", "year", "from", "rank", "focus", "net", "steps", "query"] as const)
+    if (!same(prev[k], next[k])) return true;
+  return prev.sel.length > 0 && !same(prev.sel, next.sel);
+}
+
+/**
+ * The next view: a new question replaces it (fresh), a refinement (a chip, a year, a click) patches
+ * it. A refinement that changes what is asked drops the typed question (q), so the command line
+ * never shows a question about something else above the map; the chips say what is shown.
+ */
 export function nextSearch(prev: ViewSearch, patch: Partial<ViewSearch>, fresh = false): ViewSearch {
-  return { ...(fresh ? freshBase(prev) : prev), ...patch };
+  const next = { ...(fresh ? freshBase(prev) : prev), ...patch };
+  if (!fresh && !("q" in patch) && prev.q && changesQuestion(prev, next)) delete next.q;
+  return next;
 }

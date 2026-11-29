@@ -189,6 +189,10 @@ jobs:
         # so published ones ride along.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
+      - name: License-plate readers
+        # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:alpr
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |

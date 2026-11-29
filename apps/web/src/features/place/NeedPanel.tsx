@@ -2,7 +2,7 @@
 // building or place a question is about ("this building", "my neighborhood") when none is on screen,
 // or a dataset that isn't published. A building or place typed here
 // re-asks the same question about it.
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
@@ -75,8 +75,11 @@ export function NeedPanel({
         label="Address not found"
         kick="Ask · address not found"
         headline={<>We couldn't find {typed} in the city's address points.</>}
-        lede="Check the number and the street, or add the borough (the same street name runs through several boroughs). Ask then answers the same question for that building."
+        lede={BORO_WORD.test(question)
+          ? "Check the number and the street spelling. Ask then answers the same question for that building."
+          : "Check the number and the street, or add the borough (the same street name runs through several boroughs). Ask then answers the same question for that building."}
       >
+        <DidYouMean typed={typed} question={question} ask={ask} />
         <Ask kind="building" question={question} ask={ask} />
       </Answer>
     );
@@ -102,6 +105,37 @@ export function NeedPanel({
     >
       <Ask kind="place" question={question} ask={ask} places={places} />
     </Answer>
+  );
+}
+
+const BORO_WORD = /\b(bklyn|brooklyn|bk|bronx|bx|manhattan|queens|qns|staten island)\b/i;
+
+/**
+ * "Did you mean": the address index's forgiving match for what was typed (house number exact, the
+ * street by its first letters, "bklyn" read as Brooklyn). Each one re-asks the question about it;
+ * none is ever answered as if it were the address typed.
+ */
+function DidYouMean({ typed, question, ask }: { typed: string; question: string; ask: (q: string) => void }) {
+  const [hits, setHits] = useState<string[]>([]);
+  useEffect(() => {
+    const ctl = new AbortController();
+    const boro = BORO_WORD.exec(question)?.[0] ?? "";
+    fetch(`/api/v1/search?fuzzy=1&q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<{ data?: { label: string }[] }>) : { data: [] }))
+      .then((j: { data?: { label: string }[] }) => setHits([...new Set((j.data ?? []).map((h) => h.label))].slice(0, 4)))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [typed, question]);
+  if (!hits.length) return null;
+  return (
+    <div role="group" aria-label="Did you mean" {...stylex.props(s.mean)}>
+      <span {...stylex.props(s.label)}>Did you mean</span>
+      {hits.map((h) => (
+        <button key={h} type="button" onClick={() => ask(question.includes(typed) ? question.replace(typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
+          {h}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -163,6 +197,7 @@ function Ask({
 }
 
 const s = stylex.create({
+  mean: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2, marginTop: space.s1 },
   form: { display: "flex", alignItems: "flex-end", gap: space.s2, marginTop: space.s1 },
   label: {
     display: "flex",

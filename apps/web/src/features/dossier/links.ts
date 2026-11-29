@@ -68,3 +68,10 @@ export function laneHref(bbl: string, lane?: string | null): string {
   const root = lane?.split(/[:.]/)[0];
   return root && LANE_KEYS.has(root) ? `/b/${bbl}#lane-${root}` : `/b/${bbl}#strip`;
 }
+
+/** A map layer's lane on the building page, so a building opens on the records behind a place's count (QA-49). */
+export const LAYER_LANE: Record<string, string> = {
+  hpd: "hpdviol", hpdcomplaints: "hpdcomp", litigations: "litig", evictions: "evict", bedbugs: "bedbug", rodents: "rodent", dobviol: "dobviol", ecb: "ecb", sales: "sales",
+};
+/** The building page opened on the lane behind a map layer, else on its whole strip. */
+export const layerLaneHref = (bbl: string, layer: string) => laneHref(bbl, LAYER_LANE[layer]);

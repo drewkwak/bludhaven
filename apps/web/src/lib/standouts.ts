@@ -1,6 +1,7 @@
 // Worth knowing (ADR 0018): a place's standouts, read from its small nightly file, and the sentence
 // each one is shown as. The numbers come from the file; the words from this template, never a model.
 import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutBlock, type StandoutLevel } from "@bludhaven/schema";
+import { indexEntry } from "@bludhaven/catalog";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
@@ -21,12 +22,15 @@ export async function loadTopStandouts(root: RootManifest, inline: Record<string
   const m = await loadManifest(root, inline, "standouts");
   if (!m) return null;
   const top = (m.headline as { top?: TopStandout[] } | undefined)?.top;
-  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number") : [];
+  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number" && live(x.s.m)) : [];
 }
 
-/** What a view shows: what clears the bar, strongest first, leaving out the measures it already shows (`dataset` or `dataset.cat`). */
+/** A measure from a dataset that is still updated: one frozen years ago (2018 poll sites) is never offered unasked. */
+const live = (m: string | undefined) => !indexEntry(String(m ?? "").split(".")[0]!)?.archived;
+
+/** What a view shows: what clears the bar, strongest first, leaving out the measures it already shows (`dataset` or `dataset.cat`) and datasets no longer updated. */
 export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
-  (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m)).slice(0, k);
+  (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m) && live(s.m)).slice(0, k);
 
 const ORD = ["", "", "second ", "third ", "fourth ", "fifth "];
 const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : r.toFixed(1).replace(/\.0$/, ""));

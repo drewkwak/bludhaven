@@ -445,3 +445,31 @@ test("building records: three days of builds share block files and delete the on
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("license-plate readers: operators merged from their spellings, directions as degrees, makers indexed", async () => {
+  const { operatorOf, makerOf, directionOf, cameraRow, OPERATORS } = await import("../src/sets/alpr");
+  expect(operatorOf({ operator: "New York City Department of Transportation" })).toBe("NYC DOT");
+  expect(operatorOf({ operator: "NYC DOT" })).toBe("NYC DOT");
+  expect(operatorOf({ operator: "New York Police Department" })).toBe("NYPD");
+  expect(operatorOf({ operator: "New York City Police Department" })).toBe("NYPD");
+  expect(operatorOf({ operator: "Westchester County Police" })).toBe("Other public");
+  expect(operatorOf({ operator: "NYC M.T.A" })).toBe("MTA");
+  expect(operatorOf({ operator: "Metropolitan Transit Authority" })).toBe("MTA");
+  expect(operatorOf({ operator: "MTA Bridges and Tunnels" })).toBe("MTA Bridges and Tunnels");
+  expect(operatorOf({ operator: "PANYNJ" })).toBe("Port Authority");
+  expect(operatorOf({ operator: "Port Authority of New York and New Jersey" })).toBe("Port Authority");
+  expect(operatorOf({ operator: "The Home Depot", "operator:type": "private" })).toBe("Private");
+  expect(operatorOf({})).toBe("Not recorded");
+  expect(makerOf({ manufacturer: "Ekin x spotter" })).toBe("Ekin");
+  expect(makerOf({ brand: "Flock Safety" })).toBe("Flock Safety");
+  expect(makerOf({})).toBe("Not recorded");
+  expect(directionOf({ direction: "120" })).toBe(120);
+  expect(directionOf({ direction: "NE" })).toBe(45);
+  expect(directionOf({ "camera:direction": "90;270" })).toBe(90);
+  expect(directionOf({ direction: "-10" })).toBe(350);
+  expect(directionOf({ direction: "forward" })).toBeNull();
+  const makers: string[] = [];
+  const row = cameraRow({ type: "node", id: 42, lat: 40.7128001, lon: -74.0060004, timestamp: "2026-03-01T10:00:00Z", tags: { manufacturer: "Flock Safety", operator: "NYPD", direction: "200" } }, makers);
+  expect(row).toEqual([-74.006, 40.7128, 200, OPERATORS.indexOf("NYPD"), 0, "n42", "2026-03-01"]);
+  expect(cameraRow({ type: "node", id: 1, tags: {} }, makers)).toBeNull();
+});

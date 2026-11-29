@@ -24,6 +24,8 @@ import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
 import { lowerName } from "../../lib/lowerName";
+import { LAYER_LANE, layerLaneHref } from "../dossier/links";
+import { titleCase } from "./failing";
 
 const NONE = "\u0000";
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
@@ -154,7 +156,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
       {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
-      {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} hpd={ev.dataset === "hpd"} /> : null}
+      {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} dataset={ev.dataset} /> : null}
     </div>
   );
 }
@@ -174,7 +176,8 @@ const BUILDINGS_SHOWN = 8;
  * violations the ones with the most in the last 36 months, otherwise the busiest by every record
  * the building pages draw. Addresses are public records; owners are never named here.
  */
-function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd: boolean }) {
+function Buildings({ id, level, dataset }: { id: string; level: "tract" | "zip"; dataset: string }) {
+  const hpd = dataset === "hpd";
   const boot = useContext(BootContext);
   const st = useAsync(boot && boot.root.datasets.buildings ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
@@ -195,7 +198,7 @@ function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd
           {rows.map((r, n) => (
             <tr key={r[0]} {...stylex.props(n > 0 && s.ruled)}>
               <td {...stylex.props(s.td)}>
-                <a href={`/b/${r[0]}`} {...stylex.props(s.bldg)}>{r[1] ?? `Lot ${r[0]}`}</a>
+                <a href={layerLaneHref(r[0], dataset)} {...stylex.props(s.bldg)}>{r[1] ? titleCase(r[1]) : `Lot ${r[0]}`}</a>
                 <span {...stylex.props(s.units)}>{r[2] ? `${count(r[2])} homes` : ""}</span>
                 <i aria-hidden="true" {...stylex.props(s.bar)}><i {...stylex.props(s.barIn)} style={{ width: `${(r[k] / top) * 100}%` }} /></i>
               </td>
@@ -204,7 +207,7 @@ function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd
           ))}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for its full history.</p>
+      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for {LAYER_LANE[dataset] ? "its records of this kind, each by name" : "its full history"}.</p>
     </div>
   );
 }
