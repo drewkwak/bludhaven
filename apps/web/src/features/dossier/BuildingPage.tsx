@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -23,6 +23,9 @@ import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 
 const START = monthIndex(2010, 1);
+// The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
+const Hologram = lazy(() => import("./stage/hologram/Hologram"));
+
 
 
 export function BuildingPage({ v }: { v: BuildingView }) {
@@ -245,8 +248,26 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
   // An error before hydration has no listener yet; read it off the element.
   useEffect(() => { const el = img.current; if (el?.complete && !el.naturalWidth) setFailed(true); }, []);
   const map = failed ? null : v.map;
+  // The 3D view: wanted once the page is idle, or at once on intent (pointer or focus on the stage).
+  const { lot } = v;
+  const can3d = !!v.footprints && lot.lon != null && lot.lat != null;
+  const [want, setWant] = useState(false);
+  const [ok3d, setOk3d] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<"3d" | "plan">("3d");
+  useEffect(() => {
+    if (!can3d) return;
+    let id = 0;
+    const idle = typeof requestIdleCallback === "function";
+    const go = () => { id = idle ? requestIdleCallback(() => setWant(true), { timeout: 2500 }) : setTimeout(() => setWant(true), 1200) as unknown as number; };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    return () => { window.removeEventListener("load", go); if (idle) cancelIdleCallback(id); else clearTimeout(id); };
+  }, [can3d]);
+  const show3d = want && ok3d !== false && mode === "3d";
+  const on3d = ok3d === true && mode === "3d";
+  const intent = can3d && !want ? () => setWant(true) : undefined;
   return (
-    <>
+    <div {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
         <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
@@ -266,14 +287,32 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
           )}
         </div>
       ) : null}
-      {map ? (
+      {show3d && lot.lon != null && lot.lat != null ? (
+        <Suspense fallback={null}>
+          <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
+            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)} onState={setOk3d} />
+        </Suspense>
+      ) : null}
+      {ok3d ? (
+        <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
+          <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
+          <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
+        </div>
+      ) : null}
+      {on3d ? (
+        <div {...stylex.props(s.legend)} aria-hidden="true">
+          <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
+          <span>Drag to turn</span>
+          <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
+        </div>
+      ) : map ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This lot</span>
           <span><i {...stylex.props(s.sw, s.swBlock)} />Same block</span>
           <span {...stylex.props(s.attr)}>© OpenStreetMap</span>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -389,6 +428,11 @@ const s = stylex.create({
   swThis: { backgroundColor: color.fg },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
+  intent: { position: "absolute", inset: 0 },
+  views: { position: "absolute", right: "14px", top: "12px", display: "flex", zIndex: 1, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
+  view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
+    paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  viewOn: { backgroundColor: color.raise, color: color.fg },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
