@@ -11,8 +11,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   it no longer feels crammed against the map.
 - Hide it for more map with the panel button at its top right, or press \\ anywhere outside a text
   field. The same button or key brings it back.
-- The side panel no longer scrolls sideways when a finding's note is long; the note ends in an
-  ellipsis and the full text is on hover.
+- The side panel no longer scrolls sideways when a finding's note is long; the note wraps onto
+  more lines instead.
 
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
