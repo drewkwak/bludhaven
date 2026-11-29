@@ -7,6 +7,9 @@ export interface TopLots {
   minUnits: number;
   most: TopLotRow[];
   perHome: TopLotRow[];
+  /** Tax-bill years the stabilized-unit losses span, and the lots that lost the most: [bbl, address, units first, units last]. */
+  stabYears?: [number, number];
+  stabLost?: [bbl: string, address: string | null, first: number, last: number][];
 }
 /** [bbl, address, residential units, open HPD violations, of them class C, HPD violations in the last 36 months] */
 export type TopLotRow = [bbl: string, address: string | null, units: number | null, open: number, openC: number, hpd36: number];

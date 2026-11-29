@@ -253,13 +253,15 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // The model path: the Ask Worker decides, compiles and streams its steps.
+  // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
+  // so the model reads which place is meant.
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
+    askQuestion(q, (search.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (search.sel.length || search.focus))) && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
