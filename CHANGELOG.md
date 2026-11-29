@@ -12,6 +12,24 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   focused on Brooklyn). Answers now open exactly the view they describe.
 - "Counted per nta" reads "Counted per neighborhood".
 
+## 2026-11-28 20:54 — The buildings behind a count
+
+- When the map shows records filed against buildings (HPD violations and complaints, housing court
+  cases, evictions, DOB violations, complaints and filings, ECB, sales), a selected tract or ZIP
+  code's panel now names the buildings behind the count: the ones with the most HPD violations, or
+  the busiest by every record, in the last 36 months, each linking to its building page. Owners
+  are not named here.
+
+## 2026-11-28 20:50 — Findings: patterns nobody asked about
+
+- A nightly scan (`bun pipeline discover`) compares every neighborhood's monthly records with its
+  own earlier share of the city and keeps only shifts and unusual months that hold on months they
+  were not found in, at a 5% false-discovery rate. Citywide one-month jumps are labelled as
+  changes in the records. Findings wait for review until approved.
+- The Brief shows the top published findings under "Found", each opening its data on the map.
+  Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
+  not show, a share image, and a list at /findings that keeps retired findings.
+
 ## 2026-11-28 20:50 — Landlord networks
 
 - Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
@@ -24,6 +42,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
   its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
   Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
 ## 2026-11-28 20:49 — Letter grades beside restaurant violations
 
 - A place's restaurant inspection panel now also shows the letter grades posted there: the share
