@@ -30,19 +30,25 @@ jobs:
   # Core Web Vitals on the deployment that just went out: Lighthouse (desktop) on the pages in
   # scripts/gates/budgets.json, failing when a median goes over its budget. The bundle budgets
   # (G15) already ran on the PR; this is the check on real data, over the real network.
+  # Lighthouse drives the Chromium pinned with Playwright (the e2e job's image), not the runner's
+  # Chrome, which changes under us: an image update broke every trace (NO_NAVSTART) from Nov 29.
   vitals:
     needs: staging
     runs-on: ubuntu-24.04
+    # Docker's 64 MB /dev/shm crashes Chromium's tabs under Lighthouse; share the host's, as
+    # Playwright's docs advise.
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
       - name: Lighthouse against the budgets
         env: { URL: "${{ needs.staging.outputs.url }}" }
-        run: bun scripts/perf/vitals.ts "$URL"
+        run: |
+          export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
+          echo "Chromium: $CHROME_PATH"
+          bun scripts/perf/vitals.ts "$URL"
       # What real visitors got over the last week (features/perf). Informational: it needs a token
       # with Account Analytics Read, and an empty week is not a failure.
       - name: Real-user vitals

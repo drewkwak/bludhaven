@@ -220,34 +220,51 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   );
 }
 
-/** "A reads better on what you asked. Also true of its tract:" when it does; otherwise just the place. */
-function worthLead(p: Pair, i: number, letters: string[]) {
-  const w = p.es[i]!.worth!;
-  const where = w.level === "tract" ? "its tract" : "its neighborhood";
-  if (p.es.length !== 2) return `Also true of ${where}:`;
-  const cs = calls(p), mine = cs.filter((c) => c.who === i).length;
-  return cs.length && mine > cs.length - mine ? `${letters[i]} reads better on what you asked. Also true of ${where}:` : `Also true of ${where}, ${w.name}:`;
+const SCOPE = { building: "The building", tract: "Its tract", nta: "Its neighborhood" } as const;
+
+/** Which home the asked-for measures favor, when one clearly does (two homes only). */
+function leader(p: Pair): number | null {
+  if (p.es.length !== 2) return null;
+  const cs = calls(p), a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
+  return a === b ? null : a > b ? 0 : 1;
 }
 
 /**
- * Worth knowing (ADR 0018): what stands out about the place's tract that the comparison didn't ask
- * about, from the nightly standouts files, read on the server. Each one opens the map on that measure.
+ * The line that ties Worth knowing to the answer: a home that wins on what was asked but has a
+ * standout against it says so plainly; otherwise it is what else is true of the place.
+ */
+function worthLead(p: Pair, i: number, letters: string[]) {
+  const w = p.es[i]!.worth!;
+  const bad = w.items.some((x) => x.bad);
+  if (leader(p) === i) return bad ? `${letters[i]} reads better on what you asked, but not on everything. Beyond the comparison:` : `${letters[i]} reads better on what you asked. Also true of it:`;
+  return bad ? "Beyond the comparison, what stands out against it:" : "Beyond the comparison, what else is true of it:";
+}
+
+/**
+ * Worth knowing (ADR 0018, ADR 0020): what stands out about the building against buildings like it,
+ * and about its tract against its borough, that the comparison didn't ask about. Strongest first,
+ * by the standouts' own score; the strongest one against the home always shows. Each opens its records.
  */
 function Worth({ w, lead }: { w: NonNullable<CompareEntity["worth"]>; lead: string }) {
+  const scopes = new Set(w.items.map((x) => x.scope));
   return (
     <aside aria-label={`Worth knowing about ${w.name}`} {...stylex.props(s.worth)}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Worth knowing</h2></div>
       <p {...stylex.props(s.worthLead)}>{lead}</p>
       <ul {...stylex.props(s.worthList)}>
         {w.items.map((x) => (
-          <li key={x.m}><a href={x.href} {...stylex.props(s.worthItem)}>
-            <span {...stylex.props(s.worthText)}>{x.text}</span>
+          <li key={`${x.scope}${x.m}`}><a href={x.href} {...stylex.props(s.worthItem)}>
+            <span {...stylex.props(s.worthText)}><span {...stylex.props(s.worthScope, x.bad && s.nBad)}>{SCOPE[x.scope]}{x.bad ? ", against it" : ""}</span>{x.text}</span>
             <span {...stylex.props(s.worthFacts)}>{x.facts}</span>
           </a></li>
         ))}
       </ul>
       {w.also ? <p {...stylex.props(s.worthFacts)}>Also found here: {w.also}</p> : null}
-      <p {...stylex.props(s.worthFacts)}>Against every {w.level === "tract" ? "tract" : "neighborhood"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
+      <p {...stylex.props(s.worthFacts)}>
+        {scopes.has("building") ? "The building against buildings of its size and age in its borough. " : ""}
+        {scopes.has("tract") || scopes.has("nta") ? `The ${w.level === "tract" ? "tract" : "neighborhood"} against every one in its borough. ` : ""}
+        Per home. Counts are records, not conditions: more inspections can mean more attention.
+      </p>
     </aside>
   );
 }
@@ -425,6 +442,11 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
               {lose.length ? <> <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is ahead on {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}{lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.</> : null}
             </>}
           </p>
+          {(() => {
+            // A winner with a standout against it says so here, not only at the end of its dossier.
+            const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
+            return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked: {lowerFirst(SCOPE[bad.scope])} of <Letter l={letters[lead]!} /> stands out against it. {bad.text}</p> : null;
+          })()}
           <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
@@ -672,6 +694,8 @@ const s = stylex.create({
   worthItem: { display: "grid", rowGap: "2px", paddingBlock: "8px", borderTop: `1px solid ${color.rule}`, textDecoration: "none", color: color.fg, minHeight: layout.hit,
     backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  worthScope: { display: "block", fontSize: t.sm, color: color.fg3, marginBottom: "2px" },
+  vCaveat: { margin: 0, marginTop: "8px", paddingTop: "8px", borderTop: `1px solid ${color.rule}`, fontSize: t.md, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   worthText: { fontSize: t.md, lineHeight: t.lh, textWrap: "pretty" },
   worthFacts: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, fontVariantNumeric: "tabular-nums" },
 

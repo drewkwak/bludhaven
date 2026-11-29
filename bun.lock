@@ -28,6 +28,12 @@
         "wrangler": "^4.169.0",
       },
     },
+    "apps/cron": {
+      "name": "@bludhaven/cron",
+      "devDependencies": {
+        "wrangler": "^4.169.0",
+      },
+    },
     "apps/og": {
       "name": "@bludhaven/og",
       "dependencies": {
@@ -185,6 +191,8 @@
     "@bludhaven/catalog": ["@bludhaven/catalog@workspace:packages/catalog"],
 
     "@bludhaven/charts": ["@bludhaven/charts@workspace:packages/charts"],
+
+    "@bludhaven/cron": ["@bludhaven/cron@workspace:apps/cron"],
 
     "@bludhaven/map": ["@bludhaven/map@workspace:packages/map"],
 

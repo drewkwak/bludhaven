@@ -9,7 +9,7 @@
 // 4. The findings file, published as the "findings" dataset; review.md lists what waits for a person.
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { checkFindingsFile, FINDINGS_SCHEMA_VERSION, type Finding, type FindingKind, type FindingsFile } from "@bludhaven/schema";
+import { checkFindingsFile, findingId, FINDINGS_SCHEMA_VERSION, type Finding, type FindingKind, type FindingsFile } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { paths } from "../config";
 import { Duck, q } from "../duck";
@@ -17,7 +17,9 @@ import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 import { TIER1_SOURCES } from "../sources/points/sources";
+import { hasLotWarehouse, loadLots } from "../lots/peers";
 import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
+import { networkFresh, networkMonths, testNetworks } from "./networks";
 import { anomaly, balancing, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
 import { selectFamily } from "./select";
 
@@ -77,7 +79,11 @@ export async function publishFindings(store: Store, file: FindingsFile) {
   return version;
 }
 
+/** Evidence for the review list that the public record leaves out (a network's lots). */
+const NOTES = () => paths.work("findings", "network-notes.json");
+
 async function writeReview(file: FindingsFile) {
+  const notes = existsSync(NOTES()) ? ((await Bun.file(NOTES()).json()) as Record<string, string>) : {};
   const waiting = file.findings.filter((f) => f.status === "review").sort((a, b) => Number(a.kind === "data_change") - Number(b.kind === "data_change") || a.dataset.localeCompare(b.dataset) || b.ratio - a.ratio);
   await mkdir(paths.work("findings"), { recursive: true });
   const lines = [
@@ -92,7 +98,8 @@ async function writeReview(file: FindingsFile) {
       ...(f.kind === "data_change"
         ? [`- citywide: ${f.observed.toLocaleString()} records in the six months from ${f.since}, against ${f.expected.toLocaleString()} in the six before (not a test)`]
         : [`- ${f.observed.toLocaleString()} records against ${Math.round(f.expected).toLocaleString()} expected; ratio ${f.ratio.toFixed(2)} (90% interval ${f.ratio_lo.toFixed(2)} to ${f.ratio_hi.toFixed(2)})`,
-           `- discovery q ${f.q.toExponential(1)}, confirming half p ${f.p_confirm.toExponential(1)}`]),
+           `- discovery q ${f.q.toExponential(1)}, ${f.kind === "network" ? "the year before" : "confirming half"} p ${f.p_confirm.toExponential(1)}`,
+           ...(notes[f.id] ? [`- ${notes[f.id]}`] : [])]),
       `- ${f.caveat}`,
       "",
     ]),
@@ -307,6 +314,27 @@ export async function discover() {
       fresh.push(toFresh("anomaly", t));
     }
 
+    // Owner networks against buildings like theirs (ADR 0020): always reviewed by a person.
+    const nets = paths.warehouse("owners", "networks.json");
+    if (hasLotWarehouse() && existsSync(nets)) {
+      const nj = (await Bun.file(nets).json()) as { networks: Record<string, [string, number, number, boolean]>; lots: Record<string, string> };
+      const meta = new Map(Object.entries(nj.networks).map(([id, [name, n, units, office]]) => [id, { name, n, units, office }]));
+      const members = new Map(Object.entries(nj.lots));
+      const data = await loadLots(d);
+      const r = testNetworks(data, members, meta);
+      families.network = { tested: r.tested, discovered: r.discovered, confirmed: r.passed.length };
+      await mkdir(paths.work("findings"), { recursive: true });
+      const months = await networkMonths(d, data, members, r.passed, paths.work("findings", "lots.jsonl"));
+      const notes: Record<string, string> = {};
+      for (const x of r.passed) {
+        const f = networkFresh(x, meta.get(x.id)!, months.get(`${x.id}|${x.key}`) ?? [], data.measures.get(x.key));
+        fresh.push(f);
+        notes[findingId(f)] = `${x.above} of ${x.lots} lots above what buildings like them would have; ${x.worstOut.toFixed(1)}× with the worst lot left out; ${x.ratioPrev.toFixed(1)}× in ${x.year - 1}`;
+      }
+      await Bun.write(NOTES(), JSON.stringify(notes));
+      log(`discover: ${r.tested.toLocaleString()} network tests, ${r.discovered} past the bar, ${r.held} held the year before and across their lots, ${r.passed.length} after one per network and lane, in ${new Set(r.passed.map((x) => x.id)).size} networks`);
+    } else log("discover: no lot warehouse or owner networks yet (run buildings:build and owners:build), so no network tests");
+
     const prev = (await readFindings(store)).file;
     const today = new Date().toISOString().slice(0, 10);
     const findings = merge(fresh, prev, { approved: new Set(await readApproved()), autopublish: process.env.FINDINGS_AUTOPUBLISH === "1", today });
@@ -328,7 +356,8 @@ export async function approve(args: string[]) {
   const { file } = await readFindings(store);
   if (!file) throw new Error("no findings published yet: run `bun pipeline discover` first");
   const waiting = file.findings.filter((f) => f.status === "review").map((f) => f.id);
-  const ids = args.includes("--all") ? waiting : args.filter((a) => waiting.includes(a));
+  // --all never covers network findings: each one names a landlord and is approved by its id.
+  const ids = args.includes("--all") ? waiting.filter((id) => !id.startsWith("network~")) : args.filter((a) => waiting.includes(a));
   const unknown = args.filter((a) => a !== "--all" && !waiting.includes(a));
   if (unknown.length) log(`not waiting for review: ${unknown.join(", ")}`);
   if (!ids.length) return log("nothing to approve");

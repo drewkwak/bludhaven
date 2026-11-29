@@ -62,6 +62,7 @@ export function scanLevel(places: readonly Place[], measures: readonly MeasureIn
   const ok = places.filter((p) => p.homes >= minHomes);
   const byB = groupBy(ok, (p) => p.borough);
   const cands: Cand[] = [];
+  let untested = 0;
   for (const me of measures) {
     const z = robustZ(ok, me.cur);
     const zp = me.prev ? robustZ(ok, me.prev) : undefined;
@@ -90,6 +91,9 @@ export function scanLevel(places: readonly Place[], measures: readonly MeasureIn
           // Few of one category mostly means few records at all, so only whole measures run low.
           const w = dir === -1 && me.m.includes(".") ? 0 : dirWeight(me.polarity, dir);
           if (w === 0) continue;
+          // A test that cannot pass the count floor still counts toward the false-discovery step, but
+          // needs no record: at the lot level that is millions of them.
+          if (dir === 1 ? n < RULES.minCount : expected < RULES.minCount) { untested++; continue; }
           const pval = dir === 1 ? binomUpper(n, N, share) : binomLower(n, N, share);
           const s: Standout = {
             m: me.m, label: me.label, dir, polarity: me.polarity, year: me.year, n, rate: Math.round(rate * 1e5) / 100,
@@ -104,7 +108,7 @@ export function scanLevel(places: readonly Place[], measures: readonly MeasureIn
       }
     }
   }
-  const qs = bh(cands.map((c) => c.p));
+  const qs = bh(cands.map((c) => c.p).concat(Array.from({ length: untested }, () => 1)));
   const per = new Map<string, Cand[]>();
   cands.forEach((c, i) => {
     const s = c.s;

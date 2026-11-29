@@ -10,6 +10,7 @@ const n = (v: number) => Math.round(v).toLocaleString("en-US");
 /** The sentence under the headline: the counts behind the ratio, in words. */
 export function lede(f: Pick<Finding, "kind" | "observed" | "expected" | "from" | "to" | "place" | "label">) {
   const span = f.from === f.to ? `in ${longMonth(f.from)}` : f.from.slice(0, 4) === f.to.slice(0, 4) ? `from ${longMonth(f.from).split(" ")[0]} to ${longMonth(f.to)}` : `from ${longMonth(f.from)} to ${longMonth(f.to)}`;
+  if (f.kind === "network") return `${n(f.observed)} recorded on its buildings in ${f.from.slice(0, 4)}, where buildings like them would have had about ${n(f.expected)}.`;
   if (f.kind === "data_change") return `${n(f.observed)} in the six months from ${longMonth(f.from)}, against ${n(f.expected)} in the six months before, across the whole city.`;
   return `${n(f.observed)} recorded ${span}, where ${f.place}'s ${f.kind === "anomaly" ? "usual" : "earlier"} share of the city's total would give about ${n(f.expected)}.`;
 }

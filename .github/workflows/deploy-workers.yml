@@ -13,6 +13,7 @@
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
 # STRIPE_WEBHOOK_SECRET and ANALYTICS_SALT, which go up with the app's version and never touch a file in the repo.
+# Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set.
 name: deploy-workers
 on:
   workflow_call:
@@ -104,6 +105,20 @@ jobs:
         if: steps.changed.outputs.og == 'true'
         working-directory: apps/og
         run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
+      - name: Deploy the refresh scheduler
+        # Staging only: Cron Triggers that start refresh.yml (apps/cron). Its token is a fine-grained
+        # GitHub token for this repository with Actions read and write; it goes up as a Worker
+        # secret with the version, like Ask's.
+        if: inputs.environment == 'staging' && inputs.worker_suffix == '-staging'
+        working-directory: apps/cron
+        env:
+          REFRESH_DISPATCH_TOKEN: ${{ secrets.REFRESH_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then echo "::notice::REFRESH_DISPATCH_TOKEN is not set; the refresh scheduler is not deployed"; exit 0; fi
+          secrets=$(mktemp)
+          jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
+          bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA" --secrets-file "$secrets"
+          shred -u "$secrets" 2>/dev/null || true
       - name: Build the app
         run: bun run --cwd apps/web routes && bun run build
         env: { WRANGLER_CONFIG: wrangler.local.jsonc }
