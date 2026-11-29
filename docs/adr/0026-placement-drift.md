@@ -1,4 +1,4 @@
-# 0025. Records without a location, by year
+# 0026. Records without a location, by year
 
 Status: accepted (2026-11-29)
 

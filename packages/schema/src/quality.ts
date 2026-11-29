@@ -104,7 +104,7 @@ export interface DatasetQuality {
    */
   dates?: DateHeaping;
   /**
-   * How many records the source left without a usable location, by year (ADR 0025). Those records
+   * How many records the source left without a usable location, by year (ADR 0026). Those records
    * are on no map and in no area's count, so when the share moves, every area's count moves with
    * it. A comparison across a shift year compares two different coverages.
    */
