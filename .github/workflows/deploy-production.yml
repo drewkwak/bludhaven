@@ -1,0 +1,33 @@
+# Deploys production: by hand from the Actions tab, or by pushing a v* tag. Never on a push to main,
+# so staging is where a change is seen first. The steps are in deploy-workers.yml.
+#
+# Production reads the "production" GitHub environment. Set there: R2_BUCKET (its own bucket; the
+# first run creates it), D1_DATABASE_ID, D1_DATABASE_NAME, AI_GATEWAY, DATA_FROM_BUCKET (the
+# staging bucket, to copy pub/ from), and once a domain exists CUSTOM_DOMAIN and SITE_ORIGIN.
+# INDEXING=on lets search engines in; leave it unset until launch. Add yourself as a required
+# reviewer on the environment to make every production deploy wait for a click.
+name: deploy-production
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      data:
+        description: Copy the published data (pub/) from DATA_FROM_BUCKET first
+        type: boolean
+        default: false
+      tiles:
+        description: Also deploy the tile Worker (starts its cache cold)
+        type: boolean
+        default: false
+concurrency: { group: deploy-production, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  production:
+    if: vars.R2_BUCKET != ''
+    uses: ./.github/workflows/deploy-workers.yml
+    with:
+      environment: production
+      tiles: ${{ inputs.tiles || false }}
+      data: ${{ inputs.data || false }}
+    secrets: inherit
