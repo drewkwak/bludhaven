@@ -274,7 +274,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}`) : toTract());
+    // The address as picked goes along: the page names the building by it when the lot is listed under another.
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?${new URLSearchParams({ a: p.name })}`) : toTract());
     if (p.bbl) return open(p.bbl);
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
