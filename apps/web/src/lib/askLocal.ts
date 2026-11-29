@@ -8,6 +8,9 @@ import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
+import { loadManifest } from "./data";
+import { pubJson } from "./pub";
+import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
 const SUFFIX = "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
 /** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
@@ -168,6 +171,22 @@ export function affordableQuery(q: string): Query | undefined {
 export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\bgentrified\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rent" }, { dataset: "dobbisjobs", cat: "new-building" }, { dataset: "sales", cat: "median_price" }] }
   : undefined);
+/** A question about where something is worse or better, which a health indicator might answer. */
+export const asksWhere = (q: string) => /\b(where|which|rates?|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
+/** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
+export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!asksWhere(q)) return undefined;
+  const m = await loadManifest(boot.root, boot.datasets, "ehdp");
+  if (!m?.files?.index) return undefined;
+  const idx = await pubJson<EhdpIndex>(m.files.index);
+  const ind = pickIndicator(q, idx.indicators);
+  const pm = ind && pickMeasure(ind);
+  return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
+}
+/** "Does a new bike lane reduce crashes?": lib/bikelanes' before-and-after with a comparison group. */
+export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) && /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q)
+  ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "bikelanes" }, { dataset: "collisions", cat: "cyclists_injured" }] }
+  : undefined);
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -199,6 +218,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (food) return { kind: "query", query: food };
   const rq = c.boot.root.datasets["311x"] ? responseQuery(q) : undefined;
   if (rq) return { kind: "query", query: rq };
+  const bq = c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions ? bikeLaneQuery(q) : undefined;
+  if (bq) return { kind: "query", query: bq };
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
   if (xq) return { kind: "query", query: xq };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
@@ -213,6 +234,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (aq) return { kind: "query", query: aq };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
   if (sq0) return { kind: "query", query: sq0 };
+  const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (hq) return { kind: "query", query: hq };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
   if (tm) {
     c.onStep("Finding the building's landlord network");

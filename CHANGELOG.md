@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:15 — Health by neighborhood, and what bike lanes do
+
+- Ask about asthma, lead, obesity, smoking, park access or any of the Health Department's 264
+  portal indicators "by neighborhood" and the answer ranks community districts for the latest year,
+  against the city, with each district's change, and selects the district's neighborhoods on the
+  map. Ask for the lowest and it ranks the other way. Rates are age-adjusted where the Health
+  Department publishes them that way.
+- Ask whether new bike lanes reduce crashes and the answer is a before and after: cyclists injured
+  in the three years before and after each neighborhood got a protected lane, against the same years
+  where almost no protected lane went in, with what such a comparison can't show.
+
 ## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
 
 - Ask for the cheapest neighborhoods near a place with low crime ("near Midtown", "within 3 miles
