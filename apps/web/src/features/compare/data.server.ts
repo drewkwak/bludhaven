@@ -33,6 +33,7 @@ import {
   type EntityRef,
 } from "./grammar";
 import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
+import { compareMap, type CompareMap } from "./map.server";
 import { perThousand, type Cell, type Denom } from "./resolve";
 
 export interface CompareEntity {
@@ -111,6 +112,10 @@ export interface CompareView {
   /** "12 months to Oct 2026": the window every lot lane uses. */
   lotWindow: string | null;
   buildings: boolean;
+  /** Month names across the lot window, oldest first ("Dec", "Jan", …). */
+  lotMonths: string[];
+  /** The places on the tract map, drawn on the server; null without points or tiles. */
+  map: CompareMap | null;
 }
 
 interface AreaCube {
@@ -561,6 +566,7 @@ export async function loadCompare(
         typical: null,
         pctile: null,
         href: `/b/${e.ref.id}#strip`,
+        months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
     const c = await getCube(def.dataset!, def.cat, r.grain);
@@ -609,12 +615,15 @@ export async function loadCompare(
     })),
   );
 
+  const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
+    lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
     buildings,
+    map,
   };
 }
 

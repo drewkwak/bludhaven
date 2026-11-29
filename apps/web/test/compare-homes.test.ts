@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
+import { frameOf, meters } from "../src/features/compare/mapframe";
+import { worldX, worldY } from "../src/features/poster/geometry";
 import {
   parseEntities,
   serializeEntities,
@@ -322,5 +324,27 @@ describe("compare: flood risk", () => {
     expect(
       safer({ fema: "AE", storm: null }, { fema: "A", storm: null }, femaOf),
     ).toBeNull();
+  });
+});
+
+describe("compare: the map's frame", () => {
+  const a: [number, number] = [-73.9441, 40.6812], b: [number, number] = [-73.9617, 40.7206];
+  test("distances in meters", () => {
+    expect(meters(a, a)).toBe(0);
+    expect(Math.round(meters(a, b) / 100)).toBe(46);
+  });
+  test("both places land inside the view, below the verdict card", () => {
+    const w = 760, h = 640;
+    const f = frameOf([a, b], w, h);
+    const k = 2 ** f.zoom;
+    for (const p of [a, b]) {
+      const x = worldX(p[0], 0) * k - f.x0, y = worldY(p[1], 0) * k - f.y0;
+      expect(x).toBeGreaterThan(w * 0.15);
+      expect(x).toBeLessThan(w * 0.85);
+      expect(y).toBeGreaterThan(h * 0.4);
+      expect(y).toBeLessThan(h * 0.9);
+    }
+    // One place: the closest zoom the map allows.
+    expect(frameOf([a], w, h).zoom).toBe(15);
   });
 });
