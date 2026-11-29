@@ -78,6 +78,22 @@ function ntas(p: Places) {
 /** A ZIP code alone ("11216", "zip 11216", "ZIP code 11216"), which opens its page. */
 export const zipOnly = (text: string): string | undefined => /^\s*(?:zip(?:\s*code)?\s*)?(\d{5})\s*$/i.exec(text)?.[1];
 
+/**
+ * A New York City ZIP code with a topic ("11211 rent", "rent in 11211", "crime zip 10027"): the ZIP
+ * and the question without it. A five-digit number before a street name ("11211 Bedford Ave") is an
+ * address, not a ZIP; so is anything when the ZIP list (places.zip) doesn't have the number.
+ */
+export function zipTopic(text: string, zips: Record<string, unknown> | undefined, isAddress: (t: string) => boolean): { zip: string; rest: string } | undefined {
+  const m = /(?:^|[\s,(])(?:zip(?:\s*code)?\s*)?(1[01]\d{3})(?=$|[\s,.?!)])/i.exec(text);
+  if (!m) return undefined;
+  const zip = m[1]!;
+  if (zips ? !zips[zip] : !/^1(0[0-4]|1[0-6])/.test(zip)) return undefined;
+  if (isAddress(text)) return undefined;
+  const rest = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`
+    .replace(/\b(in|for|at|around|near|of|by)\s*([,.?!]*)\s*$/i, "$2").replace(/\s+/g, " ").replace(/\s+([,.?!])/g, "$1").trim();
+  return /[a-z]/i.test(rest) ? { zip, rest } : undefined;
+}
+
 export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**

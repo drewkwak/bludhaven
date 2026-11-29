@@ -284,3 +284,14 @@ test("a panel answer over several measures: the chips name them, not rent", asyn
   await expect(chips(page)).not.toContainText(/rent change|median gross rent/i);
   await expect(chips(page)).toContainText(/\+/);
 });
+for (const text of ["11211 rent", "rent in 11211"]) {
+  test(`"${text}" opens ZIP 11211 with rent, not a building`, async ({ page }) => {
+    await open(page, "/");
+    await search(page, text);
+    expect(new URL(page.url()).pathname).toBe("/");
+    expect(params(page).get("sel")).toBe("zip:11211");
+    expect(params(page).get("level")).toBe("zip");
+    // The fixture has no rent cubes by ZIP, so the panel's numbers are checked on staging.
+    await agree(page, { q: text });
+  });
+}
