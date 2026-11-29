@@ -5,6 +5,38 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:25 — Compare shows the margins
+
+- Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
+  of error as a whisker on one shared axis, then says in a sentence whether the gap is clear of the
+  combined margin. Rent change gets the same plot around zero; a change within its margin is a
+  hollow dot with a dashed whisker.
+- Record counts in Compare read as rows: the dataset's name across, then each area's count with a
+  bar against the largest in the row. The Difference column is gone, so three or four areas fit.
+- Compare leaves out lists of places and infrastructure (tax lots, subway stations, bike docks,
+  trees) and keeps the twelve record types with the most activity.
+
+## 2026-11-28 20:10 — Records against the typical place
+
+- On tract, neighborhood and ZIP pages, the records strip has an "Against typical" column: the
+  last full year's count as a multiple of the typical place of the same kind ("6.2×"), with a bar
+  on a doubling scale centered on 1×. Twice or half typical and beyond is drawn bright.
+- The rent chart's readout keeps "ZIP" upper case.
+
+## 2026-11-28 19:58 — Where a place stands, and rent against its neighborhood
+
+- Tract, neighborhood and ZIP pages open with "Where it stands": the place's median rent and its
+  change after inflation, each placed among every place of its kind on the map's own color key. A
+  rug of the city's percentiles shows where places crowd, a bracket shows the 90% margin of error,
+  and the sentence beside it says how far that margin lets the percentile move ("anywhere from the
+  24th to the 59th"). Top-coded estimates are open above; changes within their margin are dashed.
+- The rent chart now draws the neighborhood (dashed) and the typical place of the same kind
+  (dotted) behind the place's own line. Point at it, or focus it and use the arrow keys, to read
+  every line at one estimate, with how much higher or lower the place is.
+- Building pages show the same comparison lines and standing for the building's tract.
+- The map legend doubles as a histogram: a short bar over each color class says how many areas are
+  in it, so an empty class reads as empty.
+
 ## 2026-11-28 19:21 — Every page ready for search engines and link previews
 
 - Every building, tract, neighborhood and ZIP page has its own title and description written from
