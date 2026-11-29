@@ -54,14 +54,23 @@ export async function rowsUpdatedAt(id: string) {
   return (JSON.parse(new TextDecoder().decode(r)) as { rowsUpdatedAt: number }).rowsUpdatedAt;
 }
 
-interface Meta { rowsUpdatedAt: number; years: number[]; pulledAt: string }
+interface Meta { rowsUpdatedAt: number; years: number[]; pulledAt: string; /** The query's shape; a change pulls every year again. */ q?: string }
+
+/** A short hash of what a source selects and filters, so a changed query never reuses old files. */
+export const querySig = (s: LotSource) => {
+  const ps = asPointSource(s);
+  return createHash("sha256").update(JSON.stringify(queryFor(ps, ps.parts[0]!, 2000))).digest("hex").slice(0, 12);
+};
 
 async function pullSource(s: LotSource, force: boolean) {
   const dir = lotRaw(s.dir ?? s.id);
   await mkdir(dir, { recursive: true });
   const stamp = await rowsUpdatedAt(s.id);
   const metaFile = `${dir}/meta.json`;
-  const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as Meta) : undefined;
+  const q = querySig(s);
+  const read = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as Meta) : undefined;
+  // Files from another query are not reused. Files from before signatures existed are trusted once.
+  const prev = read && (read.q === undefined || read.q === q) ? read : undefined;
   if (prev?.rowsUpdatedAt === stamp && !force) return log(`buildings/${s.dir ?? s.id}: unchanged, skipped`);
   const now = new Date().getFullYear();
   const ps = asPointSource(s);
@@ -76,7 +85,7 @@ async function pullSource(s: LotSource, force: boolean) {
     log(`buildings/${s.dir ?? s.id} ${y}: ${n.toLocaleString()} lot-months in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
     years.push(y);
   }
-  await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, years, pulledAt: new Date().toISOString() } satisfies Meta, null, 1));
+  await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, years, pulledAt: new Date().toISOString(), q } satisfies Meta, null, 1));
 }
 
 async function pullPluto(force: boolean) {

@@ -87,3 +87,10 @@ describe("report card sources", () => {
     for (const r of RENTSTAB) expect(r.col(2010)).not.toMatch(/name|owner/);
   });
 });
+
+test("a changed query changes the pull's signature", async () => {
+  const { querySig } = await import("../src/buildings/pull");
+  const sales = LOT_PULLS.find((s) => s.id === "w2pb-icbu")!;
+  expect(querySig(sales)).toBe(querySig({ ...sales }));
+  expect(querySig({ ...sales, sums: undefined })).not.toBe(querySig(sales));
+});
