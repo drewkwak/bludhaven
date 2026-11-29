@@ -1,7 +1,8 @@
 // The 3D view off the main thread: the scene is drawn here on an OffscreenCanvas, so turning the
-// building never competes with input on the page.
+// building never competes with input on the page. The sun view's work (ADR 0023) runs here too.
 import { buildScene } from "./scene";
 import { start, type In } from "./loop";
+import { sunWork } from "./sunwork";
 import type { Palette } from "./draw";
 import type { FootCell } from "@bludhaven/schema/footprints";
 
@@ -18,10 +19,31 @@ export type Init = {
   turnMs: number;
   lot: { bbl: string; lon: number; lat: number; floors: number | null; open: { cls: string; story: number | null }[] };
 };
+/** The sun view: the wider ring of cells once, then a day and a clock minute; null leaves the view. */
+export type SunMsg = { t: "sun"; outer?: FootCell[]; day: string; minute: number } | { t: "sun"; off: true };
 
 let send: ((m: In) => void) | null = null;
-self.onmessage = (e: MessageEvent<Init | In>) => {
+let work: ReturnType<typeof sunWork> | null = null;
+let shown = "";
+self.onmessage = (e: MessageEvent<Init | In | SunMsg>) => {
   const m = e.data;
+  if (m.t === "sun") {
+    if (!work) return;
+    if ("off" in m) {
+      shown = "";
+      send?.({ t: "layer", layer: null });
+      return;
+    }
+    if (m.outer) work.more(m.outer);
+    if (m.day !== shown) {
+      const d = work.day(m.day);
+      if (!d) return;
+      shown = m.day;
+      self.postMessage({ t: "sunday", d });
+    }
+    send?.({ t: "layer", layer: work.layer(m.minute) });
+    return;
+  }
   if (m.t !== "init") {
     send?.(m);
     return;
@@ -31,6 +53,7 @@ self.onmessage = (e: MessageEvent<Init | In>) => {
     self.postMessage({ t: "none" });
     return;
   }
+  work = sunWork(scene, m.cells, m.lot);
   const raf =
     typeof self.requestAnimationFrame === "function"
       ? (f: (t: number) => void) => self.requestAnimationFrame(f)

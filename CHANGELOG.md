@@ -13,11 +13,23 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the command line runs it. Hide puts it away for good in this browser.
 - "Brief" is now "What changed lately", and "Found" is "Patterns we found".
 
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
 ## 2026-11-29 10:30 — No page scrolls sideways
 
 - Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
   the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
   inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
 
 ## 2026-11-29 10:20 — The right distance between three homes
 
