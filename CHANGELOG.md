@@ -18,6 +18,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   These name a landlord, so each one waits for a person's review and is never published
   automatically.
 
+## 2026-11-29 06:30 — School zones, answered first
+
+- Ask "what school zone is this address in?" and the home view opens led by the answer: the zoned
+  elementary, middle and high school by name, each with its walk and the DOE's results against
+  similar schools. Under each level are the three nearest schools the address isn't zoned for,
+  within 2 km, with the same results. When there is no zoned high school, it says high school is by
+  application.
 
 ## 2026-11-29 06:05 — What's being built, bike lanes, travel time and nearby stations
 

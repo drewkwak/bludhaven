@@ -80,7 +80,7 @@ export const USEFUL: UsefulCase[] = [
   C(8, "renter", "What school zone is this address in?", "building",
     { op: "records", entity: "lot", measures: ["lotfacts", "schools"], shows: "The zoned elementary and middle schools by name, with their School Quality Report ratings and distance, plus the nearest alternatives." },
     ["Ask context: the building on screen", "Ask can read lotfacts (zones landed in #52, schools in #54)"],
-    e(4, "Opens the home view at the building: its zoned elementary, middle and high school by name from the 2024–25 DOE zones, with ELA, math or graduation against similar schools, and walks to the subway and parks. The answer is a section of the page, not led with.")),
+    e(5, "Opens the home view led by the answer (/compare?…&at=schools): \"Zoned for P.S. 9 (elementary, 4 min walk) and …\", then each zoned school by name from the DOE zones with ELA, math or graduation against similar schools and its walk, and under each level the three nearest schools it isn't zoned for, within 2 km, with the same results. High school is by application, and the answer says so.")),
   C(9, "renter", "Is this block in a flood zone?", "building",
     { op: "records", entity: "lot", measures: ["floodzones"], shows: "Whether the lot is in the 1% and 0.2% FEMA flood zones and the stormwater flood maps, with the nearest FloodNet sensor's readings." },
     ["data: FEMA flood zones and DEP stormwater maps per lot"],

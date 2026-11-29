@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
 import { frameOf, meters } from "../src/features/compare/mapframe";
-import { districtOf, periodYear, worthSkip } from "../src/features/compare/extras";
+import { districtOf, metersApart, nearestSchools, periodYear, worthSkip, type SchoolRow } from "../src/features/compare/extras";
 import { worldX, worldY } from "../src/features/poster/geometry";
 import {
   parseEntities,
@@ -381,5 +381,28 @@ describe("compare extras", () => {
     expect(periodYear("2019–2023")).toBe(2023);
     expect(periodYear("2010-2014")).toBe(2014);
     expect(periodYear("")).toBe(9999);
+  });
+});
+
+describe("compare: schools near a lot", () => {
+  const at: [number, number] = [-73.95, 40.68];
+  const row = (type: string, lon: number | null, lat: number | null): SchoolRow => [type + " school", type, 2024, lon, lat, {}];
+  const schools: Record<string, SchoolRow> = {
+    "13K001": row("EMS", -73.951, 40.681), // ~140 m
+    "13K002": row("EMS", -73.96, 40.68), // ~840 m
+    "13K003": row("HS", -73.9505, 40.6805), // a high school, close
+    "13K004": row("EMS", -73.99, 40.70), // ~4 km, too far
+    "13K005": row("EMS", null, null), // no location
+    "13K006": row("EC", -73.952, 40.68), // early childhood, ~170 m
+  };
+  test("meters apart within the city", () => {
+    expect(metersApart(at, at)).toBe(0);
+    expect(Math.abs(metersApart(at, [-73.96, 40.68]) - 843)).toBeLessThan(10);
+  });
+  test("nearest schools of the zone's level, zoned ones left out, within 2 km", () => {
+    expect(nearestSchools(schools, at, "ms", new Set()).map((x) => x.dbn)).toEqual(["13K001", "13K002"]);
+    expect(nearestSchools(schools, at, "es", new Set(["13K001"])).map((x) => x.dbn)).toEqual(["13K006", "13K002"]);
+    expect(nearestSchools(schools, at, "hs", new Set()).map((x) => x.dbn)).toEqual(["13K003"]);
+    expect(nearestSchools(schools, at, "es", new Set(), 1)).toHaveLength(1);
   });
 });

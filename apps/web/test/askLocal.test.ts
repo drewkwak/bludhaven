@@ -45,7 +45,8 @@ describe("lotHref", () => {
   });
   test("opens the home view for what is around the building", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
-    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(home);
+    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(`${home}&at=schools`);
+    expect(lotHref("Which schools is 12 Elm St zoned for?", "3018350041", "/compare")).toBe("/compare?at=schools");
     expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
   });
 });
