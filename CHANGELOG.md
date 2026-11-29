@@ -15,6 +15,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The side panel says, for every pair, whether the tracts with more of one also tend to have more
   of the other, how strongly, and when the numbers are too thin or the link could be chance. It
   never says one causes the other, and it adds how the same pair looks across the whole borough.
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
 ## 2026-11-29 13:30 — Busy buildings open on their records
 
 - On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active

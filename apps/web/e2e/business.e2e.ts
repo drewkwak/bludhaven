@@ -1,0 +1,62 @@
+// Businesses by name (ADR 0024), through the real ⌘K bar: a name typed the way people type it
+// (apostrophe or not, part of a word) lists the business; Enter on a whole name opens its page.
+// The fixture's businesses are invented (fixture/businesses.ts).
+import { expect, test } from "@playwright/test";
+import { commandLine, open } from "./helpers";
+
+test("a business name typed in part lists it; picking it opens its page", async ({ page }) => {
+  const errors = await open(page, "/");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("fixture bag");
+  const option = page.getByRole("option", { name: /Tompkin's Fixture Bagels/ });
+  await expect(option).toBeVisible();
+  await expect(option).toContainText("Grade A");
+  // The best match is chosen; the arrow keys move through the rest (the same shop's DCWP record).
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await box.press("ArrowDown");
+  await expect(page.getByRole("option", { name: /Tompkins Fixture Bagels Corp/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await box.press("ArrowUp");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tompkin's Fixture Bagels");
+  expect(errors).toEqual([]);
+});
+
+test("Enter on a whole name, without an apostrophe, opens the business", async ({ page }) => {
+  await open(page, "/");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("tompkins fixture bagels health grade");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+});
+
+test("the restaurant page shows its grade, inspections, violations, the building and the same business at DCWP", async ({
+  page,
+}) => {
+  const errors = await open(page, "/biz/90000001");
+  const main = page.getByRole("main");
+  await expect(main.getByText(/Its posted grade is A/)).toBeVisible();
+  await expect(main.getByText("Invented for tests: evidence of mice.")).toBeVisible();
+  await expect(main.getByText("31 pts")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Open the building" })).toHaveAttribute("href", "/b/3018520001");
+  await main.getByRole("link", { name: /Tompkins Fixture Bagels Corp/ }).click();
+  await expect(page).toHaveURL(/\/biz\/BA-9000001-2024$/);
+  await expect(page.getByRole("main").getByText("Invented for tests: overcharge")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Tobacco Retail Dealer").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a restaurant DOHMH closed says so", async ({ page }) => {
+  await open(page, "/biz/90000002");
+  await expect(page.getByRole("main").getByText(/Closed by the Health Department on/)).toBeVisible();
+});
+
+test("an unknown business id is a clear miss", async ({ page }) => {
+  await open(page, "/biz/12345678");
+  await expect(page.getByText("No business with this id")).toBeVisible();
+});
