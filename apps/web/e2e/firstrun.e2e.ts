@@ -127,7 +127,7 @@ test("a returning visitor reaches their saved cases from the home page (QA-56)",
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test("a building verdict opens the sheet on it, above the fold (QA-86)", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
     await commandLine(page).press("Enter");
     const h = page.getByRole("region", { name: "Is it a good building to rent in" }).getByRole("heading", { level: 2 });
