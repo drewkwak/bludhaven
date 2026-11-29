@@ -48,6 +48,7 @@ const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
+import { lowerName } from "../../lib/lowerName";
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -216,16 +217,16 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
-  const primaryWord = evFrame && evName ? `${evName.toLowerCase()}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}` : measureWord;
+  const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
   const caption = !r ? undefined
     : join && joined
       ? join.cmp === "vs"
-        ? `Colored by ${primaryWord}, compared with ${second?.label ?? joinName.toLowerCase()} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `Colored by ${primaryWord}, compared with ${second?.label ?? lowerName(joinName)} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus

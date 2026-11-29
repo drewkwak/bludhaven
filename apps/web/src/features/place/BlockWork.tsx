@@ -13,6 +13,7 @@ import { pubJson } from "../../lib/pub";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { laneHref } from "../dossier/links";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -66,7 +67,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
       {d ? (
         <>
           {d.here ? (
-            <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <a href={laneHref(bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>{here}</span><span {...stylex.props(s.sub)}>this building{d.here.last >= 0 ? ` · ${monthName(d.here.last)}` : ""}</span><JobLine j={job(bbl)} /></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.filings)}</span><span {...stylex.props(s.sub, st.end)}>filed</span></span>
               <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{count(d.here.permits)}</span><span {...stylex.props(s.sub, st.end)}>permits</span></span>
@@ -78,7 +79,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
               <ol {...stylex.props(s.rows)}>
                 {d.rows.slice(0, 12).map((r) => (
                   <li key={r.bbl}>
-                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                    <a href={laneHref(r.bbl, "filings")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name, r.m != null && r.m < NEXT_DOOR && s.strong)}>{addr(r)}</span>
                         <span {...stylex.props(s.sub)}>{r.m == null ? "on the block" : `${Math.round(r.m)} m`} · {monthName(r.last)}</span>

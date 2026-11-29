@@ -27,6 +27,7 @@ import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
+import { lowerName } from "../../lib/lowerName";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -131,7 +132,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
           ))}
         </tbody>
       </table>}
-      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
+      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }
@@ -147,7 +148,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
   // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
   const capped = ranked.filter((x) => x.capped);
   const unit = (ev ? ev.level : r.info.level) === "nta" ? "neighborhoods" : (ev ? ev.level : r.info.level) === "zip" ? "ZIPs" : "tracts";
-  const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
+  const evName = ev ? `${ev.catLabel ? `${lowerName(ev.catLabel)} ` : ""}${lowerName(LAYER_INFO[ev.dataset]?.name ?? ev.dataset)}` : "";
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>

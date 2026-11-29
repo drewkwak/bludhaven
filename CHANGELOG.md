@@ -19,6 +19,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
 - "What changed this month" compares the last month that is really over, not the one under way.
 
+## 2026-11-29 09:45 — A clicked count lands on that count
+
+- Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
+  construction on the block, Worth knowing) opens the building page scrolled to that record type. Its
+  row is lit and the others step back, and a box above names the months it happened in, with a way
+  back.
+
 ## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
 
 - A tab left open across a deploy keeps working: every build's code files stay available. If one

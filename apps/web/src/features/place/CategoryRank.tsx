@@ -12,6 +12,7 @@ import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "minmax(0,1fr) 112px";
@@ -46,14 +47,14 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
   }, [dataset, cat, q]).data;
   const level: Grain = d?.level ?? "nta";
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id] ? `${places.tract[id][0].replace("Census tract", "Tract")} · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : undefined) ?? id;
-  const what = d ? (d.label ? `${d.label.toLowerCase()} ${d.noun}` : d.noun) : "records";
+  const what = d ? (d.label ? `${lowerName(d.label)} ${d.noun}` : d.noun) : "records";
   const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, cat, rank: "top", steps: [], query: undefined }, { push: true });
   const share = (id: string) => (d && cat ? (d.rows.find((r) => r.id === id)?.n ?? 0) / Math.max(1, d.total.get(id) ?? 0) : undefined);
   const sub = (id: string) => {
     if (!d) return "";
     if (cat) { const v = share(id); return v != null && d.cityShare != null ? `${pc(v)} of all · city ${pc(d.cityShare)}` : ""; }
     const t = topCategory(id, d.byCat, d.total.get(id) ?? 0);
-    return t ? `most ${t.label.toLowerCase()} ${pc(t.share)}` : "";
+    return t ? `most ${lowerName(t.label)} ${pc(t.share)}` : "";
   };
   const top = d?.rows[0];
   const topShare = top ? share(top.id) : undefined;
