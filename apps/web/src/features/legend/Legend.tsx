@@ -235,7 +235,7 @@ const s = stylex.create({
   gapCell: { flex: 0.5 },
   none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "25px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  tk: { position: "absolute", top: "25px", fontSize: t.xs, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",

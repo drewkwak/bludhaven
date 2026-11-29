@@ -250,7 +250,7 @@ const s = stylex.create({
   key: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   kv: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums", marginLeft: "4px" },
   bandKey: { width: "14px", height: "8px", display: "block", backgroundColor: color.fg, opacity: 0.12 },
-  tick: { fontSize: "11px", fill: color.fg3, fontVariantNumeric: "tabular-nums" },
+  tick: { fontSize: t.xs, fill: color.fg3, fontVariantNumeric: "tabular-nums" },
   tickOn: { fill: color.fg },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" },
   stripLabel: { display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg2, marginTop: "2px" },
