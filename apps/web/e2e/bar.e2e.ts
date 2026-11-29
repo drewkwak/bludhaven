@@ -151,7 +151,7 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
 });
 
 test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("is bushwick safe");
   await commandLine(page).press("Enter");
