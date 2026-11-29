@@ -27,6 +27,8 @@ import { keyText, networkTitle } from "../owners/words";
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
 const Hologram = lazy(() => import("./stage/hologram/Hologram"));
+// Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
+const LaneFocus = lazy(() => import("./LaneFocus"));
 
 
 
@@ -53,6 +55,21 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
       ...(m ? {} : { note: "not loaded" }),
     };
   }), [lot, meta, end]);
+
+  // A count clicked elsewhere ("HPD complaints 34" on /compare, a finding) arrives as #lane-<key>, or
+  // #lane-hpdviol-c for class C: the strip scrolls into view with that lane lit and its months named.
+  const [focus, setFocus] = useState<{ key: string; c: boolean } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const m = /^#lane-([a-z0-9]+)(-c)?$/i.exec(location.hash);
+      const key = m && lanes.some((l) => l.key === m[1] && !l.note) ? m[1]! : null;
+      setFocus(key ? { key, c: !!m![2] && key === "hpdviol" } : null);
+      if (key) document.getElementById("strip")?.scrollIntoView({ block: "start" });
+    };
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, [lanes]);
 
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
@@ -152,7 +169,9 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
       mid={
         <MapColumn stage={<StreetStage v={v} title={title} />}>
           <div {...stylex.props(s.strip)} id="strip">
-            <EventStrip
+            {focus ? <Suspense fallback={null}><LaneFocus lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
+              openHere={focus.key === "hpdviol" && !!v.openViol?.worst.length} /></Suspense> : null}
+            <EventStrip focus={focus?.key}
               lanes={lanes} start={START} end={end} label="Records filed against this lot by month"
               recentLabel="12 months" totalLabel="Since 2010" unitWord="month"
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
@@ -441,7 +460,7 @@ const s = stylex.create({
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },
-  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
+  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
   open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },

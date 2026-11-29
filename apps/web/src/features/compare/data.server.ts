@@ -40,6 +40,7 @@ import { districtRent, type PumsRentSet } from "../place/pumsRent";
 import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSkip, type District, type SchoolRow, type WorthPick, type WorthScope } from "./extras";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { laneHref } from "../dossier/links";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -593,7 +594,7 @@ export async function loadCompare(
         window: lotWindow ?? "",
         typical: null,
         pctile: null,
-        href: `/b/${e.ref.id}#strip`,
+        href: laneHref(e.ref.id, def.lane),
         months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
@@ -693,7 +694,7 @@ async function worthOf(entities: CompareEntity[], preset: Preset) {
       const items = pickWorth(cands, skip).map(({ s, scope }) => {
         const [ds, cat] = s.m.split(".");
         return scope === "building"
-          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: `/b/${lot}#strip`, bad: isNegative(s), scope }
+          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: laneHref(lot!, s.m), bad: isNegative(s), scope }
           : { m: s.m, text: standoutSentence(s, at!.level), facts: standoutFacts(s), href: mapHref(ds!, cat, at!.level, at!.id), bad: isNegative(s), scope };
       });
       const also = isStandoutArea(area) ? (area.breaks[0]?.text ?? null) : null;
