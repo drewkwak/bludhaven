@@ -60,9 +60,9 @@ export interface MeasureMeta {
 export const OP_ENTITIES: Record<Op, [number, number]> = {
   map: [0, 1], profile: [1, 1], compare: [2, 4], trend: [1, 4], rank: [0, 1], relate: [0, 1], records: [1, 1],
 };
-/** Measures per operation: [min, max]. */
+/** Measures per operation: [min, max]. A rank over several measures orders by their mean percentile. */
 export const OP_MEASURES: Record<Op, [number, number]> = {
-  map: [1, 2], profile: [1, 24], compare: [1, 24], trend: [1, 1], rank: [1, 1], relate: [2, 2], records: [1, 1],
+  map: [1, 2], profile: [1, 24], compare: [1, 24], trend: [1, 1], rank: [1, 4], relate: [2, 2], records: [1, 1],
 };
 
 const RANK: Record<Grain, number> = { lot: 0, tract: 1, nta: 2, zip: 2, borough: 3, city: 4 };

@@ -81,7 +81,7 @@ entity's own.
 | `profile` | 1 | 1..n | Each measure's value, with where it stands among its grain | figure, the dossier, building and place pages |
 | `compare` | 2..4 | 1..n | One column per entity, the gap judged by `uncertainty` | compare (#33), CompareDossier, "Compare two homes" |
 | `trend` | 1..4 | 1 | The series per entity, with a level shift only when it clears the noise | trend and delta (#33) |
-| `rank` | a scope | 1 | The top or bottom entities at a grain inside the scope | podium |
+| `rank` | a scope | 1 to 4 | The top or bottom entities at a grain inside the scope; over several measures, by the mean of each measure's percentile, each shown beside it | podium, table |
 | `relate` | a scope | 2 | Where B is top, bottom, any or none, how A differs; or A vs B by rank | split, scatter (ADR 0012) |
 | `records` | 1 | 1 | The rows behind a number, where `records` exists | "The buildings behind a count" |
 | `map` | a scope | 1 (+1 overlay) | The map colored by the measure | the default view |
