@@ -120,7 +120,7 @@ async function pullYear(s: PointSource, p: Part, year: number | null, file: stri
   return rows;
 }
 
-export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean } = {}) {
+export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean; resume?: boolean } = {}) {
   const dir = rawDir(p);
   await mkdir(dir, { recursive: true });
   const view = (await get(new URL(`${domainOf(p)}/api/views/${p.id}.json`), "json")) as { rowsUpdatedAt: number };
@@ -150,6 +150,8 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
   for (const y of years) {
     const t0 = performance.now();
     const label = y ?? (s.date ? "all" : "snapshot");
+    // --resume: an interrupted first pull keeps the years it already wrote.
+    if (opts.resume && y != null && y !== thisYear && (await Bun.file(`${dir}/${label}.csv.sha256`).exists())) continue;
     const n = await pullYear(s, p, y, `${dir}/${label}.csv`);
     log(`${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }
@@ -168,7 +170,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean 
   return meta;
 }
 
-export async function pullPoints(only: string[] = [], opts: { force?: boolean } = {}) {
+export async function pullPoints(only: string[] = [], opts: { force?: boolean; resume?: boolean } = {}) {
   for (const s of POINT_SOURCES) {
     if (only.length && !only.includes(s.dataset)) continue;
     for (const p of s.parts) {

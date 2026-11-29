@@ -11,7 +11,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "events:pull": async () => (await import("./sources/socrata/pull")).pullAll(args),
   "events:cubes": async () => (await import("./cubes/events/build")).buildEvents(args),
   "points:refs": async () => (await import("./sources/points/refs")).pullRefs(),
-  "points:pull": async () => (await import("./sources/points/pull")).pullPoints(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
+  "points:pull": async () => (await import("./sources/points/pull")).pullPoints(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force"), resume: args.includes("--resume") }),
   "citibike:pull": async () => (await import("./sources/citibike/pull")).pullCitibike(args[0] ? Number(args[0]) : undefined),
   "points:tier2": async () => (await import("./sources/points/tier2")).generateTier2(args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv"),
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
