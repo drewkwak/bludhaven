@@ -6,9 +6,12 @@ import { worldX, worldY } from "../src/features/poster/geometry";
 const z = 10;
 /** A tile whose one feature is a square ring around a point, in tile units. */
 function tileAround(lon: number, lat: number) {
-  const wx = worldX(lon, z), wy = worldY(lat, z);
-  const x = Math.floor(wx / 512), y = Math.floor(wy / 512);
-  const px = Math.round(((wx - x * 512) / 512) * 4096), py = Math.round(((wy - y * 512) / 512) * 4096);
+  const wx = worldX(lon, z),
+    wy = worldY(lat, z);
+  const x = Math.floor(wx / 512),
+    y = Math.floor(wy / 512);
+  const px = Math.round(((wx - x * 512) / 512) * 4096),
+    py = Math.round(((wy - y * 512) / 512) * 4096);
   const ring = Int32Array.from([px - 1, py - 1, px + 1, py - 1, px + 1, py + 1, px - 1, py + 1]);
   return { x, y, layer: { extent: 4096, features: [{ id: "1", rings: [ring] }] } } as never;
 }

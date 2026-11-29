@@ -18,11 +18,17 @@ export interface GroundTile {
 /** The frame's corners in lon/lat: west, south, east, north. */
 export const GROUND_BOUNDS = (() => {
   const cos = Math.cos((40.7 * Math.PI) / 180);
-  return [CITY_FRAME.west, CITY_FRAME.north - CITY_FRAME.h / CITY_FRAME.scale, CITY_FRAME.west + CITY_FRAME.w / (CITY_FRAME.scale * cos), CITY_FRAME.north] as const;
+  return [
+    CITY_FRAME.west,
+    CITY_FRAME.north - CITY_FRAME.h / CITY_FRAME.scale,
+    CITY_FRAME.west + CITY_FRAME.w / (CITY_FRAME.scale * cos),
+    CITY_FRAME.north,
+  ] as const;
 })();
 
 const lonOf = (wx: number, z: number) => (wx / (TILE_PX * 2 ** z)) * 360 - 180;
-const latOf = (wy: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / (TILE_PX * 2 ** z)))) * 180) / Math.PI;
+const latOf = (wy: number, z: number) =>
+  (Math.atan(Math.sinh(Math.PI * (1 - (2 * wy) / (TILE_PX * 2 ** z)))) * 180) / Math.PI;
 
 /** Tile (x, y) at zoom z, a point in tile units, to the city frame. */
 function frameXY(t: GroundTile, z: number, px: number, py: number) {
@@ -50,12 +56,17 @@ export function drawGround(tiles: GroundTile[], z: number): string {
       }
     if (!d) return;
     // Each tile is clipped to its own square, so the tile buffer draws no seam or false coast.
-    const [x0, y0] = frameXY(t, z, 0, 0), [x1, y1] = frameXY(t, z, t.layer.extent, t.layer.extent);
-    defs.push(`<clipPath id="c${i}"><rect x="${r1(x0)}" y="${r1(y0)}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}"/></clipPath><path id="b${i}" d="${d}"/>`);
+    const [x0, y0] = frameXY(t, z, 0, 0),
+      [x1, y1] = frameXY(t, z, t.layer.extent, t.layer.extent);
+    defs.push(
+      `<clipPath id="c${i}"><rect x="${r1(x0)}" y="${r1(y0)}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}"/></clipPath><path id="b${i}" d="${d}"/>`,
+    );
     uses.push(`<use href="#b${i}" clip-path="url(#c${i})"/>`);
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CITY_FRAME.w} ${CITY_FRAME.h}" width="${CITY_FRAME.w}" height="${CITY_FRAME.h}">` +
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CITY_FRAME.w} ${CITY_FRAME.h}" width="${CITY_FRAME.w}" height="${CITY_FRAME.h}">` +
     `<defs>${defs.join("")}</defs><rect width="${CITY_FRAME.w}" height="${CITY_FRAME.h}" fill="${P.water}"/>` +
     `<g fill="${P.land}">${uses.join("")}</g>` +
-    `<g fill="none" stroke="${P.coast}" stroke-width="0.8" stroke-linejoin="round">${uses.join("")}</g></svg>`;
+    `<g fill="none" stroke="${P.coast}" stroke-width="0.8" stroke-linejoin="round">${uses.join("")}</g></svg>`
+  );
 }
