@@ -5,6 +5,26 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:47 — Places side by side
+
+- Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
+  the Bronx") lays them out side by side, the same as shift-clicking them, with the gap between the
+  highest and the lowest. A rent gap within the combined margin of error is called no clear
+  difference; counts are called totals, not rates. Hover a row to find the place on the map.
+
+## 2026-11-28 20:42 — Answers over time
+
+- A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
+  its own layout: the count every full year as a line, the city's shape dashed beside it, and the
+  change from the start year with whether it beats chance. A lasting change in level is marked
+  only when it stands well clear of the usual swings; a dip that came back is called that, and a
+  shift the whole city shares is flagged as possibly citywide or a change in recording.
+- A dataset question that asks about change but names no start year now reads the last five
+  full years, and says so in the assumptions. Count answers offer "How it changed since" as a
+  follow-up view.
+- A rent change answer about a place draws the typical tract every survey year, here and in the
+  city, with the asked years on a faint band.
+
 ## 2026-11-28 20:36 — The panel leads with what you asked about
 
 - Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
@@ -14,6 +34,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   citywide, and the categories behind it (critical and not critical violations, for
   restaurants) against the city's mix. Rent follows lower down, as context. It works for a
   tract, a neighborhood or a ZIP code.
+
 
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 

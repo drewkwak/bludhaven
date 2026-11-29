@@ -2,7 +2,7 @@
 // set of components, chosen from the view the answer opens, never from free text. A model only
 // fills a checked form; the shape of the answer follows that form, and every number here is
 // computed in the browser from the data the map draws.
-import { parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
+import { count, pct, usd, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { EventFrame } from "./eventFrame";
 import { median, metricOf, quantile } from "./stats";
@@ -13,11 +13,15 @@ import type { Frame, Resolved } from "./view";
  * podium: the leaders of a superlative question, linked to the outlined tracts on the map.
  * delta: a change over time, then against now, for the place and the city.
  * split: two groups of tracts side by side (near and away from NYCHA, inside and outside).
+ * trend: a dataset's count year by year for the place, the city's shape beside it, and a lasting
+ *   change in level marked only when it is larger than the year-to-year noise.
  * scatter: two measures area by area ("evictions vs rent change"), placed by rank, with the rank
  *   correlation in words.
+ * compare: two to four places side by side, with the gap between the highest and lowest and
+ *   whether it is larger than the margin of error (rent) or counting noise (counts).
  * closest: no view; the nearest data we have, as views that open at once.
  */
-export const LAYOUTS = ["figure", "podium", "delta", "split", "scatter", "closest"] as const;
+export const LAYOUTS = ["figure", "podium", "delta", "trend", "compare", "split", "scatter", "closest"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
@@ -25,8 +29,11 @@ export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   const s = parseSearch(a.search);
   if (s.steps.some((x) => x.kind === "where" && x.cmp === "vs")) return "scatter";
   if (s.steps.some((x) => x.kind === "measure" || x.kind === "where")) return "split";
+  if (s.sel.filter((x) => !x.startsWith("nycha:")).length >= 2) return "compare";
   if (s.rank) return "podium";
   if (s.layers.includes("rent") && s.lens === "change") return "delta";
+  // A dataset asked over time ("evictions in Bushwick since 2019") reads year by year.
+  if (!s.layers.includes("rent") && s.from != null) return "trend";
   return "figure";
 }
 
@@ -66,6 +73,8 @@ export interface DeltaData {
   /** Share of tracts whose change is larger than its margin of error. */
   clear: number;
   areas: number;
+  /** The typical tract each year here and in the city, for the line between the two ends. */
+  series?: { years: number[]; place: (number | null)[]; city: (number | null)[]; from: number; to: number };
 }
 
 export interface SplitData {
@@ -87,7 +96,163 @@ export interface ScatterData {
   level: "tract" | "nta" | "zip";
 }
 
-export type BodyData = FigureData | PodiumData | DeltaData | SplitData | ScatterData;
+export interface Shift {
+  /** The first year of the new level. */
+  year: number;
+  before: number;
+  after: number;
+  ratio: number;
+  /** The city's own ratio across the same years, when the answer is about a place. */
+  cityRatio?: number;
+}
+
+export interface TrendData {
+  kind: "trend";
+  label: string;
+  name: string;
+  years: number[];
+  place: (number | null)[];
+  /** The city's totals, only when the answer is about a place. */
+  city?: (number | null)[];
+  /** The current year, counted to date: drawn hollow, never part of a change or a shift. */
+  partial?: number;
+  from: { year: number; value: number };
+  to: { year: number; value: number };
+  change: { pct: number; clear: boolean };
+  cityChange?: number;
+  shift?: Shift;
+}
+
+export interface CompareData {
+  kind: "compare";
+  unit: "usd" | "pct" | "count";
+  /** In the order asked. `n` is how many areas of the map's level the value comes from. */
+  rows: { id: string; name: string; value: number; n: number }[];
+  /** The city's typical area (rent) or total (counts), for scale. */
+  city?: number;
+  /** The highest against the lowest. `clear` is null when no margin is known (a median of many tracts). */
+  gap?: { hi: string; lo: string; by: number; clear: boolean | null };
+  areaWord: string;
+}
+
+export type BodyData = FigureData | PodiumData | DeltaData | TrendData | CompareData | SplitData | ScatterData;
+
+/** Each year's total for the areas in `within` (every area when undefined) and for the city. */
+export function yearlyTotals(cube: { years: { year: number; value: ArrayLike<number> }[] }, ids: string[], within: Set<string> | undefined, scale: number, none: number) {
+  const years: number[] = [], place: (number | null)[] = [], city: (number | null)[] = [];
+  for (const y of cube.years) {
+    let p = 0, c = 0, n = 0;
+    for (let i = 0; i < ids.length; i++) {
+      const v = y.value[i]!;
+      if (v === none) continue;
+      n++;
+      c += v;
+      if (!within || within.has(ids[i]!)) p += v;
+    }
+    years.push(y.year);
+    place.push(n ? p * scale : null);
+    city.push(n ? c * scale : null);
+  }
+  return { years, place, city };
+}
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const variance = (xs: number[], m: number) => xs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, xs.length - 1);
+
+/**
+ * The one split of a yearly count series into "before" and "after" (three years or more on each
+ * side) that best separates the two levels. It is kept only when the gap is at least 3 standard
+ * errors, using each side's own year-to-year spread and never less than counting noise (a count's
+ * variance is at least its mean), and when the new level is at least 1.3 times the old, or under
+ * 1 / 1.3. With ten or so candidate splits a lower bar would mark chance; most series get nothing.
+ */
+export function levelShift(years: number[], values: (number | null)[]): Omit<Shift, "cityRatio"> | undefined {
+  const pts = years.map((y, i) => [y, values[i]] as const).filter((p): p is readonly [number, number] => p[1] != null);
+  if (pts.length < 6) return undefined;
+  let best: { k: number; t: number } | undefined;
+  for (let k = 3; k <= pts.length - 3; k++) {
+    const a = pts.slice(0, k).map((p) => p[1]), b = pts.slice(k).map((p) => p[1]);
+    const ma = mean(a), mb = mean(b);
+    const se = Math.sqrt(Math.max(variance(a, ma), ma) / a.length + Math.max(variance(b, mb), mb) / b.length);
+    const t = se > 0 ? Math.abs(mb - ma) / se : 0;
+    if (!best || t > best.t) best = { k, t };
+  }
+  if (!best || best.t < 3) return undefined;
+  const before = mean(pts.slice(0, best.k).map((p) => p[1])), after = mean(pts.slice(best.k).map((p) => p[1]));
+  if (before <= 0) return undefined;
+  // A dip that came back (or a spike that faded) is not a new level: the ends must sit on their sides.
+  const first = pts[0]![1], last = pts[pts.length - 1]![1];
+  if (Math.abs(last - after) >= Math.abs(last - before) || Math.abs(first - before) >= Math.abs(first - after)) return undefined;
+  const ratio = after / before;
+  if (ratio < 1.3 && ratio > 1 / 1.3) return undefined;
+  return { year: pts[best.k]![0], before, after, ratio };
+}
+
+/** A level against the one before it: "2.4 times", or "38% lower" when it fell. */
+const times = (r: number) => (r >= 1 ? `${r.toFixed(1)} times` : `${Math.round((1 - r) * 100)}% below`);
+
+/** In words, what the shift says, what the city did over the same years, and what it may not mean. */
+export function shiftWords(d: TrendData): string {
+  const sh = d.shift;
+  if (!sh) {
+    // A swing that came back: say where it went and that it returned, not that nothing happened.
+    const full = d.years.map((y, i) => [y, d.place[i]] as const).filter((p): p is readonly [number, number] => p[0] !== d.partial && p[1] != null);
+    const first = full[0]?.[1] ?? 0, last = full[full.length - 1]?.[1] ?? 0;
+    const lo = full.reduce((a, b) => (b[1] < a[1] ? b : a), full[0]!), hi = full.reduce((a, b) => (b[1] > a[1] ? b : a), full[0]!);
+    const back = first > 0 && Math.abs(last / first - 1) < 0.25;
+    if (back && lo[1] < first * 0.7) return `No lasting change in level: it fell to ${count(lo[1])} in ${lo[0]}, then came back near where it started.`;
+    if (back && hi[1] > first * 1.4) return `No lasting change in level: it rose to ${count(hi[1])} in ${hi[0]}, then came back near where it started.`;
+    return "No lasting change in level beyond the usual swings from year to year.";
+  }
+  let out = `From ${sh.year} on, ${count(sh.after)} a year on average, ${times(sh.ratio)} the ${count(sh.before)} a year before.`;
+  if (sh.cityRatio != null) {
+    out += Math.abs(Math.log(sh.ratio / sh.cityRatio)) < Math.log(1.15)
+      ? " The city moved about as much, so this may be citywide, or a change in how the data is recorded."
+      : ` The city over the same years: ${times(sh.cityRatio)}.`;
+  } else out += " A jump across a whole dataset can also be a change in how it is recorded.";
+  return out;
+}
+
+/** What the gap between the highest and the lowest place says, and how sure it is. */
+export function gapWords(d: CompareData): string {
+  const g = d.gap;
+  if (!g || g.by === 0) return "";
+  const by = d.unit === "count" ? count(g.by) : d.unit === "usd" ? usd(g.by) : `${pct(g.by).replace(/^\+/, "").replace("%", "")} points`;
+  const lead = d.unit === "count" ? `${g.hi} has ${by} more than ${g.lo}` : `${g.hi} is ${by} higher than ${g.lo}`;
+  const sure = g.clear === true ? (d.unit === "count" ? ", well beyond counting noise." : ", more than the combined margin of error.")
+    : g.clear === false ? (d.unit === "count" ? ", within counting noise, so no clear difference." : ", within the combined margin of error, so no clear difference.") : ".";
+  return `${lead}${sure}${d.unit === "count" ? " These are totals, not rates: a bigger place has more of most things." : ""}`;
+}
+
+/** The trend body from the yearly totals: from the baseline to the latest full year, and any shift. */
+export function trendData(t: { years: number[]; place: (number | null)[]; city?: (number | null)[] }, o: { from: number; partial?: number; label: string; name: string }): TrendData | undefined {
+  const full = t.years.map((y, i) => [y, i] as const).filter(([y, i]) => y !== o.partial && t.place[i] != null);
+  if (full.length < 2) return undefined;
+  const at = (y: number) => full.find((p) => p[0] === y);
+  const f = at(o.from) ?? full.find((p) => p[0] >= o.from) ?? full[0]!;
+  const l = full[full.length - 1]!;
+  if (f[0] >= l[0]) return undefined;
+  const a = t.place[f[1]]!, b = t.place[l[1]]!;
+  const noise = 1.645 * Math.sqrt(a + b);
+  const fullYears = full.map((p) => p[0]), fullVals = full.map((p) => t.place[p[1]]!);
+  const sh = levelShift(fullYears, fullVals);
+  let cityRatio: number | undefined, cityChange: number | undefined;
+  if (t.city) {
+    const ca = t.city[f[1]], cb = t.city[l[1]];
+    if (ca && cb != null) cityChange = (cb / ca - 1) * 100;
+    if (sh) {
+      const before: number[] = [], after: number[] = [];
+      full.forEach(([y, i]) => { const v = t.city![i]; if (v != null) (y < sh.year ? before : after).push(v); });
+      if (before.length && after.length && mean(before) > 0) cityRatio = mean(after) / mean(before);
+    }
+  }
+  return {
+    kind: "trend", label: o.label, name: o.name, years: t.years, place: t.place, ...(t.city ? { city: t.city } : {}), ...(o.partial != null ? { partial: o.partial } : {}),
+    from: { year: f[0], value: a }, to: { year: l[0], value: b },
+    change: { pct: a > 0 ? (b / a - 1) * 100 : 0, clear: Math.abs(b - a) > noise },
+    ...(cityChange != null ? { cityChange } : {}), ...(sh ? { shift: { ...sh, ...(cityRatio != null ? { cityRatio } : {}) } } : {}),
+  };
+}
 
 /**
  * Positions for plotting ranks: areas that tie (common for small counts) are spread evenly across
@@ -140,6 +305,12 @@ export interface AnswerInput {
   groups?: { label: string; ids: Set<string> }[];
   /** For a neighborhood: its borough's tracts, for a second reference. */
   borough?: { name: string; ids: Set<string> };
+  /** For delta: the typical tract each year for the focused place and the city (lib/stats trend). */
+  rentTrend?: { years: number[]; area: (number | null)[]; city: (number | null)[] };
+  /** For trend: each year's total for the place and the city (lib/answer yearlyTotals). */
+  trend?: { years: number[]; place: (number | null)[]; city: (number | null)[] };
+  /** For compare: each place's areas, at the level the map draws (tracts, neighborhoods or ZIP codes). */
+  compare?: { id: string; name: string; ids: Set<string> }[];
   /** For scatter: the joined pairs and the two measures' descriptions. */
   join?: { pairs: { id: string; a: number; b: number }[]; rho: number | null; level: "tract" | "nta" | "zip"; a: { kind: "rent" | "count"; label: string }; b: { kind: "rent" | "count"; label: string } };
 }
@@ -162,6 +333,40 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     if (!a.ranked?.length) return undefined;
     const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v! }));
     return { kind: "podium", unit: ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top" };
+  }
+  if (layout === "compare") {
+    const cmp = a.compare ?? [];
+    if (cmp.length < 2) return undefined;
+    const lvl = ev?.level ?? r.info.level;
+    const areaWord = lvl === "nta" ? "neighborhoods" : lvl === "zip" ? "ZIP codes" : "tracts";
+    if (ev) {
+      const at = new Map(ev.frame.ids.map((id, i) => [id, ev.frame.areas[i]!.value] as const));
+      let city = 0;
+      for (const v of at.values()) city += v ?? 0;
+      const rows = cmp.map((c) => { let v = 0, n = 0; for (const id of c.ids) { const x = at.get(id); if (x != null) { v += x; n++; } } return { id: c.id, name: c.name, value: v, n }; }).filter((x) => x.n);
+      if (rows.length < 2) return undefined;
+      const hi = rows.reduce((p, q) => (q.value > p.value ? q : p)), lo = rows.reduce((p, q) => (q.value < p.value ? q : p));
+      const noise = 1.645 * Math.sqrt(hi.value + lo.value);
+      return { kind: "compare", unit: "count", rows, city, gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear: hi.value - lo.value > noise }, areaWord };
+    }
+    if (!fr) return undefined;
+    const idx = new Map(fr.ids.map((id, i) => [id, i] as const));
+    const rows = cmp.map((c) => {
+      const vs: number[] = [], moes: (number | null)[] = [];
+      for (const id of c.ids) { const i = idx.get(id); if (i == null) continue; const v = metricOf(r, fr, i); if (v == null) continue; vs.push(v); moes.push(r.lens === "change" ? fr.areas[i]!.changeMoe : fr.areas[i]!.moe); }
+      return { id: c.id, name: c.name, value: median(vs) ?? NaN, n: vs.length, moe: vs.length === 1 ? moes[0] ?? null : null };
+    }).filter((x) => x.n);
+    if (rows.length < 2) return undefined;
+    const hi = rows.reduce((p, q) => (q.value > p.value ? q : p)), lo = rows.reduce((p, q) => (q.value < p.value ? q : p));
+    const clear = hi.moe != null && lo.moe != null ? hi.value - lo.value > Math.hypot(hi.moe, lo.moe) : null;
+    return { kind: "compare", unit: r.lens === "change" ? "pct" : "usd", rows: rows.map(({ moe: _m, ...x }) => x), city: median(rentValues(r, fr)) ?? undefined,
+      gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear }, areaWord };
+  }
+  if (layout === "trend") {
+    if (!ev || !a.trend) return undefined;
+    const label = `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}`;
+    return trendData({ years: a.trend.years, place: a.trend.place, ...(working ? { city: a.trend.city } : {}) },
+      { from: search.from ?? ev.fullYears[0]!, partial: ev.partial, label, name: a.placeName ?? "The city" });
   }
   if (ev) {
     // `working` is already at the frame's level (Workspace maps a focus's tracts to its areas).
@@ -203,6 +408,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     return {
       kind: "delta", from: per(r.from), to: per(r.year), place: { name: a.placeName ?? "The city", before: place.before, now: place.now, change: place.change },
       ...(city ? { city: { before: city.before, now: city.now, change: city.change } } : {}), clear: place.clear, areas: place.n,
+      ...(a.rentTrend && a.rentTrend.area.filter((v) => v != null).length >= 3 ? { series: { years: a.rentTrend.years, place: a.rentTrend.area, city: a.rentTrend.city, from: r.from, to: r.year } } : {}),
     };
   }
   const mine = rentValues(r, fr, working);
@@ -240,6 +446,11 @@ export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { ki
   else if (s.rank === "bottom") out.push({ label: `Where it's highest${where}`, patch: { rank: "top" } });
   if (rent && s.lens === "amount") out.push({ label: `How rent changed${where} since 2010`, patch: { lens: "change", from: undefined, rank: undefined } });
   else if (rent && s.lens === "change") out.push({ label: `Rent today${where}`, patch: { lens: "amount", from: undefined, rank: undefined } });
+  if (ctx.ev && !rent && s.from == null && !measureSteps && ctx.ev.fullYears.length >= 3) {
+    const fy = ctx.ev.fullYears;
+    const y = fy[Math.max(0, fy.length - 6)]!;
+    out.push({ label: `How it changed${where} since ${y}`, patch: { from: y, rank: undefined } });
+  } else if (ctx.ev && !rent && s.from != null) out.push({ label: `The latest year's count${where}`, patch: { from: undefined } });
   if (ctx.ev && !s.cat && ctx.ev.categories.length > 1) {
     const top = [...ctx.ev.categories].sort((a, b) => b.total - a.total)[0]!;
     out.push({ label: `Only ${top.label.toLowerCase()}${where}`, patch: { cat: top.key } });
@@ -247,6 +458,10 @@ export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { ki
   if (ctx.focus?.kind === "nta") out.push({ label: `All of ${ctx.focus.borough}`, patch: { focus: `borough:${ctx.focus.boroughId}`, rank: undefined } });
   else if (ctx.focus?.kind === "borough") out.push({ label: "The whole city", patch: { focus: undefined, rank: undefined } });
   if (!rent && ctx.placeName) out.push({ label: `Rent${where}`, patch: { layers: ["rent", "boro"], cat: undefined, rank: undefined, lens: "amount" } });
+  // Places side by side: a ranking opens the whole map (it leaves the compare), and a count's change
+  // since a year has no side-by-side form yet, so it is not offered.
+  if (s.sel.filter((x) => !x.startsWith("nycha:")).length >= 2)
+    return out.filter((v) => !("from" in v.patch && v.patch.from != null)).map((v) => (v.patch.rank ? { ...v, patch: { ...v.patch, sel: [] } } : v)).slice(0, 3);
   return out.slice(0, 3);
 }
 

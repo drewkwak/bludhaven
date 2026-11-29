@@ -21,6 +21,8 @@ export interface EventFrame {
   change?: { from: number; fromPeriod: string; breaks: readonly number[] };
   /** Full years a baseline can be. */
   fullYears: number[];
+  /** Where every year of the drawn cube lives, for a trend over the years. */
+  src: { ids: string; series: string; scale: number };
 }
 
 /** Percent-change classes for counts: counts swing more than rent, so the bands are wider. */
@@ -95,5 +97,5 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   });
   return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
     categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
-    fullYears: pool, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
+    fullYears: pool, src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }
