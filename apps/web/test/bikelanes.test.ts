@@ -46,3 +46,9 @@ test("non-residential areas are neither treated nor compared", () => {
   expect(out.control).toBe(1);
   expect(out.rows.every((r) => Number.isFinite(r.diff))).toBe(true);
 });
+
+test("install years written as strings read as years", () => {
+  const injured = new Map([["T", series((y) => (y < 2017 ? 30 : 15))], ["C1", series(() => 30)], ["C2", series(() => 30)]]);
+  const out = laneEffect({ T: [["2017", 2.5, 0, 0, 0]] }, injured, { first: 2015, last: 2019 });
+  expect(out.rows.map((r) => [r.id, r.year, Math.round(r.diff)])).toEqual([["T", 2017, -50]]);
+});

@@ -65,3 +65,9 @@ describe("what Ask needs before it can answer", () => {
     expect(withPlace("How noisy is it?", "Bushwick")).toBe("How noisy is it in Bushwick");
   });
 });
+
+test("a new address takes the place of the one that wasn't found", async () => {
+  const { withAddress } = await import("../src/lib/askLocal");
+  expect(withAddress("Is 123 Main St a good building to rent in?", "123 Main St, Queens")).toBe("Is 123 Main St, Queens a good building to rent in?");
+  expect(withAddress("Has this building had heat complaints?", "475 Tompkins Ave")).toBe("Has this building had heat complaints at 475 Tompkins Ave");
+});
