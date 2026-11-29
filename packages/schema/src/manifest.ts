@@ -88,6 +88,7 @@ export const DatasetQualitySchema = Schema.Struct({
       summary: Schema.String,
     }),
   ),
+  dates: Schema.optional(Schema.Struct({ column: Schema.String, year: Schema.Number, heaped_days: Schema.Array(Schema.Number), excess_share: Schema.Number })),
 });
 
 export const DatasetManifest = Schema.Struct({

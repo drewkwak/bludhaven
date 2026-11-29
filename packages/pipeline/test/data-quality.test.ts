@@ -152,3 +152,18 @@ test("the cube check leaves medians and rates alone whatever their unit", async 
   expect(cubeMismatch({ unit: "kbtu_sqft", scale: 1, measure: "median_site_eui.warehouse" }, c, { pos: 70 }, 2025)).toBeNull();
   expect(cubeMismatch({ unit: "count", scale: 1, measure: "records" }, c, { pos: 70 }, 2025)).not.toBeNull();
 });
+
+test("day-of-month heaping: undated reports on the 1st are caught, the calendar's short days are not", async () => {
+  const { dayHeaping } = await import("../src/quality/checks");
+  const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  // 100 records a calendar day: days 29 to 31 come in fewer months, which is not a heap.
+  const even = Array.from({ length: 31 }, (_, i) => 100 * months.filter((m) => m > i).length);
+  expect(dayHeaping(even, 2025)).toEqual({ days: [], excess: 0 });
+  const heaped = [...even];
+  heaped[0] = even[0]! * 3;
+  const r = dayHeaping(heaped, 2025);
+  expect(r.days).toEqual([1]);
+  expect(r.excess).toBeGreaterThan(0.05);
+  // Too few records to judge.
+  expect(dayHeaping(Array.from({ length: 31 }, (_, i) => (i === 0 ? 50 : 1)), 2025).days).toEqual([]);
+});
