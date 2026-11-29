@@ -123,7 +123,7 @@ export const USEFUL: UsefulCase[] = [
   C(18, "neighborhood", "Astoria vs Long Island City", "none",
     { op: "compare", entity: "nta", measures: ["@all"], norm: "per.homes", shows: "Side by side on the measures where they differ most (rent, crime, 311, construction, schools), each with its margin, the differences ranked." },
     ["compare N with @all and a 'biggest differences' sort"],
-    e(3, "Compare layout for one measure (rent); not the measures where they differ.")),
+    e(5, "Every ranked dataset by the gap between the places' percentiles among all neighborhoods, largest first, rent leading, each place's count beside; no margins on the record counts.")),
   C(19, "neighborhood", "How has Bushwick changed since 2010?", "none",
     { op: "trend", entity: "nta", measures: ["@all"], shows: "Rent, population and race, evictions, sales and permits since 2010, each as a small line against the city, with level shifts called out." },
     ["trend with many measures (small multiples)", "ACS demographics over time"],
