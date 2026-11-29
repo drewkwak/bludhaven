@@ -16,7 +16,7 @@ export const space = stylex.defineVars({
 export const layout = stylex.defineVars({
   cmd: "62px",
   rail: "256px",
-  railNarrow: "224px",
+  railNarrow: "232px",
   /** The rail when hidden: a strip just wide enough for its show button. */
   railShut: "44px",
   dossier: "368px",
