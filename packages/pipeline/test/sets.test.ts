@@ -44,3 +44,9 @@ test("worst first: closed, then failing, then score, then most recent", () => {
   const list = [r("a", 0, 40, "2026-01-01"), r("b", FAIL.score, 30, "2026-01-01"), r("c", FAIL.closed, 20, "2025-01-01"), r("d", FAIL.score, 30, "2026-05-01")];
   expect(list.sort(worstFirst).map((x) => x.camis)).toEqual(["c", "d", "b", "a"]);
 });
+
+test("the ACS builder writes the fields the shared schema names", async () => {
+  const { ACS_FIELDS } = await import("../src/sets/acs");
+  const { ACS_FIELD_NAMES } = await import("@bludhaven/schema");
+  expect(ACS_FIELDS.map((f) => f[0])).toEqual([...ACS_FIELD_NAMES]);
+});
