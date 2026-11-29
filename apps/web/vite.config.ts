@@ -105,10 +105,11 @@ export default defineConfig({
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
     // development keeps the public one, so `bun run dev` needs no account.
-    // The end-to-end tests (E2E=1) use e2e/wrangler.jsonc, which binds a fake model service as AI.
+    // The end-to-end tests (E2E=1) use e2e/wrangler.jsonc, which binds a fake model service as AI,
+    // and keep no Durable Object state between runs (the Ask answer cache would leak across them).
     cloudflare(
       E2E
-        ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }] }
+        ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }], persistState: false }
         : { viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG },
     ),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),

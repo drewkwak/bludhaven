@@ -10,7 +10,8 @@ const CLEF_MAX_OPTIONS = 255;
 
 type Question = { type: string; instructions: string; criteria?: Record<string, string> };
 
-const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2));
+const STOP = new Set(["the", "are", "and", "where", "what", "how", "many", "there", "most", "least", "with", "this", "that", "for", "show", "which", "city", "new", "york", "these", "none", "choose", "only", "when", "question", "names", "exactly", "narrower", "record", "set", "people", "say", "counts"]);
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
 
 function overlap(q: Set<string>, text: string) {
   let n = 0;
@@ -32,6 +33,8 @@ function choose(q: string, id: string, criteria: Record<string, string>) {
     choice = /\b(most|highest|worst|priciest)\b/i.test(q) ? "top" : /\b(least|lowest|cheapest)\b/i.test(q) ? "bottom" : "none";
   } else if (id === "lens") {
     choice = /\b(rose|fell|grew|change|changed|since)\b/i.test(q) ? "change" : "amount";
+  } else if (id === "nycha") {
+    choice = /\b(nycha|public housing)\b/i.test(q) ? (/\b(near|around)\b/i.test(q) ? "around" : "only") : "none";
   } else if (keys.includes("none") || keys.includes("all") || keys.includes("map")) {
     // dataset, cat, nycha, view: the best word overlap, with "none"/"all"/"map" as the default.
     const fallback = keys.includes("map") ? "map" : keys.includes("all") ? "all" : "none";
@@ -63,7 +66,19 @@ function muse(input: { messages?: { role: string; content?: string | null }[]; t
   if (input.tool_choice && typeof input.tool_choice === "object")
     throw new Error("AiError: 5006: tool_choice must be \"auto\" or \"none\"");
   const user = [...(input.messages ?? [])].reverse().find((m) => m.role === "user")?.content ?? "";
-  const args = { dataset: "rent", lens: /since|change/i.test(user) ? "change" : "amount", headline: "Median rent in {place}, {period}" };
+  // The system prompt lists the datasets one per line ("id: noun, years"); pick the best word match.
+  const system = input.messages?.find((m) => m.role === "system")?.content ?? "";
+  const qs = words(user);
+  let dataset = "rent", best = 0;
+  for (const line of system.split("\n")) {
+    const m = /^([a-z0-9-]+): (.+)$/.exec(line);
+    if (!m) continue;
+    const s = overlap(qs, `${m[1]!.replace(/-/g, " ")} ${m[2]}`);
+    if (s > best) { best = s; dataset = m[1]!; }
+  }
+  const args = dataset === "rent"
+    ? { dataset, lens: /since|change/i.test(user) ? "change" : "amount", headline: "Median rent in {place}, {period}" }
+    : { dataset, headline: "{value} {measure} in {place}, {period}" };
   return {
     choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "answer", arguments: JSON.stringify(args) } }] } }],
     usage: { prompt_tokens: 1200, completion_tokens: 60 },
