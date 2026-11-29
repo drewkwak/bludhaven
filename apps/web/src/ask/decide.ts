@@ -148,7 +148,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
         not_data: "Not a data question: chat, jokes, instructions, coding, anything else",
       },
     },
-    dataset: { type: "choice", instructions: "Which dataset answers the question? Prefer the dataset whose name names the kind of place or thing asked about (its locations, sites or listings) over 311 service requests, which only record complaints and requests about things.", criteria: datasets },
+    dataset: { type: "choice", instructions: "Which dataset answers the question?", criteria: datasets },
     lens: { type: "choice", instructions: "If the question is about rent, does it ask about the rent level or about how rent changed over time?", criteria: { amount: "The level: how much, expensive, cheap", change: "Change over time: rose, fell, grew, since a year" } },
     rank: { type: "choice", instructions: "Does it ask where something is highest or lowest?", criteria: { none: "No ranking", top: "Where it is highest, most, worst, priciest", bottom: "Where it is lowest, least, cheapest" } },
     nycha: { type: "choice", instructions: "How does the question involve NYCHA public housing?", criteria: { none: "Not about public housing", only: "Where public housing developments are", around: "Near or around public housing", inside: "Inside or on public housing", outside: "Away from public housing", compare: "Comparing near and away from public housing" } },
@@ -191,7 +191,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     const top = ds.ranked.slice(0, 4).filter(([id]) => cat.byId.has(id)).map(([id]) => cat.byId.get(id)!);
     const criteria: Record<string, string> = Object.fromEntries(top.map((d) => [d.id, describe(d, true)]));
     criteria.none = "None of these";
-    const r3 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { dataset: { type: "choice", instructions: "Which dataset answers the question? Prefer the one whose name names the kind of place or thing asked about over 311 service requests.", criteria } } });
+    const r3 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { dataset: { type: "choice", instructions: "Which dataset answers the question?", criteria } } });
     const u3 = usageOf(r3);
     usage.in += u3.in;
     usage.out += u3.out;
