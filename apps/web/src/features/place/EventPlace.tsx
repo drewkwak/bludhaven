@@ -8,9 +8,11 @@ import { useContext } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, pct } from "@bludhaven/schema";
+import type { PlaceLots } from "@bludhaven/schema/building";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { TrendChart } from "@bludhaven/charts";
 import { loadCube, loadIds, loadManifest, useAsync, useDetails, type Places } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
 import { countChange, type EventFrame } from "../../lib/eventFrame";
 import { trend, tractsIn } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
@@ -145,6 +147,51 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       ) : <div {...stylex.props(s.sk)} />}
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
+      {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} hpd={ev.dataset === "hpd"} /> : null}
+    </div>
+  );
+}
+
+/** Datasets filed against a building: their panel names the buildings behind the count. */
+const BUILDING_RECORDS = new Set(["hpd", "hpdcomplaints", "litigations", "evictions", "dobviol", "dobcomplaints", "ecb", "dob", "dobfilings", "dobbispermits", "dobbisjobs", "cofo", "sales"]);
+const BUILDINGS_SHOWN = 8;
+
+/**
+ * The buildings behind a count, by name and address, each linking to its building page: for HPD
+ * violations the ones with the most in the last 36 months, otherwise the busiest by every record
+ * the building pages draw. Addresses are public records; owners are never named here.
+ */
+function Buildings({ id, level, hpd }: { id: string; level: "tract" | "zip"; hpd: boolean }) {
+  const boot = useContext(BootContext);
+  const st = useAsync(boot && boot.root.datasets.buildings ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "buildings");
+    const dir = m?.files?.places;
+    if (!dir) return null;
+    return pubJson<PlaceLots>(`${dir}${level}/${id}.json`).catch(() => null);
+  } : null, [id, level]).data;
+  if (!st?.top.length) return null;
+  const k = hpd ? 3 : 4;
+  const rows = [...st.top].filter((r) => r[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, BUILDINGS_SHOWN);
+  if (!rows.length) return null;
+  const top = rows[0]![k];
+  return (
+    <div {...stylex.props(s.grades)}>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>{hpd ? "Buildings with the most HPD violations" : "Busiest buildings"}</span><span>last 36 months</span></h3>
+      <table {...stylex.props(s.table, s.tableTight)}>
+        <tbody>
+          {rows.map((r, n) => (
+            <tr key={r[0]} {...stylex.props(n > 0 && s.ruled)}>
+              <td {...stylex.props(s.td)}>
+                <a href={`/b/${r[0]}`} {...stylex.props(s.bldg)}>{r[1] ?? `Lot ${r[0]}`}</a>
+                <span {...stylex.props(s.units)}>{r[2] ? `${count(r[2])} homes` : ""}</span>
+                <i aria-hidden="true" {...stylex.props(s.bar)}><i {...stylex.props(s.barIn)} style={{ width: `${(r[k] / top) * 100}%` }} /></i>
+              </td>
+              <td {...stylex.props(s.td, s.num, s.strong)}>{count(r[k])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p {...stylex.props(s.mth)}>{hpd ? "HPD violations" : "Every record on a building's page (violations, complaints, filings, sales, evictions, cases, 311)"} filed against each building here in the last 36 months. Open one for its full history.</p>
     </div>
   );
 }
@@ -217,6 +264,9 @@ function Grades({ dataset, id, level, year }: { dataset: string; id: string; lev
 const SEG_OPACITY = [0.95, 0.6, 0.38, 0.22, 0.14];
 
 const s = stylex.create({
+  tableTight: { marginTop: "4px" },
+  bldg: { color: { default: color.fg, ":hover": color.ice }, textDecoration: "none" },
+  units: { marginLeft: "8px", fontSize: t.sm, color: color.fg3 },
   grades: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
   gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
   gradeBars: { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", alignItems: "center", rowGap: "6px" },
