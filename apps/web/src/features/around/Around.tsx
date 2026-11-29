@@ -11,7 +11,7 @@ import { pubJson } from "../../lib/pub";
 import { INSIDE_SHARE, loadSet, type SetFile } from "../../lib/sets";
 import { Menu, type Item, type Section } from "../search/LensBar";
 import type { Nav } from "../shell/Workspace";
-import { profileQuery } from "../../lib/profile";
+import { profileQuery } from "../../lib/profileRef";
 
 /** dataset -> [year, count, count the year before, 1 when summed from tracts (ZIPs only)]. */
 type Row = Record<string, [year: number, n: number, prev: number | null, approx?: 1]>;

@@ -14,6 +14,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   shows where it falls among all those places, the typical value, and the change on the year
   before. Published findings for the neighborhood come next, then every other dataset by theme.
   This question needs no model call.
+- Ask a question that names a building by its address ("is 123 Main St a good building to rent
+  in?"), two addresses ("compare 475 Tompkins Ave and 300 Jefferson Ave"), or "this building" while
+  one is on screen. Ask opens the home view for those buildings straight from the city's address
+  points, with no model call. Before, Ask refused these questions or showed a citywide map.
 - Right-click a place and pick "Everything here" to open the same view. It follows the selection,
   and the link keeps it (`?op=profile&e=tract:…&m=@all`).
 

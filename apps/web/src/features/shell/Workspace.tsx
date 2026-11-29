@@ -34,7 +34,8 @@ import { askQuestion, slotValues } from "../../lib/ask";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
-import { profiled, profileQuery, profileQuestion } from "../../lib/profile";
+import { profiled, profileQuery } from "../../lib/profileRef";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
@@ -236,15 +237,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   // The shared question pool, read after each answer (never on the first view).
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string) => {
+  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
+  const [building, setBuilding] = useState<Building | null>(null);
+  const navigate = useNavigate();
+  // The home view (/compare) ships separately; building questions route there once it exists.
+  const canCompare = "/compare" in (useRouter().routesByPath as unknown as Record<string, unknown>);
+  // The model path: the Ask Worker decides, compiles and streams its steps.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string) => {
     askCtl.current?.abort();
-    // "Everything about this tract": the profile of the place on screen, with no model call.
-    const prof = !deep ? profileQuestion(q, search) : undefined;
-    if (prof) {
-      setAsk(null);
-      nav({ query: prof, q, rank: undefined, steps: [] }, { push: true });
-      return;
-    }
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
@@ -272,6 +272,25 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [nav, search, places]);
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string) => {
+    askCtl.current?.abort();
+    if (deep) return askModel(q, deep, turnstile);
+    // "Everything about this tract", a building by its address, two to compare, or "this
+    // building": answered from the screen and the address index, with no model call
+    // (lib/askLocal, loaded on the first question). Anything else goes to the models.
+    const ctl = (askCtl.current = new AbortController());
+    const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
+    void import("../../lib/askLocal")
+      .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, canCompare, signal: ctl.signal, onStep }))
+      .catch(() => undefined)
+      .then((r) => {
+        if (ctl.signal.aborted) return;
+        if (!r) return askModel(q, deep, turnstile);
+        setAsk(null);
+        if (r.kind === "profile") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
+        else void navigate({ href: r.href });
+      });
+  }, [nav, navigate, search, building, askModel, canCompare]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
@@ -364,8 +383,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [stepKey, where]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
-  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
-  const [building, setBuilding] = useState<Building | null>(null);
   useEffect(() => { if (building && search.q !== building.label) setBuilding(null); }, [search.q]);
   const openBuilding = (p: { name: string; bin?: string; bbl?: string }) => {
     setBuilding(null);

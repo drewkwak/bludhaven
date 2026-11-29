@@ -3,8 +3,9 @@
 // per-dataset code: the pipeline ranks each count, and each rate per 1,000 homes, among every area
 // of the same kind (packages/pipeline/src/indexes/around.ts), and this file only sorts and words it.
 import { count, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import { profileQuery, type ProfileLevel } from "./profileRef";
+export { profileQuery, profiled, type ProfileLevel } from "./profileRef";
 
-export type ProfileLevel = "tract" | "nta" | "zip";
 
 /** The Around row: dataset -> [year, count, the year before, 1 when summed from tracts]. */
 export type AroundRow = Record<string, [year: number, n: number, prev: number | null, approx?: 1]>;
@@ -120,10 +121,3 @@ export function profileQuestion(q: string, s: Pick<ViewSearch, "sel" | "focus">)
   return e ? profileQuery(e) : undefined;
 }
 
-export const profileQuery = (e: EntityRef): Query => ({ op: "profile", entities: [e], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "raw" } });
-
-/** The area a query profiles, when it is a profile of one tract, neighborhood or ZIP. */
-export function profiled(q: Query | undefined): { level: ProfileLevel; id: string } | undefined {
-  const e = q?.op === "profile" ? q.entities[0] : undefined;
-  return e && (e.kind === "tract" || e.kind === "nta" || e.kind === "zip") ? { level: e.kind, id: e.id } : undefined;
-}
