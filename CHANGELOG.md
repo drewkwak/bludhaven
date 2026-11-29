@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
+
+- Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
+  shows where it stands among every place of its kind on the map's own key (with its margin),
+  its rent over time with the 90% band against the city's typical place, and for neighborhoods
+  its counts across datasets summed over its tracts, each against the median neighborhood with
+  a sparkline. Neighborhood medians start with 2016–20, so the chart adds the neighborhood's
+  typical tract and the city's back to 2005–09 for the long view.
+- Year labels on trend charts no longer collide at the ends.
+
 ## 2026-11-28 20:19 — Sparklines show the typical tract
 
 - In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
