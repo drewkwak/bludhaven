@@ -49,6 +49,7 @@ const TOOLS = [
   fn("resolve_place", "Match a place phrase to an NYC neighborhood, borough or tract.", { phrase: { type: "string" } }, ["phrase"]),
   fn("answer", "The final view. Ends the turn.", {
     dataset: { type: "string" }, cat: { type: "string" }, place: { type: "string", description: "place phrase as resolved" },
+    places: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 4, description: "two to four neighborhoods or boroughs to compare side by side, instead of place" },
     lens: { type: "string", enum: ["amount", "change"] }, rank: { type: "string", enum: ["top", "bottom"] },
     year: { type: "integer" }, from: { type: "integer" }, level: { type: "string", enum: ["tract", "nta", "zip"] },
     nycha: { type: "string", enum: ["only", "around", "inside", "outside", "compare"] }, view: { type: "string", enum: ["map", "chart", "table"] },

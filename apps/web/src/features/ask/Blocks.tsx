@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, signed, usd } from "@bludhaven/schema";
-import { shiftWords, type BodyData, type DeltaData, type FigureData, type PodiumData, type ScatterData, type SplitData, type TrendData } from "../../lib/answer";
+import { gapWords, shiftWords, type BodyData, type CompareData, type DeltaData, type FigureData, type PodiumData, type ScatterData, type SplitData, type TrendData } from "../../lib/answer";
 import { corrWords } from "../../lib/join";
 
 type Unit = "usd" | "pct" | "count";
@@ -22,6 +22,7 @@ export function Body({ data, onHover, onPick }: { data: BodyData; onHover: (id: 
   if (data.kind === "podium") return <Podium d={data} onHover={onHover} onPick={onPick} />;
   if (data.kind === "delta") return <Delta d={data} />;
   if (data.kind === "trend") return <Trend d={data} />;
+  if (data.kind === "compare") return <Compare d={data} onHover={onHover} onPick={onPick} />;
   if (data.kind === "scatter") return <Scatter d={data} onHover={onHover} onPick={onPick} />;
   return <Split d={data} />;
 }
@@ -250,6 +251,31 @@ function DeltaLine({ d }: { d: DeltaData }) {
           : <><span>{se.years[0]}</span><span {...stylex.props(s.axisMid)}>Band: {d.from} to {d.to}</span><span>{se.years[n - 1]}</span></>}
       </figcaption>
     </figure>
+  );
+}
+
+/** Places side by side in the order asked: hover finds one on the map, click selects it. */
+function Compare({ d, onHover, onPick }: { d: CompareData; onHover: (id: string | null) => void; onPick: (id: string) => void }) {
+  const max = Math.max(...d.rows.map((x) => Math.abs(x.value)), 1e-9);
+  const top = Math.max(...d.rows.map((x) => x.value));
+  return (
+    <div {...stylex.props(s.block)}>
+      {d.city != null ? <dl {...stylex.props(s.refs)}><Kv k={d.unit === "count" ? "City total" : "City, typical tract"} v={fmt(d.unit, d.city)} /></dl> : null}
+      <ul {...stylex.props(s.rows)}>
+        {d.rows.map((x) => (
+          <li key={x.id}>
+            <button type="button" onPointerEnter={() => onHover(x.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(x.id)} onBlur={() => onHover(null)}
+              onClick={() => onPick(x.id)} {...stylex.props(s.row)}>
+              <span {...stylex.props(s.n)} />
+              <span {...stylex.props(s.who)}><span {...stylex.props(s.name, x.value === top && s.first)}>{x.name}</span>{x.n > 1 ? <span {...stylex.props(s.whoSub)}>{count(x.n)} {d.areaWord}</span> : null}</span>
+              <span {...stylex.props(s.val, x.value === top && s.first)}>{fmt(d.unit, x.value)}</span>
+              <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, x.value === top && s.barFirst)} style={{ inlineSize: `${(Math.abs(x.value) / max) * 100}%` }} /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {gapWords(d) ? <p {...stylex.props(s.note)}>{gapWords(d)}</p> : null}
+    </div>
   );
 }
 

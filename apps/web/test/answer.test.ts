@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { checkHeadline, DEFAULT_SEARCH, parseSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
-import { bodyData, layoutOf, levelShift, localAnswer, modelFollowups, nextViews, shiftWords, spreadRanks, suggestedLayer, trendData, yearlyTotals } from "../src/lib/answer";
+import { bodyData, gapWords, layoutOf, levelShift, localAnswer, modelFollowups, nextViews, shiftWords, spreadRanks, suggestedLayer, trendData, yearlyTotals } from "../src/lib/answer";
 import { askQuestion } from "../src/lib/ask";
 import type { Frame, Resolved } from "../src/lib/view";
 import type { EventFrame } from "../src/lib/eventFrame";
@@ -24,6 +24,8 @@ describe("answer layouts", () => {
     expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.vs.change" }))).toBe("scatter");
     expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.top.change" }))).toBe("split");
     expect(layoutOf(answer({ layers: "evictions,boro", from: 2019 }))).toBe("trend");
+    expect(layoutOf(answer({ layers: "rent,boro", sel: "nta:QN0103,nta:QN0201" }))).toBe("compare");
+    expect(layoutOf(answer({ layers: "rent,boro", lens: "amount", sel: "nycha:1,nta:QN0201" }))).toBe("figure");
     expect(layoutOf(answer({ layers: "evictions,boro", from: 2019, rank: "top" }))).toBe("podium");
   });
 });
@@ -81,6 +83,36 @@ describe("answer numbers come from the frame", () => {
   test("nothing to show until the data loads", () => {
     expect(bodyData("figure", { search: s(), r: r("amount") })).toBeUndefined();
     expect(bodyData("podium", { search: s(), r: r("amount"), fr })).toBeUndefined();
+  });
+});
+
+describe("places side by side", () => {
+  const moeArea = (value: number, moe: number) => ({ ...area(value), moe });
+  const nfr: Frame = { ids: ["A", "B", "C"], areas: [moeArea(2000, 100), moeArea(2100, 100), moeArea(2600, 100)], breaks: [] };
+  const rn = { ...r("amount"), info: { ...r("amount").info, level: "nta" } } as unknown as Resolved;
+  test("rent: a gap within the combined margin of error is no clear difference", () => {
+    const d = bodyData("compare", { search: s(), r: rn, fr: nfr, compare: [{ id: "A", name: "Astoria", ids: new Set(["A"]) }, { id: "B", name: "Long Island City", ids: new Set(["B"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.rows.map((x) => x.value)).toEqual([2000, 2100]);
+    expect(d.gap).toMatchObject({ hi: "Long Island City", lo: "Astoria", by: 100, clear: false });
+    expect(gapWords(d)).toBe("Long Island City is $100 higher than Astoria, within the combined margin of error, so no clear difference.");
+    const far = bodyData("compare", { search: s(), r: rn, fr: nfr, compare: [{ id: "A", name: "Astoria", ids: new Set(["A"]) }, { id: "C", name: "Dumbo", ids: new Set(["C"]) }] });
+    if (far?.kind !== "compare") throw new Error("not compare");
+    expect(far.gap?.clear).toBe(true);
+  });
+  test("rent over many tracts makes no margin claim", () => {
+    const d = bodyData("compare", { search: s(), r: r("amount"), fr, compare: [{ id: "x", name: "X", ids: new Set(["a", "b"]) }, { id: "y", name: "Y", ids: new Set(["c", "d"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.gap?.clear).toBeNull();
+    expect(d.rows.map((x) => x.n)).toEqual([2, 2]);
+  });
+  test("counts: totals with counting noise, and said to be totals", () => {
+    const ev = { dataset: "evictions", level: "tract", frame: fr, unit: "evictions", categories: [], fullYears: [] } as unknown as EventFrame;
+    const d = bodyData("compare", { search: s(), r: r("amount"), ev, compare: [{ id: "x", name: "X", ids: new Set(["a", "b"]) }, { id: "y", name: "Y", ids: new Set(["c", "d"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.rows.map((x) => x.value)).toEqual([3000, 7000]);
+    expect(d.city).toBe(10000);
+    expect(gapWords(d)).toContain("Y has 4,000 more than X, well beyond counting noise. These are totals, not rates");
   });
 });
 

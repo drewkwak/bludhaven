@@ -23,7 +23,7 @@ const ROUTE: Record<AskAnswer["how"]["route"], string> = {
 
 const MODEL_NAME: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
 
-const KICKER: Record<Layout, string> = { figure: "Answer", podium: "Ranking", delta: "Change", trend: "Over time", split: "Comparison", scatter: "Two measures", closest: "Nearest data" };
+const KICKER: Record<Layout, string> = { figure: "Answer", podium: "Ranking", delta: "Change", trend: "Over time", compare: "Side by side", split: "Comparison", scatter: "Two measures", closest: "Nearest data" };
 
 export type AskState =
   | { status: "asking"; q: string; deep?: boolean; steps: string[] }

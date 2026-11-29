@@ -2,7 +2,8 @@ import { parseSearch } from "@bludhaven/schema";
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
-import { decide, nychaWords, shortlist, type RunAI } from "../../src/ask/decide";
+import { comparedPlaces, decide, nychaWords, shortlist, type RunAI } from "../../src/ask/decide";
+import { parseQuestion } from "../../src/lib/parse";
 import { CASES, type Case } from "./cases";
 import { caseProblems, grade } from "./grade";
 
@@ -166,5 +167,26 @@ describe("a dataset asked over time", () => {
     expect(parseSearch(plain.search).from).toBeUndefined();
     const named = compile(cat, { dataset: "evictions", from: 2015 }, "evictions since 2015");
     if (named.ok) expect(parseSearch(named.search).from).toBe(2015);
+  });
+});
+
+describe("places side by side", () => {
+  test("compile opens them as a compare, at the neighborhood level", () => {
+    const r = compile(cat, { dataset: "rent", places: ["Bedford-Stuyvesant (West)", "Bushwick (West)"], headline: "{value} in {place}" }, "rent in bed stuy west vs bushwick west");
+    if (!r.ok) throw new Error(r.error);
+    const v = parseSearch(r.search);
+    expect(v.sel).toEqual(["nta:BK0301", "nta:BK0401"]);
+    expect(v.level).toBe("nta");
+    expect(v.focus).toBeUndefined();
+    expect(r.headline).toBe("Typical tract median rent, side by side ({period}).");
+    expect(compile(cat, { dataset: "rent", places: ["brooklyn", "bushwick (west)"] }, "q").ok).toBe(false);
+    expect(compile(cat, { dataset: "rent", places: ["brooklyn", "bronx"], rank: "top" }, "q").ok).toBe(false);
+  });
+  test("decide reads compare words: neighborhoods from the parser, else boroughs", () => {
+    expect(comparedPlaces("queens vs brooklyn, which has more evictions?", parseQuestion("queens vs brooklyn", cat.places), cat.places)).toBeUndefined();
+    const boros = comparedPlaces("brooklyn vs bronx evictions", parseQuestion("brooklyn vs bronx evictions", cat.places), cat.places);
+    expect(boros).toEqual(["Brooklyn", "Bronx"]);
+    expect(comparedPlaces("evictions in brooklyn and the bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
+    expect(comparedPlaces("compare nycha in brooklyn vs bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
   });
 });

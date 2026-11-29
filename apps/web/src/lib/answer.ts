@@ -2,7 +2,7 @@
 // set of components, chosen from the view the answer opens, never from free text. A model only
 // fills a checked form; the shape of the answer follows that form, and every number here is
 // computed in the browser from the data the map draws.
-import { count, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
+import { count, pct, usd, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { EventFrame } from "./eventFrame";
 import { median, metricOf, quantile } from "./stats";
@@ -17,9 +17,11 @@ import type { Frame, Resolved } from "./view";
  *   change in level marked only when it is larger than the year-to-year noise.
  * scatter: two measures area by area ("evictions vs rent change"), placed by rank, with the rank
  *   correlation in words.
+ * compare: two to four places side by side, with the gap between the highest and lowest and
+ *   whether it is larger than the margin of error (rent) or counting noise (counts).
  * closest: no view; the nearest data we have, as views that open at once.
  */
-export const LAYOUTS = ["figure", "podium", "delta", "trend", "split", "scatter", "closest"] as const;
+export const LAYOUTS = ["figure", "podium", "delta", "trend", "compare", "split", "scatter", "closest"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
@@ -27,6 +29,7 @@ export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   const s = parseSearch(a.search);
   if (s.steps.some((x) => x.kind === "where" && x.cmp === "vs")) return "scatter";
   if (s.steps.some((x) => x.kind === "measure" || x.kind === "where")) return "split";
+  if (s.sel.filter((x) => !x.startsWith("nycha:")).length >= 2) return "compare";
   if (s.rank) return "podium";
   if (s.layers.includes("rent") && s.lens === "change") return "delta";
   // A dataset asked over time ("evictions in Bushwick since 2019") reads year by year.
@@ -120,7 +123,19 @@ export interface TrendData {
   shift?: Shift;
 }
 
-export type BodyData = FigureData | PodiumData | DeltaData | TrendData | SplitData | ScatterData;
+export interface CompareData {
+  kind: "compare";
+  unit: "usd" | "pct" | "count";
+  /** In the order asked. `n` is how many areas of the map's level the value comes from. */
+  rows: { id: string; name: string; value: number; n: number }[];
+  /** The city's typical area (rent) or total (counts), for scale. */
+  city?: number;
+  /** The highest against the lowest. `clear` is null when no margin is known (a median of many tracts). */
+  gap?: { hi: string; lo: string; by: number; clear: boolean | null };
+  areaWord: string;
+}
+
+export type BodyData = FigureData | PodiumData | DeltaData | TrendData | CompareData | SplitData | ScatterData;
 
 /** Each year's total for the areas in `within` (every area when undefined) and for the city. */
 export function yearlyTotals(cube: { years: { year: number; value: ArrayLike<number> }[] }, ids: string[], within: Set<string> | undefined, scale: number, none: number) {
@@ -196,6 +211,17 @@ export function shiftWords(d: TrendData): string {
       : ` The city over the same years: ${times(sh.cityRatio)}.`;
   } else out += " A jump across a whole dataset can also be a change in how it is recorded.";
   return out;
+}
+
+/** What the gap between the highest and the lowest place says, and how sure it is. */
+export function gapWords(d: CompareData): string {
+  const g = d.gap;
+  if (!g || g.by === 0) return "";
+  const by = d.unit === "count" ? count(g.by) : d.unit === "usd" ? usd(g.by) : `${pct(g.by).replace(/^\+/, "").replace("%", "")} points`;
+  const lead = d.unit === "count" ? `${g.hi} has ${by} more than ${g.lo}` : `${g.hi} is ${by} higher than ${g.lo}`;
+  const sure = g.clear === true ? (d.unit === "count" ? ", well beyond counting noise." : ", more than the combined margin of error.")
+    : g.clear === false ? (d.unit === "count" ? ", within counting noise, so no clear difference." : ", within the combined margin of error, so no clear difference.") : ".";
+  return `${lead}${sure}${d.unit === "count" ? " These are totals, not rates: a bigger place has more of most things." : ""}`;
 }
 
 /** The trend body from the yearly totals: from the baseline to the latest full year, and any shift. */
@@ -283,6 +309,8 @@ export interface AnswerInput {
   rentTrend?: { years: number[]; area: (number | null)[]; city: (number | null)[] };
   /** For trend: each year's total for the place and the city (lib/answer yearlyTotals). */
   trend?: { years: number[]; place: (number | null)[]; city: (number | null)[] };
+  /** For compare: each place's areas, at the level the map draws (tracts, neighborhoods or ZIP codes). */
+  compare?: { id: string; name: string; ids: Set<string> }[];
   /** For scatter: the joined pairs and the two measures' descriptions. */
   join?: { pairs: { id: string; a: number; b: number }[]; rho: number | null; level: "tract" | "nta" | "zip"; a: { kind: "rent" | "count"; label: string }; b: { kind: "rent" | "count"; label: string } };
 }
@@ -305,6 +333,34 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     if (!a.ranked?.length) return undefined;
     const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v! }));
     return { kind: "podium", unit: ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top" };
+  }
+  if (layout === "compare") {
+    const cmp = a.compare ?? [];
+    if (cmp.length < 2) return undefined;
+    const lvl = ev?.level ?? r.info.level;
+    const areaWord = lvl === "nta" ? "neighborhoods" : lvl === "zip" ? "ZIP codes" : "tracts";
+    if (ev) {
+      const at = new Map(ev.frame.ids.map((id, i) => [id, ev.frame.areas[i]!.value] as const));
+      let city = 0;
+      for (const v of at.values()) city += v ?? 0;
+      const rows = cmp.map((c) => { let v = 0, n = 0; for (const id of c.ids) { const x = at.get(id); if (x != null) { v += x; n++; } } return { id: c.id, name: c.name, value: v, n }; }).filter((x) => x.n);
+      if (rows.length < 2) return undefined;
+      const hi = rows.reduce((p, q) => (q.value > p.value ? q : p)), lo = rows.reduce((p, q) => (q.value < p.value ? q : p));
+      const noise = 1.645 * Math.sqrt(hi.value + lo.value);
+      return { kind: "compare", unit: "count", rows, city, gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear: hi.value - lo.value > noise }, areaWord };
+    }
+    if (!fr) return undefined;
+    const idx = new Map(fr.ids.map((id, i) => [id, i] as const));
+    const rows = cmp.map((c) => {
+      const vs: number[] = [], moes: (number | null)[] = [];
+      for (const id of c.ids) { const i = idx.get(id); if (i == null) continue; const v = metricOf(r, fr, i); if (v == null) continue; vs.push(v); moes.push(r.lens === "change" ? fr.areas[i]!.changeMoe : fr.areas[i]!.moe); }
+      return { id: c.id, name: c.name, value: median(vs) ?? NaN, n: vs.length, moe: vs.length === 1 ? moes[0] ?? null : null };
+    }).filter((x) => x.n);
+    if (rows.length < 2) return undefined;
+    const hi = rows.reduce((p, q) => (q.value > p.value ? q : p)), lo = rows.reduce((p, q) => (q.value < p.value ? q : p));
+    const clear = hi.moe != null && lo.moe != null ? hi.value - lo.value > Math.hypot(hi.moe, lo.moe) : null;
+    return { kind: "compare", unit: r.lens === "change" ? "pct" : "usd", rows: rows.map(({ moe: _m, ...x }) => x), city: median(rentValues(r, fr)) ?? undefined,
+      gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear }, areaWord };
   }
   if (layout === "trend") {
     if (!ev || !a.trend) return undefined;

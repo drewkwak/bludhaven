@@ -10,6 +10,8 @@ export interface AskSpec {
   cat?: string;
   /** A place phrase ("bed stuy", "queens"); resolved against the gazetteer. */
   place?: string;
+  /** Two to four places side by side ("astoria vs long island city"): all neighborhoods or all boroughs. */
+  places?: string[];
   lens?: "amount" | "change";
   rank?: "top" | "bottom";
   year?: number;
@@ -105,6 +107,22 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (spec.place && !place) return { ok: false, error: `no NYC place matches "${spec.place}"; use resolve_place` };
   if (place?.kind === "nta" || place?.kind === "borough") raw.focus = `${place.kind}:${place.id}`;
   else if (place?.kind === "tract") raw.sel = `tract:${place.id}`;
+  // Places side by side: the same as shift-clicking them, so the dossier splits into columns.
+  let compared: NonNullable<ReturnType<typeof resolvePlace>>[] = [];
+  if (spec.places?.length) {
+    if (spec.join || spec.nycha || spec.rank) return { ok: false, error: "places compares areas side by side; it does not combine with join, nycha or rank" };
+    for (const ph of spec.places.slice(0, 4)) {
+      const p = resolvePlace(cat, ph);
+      if (!p) return { ok: false, error: `no NYC place matches "${ph}"; use resolve_place` };
+      compared.push(p);
+    }
+    compared = [...new Map(compared.map((p) => [`${p.kind}:${p.id}`, p])).values()];
+    if (compared.length < 2) return { ok: false, error: "places needs two different places" };
+    if (compared.some((p) => p.kind !== compared[0]!.kind) || !["nta", "borough"].includes(compared[0]!.kind)) return { ok: false, error: "places must all be neighborhoods or all boroughs" };
+    // A neighborhood split into parts ("Bedford-Stuyvesant") brings each part, up to four columns.
+    raw.sel = compared.flatMap((p) => p.id.split("+").map((id) => `${p.kind}:${id}`)).slice(0, 4).join(",");
+    delete raw.focus;
+  }
   const steps: Step[] = [];
   const jb = spec.join ? cat.byId.get(spec.join.dataset) : undefined;
   if (spec.join) {
@@ -137,6 +155,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   // A focused place is drawn tract by tract, so a level only applies to citywide views.
   if (spec.level && !raw.focus && !raw.sel) raw.level = spec.level;
   if (raw.joinLevel) { raw.level = raw.joinLevel; delete raw.joinLevel; }
+  if (compared[0]?.kind === "nta" && ds.levels.includes("nta")) raw.level = "nta";
   if (spec.view && spec.view !== "map") raw.view = spec.view;
   const s: ViewSearch = { ...parseSearch(raw), steps };
   if (spec.nycha === "only") s.layers = ["rent", "boro"];
@@ -150,7 +169,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   const jMeasure = jb ? (jb.kind === "rent" ? (spec.join!.lens === "amount" ? "median rent" : "rent change") : `${jCatLabel ? `${jCatLabel} ` : ""}${jb.noun}`) : "";
   // A joined answer always takes our own template: its slots are the join's, and a model's wording
   // of "where" and "elsewhere" is the part most likely to be wrong.
-  let headline = jb ? undefined : spec.headline;
+  let headline = jb || compared.length ? undefined : spec.headline;
   if (headline) {
     const bad = checkHeadline(headline, [spec.year, spec.from].filter((y): y is number => !!y));
     if (bad) return { ok: false, error: `headline rejected: ${bad}. Use slots like {value}, {place}, {period}, {top}, {topValue}; never write numbers` };
@@ -159,7 +178,8 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";
     const lead = ds.kind === "rent" ? `{inValue} ${measure}` : `{inValue} ${measure} per ${unit.replace(/s$/, "").replace("ZIP code", "ZIP")}`;
     headline = `${lead} in ${unit} ${joinPhrase(jb, spec.join!, jCatLabel)}, vs {outValue} elsewhere in {place} ({period}).`;
-  } else if (spec.nycha === "only") headline = "NYCHA developments in {place}.";
+  } else if (compared.length) headline = `${measure[0]!.toUpperCase()}${measure.slice(1)}, side by side ({period}).`;
+  else if (spec.nycha === "only") headline = "NYCHA developments in {place}.";
   else if (spec.nycha) headline = `{value} ${measure} in tracts ${spec.nycha === "compare" ? "near and away from" : spec.nycha} NYCHA developments, {period}.`;
   else if (spec.rank) headline = `${spec.rank === "top" ? "Most" : "Least"} ${measure} in {place}: {${spec.rank}}, at {${spec.rank}Value} ({period}).`;
   else headline = `{value} ${measure} in {place}, {period}.`;
@@ -180,6 +200,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     if (/\bbuildings?\b/i.test(q)) assumptions.push("Answered by tract, not building by building");
   }
 
+  if (compared.length) assumptions.push(`${compared.map((p) => p.name).join(" vs ")}${compared[0]!.kind === "nta" ? ", by 2020 neighborhood" : ""}`);
   const where = place?.name ?? "the city";
   const followups: string[] = [];
   if (jb && spec.join!.cmp !== "vs") followups.push(`How do ${measure} and ${jMeasure} line up by tract?`);
