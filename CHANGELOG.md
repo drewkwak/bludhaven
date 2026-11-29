@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 21:30 — Bigger, brighter text
+
+- Text across the app is larger and brighter: body text is 14px (was 13), captions 13px (was 12),
+  headline sentences and values 16px (was 14). Main text is near-white, and the gray text is far
+  brighter: secondary text has 12:1 contrast (was 8.7:1), the faintest meta text 7.9:1 (was 5.4:1).
+- Text no longer renders in the thinner antialiased style on Macs, and the last hard-coded sizes
+  (chart ticks, figure labels) follow the shared sizes.
+
 ## 2026-11-28 21:30 — Ask runs on a shared question pool
 
 - Ask answers no longer show what each one cost. "How we got this" still names the models, the
