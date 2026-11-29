@@ -10,6 +10,22 @@ import { commandLine, mapReady, open } from "./helpers";
 // ask which one.
 
 /** What opened after the question was sent. */
+/**
+ * What a person must never read in an answer: a number that failed (NaN, undefined), a count out of
+ * nothing ("none of the 0", "0 of 0"), or a raw neighborhood code where its name belongs.
+ */
+const GARBLED = [/\bNaN\b/, /\bundefined\b/, /\b(?:none|any) of (?:the )?0\b/i, /\b0 of 0\b/, /\b(?:MN|BK|QN|BX|SI)\d{4}\b/];
+async function readsClean(page: Page, q: string) {
+  const text = [
+    await page.getByRole("complementary", { name: "Dossier" }).innerText({ timeout: 2000 }).catch(() => ""),
+    await page.getByRole("region", { name: "Answer" }).innerText({ timeout: 500 }).catch(() => ""),
+  ].join("\n");
+  for (const re of GARBLED) {
+    const m = re.exec(text);
+    expect(m ? text.slice(Math.max(0, m.index - 50), m.index + 50) : "", `${q} shows ${re}`).toBe("");
+  }
+}
+
 async function outcome(page: Page) {
   const url = new URL(page.url());
   const panel = page.locator("section[aria-label]").filter({ has: page.locator("h2, p") });
@@ -59,6 +75,8 @@ for (const u of USEFUL) {
     const o = await outcome(page);
     expect(o.ask ?? "", `${u.q} fell to the nearest-data list`).not.toMatch(/Nearest data/i);
     expect(o.path !== "/" || o.query || !!o.ask, `${u.q}: ${JSON.stringify(o)}`).toBe(true);
+    await page.waitForTimeout(1500); // panels fill in after the URL moves; nothing marks "done"
+    await readsClean(page, u.q);
   });
 }
 
@@ -94,6 +112,16 @@ test("a neighborhood picked from the 'which neighborhood' panel answers for it",
       { timeout: 30_000 },
     )
     .toBe(true);
+  await readsClean(page, "crime in Bushwick (East)");
+});
+
+test("a name that covers several neighborhoods reads all of them, by name", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Which restaurants in Bushwick are failing inspections?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
+  await readsClean(page, "restaurants in Bushwick");
 });
 
 test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {

@@ -62,10 +62,15 @@ function clef(input: { state?: { question?: string }; questions?: Record<string,
   return { answers, usage: { prompt_tokens: 400, completion_tokens: 40 } };
 }
 
-function muse(input: { messages?: { role: string; content?: string | null }[]; tool_choice?: unknown }) {
+function muse(input: { messages?: { role: string; content?: string | null }[]; tool_choice?: unknown; tools?: unknown }) {
   if (input.tool_choice && typeof input.tool_choice === "object")
     throw new Error("AiError: 5006: tool_choice must be \"auto\" or \"none\"");
   const user = [...(input.messages ?? [])].reverse().find((m) => m.role === "user")?.content ?? "";
+  // No tools: a plain-words answer (ask/explain), echoing the first fact it was given.
+  if (!("tools" in input)) {
+    const fact = /\n- (.+)/.exec(user)?.[1] ?? "No facts were given.";
+    return { choices: [{ message: { role: "assistant", content: `From the facts: ${fact}` } }], usage: { prompt_tokens: 600, completion_tokens: 80 } };
+  }
   // The system prompt lists the datasets one per line ("id: noun, years"); pick the best word match.
   const system = input.messages?.find((m) => m.role === "system")?.content ?? "";
   const qs = words(user);
