@@ -55,4 +55,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("y76i-bdw7"), geography: "Police precincts", cadence: "Quarterly", licence: OPEN, domain: "safety",
     notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
   },
+  bikelanes: {
+    id: "bikelanes", name: "Bike lanes by install year", source: "NYC Department of Transportation",
+    sourceUrl: NYC("mzxg-pwib"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "transit",
+    notes: "Kilometres of current bike route by DOT facility class (protected lanes and paths, painted lanes, shared lanes and signed routes) and by the year each segment was installed. Segments are placed by their midpoint; retired routes are left out.",
+  },
 };
