@@ -312,6 +312,8 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
   const most = Math.max(0, ...losing.map((x) => x.from - x.to));
   const worst = losing.find((x) => x.from - x.to >= most - 1 / 6) ?? null;
   const every = n > 1 && losing.length === n;
+  // Less than the half hours above can show (QA-115): say the minutes, so the box agrees with the 3D view.
+  const trim = b?.kept && !worst ? b.hours.map((h, i) => ({ f: i + 1, min: Math.round(((h - b.kept![i]!) * 60) / 10) * 10 })).reduce((a, x) => (x.min > a.min ? x : a), { f: 0, min: 0 }) : null;
   return (
     <section id="sunlight" aria-labelledby="sunlight-h" {...stylex.props(s.plan)}>
       <div {...stylex.props(s.planHd)}>
@@ -335,6 +337,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
           <p {...stylex.props(s.planP)}>
             <b {...stylex.props(ps.b)}>A {count(q.stories)}-story building {q.status === "permitted" ? "has its permit" : "has approved plans"}, {count(q.distM)} m to the {q.side}.</b>
             {b?.kept ? (worst ? <> Once it&apos;s up, {every ? `every floor would lose direct sun: ${floorName(worst.f)}` : floorName(worst.f)} would get <b {...stylex.props(ps.b)}>{aboutHours(worst.to)}</b> instead of {aboutHours(worst.from).replace(/^about /, "")}.</>
+              : trim && trim.min > 0 ? ` In winter it would cost ${n > 1 ? floorName(trim.f) : "the building"} only about ${trim.min} minutes of direct sun.`
               : " In winter it wouldn't cut the direct sun here.") : null}{" "}
             <span {...stylex.props(s.planWhen)}>
               {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`} · DOB job {q.job}
