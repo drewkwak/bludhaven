@@ -134,8 +134,11 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
  */
 export function passes(c: Candidate, q: number): boolean {
   const r = c.test.ratio;
-  const dirOk = Number.isFinite(r) ? Math.sign(Math.log(Math.max(1e-9, r))) === c.dir : c.dir > 0;
-  const farEnough = Number.isFinite(r) ? Math.abs(Math.log(Math.max(1e-9, r))) >= Math.log(RULES.minRatio) : true;
+  // A place with no records before has no earlier share to compare with: usually coverage that
+  // started late (a new inspection program, a new address), not a shift. Never a finding.
+  if (!Number.isFinite(r) || r <= 0 || !(c.expected > 0)) return false;
+  const dirOk = Math.sign(Math.log(r)) === c.dir;
+  const farEnough = Math.abs(Math.log(r)) >= Math.log(RULES.minRatio);
   const bigEnough = (c.dir > 0 ? c.observed : c.expected) >= RULES.minRecords;
   return q <= RULES.fdr && c.pConfirm < RULES.confirm && c.holds && dirOk && farEnough && bigEnough;
 }

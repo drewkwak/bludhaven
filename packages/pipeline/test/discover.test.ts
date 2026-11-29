@@ -125,6 +125,12 @@ describe("discovery on synthetic data", () => {
     expect(s.changepoint.filter((x) => x.pass && x.i === 2)).toEqual([]);
     expect(passes({ dir: 1, p: 0, pConfirm: 0, holds: true, start: 0, observed: 10, expected: 2, test: shareTest(10, 100, 2, 100, 1) }, 0)).toBe(false);
   });
+
+  test("a place with no records before never passes: there is no earlier share to compare with", () => {
+    const t = shareTest(80, 100, 0, 100, 1);
+    expect(t.ratio).toBe(Infinity);
+    expect(passes({ dir: 1, p: 0, pConfirm: 0, holds: true, start: 0, observed: 80, expected: 0, test: t }, 0)).toBe(false);
+  });
 });
 
 describe("findings", () => {
