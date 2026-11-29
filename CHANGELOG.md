@@ -14,6 +14,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The Brief shows the top published findings under "Found", each opening its data on the map.
   Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
   not show, a share image, and a list at /findings that keeps retired findings.
+
 ## 2026-11-28 20:49 — Letter grades beside restaurant violations
 
 - A place's restaurant inspection panel now also shows the letter grades posted there: the share
