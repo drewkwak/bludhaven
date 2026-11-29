@@ -116,7 +116,7 @@ describe("asking about cameras", () => {
   test("a count or a place makes it a question for the count panel", () => {
     const none = { sel: [], focus: undefined };
     expect(cameraQuery("how many flock cameras are in Bushwick", none)?.measures).toEqual([{ dataset: "alpr" }]);
-    expect(cameraQuery("surveillance cameras near 406 Monroe St", none)?.op).toBe("records");
+    expect(cameraQuery("surveillance cameras near 350 5th Ave", none)?.op).toBe("records");
     expect(cameraQuery("flock cameras", none)).toBeUndefined();
     expect(cameraQuery("how many restaurants", none)).toBeUndefined();
   });

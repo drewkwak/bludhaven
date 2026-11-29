@@ -1,4 +1,4 @@
-// "How many license plate readers are in Bushwick?", "Flock cameras near 406 Monroe St" (the alpr
+// "How many license plate readers are in Bushwick?", "Flock cameras near 350 5th Ave" (the alpr
 // set): how many readers volunteers have mapped in a place or within walking distance of an
 // address, who runs them, and the nearest ones with their OpenStreetMap pages. Citywide, the
 // neighborhoods with the most. The set is community-mapped and incomplete, and the answer says so.

@@ -182,7 +182,7 @@ export function environmentQuery(q: string): Query | undefined {
 /** License-plate readers: Flock and the others, by the words people use (lib/parse turns the same words into the layer). */
 export const cameraWords = (q: string) => /\b(flock( safety)?|deflock|a?lprs?|licen[cs]e[ -]?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?)\b/i.test(q);
 /**
- * "How many license plate readers are in Bushwick?", "flock cameras near 406 Monroe St": a count
+ * "How many license plate readers are in Bushwick?", "flock cameras near 350 5th Ave": a count
  * from the alpr set (features/place/CameraCount). A plain "flock cameras" is a map, not a count.
  */
 export function cameraQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">): Query | undefined {
