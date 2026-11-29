@@ -12,7 +12,7 @@
 //
 // `today` is the score from the live staging answer where `measured` is set (2026-11-29, 06:20 UTC).
 // Unmeasured scores are read from what the route, the compiled view and the renderers show; the
-// re-score of 2026-11-29 (PRs #58, #72) is read against local data, since staging does not yet hold
+// re-score of 2026-11-29 (PRs #58, #72, #74) is read against local data, since staging does not yet hold
 // the buildings, owners, ACS and landlords sets these routes read. `needs` names what
 // must exist before the ideal is possible: a grammar piece, an answer shape, or data.
 import type { Op } from "@bludhaven/schema";
@@ -61,7 +61,7 @@ export const USEFUL: UsefulCase[] = [
   C(3, "renter", "Who owns this building, and what else do they own?", "building",
     { op: "records", entity: "network", measures: ["pluto"], shows: "The owner of record and the network it belongs to (ADR 0013): lots, homes, boroughs, its worst buildings by violations per home, with the map ringing every lot." },
     ["Ask context: the building on screen", "network entity in Ask (refusal rule must allow owners of record)"],
-    e(3, "Opens the home view (no model call). Owner network named and linked in the header; its other lots are one click away.")),
+    e(5, "Opens the building page at its landlord network: the network named, its lots and homes, the evidence, and every lot one click away.")),
   C(4, "renter", "Does this landlord have a lot of violations?", "building",
     { op: "profile", entity: "network", measures: ["hpd", "dobviol", "ecb", "litigations"], norm: "per.homes", shows: "The network's violations per home against all networks of similar size, with its worst buildings named." },
     ["Ask context: the building on screen", "network percentiles"],
@@ -73,7 +73,7 @@ export const USEFUL: UsefulCase[] = [
   C(6, "renter", "Are there bedbug reports at this address?", "building",
     { op: "records", entity: "lot", measures: ["bedbugs"], shows: "The building's own bedbug filings by year: units infested, eradicated and reinfested, with the filing dates." },
     ["Ask context: the building on screen", "bedbugs as a building lane (it is filed per building)"],
-    e(4, "Opens the home view (no model call). Units with bedbugs as a building row.")),
+    e(5, "Opens the building page at its records: the building's own bedbug filings with units and months.")),
   C(7, "renter", "How many evictions has this building had?", "building",
     { op: "records", entity: "lot", measures: ["evictions"], shows: "The count since 2017 with the year of each, against the typical building of its size, and the neighborhood's rate." },
     ["Ask context: the building on screen"],
@@ -89,7 +89,7 @@ export const USEFUL: UsefulCase[] = [
   C(10, "renter", "How far is the nearest subway?", "building",
     { op: "records", entity: "lot", measures: ["lotfacts"], shows: "The nearest entrances with lines and walking distance, and stations within ten minutes." },
     ["Ask context: the building on screen", "Ask can read lotfacts (nearest entrance landed in #52)"],
-    m(0, "Refused as no data; nearest entrance is now published per lot.")),
+    e(4, "Opens the home view for the building on screen, with the nearest subway entrance and its distance.")),
   C(11, "renter", "How noisy is this block at night?", "building",
     { op: "profile", entity: "lot", measures: ["311x.noise"], shows: "Noise complaints within a block, by hour of day with night marked, against the typical block; the top kinds (party, music, construction)." },
     ["Ask context: the building on screen", "radius entity (around a lot)", "hour-of-day breakdown"],
@@ -97,15 +97,15 @@ export const USEFUL: UsefulCase[] = [
   C(12, "renter", "Are there rats on this street?", "building",
     { op: "records", entity: "lot", measures: ["rodents"], shows: "Rodent inspections on the block and the lot, with active rat signs and their dates, against the neighborhood." },
     ["Ask context: the building on screen", "radius entity", "rodents as a building lane"],
-    e(3, "Opens the home view (no model call). Failed rat inspections for the area; the block's own inspections not yet shown.")),
+    e(4, "Opens the building page at its records: the lot's own rodent inspections and when rats were last found.")),
   C(13, "renter", "Is there construction planned next door?", "building",
     { op: "records", entity: "lot", measures: ["dobfilings", "dobbispermits"], shows: "Open job filings and permits on the lot and its block neighbors: what kind, how big, when filed." },
     ["Ask context: the building on screen", "block neighbors in Ask (the building page has them)"],
-    m(1, "Refused; the filings lane and block list exist.")),
+    e(2, "Opens the building page at the lots on its block; DOB permits for those lots are not listed yet.")),
   C(14, "renter", "What did this building last sell for?", "building",
     { op: "records", entity: "lot", measures: ["sales"], shows: "The last sales with price, date and price per unit, against the neighborhood's median for similar buildings." },
     ["Ask context: the building on screen", "sale prices in the sales lane (counts only today)"],
-    e(2, "Opens the home view (no model call). Sales count; last price not shown yet.")),
+    e(5, "Opens the building page at its sales: every recorded sale with month and price.")),
 
   // ── Neighborhoods ─────────────────────────────────────────────────────────────────────────────
   C(15, "neighborhood", "Tell me everything about this tract", "tract",
