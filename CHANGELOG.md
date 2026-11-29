@@ -29,6 +29,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
   building makes. An address our index knows in one borough also checks the city's geocoder for the
   same address in another, and asks which.
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
 ## 2026-11-29 13:30 — Busy buildings open on their records
 
 - On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active
@@ -51,6 +59,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
   not Citi Bike trips.
 
+
+## 2026-11-29 10:05 — Ask from any page
+
+- Building, ZIP code, tract and neighborhood pages now have the command line at the top (⌘K focuses
+  it). A question about "this building", "this block", "the landlord" or "here" typed there is
+  answered about the page's own place: "Are there rats on this block?" on a building page opens the
+  rodent inspections on that block. Anything else searches the city as usual.
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 
 - A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an

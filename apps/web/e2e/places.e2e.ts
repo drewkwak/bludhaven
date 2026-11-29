@@ -143,3 +143,20 @@ test("a record type on a tract page opens those records on the map, the tract se
   await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
 });
+
+test("a question typed on a building page is about that building", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  await page.keyboard.press("ControlOrMeta+k");
+  const box = page.getByRole("searchbox", { name: /^Ask about 475 Tompkins Avenue/ });
+  await expect(box).toBeFocused();
+  await box.fill("Are there rats on this block?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/e=lot(?::|%3A)3018520001/);
+  expect(page.url()).not.toContain("#ask=");
+  await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
+});
+
+test("a ZIP page has the command line too", async ({ page }) => {
+  await open(page, "/z/11216");
+  await expect(page.getByRole("searchbox", { name: /^Ask about ZIP 11216/ })).toBeVisible();
+});
