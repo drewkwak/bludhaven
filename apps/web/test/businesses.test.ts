@@ -99,6 +99,8 @@ describe("a question around a business name (QA-41)", () => {
     expect(chain[0]!.whole).toBe(false);
     expect(chain[0]!.branches).toBe(2);
     expect(rankBusinesses("is joe's pizza carmine st clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
+    // The home page's restaurant goal sends its example as written, with a comma (QA-102).
+    expect(rankBusinesses("is Joe's Pizza, Carmine St clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
   });
   test("a question about something else names no business", () => {
     expect(rankBusinesses("is pizza clean in brooklyn", shops).some((h) => h.named)).toBe(false);

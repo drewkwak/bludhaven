@@ -80,6 +80,14 @@ export const GOALS: Goal[] = [
   },
 ];
 
+/**
+ * The goals this deployment can answer. "A restaurant" opens a business page, so it needs the
+ * businesses set: without it the question fell to a citywide inspection map (QA-102).
+ */
+export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
+  return GOALS.filter((g) => g.id !== "food" || "businesses" in datasets);
+}
+
 /** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
 export function questionFor(id: GoalId, blank: string): string {
   const b = blank.trim().replace(/[?.!]+$/, "");

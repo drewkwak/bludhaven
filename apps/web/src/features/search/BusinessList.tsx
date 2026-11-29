@@ -52,7 +52,7 @@ export async function nameMatch(q: string, files: BusinessFiles): Promise<{ id: 
       ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }
       : null;
   });
-  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 1000))]);
+  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 2000))]);
 }
 
 export function BusinessSuggest({

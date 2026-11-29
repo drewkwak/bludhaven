@@ -10,15 +10,15 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { GOALS, questionFor, type GoalId } from "./goals";
+import { goalsFor, questionFor, type Goal, type GoalId } from "./goals";
 
-export function Guide({ onExplore, datasets, updated }: { onExplore: () => void; datasets: number; updated?: string }) {
+export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
   const [goal, setGoal] = useState<GoalId>("building");
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const g = GOALS.find((x) => x.id === goal)!;
-  const q = questionFor(goal, text || g.example);
+  const g = goals.find((x) => x.id === goal) ?? goals[0]!;
+  const q = questionFor(g.id, text || g.example);
   const pick = (next: GoalId) => {
     setGoal(next);
     input.current?.focus();
@@ -44,7 +44,7 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
         <fieldset {...stylex.props(s.set)}>
           <legend {...stylex.props(s.label)}>What do you want to know?</legend>
           <div {...stylex.props(s.goals)}>
-            {GOALS.map((x) => (
+            {goals.map((x) => (
               <label key={x.id} {...stylex.props(s.goal, x.id === goal && s.goalOn)}>
                 <input
                   type="radio"
