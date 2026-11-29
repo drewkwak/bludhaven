@@ -55,7 +55,8 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const ticks: number[] = [];
   for (let v = y0; v <= y1 + 1; v += step) ticks.push(v);
   // First and last always; every fifth year between, unless it would crowd an end label.
-  const yearTicks = pts.filter((p) => p.year === yr0 || p.year === yr1 || (p.year % 5 === 0 && p.year - yr0 >= 3 && yr1 - p.year >= 3));
+  // Five years from either end at least: at panel width a year is about 9px, and a label about 30px.
+  const yearTicks = pts.filter((p) => p.year === yr0 || p.year === yr1 || (p.year % 5 === 0 && p.year - yr0 >= 5 && yr1 - p.year >= 5));
 
   // The cursor snaps to estimates this place has; with none chosen, the key reads the latest.
   const at = cur != null ? byYear.get(cur) ?? last : last;
