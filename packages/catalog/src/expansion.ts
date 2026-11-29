@@ -83,6 +83,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "buildings",
     notes: "Each DOB job filed in three years, by block, and the largest housing projects per neighborhood over five.",
   },
+  hpdopen: {
+    id: "hpdopen", name: "Open HPD violations, named", source: "NYC Department of Housing Preservation and Development",
+    sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "Each building's worst open violations, class C first, in HPD's words.",
+  },
   transit: {
     id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",
     sourceUrl: "https://new.mta.info/developers", geography: "Subway stations", cadence: "As the schedule changes", licence: "MTA data feed terms",
