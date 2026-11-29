@@ -11,7 +11,7 @@ import { useDetails } from "../../lib/data";
 import { useCase } from "../../lib/casefile";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
-import { setRailShut } from "./railShut";
+import { setRailShut, takeRailTab } from "./railShut";
 
 // The case file's tabs open on a click; their code loads then.
 const CaseTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.CaseTab })));
@@ -36,7 +36,7 @@ function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: 
  * Data tab (lens, geography and every layer), which is what the rail used to be. */
 export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[]; current: Record<string, string | number> }) {
   const { steps } = useCase();
-  const [tab, setTab] = useState<"case" | "saved" | "data" | null>(null);
+  const [tab, setTab] = useState<"case" | "saved" | "data" | null>(takeRailTab);
   const shown = tab ?? (steps.length > 1 ? "case" : "data");
   return (
     <nav aria-label="Casefile" {...stylex.props(s.rail, search.rail && s.railOpen)}>
