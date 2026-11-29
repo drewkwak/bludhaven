@@ -25,7 +25,7 @@ export function buildingCard(v: BuildingView): Card {
   const years = Array.from({ length: last.year - START + 1 }, (_, i) => START + i);
   const perYear = (key: string) => years.map((y) => laneSum(lot.e[key], monthIndex(y, 1), monthIndex(y, 12)));
   const hpd = perYear("hpdviol");
-  const all = years.map((y) => Object.entries(lot.e).filter(([k]) => !k.includes(":")).reduce((n, [, p]) => n + laneSum(p, monthIndex(y, 1), monthIndex(y, 12)), 0));
+  const all = years.map((y) => Object.entries(lot.e).filter(([k]) => !k.includes(":") && !k.includes(".")).reduce((n, [, p]) => n + laneSum(p, monthIndex(y, 1), monthIndex(y, 12)), 0));
   const useHpd = hpd.some((n) => n > 0);
   const series = useHpd ? hpd : all;
   const total = series.reduce((a, b) => a + b, 0);

@@ -6,7 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { config, paths } from "../config";
 import { log } from "../log";
 import { queryFor } from "../sources/points/pull";
-import { asPointSource, LOT_PULLS, PLUTO_FACTS, type LotSource } from "./sources";
+import { asPointSource, LOT_PULLS, PLUTO_FACTS, RENTSTAB, type LotSource } from "./sources";
 
 const PAGE = 1_000_000;
 export const lotRaw = (...p: string[]) => paths.raw("buildings", ...p);
@@ -54,29 +54,38 @@ export async function rowsUpdatedAt(id: string) {
   return (JSON.parse(new TextDecoder().decode(r)) as { rowsUpdatedAt: number }).rowsUpdatedAt;
 }
 
-interface Meta { rowsUpdatedAt: number; years: number[]; pulledAt: string }
+interface Meta { rowsUpdatedAt: number; years: number[]; pulledAt: string; /** The query's shape; a change pulls every year again. */ q?: string }
+
+/** A short hash of what a source selects and filters, so a changed query never reuses old files. */
+export const querySig = (s: LotSource) => {
+  const ps = asPointSource(s);
+  return createHash("sha256").update(JSON.stringify(queryFor(ps, ps.parts[0]!, 2000))).digest("hex").slice(0, 12);
+};
 
 async function pullSource(s: LotSource, force: boolean) {
-  const dir = lotRaw(s.id);
+  const dir = lotRaw(s.dir ?? s.id);
   await mkdir(dir, { recursive: true });
   const stamp = await rowsUpdatedAt(s.id);
   const metaFile = `${dir}/meta.json`;
-  const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as Meta) : undefined;
-  if (prev?.rowsUpdatedAt === stamp && !force) return log(`buildings/${s.id}: unchanged, skipped`);
+  const q = querySig(s);
+  const read = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as Meta) : undefined;
+  // Files from another query are not reused. Files from before signatures existed are trusted once.
+  const prev = read && (read.q === undefined || read.q === q) ? read : undefined;
+  if (prev?.rowsUpdatedAt === stamp && !force) return log(`buildings/${s.dir ?? s.id}: unchanged, skipped`);
   const now = new Date().getFullYear();
   const ps = asPointSource(s);
   const part = ps.parts[0]!;
   const years: number[] = [];
   for (let y = s.from; y <= Math.min(now, s.to ?? now); y++) {
     const file = `${dir}/${y}.csv`;
-    if (!force && y < now - 1 && prev?.years.includes(y) && (await Bun.file(file).exists())) { years.push(y); continue; }
+    if (!force && !s.snapshot && y < now - 1 && prev?.years.includes(y) && (await Bun.file(file).exists())) { years.push(y); continue; }
     const t0 = performance.now();
     const months = s.chunk === "month" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [undefined];
     const n = await pullCsv(s.id, months.map((m) => queryFor(ps, part, y, m) as Record<string, string>), file);
-    log(`buildings/${s.id} ${y}: ${n.toLocaleString()} lot-months in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+    log(`buildings/${s.dir ?? s.id} ${y}: ${n.toLocaleString()} lot-months in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
     years.push(y);
   }
-  await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, years, pulledAt: new Date().toISOString() } satisfies Meta, null, 1));
+  await Bun.write(metaFile, JSON.stringify({ rowsUpdatedAt: stamp, years, pulledAt: new Date().toISOString(), q } satisfies Meta, null, 1));
 }
 
 async function pullPluto(force: boolean) {
@@ -89,15 +98,38 @@ async function pullPluto(force: boolean) {
   log(`buildings/pluto ${stamp}: ${n.toLocaleString()} lots`);
 }
 
+/** The rent-stabilization files, kept whole; a HEAD request's ETag gates the download. */
+async function pullRentstab(force: boolean) {
+  const dir = lotRaw("rentstab");
+  await mkdir(dir, { recursive: true });
+  for (const r of RENTSTAB) {
+    const file = `${dir}/${r.name}.csv`;
+    const metaFile = `${dir}/${r.name}.json`;
+    const head = await fetch(r.url, { method: "HEAD", signal: AbortSignal.timeout(60_000) });
+    if (!head.ok) throw new Error(`${r.name}: HTTP ${head.status}`);
+    const etag = head.headers.get("etag") ?? head.headers.get("last-modified") ?? "";
+    const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as { etag: string }) : undefined;
+    if (!force && prev?.etag === etag && (await Bun.file(file).exists())) { log(`buildings/rentstab ${r.name}: unchanged, skipped`); continue; }
+    const res = await fetch(r.url, { signal: AbortSignal.timeout(600_000) });
+    if (!res.ok) throw new Error(`${r.name}: HTTP ${res.status}`);
+    const body = new Uint8Array(await res.arrayBuffer());
+    await Bun.write(file, body);
+    await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
+    await Bun.write(metaFile, JSON.stringify({ etag, url: r.url, pulledAt: new Date().toISOString() }, null, 1));
+    log(`buildings/rentstab ${r.name}: ${(body.byteLength / 1e6).toFixed(1)} MB`);
+  }
+}
+
 export async function pullLots(only: string[] = [], opts: { force?: boolean } = {}) {
   const force = !!opts.force;
   if (!only.length || only.includes("pluto")) await pullPluto(force).catch((e) => log(`buildings/pluto: pull failed, skipped (${String(e).slice(0, 300)})`));
+  if (!only.length || only.includes("rentstab")) await pullRentstab(force).catch((e) => log(`buildings/rentstab: pull failed, skipped (${String(e).slice(0, 300)})`));
   for (const s of LOT_PULLS) {
-    if (only.length && !only.includes(s.lane) && !only.includes(s.id)) continue;
+    if (only.length && !only.includes(s.lane) && !only.includes(s.id) && !(s.key && only.includes(s.key)) && !(s.dir && only.includes(s.dir))) continue;
     try {
       await pullSource(s, force);
     } catch (e) {
-      log(`buildings/${s.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
+      log(`buildings/${s.dir ?? s.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
     }
   }
 }
