@@ -19,6 +19,30 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Pages are served with a nonce-based Content Security Policy that also enforces Trusted Types,
   plus HSTS, nosniff, a strict referrer policy, a permissions policy (location only) and
   framing denied.
+## 2026-11-28 20:19 — Sparklines show the typical tract
+
+- In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
+  faint dotted line on the same scale, and a short tick at the map's year, so the "×" beside it
+  reads as a history: a restaurant block that was ordinary until 2021 and has run far above since.
+
+## 2026-11-28 21:05 — The table draws its margins
+
+- The Table view starts each row with its map color (dotted when the change is within its margin,
+  hatched with no estimate), and ends it with the value as a dot and its 90% margin as a whisker on
+  one axis from the 1st to the 99th percentile. A change within its margin is a hollow dot with a
+  dashed whisker; a value past either edge is an arrow. Sorting by the biggest rises now shows at a
+  glance which ones the survey can't tell apart from small ones.
+
+## 2026-11-28 20:50 — Where records rose or fell
+
+- A dataset on the map (HPD violations, crime complaints, 311 and the rest) can show change as
+  well as counts: "Change since 2019" in its legend colors each area by the percent change in the
+  same diverging colors as rent. A change is dotted when it is within what chance alone would give
+  at 90% (for counts a and b, a gap under 1.645 √(a + b)), so a quiet tract going from 4 to 8 does
+  not read as a surge.
+- The default baseline is five years back, moved to 2019 when that would land on 2020 or 2021,
+  whose counts the pandemic pushed down.
+
 ## 2026-11-28 20:35 — The typical place over time
 
 - Each lane of the records strip on place pages carries a thin line for the typical place of the

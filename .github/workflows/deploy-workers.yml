@@ -18,12 +18,16 @@ on:
       worker_suffix: { type: string, default: "", description: "-staging, or empty for production" }
       tiles: { type: boolean, default: false, description: Deploy the tile Worker even if unchanged }
       data: { type: boolean, default: false, description: Copy pub/ from DATA_FROM_BUCKET first }
+    outputs:
+      url: { description: The deployed app's origin, value: "${{ jobs.deploy.outputs.url }}" }
 permissions: { contents: read }
 jobs:
   deploy:
     runs-on: ubuntu-24.04
     environment:
       name: ${{ inputs.environment }}
+      url: ${{ steps.web.outputs.url }}
+    outputs:
       url: ${{ steps.web.outputs.url }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

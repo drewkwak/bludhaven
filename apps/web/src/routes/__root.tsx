@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
+// Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
+// below and the @font-face in app.css name the same URL.
+import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
 
@@ -27,7 +30,7 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "data:," },
-      { rel: "preload", href: "/fonts/inter-sub.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: interUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   component: () => (

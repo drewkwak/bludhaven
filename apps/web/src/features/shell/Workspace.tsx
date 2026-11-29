@@ -120,8 +120,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat) : undefined; } : null,
-    [primaryDs, search.year, search.cat],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined) : undefined; } : null,
+    [primaryDs, search.year, search.cat, search.lens, search.from],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Brushing and list hover in the dossier light areas on the map.
@@ -160,7 +160,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const caption = !r ? undefined
     : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : search.steps.some((x) => x.kind === "set")
@@ -179,8 +179,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const neutralView = search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure");
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
+  // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
+  // legend does not jump when they appear (CLS).
+  const pending = !fr;
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws.

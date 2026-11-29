@@ -3,7 +3,7 @@
 @layer reset;
 @font-face {
   font-family: Inter;
-  src: url(/fonts/inter-sub.woff2) format("woff2");
+  src: url(./fonts/inter-sub.woff2) format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }

@@ -240,7 +240,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
         </table>
         <p {...stylex.props(s.mth)}>Change since {h.baseline}, {r.basis === "nominal" ? "nominal" : "after inflation"}. Borough values are 1-year estimates and are not comparable with the tract map's 5-year spans.</p>
       </details>
-      {fr && places && r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
+      {r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
       <Sources ids={["rent", "geo", ...Object.keys(boot.datasets).filter((d) => d !== "rent" && d !== "geo")]} boot={boot} />
     </div>
   );
@@ -312,13 +312,13 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
                   <td {...stylex.props(s.td)}>{e.name}{e.scope !== "this tract" ? <span {...stylex.props(s.dimText)}> · {e.scope}</span> : null}</td>
                   <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
                   <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical tract: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
-                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} /></td>
+                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} typical={e.typical} at={j} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter.</p> : null}
+        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.</p> : null}
       </div>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
@@ -353,20 +353,25 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   );
 }
 
-/** Citywide: brush the distribution of every tract, and the neighborhoods at each end. */
-function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Frame; places: Places; onFocus: (f: string) => void; linked: Linked }) {
+/**
+ * Citywide: brush the distribution of every tract, and the neighborhoods at each end. Until the
+ * frame and places load it renders the same blocks empty, at the same height, so nothing below
+ * it moves when they arrive (CLS).
+ */
+function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Frame | undefined; places: Places | undefined; onFocus: (f: string) => void; linked: Linked }) {
   const amount = r.lens === "amount";
   const fmt = (v: number) => (amount ? usd(v) : pct(v, 0));
-  const vals = useMemo(() => fr.ids.map((_, i) => metricOf(r, fr, i)), [fr, r.lens]);
+  const vals = useMemo(() => (fr ? fr.ids.map((_, i) => metricOf(r, fr, i)) : []), [fr, r.lens]);
   const city = useMemo(() => vals.filter((v): v is number => v != null), [vals]);
-  const rank = useMemo(() => rankNtas(r, fr, places, undefined), [fr, r.lens]);
+  const rank = useMemo(() => (fr && places ? rankNtas(r, fr, places, undefined) : undefined), [fr, places, r.lens]);
   const [brush, setBrush] = useState<[number, number] | null>(null);
-  const ids = (b: [number, number] | null) => (b ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i]! >= b[0] && vals[i]! < b[1])) : null);
+  const ids = (b: [number, number] | null) => (b && fr ? new Set(fr.ids.filter((_, i) => vals[i] != null && vals[i]! >= b[0] && vals[i]! < b[1])) : null);
+  const ready = !!fr && !!places;
   const lit = ids(brush);
   const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
     <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={onActivate(() => onFocus(`nta:${x.id}`))}>
       <td {...stylex.props(s.td, s.rk)}>{n}</td>
-      <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places.nta[x.id]?.[1]}</span></td>
+      <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places?.nta[x.id]?.[1]}</span></td>
       <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}</td>
     </tr>
   );
@@ -374,23 +379,30 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
     <>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>{amount ? "Rent across all tracts" : "Change across all tracts"}</span><span>{per(r, r.year)}</span></h3>
-        <Histogram values={city} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
-          onBrush={(b) => { setBrush(b); linked.setHighlight(ids(b)); }}
-          summary={`${city.length} tracts with values.`} />
+        <Histogram values={city} cityValues={city} breaks={fr?.breaks ?? []} format={ready ? fmt : () => "\u00a0"} brush={brush}
+          onBrush={(b) => { if (!ready) return; setBrush(b); linked.setHighlight(ids(b)); }}
+          summary={ready ? `${city.length} tracts with values.` : "Loading tracts."} />
         <p {...stylex.props(s.mth)}>
           {brush && lit ? <>{lit.size.toLocaleString("en-US")} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" {...stylex.props(s.inline)} onClick={() => { setBrush(null); linked.setHighlight(null); }}>Clear</button></>
             : <>Drag across the bars to find those tracts on the map.</>}
         </p>
       </div>
-      {rank ? (
-        <div {...stylex.props(s.blk)}>
-          <h3 {...stylex.props(s.h3)}><span>Neighborhoods, by their typical tract</span><span>{rank.of}</span></h3>
-          <RankStrip values={rank.rows} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
+      {rank || !ready ? (
+        <div {...stylex.props(s.blk)} aria-busy={!ready}>
+          <h3 {...stylex.props(s.h3)}><span>Neighborhoods, by their typical tract</span><span>{rank?.of ?? "\u00a0"}</span></h3>
+          <RankStrip values={rank?.rows ?? []} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
           <table {...stylex.props(s.table)}>
             <tbody>
-              {rank.rows.slice(0, 5).map((x, i) => row(x, i, i + 1))}
-              <tr><td colSpan={3} {...stylex.props(s.td, s.dimText)}>…</td></tr>
-              {rank.rows.slice(-3).map((x, i) => row(x, i + 1, rank.of - 2 + i))}
+              {rank ? (
+                <>
+                  {rank.rows.slice(0, 5).map((x, i) => row(x, i, i + 1))}
+                  <tr><td colSpan={3} {...stylex.props(s.td, s.dimText)}>…</td></tr>
+                  {rank.rows.slice(-3).map((x, i) => row(x, i + 1, rank.of - 2 + i))}
+                </>
+              ) : (
+                // Nine placeholder rows, one line each, the height of the real list.
+                Array.from({ length: 9 }, (_, i) => <tr key={i} {...stylex.props(i > 0 && s.ruled)}><td colSpan={3} {...stylex.props(s.td)}>{"\u00a0"}</td></tr>)
+              )}
             </tbody>
           </table>
           <p {...stylex.props(s.mth)}>Click any neighborhood to focus the map on it. Neighborhoods with fewer than 3 tracts with values are left out.</p>
@@ -530,7 +542,10 @@ export function Skeleton({ kind, id }: { kind: string; id: string }) {
 }
 
 function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
-  const details = useDetails();
+  // The inlined datasets' sources come with the page; the catalog chunk loads only for the rest.
+  const missing = ids.some((d) => boot.root.datasets[d] && !boot.sources?.[d]);
+  const loaded = useDetails(missing);
+  const details = missing ? loaded : boot.sources;
   return (
     <div {...stylex.props(s.blk)}>
       <h3 {...stylex.props(s.h3)}><span>Sources</span><span>refreshed</span></h3>

@@ -2,7 +2,7 @@
 // 500 ms), into a box already sized for it, so nothing shifts. Instruments sit in a strip docked
 // under the map; nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -17,11 +17,15 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
-import { Table } from "../table/Table";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
+
+// The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
+// Table button starts the download, so the switch is instant.
+const loadTable = () => import("../table/Table");
+const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
@@ -155,16 +159,16 @@ export const Stage = forwardRef<StageApi, {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
-    m.setRamp(eventFrame ? palettes.dark.count : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    m.setRamp(eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm = !eventFrame && r.lens === "change" && a.change != null && !a.clear;
+      const wm = (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
       next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
   const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
@@ -258,7 +262,9 @@ export const Stage = forwardRef<StageApi, {
         inert={search.view === "table" ? true : undefined} />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
-        <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        <Suspense fallback={null}>
+          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
@@ -291,6 +297,7 @@ export const Stage = forwardRef<StageApi, {
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
