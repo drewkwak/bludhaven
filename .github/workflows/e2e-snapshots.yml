@@ -1,0 +1,31 @@
+# Re-takes the end-to-end screenshots in the same image CI compares them in, and commits the ones
+# that changed to the branch it runs on. Run it from the Actions tab (or the API) after a change
+# that is meant to look different, then review the new images in the PR's diff.
+# A push made with GITHUB_TOKEN does not start CI again; the branch's next push does.
+name: e2e-snapshots
+on:
+  workflow_dispatch:
+concurrency: { group: "e2e-snapshots-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  update:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - working-directory: apps/web
+        run: bun run routes && E2E=1 bunx vite build
+      - run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --update-snapshots=changed --retries=0 || true
+      - name: Commit the changed screenshots
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git add apps/web/e2e/__screenshots__
+          if git diff --cached --quiet; then echo "No screenshot changed."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "e2e: update screenshots"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -2,85 +2,86 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import stylex from "@stylexjs/unplugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { open, readFile, stat } from "node:fs/promises";
+import { appendFile, open, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Connect, type Plugin } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 
+const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
 
 /**
- * Development only: serve the local bucket's pub/ folder at /pub, the way the production Worker
- * serves R2. Tiles go through the same handler the tile Worker uses.
+ * Local only: serve the local bucket's pub/ folder at /pub, the way the production Worker serves
+ * R2. Tiles go through the same handler the tile Worker uses. The preview server (a production
+ * build, which the end-to-end tests run against) gets the same middleware.
  */
 function localPub(): Plugin {
   const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
-  return {
-    name: "bludhaven-local-pub",
-    apply: "serve",
-    configureServer(server) {
-      // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
-      let api: ReturnType<typeof makeApp> | undefined;
-      server.middlewares.use(async (req, res, next) => {
-        // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
-        if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
-        try {
-          api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
-          const r = await api.fetch(new Request(`http://localhost${req.url}`));
-          res.statusCode = r.status;
-          r.headers.forEach((v, k) => res.setHeader(k, v));
-          res.end(Buffer.from(await r.arrayBuffer()));
-        } catch (e) {
-          res.statusCode = 503;
-          res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
+  const mount = (server: { middlewares: Connect.Server }) => {
+    // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
+    let api: ReturnType<typeof makeApp> | undefined;
+    server.middlewares.use(async (req, res, next) => {
+      // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
+      if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+      try {
+        api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
+        const r = await api.fetch(new Request(`http://localhost${req.url}`));
+        res.statusCode = r.status;
+        r.headers.forEach((v, k) => res.setHeader(k, v));
+        res.end(Buffer.from(await r.arrayBuffer()));
+      } catch (e) {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
+      }
+    });
+    server.middlewares.use(async (req, res, next) => {
+      const url = req.url ?? "";
+      if (!url.startsWith("/pub/")) return next();
+      const path = decodeURIComponent(url.slice(5).split("?")[0]!);
+      if (path.includes("..")) return next();
+      // The end-to-end fixture is cut from the files a test run asks for (e2e/fixture/build.ts).
+      if (process.env.E2E_RECORD) await appendFile(process.env.E2E_RECORD, `${path}\n`);
+      try {
+        const tile = await tileResponse(
+          async (key, offset, length) => {
+            const fh = await open(`${DATA}/${key}`).catch(() => undefined);
+            if (!fh) return undefined;
+            try {
+              const buf = Buffer.alloc(length);
+              const { bytesRead } = await fh.read(buf, 0, length, offset);
+              return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
+            } finally {
+              await fh.close();
+            }
+          },
+          "pub/",
+          path,
+        );
+        if (tile) {
+          res.statusCode = tile.status;
+          tile.headers.forEach((v, k) => res.setHeader(k, v));
+          res.end(Buffer.from(await tile.arrayBuffer()));
+          return;
         }
-      });
-      server.middlewares.use(async (req, res, next) => {
-        const url = req.url ?? "";
-        if (!url.startsWith("/pub/")) return next();
-        const path = decodeURIComponent(url.slice(5).split("?")[0]!);
-        if (path.includes("..")) return next();
-        try {
-          const tile = await tileResponse(
-            async (key, offset, length) => {
-              const fh = await open(`${DATA}/${key}`).catch(() => undefined);
-              if (!fh) return undefined;
-              try {
-                const buf = Buffer.alloc(length);
-                const { bytesRead } = await fh.read(buf, 0, length, offset);
-                return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
-              } finally {
-                await fh.close();
-              }
-            },
-            "pub/",
-            path,
-          );
-          if (tile) {
-            res.statusCode = tile.status;
-            tile.headers.forEach((v, k) => res.setHeader(k, v));
-            res.end(Buffer.from(await tile.arrayBuffer()));
-            return;
-          }
-          const file = `${DATA}/pub/${path}`;
-          if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
-            res.statusCode = 404;
-            return res.end("not found");
-          }
-          const ext = path.split(".").pop() ?? "";
-          const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
-          res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
-          res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
-          res.end(await readFile(file));
-        } catch (e) {
-          res.statusCode = 500;
-          res.end(String(e));
+        const file = `${DATA}/pub/${path}`;
+        if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
+          res.statusCode = 404;
+          return res.end("not found");
         }
-      });
-    },
+        const ext = path.split(".").pop() ?? "";
+        const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
+        res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
+        res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
+        res.end(await readFile(file));
+      } catch (e) {
+        res.statusCode = 500;
+        res.end(String(e));
+      }
+    });
   };
+  return { name: "bludhaven-local-pub", apply: "serve", configureServer: mount, configurePreviewServer: mount };
 }
 
 /**
@@ -104,7 +105,12 @@ export default defineConfig({
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
     // development keeps the public one, so `bun run dev` needs no account.
-    cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG }),
+    // The end-to-end tests (E2E=1) use e2e/wrangler.jsonc, which binds a fake model service as AI.
+    cloudflare(
+      E2E
+        ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }] }
+        : { viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG },
+    ),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),

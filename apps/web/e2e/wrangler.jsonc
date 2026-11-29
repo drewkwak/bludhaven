@@ -1,0 +1,13 @@
+// The app's Worker config for the end-to-end tests: the same Worker as ../wrangler.jsonc, with the
+// fake model service (./fake-ai) bound as AI, so Ask runs its real code with no account or network.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "bludhaven-web",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "../src/server.ts",
+  "vars": { "PUB_ORIGIN": "http://localhost:5190", "AI_GATEWAY": "", "SITE_ORIGIN": "", "INDEXING": "" },
+  "services": [{ "binding": "AI", "service": "bludhaven-fake-ai" }],
+  "durable_objects": { "bindings": [{ "name": "ASK_LEDGER", "class_name": "AskLedger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AskLedger"] }]
+}

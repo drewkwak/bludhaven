@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:08 — End-to-end and visual tests
+
+- Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
+  tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
+- They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
+  manifests, so Ask is tested against the real catalog size, plus invented building lots.
+- A fake model service stands in for Workers AI and rejects what the real models reject (more
+  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+
 ## 2026-11-28 19:21 — Every page ready for search engines and link previews
 
 - Every building, tract, neighborhood and ZIP page has its own title and description written from
