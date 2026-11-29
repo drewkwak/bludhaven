@@ -38,6 +38,7 @@ const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ defaul
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
+const RentVerdict = lazy(() => import("./RentVerdict").then((m) => ({ default: m.RentVerdict })));
 const PlaceVerdict = lazy(() => import("./PlaceVerdict").then((m) => ({ default: m.PlaceVerdict })));
 const BuildingVerdict = lazy(() => import("./BuildingVerdict").then((m) => ({ default: m.BuildingVerdict })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
@@ -73,6 +74,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (pv?.topic === "rent") el = <RentVerdict key={pv.ids.join()} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;

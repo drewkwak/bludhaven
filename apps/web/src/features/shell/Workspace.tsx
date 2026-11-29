@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -337,7 +338,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : paint
       ? paint.kind === "points"
         ? paint.points.length === 1 ? `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
-        : `${paint.title}, ${paint.unit}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
+        : `${[paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", ")}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs" && encoding.bi
         ? `Each ${areaWord(joined.level)} colored by both: amber for more ${encoding.bi.a}, ice for more ${encoding.bi.b}, near white where both are high${joined.rho != null ? `. Rank correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
@@ -581,7 +582,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       if (kind === "nycha") return "a NYCHA development";
       return undefined;
     });
-    return names.every((n) => n) && names.length ? names.join(" vs ") : names.length ? undefined : "New York City";
+    return names.every((n) => n) && names.length ? placeList(names as string[]) : names.length ? undefined : "New York City";
   }, [focus?.name, search.sel.join(), places, oneLot, paint?.title, here]);
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
@@ -668,8 +669,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       )}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} neutral={camOnly}
-        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} />
+        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} neutral={camOnly || legendOff}
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 
@@ -808,8 +809,10 @@ const s = stylex.create({
       [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`,
       [media.phone]: "minmax(0,1fr)",
     },
+    // The legend and timeline row grows past its usual height when the legend needs a second line,
+    // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
-      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes}`,
+      default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       [media.phone]: "auto minmax(0,1fr) auto",
     },
     gridTemplateAreas: {
@@ -837,7 +840,7 @@ const s = stylex.create({
   },
   onelane: {
     gridTemplateRows: {
-      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes0}`,
+      default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
       [media.phone]: "auto minmax(0,1fr) auto",
     },
   },

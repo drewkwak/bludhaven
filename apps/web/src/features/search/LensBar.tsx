@@ -1,6 +1,7 @@
 // The Lens bar (interaction model v4): the question as chips that read like a sentence,
 // Measure · Where · When, plus the stacked steps. Every chip is a menu that edits URL state directly,
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -90,7 +91,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
   };
   const focusName = (() => {
-    if (search.sel.length > 1) return search.sel.map(nameOf).join(" vs ");
+    if (search.sel.length > 1) return placeList(search.sel.map(nameOf));
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];

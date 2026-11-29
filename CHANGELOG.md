@@ -5,6 +5,51 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
+
+- Comparing places now leads with median rent, then serious crime, shootings, housing-code violations
+  and rats, each per 1,000 residents or homes beside the city's rate, and says in words where they
+  differ most ("Bushwick has about 2 times Williamsburg's rate of …"). Other records follow.
+- A place the city splits in parts, like Bushwick (West) and (East), is one column, and the Where
+  chip reads "Williamsburg vs Bushwick".
+- A building's verdict shows one number per record, the building's own count, with "about 2 times its
+  block" in words beside it. The rates per 100 homes fold away under the list, and nothing is cut off on a phone.
+
+## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
+
+- "Is Bushwick safe" now focuses the map on Bushwick as one place, instead of comparing its western and
+  eastern halves: the Where chip reads "Bushwick", no comparison follows the verdict, and the map draws on phones.
+- On a building's page, "is this a good building to rent in?" or "should I rent here?" answers with
+  that building's verdict, instead of the citywide rent map.
+- "Illegal parking hotspots" ranks places by how many reports were made there, with the rate per
+  resident beside each, so a tract of offices no longer reads as 49 times its neighbors. "Worst for
+  residents" keeps the order per resident.
+- The safety verdict counts pedestrians hurt by cars again; the crash set publishes them as their own
+  count, which the map and the per-resident ranks now read instead of falling back to all crashes.
+
+## 2026-11-29 14:27 — "Is Bushwick expensive?" and "does Bed-Stuy have rats?" get plain answers too
+
+- "Is Bushwick expensive" or "how affordable is Astoria" opens with a call on the neighborhood's median
+  rent against the typical neighborhood's, with how fast it rose against the city's typical rise.
+- "Does Bed-Stuy have rats" answers from the city's rat inspections per resident against the city.
+- "Is Bushwick loud at night" keeps its night-noise answer.
+## 2026-11-29 16:45 — Building pages: stabilized counts that don't double, sale prices that don't overlap
+
+- A building's rent-stabilized units no longer jump to twice the count for one year. The tax bill
+  scrapes sometimes read a building's units twice (599 Baltic St read 70, then 140 in 2017, then 70
+  again), so the page said it lost 70. About 500 such bill years now read as the years around them.
+- Sale prices on a building's month-by-month strip no longer run into each other or into the
+  "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
+  are too close, only the later one is labeled (the line for each stays).
+
+## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
+
+- The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
+  play buttons are never cut off at the bottom of the window.
+- Its text is larger: the legend title, notes and keys, the scale labels, the timeline's names,
+  values and years, and the play buttons.
+- On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
+  rent chart's key wraps, and the records table hides its total column.
 ## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
 
 - Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
