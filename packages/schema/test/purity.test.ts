@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { dirname, resolve } from "node:path";
 
 const SRC = resolve(import.meta.dir, "../src");
-const CLIENT = ["format.ts", "cube.ts", "search.ts", "geo-codes.ts", "building.ts", "finding.ts"];
+const CLIENT = ["format.ts", "cube.ts", "search.ts", "geo-codes.ts", "building.ts", "finding.ts", "footprints.ts"];
 
 async function reaches(file: string, seen = new Set<string>()): Promise<string[]> {
   if (seen.has(file)) return [];
