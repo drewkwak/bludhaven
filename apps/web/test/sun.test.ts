@@ -115,6 +115,16 @@ test("a tower to the south shades the low floors in winter, not the top", () => 
   expect(stepAt(d, 1)).toBe(-1);
 });
 
+test("sunrise and sunset are given to the minute, as almanacs give them", () => {
+  const none = blockers([]);
+  const dec = sunDay("2026-12-21", 40.6858, -73.9455, [], 1, none);
+  expect(Math.abs(dec.sunrise - (7 * 60 + 16))).toBeLessThanOrEqual(2);
+  expect(Math.abs(dec.sunset - (16 * 60 + 32))).toBeLessThanOrEqual(2);
+  const jun = sunDay("2026-06-21", 40.6858, -73.9455, [], 1, none);
+  expect(Math.abs(jun.sunrise - (5 * 60 + 25))).toBeLessThanOrEqual(2);
+  expect(Math.abs(jun.sunset - (20 * 60 + 31))).toBeLessThanOrEqual(2);
+});
+
 test("words for the view", () => {
   expect(clock(14 * 60 + 5)).toBe("2:05 PM");
   expect(clock(0)).toBe("12:00 AM");
