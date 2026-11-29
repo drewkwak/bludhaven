@@ -1,5 +1,6 @@
 // The profile query's small parts that the first view needs (the rest of lib/profile loads with
-// the panel): making a profile query, and reading which area one profiles.
+// the panel): making a profile query, reading which area one profiles, and whether a query lines up
+// several measures in one place (ADR 0025).
 import type { EntityRef, MeasureRef, Query } from "@bludhaven/schema";
 
 export type ProfileLevel = "tract" | "nta" | "zip";
@@ -21,4 +22,17 @@ export function multiRanked(q: Query | undefined, text = ""): { measures: Measur
   const measures = q.measures.filter((m): m is MeasureRef => "dataset" in m);
   const level = /\btracts?\b/i.test(text) ? "tract" : /\bzip/i.test(text) ? "zip" : "nta";
   return { measures, dir: /\b(dangerous|least safe|unsafe|worst|most)\b/i.test(text) ? "high" : "low", level };
+}
+
+/** The measures a relate query lines up, when it is one this view draws (not the bike-lane study). */
+export function measuresOf(q: Query | undefined): MeasureRef[] | undefined {
+  if (q?.op !== "relate") return undefined;
+  const ms = q.measures.filter((m): m is MeasureRef => "dataset" in m);
+  if (
+    ms.length < 2 ||
+    ms.length !== q.measures.length ||
+    ms.some((m) => m.dataset === "bikelanes" || m.dataset === "rent")
+  )
+    return undefined;
+  return ms;
 }

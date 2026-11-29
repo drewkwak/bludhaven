@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -39,11 +39,13 @@ import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
-import { profileQuery } from "../../lib/profileRef";
+import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
 import { pageLoad } from "../../lib/pageLoad";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
+const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
+const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
 // Shown only after a question or a right-click, so they stay out of the first view: the chunk loads
 // beside the question's own request.
@@ -200,6 +202,9 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, withinAt(primarySeries.level, inside, places)) : undefined), [join?.cmp, primarySeries, second, inside, places]);
   const joinLit = joined && join?.cmp !== "vs" ? joined.lit : undefined;
   const working = joinLit ?? inside ?? stepTracts;
+  // Several measures lined up in one place (ADR 0025): small maps take the stage, the panel says how they pair.
+  const several = measuresOf(search.query);
+  const severalAt = several ? (search.focus ?? (search.query!.entities[0] && search.query!.entities[0].kind === "nta" ? `nta:${search.query!.entities[0].id}` : undefined)) : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
@@ -494,10 +499,10 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
     if (!r || stepKey === "{}" || !where) return;
-    const what = (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+    const what = several ? `${several.map((m) => LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset).join(", ")}, side by side` : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
       + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
-    const when = primaryDs ? (search.year ? String(search.year) : "latest year") : per;
+    const when = several ? "last three full years" : primaryDs ? (search.year ? String(search.year) : "latest year") : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
     lastQ.current = search.q;
@@ -551,6 +556,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} />
+      {several ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
@@ -588,11 +594,12 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
               : "Building records (owner, violations, permits, sales) aren't published here yet. Below is the census tract it sits in."}</span>
           </div>
         ) : null}
-        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
+        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense> : null}
+        {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
-        {search.query && !sel && !search.focus ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {(search.query && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />

@@ -1,0 +1,79 @@
+// "+ Add a measure" under a single measure mapped in a place: picking one keeps the place and lines
+// the two up side by side (ADR 0025). Loaded only when a place and a dataset are on the map.
+import * as stylex from "@stylexjs/stylex";
+import { useState } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { MeasureRef } from "@bludhaven/schema";
+import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
+import { useAsync } from "../../lib/data";
+import type { Nav } from "../shell/Workspace";
+import { s as as } from "./Answer";
+
+export function AddMeasure({ current, place, nav }: { current: MeasureRef; place: string; nav: Nav }) {
+  const pick = useAsync(loadPickable, []).data ?? [];
+  const [open, setOpen] = useState(false);
+  const have = refKey(current);
+  return (
+    <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
+        <span aria-hidden="true" {...stylex.props(s.plus)}>
+          +
+        </span>{" "}
+        Add a measure to {place}
+      </button>
+      <p {...stylex.props(s.hint)}>
+        See{" "}
+        {defOf(current, pick).label.toLowerCase().startsWith("hpd")
+          ? defOf(current, pick).label
+          : defOf(current, pick).label.toLowerCase()}{" "}
+        next to something else here, and whether they show up in the same blocks.
+      </p>
+      {open ? (
+        <div role="group" aria-label="Measures to add" {...stylex.props(as.next)}>
+          {pick
+            .filter((m) => refKey(m.ref) !== have)
+            .map((m) => (
+              <button
+                key={refKey(m.ref)}
+                type="button"
+                onClick={() => nav({ query: relateQuery([current, m.ref]) }, { push: true })}
+                {...stylex.props(as.chip)}
+              >
+                {m.label}
+              </button>
+            ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const s = stylex.create({
+  wrap: {
+    paddingBlock: space.s3,
+    paddingInline: space.s5,
+    borderBottom: `1px solid ${color.rule}`,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  add: {
+    font: "inherit",
+    fontSize: t.md,
+    color: color.fg,
+    cursor: "pointer",
+    textAlign: "start",
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: "1px",
+    borderStyle: "dashed",
+    borderColor: color.rule2,
+    paddingBlock: space.s3,
+    paddingInline: space.s3,
+    minHeight: layout.touch,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  plus: { color: color.ice, fontSize: t.lg, marginInlineEnd: space.s1 },
+  hint: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
+});

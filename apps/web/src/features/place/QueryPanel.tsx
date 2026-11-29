@@ -6,7 +6,7 @@ import type { Need } from "../../lib/askLocal";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
-import { multiRanked, profiled } from "../../lib/profileRef";
+import { measuresOf, multiRanked, profiled } from "../../lib/profileRef";
 import type { Nav } from "../shell/Workspace";
 
 const ProfilePanel = lazy(() => import("./Profile").then((m) => ({ default: m.ProfilePanel })));
@@ -40,10 +40,11 @@ const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
 const NeedPanel = lazy(() => import("./NeedPanel").then((m) => ({ default: m.NeedPanel })));
+const MeasurePanel = lazy(() => import("./Measures").then((m) => ({ default: m.MeasurePanel })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
-export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void }) {
+export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void; focus?: string }) {
   const m0 = query.measures[0];
   const ds = m0 && "dataset" in m0 ? m0 : undefined;
   const area = profiled(query);
@@ -60,7 +61,9 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   const monthAll = query.op === "trend" && one?.kind === "city" && query.measures.some((m) => "preset" in m && m.preset === "all");
   const ytdM = query.op === "trend" && query.time.kind === "span" && query.time.to === query.time.from + 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
   // lib/askLocal's NEED: a building or place to pick, or data not published yet.
-  if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
+  const several = measuresOf(query);
+  if (several) el = <MeasurePanel key={`${focus}:${several.length}`} boot={boot} places={places} focusId={focus} refs={several} nav={nav} />;
+  else if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
