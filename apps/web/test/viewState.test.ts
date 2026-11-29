@@ -147,6 +147,23 @@ describe("the map shows what a query answers", () => {
     );
     expect(v).toEqual({ sel: ["nta:MN1001", "nta:MN1101"], level: "nta" });
   });
+  test("a verdict on a place in parts focuses the whole place, not a comparison (QA-92, QA-93)", () => {
+    const v = viewOfQuery(
+      {
+        op: "compare",
+        entities: [
+          { kind: "nta", id: "BK0401" },
+          { kind: "nta", id: "BK0402" },
+          { kind: "city", id: "nyc" },
+        ],
+        measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }],
+        time: { kind: "latest" },
+        norm: { kind: "per", denominator: "residents" },
+      },
+      published,
+    );
+    expect(v).toEqual({ focus: "nta:BK0401+BK0402", level: "nta" });
+  });
   test("a borough scope focuses it", () => {
     expect(
       viewOfQuery(

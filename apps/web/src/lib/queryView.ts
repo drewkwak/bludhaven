@@ -13,7 +13,13 @@ export function viewOfQuery(q: Query, published: Record<string, unknown>): Parti
   const out: Partial<ViewSearch> = {};
   const areas = q.entities.filter((e) => AREA.has(e.kind));
   const borough = q.entities.find((e) => e.kind === "borough");
-  if (areas.length && areas.every((e) => e.kind === areas[0]!.kind)) {
+  // A verdict on one place the city splits in parts ("is Bushwick safe": two neighborhoods, compared
+  // with the city) focuses the whole place, not a comparison of its parts (QA-92, QA-93).
+  const whole = q.op === "compare" && q.entities.some((e) => e.kind === "city");
+  if (whole && areas.length > 1 && areas.every((e) => e.kind === "nta")) {
+    out.focus = `nta:${areas.map((e) => e.id).join("+")}`;
+    out.level = "nta";
+  } else if (areas.length && areas.every((e) => e.kind === areas[0]!.kind)) {
     const kind = areas[0]!.kind as "tract" | "nta" | "zip";
     out.sel = areas.slice(0, 4).map((e) => `${kind}:${e.id}`);
     out.level = kind;

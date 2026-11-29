@@ -37,6 +37,7 @@ test("questions about the page's own place", () => {
     "who owns this building",
     "Are there rats on this block?",
     "what's the rent in this zip code",
+    "is this a good building to rent in?",
   ])
     expect(asksHere(q)).toBe(true);
   for (const q of ["rent in bushwick", "where are the most rat complaints", "475 Tompkins Ave"])
