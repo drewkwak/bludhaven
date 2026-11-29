@@ -2,6 +2,7 @@
 // when there is a query, so none of this code is in the map's first view; each panel loads on its own.
 import { lazy, Suspense } from "react";
 import type { MeasureRef, Query } from "@bludhaven/schema";
+import type { Need } from "../../lib/askLocal";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
@@ -38,6 +39,7 @@ const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
+const NeedPanel = lazy(() => import("./NeedPanel").then((m) => ({ default: m.NeedPanel })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
@@ -57,7 +59,9 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   const one = query.entities[0];
   const monthAll = query.op === "trend" && one?.kind === "city" && query.measures.some((m) => "preset" in m && m.preset === "all");
   const ytdM = query.op === "trend" && query.time.kind === "span" && query.time.to === query.time.from + 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
-  if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
+  // lib/askLocal's NEED: a building or place to pick, or data not published yet.
+  if (query.op === "records" && ds?.dataset === "ask" && ds.cat) el = <NeedPanel key={`${ds.cat}:${q}`} need={ds.cat as Need} q={q} places={places} ask={ask} />;
+  else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
