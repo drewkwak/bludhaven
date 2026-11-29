@@ -184,3 +184,24 @@ test("lotfacts: park edges densified to at most the step apart", async () => {
   expect(pts[5]).toEqual([0.001, 0]);
   expect(densify({ coordinates: [[[0, 0], [0, 0.0001]], [[1, 1], [1, 1.0001]]] }, 0.0002).length).toBe(4);
 });
+
+test("sets:monthly: zero-filled city and borough lanes; boroughs sum to the city when there is no city row", async () => {
+  const { seriesOf, ymText, lastFull } = await import("../src/sets/monthly");
+  const ym = (y: number, m: number) => y * 12 + m - 1;
+  const out = seriesOf([
+    { measure: "shootings", g: "BX", ym: ym(2024, 1), n: 3 },
+    { measure: "shootings", g: "BK", ym: ym(2024, 1), n: 2 },
+    { measure: "shootings", g: "BX", ym: ym(2024, 3), n: 1 },
+    { measure: "shootings", g: "XX", ym: ym(2024, 3), n: 9 },
+  ], (m) => m)!;
+  expect(ymText(out.m0)).toBe("2024-01");
+  expect(out.measures.shootings!.borough.BX).toEqual([3, 0, 1]);
+  expect(out.measures.shootings!.borough.BK).toEqual([2, 0, 0]);
+  expect(out.measures.shootings!.city).toEqual([5, 0, 1]);
+  const withCity = seriesOf([{ measure: "a", g: "nyc", ym: 10, n: 7 }, { measure: "a", g: "MN", ym: 10, n: 4 }], (m) => m)!;
+  expect(withCity.measures.a!.city).toEqual([7]);
+  const city = Array(24).fill(100);
+  city[23] = 10;
+  expect(ymText(lastFull(city, ym(2023, 1)))).toBe("2024-11");
+  expect(ymText(lastFull(city, ym(2023, 1), 2))).toBe("2024-09");
+});
