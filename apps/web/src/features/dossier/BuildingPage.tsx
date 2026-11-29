@@ -23,6 +23,7 @@ import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized
 import { Stabilized } from "./Stabilized";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
+import { networkRecordText } from "./networkRecord";
 import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
 import type { DaySummary } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
@@ -237,6 +238,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           {v.network ? (
             <Panel title="Landlord network" aside={lotsText(v.network.n)} id="network"
               caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
+              {v.network.record ? <p {...stylex.props(s.more)}>{networkRecordText(v.network.record)}</p> : null}
               <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
               <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
@@ -353,6 +355,12 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
                   </>
                 )}
               </p>
+              {net.record ? (
+                <p {...stylex.props(s.overP)}>
+                  {networkRecordText(net.record)}{" "}
+                  <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>See its buildings</a>
+                </p>
+              ) : null}
               {net.via.length ? (
                 <div {...stylex.props(s.via)}>
                   <span>How this building is linked</span>
