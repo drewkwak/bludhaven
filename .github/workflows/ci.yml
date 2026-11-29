@@ -25,7 +25,9 @@ jobs:
         run: bun scripts/gates/budget.ts
       - name: G13 gitleaks
         uses: gitleaks/gitleaks-action@v2
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        # No SARIF artifact: the scan's result is the step's exit code, and the account's artifact
+        # storage quota can fill up (then the upload fails a clean scan).
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
   # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
   # Its own job, so the other gates stay on the Bun they were tested with.
   format:
