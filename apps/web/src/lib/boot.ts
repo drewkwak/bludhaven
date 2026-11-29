@@ -17,9 +17,10 @@ export interface Boot {
   datasets: Record<string, DatasetManifest>;
   /**
    * Citywide lanes of the pinned event datasets, so the Brief and the timeline render complete on
-   * the server and nothing moves when the page hydrates (CLS). A few hundred bytes.
+   * the server and nothing moves when the page hydrates (CLS). A few hundred bytes. null: the
+   * server looked and the dataset has no citywide lane (a snapshot), so the client need not look.
    */
-  lanes: Record<string, CityLane>;
+  lanes: Record<string, CityLane | null>;
   /** Source name and link of each inlined dataset, so the Sources list needs no catalog chunk. */
   sources: Record<string, { source: string; sourceUrl: string }>;
   /** The Brief's top published findings, from the findings manifest's headline (about 1 KB). */
@@ -56,7 +57,7 @@ async function load(): Promise<Boot> {
       return [es, all.filter((l) => l[0] === 1).map(([, n, x, y]) => [n, x, y] as [string, number, number])] as const;
     }),
     Promise.all(
-      PINNED.filter((k) => root.datasets[k]).map(async (k) => [k, await cityLane(root.datasets[k]!.manifest).catch(() => undefined)] as const),
+      PINNED.filter((k) => root.datasets[k]).map(async (k) => [k, (await cityLane(root.datasets[k]!.manifest).catch(() => undefined)) ?? null] as const),
     ),
     loadDatasetDetails(),
   ]);
@@ -69,7 +70,7 @@ async function load(): Promise<Boot> {
   const boot: Boot = {
     root,
     datasets: Object.fromEntries(entries),
-    lanes: Object.fromEntries(lanes.filter((l): l is readonly [string, CityLane] => !!l[1])),
+    lanes: Object.fromEntries(lanes),
     sources,
     found,
     boroughLabels,

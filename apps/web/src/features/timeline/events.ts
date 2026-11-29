@@ -41,7 +41,9 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
   const active = search.layers.filter(present);
   const ids = (only ?? (active.length ? active : PINNED)).filter(present);
   // Citywide lanes the server already sent: render them synchronously, so the first paint is final.
-  const city = !selId && !inside && boot && ids.every((id) => boot.lanes?.[id] || !boot.root.datasets[id]);
+  // A pinned dataset the server found no lane for (null) counts as answered, or one snapshot dataset
+  // would send every lane through a client fetch and the Brief's cards would push the page down.
+  const city = !selId && !inside && boot && ids.every((id) => (boot.lanes && id in boot.lanes) || !boot.root.datasets[id]);
   const st = useAsync(
     boot && ids.length && !city
       ? async () =>
