@@ -105,3 +105,13 @@ test("an opened record type names its records when they're published", async ({ 
   await expect(box).toContainText("All 2 since January 2024");
   await box.screenshot({ path: "test-results/lane-records.png" });
 });
+
+test("on a narrower window the building page's columns stack instead of drawing over each other", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/b/3018520001");
+  const mid = await page.getByRole("region", { name: "Map" }).boundingBox();
+  const right = await page.getByRole("complementary", { name: "Connected records" }).boundingBox();
+  expect(mid && right).toBeTruthy();
+  expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
+  expect(right!.height).toBeGreaterThan(100);
+});
