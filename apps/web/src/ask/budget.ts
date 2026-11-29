@@ -22,6 +22,8 @@ export interface Usage {
   day: number;
   session: { spent: number; questions: number };
   ip: { spent: number; questions: number };
+  /** Questions left in the shared pool. */
+  pool?: number;
 }
 
 /** New York calendar parts for a timestamp. */
@@ -36,9 +38,14 @@ export function nyDay(t: number): { month: string; day: string; daysLeft: number
 
 export const dayShare = (l: Limits, monthBeforeToday: number, daysLeft: number) => Math.max(0, l.monthCap - monthBeforeToday) / Math.max(1, daysLeft);
 
-export type Verdict = { ok: true } | { ok: false; reason: "month" | "day" | "session" | "ip" };
+export type Verdict = { ok: true } | { ok: false; reason: "empty" | "month" | "day" | "session" | "ip" };
 
+/**
+ * Admit one question. The shared pool comes first (it is what visitors see), then the dollar caps,
+ * which mirror the AI Gateway's own spend limit and stop a burst from taking a day's share at once.
+ */
 export function admit(l: Limits, u: Usage, daysLeft: number, cost = l.ceiling): Verdict {
+  if (u.pool !== undefined && u.pool < 1) return { ok: false, reason: "empty" };
   if (u.month + cost > l.monthCap) return { ok: false, reason: "month" };
   const share = dayShare(l, u.monthBeforeToday, daysLeft);
   if (u.day + cost > share) return { ok: false, reason: "day" };
@@ -59,4 +66,42 @@ export function costOf(model: string, u: { in: number; cached?: number; out: num
   if (!p) return 0;
   const cached = u.cached ?? 0;
   return ((u.in - cached) * p.in + cached * (p.cached ?? p.in) + u.out * p.out) / 1e6;
+}
+
+// The shared question pool (ADR 0016). Everyone draws from one count of model-answered questions.
+// It starts at POOL.start, and contributions through Stripe top it up. Cached answers, refusals
+// the decision model makes for free, views opened from follow-ups, the map and building pages
+// never draw from it.
+
+export const POOL = {
+  /** Questions the pool starts with, before anyone contributes. */
+  start: 10_000,
+  /**
+   * What one pool question is budgeted at, in US dollars. A typical answer costs about $0.0003;
+   * pricing a question a little higher keeps the pool honest when a question takes the small model
+   * several turns. A deep analysis draws as many questions as its cost covers.
+   */
+  question: 0.0005,
+  /** The share of each contribution kept to run the site (hosting, data, upkeep). */
+  margin: 0.25,
+  /** Stripe's standard US card fee, used to show the split before paying and to credit after. */
+  feePct: 0.029,
+  feeFixed: 0.3,
+  /** A visitor may ask this many questions a day before a Turnstile check (when one is set up). */
+  freeBeforeCheck: 3,
+} as const;
+
+export type PoolTerms = Pick<typeof POOL, "question" | "margin" | "feePct" | "feeFixed">;
+
+/** How many pool questions one answer draws: none if no model ran, else at least one. */
+export function unitsFor(cost: number, question: number = POOL.question): number {
+  return cost > 0 ? Math.max(1, Math.ceil(cost / question - 1e-9)) : 0;
+}
+
+/** Where a contribution of `usd` goes, in dollars, and how many questions it adds. */
+export function split(usd: number, t: PoolTerms = POOL) {
+  const fee = Math.min(usd, Math.round((usd * t.feePct + t.feeFixed) * 100) / 100);
+  const site = Math.round((usd - fee) * t.margin * 100) / 100;
+  const questionsUsd = Math.max(0, Math.round((usd - fee - site) * 100) / 100);
+  return { usd, fee, site, questionsUsd, questions: Math.floor(questionsUsd / t.question + 1e-9) };
 }

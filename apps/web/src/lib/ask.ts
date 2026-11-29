@@ -6,19 +6,22 @@ import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
 import { frame, resolve, type Frame, type Resolved } from "./view";
+import { ChallengeError } from "./pool";
 import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series } from "./join";
 
 /**
  * Send the question and read the answer as a stream: each plain-words step arrives as the models
  * run (onStep), then the answer. A server that answers with plain JSON works the same, minus steps.
  */
-export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void): Promise<AskAnswer & { q: string }> {
+export async function askQuestion(q: string, context: Record<string, string | number>, signal?: AbortSignal, deep = false, onStep?: (text: string) => void, turnstile?: string): Promise<AskAnswer & { q: string }> {
   const r = await fetch("/api/v1/ask", {
-    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json` },
+    method: "POST", headers: { "content-type": "application/json", accept: `${ASK_STREAM}, application/json`, ...(turnstile ? { "x-turnstile": turnstile } : {}) },
     body: JSON.stringify({ q, context, ...(deep ? { deep: true } : {}) }), signal,
   });
   if (!r.ok) {
-    const p = (await r.json().catch(() => ({}))) as { title?: string };
+    const p = (await r.json().catch(() => ({}))) as { title?: string; type?: string; detail?: string };
+    // The pool's abuse check: run Turnstile, then ask again with its token (lib/pool.ts).
+    if (r.status === 403 && p.type === "urn:bludhaven:ask:challenge" && p.detail) throw new ChallengeError(p.detail);
     throw new Error(p.title ?? `Ask failed (${r.status})`);
   }
   if (!r.body || !(r.headers.get("content-type") ?? "").startsWith(ASK_STREAM)) return { ...((await r.json()) as AskAnswer), q };
