@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 21:00 — Failing restaurants by name
+
+- When the map shows restaurant inspection violations, a selected tract, neighborhood or ZIP code's
+  panel now names its failing restaurants, worst first: closed by the Health Department, a latest
+  grade of C, or a latest score of 28 or more. Each row shows the grade or a closed mark, the
+  address, cuisine and score; open one for its latest inspection and the violations cited. The
+  list appears once the restaurant records are published.
+
 ## 2026-11-28 20:54 — The buildings behind a count
 
 - When the map shows records filed against buildings (HPD violations and complaints, housing court

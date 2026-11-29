@@ -1,0 +1,32 @@
+import { describe, expect, test } from "bun:test";
+import { day, FAIL, failing, joinPath, titleCase, toRestaurant, worstFirst } from "../src/features/place/failing";
+
+const FIELDS = ["camis", "name", "address", "zip", "cuisine", "lon", "lat", "tract", "nta", "inspected", "score", "grade", "graded", "last_closed", "critical", "codes", "failed"];
+const row = (camis: string, score: number | null, grade: string | null, failed: number, inspected = "2025-06-01") =>
+  toRestaurant([camis, "JOE'S PIZZA", "12 MAIN ST", "11201", "Pizza", -73.9, 40.7, "36047000100", "BK0101", inspected, score, grade, null, null, 2, ["04L", "06C"], failed], FIELDS);
+
+describe("failing restaurants", () => {
+  test("reads a published row by its field names", () => {
+    const r = row("1", 31, "C", FAIL.gradeC | FAIL.score28);
+    expect(r).toMatchObject({ camis: "1", score: 31, grade: "C", critical: 2, codes: ["04L", "06C"], failed: 6 });
+  });
+
+  test("keeps only failing ones, closed first, then a C, then the highest score", () => {
+    const rs = [row("ok", 10, "A", 0), row("s30", 30, null, FAIL.score28), row("c", 20, "C", FAIL.gradeC), row("x", 12, null, FAIL.closed), row("s40", 40, null, FAIL.score28)];
+    expect(failing(rs).sort(worstFirst).map((r) => r.camis)).toEqual(["x", "c", "s40", "s30"]);
+  });
+
+  test("ties on score go to the latest inspection", () => {
+    const rs = [row("old", 30, null, FAIL.score28, "2024-01-01"), row("new", 30, null, FAIL.score28, "2025-01-01")];
+    expect(rs.sort(worstFirst).map((r) => r.camis)).toEqual(["new", "old"]);
+  });
+
+  test("formats names, dates and paths", () => {
+    expect(titleCase("JOE'S PIZZA & GRILL")).toBe("Joe's Pizza & Grill");
+    expect(titleCase("Joe's Pizza")).toBe("Joe's Pizza");
+    expect(day("2025-03-14")).toBe("Mar 14, 2025");
+    expect(day(null)).toBe("");
+    expect(joinPath("pub/r/nta/", "BK01.json")).toBe("pub/r/nta/BK01.json");
+    expect(joinPath("pub/r/nta", "BK01.json")).toBe("pub/r/nta/BK01.json");
+  });
+});
