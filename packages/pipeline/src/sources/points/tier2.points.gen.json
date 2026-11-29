@@ -16,6 +16,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -187,6 +188,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -332,6 +334,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "application_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -380,6 +383,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "filing_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -429,6 +433,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "complaint_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -477,7 +482,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "ptet",
+  "cat": "violationdescription",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -674,7 +679,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "dofaccounttype",
+  "cat": "lifecycle",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -872,6 +877,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "major_use",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -892,7 +898,7 @@
    "kind": "point",
    "col": "the_geom"
   },
-  "cat": "validation",
+  "cat": "post_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1225,6 +1231,7 @@
    "kind": "bin",
    "bin": "bin"
   },
+  "cat": "facilitytype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1297,6 +1304,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1321,6 +1329,7 @@
    "block": "block",
    "lot": "lot"
   },
+  "cat": "filing_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1470,6 +1479,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "planned_kiosk_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1610,6 +1620,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "fuel_oil_1_use_kbtu",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1746,6 +1757,7 @@
    "kind": "point",
    "col": "the_geom"
   },
+  "cat": "last_status_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -1793,6 +1805,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "bld_class",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2003,6 +2016,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "current_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2078,6 +2092,7 @@
    "block": "block",
    "lot": "lot"
   },
+  "cat": "job_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2302,6 +2317,7 @@
    "kind": "bblcol",
    "bbl": "base_bbl"
   },
+  "cat": "last_status_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2425,6 +2441,7 @@
    "kind": "point",
    "col": "geocoded_column"
   },
+  "cat": "bed_type_service_category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2449,6 +2466,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "planned_kiosk_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2473,6 +2491,7 @@
    "lat": "lat",
    "lon": "long"
   },
+  "cat": "inspection_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2542,6 +2561,7 @@
    "kind": "point",
    "col": "location_1"
   },
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2611,6 +2631,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "language_interpretation_svcs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2869,6 +2890,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "geocode_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2935,6 +2957,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "reportingconstructiontype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -2958,7 +2981,7 @@
    "kind": "bin",
    "bin": "bin"
   },
-  "cat": "region",
+  "cat": "asbuiltsdone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3054,6 +3077,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "hospital_health_care",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3149,6 +3173,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "business_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3195,6 +3220,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "base_provides_safety_training",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3239,6 +3265,7 @@
    "lat": "cent_latitude",
    "lon": "cent_longitude"
   },
+  "cat": "cof_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3387,6 +3414,7 @@
    "kind": "point",
    "col": "point"
   },
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3436,7 +3464,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "ou",
+  "cat": "program_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3567,6 +3595,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "level",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3587,6 +3616,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "ny_registration_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -3954,6 +3984,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "inspection_grade",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4111,6 +4142,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "finalgrades",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4200,6 +4232,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "service_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4221,7 +4254,6 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "development",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4354,6 +4386,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "facility_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4395,6 +4428,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "age_range",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4415,6 +4449,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "entity_role",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4453,6 +4488,7 @@
    "kind": "point",
    "col": "location_1"
   },
+  "cat": "ell_programs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4473,6 +4509,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "finalgrades",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4566,6 +4603,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "building_profile_status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4587,6 +4625,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "prek_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4696,6 +4735,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "engroupa",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4762,6 +4802,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4785,6 +4826,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "worship_facility_computer",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4809,6 +4851,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "office_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4851,6 +4894,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4946,6 +4990,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "proposed_leased_facility",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -4969,6 +5014,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5083,6 +5129,7 @@
    "kind": "point",
    "col": "location"
   },
+  "cat": "variable_detail",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5104,6 +5151,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "dsny_zone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5123,7 +5171,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
-  "cat": "mat_third",
+  "cat": "use_orig",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5496,6 +5544,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "housing",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5516,6 +5565,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "service_category",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5644,6 +5694,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "location_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5686,6 +5737,7 @@
    "kind": "point",
    "col": "location_1"
   },
+  "cat": "location_category_description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5733,6 +5785,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
+  "cat": "asset_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5757,6 +5810,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "status",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5823,6 +5877,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "ell_programs",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -5863,6 +5918,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "subtype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6041,6 +6097,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "dsny_zone",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6125,6 +6182,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "disposition_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6259,6 +6317,7 @@
    "kind": "zip",
    "zip": "zip_code"
   },
+  "cat": "license_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6745,6 +6804,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
+  "cat": "ocpcy_desc",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6766,6 +6826,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "site_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -6786,6 +6847,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "organization_type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7214,6 +7276,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "ell_data",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7352,6 +7415,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "asset_subtype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7422,7 +7486,7 @@
    "kind": "point",
    "col": "location"
   },
-  "cat": "measure_full",
+  "cat": "region",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7711,7 +7775,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
-  "cat": "femafldz",
+  "cat": "program",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7842,6 +7906,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "currentphase",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -7891,6 +7956,7 @@
    "kind": "zip",
    "zip": "zipcode"
   },
+  "cat": "sampletype",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8168,6 +8234,7 @@
    "lat": "lat",
    "lon": "long"
   },
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8191,6 +8258,7 @@
    "kind": "bblcol",
    "bbl": "bbl"
   },
+  "cat": "description",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8233,6 +8301,7 @@
    "kind": "point",
    "col": "location"
   },
+  "cat": "measure_unit",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8325,6 +8394,7 @@
    "kind": "point",
    "col": "georeference"
   },
+  "cat": "diesel_infrastructure",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8386,6 +8456,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "type",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8534,7 +8605,6 @@
    "kind": "zip",
    "zip": "zipcode"
   },
-  "cat": "gsgroup",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8645,6 +8715,7 @@
    "lat": "latitude",
    "lon": "longitude"
   },
+  "cat": "outdoor_water_use_all_water",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8670,6 +8741,7 @@
    "block": "block",
    "lot": "lot"
   },
+  "cat": "zoning",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8695,6 +8767,7 @@
    "block": "block",
    "lot": "lot"
   },
+  "cat": "bldgcl",
   "topK": 6,
   "measures": {
    "records": "count"
@@ -8783,6 +8856,7 @@
    "kind": "point",
    "col": "location"
   },
+  "cat": "measure_unit",
   "topK": 6,
   "measures": {
    "records": "count"

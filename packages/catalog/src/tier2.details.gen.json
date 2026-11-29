@@ -8,7 +8,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by created."
+  "notes": "Counted by created and application type."
  },
  "sbs-certified-business-list": {
   "id": "sbs-certified-business-list",
@@ -85,7 +85,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by created."
+  "notes": "Counted by created and application type."
  },
  "nyc-cooling-tower-registrations": {
   "id": "nyc-cooling-tower-registrations",
@@ -151,7 +151,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by created."
+  "notes": "Counted by created and application type."
  },
  "open-market-order-charges": {
   "id": "open-market-order-charges",
@@ -173,7 +173,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by filing date."
+  "notes": "Counted by filing date and filing type."
  },
  "self-reported-drinking-water": {
   "id": "self-reported-drinking-water",
@@ -195,7 +195,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by date received."
+  "notes": "Counted by date received and complaint status."
  },
  "dob-now-build-limited-alteration": {
   "id": "dob-now-build-limited-alteration",
@@ -217,7 +217,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "Counted by inspectiondate and ptet."
+  "notes": "Counted by inspectiondate and violationdescription."
  },
  "forestry-work-orders": {
   "id": "forestry-work-orders",
@@ -305,7 +305,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "Counted by feeissueddate and dofaccounttype."
+  "notes": "Counted by feeissueddate and lifecycle."
  },
  "asbestos-control-program": {
   "id": "asbestos-control-program",
@@ -393,7 +393,7 @@
   "cadence": "Every 2 years",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by date created."
+  "notes": "Counted by date created and major use."
  },
  "addresspoint": {
   "id": "addresspoint",
@@ -404,7 +404,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file, by validation."
+  "notes": "A snapshot of the current file, by post type."
  },
  "forestry-service-requests": {
   "id": "forestry-service-requests",
@@ -558,7 +558,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "No longer updated (last change 2023-04-26). Counted by inspectiondate."
+  "notes": "No longer updated (last change 2023-04-26). Counted by inspectiondate and facilitytype."
  },
  "solar-electric-programs-reported": {
   "id": "solar-electric-programs-reported",
@@ -591,7 +591,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by status."
  },
  "dob-now-safety-facades": {
   "id": "dob-now-safety-facades",
@@ -602,7 +602,7 @@
   "cadence": "Every weekday",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by filing date."
+  "notes": "Counted by filing date and filing status."
  },
  "clergy-parking-permits": {
   "id": "clergy-parking-permits",
@@ -668,7 +668,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "Counted by link installation."
+  "notes": "Counted by link installation and planned kiosk type."
  },
  "weights-measures-and-other-tests": {
   "id": "weights-measures-and-other-tests",
@@ -734,7 +734,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2021-09-23). Counted by release date."
+  "notes": "No longer updated (last change 2021-09-23). Counted by release date and fuel oil 1 use kbtu."
  },
  "licensed-wholesale-cigarette": {
   "id": "licensed-wholesale-cigarette",
@@ -800,7 +800,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by last status type."
  },
  "speculation-watch-list": {
   "id": "speculation-watch-list",
@@ -822,7 +822,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "No longer updated (last change 2022-10-26). Counted by mailed date."
+  "notes": "No longer updated (last change 2022-10-26). Counted by mailed date and bld class."
  },
  "open-restaurants-inspections": {
   "id": "open-restaurants-inspections",
@@ -921,7 +921,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by program start date."
+  "notes": "Counted by program start date and current status."
  },
  "certification-of-no-harassment": {
   "id": "certification-of-no-harassment",
@@ -954,7 +954,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by pre filing date."
+  "notes": "Counted by pre filing date and job type."
  },
  "city-owned-and-leased-property": {
   "id": "city-owned-and-leased-property",
@@ -1064,7 +1064,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by last status type."
  },
  "serious-injury-response-tracking": {
   "id": "serious-injury-response-tracking",
@@ -1119,7 +1119,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by bed census date."
+  "notes": "Counted by bed census date and bed type service category."
  },
  "linknyc-new-site-permit": {
   "id": "linknyc-new-site-permit",
@@ -1130,7 +1130,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by gf cb comment period ends a."
+  "notes": "Counted by gf cb comment period ends a and planned kiosk type."
  },
  "nyc-pool-inspections": {
   "id": "nyc-pool-inspections",
@@ -1141,7 +1141,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by inspection date."
+  "notes": "Counted by inspection date and inspection type."
  },
  "universal-solicitation-for": {
   "id": "universal-solicitation-for",
@@ -1174,7 +1174,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-09-14). Counted by open date."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location category description."
  },
  "risk-based-inspections": {
   "id": "risk-based-inspections",
@@ -1207,7 +1207,7 @@
   "cadence": "Weekly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "No longer updated (last change 2019-07-15). A snapshot of the current file."
+  "notes": "No longer updated (last change 2019-07-15). A snapshot of the current file, by language interpretation svcs."
  },
  "nyc-ev-fleet-station-network": {
   "id": "nyc-ev-fleet-station-network",
@@ -1328,7 +1328,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by open date."
+  "notes": "Counted by open date and geocode status."
  },
  "directory-of-homeless-drop-in": {
   "id": "directory-of-homeless-drop-in",
@@ -1361,7 +1361,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by reportingconstructiontype."
  },
  "nysdot-highway-record-plans": {
   "id": "nysdot-highway-record-plans",
@@ -1372,7 +1372,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by e spec date and region."
+  "notes": "Counted by e spec date and asbuiltsdone."
  },
  "current-cannabinoid-hemp": {
   "id": "current-cannabinoid-hemp",
@@ -1416,7 +1416,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "Counted by event date."
+  "notes": "Counted by event date and hospital health care."
  },
  "advertised-lotteries-on-housing": {
   "id": "advertised-lotteries-on-housing",
@@ -1460,7 +1460,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by issued date."
+  "notes": "Counted by issued date and business type."
  },
  "address-assignments": {
   "id": "address-assignments",
@@ -1482,7 +1482,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "No longer updated (last change 2017-09-18). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-18). A snapshot of the current file, by base provides safety training."
  },
  "historical-dob-permit-issuance": {
   "id": "historical-dob-permit-issuance",
@@ -1504,7 +1504,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "No longer updated (last change 2019-03-07). Counted by expires on."
+  "notes": "No longer updated (last change 2019-03-07). Counted by expires on and cof type."
  },
  "city-council-discretionary": {
   "id": "city-council-discretionary",
@@ -1581,7 +1581,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by type."
  },
  "department-for-the-aging-senior": {
   "id": "department-for-the-aging-senior",
@@ -1603,7 +1603,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by project completion date and ou."
+  "notes": "Counted by project completion date and program type."
  },
  "food-service-establishment-2": {
   "id": "food-service-establishment-2",
@@ -1669,7 +1669,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2025-12-16). A snapshot of the current file."
+  "notes": "No longer updated (last change 2025-12-16). A snapshot of the current file, by level."
  },
  "new-york-state-registered-tax": {
   "id": "new-york-state-registered-tax",
@@ -1680,7 +1680,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "government",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by ny registration type."
  },
  "current-sla-inactive-licenses": {
   "id": "current-sla-inactive-licenses",
@@ -1856,7 +1856,7 @@
   "cadence": "Quarterly",
   "licence": "NY Open Data, attribution requested",
   "domain": "safety",
-  "notes": "Counted by inspection date."
+  "notes": "Counted by inspection date and inspection grade."
  },
  "current-licensed-real-estate": {
   "id": "current-licensed-real-estate",
@@ -1933,7 +1933,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2018-08-16). A snapshot of the current file."
+  "notes": "No longer updated (last change 2018-08-16). A snapshot of the current file, by finalgrades."
  },
  "directory-of-snap-centers": {
   "id": "directory-of-snap-centers",
@@ -1977,7 +1977,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by latest installation date."
+  "notes": "Counted by latest installation date and service status."
  },
  "nycha-residential-addresses": {
   "id": "nycha-residential-addresses",
@@ -1988,7 +1988,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file, by development."
+  "notes": "A snapshot of the current file."
  },
  "queens-library-branches": {
   "id": "queens-library-branches",
@@ -2054,7 +2054,7 @@
   "cadence": "Monthly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by census date."
+  "notes": "Counted by census date and facility status."
  },
  "real-property-income-and-expense": {
   "id": "real-property-income-and-expense",
@@ -2076,7 +2076,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by age range."
  },
  "local-law-44-disqualified-list": {
   "id": "local-law-44-disqualified-list",
@@ -2087,7 +2087,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "housing",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by entity role."
  },
  "dsny-disposal-vendors": {
   "id": "dsny-disposal-vendors",
@@ -2109,7 +2109,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell programs."
  },
  "2018-doe-high-school-directory": {
   "id": "2018-doe-high-school-directory",
@@ -2120,7 +2120,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-10-23). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-10-23). A snapshot of the current file, by finalgrades."
  },
  "311-service-requests-from-2010": {
   "id": "311-service-requests-from-2010",
@@ -2164,7 +2164,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2021-09-29). Counted by period ending date."
+  "notes": "No longer updated (last change 2021-09-29). Counted by period ending date and building profile status."
  },
  "universal-pre-k-school-locations": {
   "id": "universal-pre-k-school-locations",
@@ -2175,7 +2175,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-11-29). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-11-29). A snapshot of the current file, by prek type."
  },
  "participatory-budgeting-projects": {
   "id": "participatory-budgeting-projects",
@@ -2230,7 +2230,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "safety",
-  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by engroupa."
  },
  "large-scale-renewable-projects": {
   "id": "large-scale-renewable-projects",
@@ -2263,7 +2263,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2019-09-11). A snapshot of the current file."
+  "notes": "No longer updated (last change 2019-09-11). A snapshot of the current file, by location category description."
  },
  "energy-and-water-data-disclosure-3": {
   "id": "energy-and-water-data-disclosure-3",
@@ -2274,7 +2274,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2021-09-29). Counted by generation date."
+  "notes": "No longer updated (last change 2021-09-29). Counted by generation date and worship facility computer."
  },
  "dmv-office-locations-hours-and": {
   "id": "dmv-office-locations-hours-and",
@@ -2285,7 +2285,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by message begin date."
+  "notes": "Counted by message begin date and office type."
  },
  "building-elevation-and-subgrade": {
   "id": "building-elevation-and-subgrade",
@@ -2307,7 +2307,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "No longer updated (last change 2023-04-18). A snapshot of the current file."
+  "notes": "No longer updated (last change 2023-04-18). A snapshot of the current file, by status."
  },
  "nyc-drinking-water-tank": {
   "id": "nyc-drinking-water-tank",
@@ -2351,7 +2351,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by proposed leased facility."
  },
  "leaning-bars": {
   "id": "leaning-bars",
@@ -2362,7 +2362,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "No longer updated (last change 2021-12-09). Counted by installati."
+  "notes": "No longer updated (last change 2021-12-09). Counted by installati and category."
  },
  "designated-and-calendared": {
   "id": "designated-and-calendared",
@@ -2417,7 +2417,7 @@
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
   "domain": "housing",
-  "notes": "No longer updated (last change 2019-05-20). Counted by date closed."
+  "notes": "No longer updated (last change 2019-05-20). Counted by date closed and variable detail."
  },
  "food-scrap-drop-off-locations-in": {
   "id": "food-scrap-drop-off-locations-in",
@@ -2428,7 +2428,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by dsny zone."
  },
  "individual-landmark-and-historic": {
   "id": "individual-landmark-and-historic",
@@ -2439,7 +2439,7 @@
   "cadence": "Every 6 months",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "A snapshot of the current file, by mat third."
+  "notes": "A snapshot of the current file, by use orig."
  },
  "commercial-bicycle-unit": {
   "id": "commercial-bicycle-unit",
@@ -2626,7 +2626,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file."
+  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file, by housing."
  },
  "dohmh-health-map-hepatitis": {
   "id": "dohmh-health-map-hepatitis",
@@ -2637,7 +2637,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by service category."
  },
  "inclusionary-housing-properties": {
   "id": "inclusionary-housing-properties",
@@ -2703,7 +2703,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "No longer updated (last change 2017-04-26). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-04-26). A snapshot of the current file, by location type."
  },
  "tlc-driver-education-24-hour": {
   "id": "tlc-driver-education-24-hour",
@@ -2725,7 +2725,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-09-14). Counted by open date."
+  "notes": "No longer updated (last change 2017-09-14). Counted by open date and location category description."
  },
  "legal-defense-trust-expenditures": {
   "id": "legal-defense-trust-expenditures",
@@ -2747,7 +2747,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by constructe."
+  "notes": "Counted by constructe and asset type."
  },
  "spdes-multi-sector-general": {
   "id": "spdes-multi-sector-general",
@@ -2758,7 +2758,7 @@
   "cadence": "Annually",
   "licence": "NY Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by effective date."
+  "notes": "Counted by effective date and status."
  },
  "borough-enrollment-offices": {
   "id": "borough-enrollment-offices",
@@ -2791,7 +2791,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell programs."
  },
  "financial-empowerment-centers": {
   "id": "financial-empowerment-centers",
@@ -2813,7 +2813,7 @@
   "cadence": "Quarterly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "business",
-  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file."
+  "notes": "No longer updated (last change 2018-11-07). A snapshot of the current file, by subtype."
  },
  "all-statewide-energy-storage": {
   "id": "all-statewide-energy-storage",
@@ -2901,7 +2901,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by dsny zone."
  },
  "2015-2016-school-locations": {
   "id": "2015-2016-school-locations",
@@ -2945,7 +2945,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-16). A snapshot of the current file, by disposition type."
  },
  "2018-pre-k-school-directory": {
   "id": "2018-pre-k-school-directory",
@@ -3011,7 +3011,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "business",
-  "notes": "Counted by exp date."
+  "notes": "Counted by exp date and license type."
  },
  "dcas-managed-building-energy": {
   "id": "dcas-managed-building-energy",
@@ -3253,7 +3253,7 @@
   "cadence": "Annually",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "Counted by status change date."
+  "notes": "Counted by status change date and ocpcy desc."
  },
  "pharmaceutical-and-syringe-drop": {
   "id": "pharmaceutical-and-syringe-drop",
@@ -3264,7 +3264,7 @@
   "cadence": "As needed",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by site type."
  },
  "2019-volunteers-count-report": {
   "id": "2019-volunteers-count-report",
@@ -3275,7 +3275,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "social",
-  "notes": "No longer updated (last change 2021-01-27). A snapshot of the current file."
+  "notes": "No longer updated (last change 2021-01-27). A snapshot of the current file, by organization type."
  },
  "dof-condominium-comparable": {
   "id": "dof-condominium-comparable",
@@ -3495,7 +3495,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "education",
-  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file."
+  "notes": "No longer updated (last change 2017-09-12). A snapshot of the current file, by ell data."
  },
  "nyc-farmers-markets": {
   "id": "nyc-farmers-markets",
@@ -3561,7 +3561,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by installation date."
+  "notes": "Counted by installation date and asset subtype."
  },
  "spill-incidents": {
   "id": "spill-incidents",
@@ -3594,7 +3594,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file, by measure full."
+  "notes": "A snapshot of the current file, by region."
  },
  "nypd-calls-for-service": {
   "id": "nypd-calls-for-service",
@@ -3737,7 +3737,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "Counted by date inst and femafldz."
+  "notes": "Counted by date inst and program."
  },
  "dcas-managed-building-fuel-usage": {
   "id": "dcas-managed-building-fuel-usage",
@@ -3803,7 +3803,7 @@
   "cadence": "Daily",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by procurementstart."
+  "notes": "Counted by procurementstart and currentphase."
  },
  "currently-registered-pesticide": {
   "id": "currently-registered-pesticide",
@@ -3825,7 +3825,7 @@
   "cadence": "Daily",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by samplecollectdate."
+  "notes": "Counted by samplecollectdate and sampletype."
  },
  "nyc-zoning-tax-lot-database": {
   "id": "nyc-zoning-tax-lot-database",
@@ -3968,7 +3968,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "Counted by sample date."
+  "notes": "Counted by sample date and type."
  },
  "e-designations-2": {
   "id": "e-designations-2",
@@ -3979,7 +3979,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "government",
-  "notes": "Counted by effective date."
+  "notes": "Counted by effective date and description."
  },
  "local-law-161-escorts-at": {
   "id": "local-law-161-escorts-at",
@@ -4001,7 +4001,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by measure unit."
  },
  "oil-gas-and-other-regulated": {
   "id": "oil-gas-and-other-regulated",
@@ -4045,7 +4045,7 @@
   "cadence": "As needed",
   "licence": "NY Open Data, attribution requested",
   "domain": "transit",
-  "notes": "A snapshot of the current file."
+  "notes": "A snapshot of the current file, by diesel infrastructure."
  },
  "capital-grant-awards-2014": {
   "id": "capital-grant-awards-2014",
@@ -4078,7 +4078,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "transit",
-  "notes": "No longer updated (last change 2023-04-03). A snapshot of the current file."
+  "notes": "No longer updated (last change 2023-04-03). A snapshot of the current file, by type."
  },
  "parks-closure-status-due-to": {
   "id": "parks-closure-status-due-to",
@@ -4155,7 +4155,7 @@
   "cadence": "Monthly",
   "licence": "NYC Open Data, attribution requested",
   "domain": "311",
-  "notes": "Counted by commissiondate and gsgroup."
+  "notes": "Counted by commissiondate."
  },
  "dof-cooperative-comparable": {
   "id": "dof-cooperative-comparable",
@@ -4210,7 +4210,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2022-10-19). Counted by year ending."
+  "notes": "No longer updated (last change 2022-10-19). Counted by year ending and outdoor water use all water."
  },
  "property-valuation-and-2": {
   "id": "property-valuation-and-2",
@@ -4221,7 +4221,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "No longer updated (last change 2019-04-30). Counted by chgdt."
+  "notes": "No longer updated (last change 2019-04-30). Counted by chgdt and zoning."
  },
  "property-valuation-and-3": {
   "id": "property-valuation-and-3",
@@ -4232,7 +4232,7 @@
   "cadence": "Historical data",
   "licence": "NYC Open Data, attribution requested",
   "domain": "buildings",
-  "notes": "No longer updated (last change 2019-04-30). Counted by sm chgdt."
+  "notes": "No longer updated (last change 2019-04-30). Counted by sm chgdt and bldgcl."
  },
  "green-jobs-green-new-york": {
   "id": "green-jobs-green-new-york",
@@ -4276,7 +4276,7 @@
   "cadence": "Yearly",
   "licence": "NY Open Data, attribution requested",
   "domain": "health",
-  "notes": "No longer updated (last change 2022-06-08). A snapshot of the current file."
+  "notes": "No longer updated (last change 2022-06-08). A snapshot of the current file, by measure unit."
  },
  "2012-2013-young-adult-borough": {
   "id": "2012-2013-young-adult-borough",

@@ -29,6 +29,13 @@ describe("category columns", () => {
       "congressional_district",
       "top_vehicle_models_1",
       "thursday_opening_hours",
+      "femafldz",
+      "municipally_supplied_potable_water_outdoor_use_kgal",
+      "swimming_pool_months_in_use",
+      "constr_start",
+      "fecal_coliform_top_sample_less_than_or_greater_than_result",
+      "model",
+      "wednsday",
       "subhauler_vehicle_count",
       "comparable_rental_3_net_operating_income",
       "yearqtr",
@@ -104,6 +111,34 @@ describe("category columns", () => {
         6,
       ).ok,
     ).toBe(true);
+  });
+
+  test("portal summaries that report the row count as the cardinality are not taken at their word", () => {
+    const top = [
+      { item: "Non CIP", count: "51048691" },
+      { item: "Non Critical", count: "1987336" },
+      { item: "Serious", count: "1202752" },
+      { item: "Critical", count: "654147" },
+    ];
+    expect(
+      portalCategoryOk({
+        fieldName: "cip_jobs",
+        dataTypeName: "text",
+        cachedContents: { cardinality: "54892926", count: "54892926", non_null: "54892926", null: "0", top },
+      }),
+    ).toBe(true);
+    // An identifier with the same bogus summary still fails: its top 20 values cover almost nothing.
+    expect(
+      portalCategoryOk({
+        fieldName: "permit_ref",
+        dataTypeName: "text",
+        cachedContents: {
+          cardinality: "90000",
+          non_null: "90000",
+          top: Array.from({ length: 20 }, (_, i) => ({ item: `P${i}X`, count: "1" })),
+        },
+      }),
+    ).toBe(false);
   });
 
   test("portal summaries: too many values, or values that are dates, fail before any pull", () => {
