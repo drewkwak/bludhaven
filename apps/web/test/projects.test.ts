@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { jobKind, jobsByLot, jobScale, jobWords, projectName, projectStage, type HousingRow, type JobRow } from "../src/lib/projects";
+import { jobKind, jobsByLot, jobScale, jobWords, projectName, projectStage, signed16, type HousingRow, type JobRow } from "../src/lib/projects";
 
 const J = (bbl: string, type: string, filed: string, st0: number | null, st1: number | null, u0: number | null, u1: number | null, desc: string | null): JobRow =>
   [bbl, "now", "B00001", type, "Approved", filed, st0, st1, u0, u1, null, desc, "1 MAIN ST"];
@@ -52,4 +52,8 @@ describe("projects", () => {
     expect(projectName(q)).toBe("20 MAIN STREET");
     expect(projectStage(q)).toBe("permitted for construction, filed 2024");
   });
+});
+
+test("net units below zero come back from the cube's two's complement", () => {
+  expect([0, 7, 65534, 32767, 32768].map(signed16)).toEqual([0, 7, -2, 32767, -32768]);
 });

@@ -27,14 +27,33 @@ export interface Scene {
   /** Half the width of ground the view frames, metres. */
   view: number;
   lit: LitFloor[];
+  /** Where the scene's metres start: the building's centre on the flat frame, and its ground. */
+  origin: { x: number; y: number; ground: number };
 }
 
 /** The 3 × 3 cells around a point: always at least one cell's width of ground in every direction. */
 export function cellsAround(lon: number, lat: number): [number, number][] {
+  return ring(lon, lat, 0, 1);
+}
+
+/** The cells from ring `from` to ring `to` around a point's cell: ring 2 adds the 16 that make 5 × 5. */
+export function ring(lon: number, lat: number, from: number, to: number): [number, number][] {
   const [ix, iy] = footCellOf(...footXY(lon, lat));
   const out: [number, number][] = [];
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) out.push([ix + dx, iy + dy]);
+  for (let dy = -to; dy <= to; dy++)
+    for (let dx = -to; dx <= to; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) >= from) out.push([ix + dx, iy + dy]);
   return out;
+}
+
+/** Every building in the cells as a prism in the scene's metres, for shadows; none of them the lot's. */
+export function prismsIn(cells: readonly FootCell[], origin: Scene["origin"]): Prism[] {
+  return cells.flatMap((c) =>
+    c.b.map((b) => {
+      const rings = b[3].map((r) => decodeRing(r, c.c).map(([x, y]) => [x - origin.x, y - origin.y] as XY));
+      const z0 = Math.max(-6, Math.min(6, b[2] / 10 - origin.ground));
+      return { rings, z0, z1: z0 + b[1] / 10, target: false, d: Math.hypot(rings[0]![0]![0], rings[0]![0]![1]) };
+    }),
+  );
 }
 
 const inside = (p: XY, r: XY[]) => {
@@ -115,5 +134,5 @@ export function buildScene(
     prisms.push({ rings, z0, z1: z0 + b.h, target, d });
   }
   const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
-  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors) };
+  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground } };
 }

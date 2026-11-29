@@ -58,6 +58,13 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   });
 }
 
+const ASSET_TYPES: Record<string, string> = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", woff2: "font/woff2", svg: "image/svg+xml", wasm: "application/wasm" };
+async function oldAsset(name: string): Promise<Response> {
+  const obj = /^[\w.-]+$/.test(name) ? await bucket()?.get(`app/assets/${name}`) : null;
+  if (!obj) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+  return new Response(obj.body, { headers: { "content-type": ASSET_TYPES[name.split(".").pop()!] ?? "application/octet-stream", "cache-control": "public, max-age=31536000, immutable", etag: obj.httpEtag } });
+}
+
 /**
  * The private question report (ADR 0017), behind Cloudflare Access. The daily questions job writes
  * it to the bucket outside pub/, so nothing else serves it.
@@ -97,6 +104,10 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
+    // A hashed file from an earlier build, asked for by a tab opened before the last deploy. Static
+    // assets answer the current build's files before the Worker runs; every build's files are also
+    // copied to the bucket (deploy-workers.yml), so an old tab's code-split chunk still loads.
+    if (url.pathname.startsWith("/assets/")) return oldAsset(url.pathname.slice(8));
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;

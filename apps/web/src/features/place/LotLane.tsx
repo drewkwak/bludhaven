@@ -12,6 +12,8 @@ import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
+import { laneHref } from "../dossier/links";
+import { lowerName } from "../../lib/lowerName";
 
 const YEARS = 10;
 const COLS = "minmax(0,1fr) 64px 64px";
@@ -28,7 +30,7 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
     const to = new Date().getFullYear();
     return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
   }, [bbl, lane]).data;
-  const what = meta.label.toLowerCase();
+  const what = lowerName(meta.label);
   const here = d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
   const homes = d?.units && d.units > 0 ? d.units : undefined;
   const mine = d && homes ? per100(d.total, homes) : undefined;
@@ -51,7 +53,7 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
       {d ? (
         <>
           {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes · rest of the block {theirs != null ? rate(theirs) : "–"}</p> : null}
-          <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+          <a href={laneHref(bbl, lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
             <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
             <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
             <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>

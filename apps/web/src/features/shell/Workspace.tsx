@@ -20,7 +20,8 @@ import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
-import { Rail } from "./Rail";
+import { PanelIcon, Rail } from "./Rail";
+import { isRailKey, setRailShut, toggleRail, useRailShut } from "./railShut";
 import { Stage, type StageApi } from "../viewer/Stage";
 import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
@@ -47,6 +48,7 @@ const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
+import { lowerName } from "../../lib/lowerName";
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -215,16 +217,16 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
-  const primaryWord = evFrame && evName ? `${evName.toLowerCase()}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}` : measureWord;
+  const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
   const caption = !r ? undefined
     : join && joined
       ? join.cmp === "vs"
-        ? `Colored by ${primaryWord}, compared with ${second?.label ?? joinName.toLowerCase()} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `Colored by ${primaryWord}, compared with ${second?.label ?? lowerName(joinName)} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
@@ -274,7 +276,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}`) : toTract());
+    // The address as picked goes along: the page names the building by it when the lot is listed under another.
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}`) : toTract());
     if (p.bbl) return open(p.bbl);
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
@@ -447,10 +450,22 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
+  // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
+  const railShut = useRailShut();
+  const hasRail = !(level0 && !search.rail);
+  useEffect(() => {
+    if (!hasRail) return;
+    const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [hasRail]);
+  // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
+  const shut = railShut && hasRail && !search.rail;
+
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
@@ -464,7 +479,15 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {level0 && !search.rail ? null : <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />}
+      {!hasRail ? null : shut ? (
+        <nav aria-label="Casefile" {...stylex.props(s.strip)}>
+          <button type="button" aria-label="Show the sidebar" title={"Show the sidebar (\\)"} onClick={() => setRailShut(false)} {...stylex.props(s.stripBtn)}>
+            <PanelIcon />
+          </button>
+        </nav>
+      ) : (
+        <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />
+      )}
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} />
@@ -526,6 +549,16 @@ const s = stylex.create({
   bKick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   bName: { fontSize: t.md, fontWeight: t.w500 },
   bGo: { fontSize: t.sm, color: color.fg3 },
+  strip: {
+    gridArea: "rail", backgroundColor: color.panel, borderRight: `1px solid ${color.rule}`, paddingTop: "8px",
+    display: { default: "flex", [media.phone]: "none" }, flexDirection: "column", alignItems: "center",
+  },
+  stripBtn: {
+    display: "grid", placeItems: "center", width: layout.touch, height: layout.touch, padding: 0, borderWidth: 0, cursor: "pointer",
+    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-4px",
+    animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
+  },
   enter: {
     animationName: fadeIn,
     animationDuration: motion.fade,
@@ -550,6 +583,15 @@ const s = stylex.create({
     paddingLeft: "env(safe-area-inset-left, 0px)",
     paddingRight: "env(safe-area-inset-right, 0px)",
     paddingBottom: { default: 0, [media.phone]: layout.sheetPeek },
+  },
+  // A hidden rail: its column shrinks to the strip that holds the show button. The command line
+  // keeps its own columns, so the name and the search box stay where they were.
+  appShut: {
+    gridTemplateColumns: {
+      default: `${layout.railShut} minmax(0,1fr) ${layout.dossier}`,
+      [media.narrow]: `${layout.railShut} minmax(0,1fr) ${layout.dossierNarrow}`,
+      [media.phone]: "minmax(0,1fr)",
+    },
   },
   norail: {
     gridTemplateAreas: {

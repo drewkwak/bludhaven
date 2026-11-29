@@ -28,7 +28,21 @@ export interface PartMeta {
   yearCounts?: Record<string, number>;
   /** The source's query revision at the last pull (PointSource.revision); a new one re-pulls every year. */
   revision?: number;
+  /** Records per day of the month (index 0 is the 1st) in the last full year, for the heaping check (ADR 0022). */
+  days?: { column: string; year: number; counts: number[] };
   pulledAt: string;
+}
+
+/** The last full year's records by day of the month; undefined for text dates or on failure. */
+async function dayCounts(s: PointSource, p: Part): Promise<PartMeta["days"]> {
+  if (s.date?.kind !== "date" || s.whole) return undefined;
+  const year = new Date().getFullYear() - 1;
+  const where = [yearWhere(s.date, year), s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const r = (await get(resource(p, "json", { $select: `date_extract_d(${s.date.col}) as d, count(*) as n`, $where: where, $group: "d" }), "json").catch(() => null)) as { d?: string; n?: string }[] | null;
+  if (!r) return undefined;
+  const counts = Array.from({ length: 31 }, () => 0);
+  for (const x of r) { const d = Number(x.d); if (d >= 1 && d <= 31) counts[d - 1] = Number(x.n) || 0; }
+  return { column: s.date.col, year, counts };
 }
 
 async function get(url: URL, accept: "json" | "csv") {
@@ -145,6 +159,11 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   if ((s.revision ?? 0) !== (prev?.revision ?? 0)) opts = { ...opts, force: true };
   if (prev && prev.rowsUpdatedAt === view.rowsUpdatedAt && !opts.force) {
     log(`${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`);
+    // Meta from before the heaping check: add the day counts once (one small query).
+    if (!prev.days || prev.days.year !== new Date().getFullYear() - 1) {
+      const days = await dayCounts(s, p);
+      if (days) { const next = { ...prev, days }; await Bun.write(metaFile, JSON.stringify(next, null, 1)); return next; }
+    }
     return prev;
   }
   const wm = (await get(resource(p, "json", { $select: "max(:updated_at) as w" }), "json")) as { w?: string }[];
@@ -189,11 +208,13 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     through = r[0]?.d?.slice(0, 10) ?? null;
   }
   const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
+  const days = await dayCounts(s, p);
   const meta: PartMeta = {
     rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     ...(s.revision ? { revision: s.revision } : {}),
+    ...(days ? { days } : {}),
     pulledAt: new Date().toISOString(),
   };
   await Bun.write(metaFile, JSON.stringify(meta, null, 1));

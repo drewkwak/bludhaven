@@ -39,10 +39,11 @@ export async function inventFootprints(
   }
   for (let i = 0; i < 10; i++) add(null, 12, 30, -54 + i * 11, 15, 11);
   add(null, 42, -60, -20, 24, 30);
-  // The rest of the 3 × 3 around the lot, empty, as the real set has buildings in every cell on land.
+  // The rest of the 5 × 5 around the lot (the sun view reads the outer ring), empty, as the real set
+  // has buildings in every cell on land.
   const [cx, cy] = footCellOf(x0, y0);
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
       const k = footCellKey(cx + dx, cy + dy);
       if (!cells.has(k)) cells.set(k, { v: 1, c: [cx + dx, cy + dy], b: [] });
     }
