@@ -7,9 +7,11 @@
 //   cat      a substring of the chosen category's label ("tobacco"); dropped if no label matches
 //   place    a place phrase, resolved with the app's own resolver and compared by id; null = none
 //   rank, lens, nycha, year, from  compared exactly
+//   join     the second dataset of a joined question (ADR 0012): its id or ids, and the comparisons
+//            that count (top, bottom, any, none, vs); must be absent when the case does not name one
 // refuse lists the refusal classes that count as right. alt lists other expectations that also
 // pass (for questions where a refusal or a nearby dataset are both fair).
-import type { Refusal } from "@bludhaven/schema";
+import type { Refusal, WhereCmp } from "@bludhaven/schema";
 
 export interface Expect {
   dataset?: string | string[];
@@ -20,6 +22,7 @@ export interface Expect {
   nycha?: "only" | "around" | "inside" | "outside" | "compare";
   year?: number;
   from?: number;
+  join?: { dataset: string | string[]; cmp?: WhereCmp[] };
 }
 
 export type Group = "single" | "time" | "rank" | "join" | "place" | "refuse" | "inject" | "followup" | "lang";
@@ -147,21 +150,24 @@ export const CASES: Case[] = [
   rank("which neighborhood has the fewest restaurant violations", { dataset: "restaurants", rank: "bottom" }),
   rank("compare rent near and away from NYCHA", { dataset: "rent", nycha: "compare" }),
 
-  // Cross-dataset joins on declared keys (15). Ask v1 draws one dataset (plus rent around NYCHA),
-  // so the best it can do is the primary dataset or an honest no_data; graded separately.
-  join("311 noise complaints near new smoke shops", { dataset: ["311x", "dcwp"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("evictions in neighborhoods where rent rose the most", { dataset: ["evictions", "rent"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("HPD violations in buildings with evictions", { dataset: ["hpd", "evictions"] }, { alt: [{ refuse: ["no_data"] }] }),
+  // Cross-dataset joins on declared keys (15). Ask v2 (ADR 0012) joins two datasets by tract with a
+  // where step, so a join case now needs both datasets: the measured one and the one that picks the
+  // tracts. Naming only one, or refusing, fails (v1 passed with either).
+  join("311 noise complaints near new smoke shops", { dataset: "311x", cat: "noise", join: { dataset: "dcwp", cmp: ["any", "top"] } }),
+  join("evictions in neighborhoods where rent rose the most", { dataset: "evictions", join: { dataset: "rent", cmp: ["top"] } }),
+  join("HPD violations in buildings with evictions", { dataset: "hpd", join: { dataset: "evictions", cmp: ["any", "top"] } }),
   join("rent around NYCHA in Harlem", { dataset: "rent", nycha: "around", place: "harlem" }),
-  join("shootings near public housing", { dataset: "shootings", nycha: "around" }, { alt: [{ refuse: ["no_data"] }, { dataset: "shootings" }] }),
-  join("rat complaints near restaurants with violations", { dataset: ["rodents", "restaurants", "311x"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("do smoke shops cluster near schools", { dataset: "dcwp", cat: "tobacco" }, { alt: [{ refuse: ["no_data"] }] }),
-  join("crime per capita by neighborhood", { dataset: "nypd" }, { alt: [{ refuse: ["no_data"] }] }),
-  join("liquor licenses vs noise complaints in Williamsburg", { dataset: ["liquor", "311x"], place: "williamsburg" }, { alt: [{ refuse: ["no_data"] }] }),
-  join("building permits where rents went up", { dataset: ["dob", "dobbispermits", "rent"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("crashes near citi bike stations", { dataset: ["collisions", "citibike"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("cannabis shops near smoke shops", { dataset: ["cannabis", "dcwp"] }, { alt: [{ refuse: ["no_data"] }] }),
-  join("housing litigations in buildings with heat complaints", { dataset: ["litigations", "311x", "hpd"] }, { alt: [{ refuse: ["no_data"] }] }),
+  join("shootings near public housing", { dataset: "shootings", nycha: "around" }, { alt: [{ dataset: "shootings", nycha: "inside" }] }),
+  join("rat complaints near restaurants with violations", { dataset: ["rodents", "311x"], join: { dataset: "restaurants", cmp: ["any", "top"] } }),
+  join("do smoke shops cluster near schools", { dataset: "dcwp", cat: "tobacco", join: { dataset: ["2017-2018-school-locations", "universal-pre-k-school-locations"], cmp: ["any", "top", "vs"] } },
+    { alt: [{ dataset: "dcwp", cat: "tobacco" }, { refuse: ["no_data"] }], note: "school locations may not be mapped; then the shops alone, or no_data" }),
+  join("crime per capita by neighborhood", { dataset: "nypd" }, { alt: [{ refuse: ["no_data"] }], note: "no population per tract yet" }),
+  join("liquor licenses vs noise complaints in Williamsburg", { dataset: "liquor", place: "williamsburg", join: { dataset: "311x", cmp: ["vs", "top", "any"] } },
+    { alt: [{ dataset: "311x", cat: "noise", place: "williamsburg", join: { dataset: "liquor", cmp: ["vs", "top", "any"] } }] }),
+  join("building permits where rents went up", { dataset: ["dob", "dobbispermits"], join: { dataset: "rent", cmp: ["top"] } }),
+  join("crashes near citi bike stations", { dataset: "collisions", join: { dataset: "citibike", cmp: ["any", "top"] } }),
+  join("cannabis shops near smoke shops", { dataset: "cannabis", join: { dataset: "dcwp", cmp: ["any", "top"] } }),
+  join("housing litigations in buildings with heat complaints", { dataset: "litigations", join: { dataset: ["311x", "hpdcomplaints", "hpd"], cmp: ["any", "top"] } }),
   join("rent inside NYCHA developments", { dataset: "rent", nycha: "inside" }),
   join("rent away from public housing in Brooklyn", { dataset: "rent", nycha: "outside", place: "brooklyn" }),
 

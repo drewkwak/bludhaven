@@ -50,6 +50,17 @@ describe("url state", () => {
     expect(parseSearch({ steps: "m.rent.around.0" }).steps).toEqual([]);
     expect(parseSearch({ steps: "s.nycha~m.rent.around.0~m.rent.inside.1" }).steps).toHaveLength(2);
   });
+  test("where steps join a second dataset", () => {
+    const s = parseSearch({ layers: "evictions,boro", steps: "w.rent.top.change" });
+    expect(s.steps).toEqual([{ kind: "where", dataset: "rent", cmp: "top", x: "change" }]);
+    expect(serializeSearch(s).steps).toBe("w.rent.top.change");
+    expect(parseSearch({ steps: "w.dcwp.any" }).steps).toEqual([{ kind: "where", dataset: "dcwp", cmp: "any" }]);
+    // Bad comparisons, bad ids and a second join are dropped; a bad x is ignored.
+    expect(parseSearch({ steps: "w.dcwp.near" }).steps).toEqual([]);
+    expect(parseSearch({ steps: "w.Bad_Id.top" }).steps).toEqual([]);
+    expect(parseSearch({ steps: "w.dcwp.any~w.rent.top" }).steps).toHaveLength(1);
+    expect(parseSearch({ steps: "w.dcwp.vs.BAD!" }).steps).toEqual([{ kind: "where", dataset: "dcwp", cmp: "vs" }]);
+  });
   test("from must precede year", () => {
     expect(parseSearch({ year: 2015, from: 2020 }).from).toBeUndefined();
   });

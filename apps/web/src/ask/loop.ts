@@ -1,7 +1,7 @@
 // Tier two: the small model (Muse Ember through AI Gateway) for what the decision model was unsure
 // about. It only looks things up and fills in the answer form; the compiler checks the form and the
 // browser fills the numbers. At most four model calls, 1,500 output tokens each, low reasoning.
-import { checkHeadline, REFUSALS, type Refusal } from "@bludhaven/schema";
+import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/schema";
 import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
@@ -20,6 +20,7 @@ Datasets (id: what it counts, years):
 ${core(cat).map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}${d.note ? `. ${d.note}` : ""}`).join("\n")}
 ${cat.datasets.length > core(cat).length ? `Plus ${cat.datasets.length - core(cat).length} more datasets of city records (inspections, permits, programs, facilities): call find_datasets to search them.` : ""}
 Rent is median gross rent from the census; other datasets are yearly counts per area.
+A question can relate two datasets ("X near Y", "X where Y is highest", "X in buildings with Y", "X vs Y"). Then dataset is X, the thing counted or measured, and join is Y: {dataset, cat or lens, cmp}. cmp is top (where Y is highest, most, rose most), bottom (lowest, least), any (near, with, has Y), none (without Y, away from Y) or vs (X compared with or correlated to Y). Joins work by census tract, so "near" means in the same tract. Public housing uses nycha, never join.
 Call find_datasets, describe_dataset or resolve_place when unsure, then call answer exactly once.
 When a current view is given, the question edits it: keep its dataset, place, category and years unless the question changes them.
 A headline is a short sentence with slots the app fills: {value} {measure} {place} {period} {top} {topValue} {bottom} {bottomValue}. Never write a number or number word.
@@ -31,6 +32,17 @@ const fn = (name: string, description: string, properties: Record<string, unknow
   type: "function", function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } },
 });
 
+const JOIN = {
+  type: "object",
+  description: "A second dataset that picks the areas, for questions relating two datasets",
+  properties: {
+    dataset: { type: "string" }, cat: { type: "string" }, lens: { type: "string", enum: ["amount", "change"], description: "only when the second dataset is rent" },
+    cmp: { type: "string", enum: [...WHERE_CMPS] },
+  },
+  required: ["dataset", "cmp"],
+  additionalProperties: false,
+};
+
 const TOOLS = [
   fn("find_datasets", "Datasets whose names or common words match.", { words: { type: "string" } }, ["words"]),
   fn("describe_dataset", "A dataset's categories, years and levels.", { id: { type: "string" } }, ["id"]),
@@ -40,7 +52,7 @@ const TOOLS = [
     lens: { type: "string", enum: ["amount", "change"] }, rank: { type: "string", enum: ["top", "bottom"] },
     year: { type: "integer" }, from: { type: "integer" }, level: { type: "string", enum: ["tract", "nta", "zip"] },
     nycha: { type: "string", enum: ["only", "around", "inside", "outside", "compare"] }, view: { type: "string", enum: ["map", "chart", "table"] },
-    headline: { type: "string" }, followups: { type: "array", items: { type: "string" }, maxItems: 3 },
+    join: JOIN, headline: { type: "string" }, followups: { type: "array", items: { type: "string" }, maxItems: 3 },
     refusal: { type: "string", enum: [...REFUSALS] }, message: { type: "string" },
   }),
 ];
@@ -108,7 +120,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           if (c.ok) {
             const ups = Array.isArray(args.followups) ? args.followups.filter((x): x is string => typeof x === "string" && x.length < 90 && !/\d{3,}/.test(x)) : [];
             const message = typeof args.message === "string" && !checkHeadline(args.message) ? args.message.slice(0, 240) : undefined;
-            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
+            const j = (args.join ?? undefined) as AskSpec["join"] | undefined;
+            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${j?.dataset ? `, joined to ${cat.byId.get(j.dataset)?.name ?? j.dataset}` : ""}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
             return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };
           }
           if (retried) return { error: c.error, calls };
@@ -135,7 +148,7 @@ const SECTION = {
     title: { type: "string" }, dataset: { type: "string" }, cat: { type: "string" }, place: { type: "string" },
     lens: { type: "string", enum: ["amount", "change"] }, rank: { type: "string", enum: ["top", "bottom"] },
     year: { type: "integer" }, from: { type: "integer" }, nycha: { type: "string", enum: ["only", "around", "inside", "outside", "compare"] },
-    headline: { type: "string" },
+    join: JOIN, headline: { type: "string" },
   },
   required: ["title", "dataset", "headline"],
 };

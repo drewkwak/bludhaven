@@ -21,14 +21,24 @@ export type SetId = (typeof SETS)[number];
 export const RELATIONS = ["around", "inside", "outside", "compare"] as const;
 export type Relation = (typeof RELATIONS)[number];
 
+/** How a "where" step picks tracts by a second dataset (C7, ADR 0012). */
+export const WHERE_CMPS = ["top", "bottom", "any", "none", "vs"] as const;
+export type WhereCmp = (typeof WHERE_CMPS)[number];
+
 /**
  * One step of a stacked question. A set step puts a named set on the map; a measure step answers a
- * measure for tracts related to an earlier step (ref is that step's index). This is the shape the
- * Ask model will emit too, so typed and generated questions build the same stack.
+ * measure for tracts related to an earlier step (ref is that step's index). A where step joins a
+ * second dataset on the area: it lights the areas where that dataset is in its top or bottom fifth,
+ * has any, or has none, and the primary layer colors them; "vs" lights every area and compares the
+ * two measures. x is the second dataset's category key, or for rent its lens ("amount", "change").
+ * This is the shape the Ask model emits too, so typed and generated questions build the same stack.
  */
 export type Step =
   | { kind: "set"; set: SetId }
-  | { kind: "measure"; measure: "rent"; rel: Relation; ref: number };
+  | { kind: "measure"; measure: "rent"; rel: Relation; ref: number }
+  | { kind: "where"; dataset: string; cmp: WhereCmp; x?: string };
+
+const X_RE = /^[a-z0-9_-]{1,48}$/;
 
 export function parseSteps(v: unknown): Step[] {
   if (typeof v !== "string" || !v) return [];
@@ -39,12 +49,19 @@ export function parseSteps(v: unknown): Step[] {
     else if (k === "m" && a === "rent" && (RELATIONS as readonly string[]).includes(b ?? "")) {
       const ref = Number(c);
       if (Number.isInteger(ref) && ref >= 0 && ref < out.length && out[ref]!.kind === "set") out.push({ kind: "measure", measure: "rent", rel: b as Relation, ref });
+    } else if (k === "w" && LAYER_RE.test(a ?? "") && (WHERE_CMPS as readonly string[]).includes(b ?? "") && !out.some((x) => x.kind === "where")) {
+      // One join per question: a second where step would be a three-way join the app does not draw.
+      out.push({ kind: "where", dataset: a!, cmp: b as WhereCmp, ...(c && X_RE.test(c) ? { x: c } : {}) });
     }
   }
   return out;
 }
-export const serializeSteps = (steps: Step[]) =>
-  steps.map((s) => (s.kind === "set" ? `s.${s.set}` : `m.${s.measure}.${s.rel}.${s.ref}`)).join("~");
+const stepStr = (s: Step) =>
+  s.kind === "set" ? `s.${s.set}` : s.kind === "measure" ? `m.${s.measure}.${s.rel}.${s.ref}` : `w.${s.dataset}.${s.cmp}${s.x ? `.${s.x}` : ""}`;
+export const serializeSteps = (steps: Step[]) => steps.map(stepStr).join("~");
+
+/** The join step of a question, if it has one. */
+export const whereStep = (steps: Step[]) => steps.find((s): s is Extract<Step, { kind: "where" }> => s.kind === "where");
 
 export interface Camera {
   zoom: number;

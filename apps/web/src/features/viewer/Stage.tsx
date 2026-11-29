@@ -210,7 +210,8 @@ export const Stage = forwardRef<StageApi, {
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
-  const neutral = search.steps.length > 0 && !search.steps.some((st) => st.kind === "measure");
+  // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
+  const neutral = search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure");
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);

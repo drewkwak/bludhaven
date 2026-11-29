@@ -14,7 +14,12 @@ export interface AskRequest {
 }
 
 /** Slots a headline may use; the browser fills them from the view it draws. */
-export const SLOTS = ["value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count"] as const;
+export const SLOTS = [
+  "value", "measure", "place", "period", "top", "topValue", "bottom", "bottomValue", "count",
+  // A joined question (a where step): the primary measure in the lit areas and elsewhere, their
+  // ratio ("2.1×"), and the two measures' rank correlation in words and number ("moderate, 0.42").
+  "inValue", "outValue", "ratio", "corr",
+] as const;
 export type Slot = (typeof SLOTS)[number];
 
 export const REFUSALS = ["no_data", "private_person", "advice", "outside_nyc", "not_data"] as const;

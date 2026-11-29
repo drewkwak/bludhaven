@@ -90,6 +90,14 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     lens: { type: "choice", instructions: "If the question is about rent, does it ask about the rent level or about how rent changed over time?", criteria: { amount: "The level: how much, expensive, cheap", change: "Change over time: rose, fell, grew, since a year" } },
     rank: { type: "choice", instructions: "Does it ask where something is highest or lowest?", criteria: { none: "No ranking", top: "Where it is highest, most, worst, priciest", bottom: "Where it is lowest, least, cheapest" } },
     nycha: { type: "choice", instructions: "How does the question involve NYCHA public housing?", criteria: { none: "Not about public housing", only: "Where public housing developments are", around: "Near or around public housing", inside: "Inside or on public housing", outside: "Away from public housing", compare: "Comparing near and away from public housing" } },
+    join: {
+      type: "choice",
+      instructions: "Does the question relate two different kinds of city data to each other (not counting public housing)?",
+      criteria: {
+        one: "Asks about one kind of data, maybe in a place, a year or a ranking",
+        two: "Relates two kinds of data: one near, in, with or where another is (complaints near shops, evictions where rent rose), or one versus another",
+      },
+    },
     view: { type: "choice", instructions: "How is the answer best shown?", criteria: { map: "On a map", chart: "As a trend over time", table: "As a list" } },
   };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
@@ -110,6 +118,9 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
   if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so the question went to Muse Ember`] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
+  // Two datasets at once: the small model fills the join (ADR 0012); Clef picks only one dataset.
+  const join = pick(a.join);
+  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `It relates two datasets (${P(join.p)}), so Muse Ember fills in the join`] };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.
   if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so the question went to Muse Ember"] };

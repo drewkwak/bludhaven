@@ -1,9 +1,9 @@
 // AskSpec → the app's own URL state, checked against the catalog. Whatever chose the spec (the
 // decision model, the small model or a test), this is the only way an answer becomes a view, so a
 // dataset, category or place the catalog lacks is an error with a reason, never a guess.
-import { checkHeadline, parseSearch, serializeSearch, type Step, type ViewSearch } from "@bludhaven/schema";
+import { checkHeadline, parseSearch, serializeSearch, WHERE_CMPS, type Step, type ViewSearch, type WhereCmp } from "@bludhaven/schema";
 import { parseQuestion } from "../lib/parse";
-import type { AskCatalog } from "./catalog";
+import type { AskCatalog, AskDataset } from "./catalog";
 
 export interface AskSpec {
   dataset: string;
@@ -18,11 +18,48 @@ export interface AskSpec {
   nycha?: "only" | "around" | "inside" | "outside" | "compare";
   view?: "map" | "chart" | "table";
   headline?: string;
+  /** A second dataset that picks the areas (ADR 0012): where it is highest, lowest, present, absent, or "vs". */
+  join?: { dataset: string; cat?: string; lens?: "amount" | "change"; cmp: WhereCmp };
 }
 
 export type Compiled =
   | { ok: true; search: Record<string, string | number>; headline: string; assumptions: string[]; followups: string[] }
   | { ok: false; error: string };
+
+/** The finest level a dataset is drawn at, as the app draws it. */
+const finest = (d: AskDataset) => (["tract", "nta", "zip"] as const).find((l) => d.levels.includes(l));
+
+/** Words for the areas a join picks: "with the most evictions", "where rent rose the most". */
+function joinPhrase(b: AskDataset, j: NonNullable<AskSpec["join"]>, catLabel?: string): string {
+  const what = `${catLabel ? `${catLabel} ` : ""}${b.noun}`;
+  if (b.kind === "rent") {
+    const ch = j.lens !== "amount";
+    if (j.cmp === "top") return ch ? "where rent rose the most" : "with the highest rent";
+    if (j.cmp === "bottom") return ch ? "where rent rose the least" : "with the lowest rent";
+    return "";
+  }
+  return j.cmp === "top" ? `with the most ${what}` : j.cmp === "bottom" ? `with the fewest ${what}` : j.cmp === "any" ? `with any ${what}` : j.cmp === "none" ? `with no ${what}` : "";
+}
+
+/** Check a join against the catalog; the error says what the model can do instead. */
+function checkJoin(cat: AskCatalog, a: AskDataset, spec: AskSpec, level: string | undefined): string | undefined {
+  const j = spec.join!;
+  const b = cat.byId.get(j.dataset);
+  if (!b) return `unknown join dataset "${j.dataset}"; use find_datasets`;
+  if (!(WHERE_CMPS as readonly string[]).includes(j.cmp)) return `join cmp must be one of ${WHERE_CMPS.join(", ")}`;
+  if (spec.nycha) return "a question joins NYCHA or a second dataset, not both";
+  if (b.kind === "rent" && j.cat) return "rent has no categories; use join.lens (amount or change)";
+  if (b.kind === "rent" && (j.cmp === "any" || j.cmp === "none")) return "every tract has rent; use cmp top, bottom or vs";
+  if (j.cat && !b.categories.some((c) => c.key === j.cat)) return `"${j.cat}" is not a category of ${b.id}; categories: ${b.categories.map((c) => c.key).join(", ") || "none"}`;
+  if (b.id === a.id && (j.cat ?? "") === (spec.cat ?? "") && (b.kind !== "rent" || (j.lens ?? "change") === (spec.lens ?? "amount")))
+    return "a join needs two different datasets (or two categories of one)";
+  const al = level ?? finest(a);
+  const bl = finest(b);
+  // A tract dataset sums into neighborhoods; nothing else changes level.
+  if (al !== bl && !(al === "nta" && b.levels.includes("tract") && b.kind === "count"))
+    return `${a.id} is drawn by ${al} and ${b.id} by ${bl}, so they cannot be joined${b.levels.includes(al ?? "") ? "" : "; pick datasets that share a level"}`;
+  return undefined;
+}
 
 const BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"];
 
@@ -44,6 +81,13 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
   if (place?.kind === "nta" || place?.kind === "borough") raw.focus = `${place.kind}:${place.id}`;
   else if (place?.kind === "tract") raw.sel = `tract:${place.id}`;
   const steps: Step[] = [];
+  const jb = spec.join ? cat.byId.get(spec.join.dataset) : undefined;
+  if (spec.join) {
+    const bad = checkJoin(cat, ds, spec, spec.level && !raw.focus && !raw.sel ? spec.level : undefined);
+    if (bad) return { ok: false, error: bad };
+    const x = jb!.kind === "rent" ? (spec.join.lens ?? "change") : spec.join.cat;
+    steps.push({ kind: "where", dataset: jb!.id, cmp: spec.join.cmp, ...(x ? { x } : {}) });
+  }
   if (spec.nycha) {
     steps.push({ kind: "set", set: "nycha" });
     if (spec.nycha !== "only") {
@@ -69,10 +113,19 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
 
   const catLabel = ds.categories.find((c) => c.key === spec.cat)?.label.toLowerCase();
   const measure = ds.kind === "rent" ? (s.lens === "change" ? "change in typical rent" : "typical tract median rent") : `${catLabel ? `${catLabel} ` : ""}${ds.noun}`;
-  let headline = spec.headline;
+  const jCatLabel = jb && spec.join?.cat ? jb.categories.find((c) => c.key === spec.join!.cat)?.label.toLowerCase() : undefined;
+  const jMeasure = jb ? (jb.kind === "rent" ? (spec.join!.lens === "amount" ? "median rent" : "rent change") : `${jCatLabel ? `${jCatLabel} ` : ""}${jb.noun}`) : "";
+  // A joined answer always takes our own template: its slots are the join's, and a model's wording
+  // of "where" and "elsewhere" is the part most likely to be wrong.
+  let headline = jb ? undefined : spec.headline;
   if (headline) {
     const bad = checkHeadline(headline, [spec.year, spec.from].filter((y): y is number => !!y));
     if (bad) return { ok: false, error: `headline rejected: ${bad}. Use slots like {value}, {place}, {period}, {top}, {topValue}; never write numbers` };
+  } else if (jb && spec.join!.cmp === "vs") headline = `${measure[0]!.toUpperCase()}${measure.slice(1)} and ${jMeasure} by ${s.level === "nta" ? "neighborhood" : "tract"} in {place}: {corr} rank correlation.`;
+  else if (jb) {
+    const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";
+    const lead = ds.kind === "rent" ? `{inValue} ${measure}` : `{inValue} ${measure} per ${unit.replace(/s$/, "").replace("ZIP code", "ZIP")}`;
+    headline = `${lead} in ${unit} ${joinPhrase(jb, spec.join!, jCatLabel)}, vs {outValue} elsewhere in {place} ({period}).`;
   } else if (spec.nycha === "only") headline = "NYCHA developments in {place}.";
   else if (spec.nycha) headline = `{value} ${measure} in tracts ${spec.nycha === "compare" ? "near and away from" : spec.nycha} NYCHA developments, {period}.`;
   else if (spec.rank) headline = `${spec.rank === "top" ? "Most" : "Least"} ${measure} in {place}: {${spec.rank}}, at {${spec.rank}Value} ({period}).`;
@@ -84,9 +137,16 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
     if (s.dollars === "real") assumptions.push("In 2025 dollars");
   } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level}, latest full year unless one is named`);
   if (place?.kind === "nta") assumptions.push("2020 neighborhood boundaries");
+  if (jb) {
+    assumptions.push(`Joined by ${s.level === "nta" ? "neighborhood" : "census tract"}: "near" means in the same ${s.level === "nta" ? "neighborhood" : "tract"}`);
+    if (spec.join!.cmp === "top" || spec.join!.cmp === "bottom") assumptions.push(`${spec.join!.cmp === "top" ? "Most" : "Fewest"} means the ${spec.join!.cmp} fifth of ${s.level === "nta" ? "neighborhoods" : "tracts"} by ${jMeasure}`);
+    if (spec.join!.cmp === "vs") assumptions.push("Rank correlation (Spearman) over areas with both values; it shows a link, not a cause");
+    if (/\bbuildings?\b/i.test(q)) assumptions.push("Answered by tract, not building by building");
+  }
 
   const where = place?.name ?? "the city";
   const followups: string[] = [];
+  if (jb && spec.join!.cmp !== "vs") followups.push(`How do ${measure} and ${jMeasure} line up by tract?`);
   if (!spec.rank) followups.push(`Where in ${place?.kind === "borough" ? place.name : place ? BOROUGHS.find((b) => place.name.includes(b)) ?? "the city" : "the city"} is it highest?`);
   if (ds.kind === "rent" && s.lens === "amount") followups.push(`How has rent changed in ${where} since 2010?`);
   if (ds.categories.length && !spec.cat) followups.push(`Only ${ds.categories[0]!.label.toLowerCase()} ${ds.noun} in ${where}`);
