@@ -32,3 +32,9 @@ describe("where the sale study leads", () => {
     for (let i = 1; i < rows.length; i++) expect(rows[i]!.share).toBeGreaterThan(rows[i - 1]!.share);
   });
 });
+
+test("the stabilized lead explains the routes and what the data cannot say", () => {
+  const r = studyOf("building-sales-and-construction")?.leads?.routes;
+  expect(r?.items.length).toBeGreaterThanOrEqual(4);
+  expect(r?.limits).toContain("not which");
+});

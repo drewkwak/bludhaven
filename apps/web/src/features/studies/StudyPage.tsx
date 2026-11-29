@@ -286,6 +286,20 @@ function Leads({ l }: { l: NonNullable<Study["leads"]> }) {
         </ol>
         <p {...stylex.props(s.small2)}>{l.before}</p>
         <p {...stylex.props(s.small3)}>{l.caveat}</p>
+        {l.routes ? (
+          <div {...stylex.props(s.stack)}>
+            <h3 {...stylex.props(s.label)}>{l.routes.title}</h3>
+            <dl {...stylex.props(s.list, s.stack)}>
+              {l.routes.items.map((r) => (
+                <div key={r.name}>
+                  <dt {...stylex.props(s.body)}>{r.name}</dt>
+                  <dd {...stylex.props(s.small2, s.dd)}>{r.body}</dd>
+                </div>
+              ))}
+            </dl>
+            <p {...stylex.props(s.small3)}>{l.routes.limits}</p>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -438,6 +452,7 @@ const s = stylex.create({
   },
   cut: { display: "flex", flexDirection: "column", gap: "6px" },
   small2: { margin: 0, color: color.fg2, fontSize: t.sm },
+  dd: { marginInlineStart: 0 },
   small3: { margin: 0, color: color.fg3, fontSize: t.sm, lineHeight: t.lhLede },
   big: { margin: 0, fontSize: t.lg, fontWeight: t.w500 },
   split: {
