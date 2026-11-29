@@ -251,7 +251,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [building, setBuilding] = useState<Building | null>(null);
   const navigate = useNavigate();
   // The home view (/compare) ships separately; building questions route there once it exists.
-  const canCompare = "/compare" in (useRouter().routesByPath as unknown as Record<string, unknown>);
+  const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // The model path: the Ask Worker decides, compiles and streams its steps.
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
@@ -292,7 +292,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     const ctl = (askCtl.current = new AbortController());
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, canCompare, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then((r) => {
         if (ctl.signal.aborted) return;
@@ -303,7 +303,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
         else void navigate({ href: r.href });
       });
-  }, [nav, navigate, search, building, askModel, canCompare]);
+  }, [nav, navigate, search, building, askModel, routes]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);

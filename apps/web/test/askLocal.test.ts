@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotPlan, lotQuery } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, lotQuery } from "../src/lib/askLocal";
 
 describe("building questions without a model", () => {
   test("addresses", () => {
@@ -17,6 +17,7 @@ describe("building questions without a model", () => {
     expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
     expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
     expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
+    expect(lotPlan("How far is the nearest subway?", "3018350041")).toEqual({ bbls: ["3018350041"] });
     expect(lotQuery(["1", "2"]).op).toBe("compare");
     expect(lotQuery(["1"])).toMatchObject({ op: "profile", entities: [{ kind: "lot", id: "1" }], measures: [{ preset: "home" }] });
   });
@@ -30,5 +31,20 @@ describe("landlord questions", () => {
     expect(landlordMeasure("Which landlords are sued most in housing court?")).toBe("litig");
     expect(landlordMeasure("Does this landlord have a lot of violations?")).toBeUndefined();
     expect(landlordMeasure("Where is rent rising fastest?")).toBeUndefined();
+  });
+});
+
+describe("lotHref", () => {
+  const home = "/compare?e=lot%3A3018350041";
+  test("opens the building page at the section that answers", () => {
+    expect(lotHref("Who owns this building, and what else do they own?", "3018350041", home)).toBe("/b/3018350041#network");
+    expect(lotHref("What did this building last sell for?", "3018350041", home)).toBe("/b/3018350041#sales");
+    expect(lotHref("Are there bedbug reports at this address?", "3018350041", home)).toBe("/b/3018350041#strip");
+    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
+  });
+  test("opens the home view for what is around the building", () => {
+    expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
+    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(home);
+    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
   });
 });

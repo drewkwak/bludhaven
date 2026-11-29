@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:05 — Building questions open the part of the page that answers
+
+- Ask a question about one building and it opens that building's page at the section that answers:
+  who owns it opens the landlord network, what it sold for opens its sales, and bedbugs, rats,
+  violations or evictions open its records month by month. Questions about what is around it
+  (flood zones, schools, the nearest subway, noise, safety) open the home view instead. With a
+  building on screen, "how far is the nearest subway?" now answers for that building.
+
 ## 2026-11-29 09:40 — Ranks of counts are fair to big and small places
 
 - "Which neighborhood has the most rat complaints?" now ranks places per 1,000 residents, and
