@@ -15,6 +15,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
+## 2026-11-28 22:55 — The question chips fit
+
+- On a 1280- or 1440-pixel screen the question chips above the map no longer cut off the When
+  chip mid-date. The long values (a place's name, "all five boroughs, by …") shorten with an
+  ellipsis first, the When chip always shows in full, and the "or ask in your own words" hint
+  steps aside when there's no room for it.
+
 ## 2026-11-28 23:00 — Ties at the Census cap
 
 - "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
