@@ -5,6 +5,36 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+
+## 2026-11-29 10:40 — Every count on a building page opens its records
+
+- On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales
+  and the rest) or its count. The row lights up, and a box above names its months and, where the
+  city publishes them, the records themselves: date, what it was, its status and apartment, newest
+  first. Click the row again to see every record type.
+## 2026-11-29 12:00 — Building records stay current
+
+- The named records behind a building's counts (violations, complaints, evictions, sales and the
+  rest) now refresh every day: this year's records daily, the three years before weekly. A day's
+  update uploads only the blocks whose records changed.
+## 2026-11-29 11:45 — Rent rankings skip guesses
+
+- "Where is rent rising fastest?" no longer leads with a Midtown tract at +288% whose margin was
+  ±190 points. A change now ranks only when the change itself passes the Census Bureau's reliability
+  test, not just the two rents it compares. It still shows on the map.
+
+## 2026-11-29 11:17 — Evictions against rent, and an address we can't find
+
+- "Do evictions track rent increases?" answers: every residential neighborhood's evictions per 1,000
+  homes against its rent change after inflation, by rank, with the correlation, its 95% interval
+  and the neighborhoods furthest off the pattern. Any "does X track rent" question works the same way.
+- An address the city's address points don't have ("123 Main St") says so and asks for it again
+  (with the borough), instead of a model's refusal to advise.
+- "Does a new bike lane reduce crashes?" works on the published data: the lanes file writes install
+  years as text, which put every after-period in the year 20171. The map's note under a neighborhood
+  ranking says neighborhoods, not tracts.
+
+
 ## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
 
 - "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
@@ -25,6 +55,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
 - "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
   datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
+## 2026-11-29 10:55 — Who owns a building, in plain words
+
+- When a building's owner of record isn't the name its landlord network goes by, the page now says
+  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  The header links to the network too, and the links under it are labelled "How this building is
+  linked".
+- The 3D building no longer draws over the owner card while it loads.
 
 ## 2026-11-29 10:35 — Every home's pin in view
 

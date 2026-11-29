@@ -48,3 +48,11 @@ test("Enter on an address before the suggestions arrive still opens it", async (
   await commandLine(page).press("Enter");
   await expect(page).toHaveURL(/\/b\/3018520001/);
 });
+
+test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bh-saved", JSON.stringify([{ id: "c1", name: "Rats in Bushwick", at: Date.now(), steps: [] }])));
+  await open(page, "/");
+  await page.getByRole("button", { name: "Saved · 1" }).or(page.getByRole("link", { name: "Saved · 1" })).click();
+  await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("navigation", { name: "Casefile" })).toContainText("Rats in Bushwick");
+});
