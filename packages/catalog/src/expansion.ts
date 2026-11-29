@@ -77,4 +77,16 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "health",
     notes: "Every portal indicator: asthma, heat, housing conditions, births and more.",
   },
+  projects: {
+    id: "projects", name: "Construction jobs and housing projects", source: "NYC DOB job filings; City Planning Housing Database; HPD",
+    sourceUrl: "https://data.cityofnewyork.us/d/w9ak-ipjd", geography: "Tax blocks, NTAs", cadence: "Daily (DOB), twice a year (Housing Database)", licence: "NYC Open Data, attribution requested",
+    domain: "buildings",
+    notes: "Each DOB job filed in three years, by block, and the largest housing projects per neighborhood over five.",
+  },
+  transit: {
+    id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",
+    sourceUrl: "https://new.mta.info/developers", geography: "Subway stations", cadence: "As the schedule changes", licence: "MTA data feed terms",
+    domain: "transit",
+    notes: "Scheduled weekday morning minutes between every pair of stations, waits and transfers included.",
+  },
 };
