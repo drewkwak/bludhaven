@@ -14,6 +14,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
   census counts there, its tracts. When a number rests on too few homes, it says so first.
 
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so

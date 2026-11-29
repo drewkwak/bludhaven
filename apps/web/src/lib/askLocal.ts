@@ -15,6 +15,7 @@ import { parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { addressesIn } from "./addresses";
+import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
 export { addressesIn };
@@ -50,7 +51,7 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
  * building: flood maps, schools, the nearest subway, noise and safety. The building page (/b) holds
  * the building's own records, owner and sales; the anchor opens the section that answers.
  */
-export function lotHref(q: string, bbl: string, homeView: string): string {
+export function lotHref(q: string, bbl: string, homeView: string, asked?: string): string {
   const s = q.toLowerCase();
   // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
   if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
@@ -61,7 +62,7 @@ export function lotHref(q: string, bbl: string, homeView: string): string {
     : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
     : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
     : "";
-  return `/b/${bbl}${at ? `#${at}` : ""}`;
+  return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
 
 /** "Is there construction planned next door?": DOB filings and permits on the building's block (features/place/BlockWork). */
@@ -498,7 +499,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     const tracts = await Promise.all(many.map((a) => tractOfAddress(a, c.signal).catch(() => undefined)));
     if (tracts.some((t) => !t)) return undefined;
     const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
-    return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e! })}` };
+    return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e!, n: namesParam(many)! })}` };
   }
   const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
   const gone = missingNeed(q, c.boot.root.datasets);
@@ -514,6 +515,8 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   if (bbls.length === 1 && subwayQuestion(q) && c.boot.root.datasets.lotfacts) return { kind: "query", query: subwayQuery(bbls[0]!) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
-  const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
-  return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home) : home };
+  // The addresses as asked go along, so each page names the home by them, not only by the lot's address.
+  const n = "addresses" in plan ? namesParam(plan.addresses) : undefined;
+  const home = `/compare?${new URLSearchParams({ e: sq.e!, ...(n ? { n } : {}) })}`;
+  return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home, n) : home };
 }
