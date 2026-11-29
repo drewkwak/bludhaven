@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 08:40 — Easier on the eyes: graphite panels and map
+
+- The workspace is no longer near-black. Panels, water and the city's land now sit at distinct
+  graphite steps, with a visible hairline where each panel meets the map, so the regions separate.
+- Land outside the five boroughs (New Jersey, Long Island) has its own quiet tone, and roads are a
+  little firmer, so the shoreline and the city read at a glance.
+- The cheapest rent and lowest count classes are lifted, so those tracts no longer disappear into
+  the background. Areas with no estimate are a softer gray.
+- The faintest text is brighter (about 8:1 against the panels).
+
 ## 2026-11-29 08:35 — The search bar shows what it understands
 
 - Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
