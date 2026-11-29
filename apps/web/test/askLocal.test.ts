@@ -45,7 +45,8 @@ describe("lotHref", () => {
   });
   test("opens the home view for what is around the building", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
-    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(home);
+    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(`${home}&at=schools`);
+    expect(lotHref("Which schools is 12 Elm St zoned for?", "3018350041", "/compare")).toBe("/compare?at=schools");
     expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
   });
 });
@@ -64,7 +65,9 @@ describe("safety ranks", () => {
   test("ranks places on several measures per resident", () => {
     const q = safetyQuery("Safest neighborhoods for families")!;
     expect(q.op).toBe("rank");
-    expect(q.measures.length).toBe(3);
+    // Three ranked measures; for families, park land and schools ride beside.
+    expect(q.measures.map((m) => ("dataset" in m ? m.dataset : ""))).toEqual(["nypd", "shootings", "collisions", "area", "schools"]);
+    expect(safetyQuery("Safest neighborhoods")!.measures.length).toBe(3);
     expect(q.norm).toEqual({ kind: "per", denominator: "residents" });
     expect(multiRanked(q, "Safest neighborhoods for families")).toMatchObject({ dir: "low", level: "nta" });
     expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
@@ -133,5 +136,15 @@ describe("strange patterns and what changed", () => {
     expect(changedQuestion("What changed in NYC this month?")).toBe(true);
     expect(changedQuestion("what's new")).toBe(true);
     expect(changedQuestion("has this building changed owners")).toBe(false);
+  });
+});
+
+describe("nearest subway", () => {
+  test("asks about the nearest station, not subway ridership", async () => {
+    const { subwayQuestion, subwayQuery } = await import("../src/lib/askLocal");
+    expect(subwayQuestion("How far is the nearest subway?")).toBe(true);
+    expect(subwayQuestion("closest train station to this building")).toBe(true);
+    expect(subwayQuestion("subway ridership by station")).toBe(false);
+    expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
   });
 });

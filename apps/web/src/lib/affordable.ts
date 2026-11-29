@@ -3,7 +3,7 @@
 // city's typical neighborhood. Pure: the panel loads the rent cube, the crime counts and the ACS.
 
 export interface AffordIn { id: string; rent: number; capped: boolean; x: number; y: number; borough: string }
-export interface AffordRow extends AffordIn { crime: number; crimePct: number; km: number | null }
+export interface AffordRow extends AffordIn { crime: number; crimePct: number; km: number | null; min: number | null }
 
 /** Great-circle distance in km between two [lon, lat] points. */
 export function km([x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number]) {
@@ -25,16 +25,17 @@ export const median = (xs: readonly number[]) => {
 };
 
 /**
- * Cheapest first among places with both numbers, within `radius` km of `near` when given, in
+ * Cheapest first among places with both numbers, within `radius` km of `near` when given (or, when
+ * `minutes` holds each place's travel time, within `within` minutes of it instead), in
  * `borough` when given, and with crime per resident at or below the median of all places when `safe`.
  * Rent capped at the survey's top code is never "cheap", so capped places sort last.
  */
-export function affordable(rent: readonly AffordIn[], crime: ReadonlyMap<string, number>, o: { near?: [number, number]; radius?: number; borough?: string; safe?: boolean }) {
+export function affordable(rent: readonly AffordIn[], crime: ReadonlyMap<string, number>, o: { near?: [number, number]; radius?: number; minutes?: ReadonlyMap<string, number>; within?: number; borough?: string; safe?: boolean }) {
   const all = rent.filter((r) => crime.has(r.id));
   const crimes = all.map((r) => crime.get(r.id)!).sort((a, b) => a - b);
   const mid = median(crimes);
   const pctOf = (v: number) => Math.round((crimes.filter((c) => c < v).length + crimes.filter((c) => c === v).length / 2) / crimes.length * 100);
-  const rows: AffordRow[] = all.map((r) => ({ ...r, crime: crime.get(r.id)!, crimePct: pctOf(crime.get(r.id)!), km: o.near ? km(o.near, [r.x, r.y]) : null }))
-    .filter((r) => (o.near && o.radius ? r.km! <= o.radius : true) && (o.borough ? r.borough === o.borough : true) && (o.safe ? r.crime <= mid : true));
+  const rows: AffordRow[] = all.map((r) => ({ ...r, crime: crime.get(r.id)!, crimePct: pctOf(crime.get(r.id)!), km: o.near ? km(o.near, [r.x, r.y]) : null, min: o.minutes?.get(r.id) ?? null }))
+    .filter((r) => (o.minutes && o.within != null ? r.min != null && r.min <= o.within : o.near && o.radius ? r.km! <= o.radius : true) && (o.borough ? r.borough === o.borough : true) && (o.safe ? r.crime <= mid : true));
   return { rows: rows.sort((a, b) => Number(a.capped) - Number(b.capped) || a.rent - b.rent || a.id.localeCompare(b.id)), cityCrime: mid, considered: all.length };
 }

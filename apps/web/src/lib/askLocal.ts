@@ -66,7 +66,9 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
  */
 export function lotHref(q: string, bbl: string, homeView: string): string {
   const s = q.toLowerCase();
-  if (/flood|storm|school|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
+  if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
+  if (/flood|storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
   const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"
@@ -80,6 +82,10 @@ export function lotHref(q: string, bbl: string, homeView: string): string {
 export const blockWorkQuestion = (q: string) =>
   /\b(construction|permits?|renovat\w*|demoli\w*|scaffold\w*|jackhammer\w*|being built|going up|job filings?)\b/i.test(q) && /\b(next door|nearby|block|street|neighbou?rs?|neighbou?ring|around|adjacent|beside)\b/i.test(q);
 export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "work" }] });
+
+/** "How far is the nearest subway?": the entrance, stations on foot and the half-hour reach (features/place/NearestSubway). */
+export const subwayQuestion = (q: string) => /\b(subway|train|station|metro)s?\b/i.test(q) && /\b(nearest|closest|how far|far from|near(by)?|walk\w*|distance)\b/i.test(q);
+export const subwayQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "transit", cat: "near" }] });
 
 /** "Has this building had heat complaints in winter?": HPD heat complaints by heat season (features/place/HeatSeason). */
 export const heatQuestion = (q: string) => /\b(heat(?:ing)?|hot water|radiators?|boiler|cold)\b/i.test(q) && !/\b(heat (?:wave|index|island)|hottest|summer|temperature)\b/i.test(q);
@@ -141,7 +147,9 @@ export function safetyQuery(q: string): Query | undefined {
   if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   return {
     op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
-    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
+    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" },
+      // "For families", "for kids": parks and schools ride beside the order (features/place/MultiRank).
+      ...(/\b(famil\w*|kids?|child(ren)?|raise|raising)\b/i.test(q) ? [{ dataset: "area", cat: "park" }, { dataset: "schools" }] : [])],
   };
 }
 /** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
@@ -404,6 +412,7 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (lane && lane !== "rodent") return { kind: "query", query: laneQuery(bbls[0]!, lane) };
   if (bbls.length === 1 && ratQuestion(q)) return { kind: "query", query: ratQuery(bbls[0]!) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
+  if (bbls.length === 1 && subwayQuestion(q) && c.boot.root.datasets.lotfacts) return { kind: "query", query: subwayQuery(bbls[0]!) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
   return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home) : home };

@@ -27,7 +27,8 @@ export const lotOfBin = createServerFn({ method: "GET" })
   .validator((bin: string) => bin)
   .handler(async ({ data }) => bblOfBin(data).catch(() => null));
 
-interface Search { e: string; m: string }
+/** `at` opens the page led by one part of it: "schools" for a school-zone question from Ask. */
+interface Search { e: string; m: string; at?: "schools" }
 
 export const Route = createFileRoute("/compare")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/compare")({
     e: typeof raw.e === "string" ? raw.e.replace(/[^A-Za-z0-9:,]/g, "").slice(0, 200) : "",
     // The preset is checked on the server: the catalog stays out of the first view's bundle.
     m: typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m) ? raw.m.replace(/^@/, "") : "home",
+    ...(raw.at === "schools" ? { at: "schools" as const } : {}),
   }),
   loaderDeps: ({ search }) => ({ e: search.e, m: search.m }),
   loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),

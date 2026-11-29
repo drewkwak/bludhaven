@@ -10,10 +10,10 @@ export type CompareResult =
 const r = getRouteApi("/compare");
 export function CompareRoute() {
   const res = r.useLoaderData() as CompareResult;
-  const search = r.useSearch() as { e: string; m: string };
+  const search = r.useSearch() as { e: string; m: string; at?: "schools" };
   if (!res.ok)
     return (
       <Missing title="This comparison could not be read" body={res.error} />
     );
-  return <ComparePage v={res.v} e={search.e} m={search.m} />;
+  return <ComparePage v={res.v} e={search.e} m={search.m} at={search.at} />;
 }

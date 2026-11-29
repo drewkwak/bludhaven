@@ -2,6 +2,8 @@
 // rate per 1,000 residents from its own cube and the ACS set; places are ordered by the mean of their
 // percentiles, and every measure stays beside the order on its own rail against every place, so a
 // place that is quiet on crime but dangerous on its streets shows both. Clicking a row maps it.
+// Measures from the area set (park land) and the schools set ride beside the order, not in it: what
+// a family weighs next to safety ("safest neighborhoods for families").
 import * as stylex from "@stylexjs/stylex";
 import type { LayerId, MeasureRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -10,6 +12,9 @@ import { eventFrame } from "../../lib/eventFrame";
 import { multiRank } from "../../lib/multiRank";
 import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
+import type { AreaSet } from "../../lib/area";
+import { pubJson } from "../../lib/pub";
+import { schoolsByNta, type SchoolsSet } from "../../lib/schools";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
@@ -19,6 +24,9 @@ const LABEL: Record<string, string> = {
   "collisions.pedestrians_injured": "Peds hurt", "collisions.killed": "Traffic deaths", "311x.noise": "Noise complaints",
 };
 const keyOf = (m: MeasureRef) => (m.cat ? `${m.dataset}.${m.cat}` : m.dataset);
+/** Sets shown beside the order, not ranked: park land's share, and how the neighborhood's schools do. */
+const BESIDE = new Set(["area", "schools"]);
+const m2 = stylex.create({ span: { gridColumn: "1 / -1" } });
 const SHOWN = 12;
 const WORD = { nta: "neighborhoods", tract: "tracts", zip: "ZIP codes" } as const;
 const ONE = { nta: "neighborhood", tract: "tract", zip: "ZIP code" } as const;
@@ -29,7 +37,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
   const d = useAsync(async () => {
     const acs = await loadAcs(boot);
     if (!acs) return null;
-    const series = await Promise.all(measures.map(async (m) => {
+    const series = await Promise.all(measures.filter((m) => !BESIDE.has(m.dataset)).map(async (m) => {
       const man = await loadManifest(boot.root, boot.datasets, m.dataset);
       const ef = man ? await eventFrame(man, 9999, m.cat, undefined, level) : undefined;
       if (!ef || ef.level !== level) return null;
@@ -39,14 +47,25 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
     const ok = series.filter((x): x is NonNullable<typeof x> => !!x);
     const rows = multiRank(ok, dir);
     const kept = new Set(rows.map((r) => r.id));
-    return { series: ok, rows, scales: ok.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))) };
+    // Beside the order, at neighborhoods only: park land's share and the schools' standing.
+    const want = new Set(measures.filter((m) => BESIDE.has(m.dataset)).map((m) => m.dataset));
+    const [area, schools] = level !== "nta" ? [null, null] : await Promise.all([
+      want.has("area") ? loadManifest(boot.root, boot.datasets, "area").then((am) => (am?.files?.area ? pubJson<AreaSet>(am.files.area) : null)).catch(() => null) : null,
+      want.has("schools") ? loadManifest(boot.root, boot.datasets, "schools").then((sm) => { const f = sm?.files && Object.values(sm.files)[0]; return f ? pubJson<SchoolsSet>(f) : null; }).catch(() => null) : null,
+    ]);
+    const park = area?.areas.nta;
+    const bySchool = schools?.nta ? schoolsByNta(schools) : undefined;
+    return { series: ok, rows, scales: ok.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))), park, bySchool };
   }, [measures.map(keyOf).join(","), dir, level]).data;
+  const besides = d ? [d.park ? "Park" : null, d.bySchool ? "Schools" : null].filter((x): x is string => !!x) : [];
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const go = (id: string) => d?.series[0] && nav({ layers: [d.series[0].key.split(".")[0] as LayerId, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: d.series[0].key.split(".")[1], query: undefined }, { push: true });
   const safe = dir === "low" ? "safest" : "least safe";
   const ask = (q: string) => () => run(q);
   const top = d?.rows[0];
-  const cols = d ? `20px minmax(0,1fr) repeat(${d.series.length}, 72px)` : undefined;
+  // With columns beside the order, the name takes its own line so every column keeps its width.
+  const stacked = besides.length > 0;
+  const cols = !d ? undefined : stacked ? `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)` : `20px minmax(0,1fr) repeat(${d.series.length}, 72px)`;
   const words = d?.series.map((x) => x.label.toLowerCase()) ?? [];
   const headline = top && d ? (
     <>{name(top.id)} is the {safe} {ONE[level]} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
@@ -54,12 +73,12 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
   return (
     <Answer
       label="Ranked on several measures"
-      kick={`Rank · ${measures.length} measures · per 1,000 residents${d?.series[0] ? ` · ${d.series[0].period}` : ""}`}
+      kick={`Rank · ${measures.filter((m) => !BESIDE.has(m.dataset)).length} measures · per 1,000 residents${d?.series[0] ? ` · ${d.series[0].period}` : ""}`}
       headline={headline ?? `${dir === "low" ? "Safest" : "Least safe"} ${WORD[level]}, per resident`}
       lede={d === undefined ? `Reading ${measures.length} datasets and the census…`
         : !d || !d.rows.length ? (d === null ? "Residents per place (the ACS set) aren't published yet, so places can't be ranked per resident." : "No place has every measure.")
         : `Ordered by the average of each ${ONE[level]}'s percentile on the ${words.length} measures, among ${d.rows.length} ${WORD[level]}. Each rail is every ${ONE[level]} in the city: ticks crowd where most sit, the notch is the median, the mark is this one.`}
-      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents (Midtown, airports, parks) read high. Counts are reports, not proof of crime or fault. Places under 500 residents are left out.` : undefined}
+      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents (Midtown, airports, parks) read high. Counts are reports, not proof of crime or fault. Places under 500 residents are left out.${besides.length ? ` ${besides.join(" and ")} ${besides.length > 1 ? "are" : "is"} beside the order, not in it.${d.park ? " Park is the share of the neighborhood's land that is park." : ""}${d.bySchool ? " Schools counts the public elementary and middle schools in the neighborhood that score at or above schools serving similar students on ELA and math (DOE School Quality Reports); a family's zoned school may sit outside it." : ""}` : ""}` : undefined}
       next={top ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         { label: dir === "low" ? "Least safe instead" : "Safest instead", go: ask(`${dir === "low" ? "least safe" : "safest"} ${WORD[level]}`) },
@@ -70,24 +89,28 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: cols }}>
             <span />
-            <span />
+            {stacked ? null : <span />}
             {d.series.map((x) => <span key={x.key} {...stylex.props(s.hcol)}>{x.label}</span>)}
+            {besides.map((b) => <span key={b} {...stylex.props(s.hcol)}>{b}</span>)}
           </div>
           <ol {...stylex.props(s.rows)}>
             {d.rows.slice(0, SHOWN).map((r, i) => (
               <li key={r.id}>
                 <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
-                  <span {...stylex.props(s.n)}>{i + 1}</span>
-                  <span {...stylex.props(s.who)}>
-                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
+                  {stacked ? null : <span {...stylex.props(s.n)}>{i + 1}</span>}
+                  <span {...stylex.props(s.who, stacked && m2.span)}>
+                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{stacked ? `${i + 1}. ` : ""}{name(r.id)}</span>
                     <span {...stylex.props(s.sub)}>{ord(r.score)} percentile on average</span>
                   </span>
+                  {stacked ? <span /> : null}
                   {r.vals.map((v, k) => (
                     <span key={k} {...stylex.props(s.cell)}>
                       <span {...stylex.props(s.val)}>{num(v)}</span>
                       <Rail scale={d.scales[k]!} value={v} strong={i === 0} title={`${d.series[k]!.label}: ${num(v)} per 1,000, higher than ${r.pcts[k]}% of ${WORD[level]}`} />
                     </span>
                   ))}
+                  {d.park ? <span {...stylex.props(s.val)} title="Share of the neighborhood's land that is park">{d.park[r.id] ? `${Math.round(d.park[r.id]![2] * 100)}%` : "–"}</span> : null}
+                  {d.bySchool ? <span {...stylex.props(s.val)} title="Public K-8 schools in the neighborhood at or above schools serving similar students, on ELA and math">{d.bySchool.get(r.id) ? `${d.bySchool.get(r.id)!.above} of ${d.bySchool.get(r.id)!.schools}` : "–"}</span> : null}
                 </button>
               </li>
             ))}

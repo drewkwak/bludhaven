@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
-import { FAIL, failFlags, worstFirst } from "../src/sets/restaurants";
+import { FAIL, failFlags, recentClosures, worstFirst } from "../src/sets/restaurants";
 
 const B25002 = [
   "GEO_ID|B25002_E001|B25002_M001|B25002_E002|B25002_M002|B25002_E003|B25002_M003",
@@ -213,4 +213,76 @@ test("sets:area: square feet in State Plane to km², and park share capped at th
   expect(share(1, 4)).toBe(0.25);
   expect(share(5, 4)).toBe(1);
   expect(share(1, 0)).toBe(0);
+});
+
+test("closures in the last year, open again or not, most recent first", () => {
+  const rows = [{ c: "a", last_closed: "2025-10-01" }, { c: "b", last_closed: null }, { c: "c", last_closed: "2026-03-02" }, { c: "d", last_closed: "2025-11-20" }];
+  expect(recentClosures(rows, "2026-11-15").map((r) => r.c)).toEqual(["c", "d"]);
+});
+
+test("sets:projects: columns by candidate name, never others; BBLs and dates from either DOB system", async () => {
+  const { pick, bblOf, isoDay, jobRow } = await import("../src/sets/projects");
+  expect(pick({ job: ["job_filing_number", "job__"], desc: ["job_description"], nope: ["x"] }, ["job__", "owner_last_name", "job_description"])).toEqual({ job: "job__", desc: "job_description" });
+  expect(bblOf("BROOKLYN", "00123", "7")).toBe("3001230007");
+  expect(bblOf("3", "", "7")).toBeNull();
+  expect(isoDay("03/07/2024")).toBe("2024-03-07");
+  expect(isoDay("2024-03-07T00:00:00.000")).toBe("2024-03-07");
+  const row = jobRow({ borough: "MANHATTAN", block: "16", lot: "180", job: "M00123-I1", type: "New Building", filed: "2025-02-01T00:00:00.000", u1: "120", desc: "  Erect a   12 story building " }, "now")!;
+  expect(row[0]).toBe("1000160180");
+  expect(row[9]).toBe(120);
+  expect(row[11]).toBe("Erect a 12 story building");
+});
+
+test("sets:transit: wait, ride and transfer on a two-line toy schedule", async () => {
+  const { graphOf, travelMatrix, parseCsv } = await import("../src/sets/transit");
+  const csv = (s: string) => parseCsv(s.trim().split("\n").map((l) => l.trim()).join("\n"));
+  const feed = {
+    stops: csv(`stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+      A,A,40.7,-74,1,
+      B,B,40.71,-74,1,
+      C,"C, the end",40.72,-74,1,
+      AN,A,40.7,-74,,A
+      BN,B,40.71,-74,,B
+      CN,C,40.72,-74,,C`),
+    calendar: csv(`service_id,monday\nW,1`),
+    trips: csv(`route_id,trip_id,service_id,direction_id
+      1,t1,W,0
+      1,t2,W,0
+      2,u1,W,0`),
+    // Line 1 every 30 minutes (two trips in the 3-hour window would be 90 min headway; the wait caps at 15).
+    stopTimes: csv(`trip_id,stop_id,arrival_time,departure_time,stop_sequence
+      t1,AN,07:00:00,07:00:00,1
+      t1,BN,07:05:00,07:05:00,2
+      t2,AN,08:00:00,08:00:00,1
+      t2,BN,08:04:00,08:04:00,2
+      u1,BN,07:10:00,07:10:00,1
+      u1,CN,07:20:00,07:20:00,2`),
+    transfers: csv(`from_stop_id,to_stop_id,transfer_type,min_transfer_time\nB,B,2,120`),
+  };
+  const m = travelMatrix(graphOf(feed));
+  const n = m.ids.length;
+  const ix = (id: string) => m.ids.indexOf(id);
+  expect(n).toBe(3);
+  // A to B: wait 15 (capped), ride 4.5 median.
+  expect(m.minutes[ix("A") * n + ix("B")]).toBe(20);
+  // A to C: then change at B (2) and wait for line 2 (15, one trip), ride 10.
+  expect(m.minutes[ix("A") * n + ix("C")]).toBe(47);
+  expect(m.minutes[ix("C") * n + ix("A")]).toBe(255);
+});
+
+test("sets:hpdopen: rows from the open violations table, class C first then newest", async () => {
+  const { violationRow, worstFirst } = await import("../src/sets/hpdopen");
+  const v = violationRow({ id: "1", bbl: "1000160180", cls: "c", desc: "  NO HEAT ", apt: "4B", issued: "2025-01-02T00:00:00.000", impair: "Y" })!;
+  expect(v.bbl).toBe("1000160180");
+  expect(v.row[1]).toBe("C");
+  expect(v.row[2]).toBe("NO HEAT");
+  expect(v.row[7]).toBe(true);
+  expect(violationRow({ bbl: "0", cls: "C" })).toBeNull();
+  const rows = [["a", "B", null, null, null, "2025-05-01"], ["b", "C", null, null, null, "2024-01-01"], ["c", "C", null, null, null, "2025-01-01"]];
+  expect(rows.sort(worstFirst).map((r) => r[0])).toEqual(["c", "b", "a"]);
+});
+
+test("str reads a Socrata cell as text and never prints [object Object]", async () => {
+  const { str } = await import("../src/sets/projects");
+  expect([str("C"), str(1012340001), str(true), str(null), str(undefined), str({ a: 1 }), str(["x"])]).toEqual(["C", "1012340001", "true", "", "", "", ""]);
 });

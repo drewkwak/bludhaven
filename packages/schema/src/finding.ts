@@ -4,8 +4,12 @@
 
 export const FINDINGS_SCHEMA_VERSION = 1;
 
-/** What kind of pattern. Leading indicators, network outliers and event chains come later (plan, phases 3–4). */
-export const FINDING_KINDS = ["anomaly", "changepoint", "data_change"] as const;
+/**
+ * What kind of pattern. `network`: an owner network whose buildings run far above buildings like
+ * them (ADR 0020); never published without a person's review. Leading indicators and event chains
+ * come later (plan, phases 3–4).
+ */
+export const FINDING_KINDS = ["anomaly", "changepoint", "data_change", "network"] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 /**
@@ -25,9 +29,10 @@ export interface Finding {
   measure: string;
   /** The category key inside the dataset, when the measure is one category. */
   cat?: string;
-  level: "nta" | "zip" | "city";
+  /** A place, the city, or an owner network (C4 owners: geo_id is the network id). */
+  level: "nta" | "zip" | "city" | "network";
   geo_id: string;
-  /** The place's name as people say it ("Bushwick (East)", "ZIP 11216", "New York City"). */
+  /** The place's name as people say it ("Bushwick (East)", "ZIP 11216", "New York City"), or the network's. */
   place: string;
   /** What is counted, in plain words ("felony complaints", "DOB violations"). */
   label: string;
@@ -87,7 +92,7 @@ export type FindingCard = Pick<Finding, "id" | "kind" | "text" | "caveat" | "go"
   typical: number[];
 };
 
-const ID_RE = /^[a-z_]+~[a-z0-9_.-]+~[a-z0-9_.-]+~(nta|zip|city)~[A-Za-z0-9]+$/;
+const ID_RE = /^[a-z_]+~[a-z0-9_.-]+~[a-z0-9_.-]+~(nta|zip|city|network)~[A-Za-z0-9]+$/;
 export const isFindingId = (s: string) => ID_RE.test(s);
 /** A finding's page. */
 export const findingPath = (id: string) => `/f/${encodeURIComponent(id)}`;

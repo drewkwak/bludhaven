@@ -171,11 +171,15 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
       }
     }
   }
+  // A first pull (no meta yet) always resumes: a run that ran out of time keeps the past years it
+  // already wrote, so a large history (311 since 2010) finishes over a few runs instead of never.
+  const resume = opts.resume || (!prev && !opts.force);
   for (const y of years) {
     const t0 = performance.now();
     const label = y ?? (s.date ? "all" : "snapshot");
-    // --resume: an interrupted first pull keeps the years it already wrote.
-    if (opts.resume && y != null && y !== thisYear && (await Bun.file(`${dir}/${label}.csv.sha256`).exists())) continue;
+    if (resume && y != null && y !== thisYear && (await Bun.file(`${dir}/${label}.csv.sha256`).exists())) continue;
+    // Out of time: stop between years without writing meta; the next run resumes here.
+    if (pastDeadline()) throw new Deferred();
     const n = await pullYear(s, p, y, `${dir}/${label}.csv`);
     log(`${s.dataset}/${p.id} ${label}: ${n.toLocaleString()} rows in ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }
@@ -196,21 +200,30 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   return meta;
 }
 
+/** PULL_BUDGET_MIN: stop starting new work after this many minutes, so a scheduled run ends inside its job's time limit and saves its state. */
+const deadline = process.env.PULL_BUDGET_MIN ? Date.now() + Number(process.env.PULL_BUDGET_MIN) * 60_000 : Infinity;
+const pastDeadline = () => Date.now() > deadline;
+class Deferred extends Error {}
+
 export async function pullPoints(only: string[] = [], opts: { force?: boolean; resume?: boolean } = {}) {
   // Four sources at a time: most runs are a metadata check per source, and the slow ones are
   // server-side grouping, so the portal does the waiting, not us.
   const queue = POINT_SOURCES.filter((s) => !only.length || only.includes(s.dataset));
+  const deferred: string[] = [];
   const work = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
       for (const p of s.parts) {
         if (p.external) continue;
+        if (pastDeadline()) { deferred.push(`${s.dataset}/${p.id}`); continue; }
         try {
           await pullPart(s, p, opts);
         } catch (e) {
+          if (e instanceof Deferred) { deferred.push(`${s.dataset}/${p.id}`); continue; }
           log(`${s.dataset}/${p.id}: pull failed, skipped (${String(e).slice(0, 300)})`);
         }
       }
     }
   };
   await Promise.all(Array.from({ length: Number(process.env.PULL_CONCURRENCY ?? 4) }, work));
+  if (deferred.length) log(`points:pull: out of time (PULL_BUDGET_MIN=${process.env.PULL_BUDGET_MIN}); ${deferred.length} parts left for the next run: ${deferred.slice(0, 20).join(", ")}${deferred.length > 20 ? ", …" : ""}`);
 }

@@ -32,6 +32,7 @@ const NightNoise = lazy(() => import("./NightNoise").then((m) => ({ default: m.N
 const HeatSeason = lazy(() => import("./HeatSeason").then((m) => ({ default: m.HeatSeason })));
 const PlaceTrend = lazy(() => import("./PlaceTrend").then((m) => ({ default: m.PlaceTrend })));
 const WalkRank = lazy(() => import("./WalkRank").then((m) => ({ default: m.WalkRank })));
+const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ default: m.NearestSubway })));
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
@@ -71,6 +72,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best")) {
     const e = query.entities[0];

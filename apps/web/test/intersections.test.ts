@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { boroughIn, rankIntersections, sinceOf, xName, type XRow } from "../src/lib/intersections";
+import { bikeAt, bikeTally, boroughIn, rankIntersections, sinceOf, xName, type XRow } from "../src/lib/intersections";
 
 const a: XRow = ["ATLANTIC AVENUE", "PENNSYLVANIA AVENUE", "BROOKLYN", -73.9, 40.6, "BK0505", [[2019, 50, 30, 2, 5, 1], [2023, 20, 10, 0, 2, 3]]];
 const b: XRow = ["QUEENS BOULEVARD", "71 AVENUE", "QUEENS", -73.8, 40.7, "QN0601", [[2023, 30, 25, 1, 9, 0]]];
@@ -17,5 +17,17 @@ describe("intersections", () => {
     expect(boroughIn("worst intersections in staten island")).toBe("STATEN ISLAND");
     expect(boroughIn("worst intersections")).toBeUndefined();
     expect(xName(b)).toBe("Queens Boulevard & 71 Avenue");
+  });
+
+  test("bike facility at the corner, when the set has the 8th field", () => {
+    expect(bikeAt(a, 25)).toBeUndefined();
+    expect(bikeTally([a, b])).toBeUndefined();
+    const p: XRow = [...a.slice(0, 7), ["I", 2019]] as XRow;
+    const n: XRow = [...b.slice(0, 7), null] as XRow;
+    const sh: XRow = [...c.slice(0, 7), ["III", null]] as XRow;
+    expect(bikeAt(p, 25)).toBe("protected lane within 25 m, since 2019");
+    expect(bikeAt(n, 25)).toBe("no bike lane within 25 m");
+    expect(bikeAt(sh, 25)).toBe("shared lane within 25 m");
+    expect(bikeTally([p, n, sh])).toEqual({ protected: 1, other: 1, none: 1 });
   });
 });

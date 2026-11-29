@@ -5,6 +5,80 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 07:20 — Compare says when the winner has something against it
+
+- "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings
+  of its size and age, beside its tract's, strongest first. The strongest one that counts against
+  the home always shows. When the home that wins on what you asked has one, the verdict over the
+  map says so too.
+
+## 2026-11-29 07:10 — The daily refresh, on time
+
+- Data now refreshes every morning at 6:17 New York time, started by a Cloudflare cron instead of
+  GitHub's scheduler, with a second try two hours later if the first didn't go through.
+
+## 2026-11-29 06:40 — What isn't fixed, by name
+
+- A building's page now lists its worst open HPD violations under the report card, immediately
+  hazardous first, each in plain words with the apartment and the month HPD issued it. Ask's "is
+  this a good building to rent in?" opens there.
+
+## 2026-11-29 06:30 — Worth knowing for buildings, and landlords against buildings like theirs
+
+- A building page now says what stands out about the building itself, against buildings in the same
+  borough with about as many homes and built in the same era: "The second highest rate of class C,
+  immediately hazardous HPD violations of 1,840 Brooklyn buildings with 20 to 49 homes, built
+  before 1940, 10 times theirs." Only buildings with six homes or more are compared, and a
+  standout needs two years running, at least 20 records and twice its peers' rate.
+- The nightly scan now tests every owner network with five lots and 100 homes or more against
+  buildings like its own. A landlord finding needs twice the rate, the year before too, several of
+  its buildings above their own expected count, and a high rate with its worst building left out.
+  These name a landlord, so each one waits for a person's review and is never published
+  automatically.
+
+## 2026-11-29 06:30 — School zones, answered first
+
+- Ask "what school zone is this address in?" and the home view opens led by the answer: the zoned
+  elementary, middle and high school by name, each with its walk and the DOE's results against
+  similar schools. Under each level are the three nearest schools the address isn't zoned for,
+  within 2 km, with the same results. When there is no zoned high school, it says high school is by
+  application.
+
+## 2026-11-29 06:05 — What's being built, bike lanes, travel time and nearby stations
+
+- "Is there construction planned next door?" now says what each job is: each lot on the block is
+  described by its largest DOB job in two years (new building, demolition, alteration), how it
+  changes the stories and homes, and the filing's own words.
+- "Where are new apartments being built?" now names the projects: each neighborhood's largest, and
+  the largest citywide with their stage and HPD's affordable homes.
+- "Where do cyclists get hit most?" shows whether each corner has a protected, painted or shared
+  bike lane within 25 m, and when it went in, and counts how many of the worst corners have none.
+- "Cheapest neighborhoods near Midtown" keeps neighborhoods within a 30-minute weekday-morning
+  subway trip, waits and transfers included, instead of a straight-line radius ("within 45 minutes"
+  works too). From the command line it now opens this ranking instead of a crime map.
+- "How far is the nearest subway?" opens an answer for the building: the nearest entrance and its
+  lines, every station within a 10-minute walk, and how many stations a half-hour trip reaches.
+- These read the projects and transit data from the next data build; until it lands, each answer
+  shows what it showed before.
+## 2026-11-28 22:20 — Owner networks: the proof sheet
+
+- A landlord network's page now answers "why are these lots one landlord?" with a proof sheet: a
+  row per lot, a column per link (a shared office, an officer, an owner name, a nominal deed), and a
+  filled cell for each public record that links them. Hover a column to light its lots on the map.
+- The network's map draws its lots on every tax lot in the city, framed to the network.
+- Nominal ACRIS deeds between two companies (for $100 or less) now link their buildings.
+
+## 2026-11-29 05:50 — Restaurant closures as a history; parks and schools for families
+
+- "Which restaurants have been closed by the health department?" now lists every restaurant closed
+  in the last 12 months, newest first, each marked reopened or still closed, with how many reopened.
+  Asked about a neighborhood, it reads that neighborhood's restaurants. Citywide it needs the
+  closures file the next restaurants refresh writes; until then it lists the ones closed today.
+- "Safest neighborhoods for families" now shows, beside the order, how much of each neighborhood is
+  park and how many of its public elementary and middle schools score at or above schools serving
+  similar students. The schools column needs the next schools build, which places each school in
+  its neighborhood.
+
 ## 2026-11-29 03:25 — Rent rising fastest, who owns the worst buildings, and the findings
 
 - "Where is rent rising fastest?" now ranks the change in rent, not the rent itself: the largest

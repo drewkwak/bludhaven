@@ -11,6 +11,17 @@ const by = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? 
 /** Closed on their latest inspection, most recent closure first. */
 export const closedFirst = <R extends Restaurant>(rs: readonly R[]) => rs.filter((r) => r.failed & FAIL.closed).sort((a, b) => by(a.last_closed ?? a.inspected, b.last_closed ?? b.inspected));
 
+/** A closure in the window: still closed on the latest inspection, or open again since (a later scored inspection passed). */
+export type Closure<R> = R & { reopened: boolean };
+/**
+ * Restaurants closed since `from` (YYYY-MM-DD), most recent closure first, each marked reopened or
+ * not, so "which restaurants have been closed" is a history, not only who is shut today.
+ */
+export const closuresSince = <R extends Restaurant>(rs: readonly R[], from: string): Closure<R>[] =>
+  rs.filter((r) => r.last_closed != null && r.last_closed >= from)
+    .map((r) => ({ ...r, reopened: !(r.failed & FAIL.closed) }))
+    .sort((a, b) => by(a.last_closed, b.last_closed));
+
 /**
  * Graded A, lowest score first (fewer points is cleaner), then no critical violation, then never
  * closed, then the latest grade. A restaurant failing now is never "best", whatever its grade.

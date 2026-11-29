@@ -25,6 +25,10 @@ export const config = {
     /** FEMA's National Flood Hazard Layer, flood hazard zones (ArcGIS feature layer). */
     nfhlZones: env("FEMA_NFHL_ZONES", "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28")!,
   },
+  transit: {
+    /** The MTA's subway schedule (GTFS static), refreshed by the MTA as service changes. */
+    gtfsSubway: env("GTFS_SUBWAY", "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip")!,
+  },
   ehdp: {
     /** The Health Department's Environment and Health Data Portal data repository (raw files). */
     base: env("EHDP_DATA", "https://raw.githubusercontent.com/nychealth/EHDP-data/production")!,
