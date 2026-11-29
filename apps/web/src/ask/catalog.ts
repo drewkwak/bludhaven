@@ -106,7 +106,7 @@ const stem = (w: string) => (w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(s
  */
 const plain = (s: string) => ` ${s.toLowerCase().replace(/\bpre[- ]k\b/g, "prek").replace(/[^a-z0-9 ]+/g, " ")} `;
 /** The question's topic words, stemmed: what a dataset's name has to carry to answer it. */
-export const topicWords = (words: string) => [...new Set(plain(words).split(" ").filter((t) => t.length > 2 && !NOT_A_TOPIC.has(t)).map(stem))];
+export const topicWords = (words: string) => [...new Set(plain(words).split(" ").filter((t) => t.length > 2 && !NOT_A_TOPIC.has(t) && !/^\d+$/.test(t)).map(stem))];
 
 export function datasetScore(d: AskDataset, words: string): number {
   const q = plain(words);
