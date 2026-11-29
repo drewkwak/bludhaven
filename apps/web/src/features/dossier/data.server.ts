@@ -3,10 +3,11 @@
 // and series cubes. Hashed files never change, so they are kept in the isolate between requests.
 import { CubeFlag, decodeCube, decodeDataset, decodeRoot, NO_VALUE, type Cube, type DatasetManifest } from "@bludhaven/schema";
 import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
+import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
-import type { BuildingView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { median, stand } from "./stand";
 
@@ -195,10 +196,11 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   if (!lot) return { missing: "lot" };
   const pl = await places();
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around] = await Promise.all([
+  const [rent, owner, around, network] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
+    networkOf(bbl).catch(() => null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -212,6 +214,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     owner: owner ? { name: owner.name, n: owner.n, units: owner.units, lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40) } : null,
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
     block: blockNeighbors(block!, bbl),
+    network,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
 }
@@ -220,6 +223,40 @@ async function ownerOf(name: string | undefined, prefix: string | undefined) {
   if (!name || !prefix) return undefined;
   const k = ownerKey(name);
   return (await json<OwnerFile>(`${prefix}${ownerShard(k)}.json`))?.[k];
+}
+
+async function ownersFiles() {
+  const m = await manifest("owners");
+  const networks = m?.files?.networks, lots = m?.files?.lots;
+  return m && networks && lots ? { m, networks, lots } : undefined;
+}
+const networkFile = (prefix: string, id: string) => immutable(`${prefix}${id}.json`, () => json<NetworkFile>(`${prefix}${id}.json`));
+
+/** The lot's network, with this lot's own links and the network's largest other lots. */
+async function networkOf(bbl: string): Promise<NetworkSummary | null> {
+  const o = await ownersFiles();
+  if (!o) return null;
+  const idx = await immutable(`${o.lots}${networkShard(bbl)}.json`, () => json<NetworkIndex>(`${o.lots}${networkShard(bbl)}.json`));
+  const hit = idx?.[bbl];
+  if (!hit) return null;
+  const f = await networkFile(o.networks, hit[0]);
+  if (!f) return null;
+  const mine = f.lots.find((l) => l[0] === bbl);
+  return {
+    id: f.id, name: f.name, office: !!f.office, n: f.n, units: f.units, orgs: f.orgs.length,
+    via: (mine?.[3] ?? []).map((i) => f.keys[i]!).filter(Boolean),
+    lots: f.lots.filter((l) => l[0] !== bbl).slice(0, 10).map(([b, a, u]) => [b, a, u]),
+  };
+}
+
+export async function loadNetwork(id: string): Promise<NetworkView | { missing: "data" | "network" }> {
+  const o = await ownersFiles();
+  if (!o) return { missing: "data" };
+  if (!isNetworkId(id)) return { missing: "network" };
+  const f = await networkFile(o.networks, id);
+  if (!f) return { missing: "network" };
+  const h = o.m.headline as { networks?: number } | undefined;
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null };
 }
 
 export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
