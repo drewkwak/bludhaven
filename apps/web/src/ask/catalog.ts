@@ -89,14 +89,32 @@ export function askCatalog(get: (path: string) => Promise<unknown>): Promise<Ask
   return p;
 }
 
-/** Words overlap between a question and a dataset: 3 for each of its plain words, 1 for each question word in its name. */
+/**
+ * Words that say nothing about which dataset answers: question words, borough and city names, and
+ * words nearly every dataset name carries. "Fire stations in the Bronx" matched every Bronx dataset
+ * on "bronx" and missed the firehouses.
+ */
+const NOT_A_TOPIC = new Set(("where what which show find list map are the and for with from near any all how many much " +
+  "bronx brooklyn queens manhattan staten island nyc new york city borough neighborhood neighbourhood area " +
+  "data records directory list listing locations location free public").split(" "));
+/** A crude stem, enough for "defibrillators" to meet "Defibrillator" and "programs" to meet "program". */
+const stem = (w: string) => (w.length > 4 ? w.replace(/(ies)$/, "y").replace(/(sses)$/, "ss").replace(/([^s])(es|s)$/, "$1") : w);
+
+/**
+ * Words overlap between a question and a dataset: 3 for each of its plain words, 1 for each topic
+ * word of the question (stemmed) found in its name, noun or kinds. "Pre-k" reads as one word.
+ */
+const plain = (s: string) => ` ${s.toLowerCase().replace(/\bpre[- ]k\b/g, "prek").replace(/[^a-z0-9 ]+/g, " ")} `;
+/** The question's topic words, stemmed: what a dataset's name has to carry to answer it. */
+export const topicWords = (words: string) => [...new Set(plain(words).split(" ").filter((t) => t.length > 2 && !NOT_A_TOPIC.has(t)).map(stem))];
+
 export function datasetScore(d: AskDataset, words: string): number {
-  const q = ` ${words.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
-  const toks = q.split(" ").filter((t) => t.length > 2);
+  const q = plain(words);
+  const toks = topicWords(words);
   let s = 0;
   for (const w of d.words) if (q.includes(` ${w}`)) s += 3;
-  const hay = `${d.name} ${d.noun} ${d.categories.map((c) => c.label).join(" ")}`.toLowerCase();
-  for (const t of toks) if (hay.includes(t)) s += 1;
+  const hay = plain(`${d.name} ${d.noun} ${d.categories.map((c) => c.label).join(" ")}`);
+  for (const t of toks) if (t.length >= 4 ? hay.includes(` ${t}`) : hay.includes(` ${t} `)) s += 1;
   return s;
 }
 

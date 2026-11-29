@@ -5,7 +5,7 @@
 // the spec is built here and no language model runs.
 import { parseQuestion } from "../lib/parse";
 import { DATASETS } from "@bludhaven/catalog";
-import { datasetScore, type AskCatalog } from "./catalog";
+import { datasetScore, topicWords, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -68,7 +68,8 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
   let rest = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
   for (const w of core.flatMap((d) => d.words).sort((x, y) => y.length - x.length)) rest = rest.replaceAll(` ${w} `, " ").replaceAll(` ${w}s `, " ");
   const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
-    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
+    // A one-topic question ("defibrillators") can match only one word.
+    .filter(([, s]) => s >= Math.min(EXTRA_MIN_SCORE, Math.max(1, topicWords(rest).length))).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 
