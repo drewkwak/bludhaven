@@ -154,6 +154,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
+          {v.planned?.length ? <PlannedNearby planned={v.planned} onSun={v.footprints ? () => sun.setMode("sun") : null} /> : null}
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
@@ -176,7 +177,8 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
         <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
           {sun.mode === "sun" ? (
             <Suspense fallback={null}>
-              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d} />
+              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
+                planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
             </Suspense>
           ) : null}
           <div {...stylex.props(s.strip)} id="strip">
@@ -275,6 +277,27 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   );
 }
 
+const FT = 0.3048;
+const plainAddress = (a: string) => a.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+/** New buildings approved or permitted nearby that could shade this one (ADR 0025). */
+function PlannedNearby({ planned, onSun }: { planned: NonNullable<BuildingView["planned"]>; onSun: (() => void) | null }) {
+  return (
+    <section aria-labelledby="planned-h" {...stylex.props(s.plan)}>
+      <h2 id="planned-h" {...stylex.props(s.planH)}>Planned nearby</h2>
+      {planned.slice(0, 2).map((q) => (
+        <p key={q.job} {...stylex.props(s.planP)}>
+          <b {...stylex.props(ps.b)}>{count(q.stories)}-story building</b>, {count(Math.round(q.heightM / FT))} ft,
+          {q.address ? ` at ${plainAddress(q.address)},` : ""} {count(q.distM)} m to the {q.side}.{" "}
+          <span {...stylex.props(s.planWhen)}>
+            {q.status === "permitted" ? `Building permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no building permit yet`} · DOB job {q.job}
+          </span>
+        </p>
+      ))}
+      {onSun ? <button type="button" onClick={onSun} {...stylex.props(ps.action, s.planBtn)}>See what it does to the sun here</button> : null}
+    </section>
+  );
+}
+
 /**
  * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
  * and the panel under it sets the day and the clock.
@@ -285,13 +308,15 @@ function useSun() {
   const [key, setKey] = useState<SunKey>("today");
   const [minute, setMinute] = useState(() => nyMinuteNow());
   const [got, setGot] = useState<DaySummary | null>(null);
+  // Planned buildings stand in the sun view until switched off (ADR 0025).
+  const [plans, setPlans] = useState(true);
   const day = days.find((d) => d.key === key)!.day;
   const d = got && got.day === day ? got : null;
   // A day that arrives with the clock outside daylight starts at its middle.
   useEffect(() => {
     if (d && (minute < d.sunrise || minute > d.sunset)) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot };
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans };
 }
 type SunState = ReturnType<typeof useSun>;
 
@@ -368,7 +393,8 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)} onState={setOk3d}
-            sun={mode === "sun" ? { day: sun.day, minute: sun.minute } : null} onSunDay={sun.onDay} />
+            sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
+            {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
       {ok3d ? (
@@ -382,12 +408,13 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
           <span><i {...stylex.props(s.sw, s.swSun)} />Wall in direct sun</span>
-          <span>Dark ground is shadow</span>
+          {sun.plans && v.planned?.length ? <><span><i {...stylex.props(s.sw, s.swLost)} />Sun it would take</span><span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span></> : <span>Dark ground is shadow</span>}
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
       ) : on3d ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
+          {v.planned?.length ? <span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span> : null}
           <span>Drag to turn</span>
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
@@ -517,6 +544,13 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
   swSun: { backgroundColor: color.sun },
+  swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
+  swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
+  plan: { marginInline: "24px", marginTop: "16px", paddingBlock: "12px", paddingInline: "14px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+  planH: { margin: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w500, color: color.fg3 },
+  planP: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  planWhen: { color: color.fg3 },
+  planBtn: { marginTop: "2px", appearance: "none", backgroundColor: "transparent", borderTop: "none", borderInline: "none", paddingInline: 0, font: "inherit", fontSize: t.sm, cursor: "pointer" },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
   intent: { position: "absolute", inset: 0 },

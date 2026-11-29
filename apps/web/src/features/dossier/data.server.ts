@@ -17,6 +17,9 @@ import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
 import { median, stand } from "./stand";
+import { decodeRing, footXY } from "@bludhaven/schema/footprints";
+import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
+import type { PlanNear } from "./types";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -260,6 +263,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     openViolationsAt(bbl).catch(() => null),
     manifest("footprints").catch(() => undefined),
   ]);
+  const planned = lot.lon != null && lot.lat != null && foot ? await plannedNear(bbl, lot.lon, lot.lat).catch(() => null) : null;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   return {
@@ -277,9 +281,52 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     worthLot,
     openViol,
     footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
+    planned,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
+}
+
+/** How far the planned set looks around a lot, metres, and how many it sends. */
+const PLAN_REACH_M = 500;
+const PLAN_MAX = 4;
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+
+/**
+ * Planned buildings that could shade a lot (ADR 0025): within PLAN_REACH_M and within six times their
+ * height (a shadow is that long when the sun is under 10 degrees up), the lot's own left out,
+ * nearest first.
+ */
+async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanNear[] | null> {
+  const m = await manifest("planned").catch(() => undefined);
+  const dir = m?.files?.tiles;
+  if (!dir) return null;
+  const [x, y] = footXY(lon, lat);
+  const tiles = await Promise.all(
+    planTilesNear(x, y, PLAN_REACH_M).map((t) => {
+      const path = `${dir}${planTileKey(...t)}.json`;
+      return immutable(path, () => json<PlanTile>(path)).catch(() => undefined);
+    }),
+  );
+  const out: PlanNear[] = [];
+  for (const t of tiles)
+    for (const [job, b, hDm, stories, status, since, address, cell, rings] of t?.b ?? []) {
+      if (b === bbl || !rings[0]) continue;
+      const r = decodeRing(rings[0], cell);
+      let d = Infinity;
+      for (let i = 0; i < r.length; i++) {
+        const [ax, ay] = r[i]!, [bx, by] = r[(i + 1) % r.length]!;
+        const ex = bx - ax, ey = by - ay, L = ex * ex + ey * ey;
+        const u = L ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L)) : 0;
+        d = Math.min(d, Math.hypot(ax + ex * u - x, ay + ey * u - y));
+      }
+      const h = hDm / 10;
+      if (d > Math.min(PLAN_REACH_M, 6 * h)) continue;
+      const cx = r.reduce((a, p) => a + p[0], 0) / r.length - x, cy = r.reduce((a, p) => a + p[1], 0) / r.length - y;
+      const side = COMPASS[Math.round(((Math.atan2(cx, cy) * 180) / Math.PI + 360) % 360 / 45) % 8]!;
+      out.push({ job, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
+    }
+  return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
 
 /** The lot's open HPD violations by name: files.lots + the BBL's first four digits (hpdopen). */

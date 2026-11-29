@@ -282,24 +282,7 @@ export function sunDay(
     });
     return row;
   });
-  const fl = Array.from({ length: floors }, () => new Uint8Array(minutes.length));
-  const by = new Map<Side, (number | null)[]>();
-  cells.forEach((c, i) => {
-    const row = lit[i]!;
-    const f = fl[c.floor - 1];
-    if (f) row.forEach((v, k) => v && (f[k] = 1));
-    const h =
-      by.get(c.side) ??
-      by
-        .set(
-          c.side,
-          Array.from({ length: floors }, () => null),
-        )
-        .get(c.side)!;
-    if (c.shared) return;
-    const hrs = (row.reduce((a, v) => a + v, 0) * SUN_STEP) / 60;
-    h[c.floor - 1] = Math.max(h[c.floor - 1] ?? 0, hrs);
-  });
+  const { floors: fl, sides } = roll(cells, lit, floors, minutes.length);
   return {
     day,
     minutes,
@@ -308,8 +291,40 @@ export function sunDay(
     sunset: edge(day, lat, lon, minutes.at(-1) ?? 12 * 60, (minutes.at(-1) ?? 12 * 60) + 3 * SUN_STEP, false),
     lit,
     floors: fl,
-    sides: SIDES.filter((s) => by.has(s)).map((s) => ({ side: s, hours: by.get(s)! })),
+    sides,
   };
+}
+
+/** Per floor, the samples some wall of it is lit; per side, the sunniest part's hours on each floor. */
+function roll(cells: readonly WallCell[], lit: readonly Uint8Array[], floors: number, n: number) {
+  const fl = Array.from({ length: floors }, () => new Uint8Array(n));
+  const by = new Map<Side, (number | null)[]>();
+  cells.forEach((c, i) => {
+    const row = lit[i]!;
+    const f = fl[c.floor - 1];
+    if (f) row.forEach((v, k) => v && (f[k] = 1));
+    const h = by.get(c.side) ?? by.set(c.side, Array.from({ length: floors }, () => null)).get(c.side)!;
+    if (c.shared) return;
+    const hrs = (row.reduce((a, v) => a + v, 0) * SUN_STEP) / 60;
+    h[c.floor - 1] = Math.max(h[c.floor - 1] ?? 0, hrs);
+  });
+  return { floors: fl, sides: SIDES.filter((s) => by.has(s)).map((s) => ({ side: s, hours: by.get(s)! })) };
+}
+
+/**
+ * The same day with the planned buildings standing (ADR 0025). Building only takes sun away, so a
+ * cell keeps a sample only where it had sun and the planned buildings leave its ray clear.
+ */
+export function withPlanned(d: SunDay, cells: readonly WallCell[], floors: number, P: Blockers) {
+  const lit = d.lit.map((row, i) => {
+    const out = new Uint8Array(row.length);
+    const c = cells[i]!;
+    row.forEach((v, k) => {
+      if (v && clear(c.p[0], c.p[1], c.p[2], d.suns[k]!, P)) out[k] = 1;
+    });
+    return out;
+  });
+  return { lit, ...roll(cells, lit, floors, d.minutes.length) };
 }
 
 /** The sample nearest a clock minute. */
@@ -336,6 +351,13 @@ export const clock = (m: number) => {
 /** Hours of sun said briefly: none, 40 min, 3.5 h (to the half hour). */
 export const hoursText = (h: number) =>
   h <= 0 ? "none" : h < 1 ? `${Math.round(h * 60)} min` : `${Math.round(h * 2) / 2} h`;
+
+/** Hours said in words: "about 2 hours", "about 1.5 hours", "about 40 minutes". */
+export const hoursWords = (h: number) => {
+  if (h < 1) return `about ${Math.round(h * 60)} minutes`;
+  const r = Math.round(h * 2) / 2;
+  return `about ${r} ${r === 1 ? "hour" : "hours"}`;
+};
 
 /** "floors 2, 3 and 5" or "floors 1 to 12": a set of floors said briefly. */
 export function floorsText(fl: readonly number[]): string {

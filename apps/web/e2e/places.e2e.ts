@@ -39,7 +39,7 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
 // The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
 test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
   const errors = await open(page, "/b/3018520001");
-  await page.getByRole("button", { name: "Sun" }).click();
+  await page.getByRole("button", { name: "Sun", exact: true }).click();
   await page.getByRole("button", { name: "Dec 21" }).click();
   await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sunrise 7:1\d AM, sunset 4:3\d PM/ })).toBeVisible();
   const clock = page.getByRole("slider", { name: "Time of day" });
@@ -50,6 +50,26 @@ test("Sun shows which floors get direct sun through a day, and the clock moves i
   await expect(page.getByRole("table")).toContainText("South side");
   await page.getByRole("button", { name: "3D" }).click();
   await expect(page.getByRole("heading", { name: /Direct sun/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a planned building nearby is named, stands in the Sun view and shows the sun it would take", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  const card = page.getByRole("region", { name: "Planned nearby" });
+  await expect(card).toContainText("16-story building");
+  await expect(card).toContainText("to the south");
+  await card.getByRole("button", { name: "See what it does to the sun here" }).click();
+  await page.getByRole("button", { name: "Dec 21" }).click();
+  const plans = page.getByRole("button", { name: "With planned building" });
+  await expect(plans).toHaveAttribute("aria-pressed", "true");
+  // A floor's lane gives its hours today and with the planned building, and the building takes some.
+  const lane = page.getByRole("img", { name: /^Floor 1: .* of direct sun, .* with the planned building$/ });
+  await expect(lane).toBeVisible();
+  const name = (await lane.getAttribute("aria-label"))!;
+  const [now, kept] = [...name.matchAll(/(\d+(?:\.\d)?) h|(\d+) min|none/g)].map((m) => (m[1] ? Number(m[1]) : m[2] ? Number(m[2]) / 60 : 0));
+  expect(kept!).toBeLessThan(now!);
+  await plans.click();
+  await expect(page.getByRole("img", { name: /^Floor 1: [^,]* of direct sun$/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

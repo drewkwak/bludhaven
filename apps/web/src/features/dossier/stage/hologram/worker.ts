@@ -1,6 +1,6 @@
 // The 3D view off the main thread: the scene is drawn here on an OffscreenCanvas, so turning the
 // building never competes with input on the page. The sun view's work (ADR 0023) runs here too.
-import { buildScene } from "./scene";
+import { buildScene, type PlanIn } from "./scene";
 import { start, type In } from "./loop";
 import { sunWork } from "./sunwork";
 import type { Palette } from "./draw";
@@ -17,10 +17,17 @@ export type Init = {
   still: boolean;
   riseMs: number;
   turnMs: number;
-  lot: { bbl: string; lon: number; lat: number; floors: number | null; open: { cls: string; story: number | null }[] };
+  lot: {
+    bbl: string;
+    lon: number;
+    lat: number;
+    floors: number | null;
+    open: { cls: string; story: number | null }[];
+    planned?: PlanIn[];
+  };
 };
-/** The sun view: the wider ring of cells once, then a day and a clock minute; null leaves the view. */
-export type SunMsg = { t: "sun"; outer?: FootCell[]; day: string; minute: number } | { t: "sun"; off: true };
+/** The sun view: the wider ring of cells once, then a day, a clock minute and whether planned buildings stand; off leaves the view. */
+export type SunMsg = { t: "sun"; outer?: FootCell[]; day: string; minute: number; plans: boolean } | { t: "sun"; off: true };
 
 let send: ((m: In) => void) | null = null;
 let work: ReturnType<typeof sunWork> | null = null;
@@ -35,10 +42,10 @@ self.onmessage = (e: MessageEvent<Init | In | SunMsg>) => {
       return;
     }
     if (m.outer) work.more(m.outer);
-    if (m.day !== shown) {
-      const d = work.day(m.day);
+    if (`${m.day}|${m.plans}` !== shown) {
+      const d = work.day(m.day, m.plans);
       if (!d) return;
-      shown = m.day;
+      shown = `${m.day}|${m.plans}`;
       self.postMessage({ t: "sunday", d });
     }
     send?.({ t: "layer", layer: work.layer(m.minute) });

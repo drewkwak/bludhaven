@@ -14,16 +14,23 @@ import {
   type Blockers,
   type SunDay,
   type WallCell,
+  withPlanned,
 } from "./sun";
 
-/** What the page needs to draw the lanes and the table: the day without the per-cell detail. */
-export type DaySummary = Omit<SunDay, "lit" | "suns" | "floors"> & { floors: number[][] };
+/**
+ * What the page needs to draw the lanes and the table: the day without the per-cell detail. With
+ * planned buildings standing (ADR 0025), `kept` is each floor's samples that keep their sun.
+ */
+export type DaySummary = Omit<SunDay, "lit" | "suns" | "floors"> & { floors: number[][]; kept: number[][] | null };
 
 export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: number; lon: number }) {
   let B: Blockers | null = null,
     cells: WallCell[] = [],
     casters: SunLayer["casters"] = [],
-    day: SunDay | null = null;
+    day: SunDay | null = null,
+    kept: Uint8Array[] | null = null;
+  const plans = scene.plans ?? [];
+  const P = plans.length ? blockers(plans) : null;
   const mine = scene.prisms.filter((p) => p.target);
   const same = (a: (typeof mine)[number], b: (typeof mine)[number]) => {
     const p = a.rings[0]![0]!,
@@ -39,10 +46,12 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
       cells = wallCells(scene, B);
     },
     ready: () => !!B,
-    /** Work out a day; the summary goes back to the page. */
-    day(d: string): DaySummary | null {
+    /** Work out a day, with or without the planned buildings; the summary goes back to the page. */
+    day(d: string, withPlans = false): DaySummary | null {
       if (!B) return null;
-      day = sunDay(d, at.lat, at.lon, cells, scene.floors, B);
+      if (day?.day !== d) day = sunDay(d, at.lat, at.lon, cells, scene.floors, B);
+      const w = withPlans && P ? withPlanned(day, cells, scene.floors, P) : null;
+      kept = w?.lit ?? null;
       return {
         day: day.day,
         minutes: day.minutes,
@@ -50,6 +59,7 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
         sunset: day.sunset,
         sides: day.sides,
         floors: day.floors.map((f) => [...f]),
+        kept: w ? w.floors.map((f) => [...f]) : null,
       };
     },
     /** The drawing's layer at a clock minute of the current day. */
@@ -58,8 +68,9 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
       const sun = sunAt(nyInstant(day.day, minute), at.lat, at.lon);
       const k = stepAt(day, minute);
       const lit = new Uint8Array(cells.length);
-      if (k >= 0 && sun.alt > 0) day.lit.forEach((row, i) => (lit[i] = row[k]!));
-      return { sun, cells, lit, casters };
+      // 1: in sun; 2: in sun today, shaded once the planned buildings stand.
+      if (k >= 0 && sun.alt > 0) day.lit.forEach((row, i) => (lit[i] = row[k]! && kept && !kept[i]![k] ? 2 : row[k]!));
+      return { sun, cells, lit, casters, plans: kept ? plans : null };
     },
   };
 }
