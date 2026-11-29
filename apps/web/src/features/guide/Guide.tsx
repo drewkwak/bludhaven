@@ -10,7 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { goalsFor, questionFor, type Goal, type GoalId } from "./goals";
+import { questionFor, type Goal, type GoalId } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
   const [goal, setGoal] = useState<GoalId>("building");
@@ -77,13 +77,14 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={g.example}
+            placeholder={`e.g. ${g.example}`}
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
           <p {...stylex.props(s.preview)} aria-live="polite">
-            <span {...stylex.props(s.previewK)}>Asking</span>
+            {/* Until something is typed, the question is only an example of what will be asked. */}
+            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : "For example"}</span>
             {q.charAt(0).toUpperCase() + q.slice(1)}
             {/[?]$/.test(q) ? "" : "?"}
           </p>

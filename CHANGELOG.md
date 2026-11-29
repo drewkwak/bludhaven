@@ -11,7 +11,19 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   greenberg's bagels have rats") now opens its page, with its grade and inspections. Before, only a
   bare name did, so a question fell through to a citywide map. When the name is a chain, the bar
   says how many locations it has and lists them, and adding a street picks one.
+- The home page's "A restaurant" goal opens the same page ("Joe's Pizza, Carmine St"). Until the
+  businesses list is published on a site, that goal is hidden rather than leading to a citywide map.
 
+## 2026-11-29 14:00 — See several measures for one place side by side
+
+- After you pick a neighborhood and a dataset, "+ Add a measure" lines up a second one (up to four)
+  for the same place: bedbugs, failed rat inspections and HPD violations in Bed-Stuy, say.
+- Each measure gets a small map of the place's tracts, drawn on the same shapes, and hovering a
+  tract lights it up on every map. Under the maps, one line chart shows how each measure moved over
+  the years, indexed to its first year.
+- The side panel says, for every pair, whether the tracts with more of one also tend to have more
+  of the other, how strongly, and when the numbers are too thin or the link could be chance. It
+  never says one causes the other, and it adds how the same pair looks across the whole borough.
 ## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
 
 - "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain

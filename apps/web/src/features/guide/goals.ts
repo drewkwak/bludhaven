@@ -8,7 +8,7 @@ export interface Goal {
   tab: string;
   before: string;
   after: string;
-  /** Shown in the blank, and asked as is when the blank is left empty. */
+  /** Shown in the empty blank as "e.g. …", and asked as is when the blank is left empty. */
   example: string;
   /** The blank's accessible name. */
   label: string;
@@ -25,7 +25,7 @@ export const GOALS: Goal[] = [
     before: "Is",
     after: "a good building to rent in?",
     example: "475 Tompkins Ave, Brooklyn",
-    label: "Address",
+    label: "Type an address",
     hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
   },
   {
@@ -35,7 +35,7 @@ export const GOALS: Goal[] = [
     before: "Is",
     after: "safe?",
     example: "Bushwick",
-    label: "Neighborhood, ZIP code or address",
+    label: "Type a neighborhood, ZIP code or address",
     hint: "Reported crime, against the rest of the city.",
   },
   {
@@ -45,7 +45,7 @@ export const GOALS: Goal[] = [
     before: "What does rent cost in",
     after: "?",
     example: "Astoria",
-    label: "Neighborhood, ZIP code or address",
+    label: "Type a neighborhood, ZIP code or address",
     hint: "The typical rent there, and how it compares with the city.",
   },
   {
@@ -55,7 +55,7 @@ export const GOALS: Goal[] = [
     before: "Is",
     after: "clean?",
     example: "Joe's Pizza, Carmine St",
-    label: "Restaurant name and street",
+    label: "Type a restaurant name and street",
     hint: "Its health inspection grades and what the inspectors found.",
   },
   {
@@ -65,7 +65,7 @@ export const GOALS: Goal[] = [
     before: "Compare",
     after: "",
     example: "Williamsburg vs Bushwick",
-    label: "Two places, with vs between them",
+    label: "Type two places, with vs between them",
     hint: "Two buildings or two neighborhoods, side by side.",
   },
   {
@@ -75,7 +75,7 @@ export const GOALS: Goal[] = [
     before: "",
     after: "",
     example: "rats near 475 Tompkins Ave",
-    label: "Your question",
+    label: "Type your question",
     hint: "Type an address, a neighborhood, a ZIP code or any question about a place.",
   },
 ];
