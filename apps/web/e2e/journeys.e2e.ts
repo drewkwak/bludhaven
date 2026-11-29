@@ -138,7 +138,9 @@ test("an address opens its building, and Back returns to the question before it"
   await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
 });
 
-test("a neighborhood clicked in the city dossier, then Back: the city view returns without a crash", async ({ page }) => {
+test("a neighborhood clicked in the city dossier, then Back: the city view returns without a crash", async ({
+  page,
+}) => {
   const errors = await open(page, "/");
   // Back to "/" puts the home page's JSON-LD back in the head through innerHTML; under Trusted Types
   // that once broke the whole view ("requires 'TrustedHTML' assignment").
@@ -156,7 +158,9 @@ test("a neighborhood clicked in the city dossier, then Back: the city view retur
   expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
 });
 
-test("a panel answer about a place selects it on the map, and the city dossier is not left under it", async ({ page }) => {
+test("a panel answer about a place selects it on the map, and the city dossier is not left under it", async ({
+  page,
+}) => {
   await open(page, "/");
   await search(page, "How has Bushwick changed since 2010?");
   await expect.poll(() => params(page).get("op")).toBe("trend");
@@ -165,7 +169,10 @@ test("a panel answer about a place selects it on the map, and the city dossier i
   await expect(dossier(page)).not.toContainText(/New York City\s*Five boroughs/);
 });
 
-for (const [away, back] of [["Table", "Map"], ["3D", "Flat"]] as const) {
+for (const [away, back] of [
+  ["Table", "Map"],
+  ["3D", "Flat"],
+] as const) {
   test(`${away}, then ${back}: the view switches back without a crash`, async ({ page }) => {
     const errors = await open(page, "/");
     await mapReady(page);
