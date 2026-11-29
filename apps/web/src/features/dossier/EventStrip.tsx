@@ -34,8 +34,10 @@ export interface StripLane {
 const ROW = 22;
 const MARK_H = 16;
 
-export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, ticks, fmt, unitWord, caption, ratio = false, marks }: {
+export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, ticks, fmt, unitWord, caption, ratio = false, marks, focus }: {
   lanes: StripLane[]; start: number; end: number; label: string;
+  /** The lane someone came here for (a clicked count elsewhere): lit, the others dimmed. */
+  focus?: string | undefined;
   /** Moments drawn across every row, labeled at the top (a sale, a change of owner). */
   marks?: { at: number; label: string }[];
   recentLabel: string; totalLabel: string;
@@ -123,8 +125,8 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
-            <div {...stylex.props(s.name)} title={l.label}>{l.label}</div>
-            <div {...stylex.props(s.track)}>
+            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{l.label}</div>
+            <div {...stylex.props(s.track, !!focus && focus !== l.key && s.faded)}>
               <svg viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" width="100%" height={ROW} aria-hidden="true" {...stylex.props(s.svg)}>
                 <defs>
                   <pattern id={`${hatch}-${i}`} width="1.2" height="4" patternUnits="userSpaceOnUse" patternTransform="skewX(-20)">
@@ -141,7 +143,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
             </div>
             {l.note ? <div {...stylex.props(s.num, s.dim, ratio ? s.span3 : s.span2)}>{l.note}</div> : (
               <>
-                <div {...stylex.props(s.num)}>{l.recent != null ? count(l.recent) : "–"}</div>
+                <div {...stylex.props(s.num, !!focus && focus !== l.key && s.faded, focus === l.key && s.numOn)}>{l.recent != null ? count(l.recent) : "–"}</div>
                 <div {...stylex.props(s.num, s.dim)}>{l.total != null ? count(l.total) : "–"}</div>
                 {ratio ? <Ratio v={l.recent} typical={l.total} /> : null}
               </>
@@ -242,7 +244,12 @@ const s = stylex.create({
   hitRatio: { right: { default: "308px", [media.phone]: "68px" } },
   group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, letterSpacing: "0.06em", textTransform: "uppercase", paddingBottom: "2px", paddingTop: "2px" },
   groupGap: { paddingTop: "12px" },
-  name: { fontSize: t.md, color: color.fg2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", height: "22px", lineHeight: "22px" },
+  name: { position: "relative", fontSize: t.md, color: color.fg2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", height: "22px", lineHeight: "22px" },
+  // The lane someone came for: its name bright with an ice tick before it; the others step back.
+  nameOn: { color: color.fg, fontWeight: t.w500, paddingLeft: "10px" },
+  flag: { position: "absolute", left: 0, top: "5px", bottom: "5px", width: "2px", backgroundColor: color.ice },
+  numOn: { fontWeight: t.w600 },
+  faded: { opacity: 0.38 },
   track: { height: "22px", minWidth: 0 },
   svg: { display: "block", overflow: "visible" },
   base: { stroke: color.rule, strokeWidth: 1 },

@@ -12,6 +12,7 @@ import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
+import { laneHref } from "../dossier/links";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -64,7 +65,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
           <ol {...stylex.props(s.rows)}>
             {d.seasons.slice().reverse().map((x, i) => (
               <li key={x.start}>
-                <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                <a href={laneHref(bbl, "hpdcomp")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, x === worst && x.n > 0 && s.strong)}>{seasonName(x.start)}{i === 0 && d.open ? " (so far)" : ""}</span>
                     <span {...stylex.props(s.sub)}>{x.n ? months(x.months) : "none"}</span>

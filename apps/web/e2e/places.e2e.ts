@@ -58,3 +58,14 @@ test("an address picked in the command line opens its building page", async ({ p
   await expect(page).toHaveURL(/\/b\/3018520001$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
 });
+
+test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: "What you clicked: HPD complaints" });
+  await expect(box).toBeVisible();
+  await expect(box).toContainText(/HPD complaints: \d+ at this building in the twelve months/);
+  await expect(page.locator("#strip")).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
+  await box.getByRole("link", { name: "Show every record type" }).click();
+  await expect(box).toBeHidden();
+});
