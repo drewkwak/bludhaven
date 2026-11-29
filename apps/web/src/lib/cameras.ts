@@ -74,7 +74,7 @@ export interface CameraView {
     features: {
       type: "Feature";
       id: number;
-      properties: { op: number };
+      properties: { op: number; mk: number };
       geometry: { type: "Point"; coordinates: [number, number] };
     }[];
   };
@@ -82,7 +82,7 @@ export interface CameraView {
     type: "FeatureCollection";
     features: {
       type: "Feature";
-      properties: { op: number };
+      properties: { op: number; mk: number };
       geometry: { type: "Polygon"; coordinates: [number, number][][] };
     }[];
   };
@@ -97,13 +97,13 @@ export function cameraView(set: CameraSet): CameraView {
     points.push({
       type: "Feature",
       id: i,
-      properties: { op: c[3] },
+      properties: { op: c[3], mk: c[4] },
       geometry: { type: "Point", coordinates: [c[0], c[1]] },
     });
     if (c[2] != null)
       wedges.push({
         type: "Feature",
-        properties: { op: c[3] },
+        properties: { op: c[3], mk: c[4] },
         geometry: { type: "Polygon", coordinates: [wedge(c[0], c[1], c[2])] },
       });
   });
@@ -164,6 +164,10 @@ export function makersOf(set: CameraSet, rows: readonly CameraRow[]): { name: st
   }
   return [...by].map(([name, n]) => ({ name, n })).sort((a, b) => (a.name === "Not recorded" ? 1 : b.name === "Not recorded" ? -1 : b.n - a.n));
 }
+
+/** The makers a question names, as indexes into the set's makers: Flock's for "flock cameras". */
+export const makersAsked = (set: Pick<CameraSet, "makers">, q: string) =>
+  asksFlock(q) ? set.makers.flatMap((m, i) => (/flock/i.test(m) ? [i] : [])) : [];
 
 /** "Flock cameras", "deflock": the question names Flock Safety's readers. */
 export const asksFlock = (q: string) => /\b(de)?flock\b/i.test(q);

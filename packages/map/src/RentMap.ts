@@ -38,8 +38,8 @@ export interface AreaState {
 
 /** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
 export interface CameraLayer {
-  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
-  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number; mk?: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number; mk?: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
   colors: readonly string[];
 }
 
@@ -416,6 +416,22 @@ export class RentMap {
       });
     }
     for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
+  }
+
+  /**
+   * Cameras by the makers a question names stay bright and the rest dim, so "flock cameras" shows
+   * which dots are Flock (QA-121). An empty list shows every camera at full strength.
+   */
+  setCameraFocus(makers: readonly number[]) {
+    const m = this.map;
+    if (!m.getLayer("camp")) return;
+    const on = makers.length ? (["in", ["get", "mk"], ["literal", [...makers]]] as maplibregl.ExpressionSpecification) : true;
+    const pick = (a: number, b: number) => (makers.length ? (["case", on, a, b] as maplibregl.ExpressionSpecification) : a);
+    m.setPaintProperty("camp", "circle-opacity", pick(1, 0.22));
+    m.setPaintProperty("camp", "circle-stroke-opacity", pick(1, 0.22));
+    m.setPaintProperty("camw", "fill-opacity", makers.length
+      ? (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, ["case", on, 0.32, 0.06]] as maplibregl.ExpressionSpecification)
+      : (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] as maplibregl.ExpressionSpecification));
   }
 
   /** The two-variable color on the areas (ADR 0019), by each area's `b`. */
