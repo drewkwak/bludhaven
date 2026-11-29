@@ -32,7 +32,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:projects": async () => (await import("./sets/projects")).buildProjects(),
   "sets:transit": async () => (await import("./sets/transit")).buildTransit(),
   "sets:hpdopen": async () => (await import("./sets/hpdopen")).buildHpdOpen(),
-  "sets:lotrecords": async () => (await import("./sets/lotrecords")).buildLotRecords(),
+  "sets:lotrecords": async () => (await import("./sets/lotrecords")).buildLotRecords({ full: args.includes("--full") }),
   "sets:businesses": async () => (await import("./sets/businesses")).buildBusinesses(),
   "sets:footprints": async () => (await import("./sets/footprints")).buildFootprints(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0], args[1]),
