@@ -16,6 +16,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
 
+## 2026-11-28 23:16 — Two neighborhoods, side by side
+
+- Ask "Astoria vs Long Island City" (two to four neighborhoods, no dataset named) and the answer
+  lines them up on rent and then on every dataset, in order of where they differ most: each place's
+  count and where it falls among all neighborhoods. A row maps that dataset with the places selected.
+
 ## 2026-11-28 23:15 — Health by neighborhood, and what bike lanes do
 
 - Ask about asthma, lead, obesity, smoking, park access or any of the Health Department's 264
