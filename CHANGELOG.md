@@ -15,6 +15,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Ask whether new bike lanes reduce crashes and the answer is a before and after: cyclists injured
   in the three years before and after each neighborhood got a protected lane, against the same years
   where almost no protected lane went in, with what such a comparison can't show.
+- Ask where rent-stabilized homes are disappearing and neighborhoods rank by the stabilized units
+  their tax bills lost from the first year on file to the last, with the buildings that lost the most.
 
 ## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
 

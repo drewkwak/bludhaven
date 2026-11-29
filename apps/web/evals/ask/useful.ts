@@ -213,7 +213,7 @@ export const USEFUL: UsefulCase[] = [
   C(39, "housing-justice", "Where are rent-stabilized units disappearing?", "none",
     { op: "rank", entity: "nta", measures: ["stabilized"], shows: "Change in stabilized units by neighborhood from DHCR building lists and tax bills, the largest losses named." },
     ["data: rent-stabilized unit counts per building over time"],
-    e(1, "Honest refusal at best.")),
+    e(4, "Neighborhoods by stabilized units lost on tax bills between the first and last years on file, share lost beside, and the buildings citywide that lost the most, each opening its report card; tax-bill gaps caveated.")),
   C(40, "housing-justice", "Do evictions track rent increases?", "none",
     { op: "relate", entity: "tract", measures: ["evictions", "rent"], norm: "per.homes", shows: "Scatter of eviction rate against real rent change, with the correlation, its confidence and the outliers named." },
     [],
