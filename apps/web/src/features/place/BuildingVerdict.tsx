@@ -52,7 +52,7 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
   return (
     <Answer
       label="Is it a good building to rent in"
-      kick={`Verdict · ${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · ${v.years[0]}–${v.years.at(-1)}` : ""}`}
+      kick={`${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · city records ${v.years[0]}–${v.years.at(-1)}` : ""}`}
       headline={
         v ? (
           <>

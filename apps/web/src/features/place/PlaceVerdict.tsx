@@ -106,7 +106,7 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`Verdict · ${name} · per resident against the city${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with all of NYC, per person${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>

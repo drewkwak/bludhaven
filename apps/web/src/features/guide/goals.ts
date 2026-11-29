@@ -31,7 +31,7 @@ export const GOALS: Goal[] = [
   {
     id: "safe",
     tab: "Safety",
-    short: "crime against the city",
+    short: "crime compared with the city",
     before: "Is",
     after: "safe?",
     example: "Bushwick",
