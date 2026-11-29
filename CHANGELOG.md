@@ -14,6 +14,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
 
 ## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
 

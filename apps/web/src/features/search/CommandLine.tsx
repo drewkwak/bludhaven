@@ -157,6 +157,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     if (p.place) onPlace(p.place);
   };
 
+  // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    const run = (e: Event) => { const q = (e as CustomEvent<string>).detail; if (typeof q === "string" && q) { setQ(q); void submitRef.current(q); } };
+    addEventListener("bh-run", run);
+    return () => removeEventListener("bh-run", run);
+  }, []);
   const refreshed = boot.datasets.rent?.refreshed_at;
   return (
     <header {...stylex.props(s.cmd)}>
