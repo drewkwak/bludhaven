@@ -11,7 +11,7 @@ const SIZES = [
 ];
 const STATES = [
   { name: "nothing selected", path: "/?explore=1" },
-  { name: "a tract selected", path: "/?sel=tract:36047026500" },
+  { name: "a tract selected", path: "/?sel=tract:36047026900" },
 ];
 
 /** Children of a row that overlap the one before them, and children that spill out of the row. */
@@ -103,7 +103,7 @@ for (const size of SIZES) {
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toBeVisible();
         // Wait for the dossier itself, not its loading skeleton.
-        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 265");
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
         const sb = await side.boundingBox();
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
@@ -115,7 +115,7 @@ for (const size of SIZES) {
       test("no side panel scrolls sideways", async ({ page }) => {
         await open(page, state.path);
         const side = page.getByRole("complementary", { name: "Dossier" });
-        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 265");
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 269");
         // A long finding caveat once made the Brief, and so the whole dossier, wider than the window.
         // The fixture has no findings, so the test makes the Brief's notes long instead.
         await page.evaluate(() => {
