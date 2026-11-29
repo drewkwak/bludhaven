@@ -12,7 +12,7 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
-import { addressesIn } from "../../lib/addresses";
+import { addressesIn, namedBuilding } from "../../lib/addresses";
 import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
@@ -55,7 +55,8 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
   }, [bbl]).data;
   const v = d?.v;
   // Named as asked (QA-104): "350 5th Ave" resolved to a lot the city lists as "338 5 AVENUE".
-  const typed = addressesIn(q, 1)[0];
+  // As asked: "1 City Point", not the lot's "138 Willoughby Street" (QA-84).
+  const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
   const here = typed ? addressWords(typed) : v?.address ? addressWords(titleCase(v.address)) : `lot ${formatBbl(bbl)}`;
   const noHomes = v?.call === "thin" && !v.units;
   // The map goes to the building (QA-86): one ring on it, rent grayed under it, the legend naming it.
