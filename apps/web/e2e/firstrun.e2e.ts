@@ -111,6 +111,15 @@ test("a question from the guide opens as the answer on its own; Explore the data
   await expect(page.getByRole("group", { name: "The question, as chips" })).toBeVisible();
 });
 
+test("Enter on the empty blank asks for an address instead of answering the example (QA-107)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByLabel("Address").press("Enter");
+  await expect(guide).toContainText("Type one first");
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(guide.getByLabel("Address")).toBeFocused();
+});
+
 test("an address in the building blank asks for that building's verdict", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });

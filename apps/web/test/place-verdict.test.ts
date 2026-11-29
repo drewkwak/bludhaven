@@ -6,6 +6,7 @@ import {
   placeVerdictOf,
   readMeasure,
   standing,
+  rentSide,
   versusCity,
 } from "../src/lib/placeVerdict";
 import { placeVerdictQuestion } from "../src/lib/askLocal";
@@ -21,6 +22,14 @@ test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-4
   expect(placeTopicOf("is mott haven dangerous")?.key).toBe("safety");
   expect(placeTopicOf("is it safe to walk in bed-stuy at night")?.key).toBe("safety");
   expect(placeTopicOf("is astoria noisy")?.key).toBe("noise");
+  expect(placeTopicOf("is bushwick loud at night")).toBeUndefined();
+  expect(placeTopicOf("does bed-stuy have rats")?.key).toBe("rats");
+  expect(placeTopicOf("are there rats in astoria")?.key).toBe("rats");
+  expect(placeTopicOf("restaurants with rats in bushwick")).toBeUndefined();
+  expect(placeTopicOf("is bushwick expensive")?.key).toBe("rent");
+  expect(placeTopicOf("how affordable is astoria?")?.key).toBe("rent");
+  expect(placeTopicOf("most affordable neighborhoods")).toBeUndefined();
+  expect(placeTopicOf("is it rent stabilized and affordable")).toBeUndefined();
   expect(placeTopicOf("safest neighborhoods for families")).toBeUndefined();
   expect(placeTopicOf("is 1 city point a safe building")).toBeUndefined();
   expect(placeTopicOf("restaurants in bushwick")).toBeUndefined();
@@ -84,4 +93,11 @@ test("a place-verdict query names its topic and places", () => {
       measures: [{ dataset: "nypd", cat: "felony" }],
     }),
   ).toBeUndefined();
+});
+
+test("rent leans only when it is well off the typical neighborhood and in the city's upper or lower third", () => {
+  expect(rentSide(1.3, 80)).toBe("worse");
+  expect(rentSide(1.3, 60)).toBe("same");
+  expect(rentSide(0.8, 20)).toBe("better");
+  expect(rentSide(1.05, 70)).toBe("same");
 });
