@@ -30,6 +30,13 @@ import { selectFamily } from "./select";
 export const DISCOVER = ["nypd", "shootings", "arrests", "collisions", "311x", "hpdcomplaints", "litigations", "dobviol", "dobcomplaints", "ecb",
   "dobfilings", "dobbispermits", "dobbisjobs", "restaurants", "rodents", "bedbugs", "sales", "dcwp", "dcwpinsp", "liquor", "cannabis"];
 const SOURCES = TIER1_SOURCES.filter((s) => DISCOVER.includes(s.dataset));
+/** Months at the end still filling in after the city total looks complete: sales are recorded weeks to months after they close. */
+const SETTLE: Record<string, number> = { sales: 9 };
+/**
+ * Places with fewer homes than this are left out: airports, parks, cemeteries and the Navy Yard,
+ * where records land because an agency books them there, not because of who lives there.
+ */
+const MIN_HOMES = 500;
 
 const APPROVED = new URL("./approved.json", import.meta.url).pathname;
 const J = (b: Uint8Array | undefined) => (b ? JSON.parse(new TextDecoder().decode(b)) : undefined);
@@ -165,8 +172,8 @@ export async function discover() {
       const manifest = J(await store.get(PUB + root.datasets[s.dataset].manifest));
       const catLabel = new Map(((manifest?.headline?.categories ?? []) as { key: string; label: string }[]).map((c) => [c.key, c.label]));
       const name = (LAYER_INFO as Record<string, { name: string } | undefined>)[s.dataset]?.name ?? s.name;
-      const rows = await d.all<{ measure: string; geo_id: string; ns: number[]; cs: number[]; m0: number }>(`
-        SELECT measure, geo_id, list(n ORDER BY ym) ns, list(city_n ORDER BY ym) cs, min(ym)::INT m0 FROM panel
+      const rows = await d.all<{ measure: string; geo_id: string; ns: number[]; cs: number[]; m0: number; units: number | null }>(`
+        SELECT measure, geo_id, list(n ORDER BY ym) ns, list(city_n ORDER BY ym) cs, min(ym)::INT m0, any_value(units)::DOUBLE units FROM panel
         WHERE dataset = ${q(s.dataset)} AND geo_type = ${q(level)} AND ym < ${nowYm}
           AND (measure = ${q(primary)} OR (measure LIKE ${q(primary + ".%")} AND measure NOT LIKE '%.other' AND measure NOT LIKE '%.unknown'))
         GROUP BY ALL`);
@@ -177,7 +184,7 @@ export async function discover() {
         labels.set(`${s.dataset}|${measure}`, cat ? `${catLabel.get(cat) ?? cat} (${name})` : name);
         // The span: up to the last month reported in full, at most ten years.
         const city0 = rs[0]!.cs.map(Number);
-        const end = lastFullMonth(city0) + 1;
+        const end = lastFullMonth(city0) + 1 - (SETTLE[s.dataset] ?? 0);
         // A dataset that stopped reporting a year ago tells nothing about now.
         if (rs[0]!.m0 + end - 1 < nowYm - 12) continue;
         const start = Math.max(0, end - RULES.maxMonths);
@@ -197,7 +204,7 @@ export async function discover() {
         const k = burstiness(ys, city);
         rs.forEach((r, i) => {
           const y = ys[i]!;
-          if (!eligible(y)) return;
+          if (!eligible(y) || (r.units != null && r.units < MIN_HOMES)) return;
           const phi = dispersionOf(y, k);
           const base = { dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: level as "nta" | "zip", geo_id: r.geo_id, y, city, m0 };
           const a = anomaly(y, city, phi);
@@ -231,6 +238,15 @@ export async function discover() {
         const near = ts.filter((u) => Math.abs(at(u) - at(t)) <= 1);
         if (near.length >= 5 && near.length >= 0.3 * ts.length) near.forEach((u) => held.add(`${key}|${u.geo_id}`));
       }
+      // Records moving between neighbouring places (a geocoder or a booking location changed): a fall
+      // in one place beside a rise in another of the same borough within two months. Both are held.
+      if (ts[0]!.level === "nta")
+        for (const t of ts)
+          for (const u of ts)
+            if (u !== t && u.c.dir !== t.c.dir && u.geo_id.slice(0, 2) === t.geo_id.slice(0, 2) && Math.abs(at(u) - at(t)) <= 2) {
+              held.add(`${key}|${t.geo_id}`);
+              held.add(`${key}|${u.geo_id}`);
+            }
       for (const s of steps.filter((s) => `${s.dataset}|${s.measure}` === key))
         for (const t of ts) if (Math.abs(at(t) - (Number(s.since!.slice(0, 4)) * 12 + Number(s.since!.slice(5)) - 1)) <= 1) held.add(`${key}|${t.geo_id}`);
     }

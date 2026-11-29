@@ -22,6 +22,12 @@ const BIAS: Record<string, string> = {
   dobviol: "Violations reflect where inspectors went as well as conditions.",
   dobcomplaints: "Complaints depend on who calls, not only on conditions.",
   restaurants: "Inspections follow a schedule and complaints, not a random sample.",
+  rodents: "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats.",
+  sales: "Sales are recorded weeks to months after they close, and a building of condos sells unit by unit.",
+  ecb: "Violations reflect where inspectors went as well as conditions.",
+  dobbispermits: "Permits reflect paperwork filed, not work done.",
+  dobbisjobs: "Filings reflect paperwork filed, not work done.",
+  dobfilings: "Filings reflect paperwork filed, not work done.",
 };
 export const caveatFor = (dataset: string, kind: Finding["kind"]) =>
   kind === "data_change"
