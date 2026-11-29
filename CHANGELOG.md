@@ -5,6 +5,26 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:21 — Every page ready for search engines and link previews
+
+- Every building, tract, neighborhood and ZIP page has its own title and description written from
+  its data (address, building type, homes, violations since 2010, the tract's median rent), a
+  canonical URL, and Open Graph and Twitter cards. The owner is named only where the page names it:
+  never for one- and two-family homes.
+- Pages describe themselves to search engines with schema.org data: the building as an apartment
+  complex or home with its address and coordinates, places with their parent neighborhood, rent as
+  a Dataset with its years and source, and a breadcrumb trail.
+- Each page gets its own share image, drawn at the edge by a separate Worker (apps/og) and cached:
+  the address or place, three figures and a small chart in the map's colors.
+- /sitemap.xml indexes every page: static pages, all tracts, neighborhoods and ZIPs, and building
+  pages in shards of 45,000 that `bun pipeline buildings:build` now writes. /robots.txt points at it.
+- New /places page lists every neighborhood and ZIP code by borough. Building pages list the other
+  lots on their block, and place pages list nearby tracts, neighborhoods and ZIPs.
+- A shared map link names what it shows ("Median rent in 2020 by neighborhood") and its canonical
+  URL drops the camera, so panning never makes a new page. Typed questions are not indexed.
+- 1-00835-0041 style lot numbers redirect to /b/1008350041.
+- Staging stays out of search: nothing is indexable until SITE_ORIGIN and INDEXING=on are set.
+
 ## 2026-11-28 18:58 — Building and place pages from the map
 
 - A searched address now shows its building at the top of the right panel, with its tax lot. Click

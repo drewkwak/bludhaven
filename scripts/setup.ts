@@ -3,6 +3,7 @@
 //
 //   apps/web/wrangler.local.jsonc    the app Worker: R2 (PUB), D1 (DB), the tile Worker (TILES), Ask
 //   apps/tiles/wrangler.local.jsonc  the tile Worker: R2 (PUB) behind Workers Cache
+//   apps/og/wrangler.local.jsonc     the share-image Worker: R2 (PUB) behind Workers Cache
 //
 // WORKER_SUFFIX names a deployment ("-staging" gives bludhaven-web-staging and
 // bludhaven-tiles-staging). With no R2_BUCKET it writes nothing and says so: local work needs none.
@@ -39,6 +40,11 @@ export interface Deployment {
   suffix: string;
   d1?: { id: string; name: string };
   aiGateway?: string;
+  /** The public origin canonical URLs use, and whether search engines may index (both off on staging). */
+  siteOrigin?: string;
+  indexing?: string;
+  /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
+  og?: boolean;
 }
 
 export function deploymentFromEnv(): Deployment | undefined {
@@ -51,6 +57,9 @@ export function deploymentFromEnv(): Deployment | undefined {
     suffix: env("WORKER_SUFFIX") ?? "",
     d1: id ? { id, name: env("D1_DATABASE_NAME") ?? "addresses" } : undefined,
     aiGateway: env("AI_GATEWAY"),
+    siteOrigin: env("SITE_ORIGIN"),
+    indexing: env("INDEXING"),
+    og: env("OG_WORKER") !== "off",
   };
 }
 
@@ -66,10 +75,23 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     vars: {
       ...(base.vars as object),
       AI_GATEWAY: d.aiGateway ?? "",
+      SITE_ORIGIN: d.siteOrigin ?? "",
+      INDEXING: d.indexing ?? "",
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
-    services: [{ binding: "TILES", service: tilesName(tilesBase, d) }],
+    services: [{ binding: "TILES", service: tilesName(tilesBase, d) }, ...(d.og ? [{ binding: "OG", service: `bludhaven-og${d.suffix}` }] : [])],
+  };
+}
+
+export function ogConfig(base: Record<string, unknown>, d: Deployment) {
+  return {
+    ...base,
+    name: `${base.name}${d.suffix}`,
+    ...(d.accountId ? { account_id: d.accountId } : {}),
+    workers_dev: false,
+    vars: { ...(base.vars as object), SITE_ORIGIN: d.siteOrigin ?? "" },
+    r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
   };
 }
 
@@ -100,5 +122,8 @@ if (import.meta.main) {
   web.$schema = tiles.$schema = "../../node_modules/wrangler/config-schema.json";
   await Bun.write(resolve(root, "apps/web/wrangler.local.jsonc"), HEADER + JSON.stringify(webConfig(web, tiles, d), null, 2) + "\n");
   await Bun.write(resolve(root, "apps/tiles/wrangler.local.jsonc"), HEADER + JSON.stringify(tilesConfig(tiles, d), null, 2) + "\n");
+  const og = parseJsonc(await Bun.file(resolve(root, "apps/og/wrangler.jsonc")).text());
+  og.$schema = web.$schema;
+  await Bun.write(resolve(root, "apps/og/wrangler.local.jsonc"), HEADER + JSON.stringify(ogConfig(og, d), null, 2) + "\n");
   console.log(`setup: wrote wrangler.local.jsonc for ${web.name}${d.suffix} and ${tiles.name}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
 }

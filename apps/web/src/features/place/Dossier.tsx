@@ -533,6 +533,7 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
         </tbody>
       </table>
       <p {...stylex.props(s.mth)}><a href="/catalog" {...stylex.props(s.a)}>All {Object.keys(boot.root.datasets).length - 1} datasets in the catalog</a></p>
+      <p {...stylex.props(s.mth)}><a href="/places" {...stylex.props(s.a)}>Every neighborhood and ZIP code, with its own page</a></p>
     </div>
   );
 }

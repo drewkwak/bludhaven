@@ -1,0 +1,96 @@
+// Head tags for every page: one title, one description, a canonical URL, Open Graph and Twitter
+// cards, robots, and schema.org JSON-LD. Pure functions, so routes, tests and the sitemap agree.
+
+export interface Site {
+  /** The public origin, no trailing slash ("https://example.org"). */
+  origin: string;
+  /** False on staging and previews: every page is noindex. */
+  index: boolean;
+}
+
+export const SITE_NAME = "bludhaven";
+export const HOME_TITLE = "New York City rent, block by block";
+export const HOME_DESCRIPTION =
+  "Median rent by census tract since 2000, after inflation, with every margin of error shown, beside housing code, building, 311 and crime records for every block in New York City.";
+
+
+export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl: string): Site {
+  const set = (e.SITE_ORIGIN ?? "").trim().replace(/\/+$/, "");
+  const origin = /^https?:\/\/[^/\s]+$/.test(set) ? set : new URL(requestUrl).origin;
+  // Indexing needs both the switch and a configured origin, so a preview URL is never indexed.
+  return { origin, index: !!set && /^(1|on|true|yes)$/i.test((e.INDEXING ?? "").trim()) };
+}
+
+/** The site config from the root match (the root loader), wherever head() runs. */
+export function siteOf(matches: readonly { loaderData?: unknown }[] | undefined): Site | undefined {
+  const d = matches?.[0]?.loaderData as { site?: Site } | undefined;
+  return d?.site;
+}
+
+/** Cuts at a word boundary and adds an ellipsis; search results show about 155 characters. */
+export function clip(s: string, max = 155) {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.–-]+$/, "")}…`;
+}
+
+export interface PageSeo {
+  /** Without the site name; it is appended. */
+  title: string;
+  description: string;
+  /** Path and query of the canonical URL ("/b/1008350041"). */
+  path: string;
+  /** A path ("/og/b/1008350041.png") or absolute URL; the default card when absent. */
+  image?: string;
+  imageAlt?: string;
+  type?: "website" | "article";
+  /** schema.org JSON-LD, already serialized (see graph()), so it crosses a server function as a string. */
+  ld?: string;
+  /** A page that should not be indexed even in production (a missing lot, a filtered list). */
+  noindex?: boolean;
+}
+
+export const DEFAULT_IMAGE = "/og/default.png";
+export const OG_SIZE = { width: 1200, height: 630 } as const;
+
+const abs = (site: Site | undefined, p: string) => (/^https?:\/\//.test(p) ? p : `${site?.origin ?? ""}${p}`);
+
+type Meta = { title: string } | { name: string; content: string } | { property: string; content: string };
+
+/** schema.org nodes as one @graph, serialized; `<` is escaped so the JSON can never close its script tag. */
+export const graph = (nodes: Record<string, unknown>[]) =>
+  JSON.stringify({ "@context": "https://schema.org", "@graph": nodes }).replace(/</g, "\\u003c");
+
+export function seoHead(site: Site | undefined, p: PageSeo) {
+  const title = `${p.title} · ${SITE_NAME}`;
+  const description = clip(p.description);
+  const url = abs(site, p.path);
+  const image = abs(site, p.image ?? DEFAULT_IMAGE);
+  const index = !!site?.index && !p.noindex;
+  const meta: Meta[] = [
+    { title },
+    { name: "description", content: description },
+    { name: "robots", content: index ? "index, follow, max-image-preview:large" : "noindex, follow" },
+    { property: "og:type", content: p.type ?? "website" },
+    { property: "og:site_name", content: SITE_NAME },
+    { property: "og:locale", content: "en_US" },
+    { property: "og:title", content: p.title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: url },
+    { property: "og:image", content: image },
+    { property: "og:image:width", content: String(OG_SIZE.width) },
+    { property: "og:image:height", content: String(OG_SIZE.height) },
+    { property: "og:image:alt", content: p.imageAlt ?? p.title },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: p.title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: image },
+  ];
+  return {
+    meta,
+    links: [{ rel: "canonical", href: url }],
+    ...(p.ld ? { scripts: [{ type: "application/ld+json", children: p.ld }] } : {}),
+  };
+}

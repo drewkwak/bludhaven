@@ -5,9 +5,11 @@ import { BuildingPage } from "./BuildingPage";
 import { Missing } from "./Page";
 import { PlacePage } from "./PlacePage";
 import type { BuildingView, PlaceView } from "./types";
+import type { PageSeo } from "../seo/head";
 
-export type BuildingResult = { ok: true; v: BuildingView | { missing: "data" | "lot" | "bad" } } | { ok: false; error: string };
-export type PlaceResult = { ok: true; v: PlaceView | { missing: true } } | { ok: false; error: string };
+/** `seo` is built on the server with the page data, so the head code stays out of the client bundle. */
+export type BuildingResult = { ok: true; v: BuildingView | { missing: "data" | "lot" | "bad" }; seo?: PageSeo } | { ok: false; error: string };
+export type PlaceResult = { ok: true; v: PlaceView | { missing: true }; seo?: PageSeo } | { ok: false; error: string };
 
 const b = getRouteApi("/b/$bbl");
 export function BuildingRoute() {

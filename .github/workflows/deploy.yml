@@ -4,7 +4,8 @@
 # the job is skipped there and a fork's PR can never use this repo's Cloudflare token.
 #
 # Repo (or "staging" environment) variables: R2_BUCKET, D1_DATABASE_ID, D1_DATABASE_NAME,
-# AI_GATEWAY, and optionally WORKER_SUFFIX (default "-staging").
+# AI_GATEWAY, and optionally WORKER_SUFFIX (default "-staging"). SITE_ORIGIN and INDEXING=on are for
+# production only: without both, every page says noindex and robots.txt disallows all.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 name: deploy
 on:
@@ -33,6 +34,8 @@ jobs:
       D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
       AI_GATEWAY: ${{ vars.AI_GATEWAY }}
       WORKER_SUFFIX: ${{ vars.WORKER_SUFFIX || '-staging' }}
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+      INDEXING: ${{ vars.INDEXING }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -60,6 +63,24 @@ jobs:
         if: steps.tiles.outputs.deploy == 'true'
         working-directory: apps/tiles
         run: bunx wrangler deploy -c wrangler.local.jsonc
+      - name: Does the share-image Worker need a deploy?
+        id: og
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          name="bludhaven-og${WORKER_SUFFIX}"
+          deploy=false
+          if ! bunx wrangler deployments list --name "$name" >/dev/null 2>&1; then deploy=true
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then deploy=true
+          elif ! git diff --quiet "$BEFORE" HEAD -- apps/og apps/web/src/features/dossier packages/schema packages/ui/palettes.json bun.lock; then deploy=true
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "share-image Worker $name: deploy=$deploy"
+      # Before the app: the app Worker binds to it (OG), and a binding to a missing Worker fails the deploy.
+      - name: Deploy the share-image Worker
+        if: steps.og.outputs.deploy == 'true'
+        working-directory: apps/og
+        run: bunx wrangler deploy -c wrangler.local.jsonc
       - name: Build the app
         run: bun run --cwd apps/web routes && bun run build
         env: { WRANGLER_CONFIG: wrangler.local.jsonc }
@@ -79,7 +100,7 @@ jobs:
             [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 200 ] && break
             echo "waiting for $URL ($i)"; sleep 5
           done
-          for p in / "/api/v1/search?q=broadway" /api/v1/ask/status; do
+          for p in / "/api/v1/search?q=broadway" /api/v1/ask/status /robots.txt /og/default.png; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p")
             echo "$code $p"
             [ "$code" = 200 ] || fail=1

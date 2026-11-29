@@ -28,3 +28,10 @@ test("the tile Worker keeps Workers Cache on", () => {
   expect(c.cache).toEqual({ enabled: true });
   expect(c.r2_buckets[0].bucket_name).toBe("a-bucket");
 });
+
+test("the app binds the share-image Worker and passes the search-engine switches", () => {
+  const c = webConfig(web, tiles, { ...d, og: true, siteOrigin: "https://example.org", indexing: "on" }) as Record<string, any>;
+  expect(c.services).toContainEqual({ binding: "OG", service: "bludhaven-og-x" });
+  expect(c.vars).toMatchObject({ SITE_ORIGIN: "https://example.org", INDEXING: "on" });
+  expect((webConfig(web, tiles, d) as Record<string, any>).vars.INDEXING).toBe("");
+});
