@@ -270,7 +270,9 @@ test("a misspelled address offers the real one, and picking it opens that buildi
     .getByRole("button", { name: /475 Tompkins Ave/i })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  // "A good building to rent in?" answers with the building's verdict (CHANGELOG, Nov 29 12:58),
+  // so the picked address becomes the answer's subject rather than opening its page.
+  await expect(page).toHaveURL(/e=lot%3A3018520001/);
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {
