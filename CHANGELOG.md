@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:30 — Compare over time
+
+- Compare now draws every compared place's median rent over time on one chart, each line with its
+  90% margin as a faint band. Where the bands overlap, the survey can't tell the places apart that
+  year. Top-coded years are hollow dots with a "+". A pointer or the arrow keys read every line at
+  a year, and a click moves the map there.
+
 ## 2026-11-28 20:27 — The timeline follows a selected neighborhood
 
 - With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median

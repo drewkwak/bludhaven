@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, usd, signed } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { comparable } from "./comparable";
+import { CompareTrend } from "./CompareTrend";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -83,6 +84,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
             return { id: x.id, name: name(x).title, v: a?.change ?? null, m: a?.changeMoe ?? null, open: false, dashed: a?.change != null && !a.clear };
           })} />
         ) : null}
+        <CompareTrend r={r} ids={ids.map((x) => x.id)} names={ids.map((x) => name(x).title)} nav={nav} />
       </div>
       {datasets.length ? (
         <div {...stylex.props(s.scroll)}>

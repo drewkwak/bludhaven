@@ -8,6 +8,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { niceStep } from "./format";
 import type { RentSeries } from "./types";
 
 const W = 600, H = 160, PAD_T = 10, PAD_B = 22, PAD_R = 4;
@@ -130,12 +131,6 @@ function Swatch({ dash }: { dash?: string }) {
       <line x1="0" x2="18" y1="4" y2="4" strokeDasharray={dash} {...stylex.props(dash ? s.swRef : s.swOwn)} />
     </svg>
   );
-}
-
-function niceStep(x: number) {
-  const p = 10 ** Math.floor(Math.log10(Math.max(1, x)));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= x) return m * p;
-  return 10 * p;
 }
 
 const s = stylex.create({
