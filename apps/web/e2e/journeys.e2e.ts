@@ -270,7 +270,9 @@ test("a misspelled address offers the real one, and picking it opens that buildi
     .getByRole("button", { name: /475 Tompkins Ave/i })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  // The question is asked again about the real building (a judgment question answers with its verdict).
+  await expect.poll(() => params(page).get("e")).toBe("lot:3018520001");
+  await expect(commandLine(page)).toHaveValue("is 475 Tompkins Ave, Brooklyn 11216 a good building to rent in");
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {

@@ -74,6 +74,9 @@ describe("the level a ranking names (QA-57)", () => {
     expect(parseQuestion("most expensive neighborhoods in brooklyn", undefined).patch.level).toBe("nta");
     expect(parseQuestion("rents in my neighborhood", undefined).patch.level).toBeUndefined();
     expect(parseQuestion("cheapest tracts in queens", undefined).patch.level).toBe("tract");
+  });
+});
+
 describe("a ZIP code with a topic", () => {
   const zips = { "11211": [0, 0], "10027": [0, 0] };
   const isAddress = (t: string) => addressesIn(t).length > 0;
