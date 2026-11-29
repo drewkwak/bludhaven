@@ -172,16 +172,17 @@ export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\b
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rent" }, { dataset: "dobbisjobs", cat: "new-building" }, { dataset: "sales", cat: "median_price" }] }
   : undefined);
 /** A question about where something is worse or better, which a health indicator might answer. */
-export const asksWhere = (q: string) => /\b(where|which|rates?|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
+export const asksWhere = (q: string) => /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
 /** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
 export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
   if (!asksWhere(q)) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "ehdp");
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);
-  const ind = pickIndicator(q, idx.indicators);
+  // "Hottest" asks for temperature, which the portal measures at the surface in summer.
+  const ind = pickIndicator(q.replace(/\b(hottest|hotter|coolest|cooler)\b/gi, "summer surface temperature"), idx.indicators);
   const pm = ind && pickMeasure(ind);
-  return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
+  return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
 }
 /** "Does a new bike lane reduce crashes?": lib/bikelanes' before-and-after with a comparison group. */
 export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) && /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q)
@@ -228,6 +229,9 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (bq) return { kind: "query", query: bq };
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
   if (xq) return { kind: "query", query: xq };
+  // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
+  const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (hot) return { kind: "query", query: hot };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;

@@ -37,7 +37,10 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
   const name = (id: string) => (d ? (d.idx.names[d.geo]?.[id] ?? id).replace(/\s*\(CD\d+\)$/, "") : id);
   const where = (id: string) => (d?.geo === "CD" ? `${["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"][Number(id[0])] ?? ""} district ${Number(id.slice(1))}` : "");
   const unit = d?.meas.display ? ` ${d.meas.display}` : /percent/i.test(d?.meas.type ?? "") ? "%" : "";
-  const fmt = (v: number) => (unit === "%" ? `${num(v)}%` : num(v));
+  const deg = /degrees fahrenheit/i.test(d?.meas.type ?? "");
+  const fmt = (v: number) => (unit === "%" ? `${num(v)}%` : deg ? `${Math.round(v)}°F` : num(v));
+  /** A level (a percent, degrees, an index) reads "ranks highest on"; a rate reads "highest rate of". */
+  const level = unit === "%" || !d?.meas.display;
   const go = (id: string) => {
     if (!d) return;
     const sel = d.geo === "CD"
@@ -57,7 +60,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       kick={`Rank · ${d ? `${d.meas.type.toLowerCase()}${unit === "%" ? "" : unit}` : "health"} · ${d ? GEO_WORD[d.geo] : "districts"}${d ? ` · ${d.period}` : ""}`}
       headline={top && d ? (
         tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {d.indicator.name.toLowerCase()} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
-        : unit === "%" ? <>{name(top.id)} ranks {hi} on {d.indicator.name.toLowerCase()}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
+        : level ? <>{name(top.id)} ranks {hi} on {d.indicator.name.toLowerCase()}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
         : <>{name(top.id)} has the city's {hi} rate of {what}: {fmt(top.v)}{unit}{d.city != null ? `, against ${fmt(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
       ) : "Health by neighborhood"}
       lede={d === undefined ? "Reading the Health Department's data…" : d === null ? "This indicator isn't published by place yet."

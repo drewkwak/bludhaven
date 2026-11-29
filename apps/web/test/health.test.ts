@@ -38,3 +38,4 @@ test("a where question, not one about this place", () => {
   expect(asksWhere("asthma in my building")).toBe(false);
   expect(asksWhere("tell me about asthma")).toBe(false);
 });
+test("hottest is a where question", () => expect(asksWhere("Hottest neighborhoods in summer")).toBe(true));

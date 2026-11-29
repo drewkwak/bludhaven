@@ -231,7 +231,7 @@ export const USEFUL: UsefulCase[] = [
   C(43, "health", "Hottest neighborhoods in summer", "none",
     { op: "rank", entity: "nta", measures: ["heat-vulnerability"], shows: "Heat vulnerability index and surface temperature, with tree cover beside." },
     ["data: heat vulnerability index, surface temperature"],
-    e(3, "Heat Vulnerability Index level 5 and 4 ZIPs by borough, each selectable; no surface temperature or tree cover beside.")),
+    e(4, "Community districts by daytime summer surface temperature (satellite, Health Department portal), the city value beside, rows selecting each district's neighborhoods; heat vulnerability answers separately; no tree cover beside.")),
   C(44, "health", "Where are the fewest trees?", "none",
     { op: "rank", entity: "nta", measures: ["trees"], norm: "per.homes", shows: "Street trees per block mile or canopy share, lowest first." },
     ["denominator: street length or area"],

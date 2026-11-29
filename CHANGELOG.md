@@ -11,7 +11,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   portal indicators "by neighborhood" and the answer ranks community districts for the latest year,
   against the city, with each district's change, and selects the district's neighborhoods on the
   map. Ask for the lowest and it ranks the other way. Rates are age-adjusted where the Health
-  Department publishes them that way.
+  Department publishes them that way. "Hottest neighborhoods" now ranks by summer surface
+  temperature.
 - Ask whether new bike lanes reduce crashes and the answer is a before and after: cyclists injured
   in the three years before and after each neighborhood got a protected lane, against the same years
   where almost no protected lane went in, with what such a comparison can't show.

@@ -56,9 +56,9 @@ export function pickIndicator(q: string, inds: readonly EhdpIndicator[]): EhdpIn
   return best && best.key[2] ? best.i : undefined;
 }
 
-/** The measure to rank places by: age-adjusted rate, then a rate, then a percent; never a count. */
+/** The measure to rank places by: age-adjusted rate, then a rate, then a percent, then a level (degrees, an index); never a count. */
 export function pickMeasure(ind: EhdpIndicator): { m: EhdpMeasure; geo: "CD" | "UHF42" } | undefined {
-  const rank = (m: EhdpMeasure) => (/age-adjusted rate/i.test(m.type) ? 0 : /rate/i.test(m.type) ? 1 : /age-adjusted percent/i.test(m.type) ? 2 : /percent/i.test(m.type) ? 3 : 9);
+  const rank = (m: EhdpMeasure) => (/age-adjusted rate/i.test(m.type) ? 0 : /rate/i.test(m.type) ? 1 : /age-adjusted percent/i.test(m.type) ? 2 : /percent/i.test(m.type) ? 3 : /number/i.test(m.type) ? 9 : 4);
   const ok = ind.measures.filter((m) => rank(m) < 9 && (m.geos.includes("CD") || m.geos.includes("UHF42"))).sort((a, b) => rank(a) - rank(b));
   const m = ok[0];
   return m ? { m, geo: m.geos.includes("CD") ? "CD" : "UHF42" } : undefined;
