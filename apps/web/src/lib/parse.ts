@@ -174,6 +174,9 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
+  // "Where is rent rising fastest?" ranks neighborhoods (QA-91): a single tract's change can rest on
+  // a few new buildings (+234% in one Williamsburg tract), so tracts rank only when asked for.
+  else if (patch.lens === "change" && patch.rank && !patch.layers) patch.level = "nta";
 
   let place: Parsed["place"];
   if (places) {
