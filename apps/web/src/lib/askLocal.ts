@@ -118,13 +118,18 @@ export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
 export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: "night" }] });
 /** A neighborhood or tract named in a night-noise question; a building's comes through the lot plan. */
-export async function nightNoisePlace(q: string, boot: Boot): Promise<Query | undefined> {
+export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus">): Promise<Query | undefined> {
   if (!nightNoiseQuestion(q)) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
-  return p.place && (p.place.kind === "nta" || p.place.kind === "tract") ? nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id }))) : undefined;
+  if (p.place && (p.place.kind === "nta" || p.place.kind === "tract")) return nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id })));
+  // "Is my street noisy at night?" with a neighborhood or tract on screen: that place (QA-127).
+  const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? profileEntity(search) : undefined;
+  return here && (here.kind === "nta" || here.kind === "tract") ? nightNoiseQuery([here]) : undefined;
 }
+/** "Is my street noisy at night?": a street or block is a place for night noise, not a building to name (QA-127). */
+export const asksStreetNoise = (q: string) => nightNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
 
 /** "Everything about Bushwick", "what's unusual about Astoria right now": the profile of the one place named. */
 export async function namedProfileQuery(q: string, boot: Boot): Promise<Query | undefined> {
@@ -416,7 +421,7 @@ export const asksPlaceHere = (q: string) => PLACE_HERE_RE.test(q);
  */
 export function withPlace(q: string, name: string): string {
   const out = q.replace(/\b(?:near|around) (?:me|here)\b|\bnearby\b/i, `near ${name}`)
-    .replace(/\b(?:my|our|this|the selected) (?:neighbou?rhood|area|tract|census tract|community district|district|zip(?: code)?)\b/i, name);
+    .replace(/\b(?:my|our|this|the selected) (?:neighbou?rhood|area|tract|census tract|community district|district|zip(?: code)?|street|block)\b/i, name);
   return out === q ? `${q.replace(/[?.!\s]+$/, "")} in ${name}` : out;
 }
 
@@ -466,11 +471,11 @@ export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ k
 /** Before any route: a question about "this building" or "my neighborhood" with nothing on screen to read. */
 export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; building?: string }): Need | undefined {
   if (c.building || addressesIn(q).length || namedBuilding(q)) return undefined;
-  if (asksLotHere(q)) return "building";
+  if (asksLotHere(q) && !asksStreetNoise(q)) return "building";
   // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
-  if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
+  if ((asksPlaceHere(q) || asksStreetNoise(q)) && !profileEntity(c.search)) return "place";
   return undefined;
 }
 
@@ -480,7 +485,7 @@ export function missingNeed(q: string, datasets: Record<string, unknown>): Need 
     const gone = ds.find((d) => !datasets[d]);
     if (gone && test(q)) return `missing-${gone}`;
   }
-  if (asksLotHere(q) && !datasets.buildings) return "missing-buildings";
+  if (asksLotHere(q) && !asksStreetNoise(q) && !datasets.buildings) return "missing-buildings";
   return undefined;
 }
 
@@ -587,7 +592,7 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (wq) return { kind: "query", query: wq };
   const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hq) return { kind: "query", query: hq };
-  const nq = c.boot.root.datasets.noise311 ? await nightNoisePlace(q, c.boot).catch(() => undefined) : undefined;
+  const nq = c.boot.root.datasets.noise311 ? await nightNoisePlace(q, c.boot, c.search).catch(() => undefined) : undefined;
   if (nq) return { kind: "query", query: nq };
   const tq = await placeTrendQuery(q, c).catch(() => undefined);
   if (tq) return { kind: "query", query: tq };

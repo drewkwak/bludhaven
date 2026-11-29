@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 18:51 — Big complexes get a real verdict; "my street" at night
+
+- A building alone on its tax block, like a big complex, is now compared per home with buildings its
+  size in its borough ("Manhattan buildings with 100 or more homes"), instead of "Hard to say".
+- "Is my street noisy at night" answers for the neighborhood on screen, or asks which neighborhood,
+  instead of asking for a building.
+
 ## 2026-11-29 17:40 — Examples name the Empire State Building and Stuyvesant Town
 
 - The examples on the home guide, under the search box and in the building box now use public
