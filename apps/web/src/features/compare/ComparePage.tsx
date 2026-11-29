@@ -456,7 +456,7 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
         <div {...stylex.props(s.verdict)}>
           {rr ? <AllHomes v={v!} rr={rr} shown={p.idx[1]} pick={pick} /> : null}
           <div {...stylex.props(s.vk, !!rr && s.vkPair)}><span>{rr ? <><Letter l={letters[0]!} /> against <Letter l={letters[1]!} /></> : "Verdict"}</span><span>{total} measures · {folded} too close to call or shared</span></div>
-          <p {...stylex.props(s.vp)}>
+          <p {...stylex.props(s.vp, !!rr && s.vpPair)}>
             {!cs.length ? <>No measure clearly separates them.</> : <>
               <Letter l={letters[lead]!} /> {p.es[lead]!.title} reads better on <b {...stylex.props(s.vb)}>{win.length} of the {cs.length}</b> measures that clearly differ.
               {lose.length ? <> <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is ahead on {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}{lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.</> : null}
@@ -467,7 +467,8 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
             const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
             return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked, <Letter l={letters[lead]!} />’s {OWN[bad.scope]} stands out against it. {bad.text}</p> : null;
           })()}
-          <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {/* With three or more homes the section marks stay in the dossiers, so the card leaves the pins in view. */}
+          {rr ? null : <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
               return (
@@ -477,12 +478,14 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
                 </div>
               );
             })}
-          </div>
+          </div>}
         </div>
       ) : null}
-      {map && two && map.meters != null ? (
-        <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
-      ) : null}
+      {(() => {
+        // The pair shown, not always A and B: with three homes, A to C is its own distance.
+        const d = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
+        return d != null ? <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`} in a straight line</div> : null;
+      })()}
     </div>
   );
 }
@@ -763,6 +766,8 @@ const s = stylex.create({
     border: `1px solid ${color.rule2}`, padding: "16px 20px 14px", backdropFilter: "blur(6px)" },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottom: `1px solid ${color.rule2}` },
   vkPair: { marginTop: "2px" },
+  // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
+  vpPair: { fontSize: t.md, marginBottom: "10px" },
   pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
   pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",

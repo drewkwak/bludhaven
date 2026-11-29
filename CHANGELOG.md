@@ -5,6 +5,50 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
+
+- "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
+  non-residential (rail yards, parks, airports, cemeteries, Rikers). Sunnyside Yards topped the
+  list on a rent from a handful of homes.
+- Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
+  numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
+  census counts there, its tracts. When a number rests on too few homes, it says so first.
+- Rent rankings leave out estimates the Census Bureau would call unreliable (a margin of error
+  more than about half the number), so a tract that "rose 365%" on a handful of homes no longer
+  leads "where is rent rising fastest". Neighborhood rankings show names, not codes.
+- "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
+- "What changed this month" compares the last month that is really over, not the one under way.
+- "Does a new bike lane reduce crashes?" no longer prints NaN: parks are left out, and when nearly
+  every neighborhood got a lane, the comparison is the quarter that got the least.
+- Intersections on airport or park land (JFK's Brewer Blvd & Rockaway Blvd) and tracts inside parks
+  no longer lead the "most dangerous" and "most crashes" lists. Every question typed into the bar
+  in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
+- "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
+  datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
+
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
+## 2026-11-29 10:30 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
+
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
 ## 2026-11-29 09:45 — A clicked count lands on that count
 
 - Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
