@@ -116,13 +116,14 @@ async function pull(id: string, want: Want, where: (cols: Record<string, string>
   const rows: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += 50000) {
     const u = new URL(`${config.socrata.domain}/resource/${id}.json`);
-    u.searchParams.set("$select", Object.entries(cols).map(([k, c]) => `${c} AS ${k}`).join(", "));
+    // Aliases carry a prefix: some field names (desc, type, status) are SoQL words.
+    u.searchParams.set("$select", Object.entries(cols).map(([k, c]) => `${c} AS f_${k}`).join(", "));
     u.searchParams.set("$where", where(cols));
     u.searchParams.set("$order", ":id");
     u.searchParams.set("$limit", "50000");
     u.searchParams.set("$offset", String(offset));
     const page = await getJson<Record<string, unknown>[]>(u);
-    rows.push(...page);
+    rows.push(...page.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.replace(/^f_/, ""), v]))));
     if (page.length < 50000) break;
   }
   await Bun.write(file, JSON.stringify(rows));
