@@ -208,6 +208,9 @@ export class RentMap {
     this.syncLabels();
     this.bindPointer();
     this.booted = true;
+    // A map opened at a URL's view hasn't moved yet: report where it is, so the scale and center
+    // readouts don't keep the landing view's (QA-110: "5 km" at street zoom).
+    this.emitMove();
   }
 
   private addAreaLayers() {
