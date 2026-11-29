@@ -4,7 +4,7 @@
 // city's (lib/changeSince). Each row has the place's line with the city's beside it, scaled to start
 // at the same height, so a gap that opens is the neighborhood's own. A row maps that dataset.
 import * as stylex from "@stylexjs/stylex";
-import { NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import { CubeFlag, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { moved, mostMoved, type Moved } from "../../lib/changeSince";
@@ -23,7 +23,7 @@ const pc = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}%`;
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const at = (c: Cube, year: number, i: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? null : v; };
 
-interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean }
+interface Row extends Moved { place: (number | null)[]; city: (number | null)[]; rent?: boolean; capped?: boolean }
 
 export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; from?: number; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const ids = id.split("+");
@@ -63,15 +63,17 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       const mine = new Set(tids.map((t, i) => (ids.includes(places.tract[t]?.[1] ?? "") ? i : -1)).filter((i) => i >= 0));
       const ys = rc.years.map((y) => y.year).filter((y) => y >= start);
       const pl: (number | null)[] = [], ci: (number | null)[] = [];
+      let capped = 0;
       for (const y of ys) {
         const all: number[] = [], here: number[] = [];
-        tids.forEach((_, i) => { const v = at(rc, y, i); if (v == null) return; all.push(v * (re.scale ?? 1)); if (mine.has(i)) here.push(v * (re.scale ?? 1)); });
+        const yf = rc.years.find((x) => x.year === y)!.flags;
+        tids.forEach((_, i) => { const v = at(rc, y, i); if (v == null) return; all.push(v * (re.scale ?? 1)); if (mine.has(i)) { here.push(v * (re.scale ?? 1)); if (y === ys[ys.length - 1] && yf[i]! & CubeFlag.topCoded) capped++; } });
         pl.push(here.length ? medianOf(here) : null);
         ci.push(all.length ? medianOf(all) : null);
       }
       const p0 = pl[0], p1 = pl[pl.length - 1], c0 = ci[0], c1 = ci[ci.length - 1];
       if (ys.length >= 2 && p0 && p1 && c0 && c1) {
-        rent = { ds: "rent", from: ys[0]!, to: ys[ys.length - 1]!, p0, p1, c0, c1, pc: (p1 / p0 - 1) * 100, cc: (c1 / c0 - 1) * 100, rel: (p1 / p0) / (c1 / c0), place: pl, city: ci, rent: true };
+        rent = { ds: "rent", from: ys[0]!, to: ys[ys.length - 1]!, p0, p1, c0, c1, pc: (p1 / p0 - 1) * 100, cc: (c1 / c0 - 1) * 100, rel: (p1 / p0) / (c1 / c0), place: pl, city: ci, rent: true, capped: capped * 2 >= mine.size };
         const per = re.periods ?? {};
         return { rows: top, rent, considered: rows.filter(Boolean).length, start, rentFrom: per[String(rent.from)] ?? String(rent.from), rentTo: per[String(rent.to)] ?? String(rent.to) };
       }
@@ -109,7 +111,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
               <li key={r.ds}>
                 <button type="button" onClick={() => go(r.ds)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.name, i === 0 && s.strong, st.span)}>{dsName(r.ds)}{!r.rent && d && r.from !== d.start ? `, from ${r.from}` : ""}</span>
-                  <span {...stylex.props(s.sub)}>{r.rent ? `${usd(r.p0)} → ${usd(r.p1)}` : `${num(r.p0)} → ${num(r.p1)} a year`}</span>
+                  <span {...stylex.props(s.sub)}>{r.rent ? `${usd(r.p0)} → ${usd(r.p1)}${r.capped ? "+ (census cap)" : ""}` : `${num(r.p0)} → ${num(r.p1)} a year`}</span>
                   <Spark values={r.place} typical={r.city.map((v) => (v == null ? null : v * k))} />
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>{pc(r.pc)}</span>

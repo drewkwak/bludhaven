@@ -36,7 +36,8 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
   }, [ind, measure, low]).data;
   const name = (id: string) => (d ? (d.idx.names[d.geo]?.[id] ?? id).replace(/\s*\(CD\d+\)$/, "") : id);
   const where = (id: string) => (d?.geo === "CD" ? `${["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"][Number(id[0])] ?? ""} district ${Number(id.slice(1))}` : "");
-  const unit = d?.meas.display ? ` ${d.meas.display}` : /percent/i.test(d?.meas.type ?? "") ? "%" : "";
+  // "Percent" in the type or the display ("percent of land area") reads as a percent, not a rate.
+  const unit = /percent/i.test(`${d?.meas.type ?? ""} ${d?.meas.display ?? ""}`) ? "%" : d?.meas.display ? ` ${d.meas.display}` : "";
   const deg = /degrees fahrenheit/i.test(d?.meas.type ?? "");
   const fmt = (v: number) => (unit === "%" ? `${num(v)}%` : deg ? `${Math.round(v)}°F` : num(v));
   /** A level (a percent, degrees, an index) reads "ranks highest on"; a rate reads "highest rate of". */

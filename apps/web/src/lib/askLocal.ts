@@ -224,6 +224,20 @@ export async function changeSinceQuery(q: string, boot: Boot): Promise<Query | u
   const y = /\bsince (19|20)(\d\d)\b/.exec(q);
   return { op: "trend", entities: p.place.id.split("+").slice(0, 4).map((id) => ({ kind: "nta", id })), time: { kind: "span", from: y ? Number(y[1]! + y[2]!) : new Date().getFullYear() - 15 }, norm: { kind: "raw" }, measures: [{ preset: "all" }] };
 }
+/**
+ * "Shootings in the Bronx this year vs last": a dataset the parser knows, the city or one borough, and
+ * this year set against last, read from the monthly set as a year to date (features/place/YearToDate).
+ */
+export async function ytdQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!/\bthis year\b/i.test(q) || !/\b(last year|previous year|a year ago|year to date|ytd|so far)\b/i.test(q) && !/\b(vs\.?|versus|compared?|than)\b/i.test(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  const ds = p.patch.layers?.find((l) => l !== "boro");
+  if (!ds || (p.place && p.place.kind !== "borough")) return undefined;
+  const y = new Date().getFullYear();
+  return { op: "trend", entities: [p.place ? { kind: "borough", id: p.place.id } : { kind: "city", id: "nyc" }], time: { kind: "span", from: y - 1, to: y }, norm: { kind: "raw" }, measures: [p.patch.cat ? { dataset: ds, cat: p.patch.cat } : { dataset: ds }] };
+}
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -246,7 +260,12 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;
   if (odd) return { kind: "query", query: odd };
+  // "What changed this month": every dataset's latest month against the same month before (monthly
+  // set); without it, the nightly scan's findings page.
+  if (c.boot.root.datasets.monthly && changedQuestion(q)) return { kind: "query", query: { op: "trend", entities: [{ kind: "city", id: "nyc" }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ preset: "all" }] } };
   if (c.boot.root.datasets.findings && "/findings" in c.routes && changedQuestion(q)) return { kind: "href", href: "/findings" };
+  const ytd = c.boot.root.datasets.monthly ? await ytdQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (ytd) return { kind: "query", query: ytd };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
@@ -266,6 +285,11 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
   const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hot) return { kind: "query", query: hot };
+  // "Where are the fewest trees?" asks about cover, which the Health Department measures as canopy;
+  // street-tree counts by condition or species stay with the trees set.
+  const canopy = c.boot.root.datasets.ehdp && /\b(trees?|canopy|shade|leafy|greenest)\b/i.test(q) && /\b(fewest|least|most|where|which|lowest|highest|greenest|leafy)\b/i.test(q) && !/\b(street trees?|poor|dead|dying|condition|health|species|planted|pruning|census|this|my|our)\b/i.test(q)
+    ? await healthQuery(q.replace(/\b(trees?|shade|leafy|greenest)\b/gi, "tree canopy cover").replace(/\bgreenest\b/gi, "most"), c.boot).catch(() => undefined) : undefined;
+  if (canopy) return { kind: "query", query: canopy };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;

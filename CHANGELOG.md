@@ -5,6 +5,22 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 01:33 — This year against last, and what changed this month
+
+- Ask "shootings in the Bronx this year vs last" (any dataset counted by month, the city or a
+  borough) and the answer sets January through the last full month against the same months of every
+  earlier year, and says whether the change is beyond normal year-to-year swings.
+- Ask "what changed in NYC this month" and every dataset counted by month is set against the same
+  month in earlier years, so seasons don't read as change; those that moved beyond chance are
+  listed, largest first, each with its last two years as a line.
+
+- Ask where the fewest trees are and the answer ranks neighborhoods by tree canopy, the share of
+  land shaded by trees, from the Health Department, against the city. Street-tree counts by
+  condition or species still open the tree census. "Fewest" now ranks lowest first on the map too.
+- Health answers measured as a percent read as one ("7.1%"), not as a rate.
+- Asking where a hazard is (cooling towers, for example) is answered as a data question.
+- Compare and change answers mark rent the census caps.
+
 ## 2026-11-29 01:20 — Where stabilized homes are disappearing
 
 - Rent-stabilized units now have their own map data: the units on each lot's tax bills, summed by
