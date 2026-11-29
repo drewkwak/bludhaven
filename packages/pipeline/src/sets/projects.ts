@@ -47,7 +47,10 @@ const HOUSING_WANT: Want = {
   type: ["job_type"],
   status: ["job_status"],
   bbl: ["bbl"],
+  // The project file splits the address in two (addressnum, addressst); "address" is an older spelling.
   address: ["address"],
+  house: ["addressnum"],
+  street: ["addressst"],
   net: ["classanet"],
   prop: ["classaprop"],
   filed: ["datefiled"],
@@ -185,7 +188,8 @@ export async function buildProjects() {
   const projects = housing.rows.map((r) => {
     const bbl = str(r.bbl).replace(/\.0+$/, "");
     const named = nameOf.get(bbl);
-    return [named?.name ?? null, text(r.address, 80), /^[1-5]\d{9}$/.test(bbl) ? bbl : null, text(r.type, 30), text(r.status, 40),
+    const address = text(r.address, 80) ?? ([text(r.house, 20), text(r.street, 60)].filter(Boolean).join(" ") || null);
+    return [named?.name ?? null, address, /^[1-5]\d{9}$/.test(bbl) ? bbl : null, text(r.type, 30), text(r.status, 40),
       num(r.net), num(r.prop), isoDay(r.filed), isoDay(r.done), text(r.nta, 10), named?.units ?? null] as const;
   }).filter((p) => (p[5] ?? 0) !== 0);
   const bigFirst = (a: (typeof projects)[number], b: (typeof projects)[number]) => Math.abs(b[5] ?? 0) - Math.abs(a[5] ?? 0);

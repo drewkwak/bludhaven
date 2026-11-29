@@ -101,6 +101,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
   },
+  businesses: {
+    id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
+    sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "business",
+    notes: "Restaurant grades and violations, and DCWP licenses, inspections and complaints, by business name. No individuals.",
+  },
   transit: {
     id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",
     sourceUrl: "https://new.mta.info/developers", geography: "Subway stations", cadence: "As the schedule changes", licence: "MTA data feed terms",

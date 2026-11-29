@@ -2,6 +2,7 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import * as stylex from "@stylexjs/stylex";
+import { asksHere, type Here } from "../../lib/handoff";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -12,8 +13,9 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import type { Places } from "../../lib/data";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
+import { loadManifest, type Places } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
@@ -22,6 +24,8 @@ import { LensBar } from "./LensBar";
 import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
+// Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
+const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ default: m.BusinessSuggest })));
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
@@ -35,7 +39,7 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev, here, run }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
@@ -43,6 +47,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   onCompare: (centers: [number, number][]) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
+  /** The place a page handed over (lib/handoff): questions about "this" mean it. */
+  here?: Here;
+  /** A question typed on another page, run once when the places are read. */
+  run?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const { saved } = useCase();
@@ -74,7 +82,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [active, setActive] = useState(0);
   const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1) return setHits([]);
+    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
@@ -89,6 +97,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
+  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
@@ -108,6 +118,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
+    // "Are there bedbugs at this address?" asked from a building page: about that building.
+    if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
     // A question about addresses ("compare 406 Monroe St with 1200 Bedford Ave", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
@@ -118,6 +130,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
       return pageLoad(`/z/${zip}`);
+    }
+    // A ZIP code with a topic ("11211 rent", "rent in 11211"): that ZIP, with that topic. Without this,
+    // "11211 rent" read as a Queens house number (112-11) and opened a building there.
+    const zt = zipTopic(text, places?.zip, (t) => addressesIn(t).length > 0);
+    if (zt) {
+      const p = parseQuestion(zt.rest, places);
+      setNote(null);
+      if (!p.understood || p.place || p.compare) return onAsk(text.trim());
+      trackQuestion("parse", text, `zip:${zt.zip}`);
+      nav({ ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] }, { push: true, fresh: true });
+      const c = places?.zip?.[zt.zip];
+      return c ? onCompare([c as [number, number]]) : undefined;
     }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
@@ -146,6 +170,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return onPlace(a, { q: a.name });
     }
     const p = parseQuestion(text, places);
+    // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
+    // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
+    if (!p.place && !p.compare) {
+      const id = await import("./BusinessList").then((m) => m.wholeMatch(text, bizFiles), () => null);
+      if (id) return openBiz(id);
+    }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
@@ -183,6 +213,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     addEventListener("bh-run", run);
     return () => removeEventListener("bh-run", run);
   }, []);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (!run || !places || ran.current) return;
+    ran.current = true;
+    setQ(run);
+    void submit(run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
   return (
     <header {...stylex.props(s.cmd)}>
@@ -214,7 +252,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder="Type an address, a neighborhood, a ZIP, or a question" {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood, a ZIP, or a question"} {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
@@ -233,6 +271,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
+        {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} />}

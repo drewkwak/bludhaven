@@ -1,0 +1,209 @@
+// Business search for ⌘K (ADR 0024). Loaded only once someone types, so the first view stays small.
+// One names file per query: the file of the query's longest word's first two letters. Every word of
+// the query must match a word of the name: as its start ("greenb" finds GREENBERG'S), as the whole
+// word with a plural or possessive more or less ("bagel" finds BAGELS), or one letter off for long words.
+import { nameKeys, nameWords, NAME_STOP, type NameEntry } from "@bludhaven/schema/businesses";
+import type { DatasetManifest } from "@bludhaven/schema";
+
+/** Words people add after a name that are not part of it: "greenberg's bagel health grade". */
+const ASKED = new Set([
+  "health",
+  "grade",
+  "grades",
+  "rating",
+  "ratings",
+  "letter",
+  "violation",
+  "violations",
+  "inspection",
+  "inspections",
+  "score",
+  "scores",
+  "record",
+  "records",
+  "complaint",
+  "complaints",
+  "license",
+  "licenses",
+  "licence",
+  "dohmh",
+  "dcwp",
+]);
+
+export interface BusinessHit {
+  id: string;
+  name: string;
+  sub: string;
+  tag: string;
+  score: number;
+  /** Every word typed is in the name: Enter can open it without a pick. */
+  whole: boolean;
+  /** Matches under the same name: a chain's locations. */
+  branches: number;
+}
+
+/** Within one edit (insert, delete, change or swap two letters). */
+function oneOff(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length)
+    return (
+      a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+    );
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/** How well one typed word matches one name word: 3 exact, 2.8 an s off, 2 the start of it, 1.5 a plural off, 0.5 one letter off, 0 no. */
+function wordScore(q: string, w: string, last: boolean): number {
+  if (q === w) return 3;
+  // A possessive or plural written the other way: "greenberg" for GREENBERG'S, "bagel" for BAGELS.
+  if (q.length >= 3 && q.replace(/s$/, "") === w.replace(/s$/, "")) return 2.8;
+  if (w.startsWith(q) && (last || q.length >= 3)) return 2;
+  if (q.startsWith(w) && w.length >= 3 && q.length - w.length <= 2) return 1.5;
+  if (q.length >= 5 && w.length >= 4 && oneOff(q, w)) return 0.5;
+  return 0;
+}
+
+/** The typed words, without the ones that ask about the business ("health grade"). */
+export function queryWords(q: string): string[] {
+  const ws = nameWords(q);
+  const kept = ws.filter((w) => !ASKED.has(w));
+  return kept.length ? kept : ws;
+}
+
+/** Rank the rows of a names file against a query, best first. */
+export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): BusinessHit[] {
+  const qs = queryWords(q);
+  if (!qs.length) return [];
+  const out: BusinessHit[] = [];
+  for (const [id, name, sub, tag] of rows) {
+    const ws = nameWords(name);
+    const where = nameWords(sub);
+    let score = 0,
+      named = 0,
+      whole = true,
+      ok = true,
+      placed = false;
+    const used = new Set<number>();
+    qs.forEach((qw, qi) => {
+      let best = 0,
+        at = -1;
+      ws.forEach((w, wi) => {
+        if (used.has(wi)) return;
+        const s = wordScore(qw, w, qi === qs.length - 1);
+        if (s > best) {
+          best = s;
+          at = wi;
+        }
+      });
+      if (best > 0) {
+        score += best + (at === qi ? 0.25 : 0);
+        named++;
+        used.add(at);
+        if (best < 1.5) whole = false;
+      } else if (where.some((w) => wordScore(qw, w, qi === qs.length - 1) >= 1.5)) {
+        // A street or borough typed after the name picks one branch: "starbucks bedford".
+        score += 1;
+        placed = true;
+      } else if (NAME_STOP.has(qw)) whole = false;
+      else ok = false;
+    });
+    if (!ok || named === 0) continue;
+    // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
+    score -= 0.15 * (ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
+    out.push({ id, name, sub, tag, score, whole, branches: placed ? 1 : 0 });
+  }
+  // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
+  // until a street or borough says which.
+  const key = (h: BusinessHit) => nameWords(h.name).join(" ");
+  const counts = new Map<string, number>();
+  for (const h of out) counts.set(key(h), (counts.get(key(h)) ?? 0) + 1);
+  for (const h of out) {
+    const c = counts.get(key(h)) ?? 1;
+    if (c > 1 && !h.branches) h.whole = false;
+    h.branches = c;
+  }
+  return out
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.name.length - b.name.length ||
+        a.name.localeCompare(b.name) ||
+        a.sub.localeCompare(b.sub),
+    )
+    .slice(0, n);
+}
+
+/** The names files to try, best first: the query's longest words' (a street typed after a name has its own). */
+export function queryKeys(q: string): string[] {
+  const ws = queryWords(q)
+    .filter((w) => w.length >= 2 && !NAME_STOP.has(w))
+    .sort((a, b) => b.length - a.length);
+  return [...new Set(ws.flatMap((w) => nameKeys(w)))].slice(0, 3);
+}
+
+/**
+ * Businesses whose name matches the query, best first; [] when the set isn't published. The
+ * manifest and file readers are passed in, so this lazy chunk doesn't split them out of the main one.
+ */
+export async function searchBusinesses(
+  q: string,
+  manifest: () => Promise<DatasetManifest | undefined>,
+  read: <T>(path: string) => Promise<T>,
+  n = 8,
+): Promise<BusinessHit[]> {
+  if (q.trim().length < 3) return [];
+  const keys = queryKeys(q);
+  if (!keys.length) return [];
+  const prefix = (await manifest())?.files?.names;
+  if (!prefix) return [];
+  for (const key of keys) {
+    const rows = await read<NameEntry[]>(`${prefix}${key}.json`).catch(() => [] as NameEntry[]);
+    const hits = rankBusinesses(q, rows, n);
+    if (hits.length) return hits;
+  }
+  return [];
+}
+
+/** A name written in capitals, as it would be on a sign: GREENBERG'S BAGELS -> Greenberg's Bagels. */
+export function businessTitle(name: string): string {
+  if (/[a-z]/.test(name)) return name;
+  const KEEP = new Set([
+    "LLC",
+    "NYC",
+    "NY",
+    "USA",
+    "BBQ",
+    "II",
+    "III",
+    "IV",
+    "DCWP",
+    "JFK",
+    "LGA",
+    "CVS",
+    "KFC",
+    "UPS",
+    "AT&T",
+    "T-MOBILE",
+  ]);
+  return name
+    .split(/(\s+)/)
+    .map((w) => {
+      if (/^\s+$/.test(w) || KEEP.has(w.replace(/[.,]$/, ""))) return w;
+      return w.toLowerCase().replace(/(^|[\s\-/(&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+    })
+    .join("");
+}
+
+/** The tag in words: a restaurant's grade, or the DCWP category. */
+export function tagText(tag: string): string {
+  return tag === "A" || tag === "B" || tag === "C"
+    ? `Grade ${tag}`
+    : tag === "P"
+      ? "Grade pending"
+      : tag === "X"
+        ? "Closed by DOHMH"
+        : tag;
+}
