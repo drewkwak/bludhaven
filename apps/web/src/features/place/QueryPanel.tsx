@@ -28,6 +28,9 @@ const NewHomes = lazy(() => import("./NewHomes").then((m) => ({ default: m.NewHo
 const MonthChanged = lazy(() => import("./MonthChanged").then((m) => ({ default: m.MonthChanged })));
 const YearToDate = lazy(() => import("./YearToDate").then((m) => ({ default: m.YearToDate })));
 const ChangeSince = lazy(() => import("./ChangeSince").then((m) => ({ default: m.ChangeSince })));
+const NightNoise = lazy(() => import("./NightNoise").then((m) => ({ default: m.NightNoise })));
+const HeatSeason = lazy(() => import("./HeatSeason").then((m) => ({ default: m.HeatSeason })));
+const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
@@ -52,12 +55,15 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
   else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;
   else if (share?.cats.length) el = <ShareRank key={`${share.base}:${share.cats.join(",")}`} dataset={share.base} cats={share.cats} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (gentrify) el = <GentrifyRank boot={boot} places={places} nav={nav} ask={ask} />;
   else if (afford) el = <AffordableRank key={q} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best")) {
     const e = query.entities[0];
     el = <RestaurantList key={`${ds.cat}:${e?.id ?? ""}`} kind={ds.cat} at={e && (e.kind === "nta" || e.kind === "tract" || e.kind === "zip") ? { level: e.kind, id: e.id } : undefined} q={q} boot={boot} places={places} nav={nav} ask={ask} />;

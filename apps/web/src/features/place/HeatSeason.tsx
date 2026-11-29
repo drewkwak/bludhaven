@@ -1,0 +1,81 @@
+// "Has this building had heat complaints in winter?" (usefulness Q5): the building's HPD heat and hot
+// water complaints in each heat season (October 1 to May 31, when the housing code requires heat),
+// the months they came in, and the same per home for the other apartment buildings on its block.
+import * as stylex from "@stylexjs/stylex";
+import { count } from "@bludhaven/schema";
+import { blockOf, formatBbl, monthIndex, monthOf, type BlockFile } from "@bludhaven/schema/building";
+import type { Boot } from "../../lib/boot";
+import { loadManifest, useAsync } from "../../lib/data";
+import { HEAT_CAT, heatSeasons, seasonName, seasonOf } from "../../lib/heatSeason";
+import { medianOf } from "../../lib/gentrify";
+import { pubJson } from "../../lib/pub";
+import { Answer, s } from "./Answer";
+import { titleCase } from "./failing";
+import { Spark } from "./Spark";
+
+const SEASONS = 7;
+const COLS = "minmax(0,1fr) 72px";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const per100 = (n: number, u: number) => (n * 100) / u;
+
+export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+  const d = useAsync(async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "buildings");
+    const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
+    const lot = block?.lots[bbl];
+    if (!block || !lot) return null;
+    // Without the category the lane can't tell heat from a leak; say so rather than count every complaint.
+    const categorized = Object.values(block.lots).some((l) => Object.keys(l.e).some((k) => k.startsWith("hpdcomp:")));
+    const now = new Date();
+    const last = monthIndex(now.getFullYear(), now.getMonth() + 1);
+    const open = seasonOf(last) != null;
+    const first = (seasonOf(last) ?? monthOf(last).year - 1) - (SEASONS - 1);
+    const h = heatSeasons(lot.e[HEAT_CAT], first, last);
+    // The last full season, per 100 homes, for the other apartment buildings on the block.
+    const full = h.seasons[h.seasons.length - (open ? 2 : 1)];
+    const others = full ? Object.entries(block.lots).filter(([k, l]) => k !== bbl && (l.u ?? 0) >= 3).map(([, l]) => {
+      const x = heatSeasons(l.e[HEAT_CAT], full.start, monthIndex(full.start + 1, 5)).seasons[0]!;
+      return per100(x.n, l.u!);
+    }) : [];
+    return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length };
+  }, [bbl]).data;
+  const here = d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`;
+  const cur = d?.open ? d.seasons[d.seasons.length - 1] : undefined;
+  const total = d?.seasons.reduce((a, x) => a + x.n, 0) ?? 0;
+  const worst = d?.seasons.reduce((a, x) => (x.n > a.n ? x : a), d.seasons[0]!);
+  const months = (ms: number[]) => [...new Set(ms.map((m) => monthOf(m).month))].sort((a, b) => ((a + 2) % 12) - ((b + 2) % 12)).map((x) => MON[x - 1]).join(", ");
+  return (
+    <Answer
+      label="Heat complaints in winter"
+      kick={`Records · HPD heat and hot water complaints · ${d ? `${d.seasons.length} heat seasons` : "the building"}`}
+      headline={d ? (!d.categorized ? `Heat complaints at ${here}`
+        : total === 0 ? <>No heat or hot water complaints to HPD at {here} in the last {d.seasons.length} heat seasons.</>
+        : <>{here} had {count(total)} heat or hot water {total === 1 ? "complaint" : "complaints"} to HPD over the last {d.seasons.length} heat seasons{worst && worst.n ? `, most in ${seasonName(worst.start)} (${count(worst.n)})` : ""}{cur ? `; ${count(cur.n)} so far this season` : ""}.</>)
+        : `Heat complaints at ${here}`}
+      lede={d === undefined ? "Reading the building's complaints…" : d === null ? "The building records for this lot aren't published yet."
+        : !d.categorized ? "HPD complaints are counted for this building, but the published records don't yet say which were about heat, so this can't separate them. The building page shows all its HPD complaints by month."
+        : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building on its block, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
+      note={d?.categorized ? `A complaint is one call about one apartment: a building-wide outage can bring dozens, and a tenant who calls every cold night counts each time. ${d.summer ? `${count(d.summer)} more came outside the season, mostly about hot water.` : ""}` : undefined}
+      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Who owns this building?", go: () => ask("who owns this building") }] : undefined}
+    >
+      {d?.categorized ? (
+        <>
+          <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{count(total)}</span> in {d.seasons.length} seasons <Spark values={d.seasons.map((x) => x.n)} w={96} h={20} /></p>
+          <ol {...stylex.props(s.rows)}>
+            {d.seasons.slice().reverse().map((x, i) => (
+              <li key={x.start}>
+                <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.who)}>
+                    <span {...stylex.props(s.name, x === worst && x.n > 0 && s.strong)}>{seasonName(x.start)}{i === 0 && d.open ? " (so far)" : ""}</span>
+                    <span {...stylex.props(s.sub)}>{x.n ? months(x.months) : "none"}</span>
+                  </span>
+                  <span {...stylex.props(s.val, x === worst && x.n > 0 && s.strong)}>{count(x.n)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </Answer>
+  );
+}

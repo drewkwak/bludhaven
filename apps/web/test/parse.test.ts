@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseQuestion } from "../src/lib/parse";
+import { canopyQuestion, nightNoiseQuestion, parseQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
 const places = {
@@ -36,4 +36,17 @@ describe("compare by name", () => {
     expect(parseQuestion("astoria vs the city", places).compare).toBeUndefined();
     expect(parseQuestion("astoria and long island city", places).compare).toBeUndefined();
   });
+});
+
+test("tree cover questions go to the canopy ranking; street-tree questions stay on the map", () => {
+  expect(canopyQuestion("Where are the fewest trees?")).toBe(true);
+  expect(canopyQuestion("greenest neighborhoods")).toBe(true);
+  expect(canopyQuestion("street trees in poor condition")).toBe(false);
+  expect(canopyQuestion("trees on my block")).toBe(false);
+});
+
+test("night noise questions", () => {
+  expect(nightNoiseQuestion("How noisy is this block at night?")).toBe(true);
+  expect(nightNoiseQuestion("is it quiet enough to sleep in Bushwick")).toBe(true);
+  expect(nightNoiseQuestion("noise complaints in Astoria")).toBe(false);
 });
