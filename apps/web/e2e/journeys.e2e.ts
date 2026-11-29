@@ -193,7 +193,7 @@ for (const [away, back] of [
 test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
   page,
 }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   const card = dossier(page)
     .getByRole("button", { name: /Where (are there|did it)/ })
     .first();
@@ -218,7 +218,7 @@ test("a Brief question, then another measure from the chips: the question line s
 });
 
 test("removing the place chip under a question clears the question line too", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await search(page, "rent in bushwick");
   await page.getByRole("button", { name: "Reset where" }).click();
   await expect.poll(() => params(page).get("focus")).toBeNull();
@@ -258,7 +258,7 @@ test("a year before a dataset begins draws nothing and says so; play starts at i
 });
 
 test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
   await commandLine(page).press("Enter");
   const mean = page.getByRole("group", { name: "Did you mean" });
@@ -270,7 +270,8 @@ test("a misspelled address offers the real one, and picking it opens that buildi
     .getByRole("button", { name: /475 Tompkins Ave/i })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  // A judgment question opens the building's verdict (QA-74); a plain address opens its page.
+  await expect(page).toHaveURL(/\/b\/3018520001|e=lot%3A3018520001/);
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {

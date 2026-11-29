@@ -70,12 +70,12 @@ test("a first visit opens on the guide: pick a goal, fill the blank, get the ans
   await expect(guide).toBeHidden();
 });
 
-test("an empty blank asks the example, and an address goes to its building", async ({ page }) => {
+test("an address in the building blank asks for that building's verdict", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByLabel("Address").fill("475 Tompkins Ave");
   await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/\/b\/3018520001/);
+  await expect(page).toHaveURL(/e=lot%3A3018520001/);
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {

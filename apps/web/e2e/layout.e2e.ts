@@ -10,7 +10,7 @@ const SIZES = [
   { width: 1512, height: 982 },
 ];
 const STATES = [
-  { name: "nothing selected", path: "/" },
+  { name: "nothing selected", path: "/?explore=1" },
   { name: "a tract selected", path: "/?sel=tract:36047026500" },
 ];
 
@@ -82,7 +82,7 @@ for (const size of SIZES) {
         expect(vb!.x).toBeGreaterThanOrEqual(rb!.x - 0.5);
         expect(await rowProblems(row)).toEqual([]);
         await expect(row).toHaveScreenshot(
-          `strip-${size.width}-${state.path === "/" ? "home" : "sel"}.png`,
+          `strip-${size.width}-${state.path === "/?explore=1" ? "home" : "sel"}.png`,
         );
       });
 
@@ -103,7 +103,7 @@ for (const size of SIZES) {
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toBeVisible();
         // Wait for the dossier itself, not its loading skeleton.
-        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 265");
         const sb = await side.boundingBox();
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
@@ -115,7 +115,7 @@ for (const size of SIZES) {
       test("no side panel scrolls sideways", async ({ page }) => {
         await open(page, state.path);
         const side = page.getByRole("complementary", { name: "Dossier" });
-        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
+        await expect(side).toContainText(state.path === "/?explore=1" ? "New York City" : "Census tract 265");
         // A long finding caveat once made the Brief, and so the whole dossier, wider than the window.
         // The fixture has no findings, so the test makes the Brief's notes long instead.
         await page.evaluate(() => {
@@ -135,7 +135,7 @@ for (const size of SIZES) {
 
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  for (const [name, path] of [["the home page", "/"], ["a building page", "/b/3018520001"]] as const)
+  for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/3018520001"]] as const)
   test(`${name} doesn't scroll sideways`, async ({ page }) => {
     await open(page, path);
     await page.waitForTimeout(800);
@@ -159,7 +159,7 @@ test.describe("phone, 390 px", () => {
 
   test("swiping up on the peeking sheet opens it, so the Brief is reachable without Expand", async ({ page }) => {
     // QA re-test 5: the home page doesn't scroll, and the peeking sheet ignored swipes.
-    await open(page, "/");
+    await open(page, "/?explore=1");
     const sheet = page.getByRole("complementary", { name: "Dossier" });
     const expand = sheet.getByRole("button", { name: "Expand", exact: true });
     await expect(expand).toHaveAttribute("aria-expanded", "false");

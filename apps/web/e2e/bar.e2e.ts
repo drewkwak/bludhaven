@@ -138,7 +138,7 @@ test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-5
 });
 
 test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("bike lanes");
   await commandLine(page).press("Enter");
