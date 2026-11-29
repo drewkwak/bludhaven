@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
+
+- A tab left open across a deploy keeps working: every build's code files stay available. If one
+  still fails to load, the page reloads once onto the new version, on the same view, instead of
+  showing an error.
+
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
 - Adding another address on a comparison opened a blank "Something broke" page; it now loads the
