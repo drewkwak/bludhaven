@@ -203,8 +203,9 @@ export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
  */
 export function affordableQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of)\b/.test(s)) return undefined;
-  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of|where)\b/.test(s)) return undefined;
+  // A ranking by crime or distance, or "still affordable" (each row's recent change answers "still").
+  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };
 }
 /** "Which neighborhoods are gentrifying?": the stated composite in lib/gentrify. */

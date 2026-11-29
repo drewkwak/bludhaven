@@ -21,6 +21,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   or fall only when it is larger than chance, with the city's change beside and every year listed.
 - Ask "most walkable areas with parks" and neighborhoods are ranked on open shops, subway entries
   and street trees per km² of land and the share of land that is park, each measure on its own rail.
+- "Where are rents still affordable in Brooklyn?" lists the cheapest neighborhoods with each one's
+  rent change after inflation beside, and the typical neighborhood's, so "still" has an answer.
 - "Where are the fewest trees?" answers with tree canopy from the command line too, and
   "greenest" ranks the most canopy.
 

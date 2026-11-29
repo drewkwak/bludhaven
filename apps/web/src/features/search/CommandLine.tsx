@@ -110,6 +110,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     if (trendQuestion(text) && p.patch.layers?.some((l) => l !== "boro" && l !== "rent") && (p.place?.kind === "nta" || p.place?.kind === "tract" || /\b(my|our|this|here)\b/i.test(text))) { setNote(null); return onAsk(text.trim()); }
     // "Most walkable areas with parks": a stated rank over shops, subway entries, trees and park land, which Ask answers.
     if (boot.root.datasets.area && /\b(walkab\w*|pedestrian[- ]friendly)\b/i.test(text) && !p.place) { setNote(null); return onAsk(text.trim()); }
+    // "Where are rents still affordable in Brooklyn?": cheapest neighborhoods with each one's recent change, which Ask answers.
+    if (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left)\b/i.test(text)) { setNote(null); return onAsk(text.trim()); }
     // "Where are the fewest trees?": tree canopy by neighborhood, which Ask ranks; not the street tree map.
     if (boot.root.datasets.ehdp && !p.place && canopyQuestion(text)) { setNote(null); return onAsk(text.trim()); }
     if (noMeasure && (p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text)))) { setNote(null); return onAsk(text.trim()); }

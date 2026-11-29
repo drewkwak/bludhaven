@@ -135,7 +135,7 @@ export const USEFUL: UsefulCase[] = [
   C(21, "neighborhood", "Where are rents still affordable in Brooklyn?", "none",
     { op: "rank", entity: "tract", measures: ["rent"], shows: "Bottom ten Brooklyn neighborhoods by median rent, with each one's rise since 2019, so 'still' is answered." },
     [],
-    e(4, "Bottom podium in Brooklyn works; misses the 'still' (recent change).")),
+    e(5, "Cheapest neighborhoods in Brooklyn by median rent, each with its change after inflation since the earliest survey on file and the typical neighborhood's beside, so 'still' is answered; the surveys share a year.")),
   C(22, "neighborhood", "Safest neighborhoods for families", "none",
     { op: "rank", entity: "nta", measures: ["nypd.felony", "collisions", "shootings"], norm: "per.residents", shows: "Ranked by violent crime and traffic injuries per resident, with schools and parks beside, the per-resident caveat for commercial areas stated." },
     ["per residents", "multi-measure rank", "parks and school quality by area"],
