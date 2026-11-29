@@ -7,16 +7,28 @@ import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
-import { costOf, PRICES } from "./budget";
+import { costOf, POOL, PRICES, split } from "./budget";
+import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL } from "./loop";
 import type { AskLedger } from "./ledger";
+import type { PoolStatus } from "../lib/pool";
 
 interface AskEnv {
   AI?: Ai;
   AI_GATEWAY?: string;
   ASK_LEDGER?: DurableObjectNamespace<AskLedger>;
   ASK_MODEL?: string;
+  /** Turnstile (ADR 0016): the public site key, and the secret that checks a token. Both or neither. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  /** Where "Chip in" goes: a Stripe Payment Link (public). Empty hides the offer. */
+  ASK_SUPPORT_URL?: string;
+  /** Signs the Stripe webhook that tops up the pool. */
+  STRIPE_WEBHOOK_SECRET?: string;
 }
+
+/** The problem type that tells the browser to run a Turnstile check and ask again. */
+export const CHALLENGE = "urn:bludhaven:ask:challenge";
 
 const problem = (status: number, title: string, detail?: string) =>
   Response.json({ type: "about:blank", title, status, detail } satisfies Problem, { status, headers: { "content-type": "application/problem+json" } });
@@ -65,16 +77,18 @@ export async function handleAsk(req: Request): Promise<Response> {
   try { body = (await req.json()) as AskRequest; } catch { return problem(400, "Body must be JSON"); }
   const q = typeof body.q === "string" ? body.q.trim() : "";
   if (!q || q.length > ASK_MAX_CHARS) return problem(400, `A question is 1 to ${ASK_MAX_CHARS} characters`);
+  const sid = sessionOf(req);
+  const check = await humanCheck(req, sid);
+  if (check) return check;
   if (!(req.headers.get("accept") ?? "").includes(ASK_STREAM)) {
-    const { answer, headers } = await answerAsk(req, body, q, () => {});
+    const { answer, headers } = await answerAsk(req, body, q, () => {}, sid);
     return Response.json(answer, { headers });
   }
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const w = writable.getWriter();
   const enc = new TextEncoder();
   const send = (ev: AskEvent) => w.write(enc.encode(`${JSON.stringify(ev)}\n`)).catch(() => {});
-  // The cookie has to be known before the body starts, so the session id is settled here.
-  const sid = sessionOf(req);
+  // The cookie has to be known before the body starts, so the session id is settled above.
   // The first line goes out at once, so the browser knows the stream is live. (no-transform below
   // keeps a compressing proxy from holding the small lines back until the answer.)
   void send({ type: "step", text: "Reading the question" });
@@ -85,6 +99,34 @@ export async function handleAsk(req: Request): Promise<Response> {
   void work;
   return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
 }
+
+/**
+ * Turnstile, only once a visitor has drawn a few questions today (so most people never see it, and
+ * its script never loads for them). A token in x-turnstile is checked with Cloudflare and passes
+ * the session for a day. Off when no secret is set (local work, forks).
+ */
+async function humanCheck(req: Request, sid: string): Promise<Response | undefined> {
+  const e = env as unknown as AskEnv;
+  const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
+  if (!e.TURNSTILE_SECRET || !e.TURNSTILE_SITE_KEY || !ledger) return undefined;
+  const token = req.headers.get("x-turnstile");
+  if (token) {
+    const form = new FormData();
+    form.append("secret", e.TURNSTILE_SECRET);
+    form.append("response", token.slice(0, 2048));
+    const ip = req.headers.get("cf-connecting-ip");
+    if (ip) form.append("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form })
+      .then((x) => x.json() as Promise<{ success?: boolean }>).catch(() => ({ success: false }));
+    if (r.success) { await ledger.passed(sid); return undefined; }
+  }
+  if (!(await ledger.needsCheck(sid, ipOf(req)))) return undefined;
+  return Response.json({ type: CHALLENGE, title: "A quick check that you're a person", status: 403, detail: e.TURNSTILE_SITE_KEY } satisfies Problem,
+    { status: 403, headers: { "content-type": "application/problem+json", "cache-control": "no-store", ...sessionCookie(sid) } });
+}
+
+/** IPv6 visitors are counted by their /64, since one household holds the whole block. */
+const ipOf = (req: Request) => req.headers.get("cf-connecting-ip")?.replace(/^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):.*$/i, "$1::/64") ?? "local";
 
 const sessionOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ?? crypto.randomUUID();
 const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure` });
@@ -110,12 +152,13 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year.") };
 
   const sid = sidIn ?? sessionOf(req);
-  const ip = req.headers.get("cf-connecting-ip")?.replace(/^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):.*$/i, "$1::/64") ?? "local";
+  const ip = ipOf(req);
   const headers = sessionCookie(sid);
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
-    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's budget" : "You've asked a lot today";
-    return { answer: fallback(`${why}, so it is showing matching datasets instead. Typed questions still work.`), headers };
+    if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers };
+    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the pool" : "You've asked a lot today";
+    return { answer: fallback(`${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`), headers };
   }
 
   const models: string[] = [];
@@ -182,8 +225,40 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   return { answer, headers };
 }
 
+/**
+ * Ask's books in public: the month's spend, the pool, and what a contribution buys. The pool meter
+ * reads this, and only once someone has asked, so it costs the first view nothing.
+ */
 export async function askStatus(): Promise<Response> {
   const e = env as unknown as AskEnv;
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
-  return Response.json(ledger ? await ledger.status() : { month: 0, today: 0, questions: 0, cap: 0 });
+  const books = ledger ? await ledger.status() : { month: 0, today: 0, questions: 0, cap: 0, pool: 0, contributed: 0 };
+  const body: PoolStatus = {
+    ...books,
+    start: POOL.start,
+    ...(e.ASK_SUPPORT_URL ? { support: e.ASK_SUPPORT_URL } : {}),
+    terms: { question: POOL.question, margin: POOL.margin, feePct: POOL.feePct, feeFixed: POOL.feeFixed },
+    example: split(5),
+  };
+  return Response.json(body, { headers: { "cache-control": "no-store" } });
+}
+
+/**
+ * POST /api/v1/ask/pool/stripe: a paid Checkout Session tops up the pool once. Anything not signed
+ * with STRIPE_WEBHOOK_SECRET is refused; events that are not a paid session are acknowledged and
+ * ignored, so Stripe stops retrying them.
+ */
+export async function handleStripe(req: Request): Promise<Response> {
+  const e = env as unknown as AskEnv;
+  const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
+  if (!e.STRIPE_WEBHOOK_SECRET || !ledger) return problem(404, "Contributions aren't set up on this server");
+  const raw = await req.text();
+  if (raw.length > 65_536 || !(await verify(req.headers.get("stripe-signature"), raw, e.STRIPE_WEBHOOK_SECRET))) return problem(400, "Bad signature");
+  let event: unknown;
+  try { event = JSON.parse(raw); } catch { return problem(400, "Body must be JSON"); }
+  const paid = paidOf(event);
+  if (!paid) return Response.json({ ignored: true });
+  const r = await ledger.credit(paid.id, paid.cents);
+  console.log(`ask pool: ${r.duplicate ? "repeat of" : "credited"} a contribution of $${(paid.cents / 100).toFixed(2)}, +${r.added} questions, ${r.left} left`);
+  return Response.json({ added: r.added, left: r.left });
 }
