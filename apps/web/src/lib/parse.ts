@@ -49,7 +49,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   // Plain words for a topic, last so a named dataset wins: "is williamsburg safe" asks about crime.
   [/ (safe|safer|safest|unsafe|safety|dangerous|danger) /, "nypd"],
   [/ (loud|quiet|quietest|loudest) /, "311x"],
-  [/ (food|eat|eating|dining) /, "restaurants"],
+  [/ (eat|eating|dining) /, "restaurants"],
 ];
 
 /** What New Yorkers type, mapped to the names NTAs use. */
