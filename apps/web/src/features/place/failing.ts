@@ -2,15 +2,11 @@
 // The published row format belongs to the restaurants dataset: an array per restaurant in
 // `index.fields` order, with `failed` a bitmask of the reasons it is failing.
 
-/** Why a restaurant is failing on its latest inspection. */
-export const FAIL = { closed: 1, gradeC: 2, score28: 4 } as const;
+import { RESTAURANT_FAIL, type RestaurantsIndex } from "@bludhaven/schema";
 
-export interface RestaurantsIndex {
-  fields: string[];
-  violations?: Record<string, string>;
-  /** ZIP code → the NTA shard files that hold its restaurants ("_" is unplaced). */
-  zip_ntas?: Record<string, string[]>;
-}
+/** Why a restaurant is failing on its latest inspection (bits of a row's `failed`). */
+export const FAIL = RESTAURANT_FAIL;
+export type { RestaurantsIndex };
 
 export interface Restaurant {
   camis: string;
@@ -32,7 +28,7 @@ export const failing = (rs: Restaurant[]) => rs.filter((r) => r.failed > 0);
 /** Closed first, then a C, then the highest score (higher is worse), then the latest inspection. */
 export const worstFirst = (a: Restaurant, b: Restaurant) =>
   (b.failed & FAIL.closed) - (a.failed & FAIL.closed) ||
-  (b.failed & FAIL.gradeC) - (a.failed & FAIL.gradeC) ||
+  (b.failed & FAIL.grade_c) - (a.failed & FAIL.grade_c) ||
   (b.score ?? -1) - (a.score ?? -1) ||
   (b.inspected ?? "").localeCompare(a.inspected ?? "");
 
@@ -40,7 +36,7 @@ export const worstFirst = (a: Restaurant, b: Restaurant) =>
 export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir + file : `${dir}/${file}`);
 
 /** One published row, in `fields` order, as a record. */
-export function toRestaurant(r: unknown[], fields: string[]): Restaurant {
+export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
   const o: Record<string, unknown> = {};
   fields.forEach((f, i) => (o[f] = r[i]));
   return {

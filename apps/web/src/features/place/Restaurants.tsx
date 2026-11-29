@@ -27,7 +27,7 @@ export function Restaurants({ id, level, places }: { id: string; level: "tract" 
     const shards = level === "zip" ? index.zip_ntas?.[id] ?? [] : nta ? [nta] : [];
     if (!shards.length) return null;
     const rows = (await Promise.all(shards.map((n) => pubJson<unknown[][]>(joinPath(f.nta!, `${n}.json`)).catch(() => [])))).flat();
-    const col = (k: string) => index.fields.indexOf(k);
+    const col = (k: string) => (index.fields as readonly string[]).indexOf(k);
     const key = level === "tract" ? col("tract") : level === "zip" ? col("zip") : col("nta");
     const here = rows.filter((r) => String(r[key]) === id).map((r) => toRestaurant(r, index.fields));
     return { here, violations: index.violations ?? {} };
