@@ -48,6 +48,6 @@ export function readHandoff(hash: string): Handoff | undefined {
 
 /** A question about the place it was asked from: "this building", "my block", "here", "who owns it". */
 export const asksHere = (q: string) =>
-  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\bnearest (subway|train|station|school)\b/i.test(
+  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\b(is|was) (this|it) (an? |the )?(\w+ ){0,2}(building|apartment|apt|place|landlord)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\bnearest (subway|train|station|school)\b/i.test(
     q,
   );

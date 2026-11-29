@@ -31,7 +31,7 @@ export function withAddress(q: string, address: string): string {
   return i < 0 ? `${q.replace(/[?.!\s]+$/, "")} at ${address}` : q.slice(0, i) + address + q.slice(i + old.length);
 }
 
-const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
+const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\b(is|was) (this|it) (an? |the )?(\w+ ){0,2}(building|apartment|apt|place|landlord)\b|\b(rent|live|living|move|lease) (here|there)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
 /** The question is about the building on screen. */
 export const asksThisLot = (q: string) => THIS_LOT_RE.test(q);
 
@@ -153,7 +153,7 @@ export const placeVerdictQuestion = (q: string) => (trendQuestion(q) ? undefined
  */
 export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
   const t = placeVerdictQuestion(q);
-  if (!t || !c.boot.root.datasets.acs || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
@@ -425,6 +425,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["acs", "nypd"], safetyQuery],
   [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
+  [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
+  [["rent"], (q) => placeVerdictQuestion(q)?.key === "rent"],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
