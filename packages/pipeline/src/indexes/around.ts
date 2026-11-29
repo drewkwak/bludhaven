@@ -5,8 +5,11 @@
 // NTAs are whole tracts, so their counts are exact sums. ZIPs don't follow tract lines: a dataset
 // published by ZIP is exact, and a tract dataset is summed over the tracts whose center falls in the
 // ZIP, marked approximate (the fourth element) so the menu can say so.
+// Next to each area's counts sits its rank file (ADR 0015, "Profile"): where each count, and each
+// rate per 1,000 homes, falls among every area of the same kind, so "tell me everything about this
+// tract" can lead with what is unusual here without loading any distribution in the browser.
 import { existsSync } from "node:fs";
-import { decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, type DatasetManifest } from "@bludhaven/schema";
+import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, type AcsSet, type DatasetManifest } from "@bludhaven/schema";
 import { config } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
@@ -17,6 +20,60 @@ import { openStore, publishDataset, PUB } from "../publish/publish";
 type Cell = [number, number, number | null] | [number, number, number | null, 1];
 type Row = Record<string, Cell>;
 type Level = "tract" | "nta" | "zip";
+
+/** Fewer homes than this and an area gets no rate: a park or an airport is not a place to compare. */
+export const MIN_HOMES = 50;
+
+/**
+ * Per dataset: [percentile of the count, percentile of the rate per 1,000 homes or null, the
+ * typical (median) count, the typical rate or null, -1 | 0 | 1 when the count is clearly below,
+ * not clearly apart from, or clearly above what the typical rate (else the typical count) expects].
+ */
+export type RankCell = [pc: number, pr: number | null, mc: number, mr: number | null, clear: -1 | 0 | 1];
+export interface RankFile { level: Level; areas: number; homes: number | null; ds: Record<string, RankCell> }
+
+/** Mid-rank percentile, 0..100: ties share the middle of their run, so a zero among many zeros is not "lowest". */
+export function percentile(sorted: readonly number[], v: number): number {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m]! < v) lo = m + 1; else hi = m; }
+  let eq = lo;
+  while (eq < sorted.length && sorted[eq] === v) eq++;
+  return sorted.length ? Math.round(((lo + (eq - lo) / 2) / sorted.length) * 1000) / 10 : 50;
+}
+export const median = (sorted: readonly number[]) => {
+  const n = sorted.length;
+  return n ? (n % 2 ? sorted[(n - 1) / 2]! : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2) : 0;
+};
+
+/** A count against what was expected of it: clear when the gap passes 1.645·√expected (Poisson, 90%). */
+export const clearOf = (n: number, expected: number): -1 | 0 | 1 => {
+  const gap = n - expected;
+  return Math.abs(gap) > 1.645 * Math.sqrt(Math.max(expected, 1)) ? (gap > 0 ? 1 : -1) : 0;
+};
+
+/**
+ * Rank files for one level. `counts` is dataset -> area -> count (areas left out had none),
+ * `areas` every area of the level, `homes` area -> housing units where known.
+ */
+export function rankLevel(level: Level, areas: readonly string[], counts: Map<string, Map<string, number>>, homes: Map<string, number>): Map<string, RankFile> {
+  const out = new Map<string, RankFile>(areas.map((a) => [a, { level, areas: areas.length, homes: homes.get(a) ?? null, ds: {} }]));
+  const rated = areas.filter((a) => (homes.get(a) ?? 0) >= MIN_HOMES);
+  for (const [ds, by] of counts) {
+    const all = areas.map((a) => by.get(a) ?? 0).sort((x, y) => x - y);
+    const rates = rated.map((a) => ((by.get(a) ?? 0) * 1000) / homes.get(a)!).sort((x, y) => x - y);
+    const mc = median(all), mr = rates.length ? median(rates) : null;
+    for (const a of areas) {
+      const n = by.get(a) ?? 0;
+      // A zero is news only where the typical area has some.
+      if (n === 0 && mc === 0) continue;
+      const h = homes.get(a) ?? 0;
+      const rate = h >= MIN_HOMES && mr !== null ? (n * 1000) / h : null;
+      const expected = rate !== null ? (mr! * h) / 1000 : mc;
+      out.get(a)!.ds[ds] = [percentile(all, n), rate !== null ? percentile(rates, rate) : null, mc, mr === null ? null : Math.round(mr * 100) / 100, clearOf(n, expected)];
+    }
+  }
+  return out;
+}
 
 /** Tract -> ZIP by the tract's point on surface, from the ZCTA shapes in the boundaries file. */
 async function tractZips(points: Record<string, [string, string, string, number, number]>): Promise<Map<string, string>> {
@@ -40,6 +97,15 @@ export async function buildAround() {
   const geo = decodeDataset(await json(root.datasets.geo!.manifest));
   const places = (await json(geo.files!.places!)) as { tract: Record<string, [string, string, string, number, number]> };
   const zipOf = await tractZips(places.tract);
+  // Homes per area, from the ACS set when it is built.
+  const homes: Record<Level, Map<string, number>> = { tract: new Map(), nta: new Map(), zip: new Map() };
+  const acsFile = root.datasets.acs ? decodeDataset(await json(root.datasets.acs.manifest)).files?.set : undefined;
+  if (acsFile) {
+    const acs = (await json(acsFile)) as AcsSet;
+    for (const level of ["tract", "nta", "zip"] as const)
+      for (const [id, r] of Object.entries(acs[level])) { const e = acsValue(acs, r, "housing_units").e; if (e != null) homes[level].set(id, e); }
+  } else log("around: no ACS set, so ranks are by count only");
+  const zipIds = geo.ids?.["zip-2020"] ? ((await json(geo.ids["zip-2020"])) as string[]) : [];
   const rows: Record<Level, Map<string, Row>> = { tract: new Map(), nta: new Map(), zip: new Map() };
   const add = (level: Level, area: string, ds: string, year: number, n: number, p: number | null, approx: boolean) => {
     const row = rows[level].get(area) ?? rows[level].set(area, {}).get(area)!;
@@ -88,6 +154,19 @@ export async function buildAround() {
   const dir = `profiles/around/${version}`;
   for (const level of ["tract", "nta", "zip"] as const)
     for (const [area, row] of rows[level]) await store.put(`${PUB}${dir}/${level}/${area}.json`, JSON.stringify(row), "application/json");
+  const tracts = Object.keys(places.tract);
+  const universe: Record<Level, string[]> = {
+    tract: tracts,
+    nta: [...new Set(tracts.map((t) => places.tract[t]![1]).filter(Boolean))],
+    zip: [...new Set([...zipIds, ...rows.zip.keys()])],
+  };
+  for (const level of ["tract", "nta", "zip"] as const) {
+    const counts = new Map<string, Map<string, number>>();
+    for (const [area, row] of rows[level])
+      for (const [ds, c] of Object.entries(row)) (counts.get(ds) ?? counts.set(ds, new Map()).get(ds)!).set(area, c[1]);
+    for (const [area, f] of rankLevel(level, universe[level], counts, homes[level]))
+      if (Object.keys(f.ds).length) await store.put(`${PUB}${dir}/rank/${level}/${area}.json`, JSON.stringify(f), "application/json");
+  }
   log(`around: ${rows.tract.size} tracts, ${rows.nta.size} NTAs, ${rows.zip.size} ZIPs × ${used.length} datasets`);
   await publishDataset(store, {
     dataset: "around",
@@ -99,7 +178,7 @@ export async function buildAround() {
     breaks: {},
     cubes: {},
     profiles: dir + "/",
-    headline: { datasets: used, levels: ["tract", "nta", "zip"] },
+    headline: { datasets: used, levels: ["tract", "nta", "zip"], rank: true },
     changes: { kind: "publish", summary: `What is in each tract, neighborhood and ZIP, from ${used.length} datasets` },
   } as never);
 }

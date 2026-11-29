@@ -3,7 +3,7 @@
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
 import * as stylex from "@stylexjs/stylex";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -33,6 +33,10 @@ import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
+import { profiled, profileQuery, profileQuestion } from "../../lib/profile";
+
+// The profile loads only when asked for (ADR 0015, "Profile").
+const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
 import { bblForBin, type Building } from "../../lib/building";
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
@@ -72,7 +76,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
 
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map", add = false) => {
-      if (!id) return add ? undefined : nav({ sel: [] }, { push: true });
+      if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
         const key = `${r?.info.level ?? "tract"}:${id}`;
@@ -80,7 +84,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
       if (id.startsWith("nycha:")) return nav({ sel: [id] }, { push: true });
-      nav({ sel: [`${r?.info.level ?? "tract"}:${id}`] }, { push: true });
+      const lv = r?.info.level ?? "tract";
+      // An open profile follows the selection: "this tract" is whichever tract is picked.
+      const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) } : {};
+      nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
         const n = places.nta[id];
@@ -88,7 +95,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (c) stage.current?.fly(c, r?.info.level === "tract" ? 13.3 : 12.2, "place");
       }
     },
-    [nav, places, r?.info.level, search.sel],
+    [nav, places, r?.info.level, search.sel, search.query],
   );
 
   // Focus: a named neighborhood or borough. Everything outside it recedes on the map.
@@ -228,6 +235,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   const runAsk = useCallback((q: string, deep = false) => {
     askCtl.current?.abort();
+    // "Everything about this tract": the profile of the place on screen, with no model call.
+    const prof = !deep ? profileQuestion(q, search) : undefined;
+    if (prof) {
+      setAsk(null);
+      nav({ query: prof, q, rank: undefined, steps: [] }, { push: true });
+      return;
+    }
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
@@ -254,6 +268,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
+  const profiledArea = profiled(search.query);
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
@@ -408,6 +423,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
+        ) : null}
+        {profiledArea ? (
+          <Suspense fallback={null}>
+            <ProfilePanel key={`${profiledArea.level}:${profiledArea.id}`} level={profiledArea.level} id={profiledArea.id} boot={boot} places={places} nav={nav} />
+          </Suspense>
         ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>

@@ -5,6 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 21:25 — Everything about a place, led by what stands out
+
+- Ask "tell me everything about this tract" or "what's unusual about my neighborhood" with a tract,
+  neighborhood or ZIP code selected, and the panel lists every dataset counted there. It leads
+  with the counts that are in the top or bottom 5% of all places of that kind and further from the
+  typical place than chance allows. Places with homes are compared per 1,000 homes. Each standout
+  shows where it falls among all those places, the typical value, and the change on the year
+  before. Published findings for the neighborhood come next, then every other dataset by theme.
+  This question needs no model call.
+- Right-click a place and pick "Everything here" to open the same view. It follows the selection,
+  and the link keeps it (`?op=profile&e=tract:…&m=@all`).
+
 ## 2026-11-28 20:59 — A new question starts from its own view
 
 - An Ask answer opened after another view kept that view's place, year and baseline when the new
