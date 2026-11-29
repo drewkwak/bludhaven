@@ -143,7 +143,7 @@ export const placeVerdictQuestion = (q: string) => (trendQuestion(q) ? undefined
  */
 export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
   const t = placeVerdictQuestion(q);
-  if (!t || !c.boot.root.datasets.acs || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
@@ -402,6 +402,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
   [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
+  [["rent"], (q) => placeVerdictQuestion(q)?.key === "rent"],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],

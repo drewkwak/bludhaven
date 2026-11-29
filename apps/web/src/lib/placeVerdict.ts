@@ -58,6 +58,22 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
       ["Where is noise worst?", "where are noise complaints highest"],
     ],
   },
+  rent: {
+    key: "rent",
+    label: "Is it expensive",
+    measures: [{ dataset: "rent", words: "median rent" }],
+    calls: {
+      yes: "Cheaper than most of the city",
+      typical: "About typical for the city",
+      mixed: "Mixed",
+      no: "More expensive than most of the city",
+    },
+    sources: "Source: the Census Bureau's American Community Survey, five-year estimates, in today's dollars.",
+    more: (n) => [
+      [`Is rent going up in ${n}?`, `is rent going up in ${n}`],
+      ["Most affordable neighborhoods", "most affordable neighborhoods"],
+    ],
+  },
   rats: {
     key: "rats",
     label: "Does it have rats",
@@ -79,7 +95,9 @@ export function placeTopicOf(q: string): PlaceTopic | undefined {
   const s = q.toLowerCase();
   // Ranks ("safest neighborhoods", "where is it loudest") are for lib/askLocal's rank routes.
   if (
-    /\b(safest|most dangerous|least safe|loudest|noisiest|quietest|most rats|worst|which|where|rank\w*|top)\b/.test(s)
+    /\b(safest|most dangerous|least safe|loudest|noisiest|quietest|most rats|worst|cheapest|most (expensive|affordable)|least|which|where|rank\w*|top)\b/.test(
+      s,
+    )
   )
     return undefined;
   if (/\b(neighbou?rhoods|areas|places|tracts|zip codes|zips)\b/.test(s)) return undefined;
@@ -99,6 +117,12 @@ export function placeTopicOf(q: string): PlaceTopic | undefined {
     /^\s*(is|are|how|would|will|does|do)\b/.test(s)
   )
     return PLACE_TOPICS.noise;
+  if (
+    /\b(expensive|pricey|pricy|affordable|cheap|costly|overpriced)\b/.test(s) &&
+    !/\b(stabili[sz]ed|regulated)\b/.test(s) &&
+    /^\s*(is|are|how|would|will|can)\b/.test(s)
+  )
+    return PLACE_TOPICS.rent;
   if (
     /\b(rats?|rodents?|mice|vermin|ratty)\b/.test(s) &&
     !/\b(restaurants?|eater(y|ies)|food)\b/.test(s) &&
@@ -205,4 +229,9 @@ export function placeVerdictOf(query: Query): { topic: string; ids: string[] } |
       ? Object.values(PLACE_TOPICS).find((x) => x.measures[0]!.dataset === m.dataset && x.measures[0]!.cat === m.cat)
       : undefined;
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
+}
+
+/** The rent topic's call: the place's median rent against the typical neighborhood's, and its standing. */
+export function rentSide(ratio: number, pct: number): Side {
+  return ratio >= 1.15 && pct >= 67 ? "worse" : ratio <= 0.87 && pct <= 33 ? "better" : "same";
 }

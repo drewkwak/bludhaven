@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 14:27 — "Is Bushwick expensive?" and "does Bed-Stuy have rats?" get plain answers too
+
+- "Is Bushwick expensive" or "how affordable is Astoria" opens with a call on the neighborhood's median
+  rent against the typical neighborhood's, with how fast it rose against the city's typical rise.
+- "Does Bed-Stuy have rats" answers from the city's rat inspections per resident against the city.
+- "Is Bushwick loud at night" keeps its night-noise answer.
+
 ## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
 
 - "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain
