@@ -16,6 +16,8 @@ import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
 import { highlights, outcome, sectionMark, type Highlight, type Mark } from "./digest";
 import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
+import { acsRentCap } from "../place/pumsRent";
+import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
 
@@ -167,6 +169,7 @@ function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
 function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string }) {
   const x = p.es[i]!;
   const two = p.es.length === 2;
+  const other = two ? p.es[1 - i] : undefined;
   const facts = x.lot ? [x.lot.homes != null ? `${count(x.lot.homes)} ${x.lot.homes === 1 ? "home" : "homes"}` : null, x.lot.year ? `built ${x.lot.year}` : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
   const hs = two ? standsOut(p, i, letters) : [];
   return (
@@ -196,16 +199,55 @@ function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; let
               : x.lot.owner ?? <span {...stylex.props(s.soft)}>Not shown for small homes</span>}
           </dd></div>
         ) : null}
+        {x.district ? (
+          <div><dt {...stylex.props(s.dt)}>Rent in its community district, {x.district.year}</dt>
+            <dd {...stylex.props(s.dd)}>{usd(x.district.v)} a month{x.district.m != null ? <span {...stylex.props(s.soft)}> ± {usd(x.district.m)}</span> : null}
+              <span {...stylex.props(s.soft, s.block)}>{x.district.recent ? "Median for renters who moved in within two years" : "Median for all renters"}{x.district.city != null ? `, against ${usd(x.district.city)} citywide` : ""}.{other?.district?.puma === x.district.puma ? ` Same district as ${letters[1 - i]}.` : ""} Rent plus utilities, from ACS microdata, with no cap.</span></dd></div>
+        ) : null}
         {x.rent ? (
-          <div><dt {...stylex.props(s.dt)}>Rent in the {x.rent.level === "nta" ? "neighborhood" : x.rent.level === "zip" ? "ZIP" : "tract"}</dt>
-            <dd {...stylex.props(s.dd)}>{usd(x.rent.v, x.rent.m)}<span {...stylex.props(s.soft)}>{x.rent.pctile != null ? ` · ${ordinal(Math.min(99, Math.max(1, x.rent.pctile)))} percentile` : ""} · {x.rent.period}</span></dd></div>
+          <div><dt {...stylex.props(s.dt)}>Median rent in the {x.rent.level === "nta" ? "neighborhood" : x.rent.level === "zip" ? "ZIP" : "tract"}</dt>
+            <dd {...stylex.props(s.dd)}>{x.rent.top ? `${usd(acsRentCap(periodYear(x.rent.period)))}+` : usd(x.rent.v, x.rent.m)}<span {...stylex.props(s.soft)}>{!x.rent.top && x.rent.pctile != null ? ` · ${ordinal(Math.min(99, Math.max(1, x.rent.pctile)))} percentile` : ""} · {x.rent.period}</span>
+              {x.rent.top ? <span {...stylex.props(s.soft, s.block)}>The survey's top bracket: the published figures stop there, so the costliest tracts tie.</span> : null}</dd></div>
         ) : null}
         {x.zip ? (
           <div><dt {...stylex.props(s.dt)}>Sex offender registry</dt>
             <dd {...stylex.props(s.dd)}><a href={REGISTRY} target="_blank" rel="noopener noreferrer" {...stylex.props(s.a)}>Search ZIP {x.zip} on the state's site</a><span {...stylex.props(s.soft)}>. The law limits passing it on, so it isn't copied here.</span></dd></div>
         ) : null}
       </dl>
+      {x.worth ? <Worth w={x.worth} lead={worthLead(p, i, letters)} /> : null}
     </div>
+  );
+}
+
+/** "A reads better on what you asked. Also true of its tract:" when it does; otherwise just the place. */
+function worthLead(p: Pair, i: number, letters: string[]) {
+  const w = p.es[i]!.worth!;
+  const where = w.level === "tract" ? "its tract" : "its neighborhood";
+  if (p.es.length !== 2) return `Also true of ${where}:`;
+  const cs = calls(p), mine = cs.filter((c) => c.who === i).length;
+  return cs.length && mine > cs.length - mine ? `${letters[i]} reads better on what you asked. Also true of ${where}:` : `Also true of ${where}, ${w.name}:`;
+}
+
+/**
+ * Worth knowing (ADR 0018): what stands out about the place's tract that the comparison didn't ask
+ * about, from the nightly standouts files, read on the server. Each one opens the map on that measure.
+ */
+function Worth({ w, lead }: { w: NonNullable<CompareEntity["worth"]>; lead: string }) {
+  return (
+    <aside aria-label={`Worth knowing about ${w.name}`} {...stylex.props(s.worth)}>
+      <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Worth knowing</h2></div>
+      <p {...stylex.props(s.worthLead)}>{lead}</p>
+      <ul {...stylex.props(s.worthList)}>
+        {w.items.map((x) => (
+          <li key={x.m}><a href={x.href} {...stylex.props(s.worthItem)}>
+            <span {...stylex.props(s.worthText)}>{x.text}</span>
+            <span {...stylex.props(s.worthFacts)}>{x.facts}</span>
+          </a></li>
+        ))}
+      </ul>
+      {w.also ? <p {...stylex.props(s.worthFacts)}>Also found here: {w.also}</p> : null}
+      <p {...stylex.props(s.worthFacts)}>Against every {w.level === "tract" ? "tract" : "neighborhood"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
+    </aside>
   );
 }
 
@@ -585,6 +627,15 @@ const s = stylex.create({
   dd: { margin: 0, marginTop: "2px", fontSize: t.md, color: color.fg },
   a: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   p: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lhLede },
+  block: { display: "block", marginTop: "2px", fontSize: t.sm, lineHeight: t.lh },
+  worth: { padding: "14px 22px 24px", display: "grid", rowGap: "8px", borderTop: `1px solid ${color.rule}` },
+  worthLead: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh },
+  worthList: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  worthItem: { display: "grid", rowGap: "2px", paddingBlock: "8px", borderTop: `1px solid ${color.rule}`, textDecoration: "none", color: color.fg, minHeight: layout.hit,
+    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  worthText: { fontSize: t.md, lineHeight: t.lh, textWrap: "pretty" },
+  worthFacts: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, fontVariantNumeric: "tabular-nums" },
 
   letter: { display: "inline-grid", placeItems: "center", minWidth: "20px", height: "20px", paddingInline: "3px", boxSizing: "border-box", fontSize: t.sm,
     fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
