@@ -355,6 +355,16 @@ describe("compare: the map's frame", () => {
       expect(y).toBeGreaterThan(h * 0.4);
       expect(y).toBeLessThan(h * 0.9);
     }
+    // Three homes far apart (C in Midtown): every pin under the taller card.
+    const c: [number, number] = [-73.9857, 40.7484];
+    const g = frameOf([a, b, c], w, h, 0.68), kg = 2 ** g.zoom;
+    for (const p of [a, b, c]) {
+      const x = worldX(p[0], 0) * kg - g.x0, y = worldY(p[1], 0) * kg - g.y0;
+      expect(x).toBeGreaterThan(w * 0.15);
+      expect(x).toBeLessThan(w * 0.85);
+      expect(y).toBeGreaterThan(h * 0.7);
+      expect(y).toBeLessThan(h * 0.9);
+    }
     // One place: the closest zoom the map allows.
     expect(frameOf([a], w, h).zoom).toBe(15);
   });
