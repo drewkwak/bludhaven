@@ -66,3 +66,12 @@ test("a rank of a move ranks the change, falls first when falling", () => {
   expect(parseQuestion("highest rent in Queens", places).patch.lens).toBe("amount");
   expect(parseQuestion("flood risk in Queens", places).patch.lens).not.toBe("change");
 });
+
+describe("the level a ranking names (QA-57)", () => {
+  test("'neighborhood(s) in X' ranks neighborhoods; 'in my neighborhood' doesn't", () => {
+    expect(parseQuestion("cheapest neighborhood in manhattan", undefined).patch.level).toBe("nta");
+    expect(parseQuestion("most expensive neighborhoods in brooklyn", undefined).patch.level).toBe("nta");
+    expect(parseQuestion("rents in my neighborhood", undefined).patch.level).toBeUndefined();
+    expect(parseQuestion("cheapest tracts in queens", undefined).patch.level).toBe("tract");
+  });
+});
