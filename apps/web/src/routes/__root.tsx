@@ -76,6 +76,6 @@ const s = stylex.create({
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   link: { color: color.fg },
-  code: { color: color.fg3, fontSize: "12px", maxWidth: "60ch" },
+  code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
   btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
 });
