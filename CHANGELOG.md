@@ -20,6 +20,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
   page's security policy now allows the inert empty script React makes for the page's structured data.
 - Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
 
 ## 2026-11-29 11:05 — A first visit says what this is
 
