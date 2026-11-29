@@ -4,7 +4,7 @@ import { citySvg, networkFile, networkId } from "../src/owners/build";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "../src/owners/pull";
 import { asOrg, keepDeed, readDeeds } from "../src/owners/acris";
 import { tmpdir } from "node:os";
-import { eligible, namesSomething, plutoAddressKey, resolve, type Contact, type LotFact } from "../src/owners/resolve";
+import { eligible, mend, namesSomething, showable, plutoAddressKey, resolve, type Contact, type LotFact } from "../src/owners/resolve";
 
 const lot = (bbl: string, u: number | null, o: string | null = null, extra: Partial<LotFact> = {}): LotFact =>
   ({ bbl, a: `${Number(bbl.slice(6))} TEST STREET`, z: "10001", o, u, lu: "2", c: "C1", lon: -73.9, lat: 40.7, ...extra });
@@ -218,5 +218,35 @@ describe("the city ground", () => {
       lot("1000010004", 5, null, { lon: null, lat: null }), lot("1000010005", 5, null, { lon: -75, lat: 40.7 })]);
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 987 1000">')).toBe(true);
     expect(svg.match(/M\d+ \d+h3v3h-3z/g)).toHaveLength(2);
+  });
+});
+
+describe("names never shown", () => {
+  test("words a fixed-width file split across a wrap are joined again", () => {
+    expect(mend("ACME HOUSING CO MPANY")).toBe("ACME HOUSING COMPANY");
+    expect(mend("RIVER DE VELOPMENT LLC")).toBe("RIVER DEVELOPMENT LLC");
+    expect(mend("ELM HOUSING DEVELOPMENT FUN D COMPANY")).toBe("ELM HOUSING DEVELOPMENT FUND COMPANY");
+    expect(mend("REAL ESTATE GROUP LLC")).toBe("REAL ESTATE GROUP LLC");
+  });
+
+  test("a person or a court receiver is never a showable name", () => {
+    expect(showable("HARRY RUBIN")).toBe(false);
+    expect(showable("ARIEL E BELEN AS RECEIVER")).toBe(false);
+    expect(showable("ACME 5 LLC")).toBe(true);
+  });
+
+  test("a split HDFC is still a co-op and takes no part", () => {
+    expect(eligible(lot("2000010001", 40, "ELM HOUSING DEVELOPMENT FUN D CO INC"))).toBe(false);
+  });
+
+  test("a person filed as the corporate owner links by a hash and never names the network", () => {
+    const office: [string, string, string] = ["5", "PINE ST", "10002"];
+    const f = facts(lot("1000030001", 20), lot("1000030002", 12), lot("1000030003", 9, "ARIEL E BELEN AS RECEIVER"), lot("1000030004", 9, "ARIEL E BELEN AS RECEIVER"));
+    const r = run(f, [...registration("1000030001", "HARRY RUBIN", null, office), ...registration("1000030002", "HARRY RUBIN", null, office)]);
+    expect(lotsOf(r)).toEqual([["1000030001", "1000030002"]]);
+    const n = r.networks[0]!;
+    expect(n.name).not.toContain("RUBIN");
+    expect(JSON.stringify([...n.keys, ...n.orgs, ...n.lotOrg])).not.toMatch(/RUBIN|BELEN/);
+    expect(n.keys.some((k) => k.kind === "person" && k.label === null)).toBe(true);
   });
 });
