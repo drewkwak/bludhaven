@@ -3,7 +3,7 @@
 // profile index ranks, by the largest gap between the places' percentiles among all neighborhoods,
 // each place's count and percentile beside. A row maps that dataset with the places selected.
 import * as stylex from "@stylexjs/stylex";
-import { count, NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { count, CubeFlag, NO_VALUE, type LayerId } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
@@ -35,14 +35,15 @@ export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; bo
     // Rent first, when the neighborhood cube has it.
     const rent = await loadManifest(boot.root, boot.datasets, "rent");
     const e = rent?.cubes["acs5_nta.nta.2020"], p = e?.series["real-all"];
-    let rents: (number | null)[] | undefined, period: string | undefined;
+    let rents: (number | null)[] | undefined, capped: boolean[] = [], period: string | undefined;
     if (e && p) {
       const [rids, c] = await Promise.all([loadIds(e.ids), loadCube(p)]);
       const y = c.years[c.years.length - 1]!;
       rents = ids.map((id) => { const i = rids.indexOf(id); const v = i >= 0 ? y.value[i] : undefined; return v == null || v === NO_VALUE ? null : v * (e.scale ?? 1); });
+      capped = ids.map((id) => { const i = rids.indexOf(id); return i >= 0 && !!(y.flags[i]! & CubeFlag.topCoded); });
       period = e.periods?.[String(y.year)];
     }
-    return { rows, diffs, rents, period };
+    return { rows, diffs, rents, capped, period };
   }, [ids.join()]).data;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   // "Astoria (North)-Ditmars-Steinway" reads "Astoria (North)"; the full name when two would read alike.
@@ -59,7 +60,7 @@ export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; bo
       headline={top && d ? <>{names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ")} differ most on {dsName(top.ds).toLowerCase()}: {names.map((n, i) => `${n} sits in the ${ord(top.pcts[i]!)} percentile`).join(", ")} of the city's neighborhoods.</> : `${names.join(" vs ")}`}
       lede={d === undefined ? "Reading every dataset for each place…" : d === null ? "The profile index isn't published for these neighborhoods yet."
         : `Each place's percentile among all neighborhoods on each dataset (per home where the index has homes, else by count), the latest year; the datasets with the largest gaps come first. ${d.diffs.length ? "" : "No dataset separates them by 20 points or more."}`}
-      note={d ? "A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance; counts follow population, so a bigger place ranks higher on most records. Rent is the median gross rent, with a margin of error the census publishes." : undefined}
+      note={d ? "A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance; counts follow population, so a bigger place ranks higher on most records. Rent is the median gross rent, with a margin of error the census publishes; a + means the census caps it there, so the true median is higher." : undefined}
       next={ask ? ids.map((id) => ({ label: `Everything about ${short(id)}`, go: () => nav({ sel: [`nta:${id}`], query: { op: "profile", entities: [{ kind: "nta", id }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) })) : undefined}
     >
       {d ? (
@@ -72,7 +73,7 @@ export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; bo
               <li>
                 <button type="button" onClick={() => go("rent")} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
                   <span {...stylex.props(s.who, st.span)}><span {...stylex.props(s.name, s.strong)}>Median rent</span><span {...stylex.props(s.sub)}>{d.period ?? "latest"} · today's dollars</span></span>
-                  {d.rents.map((v, i) => <span key={i} {...stylex.props(s.val, s.strong)}>{v == null ? "–" : usd(v)}</span>)}
+                  {d.rents.map((v, i) => <span key={i} {...stylex.props(s.val, s.strong)}>{v == null ? "–" : `${usd(v)}${d.capped[i] ? "+" : ""}`}</span>)}
                 </button>
               </li>
             ) : null}
