@@ -15,7 +15,7 @@ const neighbors = (lane: Record<string, [number, number][]>) =>
 
 test("a building no worse than its block on any record reads 'Mostly yes', with its reasons", () => {
   const lots = {
-    "3000000001": lot("406 MONROE STREET", 20, { hpdviol: [[2025, 1]] }),
+    "3000000001": lot("475 TOMPKINS AVENUE", 20, { hpdviol: [[2025, 1]] }),
     ...neighbors({ hpdviol: [[2025, 4]], evict: [[2024, 1]] }),
   };
   const v = verdictOf(lots, "3000000001", 2024, 2026)!;

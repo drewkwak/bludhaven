@@ -7,7 +7,7 @@ import { commandLine, mapReady, open, volatile } from "./helpers";
 // while unit tests with a small catalog passed. The fake model rejects what the real one rejects.
 
 test("a question the parser knows opens without the model", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("rent in Astoria");
   await commandLine(page).press("Enter");
@@ -23,7 +23,7 @@ const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /first read
 const NAMED = /\b(muse|ember|clef(-flash)?|llama|workers ai)\b|@cf\//i;
 
 test("Ask, from the search bar, answers through the models over the full catalog", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   // The body is taken in the route, not from the browser: once the answer moves the page, the browser
   // may already have dropped it ("No data found for resource"), which failed this test now and then.

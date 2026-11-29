@@ -159,8 +159,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 10:55 — Who owns a building, in plain words
 
 - When a building's owner of record isn't the name its landlord network goes by, the page now says
-  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
-  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  how they relate: "This building's owner, Example Owner LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Example Network LLC…".
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
