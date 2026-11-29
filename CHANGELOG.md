@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+
+## 2026-11-29 10:05 — Ask from any page
+
+- Building, ZIP code, tract and neighborhood pages now have the command line at the top (⌘K focuses
+  it). A question about "this building", "this block", "the landlord" or "here" typed there is
+  answered about the page's own place: "Are there rats on this block?" on a building page opens the
+  rodent inspections on that block. Anything else searches the city as usual.
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 
 - A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
