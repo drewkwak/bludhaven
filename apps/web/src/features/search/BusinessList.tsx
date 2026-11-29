@@ -23,10 +23,16 @@ export interface BusinessFiles {
 
 // Names files read while typing, kept so Enter doesn't read them again.
 const read = new Map<string, Promise<unknown>>();
-const cached = (files: BusinessFiles) => <T,>(path: string) => {
-  if (!read.has(path)) read.set(path, files.read<T>(path).catch(() => []));
-  return read.get(path) as Promise<T>;
-};
+const cached =
+  (files: BusinessFiles) =>
+  <T,>(path: string) => {
+    if (!read.has(path))
+      read.set(
+        path,
+        files.read<T>(path).catch(() => []),
+      );
+    return read.get(path) as Promise<T>;
+  };
 
 /**
  * The business Enter opens without a pick: the best match, when every word typed is in its name.
