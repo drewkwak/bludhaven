@@ -89,9 +89,9 @@ export function SavedTab({ nav }: { nav: Nav }) {
 }
 
 const s = stylex.create({
-  empty: { margin: 0, padding: "14px 16px", fontSize: t.sm, lineHeight: 1.45, color: color.fg3 },
-  list: { listStyle: "none", margin: 0, padding: "6px 0" },
-  step: { display: "grid", gridTemplateColumns: "22px minmax(0,1fr) 20px", columnGap: "6px", paddingInline: "12px 8px", paddingBlock: "6px",
+  empty: { margin: 0, padding: "16px 20px", fontSize: t.sm, lineHeight: 1.45, color: color.fg3 },
+  list: { listStyle: "none", margin: 0, padding: "8px 0" },
+  step: { display: "grid", gridTemplateColumns: "22px minmax(0,1fr) 20px", columnGap: "8px", paddingInline: "18px 12px", paddingBlock: "10px",
     borderLeft: "2px solid transparent", backgroundColor: { default: "transparent", ":hover": color.raise } },
   stepOn: { borderLeftColor: color.ice },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: "1px" },
@@ -104,7 +104,7 @@ const s = stylex.create({
   detail: { gridColumn: "2 / 4", display: "grid", gap: "4px", paddingTop: "4px" },
   p: { margin: 0, fontSize: t.sm, color: color.fg3 },
   code: { fontSize: t.xs, color: color.fg2, overflowWrap: "anywhere" },
-  actions: { display: "flex", gap: "14px", paddingInline: "16px", paddingBlock: "10px", borderTop: `1px solid ${color.rule}` },
+  actions: { display: "flex", gap: "16px", paddingInline: "20px", paddingBlock: "14px", borderTop: `1px solid ${color.rule}` },
   btn: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, color: { default: color.fg, ":hover": color.ice }, cursor: "pointer" },
   quiet: { color: { default: color.fg3, ":hover": color.fg2 } },
   form: { display: "flex", gap: "10px", flex: 1 },

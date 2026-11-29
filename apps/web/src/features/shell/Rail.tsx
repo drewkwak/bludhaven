@@ -11,6 +11,7 @@ import { useDetails } from "../../lib/data";
 import { useCase } from "../../lib/casefile";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
+import { setRailShut } from "./railShut";
 
 // The case file's tabs open on a click; their code loads then.
 const CaseTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.CaseTab })));
@@ -43,16 +44,31 @@ export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r:
         <b>Casefile</b>
         <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
       </div>
-      <div {...stylex.props(s.tabs, s.top)} role="tablist" aria-label="Casefile">
-        {(["case", "saved", "data"] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => setTab(k)} {...stylex.props(s.tab, shown === k && s.tabOn)}>
-            {k === "case" ? `Case${steps.length ? ` · ${steps.length}` : ""}` : k === "saved" ? "Saved" : "Data"}
-          </button>
-        ))}
+      <div {...stylex.props(s.tabs, s.top)}>
+        <div role="tablist" aria-label="Casefile" {...stylex.props(s.tablist)}>
+          {(["case", "saved", "data"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => setTab(k)} {...stylex.props(s.tab, shown === k && s.tabOn)}>
+              {k === "case" ? `Case${steps.length ? ` · ${steps.length}` : ""}` : k === "saved" ? "Saved" : "Data"}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label="Hide the sidebar" title={"Hide the sidebar (\\)"} onClick={() => setRailShut(true)} {...stylex.props(s.shut)}>
+          <PanelIcon />
+        </button>
       </div>
       {shown === "case" ? <Suspense fallback={null}><CaseTab nav={nav} current={current} /></Suspense>
         : shown === "saved" ? <Suspense fallback={null}><SavedTab nav={nav} /></Suspense> : <DataTab search={search} r={r} nav={nav} live={live} />}
     </nav>
+  );
+}
+
+/** A panel with its left column marked: the sidebar. Drawn in the text color. */
+export function PanelIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+      <path d="M6 2.5v11" />
+    </svg>
   );
 }
 
@@ -114,30 +130,36 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderRight: `1px solid ${color.rule}`,
     overflow: "auto",
-    paddingBlock: "0 16px",
+    paddingBlock: "0 24px",
     display: { default: "block", [media.phone]: "none" },
   },
   // On phones the rail is a full-screen sheet, opened from the Layers button.
   railOpen: { display: "block", position: { default: "static", [media.phone]: "fixed" }, inset: { default: null, [media.phone]: 0 }, zIndex: { default: null, [media.phone]: 40 } },
-  phoneHead: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", justifyContent: "space-between", paddingInline: "16px", height: "52px",
+  phoneHead: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", justifyContent: "space-between", paddingInline: "20px", height: "52px",
     borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   done: { border: `1px solid ${color.rule2}`, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
-  grp: { paddingBlock: "14px 6px", paddingInline: "16px", fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },
-  gap: { marginTop: "10px" },
-  top: { paddingTop: "4px", position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  grp: { paddingBlock: "22px 8px", paddingInline: { default: "20px", [media.narrow]: "16px" }, fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },
+  gap: { marginTop: "12px", borderTop: `1px solid ${color.rule}` },
+  top: { paddingTop: "8px", alignItems: "center", position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  tablist: { display: "flex", gap: { default: "20px", [media.narrow]: "12px" } },
+  shut: {
+    marginLeft: "auto", display: { default: "grid", [media.phone]: "none" }, placeItems: "center", width: layout.hit, height: layout.hit, padding: 0,
+    borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   num: { fontVariantNumeric: "tabular-nums", fontSize: t.sm, color: color.fg3 },
-  tabs: { display: "flex", gap: "18px", paddingInline: "16px", paddingBottom: "8px", borderBottom: `1px solid ${color.rule}`, marginBottom: "4px" },
+  tabs: { display: "flex", gap: { default: "20px", [media.narrow]: "12px" }, paddingInline: { default: "20px", [media.narrow]: "16px" }, paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, marginBottom: "6px" },
   tab: {
     borderWidth: 0, backgroundColor: "transparent", paddingBlock: "6px", paddingInline: 0, color: { default: color.fg2, ":hover": color.fg },
-    position: "relative", fontSize: t.md, minHeight: layout.hit,
+    position: "relative", fontSize: t.md, minHeight: layout.hit, whiteSpace: "nowrap",
     ":disabled": { opacity: 0.4, cursor: "default" },
   },
   tabOn: {
     color: { default: color.fg, ":hover": color.fg },
-    "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-9px", height: "1px", backgroundColor: color.fg },
+    "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-11px", height: "1px", backgroundColor: color.fg },
   },
   layer: {
-    display: "grid", gridTemplateColumns: "12px 1fr", columnGap: "10px", paddingBlock: "7px", paddingInline: "16px", cursor: "pointer",
+    display: "grid", gridTemplateColumns: "12px 1fr", columnGap: "12px", rowGap: "2px", paddingBlock: "10px", paddingInline: { default: "20px", [media.narrow]: "16px" }, cursor: "pointer",
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-2px",
   },
@@ -148,11 +170,11 @@ const s = stylex.create({
   nOn: { color: color.fg },
   sub: { gridColumn: 2, fontSize: t.sm, color: color.fg3 },
   domain: { borderTop: `1px solid ${color.rule}` },
-  dsum: { listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", paddingBlock: "8px", paddingInline: "16px", color: color.fg2,
+  dsum: { listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", paddingBlock: "12px", paddingInline: { default: "20px", [media.narrow]: "16px" }, color: color.fg2,
     "::-webkit-details-marker": { display: "none" }, ":hover": { color: color.fg, backgroundColor: color.raise },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   cat: {
-    display: "flex", justifyContent: "space-between", paddingBlock: "5px", paddingInline: "16px", color: { default: color.fg2, ":hover": color.fg },
+    display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "14px", paddingInline: { default: "20px", [media.narrow]: "16px" }, color: { default: color.fg2, ":hover": color.fg },
     textDecoration: "none", backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
   },
 });
