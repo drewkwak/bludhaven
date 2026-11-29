@@ -14,7 +14,7 @@ Rent ships first. The plans (build waves, architecture, UI plan, Ask plan) are t
 ## Contracts
 C1 layout (this file) · C2 `packages/schema/src/obs.ts` · C3 `packages/schema/src/cube.ts` ·
 C4 `packages/schema/src/manifest.ts` · C5 `packages/schema/src/api.ts` · C6 `packages/ui/src/tokens/`
-and `packages/ui/palettes.json` · C7 `packages/schema/src/search.ts` · C8 `docs/adr/` · C9 `.env.example`.
+and `packages/ui/palettes.json` · C7 `packages/schema/src/search.ts` · C8 `docs/adr/` · C9 `.env.example` · C10 `packages/schema/src/finding.ts`.
 
 ## Ownership
 Each folder has one owning task per wave (docs/briefs). Do not edit outside your brief's Owns.

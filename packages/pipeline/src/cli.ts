@@ -24,6 +24,8 @@ const commands: Record<string, () => Promise<unknown>> = {
   "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
   "index:around": async () => (await import("./indexes/around")).buildAround(),
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
+  discover: async () => (await import("./discover/run")).discover(),
+  "findings:approve": async () => (await import("./discover/run")).approve(args),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
