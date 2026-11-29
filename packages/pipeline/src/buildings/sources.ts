@@ -31,109 +31,30 @@ export interface LotSource {
 
 /** Pulled for building pages (raw/buildings/<id>/<year>.csv). */
 export const LOT_PULLS: LotSource[] = [
-  {
-    lane: "hpdviol",
-    id: "wvxf-dwi5",
-    date: { col: "novissueddate", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    cat: "class",
-    from: 2010,
-  },
-  {
-    lane: "hpdcomp",
-    id: "ygpa-z7cr",
-    date: { col: "received_date", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    from: 2014,
-  },
+  { lane: "hpdviol", id: "wvxf-dwi5", date: { col: "novissueddate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "class", from: 2010 },
+  { lane: "hpdcomp", id: "ygpa-z7cr", date: { col: "received_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2014 },
   // Still-open violations by the month issued: a snapshot, pulled again in full each time.
-  {
-    lane: "hpdviol",
-    key: "hpdviol.open",
-    dir: "wvxf-dwi5-open",
-    id: "wvxf-dwi5",
-    date: { col: "novissueddate", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    cat: "class",
-    from: 2000,
-    where: "violationstatus = 'Open'",
-    snapshot: true,
-  },
-  {
-    lane: "litig",
-    id: "59kj-x8nc",
-    date: { col: "caseopendate", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    from: 2010,
-  },
-  {
-    lane: "evict",
-    id: "6z8x-wfk4",
-    date: { col: "executed_date", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    from: 2017,
-    where: "residential_commercial_ind = 'Residential'",
-  },
-  {
-    lane: "permits",
-    id: "ipu4-2q9a",
-    date: { col: "issuance_date", kind: "mdy" },
-    loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" },
-    from: 2000,
-  },
-  {
-    lane: "permits",
-    id: "rbx6-tga4",
-    date: { col: "issued_date", kind: "date" },
-    loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" },
-    from: 2016,
-  },
-  {
-    lane: "sales",
-    id: "w2pb-icbu",
-    date: { col: "sale_date", kind: "date" },
-    loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" },
-    from: 2016,
-    to: 2025,
-    where: "sale_price > 10000",
-    sums: { usd: "sum:sale_price" },
-  },
+  { lane: "hpdviol", key: "hpdviol.open", dir: "wvxf-dwi5-open", id: "wvxf-dwi5", date: { col: "novissueddate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "class",
+    from: 2000, where: "violationstatus = 'Open'", snapshot: true },
+  { lane: "litig", id: "59kj-x8nc", date: { col: "caseopendate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2010 },
+  { lane: "evict", id: "6z8x-wfk4", date: { col: "executed_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2017,
+    where: "residential_commercial_ind = 'Residential'" },
+  { lane: "permits", id: "ipu4-2q9a", date: { col: "issuance_date", kind: "mdy" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2000 },
+  { lane: "permits", id: "rbx6-tga4", date: { col: "issued_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016 },
+  { lane: "sales", id: "w2pb-icbu", date: { col: "sale_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016, to: 2025,
+    where: "sale_price > 10000", sums: { usd: "sum:sale_price" } },
   // One filing per building a year (periods run November to October).
-  {
-    lane: "bedbug",
-    id: "wz6d-d3jb",
-    date: { col: "filing_date", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    from: 2018,
-    sums: { units: "sum:infested_dwelling_unit_count" },
-  },
+  { lane: "bedbug", id: "wz6d-d3jb", date: { col: "filing_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2018,
+    sums: { units: "sum:infested_dwelling_unit_count" } },
   // bbl is often empty here; boro_code, block and lot are not. Baiting, stoppages and cleanups are not inspections.
-  {
-    lane: "rodent",
-    id: "p937-wjvj",
-    date: { col: "inspection_date", kind: "date" },
-    loc: { kind: "bbl", boro: "boro_code", block: "block", lot: "lot" },
-    cat: "result",
-    from: 2010,
-    where: "upper(inspection_type) in ('INITIAL', 'COMPLIANCE')",
-  },
-  {
-    lane: "311",
-    id: "erm2-nwe9",
-    date: { col: "created_date", kind: "date" },
-    loc: { kind: "bblcol", bbl: "bbl" },
-    from: 2020,
-    chunk: "month",
-    where: "bbl IS NOT NULL",
-  },
+  { lane: "rodent", id: "p937-wjvj", date: { col: "inspection_date", kind: "date" }, loc: { kind: "bbl", boro: "boro_code", block: "block", lot: "lot" }, cat: "result",
+    from: 2010, where: "upper(inspection_type) in ('INITIAL', 'COMPLIANCE')" },
+  { lane: "311", id: "erm2-nwe9", date: { col: "created_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2020, chunk: "month",
+    where: "bbl IS NOT NULL" },
 ];
 
 /** Already pulled by lot or building for the point datasets (raw/points/<id>/<year>.csv). */
-export const LOT_REUSE: {
-  lane: LaneKey;
-  id: string;
-  sums?: Record<string, string>;
-}[] = [
+export const LOT_REUSE: { lane: LaneKey; id: string; sums?: Record<string, string> }[] = [
   { lane: "dobviol", id: "3h2n-5cm9" },
   { lane: "ecb", id: "6bgk-3dad" },
   { lane: "filings", id: "w9ak-ipjd" },
@@ -147,39 +68,21 @@ export const LOT_REUSE: {
  * BBL and unit-count columns are read; these files also carry owner names, which are never selected.
  */
 export const RENTSTAB = [
-  {
-    name: "taxbills",
-    url: "https://taxbillsnyc.s3.amazonaws.com/joined.csv",
-    years: [2007, 2017],
-    col: (y: number) => `${y}uc`,
-    credit: "taxbills.nyc (John Krauss), CC BY-SA 4.0",
-  },
-  {
-    name: "doffer",
-    url: "https://s3.amazonaws.com/justfix-data/rentstab_counts_from_doffer_2024.csv",
-    years: [2018, 2024],
-    col: (y: number) => `uc${y}`,
-    credit: "JustFix nyc-doffer",
-  },
+  { name: "taxbills", url: "https://taxbillsnyc.s3.amazonaws.com/joined.csv", years: [2007, 2017], col: (y: number) => `${y}uc`,
+    credit: "taxbills.nyc (John Krauss), CC BY-SA 4.0" },
+  { name: "doffer", url: "https://s3.amazonaws.com/justfix-data/rentstab_counts_from_doffer_2024.csv", years: [2018, 2024], col: (y: number) => `uc${y}`,
+    credit: "JustFix nyc-doffer" },
 ] as const;
 
 /** PLUTO lot facts. The only pull here that selects a name column (ownername; see ADR 0011). */
 export const PLUTO_FACTS = {
   id: "64uk-42ks",
-  select:
-    "bbl, address, zipcode, ownername, unitsres, unitstotal, yearbuilt, numfloors, bldgclass, landuse, bct2020, latitude, longitude",
+  select: "bbl, address, zipcode, ownername, unitsres, unitstotal, yearbuilt, numfloors, bldgclass, landuse, bct2020, latitude, longitude",
 } as const;
 
 /** The same shape the point pull builds its SoQL from, so lot pulls share queryFor and its tests. */
 export const asPointSource = (s: LotSource): PointSource => ({
-  dataset: `lots-${s.lane}`,
-  name: s.id,
-  parts: [{ id: s.id }],
-  date: s.date,
-  loc: s.loc,
-  ...(s.cat ? { cat: s.cat } : {}),
-  ...(s.where ? { where: s.where } : {}),
-  measures: { events: "count", ...s.sums } as Record<string, Agg>,
-  from: s.from,
-  ...(s.chunk ? { chunk: s.chunk } : {}),
+  dataset: `lots-${s.lane}`, name: s.id, parts: [{ id: s.id }], date: s.date, loc: s.loc,
+  ...(s.cat ? { cat: s.cat } : {}), ...(s.where ? { where: s.where } : {}),
+  measures: { events: "count", ...s.sums } as Record<string, Agg>, from: s.from, ...(s.chunk ? { chunk: s.chunk } : {}),
 });

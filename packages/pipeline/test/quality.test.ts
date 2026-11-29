@@ -127,13 +127,7 @@ describe("category columns", () => {
       portalCategoryOk({
         fieldName: "cip_jobs",
         dataTypeName: "text",
-        cachedContents: {
-          cardinality: "54892926",
-          count: "54892926",
-          non_null: "54892926",
-          null: "0",
-          top,
-        },
+        cachedContents: { cardinality: "54892926", count: "54892926", non_null: "54892926", null: "0", top },
       }),
     ).toBe(true);
     // An identifier with the same bogus summary still fails: its top 20 values cover almost nothing.
@@ -144,10 +138,7 @@ describe("category columns", () => {
         cachedContents: {
           cardinality: "90000",
           non_null: "90000",
-          top: Array.from({ length: 20 }, (_, i) => ({
-            item: `P${i}X`,
-            count: "1",
-          })),
+          top: Array.from({ length: 20 }, (_, i) => ({ item: `P${i}X`, count: "1" })),
         },
       }),
     ).toBe(false);

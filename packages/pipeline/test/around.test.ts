@@ -19,23 +19,9 @@ describe("around ranks", () => {
 
   test("rates per 1,000 homes beat raw counts, and zeros matter only when others have some", () => {
     const areas = ["a", "b", "c", "d", "e"];
-    const homes = new Map([
-      ["a", 1000],
-      ["b", 1000],
-      ["c", 1000],
-      ["d", 4000],
-      ["e", 10],
-    ]);
+    const homes = new Map([["a", 1000], ["b", 1000], ["c", 1000], ["d", 4000], ["e", 10]]);
     const counts = new Map([
-      [
-        "fires",
-        new Map([
-          ["a", 10],
-          ["b", 10],
-          ["c", 10],
-          ["d", 40],
-        ]),
-      ],
+      ["fires", new Map([["a", 10], ["b", 10], ["c", 10], ["d", 40]])],
       ["rare", new Map([["a", 3]])],
     ]);
     const r = rankLevel("tract", areas, counts, homes);

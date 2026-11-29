@@ -8,10 +8,7 @@ export class Duck {
     readonly conn: DuckDBConnection,
   ) {}
   static async open(path = ":memory:") {
-    const db = await DuckDBInstance.create(path, {
-      threads: "4",
-      memory_limit: "3GB",
-    });
+    const db = await DuckDBInstance.create(path, { threads: "4", memory_limit: "3GB" });
     return new Duck(db, await db.connect());
   }
   async run(sql: string) {
@@ -25,9 +22,7 @@ export class Duck {
     return (await this.all<T>(sql))[0];
   }
   async spatial() {
-    await this.run(
-      "INSTALL spatial; LOAD spatial; SET geometry_always_xy = true;",
-    );
+    await this.run("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true;");
   }
   close() {
     this.conn.closeSync();

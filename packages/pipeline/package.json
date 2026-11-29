@@ -1,12 +1,2 @@
-{
-  "name": "@bludhaven/pipeline",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@duckdb/node-api": "^2.0.1-r.1",
-    "effect": "^4.1.7",
-    "@bludhaven/schema": "workspace:*",
-    "@bludhaven/catalog": "workspace:*",
-    "@bludhaven/ui": "workspace:*"
-  }
-}
+{ "name": "@bludhaven/pipeline", "private": true, "type": "module",
+  "dependencies": { "@duckdb/node-api": "^2.0.1-r.1", "effect": "^4.1.7", "@bludhaven/schema": "workspace:*", "@bludhaven/catalog": "workspace:*", "@bludhaven/ui": "workspace:*" } }
