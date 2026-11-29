@@ -1,4 +1,5 @@
 import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
+import { EXPANSION_SOURCES, TIER2_OVERRIDES } from "./expansion";
 import TIER2 from "./tier2.points.gen.json";
 
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
@@ -29,8 +30,8 @@ export type Agg = "count" | `sum:${string}` | `median:${string}`;
 
 export interface Part {
   id: string;
-  /** Which portal (config.socrata): NYC Open Data by default, or the state's. */
-  portal?: "nyc" | "nys" | "nyshealth";
+  /** Which portal (config.socrata): NYC Open Data by default, the state's, or the CDC's. */
+  portal?: "nyc" | "nys" | "nyshealth" | "cdc";
   from?: number;
   to?: number;
   /** Overrides for this part (sales: the rolling file has no coordinates). */
@@ -316,6 +317,10 @@ export const TIER1_SOURCES: PointSource[] = [
 ];
 
 /** Tier 2 is generated from the inventory (`bun pipeline points:tier2 <inventory.csv>`). */
-export const POINT_SOURCES: PointSource[] = [...TIER1_SOURCES, ...(TIER2 as PointSource[])];
+export const POINT_SOURCES: PointSource[] = [
+  ...TIER1_SOURCES,
+  ...EXPANSION_SOURCES,
+  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...TIER2_OVERRIDES[s.dataset] })),
+];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);
