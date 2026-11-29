@@ -13,6 +13,7 @@ import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
+import { useAnswerMap } from "../../lib/answerPaint";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -50,6 +51,17 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       : Object.entries(d.idx.zip_uhf).filter(([, u]) => u === id).map(([zip]) => `zip:${zip}`);
     if (sel.length) nav({ layers: ["boro" as LayerId], sel, level: d.geo === "CD" ? "nta" : "zip", rank: undefined, steps: [], query: undefined }, { push: true });
   };
+  // The map shows the indicator (QA-89): each neighborhood (or ZIP code) colored by its district's value.
+  useAnswerMap(d ? (() => {
+    const by = new Map(d.rows.map((r) => [r.id, r.v]));
+    const pairs = d.geo === "CD" ? Object.entries(d.idx.nta_cd) : Object.entries(d.idx.zip_uhf);
+    const values = Object.fromEntries(pairs.flatMap(([place, g]) => (by.has(g) ? [[place, by.get(g)!]] : [])));
+    return Object.keys(values).length ? {
+      kind: "areas" as const, level: d.geo === "CD" ? "nta" as const : "zip" as const, values, digits: 1, title: d.indicator.name.split(" (")[0]!,
+      unit: `${d.meas.display || d.meas.type}, ${d.period}, each ${d.geo === "CD" ? "neighborhood" : "ZIP code"} shows its ${d.geo === "CD" ? "community district" : "health neighborhood"}'s value`,
+      high: low ? "worse" : "higher", low: "lower",
+    } : null;
+  })() : null, [d, low]);
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
   const what = d ? lowerName(d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1")) : "";

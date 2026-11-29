@@ -46,8 +46,8 @@ export function readHandoff(hash: string): Handoff | undefined {
   return on && REF_RE.test(on) ? { q, here: { ref: on, label: (p.get("label") ?? "").slice(0, 80) } } : { q };
 }
 
-/** A question about the place it was asked from: "this building", "my block", "here", "who owns it". */
+/** A question about the place it was asked from: "this building", "my block", "here", "who owns it", "is this a good building" (QA-94). */
 export const asksHere = (q: string) =>
-  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\bnearest (subway|train|station|school)\b/i.test(
+  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\b(is|was|are) (this|it|here) (a|an|safe|good|bad|ok|okay|worth)\b|\bshould i (rent|live|move|sign|take) (here|this|it)\b|\bnearest (subway|train|station|school)\b/i.test(
     q,
   );

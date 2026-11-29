@@ -39,7 +39,7 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev, here, run }: {
+export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev, here, run, drawn }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
   onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
@@ -51,6 +51,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
   run?: string;
+  /** What a panel answer drew on the map (lib/answerMap), which the Measure chip names. */
+  drawn?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const { saved } = useCase();
@@ -282,7 +284,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
-          : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} />}
+          : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>

@@ -16,6 +16,7 @@ import { commuteMinutes, decodeTransit, nearestStations, tripMinutes, type Trans
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { useAnswerMap } from "../../lib/answerPaint";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 72px 88px";
@@ -79,6 +80,11 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["rent" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
+  // The map shows the neighborhoods the answer kept, by their rent (QA-89), not citywide rent change.
+  useAnswerMap(d?.rows.length ? {
+    kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.rent)])),
+    title: `Median gross rent${borough ? `, ${borough}` : ""}`, unit: `a month in today's dollars, ${d.period}, the neighborhoods this answer kept`, high: "dearer", low: "cheaper",
+  } : null, [d, borough]);
   const top = shown[0];
   const scope = near && d?.byTransit ? `within ${within} minutes of ${near.name} by subway` : near ? `within ${radius % 1 ? radius.toFixed(1) : radius} km of ${near.name}` : borough ? `in ${borough === "Bronx" ? "the Bronx" : borough}` : "in the city";
   const headline = top && d ? (

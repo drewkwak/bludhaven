@@ -179,6 +179,11 @@ test("a building question from a building page keeps the map and chips on the bu
   await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
   await expect(chips).not.toContainText(/rent change|all five boroughs/i);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).not.toContainText(/rent change/i);
+  // One case step for the question, named for the building, never a "Rent change · New York City" one (QA-90).
+  await expect.poll(async () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label).join(" | ")))
+    .toMatch(/^Evictions: 475 Tompkins Avenue|Evictions · 475 Tompkins Avenue/i);
+  const labels = await page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label));
+  expect(labels.join(" | ")).not.toMatch(/Rent change|New York City/);
 });
 
 test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
@@ -191,4 +196,13 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   await expect(v).toBeVisible({ timeout: 30_000 });
   await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
+});
+
+test("'is this a good building to rent in?' on a building page gives that building's verdict (QA-94)", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("is this a good building to rent in?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/lot(%3A|:)3018520001/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
 });
