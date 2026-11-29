@@ -26,7 +26,8 @@ export interface DateCol {
   kind: "date" | "ymd" | "mdy";
 }
 
-export type Agg = "count" | `sum:${string}` | `median:${string}`;
+/** count(*), sum of a column, median of a column, or a count of distinct values (graded restaurants). */
+export type Agg = "count" | `sum:${string}` | `median:${string}` | `distinct:${string}`;
 
 export interface Part {
   id: string;
@@ -37,6 +38,8 @@ export interface Part {
   /** Overrides for this part (sales: the rolling file has no coordinates). */
   loc?: Loc;
   where?: string;
+  /** Raw folder name when another dataset pulls the same table with a different query (default: id). */
+  raw?: string;
   /** Not on Socrata: pulled by its own module into the same raw folder (Citi Bike). */
   external?: boolean;
 }

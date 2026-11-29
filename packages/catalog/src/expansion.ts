@@ -15,6 +15,11 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("8m42-w767"), geography: "ZIPs", cadence: "Yearly", licence: OPEN, domain: "safety",
     notes: "Every incident FDNY fire units were dispatched to since 2005, by kind: structural and non-structural fires, medical and non-medical emergencies, and false alarms. Placed by the incident's ZIP only.",
   },
+  grades: {
+    id: "grades", name: "Restaurant letter grades", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: NYC("43nn-pn8j"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
+    notes: "Letter grades posted after restaurant inspections (A, B, C, or a pending placard), counted as graded inspections by grade month. The share graded A is the food safety rating of an area. The source keeps only about the last three years of each restaurant's inspections.",
+  },
   ems: {
     id: "ems", name: "EMS dispatch", source: "Fire Department of the City of New York (EMS)",
     sourceUrl: NYC("76xm-jjuj"), geography: "ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
