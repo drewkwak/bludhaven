@@ -13,7 +13,7 @@ import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { canopyQuestion, geocode, nightNoiseQuestion, trendQuestion, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -45,11 +45,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
         input.current?.focus();
         input.current?.select();
       }
+      // No single-key shortcut here: "/" used to focus the query from anywhere, which speech-input
+      // users trigger by accident (WCAG 2.1.4). ⌘K does the same.
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
-      if (e.key === "/" && tag !== "input") {
-        e.preventDefault();
-        input.current?.focus();
-      }
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
         else if (search.focus) nav({ focus: undefined }, { push: true });
@@ -99,6 +97,24 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return onPlace(a);
     }
     const p = parseQuestion(text, places);
+    // Places with no measure named ("Astoria vs Long Island City", "how has Bushwick changed since
+    // 2010") are about every dataset: Ask answers them (lib/askLocal), not the rent map.
+    const noMeasure = !p.patch.layers?.length && !/\b(rents?|prices?|costs?|\$)/i.test(text);
+    // "Shootings in the Bronx this year vs last": a year to date, which Ask reads from monthly counts.
+    if (/\bthis year\b/i.test(text) && /\b(last year|previous year|vs\.?|versus|compared?)\b/i.test(text)) { setNote(null); return onAsk(text.trim()); }
+    // "What changed this month?": every dataset's latest month, which Ask reads from monthly counts.
+    if (/\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b/i.test(text) && !p.place && !p.patch.layers?.length) { setNote(null); return onAsk(text.trim()); }
+    // "How noisy is Bushwick at night?": noise complaints by hour, which Ask reads; not the all-hours 311 map.
+    if (boot.root.datasets.noise311 && nightNoiseQuestion(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Is crime going up in Crown Heights?": a place's yearly direction, which Ask answers; not a map of one year.
+    if (trendQuestion(text) && p.patch.layers?.some((l) => l !== "boro" && l !== "rent") && (p.place?.kind === "nta" || p.place?.kind === "tract" || /\b(my|our|this|here)\b/i.test(text))) { setNote(null); return onAsk(text.trim()); }
+    // "Most walkable areas with parks": a stated rank over shops, subway entries, trees and park land, which Ask answers.
+    if (boot.root.datasets.area && /\b(walkab\w*|pedestrian[- ]friendly)\b/i.test(text) && !p.place) { setNote(null); return onAsk(text.trim()); }
+    // "Where are rents still affordable in Brooklyn?": cheapest neighborhoods with each one's recent change, which Ask answers.
+    if (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left)\b/i.test(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Where are the fewest trees?": tree canopy by neighborhood, which Ask ranks; not the street tree map.
+    if (boot.root.datasets.ehdp && !p.place && canopyQuestion(text)) { setNote(null); return onAsk(text.trim()); }
+    if (noMeasure && (p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text)))) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
       trackQuestion("compare", text);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
@@ -130,7 +146,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
         <i aria-hidden="true" {...stylex.props(s.mark)} />
-        <a href="/" {...stylex.props(s.name)}>bludhaven</a>
+        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -218,6 +234,8 @@ const s = stylex.create({
   },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
+  h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
+  srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
@@ -226,6 +244,8 @@ const s = stylex.create({
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
+    // The caret alone is too faint a focus indicator: a 1 px ice underline while the query has focus.
+    boxShadow: { default: null, ":focus-visible": `inset 0 -1px 0 ${color.ice}` },
     fontSize: { default: t.lg, [media.phone]: t.touchInput }, lineHeight: { default: "24px", [media.phone]: "44px" }, height: { default: "24px", [media.phone]: "44px" },
     "::placeholder": { color: color.fg3 },
   },

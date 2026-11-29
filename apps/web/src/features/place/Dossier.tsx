@@ -26,6 +26,7 @@ import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
+import { onActivate } from "../../lib/activate";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -121,8 +122,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
       {ranked ? null : <table {...stylex.props(s.table)}>
         <tbody>
           {rows.map((x, i) => (
-            <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)}
-              onClick={() => ev.level === "tract" && onSelect(x.id)} onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
+            <tr key={x.id} tabIndex={ev.level === "tract" ? 0 : undefined} {...stylex.props(s.go, i > 0 && s.ruled)}
+              onClick={() => ev.level === "tract" && onSelect(x.id)} onKeyDown={onActivate(() => ev.level === "tract" && onSelect(x.id))} onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
               <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
               <td {...stylex.props(s.td)}>{label(x.id)}</td>
               <td {...stylex.props(s.td, s.v)}>{count(x.v!)}</td>
@@ -157,7 +158,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
             const t0 = places?.tract[x.id];
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
-                onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
+                onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
                 <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
@@ -220,7 +221,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
               const tr = places?.tract[x.id];
               return (
                 <tr key={x.id} onClick={() => onSelect(x.id)} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}>
+                  onKeyDown={onActivate(() => onSelect(x.id))}>
                   <td {...stylex.props(s.td)}>{tr ? `${tr[0].replace("Census tract", "Tract")}, ${places?.nta[tr[1]]?.[0] ?? ""}` : x.id}</td>
                   <td {...stylex.props(s.td, s.v)}>{pct(x.c)}</td>
                 </tr>
@@ -241,7 +242,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
               const v0 = b[r.basis]?.[first];
               return (
                 <tr key={id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id}`)}
-                  onKeyDown={(e) => e.key === "Enter" && onFocus(`borough:${id}`)}>
+                  onKeyDown={onActivate(() => onFocus(`borough:${id}`))}>
                   <td {...stylex.props(s.td)}>{boroughOfGeoid(id) ?? id}</td>
                   <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v) : "–"}</td>
                   <td {...stylex.props(s.td, s.v, s.dimText)}>{v != null && v0 ? pct((v / v0 - 1) * 100) : ""}</td>
@@ -363,9 +364,9 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <h3 {...stylex.props(s.h3)}><span>Connected</span></h3>
         <table {...stylex.props(s.table)}>
           <tbody>
-            {nta && t0 ? <tr {...stylex.props(s.go)} tabIndex={0} onClick={() => onFocus(`nta:${t0[1]}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${t0[1]}`)}>
+            {nta && t0 ? <tr {...stylex.props(s.go)} tabIndex={0} onClick={() => onFocus(`nta:${t0[1]}`)} onKeyDown={onActivate(() => onFocus(`nta:${t0[1]}`))}>
               <td {...stylex.props(s.td, s.k)}>Inside</td><td {...stylex.props(s.td)}>{nta[0]} <span {...stylex.props(s.dimText)}>· show neighborhood</span></td></tr> : null}
-            <tr {...stylex.props(s.go, s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id.slice(0, 5)}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`borough:${id.slice(0, 5)}`)}>
+            <tr {...stylex.props(s.go, s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id.slice(0, 5)}`)} onKeyDown={onActivate(() => onFocus(`borough:${id.slice(0, 5)}`))}>
               <td {...stylex.props(s.td, s.k)}>Inside</td><td {...stylex.props(s.td)}>{t0?.[2] ?? boroughOfGeoid(id)}</td></tr>
             <Similar id={id} r={r} places={places} onSelect={onSelect} />
           </tbody>
@@ -392,7 +393,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
   const ready = !!fr && !!places;
   const lit = ids(brush);
   const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
-    <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${x.id}`)}>
+    <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={onActivate(() => onFocus(`nta:${x.id}`))}>
       <td {...stylex.props(s.td, s.rk)}>{n}</td>
       <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places?.nta[x.id]?.[1]}</span></td>
       <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}</td>

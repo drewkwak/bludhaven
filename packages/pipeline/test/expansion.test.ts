@@ -51,3 +51,12 @@ test("311 by type also sums days to close", () => {
   expect(q.$select).toContain("count(closed_date) as n_closed");
   expect(q.$select).toContain("sum(case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)) as n_days_open");
 });
+
+test("311 noise splits night (10 pm to 7 am), day and untimed midnight stamps, by month", () => {
+  const s = pointSource("noise311")!;
+  const q = queryFor(s, s.parts[0]!, 2024);
+  expect(q.$select).toContain("'Night'");
+  expect(q.$select).toContain("date_trunc_ym(created_date) as m");
+  expect(q.$where).toContain("starts_with(upper(complaint_type), 'NOISE')");
+  expect("$group" in q && q.$group).toBe("lat,lon,c,m");
+});

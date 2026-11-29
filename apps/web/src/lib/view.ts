@@ -1,6 +1,6 @@
 // Turns URL state plus cubes into what every panel draws: per-area values, changes, margins and
 // classes. One pure function, so the map, legend, lanes, table and dossier always agree.
-import { CubeFlag, NO_VALUE, type Basis, type Cube, type CubeEntry, type DatasetManifest, type Level, type ViewSearch } from "@bludhaven/schema";
+import { CubeFlag, rankable, NO_VALUE, type Basis, type Cube, type CubeEntry, type DatasetManifest, type Level, type ViewSearch } from "@bludhaven/schema";
 
 export interface LevelInfo {
   level: Level;
@@ -64,7 +64,12 @@ export interface Area {
   clear: boolean;
   /** Ramp class 0..6, -1 no data. */
   k: number;
+  /** False when the quality step held the area out of ranks (C13): a wide margin, a pileup. */
+  rank?: boolean;
 }
+
+/** Whether an area may be ranked: drawn and in the dossier either way (ADR 0019). */
+export const inRank = (a: Area) => a.rank !== false;
 
 export interface Frame {
   ids: string[];
@@ -116,7 +121,7 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
     let k = -1;
     if (lens === "amount" && value != null) k = classOf(value, breaks);
     if (lens === "change" && change != null) k = classOf(change, breaks);
-    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k };
+    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) };
   }
   return { ids, areas, breaks };
 }

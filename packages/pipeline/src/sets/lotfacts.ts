@@ -84,6 +84,42 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   return { file, stamp };
 }
 
+/** Points along every line in a GeoJSON (Multi)LineString's coordinates, no further apart than `step` degrees. */
+export function densify(g: { coordinates: unknown }, step: number): [number, number][] {
+  const out: [number, number][] = [];
+  const isPt = (c: unknown): c is [number, number] => Array.isArray(c) && typeof c[0] === "number";
+  const lines = (c: unknown): [number, number][][] => (Array.isArray(c) && isPt(c[0]) ? [c as [number, number][]] : Array.isArray(c) ? c.flatMap(lines) : []);
+  for (const line of lines(g.coordinates)) {
+    for (let i = 0; i < line.length; i++) {
+      const a = line[i]!;
+      out.push([a[0], a[1]]);
+      const b = line[i + 1];
+      if (!b) continue;
+      const n = Math.max(0, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step - 1e-9) - 1);
+      for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / (n + 1), a[1] + ((b[1] - a[1]) * k) / (n + 1)]);
+    }
+  }
+  return out;
+}
+
+/** The first layer of a file geodatabase that has a geometry column, with its columns; null if none can be read. */
+async function stormLayer(d: Duck, gdb: string) {
+  let names: string[] = [];
+  try {
+    const meta = await d.all<{ layers: { name: string }[] }>(`SELECT layers FROM st_read_meta(${q(gdb)})`);
+    names = meta.flatMap((m) => (m.layers ?? []).map((l) => l.name));
+  } catch (e) {
+    log(`lotfacts: st_read_meta failed on ${gdb}: ${(e as Error).message.slice(0, 200)}`);
+  }
+  for (const name of names) {
+    try {
+      const cols = await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ST_Read(${q(gdb)}, layer := ${q(name)}) LIMIT 0`);
+      if (cols.some((c) => c.column_name === "geom")) return { name, cols };
+    } catch { /* try the next layer */ }
+  }
+  return null;
+}
+
 export async function buildLotFacts() {
   const src = Object.fromEntries(await Promise.all((Object.keys(LOTFACT_SOURCES) as (keyof typeof LOTFACT_SOURCES)[]).map(async (k) => [k, await pull(k)] as const))) as Record<keyof typeof LOTFACT_SOURCES, { file: string; stamp: string }>;
   const store = openStore();
@@ -113,11 +149,9 @@ export async function buildLotFacts() {
     .map((p) => [p.id, [p.name, p.acres, p.kind, p.lon, p.lat]]));
   const inside = await d.all<{ bbl: string; id: string; large: string | null }>(`SELECT l.bbl, arg_max(p.id, p.acres) id, arg_max(p.id, p.acres) FILTER (WHERE p.acres >= ${LARGE_PARK_ACRES}) large
     FROM lots l JOIN parks p ON ST_Contains(p.geom, l.g) GROUP BY l.bbl`);
-  // Edge points about every 20 m (segmentized in degrees: 0.0002° is ~17–22 m here).
-  const edge = await d.all<{ id: string; acres: number | null; lon: number; lat: number }>(`
-    WITH b AS (SELECT id, acres, ST_Segmentize(ST_Boundary(geom), 0.0002) g FROM parks),
-         p AS (SELECT id, acres, unnest(ST_Dump(ST_Points(g)), recursive := true) FROM b)
-    SELECT id, acres, ST_X(geom) lon, ST_Y(geom) lat FROM p`);
+  // Edge points about every 20 m (0.0002° is ~17–22 m here), densified here: DuckDB spatial has no ST_Segmentize.
+  const rings = await d.all<{ id: string; acres: number | null; gj: string }>(`SELECT id, acres, ST_AsGeoJSON(ST_Boundary(geom)) gj FROM parks`);
+  const edge = rings.flatMap((r) => densify(JSON.parse(r.gj) as { coordinates: unknown }, 0.0002).map(([lon, lat]) => ({ id: r.id, acres: r.acres, lon, lat })));
   const near = new Grid<string>(250), nearLarge = new Grid<string>(500);
   for (const p of edge) {
     const [x, y] = toXY(p.lon, p.lat);
@@ -152,14 +186,20 @@ export async function buildLotFacts() {
   const storm = await pullStormwater();
   const stormOf = new Map<string, number[]>();
   const stormCats: Record<string, string[]> = {};
+  const stormMissing: string[] = [];
   for (const [i, gdb] of storm.gdbs.entries()) {
-    if (!gdb) { log(`lotfacts: no geodatabase for ${STORM_SCENARIOS[i]!.key}`); continue; }
-    const cols = (await d.all<{ column_name: string; column_type: string }>(`DESCRIBE SELECT * FROM ST_Read(${q(gdb)}) LIMIT 0`));
+    if (!gdb) { log(`lotfacts: no geodatabase for ${STORM_SCENARIOS[i]!.key}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
+    // The default layer may have no geometry: use the first layer that has one. A scenario that can't be
+    // read is skipped (its storm value stays 0) so the rest of the lot facts still ship.
+    const layer = await stormLayer(d, gdb);
+    if (!layer) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no readable polygon layer in ${gdb}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
+    const src = `ST_Read(${q(gdb)}, layer := ${q(layer.name)})`;
+    const cols = layer.cols;
     const cat = cols.find((c) => /categ/i.test(c.column_name)) ?? cols.find((c) => /INT/i.test(c.column_type) && !/objectid|shape/i.test(c.column_name));
-    if (!cat) throw new Error(`stormwater ${STORM_SCENARIOS[i]!.key}: no category column in ${cols.map((c) => c.column_name).join(", ")}`);
-    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} by ${cat.column_name}`);
+    if (!cat) { log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} skipped: no category column in ${cols.map((c) => c.column_name).join(", ")}`); stormMissing.push(STORM_SCENARIOS[i]!.key); continue; }
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key} from layer ${layer.name} by ${cat.column_name}`);
     // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, geom FROM ST_Read(${q(gdb)}) WHERE geom IS NOT NULL`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, geom FROM ${src} WHERE geom IS NOT NULL`);
     const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
     await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
@@ -210,6 +250,8 @@ export async function buildLotFacts() {
     /** storm: one number per scenario, in this order; 0 = no flooding, else DEP's flooding category in that scenario (see storm_categories). */
     storm_scenarios: STORM_SCENARIOS.map((s) => [s.key, s.label]),
     storm_categories: stormCats,
+    /** Scenarios that couldn't be read this build: their storm values are unknown, not "no flooding". */
+    storm_missing: stormMissing,
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
   const zoned = lots.filter((l) => l.es).length;

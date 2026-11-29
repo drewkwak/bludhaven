@@ -121,7 +121,7 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
   // so it counts as understood only alongside a measure or dataset word (checked below).
   if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
-  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
+  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
   if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
@@ -216,3 +216,18 @@ export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): St
   }
   return undefined;
 }
+
+/**
+ * "Where are the fewest trees?" asks about cover, which the Health Department measures as tree canopy
+ * (Ask ranks it); street-tree questions (condition, species, plantings, one block) stay with the
+ * street tree census map.
+ */
+export const canopyQuestion = (q: string) =>
+  /\b(trees?|canopy|shade|leafy|greenest)\b/i.test(q) && /\b(fewest|least|most|where|which|lowest|highest|greenest|leafy)\b/i.test(q) &&
+  !/\b(street trees?|poor|dead|dying|condition|health|species|planted|pruning|census|this|my|our)\b/i.test(q);
+
+/** "How noisy is this block at night?": 311 noise between 10 pm and 7 am, which Ask reads (noise311 night). */
+export const nightNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) && /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*)\b/i.test(q);
+
+/** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
+export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);

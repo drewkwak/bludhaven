@@ -141,6 +141,8 @@ test("intersections: street pairs normalized, ordered and summed by year", async
   expect(x.slat / x.ngeo).toBeCloseTo(40.73);
   expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
   expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+  // SoQL needs AS before every alias.
+  for (const part of collisionQuery(2024, 0).$select.split(/,(?![^(]*\))/)) expect(part).toMatch(/ AS \w+$/);
 });
 
 test("pumsrent: weighted medians with replicate margins, by measure", async () => {
@@ -161,4 +163,54 @@ test("pumsrent: weighted medians with replicate margins, by measure", async () =
   expect(s[0]![0]).toBe(5400);
   expect(s[1]![2]).toBe(15); // recent movers: below the minimum sample
   expect(s[1]![0]).toBeNull();
+});
+
+test("ehdp: portal columns reshaped by measure, geography and place, in time order", async () => {
+  const { reshape, ntaCode, plain } = await import("../src/sets/ehdp");
+  expect(ntaCode("50101")).toBe("BX0101");
+  expect(ntaCode("471503")).toBe("BK1503");
+  expect(ntaCode("12345")).toBeNull();
+  expect(plain('Rate per <a href="x">10,000</a>\n residents')).toBe("Rate per 10,000 residents");
+  const order = new Map([[7, 1], [3, 0]]);
+  const label = new Map([[7, "2023"], [3, "2019"]]);
+  const out = reshape({ MeasureID: [1198, 1198, 1198, 1198], GeoType: ["CD", "CD", "NYCKIDS2017", "CD"], GeoID: [101, 101, 1, 102], TimePeriodID: [7, 3, 7, 7], Value: [13.8, 11.5, 2, null] }, order, label);
+  expect(out).toEqual({ "1198": { CD: { "101": [["2019", 11.5], ["2023", 13.8]], "102": [["2023", null]] } } });
+});
+
+test("lotfacts: park edges densified to at most the step apart", async () => {
+  const { densify } = await import("../src/sets/lotfacts");
+  const pts = densify({ coordinates: [[0, 0], [0.001, 0]] }, 0.0002);
+  expect(pts.length).toBe(6);
+  expect(pts[5]).toEqual([0.001, 0]);
+  expect(densify({ coordinates: [[[0, 0], [0, 0.0001]], [[1, 1], [1, 1.0001]]] }, 0.0002).length).toBe(4);
+});
+
+test("sets:monthly: zero-filled city and borough lanes; boroughs sum to the city when there is no city row", async () => {
+  const { seriesOf, ymText, lastFull } = await import("../src/sets/monthly");
+  const ym = (y: number, m: number) => y * 12 + m - 1;
+  const out = seriesOf([
+    { measure: "shootings", g: "BX", ym: ym(2024, 1), n: 3 },
+    { measure: "shootings", g: "BK", ym: ym(2024, 1), n: 2 },
+    { measure: "shootings", g: "BX", ym: ym(2024, 3), n: 1 },
+    { measure: "shootings", g: "XX", ym: ym(2024, 3), n: 9 },
+  ], (m) => m)!;
+  expect(ymText(out.m0)).toBe("2024-01");
+  expect(out.measures.shootings!.borough.BX).toEqual([3, 0, 1]);
+  expect(out.measures.shootings!.borough.BK).toEqual([2, 0, 0]);
+  expect(out.measures.shootings!.city).toEqual([5, 0, 1]);
+  const withCity = seriesOf([{ measure: "a", g: "nyc", ym: 10, n: 7 }, { measure: "a", g: "MN", ym: 10, n: 4 }], (m) => m)!;
+  expect(withCity.measures.a!.city).toEqual([7]);
+  const city = Array(24).fill(100);
+  city[23] = 10;
+  expect(ymText(lastFull(city, ym(2023, 1)))).toBe("2024-11");
+  expect(ymText(lastFull(city, ym(2023, 1), 2))).toBe("2024-09");
+});
+
+test("sets:area: square feet in State Plane to km², and park share capped at the land", async () => {
+  const { km2, share, SQFT_PER_KM2 } = await import("../src/sets/area");
+  expect(Math.round(SQFT_PER_KM2)).toBe(10763867);
+  expect(km2(SQFT_PER_KM2 * 2.5)).toBe(2.5);
+  expect(share(1, 4)).toBe(0.25);
+  expect(share(5, 4)).toBe(1);
+  expect(share(1, 0)).toBe(0);
 });
