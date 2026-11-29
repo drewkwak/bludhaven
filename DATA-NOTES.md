@@ -129,3 +129,24 @@ Tier 1 entries not built as their own dataset, and why:
 - Citi Bike starts in January 2025 (`citibike:pull 2013` would backfill, ~8 GB a year to download).
 - Bedbug filings report infested units as owners file them; 2024's total looks high and was not
   checked against HPD's own summary.
+
+## Tier 2 (generated)
+
+`bun pipeline points:tier2 [inventory.csv]` reads the inventory's tier 2 rows and each dataset's
+column list, and writes three generated files: pipeline configs
+(`packages/pipeline/src/sources/points/tier2.points.gen.json`), the client catalog index
+(`packages/catalog/src/tier2.index.gen.json`) and the lazily loaded details
+(`packages/catalog/src/tier2.details.gen.json`). Fix a dataset by changing the generator's rules
+or by moving it into the hand-written tier 1 list, not by editing the generated files.
+
+- 396 of 423 got a config; 27 were skipped (already a dataset, polygons only, or no place at all),
+  listed with reasons in `.data/work/tier2-skipped.json`.
+- Every tier 2 dataset has one measure, `records` (rows counted), and at most six categories.
+- Placement order: latitude/longitude columns, a point or location column, BBL, borough/block/lot,
+  BIN, ZIP. State datasets are placed too; only their NYC share lands on the map, so a low
+  `matchedShare` on a statewide file is expected.
+- Known gaps handed to the quality pass: a few sources publish rounded coordinates (landmarks:
+  whole degrees), `2019-2020-school-locations` fails to parse, LinkNYC kiosk status times out on
+  the portal, `parks-zones` has no rows in range, and category labels are the raw values.
+- `bun pipeline sync:r2` copies the local bucket to R2 (root manifest last); `sync:r2 state` seeds
+  the refresh job's `state/` (raw pulls with watermarks, lookups, placement shapes).

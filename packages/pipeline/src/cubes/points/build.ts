@@ -94,9 +94,9 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     lat = "p.lat";
     lon = "p.lon";
   } else if (loc.kind === "point") {
-    // "POINT (-73.98 40.75)" or "(40.75, -73.98)".
-    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 1) AS DOUBLE))`;
-    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 2) AS DOUBLE))`;
+    // "POINT (-73.98 40.75)", or a location: "5800 TILDEN AVENUE\n BROOKLYN, NY 11203\n (40.65, -73.92)".
+    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 1) AS DOUBLE))`;
+    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 2) AS DOUBLE))`;
   } else if (loc.kind === "zip") {
     lat = "NULL::DOUBLE";
     lon = "NULL::DOUBLE";
@@ -146,6 +146,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
+  if (!cats.length) return log(`${s.dataset}: no rows in range, skipped`);
   const topK = s.topK ?? 8;
   // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
   // dropped: the dataset is then mapped as one count rather than as hundreds of meaningless slices.

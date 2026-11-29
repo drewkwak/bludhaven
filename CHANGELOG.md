@@ -12,6 +12,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   focused on Brooklyn). Answers now open exactly the view they describe.
 - "Counted per nta" reads "Counted per neighborhood".
 
+## 2026-11-28 21:00 — Failing restaurants by name
+
+- When the map shows restaurant inspection violations, a selected tract, neighborhood or ZIP code's
+  panel now names its failing restaurants, worst first: closed by the Health Department, a latest
+  grade of C, or a latest score of 28 or more. Each row shows the grade or a closed mark, the
+  address, cuisine and score; open one for its latest inspection and the violations cited. The
+  list appears once the restaurant records are published.
+
 ## 2026-11-28 20:54 — The buildings behind a count
 
 - When the map shows records filed against buildings (HPD violations and complaints, housing court
@@ -244,6 +252,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   with its margin, records year by year against the typical area, the busiest buildings, and the
   tracts a neighborhood holds.
 - These pages are rendered on the server, so they open fast and can be linked and indexed.
+## 2026-11-28 19:45 — About 390 more datasets from the inventory's tier 2
+
+- Every tier 2 dataset in the inventory that has a place (coordinates, a lot, a building or a ZIP)
+  is now counted by tract, neighborhood and ZIP, by month or year and by up to six categories:
+  city and state licenses, inspections, permits, facilities, schools, health programs and more.
+  Configs are generated from the inventory, so adding the next tier is a rerun, not new code.
+- The catalog loads as a small index, with each dataset's details fetched when you open it.
+- Staging now reads all of it from R2.
+
 ## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
 
 - Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as

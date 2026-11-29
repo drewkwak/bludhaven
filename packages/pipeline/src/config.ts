@@ -21,6 +21,10 @@ export const config = {
     cdcDomain: env("SOCRATA_CDC_DOMAIN", "https://data.cdc.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
   },
+  census: {
+    /** The Census Bureau's ACS summary files (keyless downloads). */
+    summaryFiles: env("CENSUS_SUMMARY_FILES", "https://www2.census.gov/programs-surveys/acs/summary_file")!,
+  },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:
     process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET
