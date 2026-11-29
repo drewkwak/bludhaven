@@ -1,3 +1,4 @@
+import { parseSearch } from "@bludhaven/schema";
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
@@ -124,6 +125,14 @@ describe("Ask-3 grading", () => {
     expect(r.ok && grade(big, byQ("where in Staten Island are rents highest"), { search: r.search, headline: r.headline }).why.filter((w) => !w.startsWith("place"))).toEqual([]);
     const s = compile(big, { dataset: "sales" }, "condo sales near rentals");
     expect(s.ok && s.search.layers).toBe("sales,boro");
+  });
+  test("a named kind of complaint never stays on plain 311", () => {
+    const big: AskCatalog = { ...cat, byId: new Map([...cat.byId, ["311", { ...ds("311", "count"), levels: ["zip"] }]]) };
+    const r = compile(big, { dataset: "311", rank: "top", place: "bronx" }, "which bronx neighborhoods had the most noise complaints last year");
+    expect(r.ok && parseSearch(r.search).layers[0]).toBe("311x");
+    expect(r.ok && r.search.cat).toBe("noise");
+    const all = compile(big, { dataset: "311", place: "bronx" }, "how many 311 requests in the bronx");
+    expect(all.ok && parseSearch(all.search).layers[0]).toBe("311");
   });
   test("a catalog over 255 datasets still fits the decision model, and its failure falls through", async () => {
     const many = [...datasets, ...Array.from({ length: 400 }, (_, i) => ds(`t2x${i}`, "count"))];

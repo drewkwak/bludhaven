@@ -79,8 +79,21 @@ export function rentGuard(spec: AskSpec, q: string): AskSpec {
   return { ...rest, dataset: "rent", lens: CHANGE_Q.test(q) ? "change" : "amount" };
 }
 
+/**
+ * Plain 311 is only the total of every request by ZIP. A question that names a kind of complaint
+ * ("noise complaints", "heat") is answered with 311 by type and that kind, whatever was picked.
+ */
+export function typeGuard(cat: AskCatalog, spec: AskSpec, q: string): AskSpec {
+  const x = cat.byId.get("311x");
+  if (spec.dataset !== "311" || !x) return spec;
+  const t = ` ${q.toLowerCase().replace(/[^a-z ]+/g, " ")} `;
+  // The label's first word is what people say: "noise", "heat", "illegal parking" → "illegal".
+  const hit = x.categories.find((c) => c.key !== "other" && t.includes(` ${c.label.toLowerCase().split(/[\s/-]+/)[0]}`));
+  return hit ? { ...spec, dataset: "311x", cat: hit.key } : spec;
+}
+
 export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
-  const spec = cat.byId.has("rent") ? rentGuard(spec0, q) : spec0;
+  const spec = typeGuard(cat, cat.byId.has("rent") ? rentGuard(spec0, q) : spec0, q);
   const ds = cat.byId.get(spec.dataset);
   if (!ds) return { ok: false, error: `unknown dataset "${spec.dataset}"; use find_datasets` };
   if (spec.cat && !ds.categories.some((c) => c.key === spec.cat)) return { ok: false, error: `"${spec.cat}" is not a category of ${ds.id}; categories: ${ds.categories.map((c) => c.key).join(", ") || "none"}` };
