@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:40 — Safest neighborhoods, on more than one measure
+
+- Ask "safest neighborhoods for families" (or "most dangerous ZIP codes") and the panel ranks
+  places on felonies, shootings and pedestrians hurt together, each per 1,000 residents. The order
+  is the average of where a place falls on each, and every measure stays beside it with its own
+  bar, so a place that is calm on crime but hard on pedestrians shows both. No model call.
+
 ## 2026-11-29 10:20 — How does this landlord compare?
 
 - With a building on screen, ask "does this landlord have a lot of violations?" (or evictions,

@@ -82,6 +82,15 @@ export function thisLandlordMeasure(q: string): string | undefined {
   return /evict/.test(s) ? "evict" : /court|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
 }
 export const networkQuery = (id: string, cat: string): Query => ({ op: "profile", entities: [{ kind: "network", id }], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+const SAFETY_Q = /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*\b(neighbou?rhoods?|areas?|places?|parts? of|tracts?|zip codes?|zips?)\b/i;
+/** "Safest neighborhoods for families": felonies, shootings and pedestrians hurt, per resident. */
+export function safetyQuery(q: string): Query | undefined {
+  if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  return {
+    op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
+    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
+  };
+}
 export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
 
 /**
@@ -95,6 +104,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
+  if (sq0) return { kind: "query", query: sq0 };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
   if (tm) {
     c.onStep("Finding the building's landlord network");
