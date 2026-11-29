@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
+
+- "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about
+  5% under July and August"), with advice to start looking in October or November, for the 44 busiest
+  rental neighborhoods. Elsewhere it gives the borough's season and says so. Source: StreetEasy.
+- "Is Bushwick loud at night" now opens with a plain call ("Noisier at night than most of the city").
+
 ## 2026-11-29 17:19 — The rats verdict says what it counts
 
 - "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
