@@ -22,3 +22,16 @@ export function perThousand(acs: AcsSet, level: "tract" | "nta" | "zip", id: str
   return { here: (here * 1000) / den, city: city != null && cden ? (city * 1000) / cden : null, per: per === "homes" ? "homes" : "residents" };
 }
 export const rateText = (x: number) => (x >= 100 ? count(Math.round(x)) : x >= 10 ? x.toFixed(0) : x.toFixed(1));
+
+/**
+ * Rates to rank by: each place's count and residents pulled toward the overall rate by the median
+ * place's residents (empirical Bayes), per 1,000. A typical-size place moves halfway to the overall
+ * rate; a big one barely; a small one with a burst of records can't lead on the burst alone.
+ */
+export function shrunkRates(rows: readonly { n: number; den: number }[]): number[] {
+  const dens = rows.map((r) => r.den).sort((a, b) => a - b);
+  const k = dens.length ? dens[dens.length >> 1]! : 0;
+  const n = rows.reduce((a, r) => a + r.n, 0), d = rows.reduce((a, r) => a + r.den, 0);
+  const all = d ? n / d : 0;
+  return rows.map((r) => ((r.n + k * all) * 1000) / (r.den + k || 1));
+}

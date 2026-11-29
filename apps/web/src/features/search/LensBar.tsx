@@ -53,18 +53,20 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     const item = (id: string): Item => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id,
       run: () => go({ layers: [id, "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
     const old = (id: string) => !!indexEntry(id)?.archived;
+    // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
+    const named = (id: string) => m(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && m(LAYER_INFO[id]!.official!));
     // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
     // typing searches every published one, so nothing is hidden, only not pushed at people.
     const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
     for (const d of CATALOG) {
-      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? m(LAYER_INFO[id]!.name) : curated(id))).map(item);
+      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? named(id) : curated(id))).map(item);
       if (items.length) out.push({ title: d.name, items });
     }
     if (!f) {
       const more = datasets.filter((id) => !curated(id)).length;
       if (more) out.push({ title: `Type above to search ${more.toLocaleString("en-US")} more datasets`, items: [] });
     }
-    const stale = f ? datasets.filter((id) => old(id) && m(LAYER_INFO[id]!.name)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
+    const stale = f ? datasets.filter((id) => old(id) && named(id)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
     if (stale.length) out.push({ title: "No longer updated", items: stale });
     return out;
   };
@@ -129,10 +131,14 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return [{ title: "Year", items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
   };
 
-  const measureLabel = search.net ? "a landlord's lots" : primary
+  // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
+  // pedestrians hurt) names its own measures, so the chips never claim rent under it.
+  const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
+  const askedLabel = asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d)).join(" + ") : undefined;
+  const measureLabel = search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = primary ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (

@@ -149,3 +149,15 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
   await expect(side).not.toContainText("Citi Bike");
   await readsClean(page, "bike lanes");
 });
+
+test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("is bushwick safe");
+  await commandLine(page).press("Enter");
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
+  await expect(v).toBeVisible({ timeout: 30_000 });
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
+  await readsClean(page, "is bushwick safe");
+});

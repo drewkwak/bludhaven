@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { STUDIES, studyOf, studyPath } from "../src/features/studies/data.server";
+import { STUDIES, studyOf, studyPath, type EventStudy, type SeasonStudy } from "../src/features/studies/data.server";
+
+const ev = (slug: string) => studyOf(slug) as EventStudy;
+const season = () => studyOf("cheapest-month-to-rent") as SeasonStudy;
 
 describe("studies", () => {
   test("each study has a year either side of the event for both groups", () => {
     for (const st of STUDIES) {
+      if (st.kind !== "event") continue;
       expect(st.months.sold).toHaveLength(25);
       expect(st.months.control).toHaveLength(25);
     }
@@ -18,7 +22,7 @@ describe("studies", () => {
     expect(studyOf("building-sales-and-construction")?.approved).toBe(false);
   });
   test("the headline ratio matches the chart: bought buildings, year after over year before", () => {
-    const st = studyOf("building-sales-and-construction")!;
+    const st = ev("building-sales-and-construction");
     const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
     const after = sum(st.months.sold.slice(13)) / sum(st.months.sold.slice(0, 12));
     expect(Math.abs(after - st.ratio)).toBeLessThan(0.5);
@@ -28,7 +32,40 @@ describe("studies", () => {
 
 describe("where the sale study leads", () => {
   test("stabilized loss rises with construction complaints, from the not-yet-sold baseline", () => {
-    const rows = studyOf("building-sales-and-construction")!.leads!.rows;
+    const rows = ev("building-sales-and-construction").leads!.rows;
     for (let i = 1; i < rows.length; i++) expect(rows[i]!.share).toBeGreaterThan(rows[i - 1]!.share);
   });
+});
+
+describe("the cheapest month to rent", () => {
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  test("stays a draft until Andrew approves it", () => {
+    expect(season().approved).toBe(false);
+  });
+  test("every monthly series has twelve months, and the rent series average to the trend", () => {
+    const st = season();
+    for (const a of [st.rent.long, st.rent.recent, st.listings, st.cuts]) expect(a).toHaveLength(12);
+    expect(Math.abs(sum(st.rent.long) / 12)).toBeLessThan(0.05);
+    expect(Math.abs(sum(st.rent.recent) / 12)).toBeLessThan(0.05);
+  });
+  test("the headline gap is the chart's lowest month to its highest", () => {
+    const { long } = season().rent;
+    expect(Math.round(Math.max(...long) - Math.min(...long))).toBe(season().figure);
+  });
+  test("winter is the cheap end and summer the dear end of the chart", () => {
+    const { long } = season().rent;
+    const at = (i: number[]) => sum(i.map((m) => long[m]!)) / i.length;
+    expect(at([0, 1])).toBeLessThan(at([6, 7]));
+  });
+  test("neighborhoods are sorted from the biggest winter saving, and counts fit their years", () => {
+    const rows = season().places.rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.gap).toBeGreaterThanOrEqual(rows[i - 1]!.gap);
+    for (const r of rows) expect(r.won).toBeLessThanOrEqual(r.years);
+  });
+});
+
+test("the stabilized lead explains the routes and what the data cannot say", () => {
+  const r = ev("building-sales-and-construction").leads?.routes;
+  expect(r?.items.length).toBeGreaterThanOrEqual(4);
+  expect(r?.limits).toContain("not which");
 });
