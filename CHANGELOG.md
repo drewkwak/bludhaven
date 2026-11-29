@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 18:45 — The map key fits a phone
+
+- On a phone, the map key's Count / "Change since" switch drops under its title when there is no room,
+  so an answer like "is Bushwick loud at night" no longer makes the page scroll sideways.
+
 ## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
 
 - "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about

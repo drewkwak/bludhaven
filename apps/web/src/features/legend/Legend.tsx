@@ -368,7 +368,9 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
   segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
-  titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  // The category menu and the Count / Change switch drop under the title when a phone is too narrow
+  // for one line ("Noise at night", Night, Count, "Change since 2020" ran 9 px past 390, QA-124).
+  titleRow: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "10px", rowGap: "6px", minWidth: 0 },
   fadeKey: { display: "inline-flex", gap: "1px" },
   biRow: { display: "flex", alignItems: "center", gap: "12px", minHeight: "38px" },
   biGrid: { display: "grid", gridTemplateColumns: "repeat(3, 14px)", gridAutoRows: "10px", gap: "1px", flexShrink: 0 },

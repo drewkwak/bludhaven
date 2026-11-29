@@ -22,6 +22,9 @@ const PAGES: [string, string][] = [
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
+  ["a simple answer from the guide", "/?simple=1&layers=311x%2Cboro&focus=nta%3ABK0401%2BBK0402&q=is+bushwick+loud+at+night"],
+  // The legend's night / count / change row once ran 9 px past a phone (QA-124).
+  ["the night-noise answer", "/?level=nta&lens=amount&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=noise311%2Cboro&cat=night&q=is+bushwick+loud+at+night&op=trend&m=noise311.night&e=nta%3ABK0401%2Cnta%3ABK0402&t=series&norm=per.residents"],
   ["a building", "/b/3018520001"],
   ["the catalog", "/catalog"],
   ["the changelog", "/changelog"],
@@ -81,3 +84,24 @@ for (const size of SIZES.filter((x) => x.width >= 1280))
         expect(cut).toEqual([]);
       });
   });
+
+// The legend's title, category menu and Count / Change switch share one row. On a phone it must wrap,
+// not run off: "Noise at night", Night, Count and "Change since 2020" ended 9 px past 390 (QA-124).
+// The fixture has no noise data, so building permits stand in, with a stand-in for the category menu.
+test.describe("390×844", () => {
+  test.use({ viewport: PHONE });
+  test("the legend's Count / Change switch wraps instead of running off", async ({ page }) => {
+    await open(page, "/?level=nta&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=dob%2Cboro");
+    await page.waitForLoadState("networkidle");
+    const seg = page.getByRole("group", { name: "Show" });
+    await expect(seg).toBeVisible();
+    const right = await seg.evaluate((el) => {
+      const menu = document.createElement("span");
+      menu.style.cssText = "display:inline-block;width:120px;height:1em;flex-shrink:0";
+      el.parentElement!.insertBefore(menu, el);
+      return el.getBoundingClientRect().right;
+    });
+    expect(right).toBeLessThanOrEqual(390);
+    expect(await sideways(page)).toEqual([]);
+  });
+});
