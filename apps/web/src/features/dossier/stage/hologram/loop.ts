@@ -1,7 +1,7 @@
 // The 3D view's clock: the building rises once, then turns slowly; a drag or an arrow key turns it by
 // hand and the slow turn picks up from there. Draws only while something moves, and not at all while
 // paused (off screen or a hidden tab). Shared by the worker and the main-thread fallback.
-import { draw, pitchFor, type Anchors, type Palette } from "./draw";
+import { draw, pitchFor, type Anchors, type Palette, type SunLayer } from "./draw";
 import type { Scene } from "./scene";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -9,7 +9,9 @@ export type In =
   | { t: "size"; w: number; h: number; dpr: number }
   | { t: "turn"; by: number }
   | { t: "hold"; on: boolean }
-  | { t: "pause"; on: boolean };
+  | { t: "pause"; on: boolean }
+  /** The sun view's layer; the slow turn stops while it is shown. Sent from inside the worker, never posted. */
+  | { t: "layer"; layer: SunLayer | null };
 
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 /** The first view: the building's long side toward the viewer, turned a little. */
@@ -40,7 +42,8 @@ export function start(o: {
     paused = false,
     held = false,
     queued = false,
-    dirty = true;
+    dirty = true,
+    layer: SunLayer | null = null;
   const pitch = pitchFor(o.scene.top);
   const size = () => {
     o.canvas.width = Math.round(w * dpr);
@@ -55,12 +58,13 @@ export function start(o: {
     if (t0 < 0) t0 = now;
     const rise = o.still ? 1 : Math.max(0.002, easeOut((now - t0) / o.riseMs));
     const rising = rise < 1;
-    if (!o.still && !held && !rising && last >= 0) yaw += ((now - last) / o.turnMs) * Math.PI * 2;
+    const turning = !o.still && !held && !layer;
+    if (turning && !rising && last >= 0) yaw += ((now - last) / o.turnMs) * Math.PI * 2;
     last = now;
-    const moving = rising || (!o.still && !held);
+    const moving = rising || turning;
     if (moving || dirty) {
       dirty = false;
-      o.onAnchors(draw(ctx, o.scene, { yaw, pitch, w, h }, o.pal, rise));
+      o.onAnchors(draw(ctx, o.scene, { yaw, pitch, w, h }, o.pal, rise, layer));
     }
     if (moving) kick();
   };
@@ -81,7 +85,10 @@ export function start(o: {
       yaw += m.by;
       dirty = true;
     } else if (m.t === "hold") held = m.on;
-    else {
+    else if (m.t === "layer") {
+      layer = m.layer;
+      dirty = true;
+    } else {
       paused = m.on;
       last = -1;
     }
