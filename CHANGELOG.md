@@ -5,6 +5,22 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:06 — Ask answers take the shape of the question
+
+- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
+  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+  unchanged for the eval runner.
+- Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
+  place against its borough and the city, and where its middle half of tracts sits on the city's
+  range), **Ranking** (the top three with bars; hover a row to find it on the map, click to select),
+  **Change** (then and now, a slope against the city, and how many tracts changed beyond their
+  margin), **Comparison** (near and away from NYCHA side by side) and **Nearest data** for refusals.
+  Every number is computed in the browser from the data the map draws.
+- Follow-ups are views: "Where it's highest", "How rent changed since 2010", "All of Brooklyn" open
+  at once with no model and no cost, and get their own answer. Questions a model wrote still ask.
+- The map frames the answer's place when it arrives. Parts enter one after another (35 ms apart,
+  fade only under reduced motion).
+
 ## 2026-11-28 20:25 — Compare shows the margins
 
 - Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
