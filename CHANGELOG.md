@@ -5,11 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 10:15 — No page scrolls sideways
+## 2026-11-29 10:30 — No page scrolls sideways
 
 - Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
   the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
   inside the chart.
+
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
 
 ## 2026-11-29 09:45 — A clicked count lands on that count
 
