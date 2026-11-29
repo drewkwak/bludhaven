@@ -23,6 +23,8 @@ export interface PartMeta {
   through: string | null;
   years: number[];
   snapshotYear?: number;
+  /** Rows per year at the last pull: the fallback fingerprint when a source restamps every row. */
+  yearCounts?: Record<string, number>;
   pulledAt: string;
 }
 
@@ -120,6 +122,14 @@ async function pullYear(s: PointSource, p: Part, year: number | null, file: stri
   return rows;
 }
 
+async function yearCounts(s: PointSource, p: Part) {
+  const where = [s.where, p.where].filter(Boolean).map((w) => `(${w})`).join(" and ");
+  const r = (await get(resource(p, "json", {
+    $select: `date_trunc_y(${s.date!.col}) as y, count(*) as n`, $group: "y", ...(where ? { $where: where } : {}),
+  }), "json")) as { y?: string; n?: string }[];
+  return Object.fromEntries(r.filter((x) => x.y).map((x) => [x.y!.slice(0, 4), Number(x.n)]));
+}
+
 export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean; resume?: boolean } = {}) {
   const dir = rawDir(p);
   await mkdir(dir, { recursive: true });
@@ -145,6 +155,13 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
       }), "json")) as { y?: string }[];
       const t = new Set(touched.map((r) => Number(r.y?.slice(0, 4))));
       years = all.filter((y) => t.has(y) || y === thisYear || !prev.years.includes(y));
+      // Sources that restamp every row nightly (snapshot replace) mark every year touched. Then
+      // compare rows per year with the last pull instead, and re-pull only years whose count moved.
+      if (years.length > 3 && years.length >= all.length * 0.8 && prev.yearCounts) {
+        const now = await yearCounts(s, p);
+        years = all.filter((y) => y === thisYear || !prev.years.includes(y) || now[y] !== prev.yearCounts![y]);
+        log(`${s.dataset}/${p.id}: every row restamped; ${years.length} of ${all.length} years changed in count`);
+      }
     }
   }
   for (const y of years) {
@@ -160,8 +177,9 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     const r = (await get(resource(p, "json", { $select: `max(${s.date.col}) as d`, $where: `${s.date.col} < '${thisYear + 1}-01-01T00:00:00'` }), "json")) as { d?: string }[];
     through = r[0]?.d?.slice(0, 10) ?? null;
   }
+  const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
   const meta: PartMeta = {
-    rowsUpdatedAt: view.rowsUpdatedAt, watermark, through,
+    rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort(),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     pulledAt: new Date().toISOString(),
