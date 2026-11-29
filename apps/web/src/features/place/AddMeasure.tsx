@@ -1,7 +1,7 @@
 // "+ Add a measure" under a single measure mapped in a place: picking one keeps the place and lines
 // the two up side by side (ADR 0028). Loaded only when a place and a dataset are on the map.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -16,10 +16,11 @@ export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
   const current = canonical(shown, pick);
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const have = refKey(current);
   return (
     <section aria-label="Add a measure" {...stylex.props(s.wrap)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
+      <button ref={toggle} type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.add)}>
         <span aria-hidden="true" {...stylex.props(s.plus)}>
           +
         </span>{" "}
@@ -33,7 +34,18 @@ export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef
         next to something else here, and whether they show up in the same blocks.
       </p>
       {open ? (
-        <div role="group" aria-label="Measures to add" {...stylex.props(as.next)}>
+        <div
+          role="group"
+          aria-label="Measures to add"
+          // Escape closes the list only; marked handled so the command line keeps the place (QA-120).
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            setOpen(false);
+            toggle.current?.focus();
+          }}
+          {...stylex.props(as.next)}
+        >
           {pick
             .filter((m) => refKey(m.ref) !== have && m.ref.dataset !== current.dataset)
             .map((m) => (

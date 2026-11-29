@@ -182,3 +182,15 @@ test("a ZIP page has the command line too", async ({ page }) => {
   await open(page, "/z/11216");
   await expect(page.getByRole("searchbox", { name: /^Ask about ZIP 11216/ })).toBeVisible();
 });
+
+// QA-120: leaving the place leaves the side-by-side view too, and a link without a place asks for one.
+test("Escape out of measures side by side goes back to the city, not a half-drawn view", async ({ page }) => {
+  await open(page, "/?explore=1&focus=nta:BK0301&op=relate&m=bedbugs,hpd");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(page).not.toHaveURL(/op=relate/);
+  await open(page, "/?explore=1&op=relate&m=bedbugs,hpd");
+  await expect(page.getByText("Pick a place to line these up in")).toBeVisible();
+  await expect(page.getByText("Reading each measure's tracts")).toHaveCount(0);
+});

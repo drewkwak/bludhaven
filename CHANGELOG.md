@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 17:50 — Escape no longer breaks side-by-side measures
+
+- Escape closes the add-a-measure list and keeps the place. Escape away from a place with measures
+  side by side now goes back to the city map, not a half-drawn view.
+- A side-by-side link with no place asks you to pick one, instead of saying it is still reading.
+
 ## 2026-11-29 15:45 — Side-by-side measures say what they mean
 
 - "Bedbugs" lines up as units reported with bedbugs. The owners' yearly filings mostly say "none" and
