@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:10 — Records against the typical place
+
+- On tract, neighborhood and ZIP pages, the records strip has an "Against typical" column: the
+  last full year's count as a multiple of the typical place of the same kind ("6.2×"), with a bar
+  on a doubling scale centered on 1×. Twice or half typical and beyond is drawn bright.
+- The rent chart's readout keeps "ZIP" upper case.
+
 ## 2026-11-28 19:58 — Where a place stands, and rent against its neighborhood
 
 - Tract, neighborhood and ZIP pages open with "Where it stands": the place's median rent and its
