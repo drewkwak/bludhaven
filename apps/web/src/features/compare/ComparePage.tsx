@@ -21,6 +21,7 @@ import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import { lowerName } from "../../lib/lowerName";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -75,8 +76,8 @@ const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) => (es.length 
 function calls(p: Pair) {
   const out: { section: string; label: string; who: number }[] = [];
   for (const g of p.groups) for (const r of g.rows) { const o = outcome(r); if (o.win != null) out.push({ section: g.title, label: r.def.label, who: o.win }); }
-  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${r.label.toLowerCase()}`, who: w }); }
-  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: f.label.toLowerCase(), who: w }); }
+  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${lowerName(r.label)}`, who: w }); }
+  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: lowerName(f.label), who: w }); }
   return out;
 }
 
