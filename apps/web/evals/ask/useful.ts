@@ -245,7 +245,7 @@ export const USEFUL: UsefulCase[] = [
   C(46, "civic", "What's unusual about my neighborhood right now?", "nta",
     { op: "profile", entity: "nta", measures: ["@all"], norm: "per.homes", shows: "The profile's standouts, then the latest year's biggest clear changes, then findings for the place." },
     ["profile (PR #58)", "standouts by change, not only by level"],
-    e(4, "Profile standouts for the neighborhood; the latest year's changes are not yet led with.")),
+    e(5, "Profile standouts for the neighborhood, then the counts that moved most in the latest year against the city's move in the same dataset, then findings and every dataset by theme.")),
   C(47, "civic", "What changed in NYC this month?", "none",
     { op: "trend", entity: "city", measures: ["@all"], shows: "Datasets whose latest month is clearly above or below the same month in past years, largest first, from the nightly scan." },
     ["a monthly change scan across datasets (the discovery scan has the parts)"],
