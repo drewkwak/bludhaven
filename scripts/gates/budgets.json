@@ -3,10 +3,10 @@
   "routes": {
     "/": {"js": 225, "css": 13, "font": 20, "total": 255},
     "/t/$geoid": {"js": 137, "css": 13, "font": 20, "total": 167},
-    "/b/$bbl": {"js": 143, "css": 13, "font": 20, "total": 173},
+    "/b/$bbl": {"js": 144, "css": 13, "font": 20, "total": 174},
     "/places": {"js": 122, "css": 13, "font": 20, "total": 153},
     "/catalog": {"js": 139, "css": 13, "font": 20, "total": 169},
-    "/changelog": {"js": 138, "css": 13, "font": 20, "total": 168},
+    "/changelog": {"js": 139, "css": 13, "font": 20, "total": 169},
     "/o/$id": {"js": 129, "css": 13, "font": 20, "total": 159},
     "/compare": {"js": 135, "css": 13, "font": 20, "total": 165}
   },
