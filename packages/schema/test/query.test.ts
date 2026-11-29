@@ -15,6 +15,9 @@ describe("C11 view grammar", () => {
   test("bad values fall away; too few entities or measures is no query", () => {
     expect(parseQuery({ op: "compare", e: "lot:1", m: "rent" })).toBeUndefined();
     expect(parseQuery({ op: "relate", m: "rent" })).toBeUndefined();
+    // A relate holds two to four measures (ADR 0025); a fifth falls away.
+    const r = parseQuery({ op: "relate", e: "nta:BK0301", m: "bedbugs.infested_units,rodents.failed-for-rat-activity,hpd,311x.noise,evictions" })!;
+    expect(r.measures.map((m) => ("dataset" in m ? m.dataset : m.preset))).toEqual(["bedbugs", "rodents", "hpd", "311x"]);
     expect(parseQuery({ op: "nope", m: "rent" })).toBeUndefined();
     const q = parseQuery({ op: "profile", e: "lot:1,tract:2", m: "rent,BAD!,evictions.x.y,hpd", t: "2030..2020", norm: "per.parsecs" })!;
     expect(q.entities).toHaveLength(1);

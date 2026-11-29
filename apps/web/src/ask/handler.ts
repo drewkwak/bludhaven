@@ -10,6 +10,7 @@ import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
+import { ASK_MAX_BODY, cleanProse, cleanWords, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
@@ -44,7 +45,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "12";
+const LOGIC = "13";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -52,16 +53,15 @@ function suggestions(cat: AskCatalog, q: string): string[] {
   return findDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
 }
 
-const nameOf = (model: string) => (model === SMALL_MODEL ? "Muse Ember" : "The language model");
 
 /** What a tool call is doing, in plain words, for the streamed steps (no numbers, no ids). */
-function stepsOf(model: string, reply: unknown, cat: AskCatalog): string[] {
+function stepsOf(reply: unknown, cat: AskCatalog): string[] {
   const calls = ((reply ?? {}) as { choices?: { message?: { tool_calls?: { function: { name: string; arguments: string } }[] } }[] }).choices?.[0]?.message?.tool_calls ?? [];
-  const who = nameOf(model);
+  const who = "Ask";
   return calls.map((c) => {
     let a: Record<string, unknown> = {};
     try { a = JSON.parse(c.function.arguments || "{}"); } catch { /* shown without its argument */ }
-    const words = (text(a.words) || text(a.phrase)).replace(/\d+/g, "").slice(0, 40).trim();
+    const words = cleanWords(text(a.words) || text(a.phrase));
     if (c.function.name === "find_datasets") return `${who} is searching the catalog${words ? ` for "${words}"` : ""}`;
     if (c.function.name === "describe_dataset") return `${who} is reading the details of ${cat.byId.get(text(a.id))?.name ?? "a dataset"}`;
     if (c.function.name === "resolve_place") return `${who} is looking up ${words ? `"${words}"` : "the place"}`;
@@ -75,8 +75,15 @@ function stepsOf(model: string, reply: unknown, cat: AskCatalog): string[] {
  * models run, then the same answer. Cached answers and refusals arrive as one line.
  */
 export async function handleAsk(req: Request): Promise<Response> {
+  const refused = requestProblem(req);
+  if (refused) return refused;
   let body: AskRequest;
-  try { body = (await req.json()) as AskRequest; } catch { return problem(400, "Body must be JSON"); }
+  try {
+    const raw = await req.text();
+    if (raw.length > ASK_MAX_BODY) return problem(413, "Body too large");
+    body = JSON.parse(raw) as AskRequest;
+  } catch { return problem(400, "Body must be JSON"); }
+  if (!body || typeof body !== "object") return problem(400, "Body must be a JSON object");
   const q = typeof body.q === "string" ? body.q.trim() : "";
   if (!q || q.length > ASK_MAX_CHARS) return problem(400, `A question is 1 to ${ASK_MAX_CHARS} characters`);
   const sid = sessionOf(req);
@@ -121,7 +128,8 @@ async function logged(body: AskRequest, q: string, sid: string, work: Promise<An
       deep: body.deep === true, version: r.version ?? LOGIC, ms: a.how.ms, cost: a.how.cost, units: a.how.cost > 0 ? Math.max(1, Math.ceil(a.how.cost / POOL.question)) : 0,
       followups: a.followups.length,
     });
-    return { ...r, answer: { ...a, how: { ...a.how, qid } } };
+    // Which models ran is for the log; the browser never learns it (see guard.ts).
+    return { ...r, answer: { ...a, how: publicHow({ ...a.how, qid }) } };
   } catch (err) {
     logQuestion({ q, outcome: "error", reason: "down", route: "fallback", session, qid, via, deep: body.deep === true, version: LOGIC });
     throw err;
@@ -162,7 +170,7 @@ const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; Ht
 async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<Answered> {
   const t0 = Date.now();
   const e = env as unknown as AskEnv;
-  const previous = body.context ? new URLSearchParams(Object.entries(body.context).map(([k, v]) => [k, String(v)])).toString().slice(0, 400) : undefined;
+  const previous = contextOf(body.context);
 
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
@@ -194,11 +202,11 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const models: string[] = [];
   let cost = 0;
   const run: RunAI = async (model, input) => {
-    if (model === DECISION_MODEL) step("Clef-flash is reading the question");
-    else if (!models.some((m) => m !== DECISION_MODEL)) step(`${nameOf(model)} is ${deep ? "planning the views" : "looking it up"}`);
+    if (model === DECISION_MODEL) step("Ask is sorting out what the question needs");
+    else if (!models.some((m) => m !== DECISION_MODEL)) step(`Ask is ${deep ? "planning the views" : "looking it up"}`);
     models.push(model);
     const out = await e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
-    if (model !== DECISION_MODEL) for (const x of stepsOf(model, out, cat)) step(x);
+    if (model !== DECISION_MODEL) for (const x of stepsOf(out, cat)) step(x);
     return out;
   };
   let answer: AskAnswer;
@@ -211,10 +219,13 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       step("Ask is reading what our data holds about the place");
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
       const x = await explain(run, small, q, why);
-      if (x) {
-        cost += costOf(small, x.usage);
+      // Its words pass the same gate as every other model sentence (guard.ts); a dropped one still
+      // costs what it cost, and the question goes on to the usual path.
+      const said = x ? cleanProse(x.text, 900) : undefined;
+      if (x) cost += costOf(small, x.usage);
+      if (x && said) {
         const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
-        answer = { search, headline: "", message: x.text, assumptions: ["Explained only from the facts below, all from data published here"], followups: [`Everything about ${x.place.name}`],
+        answer = { search, headline: "", message: said, assumptions: ["Explained only from the facts below, all from data published here"], followups: [`Everything about ${x.place.name}`],
           how: { route: "model", models: [...models], cost, ms: Date.now() - t0, steps: x.facts } };
         await ledger.settle(seat.id!, cost);
         await ledger.store(key, JSON.stringify(answer));
