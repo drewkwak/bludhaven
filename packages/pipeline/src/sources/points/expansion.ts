@@ -65,7 +65,9 @@ EXPANSION_SOURCES.push({
   where: "grade in ('A','B','C','P','Z')",
   cat: "grade", topK: 5,
   catLabels: { A: "A", B: "B", C: "C", P: "Grade pending (reopening)", Z: "Grade pending" },
-  measures: { graded_inspections: "distinct:camis" }, from: 2015,
+  // The source keeps about three years of each restaurant's inspections: years before 2024 are
+  // partial (2023 has half of 2024's rows, 2022 a fifteenth), so the series starts at 2024.
+  measures: { graded_inspections: "distinct:camis" }, from: 2024,
 });
 
 /** Better measures for generated tier 2 sources, by dataset key (keys stay as generated). */
