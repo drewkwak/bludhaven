@@ -101,7 +101,7 @@ export function buildScene(
   let reach = 0;
   for (const b of mine) for (const p of b.rings[0]!) reach = Math.max(reach, Math.hypot(p[0] - cx, p[1] - cy));
   const top = tall.h;
-  const view = Math.max(45, top * 1.1, reach * 3);
+  const view = Math.max(60, top * 1.1, reach * 3);
   const keep = view * 1.4;
   const ground = tall.g;
   const prisms: Prism[] = [];
