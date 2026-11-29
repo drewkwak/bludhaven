@@ -119,6 +119,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - When a planned building takes less than half an hour, the Sunlight box says the minutes ("would
   cost the ground floor only about 10 minutes") instead of saying it wouldn't cut the sun, so it
   agrees with the 3D view (QA-115).
+- The Sunlight box opens with a plain call ("Sunny, even in winter.", "Fair winter sun.", "Little
+  direct sun in winter.") and gives the hours out of the hours the sun is up, then June's (QA-117).
 - A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
   direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
   says "Sunlight" instead of "Sun".

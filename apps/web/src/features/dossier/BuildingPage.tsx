@@ -26,7 +26,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { nyMinuteNow, sunDays, telling, type SunKey } from "./stage/hologram/days";
+import { nyMinuteNow, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 
@@ -294,6 +294,8 @@ function aboutHours(h: number) {
   return `about ${r % 1 ? `${whole || ""}½` : whole} ${r <= 1 ? "hour" : "hours"}`;
 }
 const floorName = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+/** "About 8½" without the unit, for a second figure in the same sentence. */
+const bare = (h: number) => aboutHours(h).replace(/ hours?$/, "");
 
 /**
  * Sunlight and what is coming, answered on the page with no toggling (ADR 0025): the top and ground
@@ -325,8 +327,14 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
           <span aria-hidden="true" {...stylex.props(s.planMark)}>☀</span>
           <p {...stylex.props(s.planP)}>
             {b === undefined ? "Working out the sun on each floor…"
-              : n <= 1 ? <><b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun.</>
-              : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b>{b.hours[n - 1]! > 0 ? " of direct sun" : ""}. Ground floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0]!)}</b>.</>}
+              : <>
+                  <b {...stylex.props(ps.b)}>{sunVerdict(b.hours[n - 1] ?? 0, b.hours[0] ?? 0, b.up)}</b>{" "}
+                  {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
+                    : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
+                  {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
+                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
+                </>}
             {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
           </p>
         </div>
@@ -365,6 +373,7 @@ function useSun() {
   // The page's sunlight brief: undefined while it is worked out, null when there is no 3D view to work it out in.
   const [brief, setBrief] = useState<SunBrief | null | undefined>(undefined);
   const briefDay = days.find((d) => d.key === "dec")!.day;
+  const summerDay = days.find((d) => d.key === "jun")!.day;
   const day = days.find((d) => d.key === key)!.day;
   const d = got && got.day === day ? got : null;
   // Opened from the Sunlight box or a sunlight question: the clock goes to the moment that shows the point
@@ -394,7 +403,7 @@ function useSun() {
       setAim("sun");
     }
   }, []);
-  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, open };
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open };
 }
 type SunState = ReturnType<typeof useSun>;
 
@@ -478,7 +487,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
-            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} onBrief={sun.setBrief}
+            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>

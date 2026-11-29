@@ -116,3 +116,11 @@ test("the sun view opens on the moment that shows the point", async () => {
   // A planned building that takes nothing falls back to the sunniest moment.
   expect(telling({ minutes, floors, kept: floors }, "loss")).toBe(620);
 });
+
+test("a plain call on the winter sun", async () => {
+  const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
+  expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
+  expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
+  expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
+});

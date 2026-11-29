@@ -53,3 +53,12 @@ export function telling(d: { minutes: readonly number[]; floors: readonly (reado
   const ks = score.flatMap((v, k) => (v === best ? [k] : []));
   return d.minutes[ks[Math.floor(ks.length / 2)]!]!;
 }
+
+/**
+ * A plain call on the winter sun (QA-117, "is 8 hours good?"): the share of the hours the sun is up that
+ * the top and ground floors get, on average.
+ */
+export function sunVerdict(top: number, ground: number, up: number): string {
+  const share = up > 0 ? (top + ground) / 2 / up : 0;
+  return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
+}

@@ -40,6 +40,8 @@ export interface HologramProps {
   onSunDay?: (d: DaySummary) => void;
   /** The page's sunlight brief: this day is worked out once the model is up, without opening the sun view. */
   brief?: string;
+  /** A summer day worked out with it, for the page's June figure. */
+  briefSummer?: string;
   onBrief?: (b: SunBrief) => void;
 }
 
@@ -201,7 +203,7 @@ export default function Hologram(p: HologramProps) {
         sunSend.current = (m) => {
           if (m.t === "brief") {
             if (m.outer) work.more(m.outer);
-            const b = work.brief(m.day);
+            const b = work.brief(m.day, m.summer);
             if (b) gotBrief(b);
             return;
           }
@@ -288,7 +290,7 @@ export default function Hologram(p: HologramProps) {
     outer.current ??= loadCells(p.cells, ring(p.lon, p.lat, 2, 2));
     void outer.current.then((cells) => {
       if (dead) return;
-      const m = { t: "brief", day: briefDay } as const;
+      const m = { t: "brief", day: briefDay, ...(p.briefSummer ? { summer: p.briefSummer } : {}) } as const;
       sunSend.current?.(sent.current ? m : { ...m, outer: cells });
       sent.current = true;
     });
