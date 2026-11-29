@@ -67,6 +67,9 @@ jobs:
           for d in raw warehouse work/tiles; do
             aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
+          # The owners job's lot-to-network list, for the network findings. The lot warehouse
+          # (warehouse/lots) rides in the sync above once buildings:build has saved it.
+          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
           test -n "$(ls -A "$DATA_DIR/raw" 2>/dev/null)" || { echo "state/ is not seeded yet; nothing to refresh"; exit 1; }
       - name: Pull what changed
         # 80 minutes of pulling, then the cubes and quality, inside the job's 150.
@@ -130,6 +133,9 @@ jobs:
           aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
       - name: Build and publish the networks
         run: bun pipeline owners:build
+      - name: Save the lot-to-network list
+        # The findings job tests each network's lots against buildings like them (ADR 0020).
+        run: aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/warehouse/owners/networks.json" "s3://$R2_BUCKET/state/warehouse/owners/networks.json"
 
   derived:
     needs: [points, owners]
@@ -157,6 +163,9 @@ jobs:
           for d in raw warehouse work/tiles; do
             aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
+          # The owners job's lot-to-network list, for the network findings. The lot warehouse
+          # (warehouse/lots) rides in the sync above once buildings:build has saved it.
+          aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
       - name: Indexes
         # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
         # how each landlord network's record ranks.
