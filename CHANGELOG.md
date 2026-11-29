@@ -5,6 +5,38 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
+
+- "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain
+  words ("Less safe than most of the city: Bushwick has about 1.6 times the city's rate of shootings
+  per resident"), then serious crimes, shootings and pedestrians hurt, each per 1,000 residents here
+  and citywide, with where the neighborhood falls among all of them. The map shows the first measure.
+- "Is Astoria noisy" answers the same way from noise complaints.
+
+## 2026-11-29 13:38 — Per-resident ranks don't crown near-empty tracts; the bike-lane answer draws its map
+
+- "Illegal parking hotspots", "which precincts have the most complaints" and every other per-resident
+  rank now order places by their rate weighed toward the city's by a typical place's residents, so a
+  tract of 1,900 people with one busy depot can't lead on that alone. Each row still shows its own rate.
+- "Does a new bike lane reduce crashes?" colors each neighborhood that got a lane by how its cyclist
+  injuries compared, instead of leaving rent on the map.
+
+## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
+
+- "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
+  more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
+  counts by place then move with the geocoding, and point to the citywide total instead.
+- The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
+  building makes. An address our index knows in one borough also checks the city's geocoder for the
+  same address in another, and asks which.
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
 ## 2026-11-29 13:30 — Busy buildings open on their records
 
 - On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active
@@ -27,6 +59,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
   not Citi Bike trips.
 
+
+## 2026-11-29 10:05 — Ask from any page
+
+- Building, ZIP code, tract and neighborhood pages now have the command line at the top (⌘K focuses
+  it). A question about "this building", "this block", "the landlord" or "here" typed there is
+  answered about the page's own place: "Are there rats on this block?" on a building page opens the
+  rodent inspections on that block. Anything else searches the city as usual.
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 ## 2026-11-29 11:40 — Planned buildings in the Sun view
 ## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door

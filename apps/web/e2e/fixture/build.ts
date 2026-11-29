@@ -30,6 +30,7 @@ import { PMTiles, type Source } from "pmtiles";
 import { writePmtiles } from "./pmtiles";
 import { inventFootprints } from "./footprints";
 import { inventPlanned } from "./planned";
+import { inventBusinesses } from "./businesses";
 
 const { values: args } = parseArgs({ options: { from: { type: "string" }, paths: { type: "string" }, out: { type: "string" } } });
 if (!args.from || !args.paths) throw new Error("usage: build.ts --from <bucket>/pub --paths <recorded paths> [--out <tar.gz>]");
@@ -82,7 +83,7 @@ for (const p of recorded) {
     basemapTiles.set(name!, list);
     continue;
   }
-  if (p.startsWith("buildings/") || p.startsWith("footprints/") || p === "manifest.json" || p.startsWith("manifests/buildings/") || p.startsWith("manifests/footprints/")) continue;
+  if (p.startsWith("buildings/") || p.startsWith("footprints/") || p === "manifest.json" || p.startsWith("manifests/buildings/") || p.startsWith("manifests/footprints/") || p.startsWith("businesses/") || p.startsWith("manifests/businesses/")) continue;
   if (await Bun.file(join(FROM, p)).exists()) await copy(p);
 }
 for (const name of tileNames) {
@@ -135,10 +136,13 @@ await put("manifests/buildings/fixture.json", buildings);
 await put("manifests/footprints/fixture.json", await inventFootprints(put, at));
 // One invented planned building south of the block, for the Sun view (planned.ts).
 await put("manifests/planned/fixture.json", await inventPlanned(put, at));
+// Invented businesses on the same block, for ⌘K business search and /biz pages (businesses.ts).
+await put("manifests/businesses/fixture.json", await inventBusinesses(put, at));
 await put("manifest.json", { ...root, datasets: { ...root.datasets,
   buildings: { version: "fixture", manifest: "manifests/buildings/fixture.json", refreshed_at: at },
   footprints: { version: "fixture", manifest: "manifests/footprints/fixture.json", refreshed_at: at },
-  planned: { version: "fixture", manifest: "manifests/planned/fixture.json", refreshed_at: at } } });
+  planned: { version: "fixture", manifest: "manifests/planned/fixture.json", refreshed_at: at },
+  businesses: { version: "fixture", manifest: "manifests/businesses/fixture.json", refreshed_at: at } } });
 
 // A tiny address index: real address points (no names), enough for the search box.
 await mkdir(join(stage, "work"), { recursive: true });
