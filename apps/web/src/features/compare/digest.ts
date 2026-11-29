@@ -151,3 +151,21 @@ export function highlights(
 }
 const capital = (s: string) =>
   /^[A-Z0-9]{2,}/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Three or more homes, every pair against every other. score(i, j) counts the measures that clearly
+ * favor i (a) and j (b). A home that reads better than each of the others is named as best; with
+ * none, each home lists the ones it beats.
+ */
+export function tournament(n: number, score: (i: number, j: number) => { a: number; b: number }) {
+  const beats: number[][] = Array.from({ length: n }, () => []);
+  const pairs: { i: number; j: number; win: number | null; of: number; by: number }[] = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const { a, b } = score(i, j);
+    const win = a === b ? null : a > b ? i : j;
+    if (win != null) beats[win]!.push(win === i ? j : i);
+    pairs.push({ i, j, win, of: a + b, by: Math.max(a, b) });
+  }
+  const best = n > 1 ? beats.findIndex((x) => x.length === n - 1) : -1;
+  return { pairs, beats, best: best >= 0 ? best : null };
+}

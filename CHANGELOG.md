@@ -5,11 +5,35 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 10:05 — No page scrolls sideways
+## 2026-11-29 10:15 — No page scrolls sideways
 
 - Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
   the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
   inside the chart.
+
+## 2026-11-29 09:45 — A clicked count lands on that count
+
+- Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
+  construction on the block, Worth knowing) opens the building page scrolled to that record type. Its
+  row is lit and the others step back, and a box above names the months it happened in, with a way
+  back.
+
+## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
+
+- A tab left open across a deploy keeps working: every build's code files stay available. If one
+  still fails to load, the page reloads once onto the new version, on the same view, instead of
+  showing an error.
+
+## 2026-11-29 10:05 — Three homes compared as three, and one count of open violations
+
+- Add a third home to a comparison and the verdict now covers all of them: which home reads better
+  than each of the others (or that none does), and every pair's score. Click a pair with A to see
+  it side by side. The new home is the one shown first, and the month-by-month records list every
+  home, not only the first two.
+- A building page gave two counts of open violations (12 in the report card, 13 under Still open).
+  Both now use HPD's live list of open violations, which is newer than the monthly records.
+- The street map's legend sits on its own plate, so a street name under it no longer runs through
+  "Same block".
 
 ## 2026-11-29 09:35 — A building goes by the address you searched
 

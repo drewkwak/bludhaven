@@ -19,7 +19,7 @@ import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
-import { lastBedbug, openViolations, rodents, sales, stabilized } from "./card";
+import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
@@ -27,6 +27,8 @@ import { keyText, networkTitle } from "../owners/words";
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
 const Hologram = lazy(() => import("./stage/hologram/Hologram"));
+// Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
+const LaneFocus = lazy(() => import("./LaneFocus"));
 
 
 
@@ -54,6 +56,21 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
     };
   }), [lot, meta, end]);
 
+  // A count clicked elsewhere ("HPD complaints 34" on /compare, a finding) arrives as #lane-<key>, or
+  // #lane-hpdviol-c for class C: the strip scrolls into view with that lane lit and its months named.
+  const [focus, setFocus] = useState<{ key: string; c: boolean } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const m = /^#lane-([a-z0-9]+)(-c)?$/i.exec(location.hash);
+      const key = m && lanes.some((l) => l.key === m[1] && !l.note) ? m[1]! : null;
+      setFocus(key ? { key, c: !!m![2] && key === "hpdviol" } : null);
+      if (key) document.getElementById("strip")?.scrollIntoView({ block: "start" });
+    };
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, [lanes]);
+
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
@@ -66,7 +83,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   const notLoaded = lanes.filter((l) => l.note).map((l) => l.label);
   const has = (k: string) => !!meta.measures?.some((x) => x.key === k);
   const openMeta = meta.measures?.find((x) => x.key === "hpdviol.open");
-  const open = openViolations(lot);
+  const open = openCounts(lot, v.openViol?.open);
   const bed = lastBedbug(lot);
   const rat = rodents(lot, end - 35, end);
   const sold = sales(lot);
@@ -79,7 +96,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           {lot.y ? `Built in ${lot.y}, a` : "A"}{" "}{kind ?? "building"}
           {lot.u != null ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
           {lot.f ? ` on ${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : ""}
-          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${count(v.network.n)} lots` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
+          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
         </>
       ) : null}
       {recent.length ? (
@@ -152,7 +169,9 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
       mid={
         <MapColumn stage={<StreetStage v={v} title={title} />}>
           <div {...stylex.props(s.strip)} id="strip">
-            <EventStrip
+            {focus ? <Suspense fallback={null}><LaneFocus lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
+              openHere={focus.key === "hpdviol" && !!v.openViol?.worst.length} /></Suspense> : null}
+            <EventStrip focus={focus?.key}
               lanes={lanes} start={START} end={end} label="Records filed against this lot by month"
               recentLabel="12 months" totalLabel="Since 2010" unitWord="month"
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
@@ -204,13 +223,13 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
             </Panel>
           ) : null}
           {v.network ? (
-            <Panel title="Landlord network" aside={`${count(v.network.n)} lots`} id="network"
+            <Panel title="Landlord network" aside={lotsText(v.network.n)} id="network"
               caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
               <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
               <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
           ) : null}
-          <Panel title="Same owner" aside={v.owner ? `${count(v.owner.n)} ${v.owner.n === 1 ? "lot" : "lots"}` : undefined} id="owner"
+          <Panel title="Same owner" aside={v.owner ? lotsText(v.owner.n) : undefined} id="owner"
             caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
               : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
             {v.owner && v.owner.lots.length ? (
@@ -279,17 +298,17 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {net || own ? (
         <div {...stylex.props(s.over)}>
-          <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span><span>{count((net ?? own)!.n)} lots</span></div>
+          <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span><span>{lotsText((net ?? own)!.n)}</span></div>
           {net ? (
             <>
               <p {...stylex.props(s.overP)}>
                 <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a> owns {count(net.units)} homes
                 {net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.
               </p>
-              {net.via.length ? <ul {...stylex.props(s.via)} aria-label="What links this lot">{net.via.slice(0, 3).map((k, i) => <li key={i}>{keyText(k)}{k.n > 1 ? ` · ${count(k.n)} lots` : ""}</li>)}</ul> : null}
+              {net.via.length ? <ul {...stylex.props(s.via)} aria-label="What links this lot">{net.via.slice(0, 3).map((k, i) => <li key={i}>{keyText(k)}{k.n > 1 ? ` · ${lotsText(k.n)}` : ""}</li>)}</ul> : null}
             </>
           ) : (
-            <p {...stylex.props(s.overP)}><b {...stylex.props(ps.b)}>{prettyOwner(own!.name)}</b> owns {count(own!.units)} homes on {count(own!.n)} lots in the city.</p>
+            <p {...stylex.props(s.overP)}><b {...stylex.props(ps.b)}>{prettyOwner(own!.name)}</b> owns {count(own!.units)} {own!.units === 1 ? "home" : "homes"} on {lotsText(own!.n)} in the city.</p>
           )}
         </div>
       ) : null}
@@ -429,7 +448,9 @@ const s = stylex.create({
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
-  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2 },
+  // A solid plate, so a street label drawn under the corner can't run through the legend's words.
+  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2,
+    backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
@@ -439,7 +460,7 @@ const s = stylex.create({
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },
-  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
+  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
   open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
@@ -454,3 +475,5 @@ const s = stylex.create({
   openMeta: { display: "block", marginTop: "2px", fontSize: t.sm, color: color.fg3 },
   more: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });
+
+const lotsText = (n: number) => `${count(n)} ${n === 1 ? "lot" : "lots"}`;

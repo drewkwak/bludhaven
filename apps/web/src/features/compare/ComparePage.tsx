@@ -15,12 +15,13 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
-import { highlights, outcome, sectionMark, type Highlight, type Mark } from "./digest";
+import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
 import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
 import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import { lowerName } from "../../lib/lowerName";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -51,12 +52,15 @@ const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
 /** The pair being compared: the first place and one other. Rows and places are cut down to those two. */
 interface Pair { es: CompareEntity[]; idx: [number, number]; groups: { title: string; rows: CompareRow[] }[] }
-function pairOf(v: CompareView, other: number): Pair {
-  const idx: [number, number] = [0, other];
+function pairOf(v: CompareView, other: number, first = 0): Pair {
+  const idx: [number, number] = [first, other];
   const es = v.entities.length >= 2 ? idx.map((i) => v.entities[i]!) : v.entities;
   const cut = (r: CompareRow): CompareRow => ({ def: r.def, cells: v.entities.length >= 2 ? idx.map((i) => r.cells[i] ?? null) : r.cells });
   return { es, idx, groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map(cut) })) };
 }
+
+/** Every home at once, for the month-by-month strip. */
+const pairAll = (v: CompareView): Pair => ({ es: v.entities, idx: [0, 1], groups: v.groups });
 
 const dist = (x: CompareEntity | undefined, k: AroundKey) => x?.near?.[k]?.m ?? null;
 /** A distance gap counts when it is at least 150 m and a third of the longer walk. */
@@ -72,10 +76,14 @@ const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) => (es.length 
 function calls(p: Pair) {
   const out: { section: string; label: string; who: number }[] = [];
   for (const g of p.groups) for (const r of g.rows) { const o = outcome(r); if (o.win != null) out.push({ section: g.title, label: r.def.label, who: o.win }); }
-  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${r.label.toLowerCase()}`, who: w }); }
-  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: f.label.toLowerCase(), who: w }); }
+  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${lowerName(r.label)}`, who: w }); }
+  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: lowerName(f.label), who: w }); }
   return out;
 }
+
+/** Three or more homes: every pair scored the way the two-home verdict scores one (digest.ts tournament). */
+const roundRobin = (v: CompareView) =>
+  tournament(v.entities.length, (i, j) => { const cs = calls(pairOf(v, j, i)); const a = cs.filter((c) => c.who === 0).length; return { a, b: cs.length - a }; });
 const markOf = (cs: { who: number }[]): Mark => {
   const a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
   if (!cs.length) return { kind: "even" };
@@ -107,7 +115,8 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: "schools" }) {
   const entities = v?.entities ?? [];
   const refs = entities.map((x) => x.ref);
-  const [other, setOther] = useState(1);
+  // The newest home is the one just added, so it is the one compared first.
+  const [other, setOther] = useState(Math.max(1, entities.length - 1));
   const vs = Math.min(other, Math.max(1, entities.length - 1));
   const p = v && entities.length ? pairOf(v, vs) : null;
   const two = !!p && p.es.length === 2;
@@ -140,8 +149,8 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       </>}
       midLabel="Map and verdict"
       mid={<>
-          <MapStage v={v} p={p} letters={letters} two={two} />
-          {two && p ? <Strip p={p} letters={letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
+          <MapStage v={v} p={p} letters={letters} two={two} pick={setOther} />
+          {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : "Add a home"}
       right={<>
@@ -407,7 +416,8 @@ function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: numbe
 }
 
 /** The map of both tracts with the places pinned, and the verdict card over it. */
-function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean }) {
+function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean; pick: (k: number) => void }) {
+  const rr = v && v.entities.length > 2 ? roundRobin(v) : null;
   const map = v?.map;
   const cs = two && p ? calls(p) : [];
   const sections = two && p ? [...p.groups.map((g) => g.title), ...(p.es.some((x) => x.near) ? ["Getting around"] : []), ...(p.es.some((x) => x.near?.flood) ? ["Flood risk"] : [])] : [];
@@ -444,7 +454,8 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
       ) : <div {...stylex.props(s.noMap)}>{p ? "No map for these places yet." : ""}</div>}
       {two && p ? (
         <div {...stylex.props(s.verdict)}>
-          <div {...stylex.props(s.vk)}><span>Verdict</span><span>{total} measures · {folded} too close to call or shared</span></div>
+          {rr ? <AllHomes v={v!} rr={rr} shown={p.idx[1]} pick={pick} /> : null}
+          <div {...stylex.props(s.vk, !!rr && s.vkPair)}><span>{rr ? <><Letter l={letters[0]!} /> against <Letter l={letters[1]!} /></> : "Verdict"}</span><span>{total} measures · {folded} too close to call or shared</span></div>
           <p {...stylex.props(s.vp)}>
             {!cs.length ? <>No measure clearly separates them.</> : <>
               <Letter l={letters[lead]!} /> {p.es[lead]!.title} reads better on <b {...stylex.props(s.vb)}>{win.length} of the {cs.length}</b> measures that clearly differ.
@@ -472,6 +483,32 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
       {map && two && map.meters != null ? (
         <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
       ) : null}
+    </div>
+  );
+}
+
+/** The verdict across three or more homes: who reads better than whom, each pair one click away. */
+function AllHomes({ v, rr, shown, pick }: { v: CompareView; rr: ReturnType<typeof roundRobin>; shown: number; pick: (k: number) => void }) {
+  const n = v.entities.length;
+  const name = (k: number) => <><Letter l={LETTERS[k]!} /> {v.entities[k]!.title}</>;
+  return (
+    <div {...stylex.props(s.all)}>
+      <div {...stylex.props(s.vk)}><span>Verdict, all {n} homes</span><span>each pair on the measures that clearly differ</span></div>
+      <p {...stylex.props(s.vp)}>
+        {rr.best != null ? <>{name(rr.best)} reads better than {n === 3 ? "both" : "each of the"} others.</>
+          : <>No home reads better than every other. {andList(rr.beats.flatMap((b, k) => (b.length ? [`${LETTERS[k]} beats ${andList(b.map((x) => LETTERS[x]!))}`] : [])))}{rr.beats.some((b) => b.length) ? "." : ""}</>}
+      </p>
+      <ul {...stylex.props(s.pairs)}>
+        {rr.pairs.map((x) => {
+          const on = x.i === 0 && x.j === shown;
+          const label = <><Letter l={LETTERS[x.i]!} ghost={x.win !== x.i} /> vs <Letter l={LETTERS[x.j]!} ghost={x.win !== x.j} /> <span {...stylex.props(s.soft)}>{x.win == null ? (x.of ? "even" : "no clear gap") : `${LETTERS[x.win]} on ${x.by} of ${x.of}`}</span></>;
+          return (
+            <li key={`${x.i}${x.j}`}>
+              {x.i === 0 ? <button type="button" aria-pressed={on} onClick={() => pick(x.j)} {...stylex.props(s.pairB, on && s.pairOn)}>{label}</button> : <span {...stylex.props(s.pairS)}>{label}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -724,6 +761,14 @@ const s = stylex.create({
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
   verdict: { position: "absolute", left: "50%", top: "20px", transform: "translateX(-50%)", width: "min(600px, calc(100% - 40px))", backgroundColor: color.instrument,
     border: `1px solid ${color.rule2}`, padding: "16px 20px 14px", backdropFilter: "blur(6px)" },
+  all: { paddingBottom: "10px", marginBottom: "10px", borderBottom: `1px solid ${color.rule2}` },
+  vkPair: { marginTop: "2px" },
+  pairs: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "6px" },
+  pairB: { appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg2, cursor: "pointer", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px",
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  pairOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg3 },
+  pairS: { fontSize: t.sm, color: color.fg2, paddingBlock: "3px", paddingInline: "8px", display: "inline-flex", alignItems: "center", gap: "4px" },
   vk: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   vp: { margin: 0, marginTop: "8px", marginBottom: "14px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, textWrap: "pretty" },
   vb: { fontWeight: t.w600, color: color.fg },
