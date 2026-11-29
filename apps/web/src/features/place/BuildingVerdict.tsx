@@ -1,6 +1,6 @@
 // "Is 475 Tompkins Ave a good building to rent in?" (QA-74): the call in plain words first ("Mostly
-// yes", "Mixed", "Think twice"), with its reasons; then each tenant-facing record per 100 homes
-// against the rest of the tax block (lib/buildingVerdict), the owner, and what records can't say.
+// yes", "Mixed", "Think twice"), with its reasons; then each tenant-facing record, the building's own
+// count with its comparison per home against the rest of the tax block in words, the rates folded away (lib/buildingVerdict), the owner, and what records can't say.
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
@@ -17,7 +17,13 @@ import { laneHref } from "../dossier/links";
 
 const YEARS = 3;
 const COLS = "minmax(0,1fr) 64px 64px";
-const st = stylex.create({ end: { textAlign: "end" } });
+// One number per row, the building's own count, so nobody has to work out which column is which (QA-105).
+const ONE = "minmax(0,1fr) auto";
+const st = stylex.create({
+  end: { textAlign: "end" },
+  wrap: { whiteSpace: "normal" },
+  more: { cursor: "pointer", listStylePosition: "inside" },
+});
 const rate = (v: number | null) =>
   v == null
     ? "–"
@@ -69,10 +75,10 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
           "The building records for this block aren't published yet, so there is no verdict."
         ) : (
           <>
-            Each record below is this building's count over {YEARS} years per 100 homes
-            {v!.units ? ` (it has ${count(v!.units)})` : ""}, against the other {count(v!.blockLots)} buildings with
-            homes on its tax block ({count(v!.blockHomes)} homes). A record counts against it only when it is at least
-            half again the block's rate and more than a stray one or two.{" "}
+            Each number below is this building's count over {YEARS} years; the words beside it compare that per home
+            {v!.units ? ` (it has ${count(v!.units)})` : ""} with the other {count(v!.blockLots)} buildings with homes
+            on its tax block ({count(v!.blockHomes)} homes). A record counts against it only when it is at least half
+            again the block's rate and more than a stray one or two.{" "}
             {d.owner ? <>Its owner's network, {titleCase(d.owner.name)}, is one question away.</> : null}
           </>
         )
@@ -104,16 +110,28 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
     >
       {v ? (
         <>
-          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
-            <span />
-            <span {...stylex.props(s.hcol, st.end)}>Here</span>
-            <span {...stylex.props(s.hcol, st.end)}>Block</span>
-          </div>
-          <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
+          <ol {...stylex.props(s.rows)} aria-label={`This building's records over ${YEARS} years, against its block`}>
             {v.lanes.map((l) => (
               <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} blockHomes={v.blockHomes} />
             ))}
           </ol>
+          <details>
+            <summary {...stylex.props(s.sub, st.more)}>Per 100 homes, here and on the block</summary>
+            <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
+              <span />
+              <span {...stylex.props(s.hcol, st.end)}>Here</span>
+              <span {...stylex.props(s.hcol, st.end)}>Block</span>
+            </div>
+            <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
+              {v.lanes.map((l) => (
+                <li key={l.lane} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.name)}>{cap(LANE_WORDS[l.lane])}</span>
+                  <span {...stylex.props(s.val)}>{rate(l.per100)}</span>
+                  <span {...stylex.props(s.val)}>{rate(l.block100)}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
           <a href={`/b/${bbl}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
             <span {...stylex.props(s.who)}>
               <span {...stylex.props(s.name, s.strong)}>Every record for {here}</span>
@@ -139,21 +157,20 @@ function LaneRow({
 }) {
   return (
     <li>
-      <a href={laneHref(bbl, l.lane.split(".")[0])} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+      <a
+        href={laneHref(bbl, l.lane.split(".")[0])}
+        {...stylex.props(s.row, s.anchor)}
+        style={{ gridTemplateColumns: ONE }}
+      >
         <span {...stylex.props(s.who)}>
           <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{cap(LANE_WORDS[l.lane])}</span>
-          <span {...stylex.props(s.sub)}>
-            {count(l.n)} here · {versusWords(l)}
-          </span>
+          <span {...stylex.props(s.sub, st.wrap)}>{versusWords(l)}</span>
         </span>
         <span {...stylex.props(s.cell)}>
-          <span {...stylex.props(s.val, l.side === "worse" && s.strong)}>{rate(l.per100)}</span>
+          <span {...stylex.props(s.val, l.side === "worse" && s.strong)}>{count(l.n)}</span>
           {units && blockHomes ? (
             <Spark values={l.byYear} typical={l.blockByYear.map((n) => (n * units) / blockHomes)} w={56} />
           ) : null}
-        </span>
-        <span {...stylex.props(s.cell)}>
-          <span {...stylex.props(s.val)}>{rate(l.block100)}</span>
         </span>
       </a>
     </li>

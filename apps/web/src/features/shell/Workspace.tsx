@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -10,7 +11,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -579,7 +580,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       if (kind === "nycha") return "a NYCHA development";
       return undefined;
     });
-    return names.every((n) => n) && names.length ? names.join(" vs ") : names.length ? undefined : "New York City";
+    return names.every((n) => n) && names.length ? placeList(names as string[]) : names.length ? undefined : "New York City";
   }, [focus?.name, search.sel.join(), places]);
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
@@ -588,7 +589,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const askedWhat = search.query && !primaryDs && !several
       ? paint?.title ?? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))].map((d) => LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d).join(" + ")
       : "";
-    const what = several ? `${several.map((m) => LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset).join(", ")}, side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+    const what = several ? `${several.length} measures side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
       + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
     const when = several ? "last three full years" : primaryDs || askedWhat ? (search.year ? String(search.year) : "latest year") : per;
@@ -676,7 +677,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
-        {paint || simple ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        {paint || simple || camOnly ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}

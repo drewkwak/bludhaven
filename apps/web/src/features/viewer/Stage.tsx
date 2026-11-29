@@ -271,14 +271,20 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null);
+    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
-  }, [cameras, ready]);
+  }, [cameras, ready, plain]);
   useEffect(() => {
     if (!cam) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCam(null);
-    addEventListener("keydown", esc);
-    return () => removeEventListener("keydown", esc);
+    // Escape closes the card only; caught first and marked handled, so the command line doesn't
+    // also clear the question behind it.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setCam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
   }, [cam]);
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
@@ -521,6 +527,8 @@ export const Stage = forwardRef<StageApi, {
           </button>
         </div>
         {markBest ? (
+          <>
+          <span {...stylex.props(s.modeLab)} aria-hidden="true">Draw as</span>
           <div {...stylex.props(s.mode)} role="group" aria-label="Draw as">
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
@@ -532,6 +540,7 @@ export const Stage = forwardRef<StageApi, {
               );
             })}
           </div>
+          </>
         ) : null}
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
@@ -624,6 +633,7 @@ const s = stylex.create({
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },

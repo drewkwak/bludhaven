@@ -163,3 +163,26 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
 });
+
+test("'is bushwick expensive' opens with a plain call on its median rent against the city", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("is bushwick expensive");
+  await commandLine(page).press("Enter");
+  const v = page.getByRole("complementary", { name: "Dossier" }).getByRole("region", { name: "Is it expensive" });
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Cheaper than most of the city|About typical for the city|More expensive than most of the city): Bushwick has a median rent of \$[\d,]+/, { timeout: 30_000 });
+  await readsClean(page, "is bushwick expensive");
+});
+
+test("'Williamsburg vs Bushwick' leads with what a renter weighs, Bushwick as one place (QA-103)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("Williamsburg vs Bushwick");
+  await commandLine(page).press("Enter");
+  const v = page.getByRole("complementary", { name: "Dossier" }).getByRole("region", { name: "Side by side" });
+  await expect(v.getByRole("list", { name: "Side by side" })).toBeVisible({ timeout: 30_000 });
+  await expect(v.getByRole("heading").first()).not.toHaveText(/differ most|percentile/);
+  await expect(v).not.toContainText(/Bushwick \((West|East)\)/);
+  await expect(v.getByRole("listitem").first()).toContainText(/Median rent|Serious crimes reported/);
+  await readsClean(page, "Williamsburg vs Bushwick");
+});

@@ -1,6 +1,7 @@
 // The Lens bar (interaction model v4): the question as chips that read like a sentence,
 // Measure · Where · When, plus the stacked steps. Every chip is a menu that edits URL state directly,
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -85,7 +86,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
   };
   const focusName = (() => {
-    if (search.sel.length > 1) return search.sel.map(nameOf).join(" vs ");
+    if (search.sel.length > 1) return placeList(search.sel.map(nameOf));
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];
@@ -148,7 +149,9 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
   const measureLabel = several
-    ? several.map((m) => lowerName(LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset)).join(", ")
+    ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
+      // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
+      `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
