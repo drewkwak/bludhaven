@@ -41,16 +41,16 @@ export function pairKey(boro: string | null | undefined, a: string | null | unde
 /** The SoQL for one year's counts by borough and street pair. */
 export const collisionQuery = (year: number, offset: number) => ({
   $select: [
-    "borough b", "on_street_name s1", "cross_street_name s2", "count(*) n",
-    "sum(number_of_persons_injured) inj", "sum(number_of_persons_killed) k",
-    "sum(number_of_pedestrians_injured) ped", "sum(number_of_cyclist_injured) cyc",
-    "sum(case(latitude > 40 and longitude < -73, latitude, true, 0)) slat",
-    "sum(case(latitude > 40 and longitude < -73, longitude, true, 0)) slon",
-    "sum(case(latitude > 40 and longitude < -73, 1, true, 0)) ngeo",
+    "borough AS b", "on_street_name AS s1", "cross_street_name AS s2", "count(*) AS n",
+    "sum(number_of_persons_injured) AS inj", "sum(number_of_persons_killed) AS k",
+    "sum(number_of_pedestrians_injured) AS ped", "sum(number_of_cyclist_injured) AS cyc",
+    "sum(case(latitude > 40 and longitude < -73, latitude, true, 0)) AS slat",
+    "sum(case(latitude > 40 and longitude < -73, longitude, true, 0)) AS slon",
+    "sum(case(latitude > 40 and longitude < -73, 1, true, 0)) AS ngeo",
   ].join(", "),
   $where: `crash_date >= '${year}-01-01T00:00:00' and crash_date < '${year + 1}-01-01T00:00:00' and on_street_name IS NOT NULL and cross_street_name IS NOT NULL`,
-  $group: "b, s1, s2",
-  $order: "b, s1, s2",
+  $group: "borough, on_street_name, cross_street_name",
+  $order: "borough, on_street_name, cross_street_name",
   $limit: "50000",
   $offset: String(offset),
 });

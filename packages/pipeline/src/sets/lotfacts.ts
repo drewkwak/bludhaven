@@ -84,6 +84,24 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   return { file, stamp };
 }
 
+/** Points along every line in a GeoJSON (Multi)LineString's coordinates, no further apart than `step` degrees. */
+export function densify(g: { coordinates: unknown }, step: number): [number, number][] {
+  const out: [number, number][] = [];
+  const isPt = (c: unknown): c is [number, number] => Array.isArray(c) && typeof c[0] === "number";
+  const lines = (c: unknown): [number, number][][] => (Array.isArray(c) && isPt(c[0]) ? [c as [number, number][]] : Array.isArray(c) ? c.flatMap(lines) : []);
+  for (const line of lines(g.coordinates)) {
+    for (let i = 0; i < line.length; i++) {
+      const a = line[i]!;
+      out.push([a[0], a[1]]);
+      const b = line[i + 1];
+      if (!b) continue;
+      const n = Math.max(0, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step - 1e-9) - 1);
+      for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / (n + 1), a[1] + ((b[1] - a[1]) * k) / (n + 1)]);
+    }
+  }
+  return out;
+}
+
 export async function buildLotFacts() {
   const src = Object.fromEntries(await Promise.all((Object.keys(LOTFACT_SOURCES) as (keyof typeof LOTFACT_SOURCES)[]).map(async (k) => [k, await pull(k)] as const))) as Record<keyof typeof LOTFACT_SOURCES, { file: string; stamp: string }>;
   const store = openStore();
@@ -113,11 +131,9 @@ export async function buildLotFacts() {
     .map((p) => [p.id, [p.name, p.acres, p.kind, p.lon, p.lat]]));
   const inside = await d.all<{ bbl: string; id: string; large: string | null }>(`SELECT l.bbl, arg_max(p.id, p.acres) id, arg_max(p.id, p.acres) FILTER (WHERE p.acres >= ${LARGE_PARK_ACRES}) large
     FROM lots l JOIN parks p ON ST_Contains(p.geom, l.g) GROUP BY l.bbl`);
-  // Edge points about every 20 m (segmentized in degrees: 0.0002° is ~17–22 m here).
-  const edge = await d.all<{ id: string; acres: number | null; lon: number; lat: number }>(`
-    WITH b AS (SELECT id, acres, ST_Segmentize(ST_Boundary(geom), 0.0002) g FROM parks),
-         p AS (SELECT id, acres, unnest(ST_Dump(ST_Points(g)), recursive := true) FROM b)
-    SELECT id, acres, ST_X(geom) lon, ST_Y(geom) lat FROM p`);
+  // Edge points about every 20 m (0.0002° is ~17–22 m here), densified here: DuckDB spatial has no ST_Segmentize.
+  const rings = await d.all<{ id: string; acres: number | null; gj: string }>(`SELECT id, acres, ST_AsGeoJSON(ST_Boundary(geom)) gj FROM parks`);
+  const edge = rings.flatMap((r) => densify(JSON.parse(r.gj) as { coordinates: unknown }, 0.0002).map(([lon, lat]) => ({ id: r.id, acres: r.acres, lon, lat })));
   const near = new Grid<string>(250), nearLarge = new Grid<string>(500);
   for (const p of edge) {
     const [x, y] = toXY(p.lon, p.lat);
