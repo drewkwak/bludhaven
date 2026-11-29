@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:00 — A real changelog, and docs for running your own copy
+
+- /changelog is rebuilt: releases grouped by day with sticky day headings, a permalink on every
+  entry, counts at the top, and a dataset picker for data refreshes. A day's data publishes fold into
+  one "Data refresh" row with each dataset's values and version.
+- Releases now come from the `CHANGELOG.md` shipped with each deploy, so the page is never empty
+  before the first data publish, and times are right on both sides of daylight saving.
+- New Atom feed at /changelog.xml for feed readers.
+- New docs: a rewritten README, `docs/architecture.md`, a fuller `docs/self-hosting.md` (every
+  step, every environment variable, the refresh, costs), `docs/data-sources.md` for every source's
+  terms and `docs/licences.md` for code, fonts and the basemap.
+- Licence fixes: the Furman Center comparison line no longer reaches the published rent files (its
+  terms don't cover republishing), and the Inter licence now ships beside the app's font.
+
 ## 2026-11-28 19:21 — Every page ready for search engines and link previews
 
 - Every building, tract, neighborhood and ZIP page has its own title and description written from
@@ -34,7 +48,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - New `bun pipeline index:binbbl`: building (BIN) to tax lot (BBL) for about 1.08 million
   buildings, in 1,292 small files, so finding an address's lot costs one request of a few kilobytes.
 
-## 2026-11-28 23:59 — Building pages, and pages for every tract, neighborhood and ZIP
+## 2026-11-28 18:56 — Building pages, and pages for every tract, neighborhood and ZIP
 
 - Every tax lot has its own page at /b/{BBL} (for example /b/1008350041). It names the building,
   its owner of record, homes, year built and floors, then shows every HPD, DOB and ECB violation,

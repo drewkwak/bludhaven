@@ -6,3 +6,4 @@ export * from "./search";
 export * from "./api";
 export * from "./format";
 export * from "./ask";
+export * from "./releases";

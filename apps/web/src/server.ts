@@ -9,6 +9,7 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { changelogAtom } from "./features/changelog/feed.server";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -49,6 +50,7 @@ export default createServerEntry({
       if (r) return r;
     }
     const site = siteFor(req.url);
+    if (url.pathname === "/changelog.xml") return changelogAtom(site);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;
     // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.

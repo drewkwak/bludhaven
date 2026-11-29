@@ -193,9 +193,6 @@ export async function buildRent() {
   const cb = await d.all<{ geo_type: string; geo_id: string; year: number; value: number; moe: number }>(
     `SELECT geo_type, geo_id, year::INT AS year, value, moe FROM read_parquet(${obs("acs1")}) WHERE geo_type IN ('city','borough') AND value IS NOT NULL ORDER BY year`,
   );
-  const fur = await d.all<{ year: number; value: number }>(
-    `SELECT year::INT AS year, value FROM read_parquet(${obs("furman")}) WHERE geo_type='city' AND value IS NOT NULL ORDER BY year`,
-  );
   const lane = (geoType: string, id?: string) => {
     const rs = cb.filter((r) => r.geo_type === geoType && (id === undefined || r.geo_id === id));
     return {
@@ -236,7 +233,7 @@ export async function buildRent() {
     rises,
     city: lane("city"),
     boroughs: Object.fromEntries(boroughIds.map((id) => [id, lane("borough", id)])),
-    furman: { years: fur.map((r) => r.year), "real-all": fur.map((r) => Math.round(r.value * factor(cpi, "real-all", base, 2025))) },
+    // Furman Center CoreData stays in the warehouse as a cross-check: its terms don't cover republishing.
     cpi: { base, note: "CPI-U, New York-Newark-Jersey City; 2025 has 11 of 12 months (BLS published no October 2025 index)." },
   };
 
