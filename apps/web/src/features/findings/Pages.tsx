@@ -9,7 +9,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { Evidence, Mini } from "./Evidence";
 import { Share } from "./Share";
 import type { PublicFindings } from "./data.server";
-import { certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
+import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
 
 function Top({ crumb }: { crumb: string }) {
@@ -30,7 +30,7 @@ const Method = ({ fdr }: { fdr: number }) => (
 );
 
 export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: string }) {
-  const live = v?.findings.filter((f) => f.status === "published" && f.kind !== "data_change") ?? [];
+  const live = v?.findings.filter((f) => f.status === "published" && f.kind !== "data_change").sort(byStrength) ?? [];
   const changes = v?.findings.filter((f) => f.status === "published" && f.kind === "data_change") ?? [];
   const retired = v?.findings.filter((f) => f.status === "retired") ?? [];
   return (
