@@ -205,3 +205,12 @@ test("sets:monthly: zero-filled city and borough lanes; boroughs sum to the city
   expect(ymText(lastFull(city, ym(2023, 1)))).toBe("2024-11");
   expect(ymText(lastFull(city, ym(2023, 1), 2))).toBe("2024-09");
 });
+
+test("sets:area: square feet in State Plane to km², and park share capped at the land", async () => {
+  const { km2, share, SQFT_PER_KM2 } = await import("../src/sets/area");
+  expect(Math.round(SQFT_PER_KM2)).toBe(10763867);
+  expect(km2(SQFT_PER_KM2 * 2.5)).toBe(2.5);
+  expect(share(1, 4)).toBe(0.25);
+  expect(share(5, 4)).toBe(1);
+  expect(share(1, 0)).toBe(0);
+});
