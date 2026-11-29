@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:59 — A new question starts from its own view
+
+- An Ask answer opened after another view kept that view's place, year and baseline when the new
+  answer named none ("noise in Harlem vs East Harlem" asked after a Brooklyn question stayed
+  focused on Brooklyn). Answers now open exactly the view they describe.
+- "Counted per nta" reads "Counted per neighborhood".
+
 ## 2026-11-28 21:00 — Failing restaurants by name
 
 - When the map shows restaurant inspection violations, a selected tract, neighborhood or ZIP code's

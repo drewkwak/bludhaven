@@ -192,7 +192,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (ds.kind === "rent") {
     assumptions.push("Typical tract: the median of tract medians");
     if (s.dollars === "real") assumptions.push("In 2025 dollars");
-  } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level}, latest full year unless one is named`);
+  } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level === "nta" ? "neighborhood" : "ZIP code"}, latest full year unless one is named`);
   if (s.from != null && !spec.from) assumptions.push(`Since ${s.from}, as the question names no start year`);
   if (place?.kind === "nta") assumptions.push("2020 neighborhood boundaries");
   if (jb) {
