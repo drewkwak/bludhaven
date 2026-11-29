@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
+
 ## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
 
 - Comparing places now leads with median rent, then serious crime, shootings, housing-code violations
