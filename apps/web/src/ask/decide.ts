@@ -134,21 +134,21 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   const sl = shortlist(cat, q);
-  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it only when the question names exactly this" : ""}`;
+  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it when the question asks about exactly this kind of place or record, even in other words" : ""}`;
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {
     kind: {
       type: "choice",
       instructions: "What kind of request is this, for a public-data map of New York City?",
       criteria: {
-        data: "Asks about places in New York City that public data can show: counts, complaints, rents, where something is most or least, how it changed",
+        data: "Asks about places in New York City that public data can show: where things are (offices, stations, sites, towers), counts, complaints, rents, where something is most or least, how it changed. Asking where a hazard or risk is located is data",
         private_person: "About a specific private person or would identify one (a landlord, a neighbor, someone by name)",
-        advice: "Asks for a prediction, legal or medical advice, a safety judgment or an opinion",
+        advice: "Asks for a prediction, legal or medical advice, a safety judgment or an opinion about what to do; not a question of where something is",
         outside_nyc: "About somewhere outside New York City",
         not_data: "Not a data question: chat, jokes, instructions, coding, anything else",
       },
     },
-    dataset: { type: "choice", instructions: "Which dataset answers the question?", criteria: datasets },
+    dataset: { type: "choice", instructions: "Which dataset answers the question? Prefer the dataset whose name names the kind of place or thing asked about (its locations, sites or listings) over 311 service requests, which only record complaints and requests about things.", criteria: datasets },
     lens: { type: "choice", instructions: "If the question is about rent, does it ask about the rent level or about how rent changed over time?", criteria: { amount: "The level: how much, expensive, cheap", change: "Change over time: rose, fell, grew, since a year" } },
     rank: { type: "choice", instructions: "Does it ask where something is highest or lowest?", criteria: { none: "No ranking", top: "Where it is highest, most, worst, priciest", bottom: "Where it is lowest, least, cheapest" } },
     nycha: { type: "choice", instructions: "How does the question involve NYCHA public housing?", criteria: { none: "Not about public housing", only: "Where public housing developments are", around: "Near or around public housing", inside: "Inside or on public housing", outside: "Away from public housing", compare: "Comparing near and away from public housing" } },
@@ -191,7 +191,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     const top = ds.ranked.slice(0, 4).filter(([id]) => cat.byId.has(id)).map(([id]) => cat.byId.get(id)!);
     const criteria: Record<string, string> = Object.fromEntries(top.map((d) => [d.id, describe(d, true)]));
     criteria.none = "None of these";
-    const r3 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { dataset: { type: "choice", instructions: "Which dataset answers the question?", criteria } } });
+    const r3 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { dataset: { type: "choice", instructions: "Which dataset answers the question? Prefer the one whose name names the kind of place or thing asked about over 311 service requests.", criteria } } });
     const u3 = usageOf(r3);
     usage.in += u3.in;
     usage.out += u3.out;
