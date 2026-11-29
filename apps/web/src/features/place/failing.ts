@@ -55,4 +55,14 @@ export const day = (d: string | null | undefined) => {
   return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d ?? "";
 };
 /** City records shout ("JOE'S PIZZA"): an all-caps name reads as title case ("Joe's Pizza"). */
+/**
+ * A building's name in a ranking (QA-91): its address when it has a house number; a street alone
+ * ("LINCOLN AVENUE") says which lot on it, since a street can't lead a ranking of buildings.
+ */
+export const lotName = (address: string | null | undefined, bbl: string) => {
+  const lot = `block ${Number(bbl.slice(1, 6))}, lot ${Number(bbl.slice(6))}`;
+  if (!address) return `Tax lot ${bbl.slice(0, 1)}-${bbl.slice(1, 6)}-${bbl.slice(6)}`;
+  return /^\d/.test(address.trim()) ? titleCase(address) : `A building on ${titleCase(address)} (${lot})`;
+};
+
 export const titleCase = (x: string) => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : x);

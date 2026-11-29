@@ -21,6 +21,8 @@ import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
 import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
+import { SaleWatch } from "./SaleWatch";
+import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { networkRecordText } from "./networkRecord";
@@ -95,6 +97,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   const rat = rodents(lot, end - 35, end);
   const sold = sales(lot);
   const stab = stabilized(lot);
+  const watch = saleWatch(lot, end);
 
   const lede = (
     <>
@@ -221,6 +224,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
       }
       right={
         <>
+          {watch ? <SaleWatch w={watch} /> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
