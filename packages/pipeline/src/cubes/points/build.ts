@@ -129,6 +129,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
+  if (!cats.length) return log(`${s.dataset}: no rows in range, skipped`);
   const topK = s.topK ?? 8;
   const keepRx = (s.keep ?? []).map((k) => k.toLowerCase());
   const mapping = new Map<string, { key: string; label: string }>();
