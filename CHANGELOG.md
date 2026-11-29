@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 12:30 — License-plate readers
+
+- A new set: the license-plate readers (Flock Safety and others) that volunteers have mapped on
+  OpenStreetMap in the five boroughs, with who runs each one and which way it faces, counted by
+  borough, tract, neighborhood and ZIP. The city publishes no list of its own, so this one is
+  marked community-mapped and incomplete.
+
 ## 2026-11-29 12:00 — Building records stay current
 
 - The named records behind a building's counts (violations, complaints, evictions, sales and the

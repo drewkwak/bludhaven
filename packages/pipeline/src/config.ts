@@ -29,6 +29,10 @@ export const config = {
     /** The MTA's subway schedule (GTFS static), refreshed by the MTA as service changes. */
     gtfsSubway: env("GTFS_SUBWAY", "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip")!,
   },
+  osm: {
+    /** An OpenStreetMap Overpass API endpoint (read-only queries; ODbL data, attribution required). */
+    overpass: env("OVERPASS_API", "https://overpass-api.de/api/interpreter")!,
+  },
   ehdp: {
     /** The Health Department's Environment and Health Data Portal data repository (raw files). */
     base: env("EHDP_DATA", "https://raw.githubusercontent.com/nychealth/EHDP-data/production")!,
