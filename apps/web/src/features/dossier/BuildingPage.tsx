@@ -100,7 +100,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
     <>
       {kind || lot.y || lot.u != null ? (
         <>
-          {lot.y ? `Built in ${lot.y}, a` : "A"}{" "}{kind ?? "building"}
+          {lot.y ? `Built in ${lot.y}, ${article(kind ?? "building")}` : titleFirst(article(kind ?? "building"))}{" "}{kind ?? "building"}
           {lot.u != null ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
           {lot.f ? ` on ${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : ""}
           {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
@@ -550,4 +550,7 @@ const s = stylex.create({
   more: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });
 
+/** "a" or "an" before a word ("an elevator apartment building"). */
+const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
+const titleFirst = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 const lotsText = (n: number) => `${count(n)} ${n === 1 ? "lot" : "lots"}`;
