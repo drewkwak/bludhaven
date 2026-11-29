@@ -11,6 +11,10 @@ import { bikeAt, bikeTally, boroughIn, rankIntersections, X, xName, type XBy, ty
 import type { Nav } from "../shell/Workspace";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
+import { useAnswerMap } from "../../lib/answerPaint";
+
+/** Intersections drawn as rings: the worst ones, more than the list shows. */
+const MAPPED = 100;
 
 const SHOWN = 15;
 /** The pipeline's distance for a bike route to count at a corner, when the index predates naming it. */
@@ -31,6 +35,14 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
   const boro = boroughIn(q ?? "");
   const rows = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, SHOWN) : [];
   const head = by === "cyc" ? X.cyc : by === "ped" ? X.ped : undefined;
+  const all = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, MAPPED) : [];
+  const size = head ?? X.injured;
+  useAnswerMap(ix ? {
+    kind: "points",
+    points: all.flatMap(({ row, t: v }) => (row[3] != null && row[4] != null ? [[row[3], row[4], v[size]!] as [number, number, number]] : [])),
+    title: `${TITLE[by]}${boro ? ` in ${title(boro)}` : ""}`,
+    unit: `${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people injured"} since ${ix.ranked_from}, one ring per intersection, the worst ${count(all.length)}`,
+  } : null, [ix, by, boro]);
   const go = (nta: string | null) => nta && nav({ layers: ["collisions", "boro"], sel: [`nta:${nta}`], level: "nta", rank: undefined, steps: [], cat: by === "cyc" ? "cyclists_injured" : by === "ped" ? "pedestrians_injured" : undefined, query: undefined }, { push: true });
   // Cyclist rankings read against the street: which of the worst corners have a bike lane at all.
   const near = ix?.bike_near_m ?? BIKE_NEAR_M;
