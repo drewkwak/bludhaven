@@ -21,6 +21,7 @@ import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
+import { acsRentCap } from "./pumsRent";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
@@ -28,6 +29,7 @@ import type { Focus } from "../../lib/stats";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
+const DistrictRent = lazy(() => import("./DistrictRent").then((m) => ({ default: m.DistrictRent })));
 const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
@@ -279,21 +281,23 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   if (!p || !fr || !places) return <Skeleton kind="Census tract" id={id} />;
   const rentBlock = (
     <>
+      <Suspense fallback={null}><DistrictRent level="tract" id={id} /></Suspense>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
           <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+        ) : top ? (
+          <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
         ) : (
           <>
-            Median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}{top ? " or more" : ""}</b> a month
+            In this tract, from the Census tables, median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}</b> a month
             {m != null ? ` (${moeUsd(m, v)}, ${per(r, r.year)})` : ` (${per(r, r.year)})`}
-            {top ? ", the survey's top code, so the true median is higher." : null}
             {!top && a?.change != null ? (
               a.clear ? (
                 <>, <b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation.</>
               ) : (
                 <>, {pct(a.change)} since {per(r, r.from)} after inflation, which is within the margin of error ({"±"} {a.changeMoe?.toFixed(1)}%), so not a clear change.</>
               )
-            ) : !top ? "." : null}
+            ) : "."}
           </>
         )}
       </p>
@@ -315,7 +319,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
           <tbody>
             <tr {...stylex.props(s.go)}>
               <td {...stylex.props(s.td)}>Median rent</td>
-              <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v, m) : "–"}</td>
+              <td {...stylex.props(s.td, s.v)}>{v == null ? "–" : top ? `${usd(acsRentCap(r.year))}+` : usd(v, m)}</td>
               <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
@@ -527,9 +531,12 @@ function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, e
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
+      {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>
-        {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
-          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
+        {a.value == null ? <>No published median for {per(r, r.year)}.</> : a.top ? (
+          <>The median gross rent here is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): at the survey's cap, so the true median is higher.</>
+        ) : (
+          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
