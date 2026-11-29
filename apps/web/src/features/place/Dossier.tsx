@@ -135,12 +135,14 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
 function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
-  r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
+  r: Resolved; ranked: { id: string; v: number | null; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
+  const capped = ranked.filter((x) => x.capped);
   const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
@@ -148,22 +150,25 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ranked.slice(from).map((x, j) => {
+          {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
             const t0 = places?.tract[x.id];
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
-                <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
+                <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
                 <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
-                <td {...stylex.props(s.td, s.v)}>{x.v != null ? fmt(x.v) : "–"}</td>
+                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+      <p {...stylex.props(s.mth)}>
+        {capped.length > 1 ? `${count(capped.length)} tracts are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+      </p>
     </div>
   );
 }

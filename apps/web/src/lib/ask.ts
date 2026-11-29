@@ -94,7 +94,9 @@ export function slotValues(a: {
   if (m != null) out.value = fmt(m);
   out.count = count(rows.length);
   rows.sort((p, q) => q.v! - p.v!);
-  if (rows[0]) { out.top = tractName(places, rows[0].id); out.topValue = fmt(rows[0].v!); }
+  // A top-coded median ("$3,619+") ties with every other one at the cap: name the tie, not a tract.
+  const capped = r.lens === "amount" ? rows.filter((x) => x.v === rows[0]?.v && fr.areas[fr.ids.indexOf(x.id)]?.top).length : 0;
+  if (rows[0]) { out.top = capped > 1 ? `${count(capped)} tracts tied at the Census cap` : tractName(places, rows[0].id); out.topValue = `${fmt(rows[0].v!)}${capped ? "+" : ""}`; }
   const last = rows[rows.length - 1];
   if (last) { out.bottom = tractName(places, last.id); out.bottomValue = fmt(last.v!); }
   return out;

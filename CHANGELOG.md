@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:00 — Ties at the Census cap
+
+- "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
+  Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and
+  the ten shown were simply the ten with the lowest tract IDs (Brooklyn's county code sorts before
+  Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
+  Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
+  how many share the cap. This applies to every ranked measure, not just rent.
+
 ## 2026-11-28 22:50 — Building and place pages stand on the map
 
 - A building page is now a workspace: the dossier on the left with a report card (are the

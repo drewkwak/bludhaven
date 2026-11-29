@@ -91,14 +91,15 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
           <li key={x.id}>
             <button type="button" onPointerEnter={() => onHover(x.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(x.id)} onBlur={() => onHover(null)}
               onClick={() => onPick(x.id)} {...stylex.props(s.row)}>
-              <span {...stylex.props(s.n)}>{i + 1}</span>
+              <span {...stylex.props(s.n)}>{x.capped && d.capped ? "=1" : i + 1}</span>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, i === 0 && s.first)}>{x.name}</span><span {...stylex.props(s.whoSub)}>{d.per && x.n != null ? `${count(x.n)} ${d.per.unit}` : x.sub}</span></span>
-              <span {...stylex.props(s.val, i === 0 && s.first)}>{fmt(d.unit, x.value)}</span>
+              <span {...stylex.props(s.val, i === 0 && s.first)}>{fmt(d.unit, x.value)}{x.capped ? "+" : ""}</span>
               <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, i === 0 && s.barFirst)} style={{ inlineSize: `${(Math.abs(x.value) / max) * 100}%` }} /></span>
             </button>
           </li>
         ))}
       </ol>
+      {d.capped ? <p {...stylex.props(s.note)}>{count(d.capped)} are tied at the Census cap of {fmt(d.unit, d.rows[0]!.value)}+: the survey says only that their median is at least that, so these three are not ahead of the rest.</p> : null}
       <p {...stylex.props(s.note)}>{d.per ? `Per 1,000 ${d.per.of} (ACS), so big places don't lead by size alone; places with too few ${d.per.of} to carry a rate are left out. ` : ""}{d.more ? `And ${count(d.more)} more, all outlined on the map.` : "Outlined on the map."} Hover a row to find it there.</p>
     </div>
   );
