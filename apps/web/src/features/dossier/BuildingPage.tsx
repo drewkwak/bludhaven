@@ -111,7 +111,10 @@ export function BuildingPage({ v }: { v: BuildingView }) {
       kind="Building" id={`BBL ${formatBbl(v.bbl)}`} title={title}
       where={<>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}{lot.aka && lot.aka.length > 1 ? <span {...stylex.props(ps.dim)}> · also {lot.aka.filter((a) => a !== lot.a).slice(0, 3).map((a) => prettyAddress(a)).join(", ")}</span> : null}</>}
       lede={lede}
-      actions={place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
+      actions={<>
+        {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
+        <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(ps.action)}>Compare with another home</a>
+      </>}
       main={
         <>
           <Section title="Records, month by month" aside={`2010 to ${monthShort(end)}`} id="strip">
