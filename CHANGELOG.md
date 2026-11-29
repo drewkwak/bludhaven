@@ -5,6 +5,19 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
 - Adding another address on a comparison opened a blank "Something broke" page; it now loads the

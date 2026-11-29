@@ -60,7 +60,7 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
       <ul {...stylex.props(s.list)}>
         {shown.map((c) => (
           <li key={c.id} {...stylex.props(s.card)}>
-            <button type="button" onClick={() => nav({ steps: [], ...c.go, q: c.q }, { push: true })} {...stylex.props(s.q)}>{c.q}</button>
+            <button type="button" onClick={() => nav({ ...c.go, q: c.q }, { push: true, fresh: true })} {...stylex.props(s.q)}>{c.q}</button>
             <div {...stylex.props(s.meta)}>
               {c.values.length ? <Spark values={c.values} w={56} h={14} /> : null}
               <span {...stylex.props(s.why)}>{c.why}</span>
@@ -77,7 +77,7 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
-                <button type="button" onClick={() => nav({ steps: [], layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, year: undefined, sel: [], rank: undefined, q: undefined }, { push: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)} title={f.caveat}>{f.caveat}</span>
