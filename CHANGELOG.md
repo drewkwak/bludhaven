@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 08:35 — The search bar shows what it understands
+
+- Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
+  neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
+- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+  building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
+
 ## 2026-11-29 07:20 — Compare says when the winner has something against it
 
 - "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings

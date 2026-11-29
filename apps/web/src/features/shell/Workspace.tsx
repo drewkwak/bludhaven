@@ -36,7 +36,8 @@ import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { profileQuery } from "../../lib/profileRef";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
+import { pageLoad } from "../../lib/pageLoad";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
@@ -255,7 +256,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
   // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
   const [building, setBuilding] = useState<Building | null>(null);
-  const navigate = useNavigate();
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // An address lands on its building: the building page when building records are published and the
@@ -274,7 +274,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
-    const open = (bbl: string | undefined) => (bbl ? void navigate({ href: `/b/${bbl}` }) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}`) : toTract());
     if (p.bbl) return open(p.bbl);
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
@@ -349,9 +349,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         trackQuestion("parse", q);
         setAsk(null);
         if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
-        else void navigate({ href: r.href });
+        else pageLoad(r.href);
       });
-  }, [nav, navigate, search, building, askModel, routes, addressFallback]);
+  }, [nav, search, building, askModel, routes, addressFallback]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);

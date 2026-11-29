@@ -10,7 +10,6 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
-import { useNavigate } from "@tanstack/react-router";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
@@ -18,8 +17,10 @@ import { geocode, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Pars
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
+import { Examples, EXAMPLES, EXAMPLES_ID } from "./Examples";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import { pageLoad } from "../../lib/pageLoad";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }
 
@@ -35,7 +36,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -74,6 +74,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
   }, [q]);
+  // The examples list: open while the empty query has focus, until Escape or typing.
+  const [focused, setFocused] = useState(false);
+  const [exClosed, setExClosed] = useState(false);
+  const [ex, setEx] = useState(0);
+  const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  const pages = [
+    { href: "/compare", label: "Compare two homes" },
+    ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
+    { href: "/places", label: "Every neighborhood and ZIP" },
+    { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
+  ];
+  const runExample = (text: string) => { setQ(text); setExClosed(true); void submit(text); };
   const pick = (h: AddressHit) => {
     picked.current = h.label;
     // The question log keeps an address search only as its tract (ADR 0017).
@@ -94,7 +106,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
-      return void navigate({ href: `/z/${zip}` });
+      return pageLoad(`/z/${zip}`);
     }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
@@ -154,9 +166,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} onFocus={() => void import("../../lib/questions")} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
-            role="combobox" aria-expanded={hits.length > 0} aria-controls="bh-address-list" aria-activedescendant={hits.length ? `bh-addr-${active}` : undefined}
+          <input ref={input} onFocus={() => { setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+            role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
+            aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
+              if (showEx && !e.metaKey && !e.ctrlKey) {
+                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(EXAMPLES.length - 1, i + 1)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => Math.max(0, i - 1)); }
+                if (e.key === "Enter") { e.preventDefault(); return runExample(EXAMPLES[ex]!.q); }
+                if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
+              }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(q, true); return; }
               if (!hits.length) return;
@@ -164,8 +183,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
               if (e.key === "Escape") setHits([]);
             }}
-            onBlur={() => setTimeout(() => setHits([]), 120)}
-            aria-label="Ask about any place or dataset" placeholder="Ask about an address, a neighborhood, or anything in the data" {...stylex.props(s.input)} />
+            onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
+            aria-label="Ask about any place or dataset" placeholder="Type an address, a neighborhood, a ZIP, or a question" {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>
@@ -184,6 +203,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
+        {showEx ? <Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} />}
       </div>

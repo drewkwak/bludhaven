@@ -30,3 +30,15 @@ describe("a ZIP code alone opens its page", () => {
     for (const q of ["rent in 11216", "11216 evictions", "1121", "112160"]) expect(zipOnly(q)).toBeUndefined();
   });
 });
+
+describe("the examples under the command line", () => {
+  test("address examples are read as addresses, the rest are not", async () => {
+    const { EXAMPLES } = await import("../src/lib/examples");
+    const { looksLikeAddress } = await import("../src/lib/parse");
+    for (const x of EXAMPLES) {
+      const isAddress = looksLikeAddress(x.q) || addressesIn(x.q).length > 0;
+      expect([x.q, isAddress]).toEqual([x.q, x.group === "Addresses" || (x.group === "" && /\d+ \w+ St/.test(x.q))]);
+    }
+    expect(EXAMPLES.filter((x) => zipOnly(x.q)).map((x) => x.q)).toEqual(["11216"]);
+  });
+});
