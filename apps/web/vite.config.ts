@@ -10,7 +10,12 @@ import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 
 const E2E = process.env.E2E === "1";
-const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
+const DATA = resolve(
+  __dirname,
+  "../..",
+  process.env.DATA_DIR ?? ".data",
+  "bucket",
+);
 
 /**
  * Development and `vite preview`: serve the local bucket's pub/ folder at /pub, the way the
@@ -18,7 +23,11 @@ const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucke
  * Tiles go through the same handler the tile Worker uses.
  */
 function localPub(): Plugin {
-  const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
+  const MIME: Record<string, string> = {
+    json: "application/json",
+    bin: "application/octet-stream",
+    xml: "application/atom+xml",
+  };
   return {
     name: "bludhaven-local-pub",
     configureServer(server) {
@@ -33,16 +42,29 @@ function localPub(): Plugin {
     let api: ReturnType<typeof makeApp> | undefined;
     middlewares.use(async (req, res, next) => {
       // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
-      if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+      if (
+        !(req.url ?? "").startsWith("/api/v1/") ||
+        (req.url ?? "").startsWith("/api/v1/ask")
+      )
+        return next();
       try {
-        api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
+        api ??= makeApp(() =>
+          nodeDb(resolve(DATA, "../work/addresses.sqlite")),
+        );
         const r = await api.fetch(new Request(`http://localhost${req.url}`));
         res.statusCode = r.status;
         r.headers.forEach((v, k) => res.setHeader(k, v));
         res.end(Buffer.from(await r.arrayBuffer()));
       } catch (e) {
         res.statusCode = 503;
-        res.end(JSON.stringify({ type: "about:blank", title: "Address index not built", status: 503, detail: String(e) }));
+        res.end(
+          JSON.stringify({
+            type: "about:blank",
+            title: "Address index not built",
+            status: 503,
+            detail: String(e),
+          }),
+        );
       }
     });
     middlewares.use(async (req, res, next) => {
@@ -51,7 +73,8 @@ function localPub(): Plugin {
       const path = decodeURIComponent(url.slice(5).split("?")[0]!);
       if (path.includes("..")) return next();
       // The end-to-end fixture is cut from the files a test run asks for (e2e/fixture/build.ts).
-      if (process.env.E2E_RECORD) await appendFile(process.env.E2E_RECORD, `${path}\n`);
+      if (process.env.E2E_RECORD)
+        await appendFile(process.env.E2E_RECORD, `${path}\n`);
       try {
         const tile = await tileResponse(
           async (key, offset, length) => {
@@ -60,7 +83,10 @@ function localPub(): Plugin {
             try {
               const buf = Buffer.alloc(length);
               const { bytesRead } = await fh.read(buf, 0, length, offset);
-              return buf.buffer.slice(buf.byteOffset, buf.byteOffset + bytesRead) as ArrayBuffer;
+              return buf.buffer.slice(
+                buf.byteOffset,
+                buf.byteOffset + bytesRead,
+              ) as ArrayBuffer;
             } finally {
               await fh.close();
             }
@@ -75,14 +101,25 @@ function localPub(): Plugin {
           return;
         }
         const file = `${DATA}/pub/${path}`;
-        if (!(await stat(file).then((s) => s.isFile()).catch(() => false))) {
+        if (
+          !(await stat(file)
+            .then((s) => s.isFile())
+            .catch(() => false))
+        ) {
           res.statusCode = 404;
           return res.end("not found");
         }
         const ext = path.split(".").pop() ?? "";
-        const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
+        const hashed =
+          /\.[0-9a-f]{8}\.[a-z]+$/.test(path) ||
+          path.startsWith("manifests/") ||
+          path.startsWith("profiles/") ||
+          path.startsWith("buildings/");
         res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
-        res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
+        res.setHeader(
+          "cache-control",
+          hashed ? "public, max-age=31536000, immutable" : "public, max-age=60",
+        );
         res.end(await readFile(file));
       } catch (e) {
         res.statusCode = 500;
@@ -99,16 +136,38 @@ function localPub(): Plugin {
  * test/optimize-deps.test.ts fails when an import is missing from this list.
  */
 export const OPTIMIZE = [
-  "react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime",
-  "@tanstack/react-router", "@tanstack/react-virtual", "@stylexjs/stylex",
-  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect", "web-vitals",
+  "react",
+  "react-dom",
+  "react-dom/client",
+  "react/jsx-runtime",
+  "react/jsx-dev-runtime",
+  "@tanstack/react-router",
+  "@tanstack/react-virtual",
+  "@stylexjs/stylex",
+  "maplibre-gl",
+  "pmtiles",
+  "d3-scale",
+  "d3-shape",
+  "effect",
+  "web-vitals",
 ];
 
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
   optimizeDeps: { include: OPTIMIZE },
-  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
+  environments: {
+    ssr: {
+      optimizeDeps: {
+        include: OPTIMIZE.filter(
+          (d) =>
+            d !== "maplibre-gl" &&
+            d !== "react-dom/client" &&
+            d !== "web-vitals",
+        ),
+      },
+    },
+  },
   plugins: [
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
@@ -117,10 +176,22 @@ export default defineConfig({
     // and keep no Durable Object state between runs (the Ask answer cache would leak across them).
     cloudflare(
       E2E
-        ? { viteEnvironment: { name: "ssr" }, configPath: "e2e/wrangler.jsonc", auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }], persistState: false }
-        : { viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG },
+        ? {
+            viteEnvironment: { name: "ssr" },
+            configPath: "e2e/wrangler.jsonc",
+            auxiliaryWorkers: [{ configPath: "e2e/fake-ai/wrangler.jsonc" }],
+            persistState: false,
+          }
+        : {
+            viteEnvironment: { name: "ssr" },
+            configPath: process.env.WRANGLER_CONFIG,
+          },
     ),
-    stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
+    stylex.vite({
+      runtimeInjection: false,
+      useCSSLayers: true,
+      devMode: "full",
+    }),
     tanstackStart(),
     viteReact(),
   ],

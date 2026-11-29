@@ -13,7 +13,14 @@ export interface Limits {
   ceiling: number;
 }
 
-export const LIMITS: Limits = { monthCap: 15, sessionShare: 0.2, ipShare: 0.3, sessionQuestions: 20, ipQuestions: 40, ceiling: 0.01 };
+export const LIMITS: Limits = {
+  monthCap: 15,
+  sessionShare: 0.2,
+  ipShare: 0.3,
+  sessionQuestions: 20,
+  ipQuestions: 40,
+  ceiling: 0.01,
+};
 
 export interface Usage {
   month: number;
@@ -27,45 +34,86 @@ export interface Usage {
 }
 
 /** New York calendar parts for a timestamp. */
-export function nyDay(t: number): { month: string; day: string; daysLeft: number } {
+export function nyDay(t: number): {
+  month: string;
+  day: string;
+  daysLeft: number;
+} {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]),
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .formatToParts(new Date(t))
+      .map((x) => [x.type, x.value]),
   );
-  const y = Number(p.year), m = Number(p.month), d = Number(p.day);
+  const y = Number(p.year),
+    m = Number(p.month),
+    d = Number(p.day);
   const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { month: `${p.year}-${p.month}`, day: `${p.year}-${p.month}-${p.day}`, daysLeft: inMonth - d + 1 };
+  return {
+    month: `${p.year}-${p.month}`,
+    day: `${p.year}-${p.month}-${p.day}`,
+    daysLeft: inMonth - d + 1,
+  };
 }
 
-export const dayShare = (l: Limits, monthBeforeToday: number, daysLeft: number) => Math.max(0, l.monthCap - monthBeforeToday) / Math.max(1, daysLeft);
+export const dayShare = (
+  l: Limits,
+  monthBeforeToday: number,
+  daysLeft: number,
+) => Math.max(0, l.monthCap - monthBeforeToday) / Math.max(1, daysLeft);
 
-export type Verdict = { ok: true } | { ok: false; reason: "empty" | "month" | "day" | "session" | "ip" };
+export type Verdict =
+  | { ok: true }
+  | { ok: false; reason: "empty" | "month" | "day" | "session" | "ip" };
 
 /**
  * Admit one question. The shared pool comes first (it is what visitors see), then the dollar caps,
  * which mirror the AI Gateway's own spend limit and stop a burst from taking a day's share at once.
  */
-export function admit(l: Limits, u: Usage, daysLeft: number, cost = l.ceiling): Verdict {
+export function admit(
+  l: Limits,
+  u: Usage,
+  daysLeft: number,
+  cost = l.ceiling,
+): Verdict {
   if (u.pool !== undefined && u.pool < 1) return { ok: false, reason: "empty" };
   if (u.month + cost > l.monthCap) return { ok: false, reason: "month" };
   const share = dayShare(l, u.monthBeforeToday, daysLeft);
   if (u.day + cost > share) return { ok: false, reason: "day" };
-  if (u.session.questions >= l.sessionQuestions || u.session.spent + cost > share * l.sessionShare) return { ok: false, reason: "session" };
-  if (u.ip.questions >= l.ipQuestions || u.ip.spent + cost > share * l.ipShare) return { ok: false, reason: "ip" };
+  if (
+    u.session.questions >= l.sessionQuestions ||
+    u.session.spent + cost > share * l.sessionShare
+  )
+    return { ok: false, reason: "session" };
+  if (u.ip.questions >= l.ipQuestions || u.ip.spent + cost > share * l.ipShare)
+    return { ok: false, reason: "ip" };
   return { ok: true };
 }
 
 /** Prices in US dollars per million tokens (Cloudflare model pages, Nov 2026). */
-export const PRICES: Record<string, { in: number; cached?: number; out: number }> = {
+export const PRICES: Record<
+  string,
+  { in: number; cached?: number; out: number }
+> = {
   "@cf/cloudflare/clef-flash": { in: 0.038, out: 0 },
   "meta/muse-ember-1.0": { in: 0.1, cached: 0.004, out: 0.5 },
   "@cf/zai-org/glm-4.7-flash": { in: 0.0605, out: 0.4 },
 };
 
-export function costOf(model: string, u: { in: number; cached?: number; out: number }): number {
+export function costOf(
+  model: string,
+  u: { in: number; cached?: number; out: number },
+): number {
   const p = PRICES[model];
   if (!p) return 0;
   const cached = u.cached ?? 0;
-  return ((u.in - cached) * p.in + cached * (p.cached ?? p.in) + u.out * p.out) / 1e6;
+  return (
+    ((u.in - cached) * p.in + cached * (p.cached ?? p.in) + u.out * p.out) / 1e6
+  );
 }
 
 // The shared question pool (ADR 0016). Everyone draws from one count of model-answered questions.
@@ -91,17 +139,32 @@ export const POOL = {
   freeBeforeCheck: 3,
 } as const;
 
-export type PoolTerms = Pick<typeof POOL, "question" | "margin" | "feePct" | "feeFixed">;
+export type PoolTerms = Pick<
+  typeof POOL,
+  "question" | "margin" | "feePct" | "feeFixed"
+>;
 
 /** How many pool questions one answer draws: none if no model ran, else at least one. */
-export function unitsFor(cost: number, question: number = POOL.question): number {
+export function unitsFor(
+  cost: number,
+  question: number = POOL.question,
+): number {
   return cost > 0 ? Math.max(1, Math.ceil(cost / question - 1e-9)) : 0;
 }
 
 /** Where a contribution of `usd` goes, in dollars, and how many questions it adds. */
 export function split(usd: number, t: PoolTerms = POOL) {
-  const fee = Math.min(usd, Math.round((usd * t.feePct + t.feeFixed) * 100) / 100);
+  const fee = Math.min(
+    usd,
+    Math.round((usd * t.feePct + t.feeFixed) * 100) / 100,
+  );
   const site = Math.round((usd - fee) * t.margin * 100) / 100;
   const questionsUsd = Math.max(0, Math.round((usd - fee - site) * 100) / 100);
-  return { usd, fee, site, questionsUsd, questions: Math.floor(questionsUsd / t.question + 1e-9) };
+  return {
+    usd,
+    fee,
+    site,
+    questionsUsd,
+    questions: Math.floor(questionsUsd / t.question + 1e-9),
+  };
 }

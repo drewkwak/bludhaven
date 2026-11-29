@@ -1,7 +1,13 @@
 // The local parser (UI plan, "Asking in plain words"): places, datasets, years and measure words,
 // with no network. It turns a question into a QuerySpec-shaped patch of URL state; the parse line
 // is then drawn from URL state, never from the question text.
-import type { Lens, Relation, SetId, Step, ViewSearch } from "@bludhaven/schema";
+import type {
+  Lens,
+  Relation,
+  SetId,
+  Step,
+  ViewSearch,
+} from "@bludhaven/schema";
 import type { Places } from "./data";
 
 export interface Parsed {
@@ -11,7 +17,14 @@ export interface Parsed {
   /** "it", "them", "there": the question builds on the previous step. */
   refersBack?: boolean;
   patch: Partial<ViewSearch>;
-  place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string };
+  place?: {
+    kind: "tract" | "nta" | "borough" | "address";
+    id: string;
+    name: string;
+    center: [number, number];
+    bin?: string;
+    bbl?: string;
+  };
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
   understood: boolean;
@@ -19,9 +32,15 @@ export interface Parsed {
 
 export const DATASET_WORDS: [RegExp, string][] = [
   [/ (shooting|shootings|gun|guns) /, "shootings"],
-  [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
+  [
+    / (crime|crimes|felony|felonies|nypd|police|complaints? to police) /,
+    "nypd",
+  ],
   [/ (arrest|arrests) /, "arrests"],
-  [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
+  [
+    / (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /,
+    "collisions",
+  ],
   [/ (restaurant|restaurants|food safety) /, "restaurants"],
   [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
   [/ (citi ?bike|bike share|bikes?) /, "citibike"],
@@ -49,24 +68,58 @@ export const DATASET_WORDS: [RegExp, string][] = [
 
 /** What New Yorkers type, mapped to the names NTAs use. */
 const ALIASES: Record<string, string> = {
-  "bed stuy": "bedford stuyvesant", bedstuy: "bedford stuyvesant", "bed-stuy": "bedford stuyvesant",
-  wburg: "williamsburg", billyburg: "williamsburg", les: "lower east side", ues: "upper east side", uws: "upper west side",
-  fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
-  "prospect lefferts": "prospect lefferts gardens", plg: "prospect lefferts gardens", lic: "long island city", "crown hts": "crown heights",
-  "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
-  harlem: "harlem", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
+  "bed stuy": "bedford stuyvesant",
+  bedstuy: "bedford stuyvesant",
+  "bed-stuy": "bedford stuyvesant",
+  wburg: "williamsburg",
+  billyburg: "williamsburg",
+  les: "lower east side",
+  ues: "upper east side",
+  uws: "upper west side",
+  fidi: "financial district",
+  "hells kitchen": "hell s kitchen",
+  "hell's kitchen": "hell s kitchen",
+  dumbo: "dumbo",
+  "prospect lefferts": "prospect lefferts gardens",
+  plg: "prospect lefferts gardens",
+  lic: "long island city",
+  "crown hts": "crown heights",
+  "park slope": "park slope",
+  "the village": "greenwich village",
+  "east village": "east village",
+  "west village": "west village",
+  harlem: "harlem",
+  bk: "brooklyn",
+  "the bronx": "bronx",
+  staten: "staten island",
+  si: "staten island",
 };
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
+let ntaIndex:
+  | { key: string; id: string; name: string; center: [number, number] }[]
+  | undefined;
 function ntas(p: Places) {
   if (!ntaIndex) {
     ntaIndex = [];
     for (const [id, [name, , x, y]] of Object.entries(p.nta)) {
       // NTA names join neighborhoods with hyphens ("Bushwick (East)", "Fort Greene-Clinton Hill"); index each part too.
-      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...name.split(/-(?=[A-Z])/)]);
-      for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, center: [x, y] });
+      const parts = new Set([
+        name,
+        name.replace(/\s*\(.*\)/, ""),
+        ...name.split(/-(?=[A-Z])/),
+      ]);
+      for (const part of parts)
+        if (part.length > 2)
+          ntaIndex.push({ key: norm(part), id, name, center: [x, y] });
     }
     ntaIndex.sort((a, b) => b.key.length - a.key.length);
   }
@@ -74,43 +127,101 @@ function ntas(p: Places) {
 }
 
 /** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
-export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
+export const looksLikeAddress = (text: string) =>
+  /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) &&
+  !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**
  * Addresses go to NYC's own geocoder (GeoSearch, the plan's fallback until the D1 index exists).
  * Only the typed address is sent; nothing about the session is.
  */
-export async function geocode(text: string): Promise<Parsed["place"] | undefined> {
+export async function geocode(
+  text: string,
+): Promise<Parsed["place"] | undefined> {
   const u = new URL("https://geosearch.planninglabs.nyc/v2/search");
   u.searchParams.set("text", text.slice(0, 100));
   u.searchParams.set("size", "1");
-  const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(() => undefined);
+  const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(
+    () => undefined,
+  );
   if (!r?.ok) return undefined;
-  const f = ((await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string; addendum?: { pad?: { bbl?: string; bin?: string } } } }[] }).features?.[0];
+  const f = (
+    (await r.json()) as {
+      features?: {
+        geometry: { coordinates: [number, number] };
+        properties: {
+          label: string;
+          addendum?: { pad?: { bbl?: string; bin?: string } };
+        };
+      }[];
+    }
+  ).features?.[0];
   const pad = f?.properties.addendum?.pad;
-  return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates,
-    ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}), ...(pad?.bin ? { bin: pad.bin } : {}) } : undefined;
+  return f
+    ? {
+        kind: "address",
+        id: f.properties.label,
+        name: f.properties.label,
+        center: f.geometry.coordinates,
+        ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}),
+        ...(pad?.bin ? { bin: pad.bin } : {}),
+      }
+    : undefined;
 }
 
-const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));
+const KNOWN = new Set(
+  "the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(
+    " ",
+  ),
+);
 /** Words left after removing the place name and words the parser knows. */
 function unknownWords(s: string, placeName: string): string[] {
   const p = ` ${norm(placeName)} `;
-  return s.replace(p, " ").split(" ").filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
+  return s
+    .replace(p, " ")
+    .split(" ")
+    .filter(
+      (w) =>
+        w.length > 2 &&
+        !KNOWN.has(w) &&
+        !/^(19|20)\d\d$/.test(w) &&
+        !p.includes(` ${w} `),
+    );
 }
 
-export function parseQuestion(text: string, places: Places | undefined): Parsed {
+export function parseQuestion(
+  text: string,
+  places: Places | undefined,
+): Parsed {
   let s = ` ${norm(text)} `;
-  for (const [a, b] of Object.entries(ALIASES)) s = s.replace(` ${norm(a)} `, ` ${b} `);
+  for (const [a, b] of Object.entries(ALIASES))
+    s = s.replace(` ${norm(a)} `, ` ${b} `);
   const patch: Partial<ViewSearch> = {};
   let understood = false;
   let lens: Lens | undefined;
-  if (/ (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(s)) lens = "change";
-  else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(s)) lens = "amount";
-  if (lens) { patch.lens = lens; understood = true; }
-  if (/ (nominal|not adjusted|without inflation) /.test(s)) { patch.dollars = "nominal"; understood = true; }
-  else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
-  const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
+  if (
+    / (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(
+      s,
+    )
+  )
+    lens = "change";
+  else if (
+    / (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(
+      s,
+    )
+  )
+    lens = "amount";
+  if (lens) {
+    patch.lens = lens;
+    understood = true;
+  }
+  if (/ (nominal|not adjusted|without inflation) /.test(s)) {
+    patch.dollars = "nominal";
+    understood = true;
+  } else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
+  const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) =>
+    Number(m[1]! + m[2]!),
+  );
   if (years.length) {
     understood = true;
     if (/ since | from /.test(s) || patch.lens === "change") {
@@ -120,18 +231,46 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   }
   // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
   // so it counts as understood only alongside a measure or dataset word (checked below).
-  if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
-  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
-  if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
-  if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
-  else if (/ (flat|2d) /.test(s)) patch.relief = false;
+  if (
+    / (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(
+      s,
+    )
+  )
+    patch.rank = "top";
+  else if (
+    / (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(
+      s,
+    )
+  )
+    patch.rank = "bottom";
+  if (
+    / (rise|rose|grew|increase|change|fell|drop) /.test(s) &&
+    patch.rank &&
+    !patch.from
+  )
+    patch.lens = "change";
+  if (/ (3d|relief|extrude|height) /.test(s)) {
+    patch.relief = true;
+    understood = true;
+  } else if (/ (flat|2d) /.test(s)) patch.relief = false;
   // Dataset words: the first match turns that dataset on as an overlay.
   // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
   const withRent = / (rent|rents|rental) /.test(s);
-  for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
+  for (const [re, ds] of DATASET_WORDS)
+    if (re.test(s)) {
+      patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"];
+      understood = true;
+      break;
+    }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
-  if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) patch.level = "nta";
+  if (patch.layers?.includes("nypd") && catWord)
+    patch.cat = catWord[1]!.startsWith("fel")
+      ? "felony"
+      : catWord[1]!.startsWith("misd")
+        ? "misdemeanor"
+        : "violation";
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s))
+    patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 
@@ -139,44 +278,87 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (places) {
     const tract = /\btract (\d{1,4}(?:\.\d{2})?)\b/.exec(s);
     for (const [id, [name, x, y]] of Object.entries(places.borough))
-      if (s.includes(` ${norm(name)} `) || (name === "Manhattan" && / (manhattan|the city) /.test(s)))
+      if (
+        s.includes(` ${norm(name)} `) ||
+        (name === "Manhattan" && / (manhattan|the city) /.test(s))
+      )
         place = { kind: "borough", id, name, center: [x, y] };
     for (const n of ntas(places))
       if (s.includes(` ${n.key} `)) {
         // A neighborhood split into several NTAs ("Bedford-Stuyvesant (East)" and "(West)") focuses on all of them.
-        const all = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
+        const all = [
+          ...new Set(
+            ntas(places)
+              .filter((m) => m.key === n.key)
+              .map((m) => m.id),
+          ),
+        ].sort();
         const name = all.length > 1 ? n.name.replace(/\s*\(.*\)$/, "") : n.name;
         place = { kind: "nta", id: all.join("+"), name, center: n.center };
         break;
       }
     if (tract) {
       const want = `Census tract ${tract[1]}`;
-      const hits = Object.entries(places.tract).filter(([, t]) => t[0] === want && (!place || place.kind !== "borough" || t[2] === place.name));
+      const hits = Object.entries(places.tract).filter(
+        ([, t]) =>
+          t[0] === want &&
+          (!place || place.kind !== "borough" || t[2] === place.name),
+      );
       if (hits[0]) {
         const [id, t] = hits[0];
-        place = { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
+        place = {
+          kind: "tract",
+          id,
+          name: `${t[0]}, ${t[2]}`,
+          center: [t[3], t[4]],
+        };
       }
     }
     if (place) understood = true;
   }
   let set: SetId | undefined;
-  if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
+  if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s))
+    set = "nycha";
   let rel: Relation | undefined;
   if (/ (compare|compared|vs|versus) /.test(s)) rel = "compare";
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
-  else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";
+  else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s))
+    rel = "around";
   let compare: Parsed["compare"];
   if (rel === "compare" && places && !set) {
     // Longest names first, each matched once and blanked out so "east harlem" doesn't also read as "harlem".
     let rest = s;
-    const found: { id: string; name: string; center: [number, number]; at: number }[][] = [];
+    const found: {
+      id: string;
+      name: string;
+      center: [number, number];
+      at: number;
+    }[][] = [];
     for (const n of ntas(places)) {
       const at = rest.indexOf(` ${n.key} `);
       if (at < 0) continue;
-      rest = rest.slice(0, at) + " " + "_".repeat(n.key.length) + " " + rest.slice(at + n.key.length + 2);
-      const ids = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
-      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at })));
+      rest =
+        rest.slice(0, at) +
+        " " +
+        "_".repeat(n.key.length) +
+        " " +
+        rest.slice(at + n.key.length + 2);
+      const ids = [
+        ...new Set(
+          ntas(places)
+            .filter((m) => m.key === n.key)
+            .map((m) => m.id),
+        ),
+      ].sort();
+      found.push(
+        ids.map((id) => ({
+          id,
+          name: places.nta[id]![0],
+          center: [places.nta[id]![2], places.nta[id]![3]] as [number, number],
+          at,
+        })),
+      );
     }
     if (found.length >= 2) {
       found.sort((a, b) => a[0]!.at - b[0]!.at);
@@ -184,7 +366,11 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
       // otherwise each name brings its first part, which its column names exactly.
       const all = found.flat();
       const pick = all.length <= 4 ? all : found.map((g) => g[0]!).slice(0, 4);
-      compare = [...new Map(pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }])).values()];
+      compare = [
+        ...new Map(
+          pick.map((x) => [x.id, { id: x.id, name: x.name, center: x.center }]),
+        ).values(),
+      ];
       if (compare.length < 2) compare = undefined;
     }
   }
@@ -195,24 +381,38 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // only a place ("bushwick").
   const measured = !!lens || !!patch.layers || !!set;
   if (patch.rank && !measured) understood = false;
-  if (place && !measured && unknownWords(s, place.name).length > 1) understood = false;
+  if (place && !measured && unknownWords(s, place.name).length > 1)
+    understood = false;
   if (compare) understood = true;
   return { patch, place, compare, understood, set, rel, refersBack };
 }
 
 /** The next question stack: start a new one, or build on the current one. */
-export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): Step[] | undefined {
-  const lastSet = [...current].map((s, i) => [s, i] as const).reverse().find(([s]) => s.kind === "set");
+export function nextSteps(
+  p: Parsed,
+  current: Step[],
+  mentionsRent: boolean,
+): Step[] | undefined {
+  const lastSet = [...current]
+    .map((s, i) => [s, i] as const)
+    .reverse()
+    .find(([s]) => s.kind === "set");
   if (p.set && !p.rel && !mentionsRent) return [{ kind: "set", set: p.set }];
   if (p.rel || (p.set && mentionsRent)) {
     let base = current;
     let ref = lastSet?.[1];
-    if (p.set && (!lastSet || (lastSet[0].kind === "set" && lastSet[0].set !== p.set))) {
+    if (
+      p.set &&
+      (!lastSet || (lastSet[0].kind === "set" && lastSet[0].set !== p.set))
+    ) {
       base = [{ kind: "set", set: p.set }];
       ref = 0;
     }
     if (ref === undefined) return undefined;
-    return [...base.slice(0, 5), { kind: "measure", measure: "rent", rel: p.rel ?? "around", ref }];
+    return [
+      ...base.slice(0, 5),
+      { kind: "measure", measure: "rent", rel: p.rel ?? "around", ref },
+    ];
   }
   return undefined;
 }

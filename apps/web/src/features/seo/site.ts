@@ -3,4 +3,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { currentSite } from "./site.server";
 
-export const getSite = createServerFn({ method: "GET" }).handler(async () => currentSite());
+export const getSite = createServerFn({ method: "GET" }).handler(async () =>
+  currentSite(),
+);

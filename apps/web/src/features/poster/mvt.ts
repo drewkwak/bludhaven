@@ -20,10 +20,17 @@ export interface MvtLayer {
 const zigzag = (n: number) => (n >>> 1) ^ -(n & 1);
 
 /** Decode one layer of an uncompressed tile. Features without the id property are skipped. */
-export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id", props: readonly string[] = []): MvtLayer | undefined {
+export function decodeLayer(
+  buf: Uint8Array,
+  layerName: string,
+  idKey = "geo_id",
+  props: readonly string[] = [],
+): MvtLayer | undefined {
   let p = 0;
   const varint = () => {
-    let r = 0, s = 0, b: number;
+    let r = 0,
+      s = 0,
+      b: number;
     do {
       b = buf[p++]!;
       r += (b & 0x7f) * 2 ** s;
@@ -37,8 +44,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
     else if (wire === 2) {
       const n = varint();
       p += n;
-    }
-    else if (wire === 5) p += 4;
+    } else if (wire === 5) p += 4;
   };
   const text = new TextDecoder();
   const str = (n: number) => text.decode(buf.subarray(p, (p += n)));
@@ -77,8 +83,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
           } else if (vf === 3) {
             v = view.getFloat64(p, true);
             p += 8;
-          }
-          else if (vf === 4 || vf === 5) v = varint();
+          } else if (vf === 4 || vf === 5) v = varint();
           else if (vf === 6) v = zigzag(varint());
           else if (vf === 7) v = varint() !== 0;
           else skip(vt & 7);
@@ -114,7 +119,15 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
         if (w >= 0) (got ??= {})[props[w]!] = values[tags[i + 1]!];
       }
       if (id == null) continue;
-      features.push(got ? { id: String(id as string | number), rings: rings(geom), props: got } : { id: String(id as string | number), rings: rings(geom) });
+      features.push(
+        got
+          ? {
+              id: String(id as string | number),
+              rings: rings(geom),
+              props: got,
+            }
+          : { id: String(id as string | number), rings: rings(geom) },
+      );
     }
     return { name, extent, features };
   }
@@ -123,7 +136,9 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
 
 function rings(g: number[]): Int32Array[] {
   const out: Int32Array[] = [];
-  let x = 0, y = 0, i = 0;
+  let x = 0,
+    y = 0,
+    i = 0;
   let ring: number[] | undefined;
   while (i < g.length) {
     const c = g[i++]!;

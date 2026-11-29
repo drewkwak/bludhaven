@@ -4,19 +4,31 @@
 
 export interface PoolStatus {
   /** Month to date, in US dollars, and the month cap that mirrors the AI Gateway spend limit. */
-  month: number; today: number; questions: number; cap: number;
+  month: number;
+  today: number;
+  questions: number;
+  cap: number;
   /** Questions left in the shared pool, and what it started with. */
-  pool: number; start: number;
+  pool: number;
+  start: number;
   /** Dollars contributed so far. */
   contributed: number;
   /** A Stripe Payment Link; absent when contributions aren't set up on this server. */
   support?: string;
   terms: { question: number; margin: number; feePct: number; feeFixed: number };
   /** Where an example contribution goes, in dollars, and the questions it adds. */
-  example: { usd: number; fee: number; site: number; questionsUsd: number; questions: number };
+  example: {
+    usd: number;
+    fee: number;
+    site: number;
+    questionsUsd: number;
+    questions: number;
+  };
 }
 
-export async function loadPool(signal?: AbortSignal): Promise<PoolStatus | undefined> {
+export async function loadPool(
+  signal?: AbortSignal,
+): Promise<PoolStatus | undefined> {
   try {
     const r = await fetch("/api/v1/ask/status", { signal });
     return r.ok ? ((await r.json()) as PoolStatus) : undefined;

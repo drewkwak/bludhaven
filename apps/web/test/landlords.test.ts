@@ -13,8 +13,18 @@ describe("landlord standing", () => {
   });
   test("standingOf ranks only networks with enough homes", () => {
     const measures = ["hpdviol", "evict"];
-    expect(standingOf([200, 10, 18, 2], measures, "hpdviol", q, 50)).toEqual({ homes: 200, lots: 10, count: 18, per100: 9, ranked: true, pct: 90, median: 5 });
-    expect(standingOf([20, 2, 18, 0], measures, "hpdviol", q, 50)?.pct).toBeNull();
+    expect(standingOf([200, 10, 18, 2], measures, "hpdviol", q, 50)).toEqual({
+      homes: 200,
+      lots: 10,
+      count: 18,
+      per100: 9,
+      ranked: true,
+      pct: 90,
+      median: 5,
+    });
+    expect(
+      standingOf([20, 2, 18, 0], measures, "hpdviol", q, 50)?.pct,
+    ).toBeNull();
     expect(standingOf(undefined, measures, "hpdviol", q, 50)).toBeNull();
   });
 });

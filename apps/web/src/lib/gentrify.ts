@@ -14,22 +14,31 @@ export interface GentrifyIn {
   /** Change in the median sale price, percent. */
   price: number | null;
 }
-export interface GentrifyRow extends GentrifyIn { score: number; pcts: [rent: number, build: number | null, price: number | null] }
+export interface GentrifyRow extends GentrifyIn {
+  score: number;
+  pcts: [rent: number, build: number | null, price: number | null];
+}
 
 /** Mid-rank percentile 0..100 of each id's value among all values. */
 function pcts(xs: readonly { id: string; v: number }[]): Map<string, number> {
-  const s = [...xs].sort((a, b) => a.v - b.v), out = new Map<string, number>();
+  const s = [...xs].sort((a, b) => a.v - b.v),
+    out = new Map<string, number>();
   for (let i = 0; i < s.length;) {
     let j = i;
     while (j + 1 < s.length && s[j + 1]!.v === s[i]!.v) j++;
-    for (let k = i; k <= j; k++) out.set(s[k]!.id, s.length > 1 ? Math.round(((i + j) / 2 / (s.length - 1)) * 100) : 50);
+    for (let k = i; k <= j; k++)
+      out.set(
+        s[k]!.id,
+        s.length > 1 ? Math.round(((i + j) / 2 / (s.length - 1)) * 100) : 50,
+      );
     i = j + 1;
   }
   return out;
 }
 
 export const medianOf = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b), n = s.length;
+  const s = [...xs].sort((a, b) => a - b),
+    n = s.length;
   return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN;
 };
 
@@ -41,19 +50,43 @@ export const medianOf = (xs: readonly number[]) => {
 export function gentrifying(xs: readonly GentrifyIn[]) {
   const cityStart = medianOf(xs.map((x) => x.start));
   const pr = pcts(xs.map((x) => ({ id: x.id, v: x.rent })));
-  const pb = pcts(xs.flatMap((x) => (x.build == null ? [] : [{ id: x.id, v: x.build }])));
-  const pp = pcts(xs.flatMap((x) => (x.price == null ? [] : [{ id: x.id, v: x.price }])));
-  const rows: GentrifyRow[] = xs.filter((x) => x.start <= cityStart).map((x) => {
-    const p: GentrifyRow["pcts"] = [pr.get(x.id)!, pb.get(x.id) ?? null, pp.get(x.id) ?? null];
-    const have = p.filter((v): v is number => v != null);
-    return { ...x, pcts: p, score: Math.round(have.reduce((a, b) => a + b, 0) / have.length) };
-  });
-  return { rows: rows.sort((a, b) => b.score - a.score || b.rent - a.rent || a.id.localeCompare(b.id)), cityStart, considered: xs.length };
+  const pb = pcts(
+    xs.flatMap((x) => (x.build == null ? [] : [{ id: x.id, v: x.build }])),
+  );
+  const pp = pcts(
+    xs.flatMap((x) => (x.price == null ? [] : [{ id: x.id, v: x.price }])),
+  );
+  const rows: GentrifyRow[] = xs
+    .filter((x) => x.start <= cityStart)
+    .map((x) => {
+      const p: GentrifyRow["pcts"] = [
+        pr.get(x.id)!,
+        pb.get(x.id) ?? null,
+        pp.get(x.id) ?? null,
+      ];
+      const have = p.filter((v): v is number => v != null);
+      return {
+        ...x,
+        pcts: p,
+        score: Math.round(have.reduce((a, b) => a + b, 0) / have.length),
+      };
+    });
+  return {
+    rows: rows.sort(
+      (a, b) =>
+        b.score - a.score || b.rent - a.rent || a.id.localeCompare(b.id),
+    ),
+    cityStart,
+    considered: xs.length,
+  };
 }
 
 /** Each neighborhood's typical tract: the median of its tracts' values. */
-export function typicalBy(tracts: readonly { nta: string; v: number }[]): Map<string, number> {
+export function typicalBy(
+  tracts: readonly { nta: string; v: number }[],
+): Map<string, number> {
   const g = new Map<string, number[]>();
-  for (const t of tracts) (g.get(t.nta) ?? g.set(t.nta, []).get(t.nta)!).push(t.v);
+  for (const t of tracts)
+    (g.get(t.nta) ?? g.set(t.nta, []).get(t.nta)!).push(t.v);
   return new Map([...g].map(([k, v]) => [k, medianOf(v)]));
 }

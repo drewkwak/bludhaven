@@ -1,6 +1,16 @@
 // Turns URL state plus cubes into what every panel draws: per-area values, changes, margins and
 // classes. One pure function, so the map, legend, lanes, table and dossier always agree.
-import { CubeFlag, rankable, NO_VALUE, type Basis, type Cube, type CubeEntry, type DatasetManifest, type Level, type ViewSearch } from "@bludhaven/schema";
+import {
+  CubeFlag,
+  rankable,
+  NO_VALUE,
+  type Basis,
+  type Cube,
+  type CubeEntry,
+  type DatasetManifest,
+  type Level,
+  type ViewSearch,
+} from "@bludhaven/schema";
 
 export interface LevelInfo {
   level: Level;
@@ -19,7 +29,10 @@ export const LEVEL_CUBES: Partial<Record<Level, string>> = {
 };
 export const DEFAULT_BASELINE = 2010;
 
-export function levelInfo(rent: DatasetManifest, level: Level): LevelInfo | undefined {
+export function levelInfo(
+  rent: DatasetManifest,
+  level: Level,
+): LevelInfo | undefined {
   const cubeKey = LEVEL_CUBES[level];
   const entry = cubeKey ? rent.cubes[cubeKey] : undefined;
   if (!cubeKey || !entry) return undefined;
@@ -37,19 +50,40 @@ export interface Resolved {
 }
 
 /** Resolve defaults and clamp anything a hand-edited URL got wrong. */
-export function resolve(rent: DatasetManifest, s: ViewSearch): Resolved | undefined {
+export function resolve(
+  rent: DatasetManifest,
+  s: ViewSearch,
+): Resolved | undefined {
   const info = levelInfo(rent, s.level) ?? levelInfo(rent, "tract");
   if (!info) return undefined;
   const latest = info.years[info.years.length - 1]!;
   let lens = s.lens;
   const baselines = info.baselines;
   if (lens === "change" && baselines.length === 0) lens = "amount";
-  let from = s.from ?? (baselines.includes(DEFAULT_BASELINE) ? DEFAULT_BASELINE : baselines[0] ?? latest);
-  if (!baselines.includes(from)) from = baselines.reduce((a, b) => (Math.abs(b - from) < Math.abs(a - from) ? b : a), baselines[0] ?? latest);
+  let from =
+    s.from ??
+    (baselines.includes(DEFAULT_BASELINE)
+      ? DEFAULT_BASELINE
+      : (baselines[0] ?? latest));
+  if (!baselines.includes(from))
+    from = baselines.reduce(
+      (a, b) => (Math.abs(b - from) < Math.abs(a - from) ? b : a),
+      baselines[0] ?? latest,
+    );
   let year = s.year ?? latest;
-  if (!info.years.includes(year)) year = info.years.reduce((a, b) => (Math.abs(b - year) < Math.abs(a - year) ? b : a), latest);
-  if (lens === "change" && year - from < 5) year = info.years.find((y) => y - from >= 5) ?? latest;
-  const basis: Basis = s.dollars === "nominal" ? "nominal" : s.cpi === "rent" ? "real-rent" : "real-all";
+  if (!info.years.includes(year))
+    year = info.years.reduce(
+      (a, b) => (Math.abs(b - year) < Math.abs(a - year) ? b : a),
+      latest,
+    );
+  if (lens === "change" && year - from < 5)
+    year = info.years.find((y) => y - from >= 5) ?? latest;
+  const basis: Basis =
+    s.dollars === "nominal"
+      ? "nominal"
+      : s.cpi === "rent"
+        ? "real-rent"
+        : "real-all";
   return { info, lens, year, from, basis };
 }
 
@@ -84,17 +118,42 @@ const classOf = (v: number, breaks: readonly number[]) => {
 };
 
 /** The class breaks a view colors by: change in percent, or amount in the chosen dollars. */
-export function breaksOf(rent: DatasetManifest, level: Level, lens: "amount" | "change", basis: Basis): readonly number[] {
+export function breaksOf(
+  rent: DatasetManifest,
+  level: Level,
+  lens: "amount" | "change",
+  basis: Basis,
+): readonly number[] {
   const bk = rent.breaks[level];
-  return lens === "change" ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30]) : (bk?.amount?.[basis] ?? bk?.amount?.["real-all"] ?? []);
+  return lens === "change"
+    ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30])
+    : (bk?.amount?.[basis] ?? bk?.amount?.["real-all"] ?? []);
 }
 
-export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cube, base: Cube | undefined): Frame {
-  return classify(r.lens, breaksOf(rent, r.info.level, r.lens, r.basis), ids, cur, base);
+export function frame(
+  r: Resolved,
+  rent: DatasetManifest,
+  ids: string[],
+  cur: Cube,
+  base: Cube | undefined,
+): Frame {
+  return classify(
+    r.lens,
+    breaksOf(rent, r.info.level, r.lens, r.basis),
+    ids,
+    cur,
+    base,
+  );
 }
 
 /** The per-area values, changes and classes. Also run on the server, for the map picture. */
-export function classify(lens: "amount" | "change", breaks: readonly number[], ids: string[], cur: Cube, base: Cube | undefined): Frame {
+export function classify(
+  lens: "amount" | "change",
+  breaks: readonly number[],
+  ids: string[],
+  cur: Cube,
+  base: Cube | undefined,
+): Frame {
   const y = cur.years[0]!;
   const b = base?.years[0];
   const areas: Area[] = [];
@@ -121,13 +180,26 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
     let k = -1;
     if (lens === "amount" && value != null) k = classOf(value, breaks);
     if (lens === "change" && change != null) k = classOf(change, breaks);
-    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) };
+    areas[i] = {
+      value,
+      moe,
+      top,
+      xw: (f & CubeFlag.crosswalked) !== 0,
+      change,
+      changeMoe,
+      clear,
+      k,
+      rank: rankable(f),
+    };
   }
   return { ids, areas, breaks };
 }
 
 /** Relief height (UI plan): Amount (value − 750) × 0.3 m capped at 420; Change 30 + 10 × |change|. */
 export function heightOf(lens: "amount" | "change", a: Area) {
-  if (lens === "amount") return a.value == null ? 0 : Math.min(420, Math.max(40, a.value - 750) * 0.3);
+  if (lens === "amount")
+    return a.value == null
+      ? 0
+      : Math.min(420, Math.max(40, a.value - 750) * 0.3);
   return a.change == null ? 0 : 30 + 10 * Math.abs(a.change);
 }

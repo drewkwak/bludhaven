@@ -2,7 +2,12 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
-import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import {
+  serializeQuery,
+  type EntityRef,
+  type Query,
+  type ViewSearch,
+} from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
@@ -13,9 +18,13 @@ import { parseQuestion } from "./parse";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
-const SUFFIX = "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
+const SUFFIX =
+  "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
 /** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
-const ADDRESS_RE = new RegExp(String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`, "gi");
+const ADDRESS_RE = new RegExp(
+  String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`,
+  "gi",
+);
 
 /** Up to `max` addresses in a question, in the order asked. */
 export function addressesIn(q: string, max = 4): string[] {
@@ -30,7 +39,8 @@ export function addressesIn(q: string, max = 4): string[] {
   return out;
 }
 
-const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
+const THIS_LOT_RE =
+  /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
 /** The question is about the building on screen. */
 export const asksThisLot = (q: string) => THIS_LOT_RE.test(q);
 
@@ -48,7 +58,10 @@ export const lotQuery = (bbls: string[]): Query => ({
  * What a building question needs before it can open, decided without the network: the addresses
  * to resolve, or the lot already on screen. Undefined when the question is not about a building.
  */
-export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
+export function lotPlan(
+  q: string,
+  onScreen: string | undefined,
+): { addresses: string[] } | { bbls: string[] } | undefined {
   const a = addressesIn(q);
   if (a.length >= 2 && COMPARE_RE.test(q)) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
@@ -63,73 +76,198 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
  */
 export function lotHref(q: string, bbl: string, homeView: string): string {
   const s = q.toLowerCase();
-  if (/flood|storm|school|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
-  const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
-    : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
-    : /stabiliz|regulated/.test(s) ? "stabilized"
-    : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
-    : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
-    : "";
+  if (
+    /flood|storm|school|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(
+      s,
+    )
+  )
+    return homeView;
+  const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s)
+    ? "network"
+    : /\b(sold|sale|sell|price|paid|worth)\b/.test(s)
+      ? "sales"
+      : /stabiliz|regulated/.test(s)
+        ? "stabilized"
+        : /next door|nearby|on this block|this block|neighbou?r/.test(s)
+          ? "block"
+          : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(
+                s,
+              )
+            ? "strip"
+            : "";
   return `/b/${bbl}${at ? `#${at}` : ""}`;
 }
 
-const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
+const LANDLORD_Q =
+  /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
 /** The landlords index's measures, by the words that ask for them. */
 export function landlordMeasure(q: string): string | undefined {
   if (!LANDLORD_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : /\bdob\b/.test(s) ? "dobviol" : /\becb\b/.test(s) ? "ecb" : "hpdviol";
+  return /evict/.test(s)
+    ? "evict"
+    : /court|litigat|harass|su(e|ed|ing)\b/.test(s)
+      ? "litig"
+      : /complain/.test(s)
+        ? "hpdcomp"
+        : /\bdob\b/.test(s)
+          ? "dobviol"
+          : /\becb\b/.test(s)
+            ? "ecb"
+            : "hpdviol";
 }
 /** "Does this landlord have a lot of violations?": a building's landlord against all landlords. */
-const THIS_LANDLORD_Q = /\b(landlord|owner|management|llc)s?\b.*\b(violation|complain|evict|court|su(e|ed|ing)|harass|bad|good|record|problem)|\b(violation|complain|evict|court|record)s?\b.*\b(landlord|owner)\b/i;
+const THIS_LANDLORD_Q =
+  /\b(landlord|owner|management|llc)s?\b.*\b(violation|complain|evict|court|su(e|ed|ing)|harass|bad|good|record|problem)|\b(violation|complain|evict|court|record)s?\b.*\b(landlord|owner)\b/i;
 export function thisLandlordMeasure(q: string): string | undefined {
-  if (!THIS_LANDLORD_Q.test(q) || !/\b(this|my|our|the|that)\b/i.test(q)) return undefined;
+  if (!THIS_LANDLORD_Q.test(q) || !/\b(this|my|our|the|that)\b/i.test(q))
+    return undefined;
   const s = q.toLowerCase();
-  return /evict/.test(s) ? "evict" : /court|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
+  return /evict/.test(s)
+    ? "evict"
+    : /court|harass|su(e|ed|ing)\b/.test(s)
+      ? "litig"
+      : /complain/.test(s)
+        ? "hpdcomp"
+        : "hpdviol";
 }
-export const networkQuery = (id: string, cat: string): Query => ({ op: "profile", entities: [{ kind: "network", id }], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
-const SAFETY_Q = /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*\b(neighbou?rhoods?|areas?|places?|parts? of|tracts?|zip codes?|zips?)\b/i;
+export const networkQuery = (id: string, cat: string): Query => ({
+  op: "profile",
+  entities: [{ kind: "network", id }],
+  measures: [{ dataset: "landlords", cat }],
+  time: { kind: "latest" },
+  norm: { kind: "per", denominator: "homes" },
+});
+const SAFETY_Q =
+  /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*\b(neighbou?rhoods?|areas?|places?|parts? of|tracts?|zip codes?|zips?)\b/i;
 /** "Safest neighborhoods for families": felonies, shootings and pedestrians hurt, per resident. */
 export function safetyQuery(q: string): Query | undefined {
   if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   return {
-    op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
-    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "per", denominator: "residents" },
+    measures: [
+      { dataset: "nypd", cat: "felony" },
+      { dataset: "shootings" },
+      { dataset: "collisions", cat: "pedestrians_injured" },
+    ],
   };
 }
 /** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
 export function precinctQuery(q: string): Query | undefined {
-  if (!/\bprecincts?\b/i.test(q) || !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  if (
+    !/\bprecincts?\b/i.test(q) ||
+    !/\b(most|which|worst|highest|top|fewest|least|lowest|safest|rank)/i.test(
+      q,
+    ) ||
+    /\b(this|my|our)\b/i.test(q)
+  )
+    return undefined;
   const s = q.toLowerCase();
-  const [dataset, cat] = /shoot/.test(s) ? ["shootings"] : /arrest/.test(s) ? ["arrests"] : /felon|violent|serious/.test(s) ? ["complaints", "F"] : ["complaints"];
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "precincts", cat: cat ? `${dataset}.${cat}` : dataset }] };
+  const [dataset, cat] = /shoot/.test(s)
+    ? ["shootings"]
+    : /arrest/.test(s)
+      ? ["arrests"]
+      : /felon|violent|serious/.test(s)
+        ? ["complaints", "F"]
+        : ["complaints"];
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "per", denominator: "residents" },
+    measures: [
+      { dataset: "precincts", cat: cat ? `${dataset}.${cat}` : dataset },
+    ],
+  };
 }
 /** "Where is air quality worst?", "hottest neighborhoods": the environment set (air survey, heat index). */
 export function environmentQuery(q: string): Query | undefined {
   if (/\b(this|my|our)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s) ? "hvi"
-    : /\b(no2|nitrogen)\b/.test(s) ? "no2" : /\bozone|\bo3\b/.test(s) ? "o3"
-    : /\b(air quality|air pollution|polluted|pollution|pm ?2\.?5|fine particles|smog|dirtiest air|cleanest air)\b/.test(s) ? "pm25" : undefined;
-  if (!cat || !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(s)) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "environment", cat }] };
+  const cat = /\b(hottest|heat|heat ?waves?|coolest|summer heat)\b/.test(s)
+    ? "hvi"
+    : /\b(no2|nitrogen)\b/.test(s)
+      ? "no2"
+      : /\bozone|\bo3\b/.test(s)
+        ? "o3"
+        : /\b(air quality|air pollution|polluted|pollution|pm ?2\.?5|fine particles|smog|dirtiest air|cleanest air)\b/.test(
+              s,
+            )
+          ? "pm25"
+          : undefined;
+  if (
+    !cat ||
+    !/\b(where|which|worst|best|most|least|hottest|coolest|neighbou?rhoods?|areas?|zip|places?)\b/.test(
+      s,
+    )
+  )
+    return undefined;
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "raw" },
+    measures: [{ dataset: "environment", cat }],
+  };
 }
 /** "Most dangerous intersections in Queens", "where do cyclists get hit most?": the intersections set. */
 export function intersectionQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  const cyc = /\b(cyclists?|bikers?|bicycl|bikes?)\b/.test(s) && /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
-  const ped = /\b(pedestrians?|walkers?)\b/.test(s) && /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
-  if (!/\b(intersections?|corners?|crossings?)\b/.test(s) && !cyc && !ped) return undefined;
-  if (/\b(this|my|our)\b/.test(s) || !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
+  const cyc =
+    /\b(cyclists?|bikers?|bicycl|bikes?)\b/.test(s) &&
+    /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
+  const ped =
+    /\b(pedestrians?|walkers?)\b/.test(s) &&
+    /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
+  if (!/\b(intersections?|corners?|crossings?)\b/.test(s) && !cyc && !ped)
+    return undefined;
+  if (
+    /\b(this|my|our)\b/.test(s) ||
+    !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)
+  )
+    return undefined;
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "raw" },
+    measures: [
+      { dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" },
+    ],
+  };
 }
 /** "Where do 311 complaints go unanswered longest?": average days to close, by neighborhood. */
 export function responseQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b311\b|\bcomplaints?\b|\brequests?\b/.test(s) || !/\b(unanswered|ignored|longest|slowest|fastest|take (the )?longest|response time|to close|closed|wait)/.test(s)) return undefined;
+  if (
+    !/\b311\b|\bcomplaints?\b|\brequests?\b/.test(s) ||
+    !/\b(unanswered|ignored|longest|slowest|fastest|take (the )?longest|response time|to close|closed|wait)/.test(
+      s,
+    )
+  )
+    return undefined;
   if (/\b(this|my|our)\b/.test(s)) return undefined;
-  const cat = /noise|loud/.test(s) ? "noise" : /heat|hot water/.test(s) ? "heat-hot-water" : /parking|driveway/.test(s) ? "illegal-parking" : /street|pothole/.test(s) ? "street-condition" : undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" }] };
+  const cat = /noise|loud/.test(s)
+    ? "noise"
+    : /heat|hot water/.test(s)
+      ? "heat-hot-water"
+      : /parking|driveway/.test(s)
+        ? "illegal-parking"
+        : /street|pothole/.test(s)
+          ? "street-condition"
+          : undefined;
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "raw" },
+    measures: [
+      { dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" },
+    ],
+  };
 }
 /**
  * "Where are street trees dying?": a share of a category, ranked (lib/share.ts). The first measure
@@ -138,148 +276,378 @@ export function responseQuery(q: string): Query | undefined {
 export function shareQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
   if (!/\btrees?\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
-  const cats = /\b(dying|dead|die|unhealthy|sick|poor (health|condition|shape)|worst health|in bad shape)\b/.test(s) ? ["poor", "unknown"]
-    : /\b(healthiest|healthy|best health|thriving|good (health|condition|shape))\b/.test(s) ? ["good"] : undefined;
+  const cats =
+    /\b(dying|dead|die|unhealthy|sick|poor (health|condition|shape)|worst health|in bad shape)\b/.test(
+      s,
+    )
+      ? ["poor", "unknown"]
+      : /\b(healthiest|healthy|best health|thriving|good (health|condition|shape))\b/.test(
+            s,
+          )
+        ? ["good"]
+        : undefined;
   if (!cats) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "share", cat: "trees" }, ...cats.map((cat) => ({ dataset: "trees", cat }))] };
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "raw" },
+    measures: [
+      { dataset: "share", cat: "trees" },
+      ...cats.map((cat) => ({ dataset: "trees", cat })),
+    ],
+  };
 }
 /**
  * "Which restaurants have been closed?", "best grades in the East Village", "failed inspection near
  * me": a restaurant list. "Near me" and "here" take the place on screen; a named place is read by the
  * panel from the question.
  */
-export function restaurantQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">): Query | undefined {
+export function restaurantQuery(
+  q: string,
+  s: Pick<ViewSearch, "sel" | "focus">,
+): Query | undefined {
   const cat = restaurantAsk(q);
   if (!cat) return undefined;
-  const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
-  return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "restaurants", cat }] };
+  const e =
+    /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(
+      q,
+    )
+      ? profileEntity(s)
+      : undefined;
+  return {
+    op: "records",
+    entities: [e ?? { kind: "city", id: "nyc" }],
+    time: { kind: "latest" },
+    norm: { kind: "raw" },
+    measures: [{ dataset: "restaurants", cat }],
+  };
 }
 /** "Buildings with the most open violations": the buildings set's citywide top lots, by count or per home. */
-export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
-  ? { op: "rank", entities: [], time: { kind: "latest" }, norm: perHomeAsked(q) ? { kind: "per", denominator: "homes" } : { kind: "raw" }, measures: [{ dataset: "buildings", cat: "open" }] }
-  : undefined);
+export const topLotsQuery = (q: string): Query | undefined =>
+  topLotsAsked(q)
+    ? {
+        op: "rank",
+        entities: [],
+        time: { kind: "latest" },
+        norm: perHomeAsked(q)
+          ? { kind: "per", denominator: "homes" }
+          : { kind: "raw" },
+        measures: [{ dataset: "buildings", cat: "open" }],
+      }
+    : undefined;
 /**
  * "Cheapest neighborhoods near Midtown with low crime": neighborhoods by median rent, near a place or
  * in a borough, with crime when asked (features/place/AffordableRank reads the place and radius).
  */
 export function affordableQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of)\b/.test(s)) return undefined;
-  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };
+  if (
+    !/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(
+      s,
+    ) ||
+    !/\b(neighbou?rhoods?|areas?|places?|parts? of)\b/.test(s)
+  )
+    return undefined;
+  if (
+    !/\b(crime|safe\w*|felon\w*|near|close to|within|commute)\b/.test(s) ||
+    /\b(this|my|our)\b/.test(s)
+  )
+    return undefined;
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "per", denominator: "residents" },
+    measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }],
+  };
 }
 /** "Which neighborhoods are gentrifying?": the stated composite in lib/gentrify. */
-export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\bgentrified\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
-  ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rent" }, { dataset: "dobbisjobs", cat: "new-building" }, { dataset: "sales", cat: "median_price" }] }
-  : undefined);
+export const gentrifyQuery = (q: string): Query | undefined =>
+  /\bgentrif\w*|\bgentrified\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
+    ? {
+        op: "rank",
+        entities: [],
+        time: { kind: "latest" },
+        norm: { kind: "raw" },
+        measures: [
+          { dataset: "rent" },
+          { dataset: "dobbisjobs", cat: "new-building" },
+          { dataset: "sales", cat: "median_price" },
+        ],
+      }
+    : undefined;
 /** A question about where something is worse or better, which a health indicator might answer. */
-export const asksWhere = (q: string) => /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q);
+export const asksWhere = (q: string) =>
+  /\b(where|which|rates?|hottest|coolest|by (neighbou?rhoods?|areas?|districts?|zip)|highest|most|worst|lowest|least|fewest)\b/i.test(
+    q,
+  ) && !/\b(this|my|our)\b/i.test(q);
 /** "Asthma rates by neighborhood": the Health Department portal's indicator the question names, by district. */
-export async function healthQuery(q: string, boot: Boot): Promise<Query | undefined> {
+export async function healthQuery(
+  q: string,
+  boot: Boot,
+): Promise<Query | undefined> {
   if (!asksWhere(q)) return undefined;
   const m = await loadManifest(boot.root, boot.datasets, "ehdp");
   if (!m?.files?.index) return undefined;
   const idx = await pubJson<EhdpIndex>(m.files.index);
   // "Hottest" asks for temperature, which the portal measures at the surface in summer.
-  const ind = pickIndicator(q.replace(/\b(hottest|hotter|coolest|cooler)\b/gi, "summer surface temperature"), idx.indicators);
+  const ind = pickIndicator(
+    q.replace(
+      /\b(hottest|hotter|coolest|cooler)\b/gi,
+      "summer surface temperature",
+    ),
+    idx.indicators,
+  );
   const pm = ind && pickMeasure(ind);
-  return ind && pm ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "ehdp", cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}` }] } : undefined;
+  return ind && pm
+    ? {
+        op: "rank",
+        entities: [],
+        time: { kind: "latest" },
+        norm: { kind: "raw" },
+        measures: [
+          {
+            dataset: "ehdp",
+            cat: `${ind.id}-${pm.m.id}${/\b(lowest|least|fewest|lack\w*|without|farthest|coolest|cooler)\b/i.test(q) ? "-low" : ""}`,
+          },
+        ],
+      }
+    : undefined;
 }
 /** "Does a new bike lane reduce crashes?": lib/bikelanes' before-and-after with a comparison group. */
-export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) && /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(q)
-  ? { op: "relate", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "bikelanes" }, { dataset: "collisions", cat: "cyclists_injured" }] }
-  : undefined);
+export const bikeLaneQuery = (q: string): Query | undefined =>
+  /\bbike ?lanes?\b|\bprotected lanes?\b|\bbike routes?\b/i.test(q) &&
+  /\b(crash\w*|collisions?|injur\w*|safer|safety|reduce|work|help|effect)\b/i.test(
+    q,
+  )
+    ? {
+        op: "relate",
+        entities: [],
+        time: { kind: "series" },
+        norm: { kind: "raw" },
+        measures: [
+          { dataset: "bikelanes" },
+          { dataset: "collisions", cat: "cyclists_injured" },
+        ],
+      }
+    : undefined;
 /** "Where are rent-stabilized units disappearing?": stabilized units lost on tax bills, by neighborhood. */
-export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(q) && /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
-  ? { op: "rank", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "lost" }] }
-  : undefined);
+export const stabQuery = (q: string): Query | undefined =>
+  /\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(
+    q,
+  ) &&
+  /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(
+    q,
+  ) &&
+  !/\b(this|my|our)\b/i.test(q)
+    ? {
+        op: "rank",
+        entities: [],
+        time: { kind: "series" },
+        norm: { kind: "raw" },
+        measures: [{ dataset: "rentstab", cat: "lost" }],
+      }
+    : undefined;
 /** "Where are new apartments being built?": net new apartments by neighborhood, from the Housing Database. */
-export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly built|built|building|construction of|added)\b/i.test(q) && /\b(apartments?|homes?|housing|units?|condos?|rentals?)\b/i.test(q) && /\b(where|which|most)\b/i.test(q) && /\b(built|building|going up|construct\w*|new)\b/i.test(q) && !/\b(this|my|our|afford\w*|stabili[sz]ed|violations?|next door)\b/i.test(q)
-  ? { op: "rank", entities: [], time: { kind: "span", from: new Date().getFullYear() - 5 }, norm: { kind: "raw" }, measures: [{ dataset: "housing-database-project-level", cat: "net_units" }] }
-  : undefined);
+export const newHomesQuery = (q: string): Query | undefined =>
+  /\b(new|newly built|built|building|construction of|added)\b/i.test(q) &&
+  /\b(apartments?|homes?|housing|units?|condos?|rentals?)\b/i.test(q) &&
+  /\b(where|which|most)\b/i.test(q) &&
+  /\b(built|building|going up|construct\w*|new)\b/i.test(q) &&
+  !/\b(this|my|our|afford\w*|stabili[sz]ed|violations?|next door)\b/i.test(q)
+    ? {
+        op: "rank",
+        entities: [],
+        time: { kind: "span", from: new Date().getFullYear() - 5 },
+        norm: { kind: "raw" },
+        measures: [
+          { dataset: "housing-database-project-level", cat: "net_units" },
+        ],
+      }
+    : undefined;
 /**
  * "Astoria vs Long Island City": two to four neighborhoods named with a compare word and no dataset,
  * compared on every dataset (features/place/CompareMost). A dataset named ("rent in A vs B") stays
  * with the models' compare layout, which is about that one measure.
  */
-export async function compareQuery(q: string, boot: Boot): Promise<Query | undefined> {
-  if (!/\b(vs\.?|versus|compare|compared)\b/i.test(q) || /\b(rent|rents)\b/i.test(q)) return undefined;
+export async function compareQuery(
+  q: string,
+  boot: Boot,
+): Promise<Query | undefined> {
+  if (
+    !/\b(vs\.?|versus|compare|compared)\b/i.test(q) ||
+    /\b(rent|rents)\b/i.test(q)
+  )
+    return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
-  if (!p.compare || p.compare.length < 2 || p.patch.layers?.length) return undefined;
-  return { op: "compare", entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })), time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: [{ preset: "all" }] };
+  if (!p.compare || p.compare.length < 2 || p.patch.layers?.length)
+    return undefined;
+  return {
+    op: "compare",
+    entities: p.compare.slice(0, 4).map((x) => ({ kind: "nta", id: x.id })),
+    time: { kind: "latest" },
+    norm: { kind: "per", denominator: "homes" },
+    measures: [{ preset: "all" }],
+  };
 }
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(weird\w*|strange\w*|odd(est)?|surpris\w*|unusual|anomal\w*|bizarre|outliers?)\b/.test(s) || /\b(this|my|our|here)\b/.test(s)) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "standouts" }] };
+  if (
+    !/\b(weird\w*|strange\w*|odd(est)?|surpris\w*|unusual|anomal\w*|bizarre|outliers?)\b/.test(
+      s,
+    ) ||
+    /\b(this|my|our|here)\b/.test(s)
+  )
+    return undefined;
+  return {
+    op: "rank",
+    entities: [],
+    time: { kind: "latest" },
+    norm: { kind: "per", denominator: "homes" },
+    measures: [{ dataset: "standouts" }],
+  };
 }
 /** "What changed in NYC this month?": the findings page, where the nightly scan lists what shifted. */
-export const changedQuestion = (q: string) => /\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b|\b(changes?|shifts?) (?:this|last) (?:month|week|year)\b/i.test(q) && !/\b(this|my|our) (?:building|block|tract|neighbou?rhood)\b/i.test(q);
+export const changedQuestion = (q: string) =>
+  /\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b|\b(changes?|shifts?) (?:this|last) (?:month|week|year)\b/i.test(
+    q,
+  ) && !/\b(this|my|our) (?:building|block|tract|neighbou?rhood)\b/i.test(q);
 
-export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+export const landlordQuery = (cat: string): Query => ({
+  op: "rank",
+  entities: [],
+  measures: [{ dataset: "landlords", cat }],
+  time: { kind: "latest" },
+  norm: { kind: "per", denominator: "homes" },
+});
 
 /**
  * The answer to a question Ask can give from the screen alone: a profile of the place on screen,
  * or the home view for the buildings asked about. Undefined sends the question to the models,
  * as does an address the index can't find. Loaded only when a question is asked.
  */
-export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
-  Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+export async function localRoute(
+  q: string,
+  c: {
+    search: Pick<ViewSearch, "sel" | "focus">;
+    boot: Boot;
+    building?: string;
+    routes: Record<string, unknown>;
+    signal: AbortSignal;
+    onStep: (s: string) => void;
+  },
+): Promise<
+  { kind: "query"; query: Query } | { kind: "href"; href: string } | undefined
+> {
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
   const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;
   if (odd) return { kind: "query", query: odd };
-  if (c.boot.root.datasets.findings && "/findings" in c.routes && changedQuestion(q)) return { kind: "href", href: "/findings" };
+  if (
+    c.boot.root.datasets.findings &&
+    "/findings" in c.routes &&
+    changedQuestion(q)
+  )
+    return { kind: "href", href: "/findings" };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
   if (stq) return { kind: "query", query: stq };
-  const nh = c.boot.root.datasets["housing-database-project-level"] ? newHomesQuery(q) : undefined;
+  const nh = c.boot.root.datasets["housing-database-project-level"]
+    ? newHomesQuery(q)
+    : undefined;
   if (nh) return { kind: "query", query: nh };
   const tl = c.boot.root.datasets.buildings ? topLotsQuery(q) : undefined;
   if (tl) return { kind: "query", query: tl };
-  const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
+  const food = c.boot.root.datasets.restaurants
+    ? restaurantQuery(q, c.search)
+    : undefined;
   if (food) return { kind: "query", query: food };
   const rq = c.boot.root.datasets["311x"] ? responseQuery(q) : undefined;
   if (rq) return { kind: "query", query: rq };
-  const bq = c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions ? bikeLaneQuery(q) : undefined;
+  const bq =
+    c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions
+      ? bikeLaneQuery(q)
+      : undefined;
   if (bq) return { kind: "query", query: bq };
-  const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
+  const xq = c.boot.root.datasets.intersections
+    ? intersectionQuery(q)
+    : undefined;
   if (xq) return { kind: "query", query: xq };
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
-  const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
+  const hot =
+    c.boot.root.datasets.ehdp &&
+    /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q)
+      ? await healthQuery(q, c.boot).catch(() => undefined)
+      : undefined;
   if (hot) return { kind: "query", query: hot };
-  const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
+  const env = c.boot.root.datasets.environment
+    ? environmentQuery(q)
+    : undefined;
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;
   if (shq) return { kind: "query", query: shq };
-  const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
+  const pq =
+    c.boot.root.datasets.precincts && c.boot.root.datasets.acs
+      ? precinctQuery(q)
+      : undefined;
   if (pq) return { kind: "query", query: pq };
   const gq = c.boot.root.datasets.rent ? gentrifyQuery(q) : undefined;
   if (gq) return { kind: "query", query: gq };
   const aq = c.boot.root.datasets.rent ? affordableQuery(q) : undefined;
   if (aq) return { kind: "query", query: aq };
-  const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
+  const sq0 =
+    c.boot.root.datasets.acs && c.boot.root.datasets.nypd
+      ? safetyQuery(q)
+      : undefined;
   if (sq0) return { kind: "query", query: sq0 };
-  const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
+  const hq = c.boot.root.datasets.ehdp
+    ? await healthQuery(q, c.boot).catch(() => undefined)
+    : undefined;
   if (hq) return { kind: "query", query: hq };
-  const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
+  const cq = c.boot.root.datasets.around
+    ? await compareQuery(q, c.boot).catch(() => undefined)
+    : undefined;
   if (cq) return { kind: "query", query: cq };
-  const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
+  const tm =
+    c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners
+      ? thisLandlordMeasure(q)
+      : undefined;
   if (tm) {
     c.onStep("Finding the building's landlord network");
     const net = await networkOfLot(c.boot, c.building!).catch(() => undefined);
     if (net) return { kind: "query", query: networkQuery(net.id, tm) };
   }
-  const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
+  const plan =
+    "/compare" in c.routes && c.boot.root.datasets.buildings
+      ? lotPlan(q, c.building)
+      : undefined;
   if (!plan) return undefined;
-  c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
-  const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
+  c.onStep(
+    "addresses" in plan
+      ? "Finding the address in the city's address points"
+      : "Reading the building on screen",
+  );
+  const bbls =
+    "bbls" in plan
+      ? plan.bbls
+      : await Promise.all(
+          plan.addresses.map((a) =>
+            bblOfAddress(c.boot, a, c.signal).catch(() => undefined),
+          ),
+        );
   if (bbls.some((b) => !b)) return undefined;
   const sq = serializeQuery(lotQuery(bbls as string[]));
   const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
-  return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home) : home };
+  return {
+    kind: "href",
+    href:
+      bbls.length === 1 && "/b/$bbl" in c.routes
+        ? lotHref(q, bbls[0]!, home)
+        : home,
+  };
 }

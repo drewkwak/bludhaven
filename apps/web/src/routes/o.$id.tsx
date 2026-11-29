@@ -14,7 +14,11 @@ const getNetwork = createServerFn({ method: "GET" })
   .handler(async ({ data: id }): Promise<NetworkResult> => {
     try {
       const v = await loadNetwork(id);
-      return { ok: true, v, seo: networkSeo(id, "missing" in v ? undefined : v.file) };
+      return {
+        ok: true,
+        v,
+        seo: networkSeo(id, "missing" in v ? undefined : v.file),
+      };
     } catch (e) {
       return { ok: false, error: String(e) };
     }
@@ -22,10 +26,22 @@ const getNetwork = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/o/$id")({
   loader: ({ params }): Promise<NetworkResult> | NetworkResult =>
-    /^[0-9a-f]{10}$/.test(params.id) ? getNetwork({ data: params.id }) : { ok: true, v: { missing: "network" } },
+    /^[0-9a-f]{10}$/.test(params.id)
+      ? getNetwork({ data: params.id })
+      : { ok: true, v: { missing: "network" } },
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) =>
-    seoHead(siteOf(matches), loaderData?.ok && loaderData.seo ? loaderData.seo
-      : { title: "No such owner network", description: "There is no owner network with this id in the current build.", path: `/o/${params.id}`, noindex: true }),
+    seoHead(
+      siteOf(matches),
+      loaderData?.ok && loaderData.seo
+        ? loaderData.seo
+        : {
+            title: "No such owner network",
+            description:
+              "There is no owner network with this id in the current build.",
+            path: `/o/${params.id}`,
+            noindex: true,
+          },
+    ),
   component: OwnerRoute,
 });

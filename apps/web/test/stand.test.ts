@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { median, ordinal, percentileOf, quantiles, stand, standSentence } from "../src/features/dossier/stand";
+import {
+  median,
+  ordinal,
+  percentileOf,
+  quantiles,
+  stand,
+  standSentence,
+} from "../src/features/dossier/stand";
 
 const xs = Array.from({ length: 101 }, (_, i) => 1000 + i * 10); // 1000..2000
 
@@ -25,12 +32,18 @@ describe("where a place stands", () => {
     expect(Math.round(s.pctLo)).toBe(30);
     expect(Math.round(s.pctHi)).toBe(70);
     expect(s.of).toBe(101);
-    expect(standSentence(s, "tracts")).toBe("Higher than 50% of tracts. Within its margin of error it could sit anywhere from the 30th to the 70th percentile.");
+    expect(standSentence(s, "tracts")).toBe(
+      "Higher than 50% of tracts. Within its margin of error it could sit anywhere from the 30th to the 70th percentile.",
+    );
   });
 
   test("a tight margin gets a short sentence, and the ends are never claimed", () => {
-    expect(standSentence(stand("amount", xs, 1500, 10, []), "tracts")).toBe("Higher than 50% of tracts.");
-    expect(standSentence(stand("amount", xs, 5000, 0, []), "tracts")).toBe("Higher than 99% of tracts.");
+    expect(standSentence(stand("amount", xs, 1500, 10, []), "tracts")).toBe(
+      "Higher than 50% of tracts.",
+    );
+    expect(standSentence(stand("amount", xs, 5000, 0, []), "tracts")).toBe(
+      "Higher than 99% of tracts.",
+    );
   });
 
   test("a top-coded estimate is open above", () => {
@@ -44,6 +57,17 @@ describe("where a place stands", () => {
     expect(median([3, null, 1, 2])).toBe(2);
     expect(median([1, 2, 3, 4])).toBe(2.5);
     expect(median([null])).toBeNull();
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd"]);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "23rd",
+    ]);
   });
 });

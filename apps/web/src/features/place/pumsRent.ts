@@ -2,7 +2,14 @@
 // community district, borough and city). The published tract medians stop at the survey's top code,
 // so the district's uncapped median leads and the tract's figure follows as detail.
 
-export const PUMS_MEASURES = ["all", "recent", "br0", "br1", "br2", "br3"] as const;
+export const PUMS_MEASURES = [
+  "all",
+  "recent",
+  "br0",
+  "br1",
+  "br2",
+  "br3",
+] as const;
 export type PumsMeasure = (typeof PUMS_MEASURES)[number];
 /** [median, 90% margin, sampled households]; median and margin are null below the sample floor. */
 export type PumsCell = [number | null, number | null, number];
@@ -30,21 +37,40 @@ export interface DistrictRent {
   city: Record<PumsMeasure, PumsCell | null>;
 }
 
-const pick = (set: PumsRentSet, row: PumsCell[] | undefined): Record<PumsMeasure, PumsCell | null> =>
-  Object.fromEntries(set.measures.map((m, i) => [m, row?.[i] && row[i]![0] != null ? row[i]! : null])) as Record<PumsMeasure, PumsCell | null>;
+const pick = (
+  set: PumsRentSet,
+  row: PumsCell[] | undefined,
+): Record<PumsMeasure, PumsCell | null> =>
+  Object.fromEntries(
+    set.measures.map((m, i) => [
+      m,
+      row?.[i] && row[i]![0] != null ? row[i]! : null,
+    ]),
+  ) as Record<PumsMeasure, PumsCell | null>;
 
 /**
  * The latest year's district rent for a tract or a neighborhood, with the city's beside it. Only 2020
  * PUMAs map from 2020 tracts, so it reads the latest year on that vintage (2022 on).
  */
-export function districtRent(set: PumsRentSet, level: "tract" | "nta", id: string): DistrictRent | null {
+export function districtRent(
+  set: PumsRentSet,
+  level: "tract" | "nta",
+  id: string,
+): DistrictRent | null {
   const puma = level === "tract" ? set.tract_puma[id] : set.nta_puma[id];
   if (!puma) return null;
   const series = set.puma[`2020:${puma}`];
   if (!series) return null;
-  const year = [...set.years].sort((a, b) => b - a).find((y) => y >= 2022 && series[y]);
+  const year = [...set.years]
+    .sort((a, b) => b - a)
+    .find((y) => y >= 2022 && series[y]);
   if (year == null) return null;
-  return { year, puma, here: pick(set, series[year]), city: pick(set, set.city.nyc?.[year]) };
+  return {
+    year,
+    puma,
+    here: pick(set, series[year]),
+    city: pick(set, set.city.nyc?.[year]),
+  };
 }
 
 /**

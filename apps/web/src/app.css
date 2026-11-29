@@ -14,13 +14,47 @@
   descent-override: 22%;
   line-gap-override: 0%;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-[hidden] { display: none !important; }
-.maplibregl-map { overflow: hidden; -webkit-tap-highlight-color: transparent; }
-.maplibregl-canvas { position: absolute; left: 0; top: 0; outline: none; }
-.maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
-.maplibregl-marker { position: absolute; top: 0; left: 0; will-change: transform; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  overflow: hidden;
+  font-feature-settings: "cv11", "ss01", "tnum";
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+.maplibregl-map {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.maplibregl-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  outline: none;
+}
+.maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+.maplibregl-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}

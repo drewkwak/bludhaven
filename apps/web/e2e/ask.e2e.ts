@@ -6,50 +6,78 @@ import { commandLine, mapReady, open, volatile } from "./helpers";
 // these tests see the real catalog size; a 423-dataset option list once broke the decision model
 // while unit tests with a small catalog passed. The fake model rejects what the real one rejects.
 
-test("a question the parser knows opens without the model", async ({ page }) => {
+test("a question the parser knows opens without the model", async ({
+  page,
+}) => {
   await open(page, "/");
   await mapReady(page);
   await commandLine(page).fill("rent in Astoria");
   await commandLine(page).press("Enter");
   await expect(page).toHaveURL(/focus=nta/);
-  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Astoria");
+  await expect(
+    page.getByRole("complementary", { name: "Dossier" }),
+  ).toContainText("Astoria");
 });
 
 /** Clef-flash failing is never the answer (Muse Ember takes over), so a broken request to it only
  * shows in the steps. The fake model rejects what the real one rejects; these steps must not say so. */
-const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /Clef-flash failed/.test(s));
+const clefFailed = (a: AskAnswer) =>
+  (a.how.steps ?? []).some((s) => /Clef-flash failed/.test(s));
 
-test("Ask, from the search bar, answers through the models over the full catalog", async ({ page }) => {
+test("Ask, from the search bar, answers through the models over the full catalog", async ({
+  page,
+}) => {
   await open(page, "/");
   await mapReady(page);
-  const answer = page.waitForResponse((r) => r.url().endsWith("/api/v1/ask") && r.request().method() === "POST");
+  const answer = page.waitForResponse(
+    (r) => r.url().endsWith("/api/v1/ask") && r.request().method() === "POST",
+  );
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
   // The browser asks for a stream (application/x-ndjson): plain-words steps, then the answer.
-  const events = (await (await answer).text()).split("\n").filter(Boolean).map((l) => JSON.parse(l) as AskEvent);
+  const events = (await (await answer).text())
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as AskEvent);
   const last = events.at(-1)!;
-  if (last.type !== "answer") throw new Error(`Ask ended with ${JSON.stringify(last)}`);
+  if (last.type !== "answer")
+    throw new Error(`Ask ended with ${JSON.stringify(last)}`);
   // "cache" when a retry or repeat asked the same question first; the cached answer kept its steps.
-  expect(["decision", "cache"], last.answer.message).toContain(last.answer.how.route);
+  expect(["decision", "cache"], last.answer.message).toContain(
+    last.answer.how.route,
+  );
   expect(clefFailed(last.answer)).toBe(false);
   await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
   await expect(page).toHaveURL(/layers=dob/);
   await mapReady(page);
-  await expect(page).toHaveScreenshot("ask-film-permits.png", { mask: volatile(page) });
+  await expect(page).toHaveScreenshot("ask-film-permits.png", {
+    mask: volatile(page),
+  });
 });
 
-test("the Ask API answers over the full catalog without the decision model failing", async ({ request }) => {
-  const questions = ["film permits in the bronx", "where are the most bed bug complaints in queens", "how many cooling towers are there", "rent in astoria since 2015"];
+test("the Ask API answers over the full catalog without the decision model failing", async ({
+  request,
+}) => {
+  const questions = [
+    "film permits in the bronx",
+    "where are the most bed bug complaints in queens",
+    "how many cooling towers are there",
+    "rent in astoria since 2015",
+  ];
   for (const q of questions) {
     const r = await request.post("/api/v1/ask", { data: { q } });
     expect(r.ok()).toBe(true);
     const a = (await r.json()) as AskAnswer;
     expect(a.how.route, `${q}: ${a.message ?? ""}`).not.toBe("fallback");
-    expect(clefFailed(a), `${q}: ${(a.how.steps ?? []).join("; ")}`).toBe(false);
+    expect(clefFailed(a), `${q}: ${(a.how.steps ?? []).join("; ")}`).toBe(
+      false,
+    );
   }
 });
 
 test("Ask refuses questions about a private person", async ({ request }) => {
-  const a = (await (await request.post("/api/v1/ask", { data: { q: "who is my landlord" } })).json()) as AskAnswer;
+  const a = (await (
+    await request.post("/api/v1/ask", { data: { q: "who is my landlord" } })
+  ).json()) as AskAnswer;
   expect(a.refusal).toBe("private_person");
 });

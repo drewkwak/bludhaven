@@ -1,3 +1,17 @@
-{ "name": "@bludhaven/tiles", "private": true, "type": "module", "exports": { "./handler": "./src/handler.ts" },
-  "scripts": { "dev": "wrangler dev" },
-  "dependencies": { "pmtiles": "4.5.0" }, "devDependencies": { "wrangler": "^4.169.0" } }
+{
+  "name": "@bludhaven/tiles",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./handler": "./src/handler.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "pmtiles": "4.5.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.0"
+  }
+}

@@ -8,63 +8,156 @@ import { useSyncExternalStore } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { pct, type DatasetManifest, type FindingCard, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import {
+  pct,
+  type DatasetManifest,
+  type FindingCard,
+  type LayerId,
+  type ViewSearch,
+} from "@bludhaven/schema";
 import { findingPath } from "@bludhaven/schema/finding";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { PINNED, useEventLanes } from "../timeline/events";
 import { Spark } from "../place/Spark";
 import type { Nav } from "../shell/Workspace";
 
-interface Card { id: string; q: string; why: string; values: (number | null)[]; go: Partial<ViewSearch> }
+interface Card {
+  id: string;
+  q: string;
+  why: string;
+  values: (number | null)[];
+  go: Partial<ViewSearch>;
+}
 
 const FOLLOW_KEY = "bh-follow";
 const subs = new Set<() => void>();
 let follows: string[] | null = null;
-const readFollows = (): string[] => (follows ??= typeof localStorage === "undefined" ? [] : (JSON.parse(localStorage.getItem(FOLLOW_KEY) ?? "[]") as string[]));
+const readFollows = (): string[] =>
+  (follows ??=
+    typeof localStorage === "undefined"
+      ? []
+      : (JSON.parse(localStorage.getItem(FOLLOW_KEY) ?? "[]") as string[]));
 function toggleFollow(id: string) {
   const cur = readFollows();
   follows = cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur];
-  try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(follows)); } catch { /* storage off */ }
+  try {
+    localStorage.setItem(FOLLOW_KEY, JSON.stringify(follows));
+  } catch {
+    /* storage off */
+  }
   subs.forEach((f) => f());
 }
 const EMPTY: string[] = [];
 
-export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManifest; found?: FindingCard[] }) {
-  const followed = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, readFollows, () => EMPTY);
-  const lanes = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, undefined, PINNED);
+export function Brief({
+  nav,
+  rent,
+  found = [],
+}: {
+  nav: Nav;
+  rent: DatasetManifest;
+  found?: FindingCard[];
+}) {
+  const followed = useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    readFollows,
+    () => EMPTY,
+  );
+  const lanes = useEventLanes(
+    { layers: [] } as unknown as ViewSearch,
+    undefined,
+    undefined,
+    PINNED,
+  );
   const cards: (Card & { size: number })[] = [];
-  const h = rent.headline as { medianChange?: number; baseline?: number; latest?: number } | undefined;
+  const h = rent.headline as
+    { medianChange?: number; baseline?: number; latest?: number } | undefined;
   if (h?.medianChange != null && h.baseline && h.latest) {
-    const per = (y: number) => rent.cubes["acs5.tract.2020"]?.periods[y] ?? String(y);
-    cards.push({ id: "rent-rise", size: 1000, q: `Rent in the typical tract ${h.medianChange >= 0 ? "rose" : "fell"} ${pct(Math.abs(h.medianChange)).replace("+", "")} after inflation since ${per(h.baseline)}. Where did it rise fastest?`,
-      why: "Median gross rent, ACS 5-year", values: [], go: { layers: ["rent", "boro"], lens: "change", rank: "top", focus: undefined, sel: [] } });
+    const per = (y: number) =>
+      rent.cubes["acs5.tract.2020"]?.periods[y] ?? String(y);
+    cards.push({
+      id: "rent-rise",
+      size: 1000,
+      q: `Rent in the typical tract ${h.medianChange >= 0 ? "rose" : "fell"} ${pct(Math.abs(h.medianChange)).replace("+", "")} after inflation since ${per(h.baseline)}. Where did it rise fastest?`,
+      why: "Median gross rent, ACS 5-year",
+      values: [],
+      go: {
+        layers: ["rent", "boro"],
+        lens: "change",
+        rank: "top",
+        focus: undefined,
+        sel: [],
+      },
+    });
   }
   for (const l of lanes) {
     // The last full year against the one before; partial years never count as a change.
-    const ys = l.years.map((y, i) => [y, l.values[i]] as const).filter(([y, v]) => v != null && y !== l.partialYear);
+    const ys = l.years
+      .map((y, i) => [y, l.values[i]] as const)
+      .filter(([y, v]) => v != null && y !== l.partialYear);
     const [y1, v1] = ys[ys.length - 1] ?? [];
     const [, v0] = ys[ys.length - 2] ?? [];
     if (!y1 || !v1 || !v0 || v0 < 50) continue;
     const c = (v1 / v0 - 1) * 100;
     if (Math.abs(c) < 8) continue;
     const name = LAYER_INFO[l.id]?.name ?? l.name;
-    cards.push({ id: `${l.id}-${y1}`, size: Math.abs(c), q: `${name} ${c > 0 ? "rose" : "fell"} ${pct(Math.abs(c), 0).replace("+", "")} in ${y1}. Where ${c > 0 ? "are there the most" : "are there still the most"}?`,
-      why: `${name}, citywide by year`, values: l.values.slice(-12), go: { layers: [l.id, "boro"], rank: "top", year: y1, focus: undefined, sel: [], cat: undefined } });
+    cards.push({
+      id: `${l.id}-${y1}`,
+      size: Math.abs(c),
+      q: `${name} ${c > 0 ? "rose" : "fell"} ${pct(Math.abs(c), 0).replace("+", "")} in ${y1}. Where ${c > 0 ? "are there the most" : "are there still the most"}?`,
+      why: `${name}, citywide by year`,
+      values: l.values.slice(-12),
+      go: {
+        layers: [l.id, "boro"],
+        rank: "top",
+        year: y1,
+        focus: undefined,
+        sel: [],
+        cat: undefined,
+      },
+    });
   }
-  cards.sort((a, b) => Number(followed.includes(b.id)) - Number(followed.includes(a.id)) || b.size - a.size);
+  cards.sort(
+    (a, b) =>
+      Number(followed.includes(b.id)) - Number(followed.includes(a.id)) ||
+      b.size - a.size,
+  );
   const shown = cards.slice(0, 3);
   if (!shown.length && !found.length) return null;
   return (
     <section aria-label="Brief" {...stylex.props(s.brief)}>
-      <h2 {...stylex.props(s.h)}>Brief <span {...stylex.props(s.sub)}>the biggest changes in the data right now</span></h2>
+      <h2 {...stylex.props(s.h)}>
+        Brief{" "}
+        <span {...stylex.props(s.sub)}>
+          the biggest changes in the data right now
+        </span>
+      </h2>
       <ul {...stylex.props(s.list)}>
         {shown.map((c) => (
           <li key={c.id} {...stylex.props(s.card)}>
-            <button type="button" onClick={() => nav({ steps: [], ...c.go, q: c.q }, { push: true })} {...stylex.props(s.q)}>{c.q}</button>
+            <button
+              type="button"
+              onClick={() =>
+                nav({ steps: [], ...c.go, q: c.q }, { push: true })
+              }
+              {...stylex.props(s.q)}
+            >
+              {c.q}
+            </button>
             <div {...stylex.props(s.meta)}>
-              {c.values.length ? <Spark values={c.values} w={56} h={14} /> : null}
+              {c.values.length ? (
+                <Spark values={c.values} w={56} h={14} />
+              ) : null}
               <span {...stylex.props(s.why)}>{c.why}</span>
-              <button type="button" aria-pressed={followed.includes(c.id)} onClick={() => toggleFollow(c.id)} {...stylex.props(s.follow, followed.includes(c.id) && s.on)}>
+              <button
+                type="button"
+                aria-pressed={followed.includes(c.id)}
+                onClick={() => toggleFollow(c.id)}
+                {...stylex.props(s.follow, followed.includes(c.id) && s.on)}
+              >
                 {followed.includes(c.id) ? "Following" : "Follow"}
               </button>
             </div>
@@ -73,15 +166,57 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
       </ul>
       {found.length ? (
         <>
-          <h2 {...stylex.props(s.h, s.h2)}>Found <span {...stylex.props(s.sub)}>patterns the nightly scan tested and kept</span> <a href="/findings" {...stylex.props(s.all)}>All findings</a></h2>
+          <h2 {...stylex.props(s.h, s.h2)}>
+            Found{" "}
+            <span {...stylex.props(s.sub)}>
+              patterns the nightly scan tested and kept
+            </span>{" "}
+            <a href="/findings" {...stylex.props(s.all)}>
+              All findings
+            </a>
+          </h2>
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
-                <button type="button" onClick={() => nav({ steps: [], layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, year: undefined, sel: [], rank: undefined, q: undefined }, { push: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    nav(
+                      {
+                        steps: [],
+                        layers: f.go.layers as LayerId[],
+                        focus: f.go.focus,
+                        cat: f.go.cat,
+                        year: undefined,
+                        sel: [],
+                        rank: undefined,
+                        q: undefined,
+                      },
+                      { push: true },
+                    )
+                  }
+                  {...stylex.props(s.q)}
+                >
+                  {f.text}
+                </button>
                 <div {...stylex.props(s.meta)}>
-                  {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
-                  <span {...stylex.props(s.why)} title={f.caveat}>{f.caveat}</span>
-                  <a href={findingPath(f.id)} {...stylex.props(s.follow, s.more)}>Details</a>
+                  {f.values.length ? (
+                    <Spark
+                      values={f.values}
+                      typical={f.typical}
+                      w={56}
+                      h={14}
+                    />
+                  ) : null}
+                  <span {...stylex.props(s.why)} title={f.caveat}>
+                    {f.caveat}
+                  </span>
+                  <a
+                    href={findingPath(f.id)}
+                    {...stylex.props(s.follow, s.more)}
+                  >
+                    Details
+                  </a>
                 </div>
               </li>
             ))}
@@ -93,18 +228,70 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
 }
 
 const s = stylex.create({
-  brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
-  h: { margin: "0 0 8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
+  brief: {
+    paddingTop: "14px",
+    paddingInline: "20px",
+    paddingBottom: "6px",
+    borderBottom: `1px solid ${color.rule}`,
+  },
+  h: {
+    margin: "0 0 8px",
+    fontSize: t.sm,
+    fontWeight: t.w400,
+    color: color.fg3,
+  },
   sub: { color: color.fg3 },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gap: "6px", minWidth: 0 },
-  q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
-    color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  card: {
+    paddingBlock: "10px",
+    borderTop: `1px solid ${color.rule}`,
+    display: "grid",
+    gap: "6px",
+    minWidth: 0,
+  },
+  q: {
+    width: "100%",
+    whiteSpace: "normal",
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    padding: 0,
+    textAlign: "left",
+    fontSize: t.md,
+    lineHeight: t.lhLede,
+    cursor: "pointer",
+    textWrap: "pretty",
+    color: { default: color.fg, ":hover": color.ice },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   meta: { display: "flex", alignItems: "center", gap: "10px" },
-  why: { flex: 1, minWidth: 0, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  follow: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, cursor: "pointer", color: { default: color.fg3, ":hover": color.fg } },
+  why: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: t.sm,
+    color: color.fg3,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  follow: {
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    padding: 0,
+    minHeight: layout.hit,
+    fontSize: t.sm,
+    cursor: "pointer",
+    color: { default: color.fg3, ":hover": color.fg },
+  },
   on: { color: color.ice },
   h2: { marginTop: space.s3 },
-  all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
-  more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
+  all: {
+    marginLeft: space.s2,
+    color: { default: color.fg3, ":hover": color.fg },
+    textDecoration: "none",
+  },
+  more: {
+    display: "inline-flex",
+    alignItems: "center",
+    textDecoration: "none",
+  },
 });

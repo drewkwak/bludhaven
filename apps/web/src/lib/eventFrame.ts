@@ -1,6 +1,14 @@
 // When a question is about a dataset and not rent ("crime in bushwick"), that dataset colors the
 // map: its yearly count per area, in the count ramp, at the finest level it has.
-import { caveats, CubeFlag, NO_VALUE, rankable, rankableAt, type DatasetManifest, type QualityIssue } from "@bludhaven/schema";
+import {
+  caveats,
+  CubeFlag,
+  NO_VALUE,
+  rankable,
+  rankableAt,
+  type DatasetManifest,
+  type QualityIssue,
+} from "@bludhaven/schema";
 import { headlineCube, loadCube, loadIds } from "./data";
 import type { Area, Frame } from "./view";
 
@@ -38,7 +46,11 @@ export const COUNT_CHANGE_BREAKS = [-50, -20, -5, 5, 20, 50] as const;
  */
 export function countChange(a: number, b: number) {
   const noise = 1.645 * Math.sqrt(a + b);
-  return { pct: a > 0 ? (b / a - 1) * 100 : b > 0 ? Infinity : 0, clear: Math.abs(b - a) > noise, noise: a > 0 ? (noise / a) * 100 : null };
+  return {
+    pct: a > 0 ? (b / a - 1) * 100 : b > 0 ? Infinity : 0,
+    clear: Math.abs(b - a) > noise,
+    noise: a > 0 ? (noise / a) * 100 : null,
+  };
 }
 
 const classOf = (v: number, breaks: readonly number[]) => {
@@ -47,43 +59,79 @@ const classOf = (v: number, breaks: readonly number[]) => {
   return k;
 };
 
-export interface Category { key: string; label: string; total: number }
+export interface Category {
+  key: string;
+  label: string;
+  total: number;
+}
 
 /** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
-export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
-  const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
+export async function eventFrame(
+  m: DatasetManifest,
+  wantYear: number,
+  cat?: string,
+  from?: number,
+  level?: string,
+): Promise<EventFrame | undefined> {
+  const head =
+    (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
-  const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
+  const cats =
+    (m.headline as { categories?: Category[] } | undefined)?.categories ?? [];
   const catOk = cat && cats.some((x) => x.key === cat) ? cat : undefined;
   const catName = catOk ? `${headName}.${catOk}` : undefined;
   const c = (catName && m.cubes[catName]) || head;
-  const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);
+  const ys = Object.keys(c.periods)
+    .map(Number)
+    .sort((a, b) => a - b);
   if (!ys.length) return undefined;
   // The latest full year at or before the map's year (the current year is partial).
   const full = ys.filter((y) => !c.periods[y]?.includes("to date"));
   const pool = full.length ? full : ys;
-  const year = pool.filter((y) => y <= wantYear).pop() ?? pool[pool.length - 1]!;
+  const year =
+    pool.filter((y) => y <= wantYear).pop() ?? pool[pool.length - 1]!;
   // Headline cubes have per-year slices; category cubes are series only.
   const slice = c.slices[year];
-  const path = slice ? (slice.nominal ?? Object.values(slice)[0]!) : (c.series.nominal ?? Object.values(c.series)[0]!);
+  const path = slice
+    ? (slice.nominal ?? Object.values(slice)[0]!)
+    : (c.series.nominal ?? Object.values(c.series)[0]!);
   // Change: from a full year before the shown one; a baseline the dataset lacks gives counts.
-  const base = from != null && from < year && pool.includes(from) ? from : undefined;
+  const base =
+    from != null && from < year && pool.includes(from) ? from : undefined;
   const bslice = base != null ? c.slices[base] : undefined;
-  const bpath = base == null ? undefined : bslice ? (bslice.nominal ?? Object.values(bslice)[0]!) : path;
-  const [ids, cube, bcube] = await Promise.all([loadIds(c.ids), loadCube(path), bpath ? loadCube(bpath) : Promise.resolve(undefined)]);
+  const bpath =
+    base == null
+      ? undefined
+      : bslice
+        ? (bslice.nominal ?? Object.values(bslice)[0]!)
+        : path;
+  const [ids, cube, bcube] = await Promise.all([
+    loadIds(c.ids),
+    loadCube(path),
+    bpath ? loadCube(bpath) : Promise.resolve(undefined),
+  ]);
   const y = cube.years.find((x) => x.year === year) ?? cube.years[0]!;
-  const yb = base != null ? bcube?.years.find((x) => x.year === base) : undefined;
+  const yb =
+    base != null ? bcube?.years.find((x) => x.year === base) : undefined;
   const unitKey = c.unit;
   const bk = m.breaks[c.level]?.amount ?? {};
-  const cubeBreaks = (m.headline as { cubeBreaks?: Record<string, number[]> } | undefined)?.cubeBreaks;
-  const countBreaks = ((catName && cubeBreaks?.[catName]) || bk[unitKey] || Object.values(bk)[0] || []) as readonly number[];
+  const cubeBreaks = (
+    m.headline as { cubeBreaks?: Record<string, number[]> } | undefined
+  )?.cubeBreaks;
+  const countBreaks = ((catName && cubeBreaks?.[catName]) ||
+    bk[unitKey] ||
+    Object.values(bk)[0] ||
+    []) as readonly number[];
   const breaks = yb ? COUNT_CHANGE_BREAKS : countBreaks;
   const scale = c.scale ?? 1;
   const areas: Area[] = ids.map((_, i) => {
     const raw = y.value[i]!;
     const value = raw === NO_VALUE ? null : raw * scale;
-    let change: number | null = null, changeMoe: number | null = null, clear = false, k = value == null || value === 0 ? -1 : classOf(value, countBreaks);
+    let change: number | null = null,
+      changeMoe: number | null = null,
+      clear = false,
+      k = value == null || value === 0 ? -1 : classOf(value, countBreaks);
     if (yb) {
       const r0 = yb.value[i]!;
       const v0 = r0 === NO_VALUE ? null : r0 * scale;
@@ -94,12 +142,54 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
         change = Number.isFinite(cc.pct) ? cc.pct : null;
         changeMoe = cc.noise;
         // Nothing then and nothing now is no change; something from nothing is the top class.
-        k = v0 === 0 && value === 0 ? -1 : !Number.isFinite(cc.pct) ? breaks.length : classOf(cc.pct, breaks);
+        k =
+          v0 === 0 && value === 0
+            ? -1
+            : !Number.isFinite(cc.pct)
+              ? breaks.length
+              : classOf(cc.pct, breaks);
       }
     }
-    return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(y.flags[i]!) && (!yb || rankable(yb.flags[i]!)) };
+    return {
+      value,
+      moe: null,
+      top: false,
+      xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0,
+      change,
+      changeMoe,
+      clear,
+      k,
+      rank: rankable(y.flags[i]!) && (!yb || rankable(yb.flags[i]!)),
+    };
   });
-  return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
-    fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
+  return {
+    dataset: m.dataset,
+    level: c.level as EventFrame["level"],
+    year,
+    period: c.periods[year] ?? String(year),
+    frame: { ids, areas, breaks },
+    unit: c.measure,
+    categories: cats,
+    cat: catOk,
+    catLabel: cats.find((x) => x.key === catOk)?.label,
+    years: ys,
+    partial: ys.find((y) => c.periods[y]?.includes("to date")),
+    fullYears: pool,
+    rankable: rankableAt(m.quality, c.measure, c.level),
+    caveats: caveats(m.quality, c.measure),
+    src: {
+      ids: c.ids,
+      series: c.series.nominal ?? Object.values(c.series)[0]!,
+      scale,
+    },
+    ...(yb && base != null
+      ? {
+          change: {
+            from: base,
+            fromPeriod: c.periods[base] ?? String(base),
+            breaks,
+          },
+        }
+      : {}),
+  };
 }

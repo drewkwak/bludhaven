@@ -1,1 +1,7 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["bun", "vite/client", "@cloudflare/workers-types"] }, "include": ["src", "e2e", "evals", "vite.config.ts", "playwright.config.ts"] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "vite/client", "@cloudflare/workers-types"]
+  },
+  "include": ["src", "e2e", "evals", "vite.config.ts", "playwright.config.ts"]
+}

@@ -7,7 +7,14 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { count, pct, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import {
+  count,
+  pct,
+  span,
+  usd,
+  type DatasetManifest,
+  type ViewSearch,
+} from "@bludhaven/schema";
 import { loadCube, loadIds, useAsync, type Places } from "../../lib/data";
 import { median, metricOf, rankNtas, trend, type Focus } from "../../lib/stats";
 import type { Frame, Resolved } from "../../lib/view";
@@ -20,22 +27,47 @@ export interface Linked {
   setListHover: (id: string | null) => void;
 }
 
-export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect, onFocus, linked }: {
-  rent: DatasetManifest; r: Resolved; fr: Frame; places: Places; focus: Focus; inside: Set<string>;
-  search: ViewSearch; nav: Nav; onSelect: (id: string) => void; onFocus: (f: string) => void; linked: Linked;
+export function FocusDossier({
+  rent,
+  r,
+  fr,
+  places,
+  focus,
+  inside,
+  nav,
+  onSelect,
+  onFocus,
+  linked,
+}: {
+  rent: DatasetManifest;
+  r: Resolved;
+  fr: Frame;
+  places: Places;
+  focus: Focus;
+  inside: Set<string>;
+  search: ViewSearch;
+  nav: Nav;
+  onSelect: (id: string) => void;
+  onFocus: (f: string) => void;
+  linked: Linked;
 }) {
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
   const amount = r.lens === "amount";
   const fmt = (v: number) => (amount ? usd(v) : pct(v, 0));
   const series = useAsync(async () => {
-    const [ids, cube] = await Promise.all([loadIds(r.info.entry.ids), loadCube(r.info.entry.series[r.basis]!)]);
+    const [ids, cube] = await Promise.all([
+      loadIds(r.info.entry.ids),
+      loadCube(r.info.entry.series[r.basis]!),
+    ]);
     return trend(cube, ids, inside, focus.boroughId);
   }, [r.info.entry.ids, r.basis, focus.kind, focus.id]).data;
 
   // This place's tracts on the current lens, and the city's, for the distribution.
   const { mine, city, rows } = useMemo(() => {
-    const mine: number[] = [], city: number[] = [];
-    const rows: { id: string; v: number | null; a: Frame["areas"][number] }[] = [];
+    const mine: number[] = [],
+      city: number[] = [];
+    const rows: { id: string; v: number | null; a: Frame["areas"][number] }[] =
+      [];
     fr.ids.forEach((id, i) => {
       const v = metricOf(r, fr, i);
       if (v != null) city.push(v);
@@ -47,7 +79,13 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
     rows.sort((a, b) => (b.v ?? -Infinity) - (a.v ?? -Infinity));
     return { mine, city, rows };
   }, [fr, r.lens, inside]);
-  const rank = useMemo(() => (focus.kind === "nta" && focus.ids.length === 1 ? rankNtas(r, fr, places, focus.id) : undefined), [fr, r.lens, focus.id]);
+  const rank = useMemo(
+    () =>
+      focus.kind === "nta" && focus.ids.length === 1
+        ? rankNtas(r, fr, places, focus.id)
+        : undefined,
+    [fr, r.lens, focus.id],
+  );
   const boroughVals = useMemo(() => {
     const vs: number[] = [];
     fr.ids.forEach((id, i) => {
@@ -57,11 +95,19 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
     return vs;
   }, [fr, r.lens, focus.boroughId]);
 
-  const events = useEventLanes({ layers: [] } as unknown as ViewSearch, undefined, inside).filter((e) => e.scope === "here");
+  const events = useEventLanes(
+    { layers: [] } as unknown as ViewSearch,
+    undefined,
+    inside,
+  ).filter((e) => e.scope === "here");
   const [brush, setBrush] = useState<[number, number] | null>(null);
   const brushIds = (b: [number, number] | null) => {
     if (!b) return null;
-    return new Set(rows.filter((x) => x.v != null && x.v >= b[0] && x.v < b[1]).map((x) => x.id));
+    return new Set(
+      rows
+        .filter((x) => x.v != null && x.v >= b[0] && x.v < b[1])
+        .map((x) => x.id),
+    );
   };
   const lit = brushIds(brush);
 
@@ -76,49 +122,109 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
   const areaThen = y0 >= 0 ? series!.area[y0] : null;
   const cityNow = yi >= 0 ? series!.city[yi] : null;
   const cityThen = y0 >= 0 ? series!.city[y0] : null;
-  const areaGrowth = areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
-  const cityGrowth = cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
-  const dollars = r.basis === "nominal" ? "in each year's dollars" : `in ${rent.base_year} dollars`;
+  const areaGrowth =
+    areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
+  const cityGrowth =
+    cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
+  const dollars =
+    r.basis === "nominal"
+      ? "in each year's dollars"
+      : `in ${rent.base_year} dollars`;
 
   const takeaways: string[] = [];
   if (med != null && cMed != null) {
     if (amount) {
       const vsCity = (med / cMed - 1) * 100;
-      takeaways.push(`The typical tract here pays ${usd(med)} a month (${per(r.year)}), ${Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" ? ` and ${Math.abs((med / bMed - 1) * 100) < 3 ? "in line with" : (med > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
+      takeaways.push(
+        `The typical tract here pays ${usd(med)} a month (${per(r.year)}), ${Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" ? ` and ${Math.abs((med / bMed - 1) * 100) < 3 ? "in line with" : med > bMed ? "above" : "below"} ${focus.borough}'s` : ""}.`,
+      );
     } else {
-      takeaways.push(`From ${per(r.from)} to ${per(r.year)}, rent in the typical tract here changed ${pct(med)} after inflation, against ${pct(cMed)} for the city's typical tract.`);
+      takeaways.push(
+        `From ${per(r.from)} to ${per(r.year)}, rent in the typical tract here changed ${pct(med)} after inflation, against ${pct(cMed)} for the city's typical tract.`,
+      );
     }
   }
   if (areaGrowth != null && cityGrowth != null && amount)
-    takeaways.push(`Since ${per(r.from)} the typical tract's rent ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")} ${dollars}${Math.abs(areaGrowth - cityGrowth) > 2 ? `, ${areaGrowth > cityGrowth ? "faster" : "slower"} than the city (${pct(cityGrowth)})` : ", about as fast as the city"}.`);
-  if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
-  if (rank?.rank) takeaways.push(`Its typical tract ranks ${ordinal(rank.rank)} of ${rank.of} neighborhoods on ${amount ? "rent" : "rent change"}.`);
+    takeaways.push(
+      `Since ${per(r.from)} the typical tract's rent ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")} ${dollars}${Math.abs(areaGrowth - cityGrowth) > 2 ? `, ${areaGrowth > cityGrowth ? "faster" : "slower"} than the city (${pct(cityGrowth)})` : ", about as fast as the city"}.`,
+    );
+  if (withChange)
+    takeaways.push(
+      `${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`,
+    );
+  if (rank?.rank)
+    takeaways.push(
+      `Its typical tract ranks ${ordinal(rank.rank)} of ${rank.of} neighborhoods on ${amount ? "rent" : "rent change"}.`,
+    );
 
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} NTAs` : "Neighborhood (NTA 2020)") : "Borough"}</span><span {...stylex.props(d.id)}>{focus.ids.join(" + ")}</span></div>
+        <div {...stylex.props(d.ty)}>
+          <span>
+            {focus.kind === "nta"
+              ? focus.ids.length > 1
+                ? `Neighborhood, ${focus.ids.length} NTAs`
+                : "Neighborhood (NTA 2020)"
+              : "Borough"}
+          </span>
+          <span {...stylex.props(d.id)}>{focus.ids.join(" + ")}</span>
+        </div>
         <h2 {...stylex.props(d.h2)}>{focus.name}</h2>
-        <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{inside.size} tracts · {per(r.year)}</div>
+        <div {...stylex.props(d.where)}>
+          {focus.kind === "nta" ? `${focus.borough} · ` : ""}
+          {inside.size} tracts · {per(r.year)}
+        </div>
       </div>
       <ul {...stylex.props(d.takeaways)}>
-        {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}
+        {takeaways.map((x) => (
+          <li key={x} {...stylex.props(d.tk)}>
+            {x}
+          </li>
+        ))}
       </ul>
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Typical tract's rent</span>
-          <Segmented label="Dollars" value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })}
-            options={[["real", "After inflation"], ["nominal", "Nominal"]]} />
+        <h3 {...stylex.props(d.h3)}>
+          <span>Typical tract's rent</span>
+          <Segmented
+            label="Dollars"
+            value={r.basis === "nominal" ? "nominal" : "real"}
+            onChange={(v) => nav({ dollars: v }, { push: true })}
+            options={[
+              ["real", "After inflation"],
+              ["nominal", "Nominal"],
+            ]}
+          />
         </h3>
         {series ? (
           <TrendChart
             years={series.years}
             series={[
-              { key: "a", label: focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: true },
-              ...(focus.kind === "nta" ? [{ key: "b", label: focus.borough, values: series.borough, style: "dashed" as const }] : []),
+              {
+                key: "a",
+                label: focus.kind === "nta" ? "Here" : focus.name,
+                values: series.area,
+                style: "solid",
+                strong: true,
+              },
+              ...(focus.kind === "nta"
+                ? [
+                    {
+                      key: "b",
+                      label: focus.borough,
+                      values: series.borough,
+                      style: "dashed" as const,
+                    },
+                  ]
+                : []),
               { key: "c", label: "City", values: series.city, style: "dotted" },
             ]}
-            band={{ lo: series.lo, hi: series.hi, label: "middle half of tracts here" }}
+            band={{
+              lo: series.lo,
+              hi: series.hi,
+              label: "middle half of tracts here",
+            }}
             current={r.year}
             baseline={r.lens === "change" ? r.from : undefined}
             format={(v) => usd(v)}
@@ -126,85 +232,201 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
             onPick={(y) => nav({ year: y })}
             summary={`Typical tract's median gross rent ${dollars}. ${areaNow ? `Here ${usd(areaNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
-        ) : <div {...stylex.props(d.sk)} />}
-        <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>
+        ) : (
+          <div {...stylex.props(d.sk)} />
+        )}
+        <p {...stylex.props(d.note)}>
+          Click the chart to move the map's year.{" "}
+          {r.basis === "nominal"
+            ? ""
+            : `${rent.base_year} dollars, CPI-U New York area. `}
+          No tract data from 2001 to 2008.
+        </p>
       </div>
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>{amount ? "Rent across its tracts" : "Change across its tracts"}</span><span>{per(r.year)}</span></h3>
-        <Histogram values={mine} cityValues={city} breaks={fr.breaks} format={fmt} brush={brush}
-          onBrush={(b) => { setBrush(b); linked.setHighlight(brushIds(b)); }}
-          onHoverBin={(b) => { if (!brush) linked.setHighlight(brushIds(b)); }}
-          summary={`${mine.length} tracts here; the typical one is ${med != null ? fmt(med) : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
+        <h3 {...stylex.props(d.h3)}>
+          <span>
+            {amount ? "Rent across its tracts" : "Change across its tracts"}
+          </span>
+          <span>{per(r.year)}</span>
+        </h3>
+        <Histogram
+          values={mine}
+          cityValues={city}
+          breaks={fr.breaks}
+          format={fmt}
+          brush={brush}
+          onBrush={(b) => {
+            setBrush(b);
+            linked.setHighlight(brushIds(b));
+          }}
+          onHoverBin={(b) => {
+            if (!brush) linked.setHighlight(brushIds(b));
+          }}
+          summary={`${mine.length} tracts here; the typical one is ${med != null ? fmt(med) : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`}
+        />
         <p {...stylex.props(d.note)}>
-          {brush && lit ? <>{lit.size} of {rows.length} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>Clear</button></>
-            : <>Solid bars are this {focus.kind === "nta" ? "neighborhood" : "borough"}, outlines the whole city, both as shares. Drag across to outline those tracts on the map.</>}
+          {brush && lit ? (
+            <>
+              {lit.size} of {rows.length} tracts between {fmt(brush[0])} and{" "}
+              {fmt(brush[1])}, outlined on the map.{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setBrush(null);
+                  linked.setHighlight(null);
+                }}
+                {...stylex.props(d.inline)}
+              >
+                Clear
+              </button>
+            </>
+          ) : (
+            <>
+              Solid bars are this{" "}
+              {focus.kind === "nta" ? "neighborhood" : "borough"}, outlines the
+              whole city, both as shares. Drag across to outline those tracts on
+              the map.
+            </>
+          )}
         </p>
       </div>
 
       {events.length ? (
         <div {...stylex.props(d.blk)}>
-          <h3 {...stylex.props(d.h3)}><span>Across datasets, here</span><span>yearly counts</span></h3>
+          <h3 {...stylex.props(d.h3)}>
+            <span>Across datasets, here</span>
+            <span>yearly counts</span>
+          </h3>
           <table {...stylex.props(d.table)}>
             <tbody>
               {events.map((e, i) => {
-                const last = e.years.filter((y) => y < (e.partialYear ?? 9999)).at(-1);
+                const last = e.years
+                  .filter((y) => y < (e.partialYear ?? 9999))
+                  .at(-1);
                 const j = last != null ? e.years.indexOf(last) : -1;
                 const v = j >= 0 ? e.values[j] : null;
                 const p0 = j > 0 ? e.values[j - 1] : null;
                 return (
                   <tr key={e.id} {...stylex.props(i > 0 && d.ruled)}>
-                    <td {...stylex.props(d.td)}>{e.name}<div {...stylex.props(d.muted)}>{last}{v != null && p0 ? `, ${pct((v / p0 - 1) * 100, 0)} on ${last! - 1}` : ""}</div></td>
-                    <td {...stylex.props(d.td, d.v)}>{v != null ? count(v) : "–"}</td>
-                    <td {...stylex.props(d.td, d.spk)}><Spark values={e.values.slice(0, j + 1)} /></td>
+                    <td {...stylex.props(d.td)}>
+                      {e.name}
+                      <div {...stylex.props(d.muted)}>
+                        {last}
+                        {v != null && p0
+                          ? `, ${pct((v / p0 - 1) * 100, 0)} on ${last! - 1}`
+                          : ""}
+                      </div>
+                    </td>
+                    <td {...stylex.props(d.td, d.v)}>
+                      {v != null ? count(v) : "–"}
+                    </td>
+                    <td {...stylex.props(d.td, d.spk)}>
+                      <Spark values={e.values.slice(0, j + 1)} />
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over this place's tracts: violations by inspection year, evictions executed, affordable units by project start, permits issued. 311 is published by ZIP, so it is not split by neighborhood.</p>
+          <p {...stylex.props(d.note)}>
+            Summed over this place's tracts: violations by inspection year,
+            evictions executed, affordable units by project start, permits
+            issued. 311 is published by ZIP, so it is not split by neighborhood.
+          </p>
         </div>
       ) : null}
 
       {rank && rank.rank ? (
         <div {...stylex.props(d.blk)}>
-          <h3 {...stylex.props(d.h3)}><span>Among {rank.of} neighborhoods</span><span>{ordinal(rank.rank)}</span></h3>
-          <RankStrip values={rank.rows} mine={focus.id} format={fmt} onPick={(id) => onFocus(`nta:${id}`)} />
+          <h3 {...stylex.props(d.h3)}>
+            <span>Among {rank.of} neighborhoods</span>
+            <span>{ordinal(rank.rank)}</span>
+          </h3>
+          <RankStrip
+            values={rank.rows}
+            mine={focus.id}
+            format={fmt}
+            onPick={(id) => onFocus(`nta:${id}`)}
+          />
           <table {...stylex.props(d.table)}>
             <tbody>
-              {rank.rows.slice(Math.max(0, rank.rank - 3), rank.rank + 2).map((x, i) => (
-                <tr key={x.id} {...stylex.props(d.go, i > 0 && d.ruled, x.id === focus.id && d.me)} tabIndex={0}
-                  onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${x.id}`)}>
-                  <td {...stylex.props(d.td, d.n)}>{rank.rows.indexOf(x) + 1}</td>
-                  <td {...stylex.props(d.td)}>{x.name}</td>
-                  <td {...stylex.props(d.td, d.v)}>{fmt(x.v)}</td>
-                </tr>
-              ))}
+              {rank.rows
+                .slice(Math.max(0, rank.rank - 3), rank.rank + 2)
+                .map((x, i) => (
+                  <tr
+                    key={x.id}
+                    {...stylex.props(
+                      d.go,
+                      i > 0 && d.ruled,
+                      x.id === focus.id && d.me,
+                    )}
+                    tabIndex={0}
+                    onClick={() => onFocus(`nta:${x.id}`)}
+                    onKeyDown={(e) =>
+                      e.key === "Enter" && onFocus(`nta:${x.id}`)
+                    }
+                  >
+                    <td {...stylex.props(d.td, d.n)}>
+                      {rank.rows.indexOf(x) + 1}
+                    </td>
+                    <td {...stylex.props(d.td)}>{x.name}</td>
+                    <td {...stylex.props(d.td, d.v)}>{fmt(x.v)}</td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
       ) : null}
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Tracts</span><span>{amount ? "rent" : "change"}, {per(r.year)}</span></h3>
+        <h3 {...stylex.props(d.h3)}>
+          <span>Tracts</span>
+          <span>
+            {amount ? "rent" : "change"}, {per(r.year)}
+          </span>
+        </h3>
         <table {...stylex.props(d.table)}>
           <tbody>
             {rows.slice(0, 40).map((x, i) => (
-              <tr key={x.id} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled, lit?.has(x.id) && d.me)}
-                onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}
-                onFocus={() => linked.setListHover(x.id)} onBlur={() => linked.setListHover(null)}
-                onClick={() => onSelect(x.id)} onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}>
-                <td {...stylex.props(d.td)}>{places.tract[x.id]?.[0].replace("Census tract", "Tract") ?? x.id}</td>
+              <tr
+                key={x.id}
+                tabIndex={0}
+                {...stylex.props(
+                  d.go,
+                  i > 0 && d.ruled,
+                  lit?.has(x.id) && d.me,
+                )}
+                onMouseEnter={() => linked.setListHover(x.id)}
+                onMouseLeave={() => linked.setListHover(null)}
+                onFocus={() => linked.setListHover(x.id)}
+                onBlur={() => linked.setListHover(null)}
+                onClick={() => onSelect(x.id)}
+                onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
+              >
+                <td {...stylex.props(d.td)}>
+                  {places.tract[x.id]?.[0].replace("Census tract", "Tract") ??
+                    x.id}
+                </td>
                 <td {...stylex.props(d.td, d.v)}>
                   {x.v == null ? "–" : fmt(x.v)}
-                  {!amount && x.a.change != null && !x.a.clear ? <span {...stylex.props(d.muted)}> ·</span> : null}
+                  {!amount && x.a.change != null && !x.a.clear ? (
+                    <span {...stylex.props(d.muted)}> ·</span>
+                  ) : null}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {rows.length > 40 ? <p {...stylex.props(d.note)}>Top 40 of {rows.length} shown.</p> : null}
-        {!amount ? <p {...stylex.props(d.note)}>A dot marks a change within its margin of error.</p> : null}
+        {rows.length > 40 ? (
+          <p {...stylex.props(d.note)}>Top 40 of {rows.length} shown.</p>
+        ) : null}
+        {!amount ? (
+          <p {...stylex.props(d.note)}>
+            A dot marks a change within its margin of error.
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -220,24 +442,96 @@ export { Spark };
 
 export const d = stylex.create({
   dh: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "12px" },
-  ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
+  ty: {
+    fontSize: t.sm,
+    color: color.fg3,
+    display: "flex",
+    justifyContent: "space-between",
+  },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
-  h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
+  h2: {
+    marginTop: "6px",
+    marginBottom: "2px",
+    fontSize: t.xl,
+    lineHeight: t.lhTight,
+    fontWeight: t.w600,
+    letterSpacing: t.trackTitle,
+    textWrap: "balance",
+  },
   where: { color: color.fg2 },
-  takeaways: { listStyle: "none", margin: 0, paddingInline: "20px", paddingBottom: "16px", borderBottom: `1px solid ${color.rule}`, display: "grid", gap: "8px" },
-  tk: { fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, paddingLeft: "12px", borderLeft: `1px solid ${color.rule2}` },
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
-  h3: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" },
-  note: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: 1.45 },
+  takeaways: {
+    listStyle: "none",
+    margin: 0,
+    paddingInline: "20px",
+    paddingBottom: "16px",
+    borderBottom: `1px solid ${color.rule}`,
+    display: "grid",
+    gap: "8px",
+  },
+  tk: {
+    fontSize: t.lg,
+    lineHeight: t.lhLede,
+    color: color.fg2,
+    paddingLeft: "12px",
+    borderLeft: `1px solid ${color.rule2}`,
+  },
+  blk: {
+    paddingTop: "14px",
+    paddingInline: "20px",
+    paddingBottom: "12px",
+    borderBottom: `1px solid ${color.rule}`,
+  },
+  h3: {
+    marginTop: 0,
+    marginBottom: "8px",
+    fontSize: t.sm,
+    fontWeight: t.w400,
+    color: color.fg3,
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+  },
+  note: {
+    marginTop: "6px",
+    marginBottom: 0,
+    fontSize: t.sm,
+    color: color.fg3,
+    lineHeight: 1.45,
+  },
   sk: { height: "170px", backgroundColor: color.raise },
-  table: { width: "100%", borderCollapse: "collapse", fontSize: "inherit", color: "inherit" },
-  td: { paddingBlock: { default: "6px", [media.phone]: "11px" }, paddingInline: 0, textAlign: "left", verticalAlign: "middle" },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    fontSize: "inherit",
+    color: "inherit",
+  },
+  td: {
+    paddingBlock: { default: "6px", [media.phone]: "11px" },
+    paddingInline: 0,
+    textAlign: "left",
+    verticalAlign: "middle",
+  },
   n: { width: "32px", color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "12px" },
+  v: {
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+    paddingLeft: "12px",
+  },
   ruled: { borderTop: `1px solid ${color.rule}` },
-  go: { cursor: "pointer", color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
+  go: {
+    cursor: "pointer",
+    color: {
+      default: color.fg2,
+      [media.hover]: { default: color.fg2, ":hover": color.fg },
+    },
+    backgroundColor: {
+      default: "transparent",
+      [media.hover]: { default: "transparent", ":hover": color.raise },
+    },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    outlineOffset: "-1px",
+  },
   me: { color: { default: color.fg, ":hover": color.fg } },
   muted: { color: color.fg3, fontSize: t.sm },
   spk: { width: "64px", paddingLeft: "12px" },
@@ -245,6 +539,19 @@ export const d = stylex.create({
   bar: { display: "block", height: "8px", backgroundColor: color.fg3 },
   barOn: { backgroundColor: color.fg },
   gapR: { marginRight: "14px" },
-  pad: { paddingInline: "20px", paddingBlock: "12px", borderBottom: `1px solid ${color.rule}` },
-  inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
+  pad: {
+    paddingInline: "20px",
+    paddingBlock: "12px",
+    borderBottom: `1px solid ${color.rule}`,
+  },
+  inline: {
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    padding: 0,
+    color: color.fg2,
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    cursor: "pointer",
+  },
 });

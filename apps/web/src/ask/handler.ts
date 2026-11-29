@@ -2,7 +2,15 @@
 // model, then the small model only if needed. Every path ends in the same AskAnswer shape, and every
 // failure (cap reached, model down, nothing matched) still answers with the closest datasets.
 import { env } from "cloudflare:workers";
-import { ASK_MAX_CHARS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
+import {
+  ASK_MAX_CHARS,
+  ASK_STREAM,
+  ASK_VIAS,
+  type AskAnswer,
+  type AskEvent,
+  type AskRequest,
+  type Problem,
+} from "@bludhaven/schema";
 import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
@@ -13,7 +21,14 @@ import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import type { AskLedger } from "./ledger";
 import { embedderFor } from "./vectors";
 import type { PoolStatus } from "../lib/pool";
-import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
+import {
+  grammarOf,
+  logQuestion,
+  newQid,
+  outcomeOf,
+  placeOf,
+  sessionHash,
+} from "../features/analytics/log.server";
 
 interface AskEnv {
   AI?: Ai;
@@ -33,12 +48,17 @@ interface AskEnv {
 export const CHALLENGE = "urn:bludhaven:ask:challenge";
 
 const problem = (status: number, title: string, detail?: string) =>
-  Response.json({ type: "about:blank", title, status, detail } satisfies Problem, { status, headers: { "content-type": "application/problem+json" } });
+  Response.json(
+    { type: "about:blank", title, status, detail } satisfies Problem,
+    { status, headers: { "content-type": "application/problem+json" } },
+  );
 
 const REFUSAL_TEXT: Record<string, string> = {
   no_data: "None of our datasets covers that yet.",
-  private_person: "Ask covers places, not people, so it can't answer questions about a specific person.",
-  advice: "Ask shows public data and doesn't make predictions or give advice, but the datasets below may help.",
+  private_person:
+    "Ask covers places, not people, so it can't answer questions about a specific person.",
+  advice:
+    "Ask shows public data and doesn't make predictions or give advice, but the datasets below may help.",
   outside_nyc: "Ask only covers New York City.",
   not_data: "Ask answers questions about New York City's public data.",
 };
@@ -46,26 +66,55 @@ const REFUSAL_TEXT: Record<string, string> = {
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
 const LOGIC = "11";
 
-const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (q: string) =>
+  q
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 function suggestions(cat: AskCatalog, q: string): string[] {
-  return findDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
+  return findDatasets(cat, q, 3).map(
+    (d) => `Show ${d.noun} on the map (${d.name})`,
+  );
 }
 
-const nameOf = (model: string) => (model === SMALL_MODEL ? "Muse Ember" : "The language model");
+const nameOf = (model: string) =>
+  model === SMALL_MODEL ? "Muse Ember" : "The language model";
 
 /** What a tool call is doing, in plain words, for the streamed steps (no numbers, no ids). */
 function stepsOf(model: string, reply: unknown, cat: AskCatalog): string[] {
-  const calls = ((reply ?? {}) as { choices?: { message?: { tool_calls?: { function: { name: string; arguments: string } }[] } }[] }).choices?.[0]?.message?.tool_calls ?? [];
+  const calls =
+    (
+      (reply ?? {}) as {
+        choices?: {
+          message?: {
+            tool_calls?: { function: { name: string; arguments: string } }[];
+          };
+        }[];
+      }
+    ).choices?.[0]?.message?.tool_calls ?? [];
   const who = nameOf(model);
   return calls.map((c) => {
     let a: Record<string, unknown> = {};
-    try { a = JSON.parse(c.function.arguments || "{}"); } catch { /* shown without its argument */ }
-    const words = (text(a.words) || text(a.phrase)).replace(/\d+/g, "").slice(0, 40).trim();
-    if (c.function.name === "find_datasets") return `${who} is searching the catalog${words ? ` for "${words}"` : ""}`;
-    if (c.function.name === "describe_dataset") return `${who} is reading the details of ${cat.byId.get(text(a.id))?.name ?? "a dataset"}`;
-    if (c.function.name === "resolve_place") return `${who} is looking up ${words ? `"${words}"` : "the place"}`;
-    if (c.function.name === "report") return `${who} is writing up the views it planned`;
+    try {
+      a = JSON.parse(c.function.arguments || "{}");
+    } catch {
+      /* shown without its argument */
+    }
+    const words = (text(a.words) || text(a.phrase))
+      .replace(/\d+/g, "")
+      .slice(0, 40)
+      .trim();
+    if (c.function.name === "find_datasets")
+      return `${who} is searching the catalog${words ? ` for "${words}"` : ""}`;
+    if (c.function.name === "describe_dataset")
+      return `${who} is reading the details of ${cat.byId.get(text(a.id))?.name ?? "a dataset"}`;
+    if (c.function.name === "resolve_place")
+      return `${who} is looking up ${words ? `"${words}"` : "the place"}`;
+    if (c.function.name === "report")
+      return `${who} is writing up the views it planned`;
     return `${who} is filling in the answer form, and our checks are reading it`;
   });
 }
@@ -76,39 +125,74 @@ function stepsOf(model: string, reply: unknown, cat: AskCatalog): string[] {
  */
 export async function handleAsk(req: Request): Promise<Response> {
   let body: AskRequest;
-  try { body = (await req.json()) as AskRequest; } catch { return problem(400, "Body must be JSON"); }
+  try {
+    body = (await req.json()) as AskRequest;
+  } catch {
+    return problem(400, "Body must be JSON");
+  }
   const q = typeof body.q === "string" ? body.q.trim() : "";
-  if (!q || q.length > ASK_MAX_CHARS) return problem(400, `A question is 1 to ${ASK_MAX_CHARS} characters`);
+  if (!q || q.length > ASK_MAX_CHARS)
+    return problem(400, `A question is 1 to ${ASK_MAX_CHARS} characters`);
   const sid = sessionOf(req);
   const check = await humanCheck(req, sid);
   if (check) return check;
   if (!(req.headers.get("accept") ?? "").includes(ASK_STREAM)) {
-    const { answer, headers } = await logged(body, q, sid, answerAsk(req, body, q, () => {}, sid));
+    const { answer, headers } = await logged(
+      body,
+      q,
+      sid,
+      answerAsk(req, body, q, () => {}, sid),
+    );
     return Response.json(answer, { headers });
   }
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const w = writable.getWriter();
   const enc = new TextEncoder();
-  const send = (ev: AskEvent) => w.write(enc.encode(`${JSON.stringify(ev)}\n`)).catch(() => {});
+  const send = (ev: AskEvent) =>
+    w.write(enc.encode(`${JSON.stringify(ev)}\n`)).catch(() => {});
   // The cookie has to be known before the body starts, so the session id is settled above.
   // The first line goes out at once, so the browser knows the stream is live. (no-transform below
   // keeps a compressing proxy from holding the small lines back until the answer.)
   void send({ type: "step", text: "Reading the question" });
-  const work = logged(body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
+  const work = logged(
+    body,
+    q,
+    sid,
+    answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid),
+  )
     .then(({ answer }) => send({ type: "answer", answer }))
-    .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: "Ask is unavailable right now" }); })
+    .catch((err: unknown) => {
+      console.error("ask stream failed", String(err));
+      return send({ type: "error", title: "Ask is unavailable right now" });
+    })
     .finally(() => w.close().catch(() => {}));
   void work;
-  return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
+  return new Response(readable, {
+    headers: {
+      "content-type": `${ASK_STREAM}; charset=utf-8`,
+      "cache-control": "no-store, no-transform",
+      ...sessionCookie(sid),
+    },
+  });
 }
 
-type Answered = { answer: AskAnswer; headers?: Record<string, string>; why?: string; version?: string };
+type Answered = {
+  answer: AskAnswer;
+  headers?: Record<string, string>;
+  why?: string;
+  version?: string;
+};
 
 /**
  * Every question goes into the question log (ADR 0017) with what became of it, and its answer
  * carries the row's qid so follow-up and drill-down clicks join back to it. A failure is logged too.
  */
-async function logged(body: AskRequest, q: string, sid: string, work: Promise<Answered>): Promise<Answered> {
+async function logged(
+  body: AskRequest,
+  q: string,
+  sid: string,
+  work: Promise<Answered>,
+): Promise<Answered> {
   const qid = newQid();
   const via = body.via && ASK_VIAS.includes(body.via) ? body.via : "";
   const session = await sessionHash(sid);
@@ -117,13 +201,37 @@ async function logged(body: AskRequest, q: string, sid: string, work: Promise<An
     const a = r.answer;
     const { outcome, reason } = outcomeOf(a, r.why);
     logQuestion({
-      q, outcome, reason, route: a.how.route, grammar: grammarOf(a.search), place: placeOf(a.search), models: a.how.models, session, qid, via,
-      deep: body.deep === true, version: r.version ?? LOGIC, ms: a.how.ms, cost: a.how.cost, units: a.how.cost > 0 ? Math.max(1, Math.ceil(a.how.cost / POOL.question)) : 0,
+      q,
+      outcome,
+      reason,
+      route: a.how.route,
+      grammar: grammarOf(a.search),
+      place: placeOf(a.search),
+      models: a.how.models,
+      session,
+      qid,
+      via,
+      deep: body.deep === true,
+      version: r.version ?? LOGIC,
+      ms: a.how.ms,
+      cost: a.how.cost,
+      units:
+        a.how.cost > 0 ? Math.max(1, Math.ceil(a.how.cost / POOL.question)) : 0,
       followups: a.followups.length,
     });
     return { ...r, answer: { ...a, how: { ...a.how, qid } } };
   } catch (err) {
-    logQuestion({ q, outcome: "error", reason: "down", route: "fallback", session, qid, via, deep: body.deep === true, version: LOGIC });
+    logQuestion({
+      q,
+      outcome: "error",
+      reason: "down",
+      route: "fallback",
+      session,
+      qid,
+      via,
+      deep: body.deep === true,
+      version: LOGIC,
+    });
     throw err;
   }
 }
@@ -133,7 +241,10 @@ async function logged(body: AskRequest, q: string, sid: string, work: Promise<An
  * its script never loads for them). A token in x-turnstile is checked with Cloudflare and passes
  * the session for a day. Off when no secret is set (local work, forks).
  */
-async function humanCheck(req: Request, sid: string): Promise<Response | undefined> {
+async function humanCheck(
+  req: Request,
+  sid: string,
+): Promise<Response | undefined> {
   const e = env as unknown as AskEnv;
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
   if (!e.TURNSTILE_SECRET || !e.TURNSTILE_SITE_KEY || !ledger) return undefined;
@@ -144,25 +255,66 @@ async function humanCheck(req: Request, sid: string): Promise<Response | undefin
     form.append("response", token.slice(0, 2048));
     const ip = req.headers.get("cf-connecting-ip");
     if (ip) form.append("remoteip", ip);
-    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form })
-      .then((x) => x.json() as Promise<{ success?: boolean }>).catch(() => ({ success: false }));
-    if (r.success) { await ledger.passed(sid); return undefined; }
+    const r = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      { method: "POST", body: form },
+    )
+      .then((x) => x.json() as Promise<{ success?: boolean }>)
+      .catch(() => ({ success: false }));
+    if (r.success) {
+      await ledger.passed(sid);
+      return undefined;
+    }
   }
   if (!(await ledger.needsCheck(sid, ipOf(req)))) return undefined;
-  return Response.json({ type: CHALLENGE, title: "A quick check that you're a person", status: 403, detail: e.TURNSTILE_SITE_KEY } satisfies Problem,
-    { status: 403, headers: { "content-type": "application/problem+json", "cache-control": "no-store", ...sessionCookie(sid) } });
+  return Response.json(
+    {
+      type: CHALLENGE,
+      title: "A quick check that you're a person",
+      status: 403,
+      detail: e.TURNSTILE_SITE_KEY,
+    } satisfies Problem,
+    {
+      status: 403,
+      headers: {
+        "content-type": "application/problem+json",
+        "cache-control": "no-store",
+        ...sessionCookie(sid),
+      },
+    },
+  );
 }
 
 /** IPv6 visitors are counted by their /64, since one household holds the whole block. */
-const ipOf = (req: Request) => req.headers.get("cf-connecting-ip")?.replace(/^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):.*$/i, "$1::/64") ?? "local";
+const ipOf = (req: Request) =>
+  req.headers
+    .get("cf-connecting-ip")
+    ?.replace(/^([0-9a-f]*:[0-9a-f]*:[0-9a-f]*:[0-9a-f]*):.*$/i, "$1::/64") ??
+  "local";
 
-const sessionOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ?? crypto.randomUUID();
-const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure` });
+const sessionOf = (req: Request) =>
+  /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ??
+  crypto.randomUUID();
+const sessionCookie = (sid: string) => ({
+  "set-cookie": `bh_s=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure`,
+});
 
-async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<Answered> {
+async function answerAsk(
+  req: Request,
+  body: AskRequest,
+  q: string,
+  step: (text: string) => void,
+  sidIn?: string,
+): Promise<Answered> {
   const t0 = Date.now();
   const e = env as unknown as AskEnv;
-  const previous = body.context ? new URLSearchParams(Object.entries(body.context).map(([k, v]) => [k, String(v)])).toString().slice(0, 400) : undefined;
+  const previous = body.context
+    ? new URLSearchParams(
+        Object.entries(body.context).map(([k, v]) => [k, String(v)]),
+      )
+        .toString()
+        .slice(0, 400)
+    : undefined;
 
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
@@ -171,32 +323,78 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
-    return { answer: { ...a, how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 } }, version: `${LOGIC}|${cat.version}` };
+    return {
+      answer: {
+        ...a,
+        how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 },
+      },
+      version: `${LOGIC}|${cat.version}`,
+    };
   }
 
-  const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => ({
-    search: {}, headline: "", assumptions: [], followups: suggestions(cat, q), message, how: { route, models: [], cost: 0, ms: Date.now() - t0 },
+  const fallback = (
+    message: string,
+    route: AskAnswer["how"]["route"] = "fallback",
+  ): AskAnswer => ({
+    search: {},
+    headline: "",
+    assumptions: [],
+    followups: suggestions(cat, q),
+    message,
+    how: { route, models: [], cost: 0, ms: Date.now() - t0 },
   });
-  if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };
+  if (!e.AI || !ledger)
+    return {
+      answer: fallback(
+        "Ask isn't set up on this server. Try a neighborhood, a dataset or a year.",
+      ),
+      why: "off",
+    };
 
   const sid = sidIn ?? sessionOf(req);
   const ip = ipOf(req);
   const headers = sessionCookie(sid);
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
-    if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
-    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the pool" : "You've asked a lot today";
-    return { answer: fallback(`${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`), headers, why: seat.reason };
+    if (seat.reason === "empty")
+      return {
+        answer: fallback(
+          "The shared question pool is empty, so here are the datasets that match your words.",
+        ),
+        headers,
+        why: "empty",
+      };
+    const why =
+      seat.reason === "month"
+        ? "Ask has used this month's budget"
+        : seat.reason === "day"
+          ? "Ask has used today's share of the pool"
+          : "You've asked a lot today";
+    return {
+      answer: fallback(
+        `${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`,
+      ),
+      headers,
+      why: seat.reason,
+    };
   }
 
   const models: string[] = [];
   let cost = 0;
   const run: RunAI = async (model, input) => {
     if (model === DECISION_MODEL) step("Clef-flash is reading the question");
-    else if (!models.some((m) => m !== DECISION_MODEL)) step(`${nameOf(model)} is ${deep ? "planning the views" : "looking it up"}`);
+    else if (!models.some((m) => m !== DECISION_MODEL))
+      step(
+        `${nameOf(model)} is ${deep ? "planning the views" : "looking it up"}`,
+      );
     models.push(model);
-    const out = await e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
-    if (model !== DECISION_MODEL) for (const x of stepsOf(model, out, cat)) step(x);
+    const out = await e.AI!.run(
+      model as keyof AiModels,
+      input as never,
+      { gateway: { id: e.AI_GATEWAY || "default" } } as never,
+    );
+    if (model !== DECISION_MODEL)
+      for (const x of stepsOf(model, out, cat)) step(x);
     return out;
   };
   let answer: AskAnswer;
@@ -204,56 +402,140 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const version = `${LOGIC}|${cat.version}`;
   if (deep) {
     try {
-      const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
+      const small =
+        e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
       const l = await deepLoop(run, cat, q, small);
       for (const u of l.calls) cost += costOf(small, u);
-      const how = { route: "model" as const, models: [...models], cost, ms: Date.now() - t0, steps: l.trace };
+      const how = {
+        route: "model" as const,
+        models: [...models],
+        cost,
+        ms: Date.now() - t0,
+        steps: l.trace,
+      };
       if (l.report) {
         const first = l.report.sections[0]!.compiled;
-        answer = { search: first.search, headline: first.headline, assumptions: first.assumptions, followups: [], how,
-          report: { title: l.report.title, sections: l.report.sections.map((x) => ({ title: x.title, search: x.compiled.search, headline: x.compiled.headline })) } };
-      } else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how };
-      else answer = { ...fallback("The analysis couldn't be put together from our data. These datasets come closest."), how };
+        answer = {
+          search: first.search,
+          headline: first.headline,
+          assumptions: first.assumptions,
+          followups: [],
+          how,
+          report: {
+            title: l.report.title,
+            sections: l.report.sections.map((x) => ({
+              title: x.title,
+              search: x.compiled.search,
+              headline: x.compiled.headline,
+            })),
+          },
+        };
+      } else if (l.refusal)
+        answer = {
+          ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!),
+          refusal: l.refusal,
+          how,
+        };
+      else
+        answer = {
+          ...fallback(
+            "The analysis couldn't be put together from our data. These datasets come closest.",
+          ),
+          how,
+        };
     } catch (err) {
       console.error("ask deep failed", String(err));
       failed = "down";
-      answer = { ...fallback("Deep analysis is unavailable right now."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+      answer = {
+        ...fallback("Deep analysis is unavailable right now."),
+        how: { route: "fallback", models, cost, ms: Date.now() - t0 },
+      };
     }
     await ledger.settle(seat.id!, cost);
-    if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+    if (answer.how.route !== "fallback")
+      await ledger.store(key, JSON.stringify(answer));
     return { answer, headers, why: failed, version };
   }
   try {
-    const d = await decide(run, cat, q, previous, embedderFor(e.AI!, e.AI_GATEWAY));
+    const d = await decide(
+      run,
+      cat,
+      q,
+      previous,
+      embedderFor(e.AI!, e.AI_GATEWAY),
+    );
     for (const x of d.trace) step(x);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);
-    if ((env as { ASK_DEBUG?: string }).ASK_DEBUG) console.log("ask: decision", JSON.stringify((d.raw as { answers?: unknown })?.answers));
+    if ((env as { ASK_DEBUG?: string }).ASK_DEBUG)
+      console.log(
+        "ask: decision",
+        JSON.stringify((d.raw as { answers?: unknown })?.answers),
+      );
     let steps = [...d.trace];
-    const how = () => ({ models: [...models], cost, ms: Date.now() - t0, steps });
+    const how = () => ({
+      models: [...models],
+      cost,
+      ms: Date.now() - t0,
+      steps,
+    });
     if (d.refusal) {
-      answer = { ...fallback(REFUSAL_TEXT[d.refusal]!), refusal: d.refusal, how: { route: "decision", ...how() } };
+      answer = {
+        ...fallback(REFUSAL_TEXT[d.refusal]!),
+        refusal: d.refusal,
+        how: { route: "decision", ...how() },
+      };
     } else {
       const c = d.spec ? compile(cat, d.spec, q) : undefined;
-      if (c?.ok) answer = { search: c.search, headline: c.headline, assumptions: c.assumptions, followups: c.followups, how: { route: "decision", ...how() } };
+      if (c?.ok)
+        answer = {
+          search: c.search,
+          headline: c.headline,
+          assumptions: c.assumptions,
+          followups: c.followups,
+          how: { route: "decision", ...how() },
+        };
       else {
-        const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
+        const small =
+          e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
         const l = await modelLoop(run, cat, q, previous, small);
         if (l.error) console.log("ask: model loop,", l.error);
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
-        if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
-        else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
-        else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
+        if (l.compiled)
+          answer = {
+            ...l.compiled,
+            ...(l.message ? { message: l.message } : {}),
+            how: { route: "model", ...how() },
+          };
+        else if (l.refusal)
+          answer = {
+            ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!),
+            refusal: l.refusal,
+            how: { route: "model", ...how() },
+          };
+        else
+          answer = {
+            ...fallback(
+              "I couldn't match that to our data. These datasets come closest.",
+            ),
+            how: { route: "model", ...how() },
+          };
       }
     }
   } catch (err) {
     console.error("ask failed", String(err));
     failed = "down";
-    answer = { ...fallback("Ask is unavailable right now. These datasets match your words."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+    answer = {
+      ...fallback(
+        "Ask is unavailable right now. These datasets match your words.",
+      ),
+      how: { route: "fallback", models, cost, ms: Date.now() - t0 },
+    };
   }
   await ledger.settle(seat.id!, cost);
-  if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+  if (answer.how.route !== "fallback")
+    await ledger.store(key, JSON.stringify(answer));
   return { answer, headers, why: failed, version };
 }
 
@@ -264,12 +546,19 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
 export async function askStatus(): Promise<Response> {
   const e = env as unknown as AskEnv;
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
-  const books = ledger ? await ledger.status() : { month: 0, today: 0, questions: 0, cap: 0, pool: 0, contributed: 0 };
+  const books = ledger
+    ? await ledger.status()
+    : { month: 0, today: 0, questions: 0, cap: 0, pool: 0, contributed: 0 };
   const body: PoolStatus = {
     ...books,
     start: POOL.start,
     ...(e.ASK_SUPPORT_URL ? { support: e.ASK_SUPPORT_URL } : {}),
-    terms: { question: POOL.question, margin: POOL.margin, feePct: POOL.feePct, feeFixed: POOL.feeFixed },
+    terms: {
+      question: POOL.question,
+      margin: POOL.margin,
+      feePct: POOL.feePct,
+      feeFixed: POOL.feeFixed,
+    },
     example: split(5),
   };
   return Response.json(body, { headers: { "cache-control": "no-store" } });
@@ -283,14 +572,29 @@ export async function askStatus(): Promise<Response> {
 export async function handleStripe(req: Request): Promise<Response> {
   const e = env as unknown as AskEnv;
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
-  if (!e.STRIPE_WEBHOOK_SECRET || !ledger) return problem(404, "Contributions aren't set up on this server");
+  if (!e.STRIPE_WEBHOOK_SECRET || !ledger)
+    return problem(404, "Contributions aren't set up on this server");
   const raw = await req.text();
-  if (raw.length > 65_536 || !(await verify(req.headers.get("stripe-signature"), raw, e.STRIPE_WEBHOOK_SECRET))) return problem(400, "Bad signature");
+  if (
+    raw.length > 65_536 ||
+    !(await verify(
+      req.headers.get("stripe-signature"),
+      raw,
+      e.STRIPE_WEBHOOK_SECRET,
+    ))
+  )
+    return problem(400, "Bad signature");
   let event: unknown;
-  try { event = JSON.parse(raw); } catch { return problem(400, "Body must be JSON"); }
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return problem(400, "Body must be JSON");
+  }
   const paid = paidOf(event);
   if (!paid) return Response.json({ ignored: true });
   const r = await ledger.credit(paid.id, paid.cents);
-  console.log(`ask pool: ${r.duplicate ? "repeat of" : "credited"} a contribution of $${(paid.cents / 100).toFixed(2)}, +${r.added} questions, ${r.left} left`);
+  console.log(
+    `ask pool: ${r.duplicate ? "repeat of" : "credited"} a contribution of $${(paid.cents / 100).toFixed(2)}, +${r.added} questions, ${r.left} left`,
+  );
   return Response.json({ added: r.added, left: r.left });
 }

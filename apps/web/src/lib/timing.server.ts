@@ -20,7 +20,9 @@ const store = new AsyncLocalStorage<Trace>();
 let started = false;
 
 /** Time one published-file read (R2, or the dev server). */
-export async function timedRead<T extends { size?: number } | null | undefined>(f: () => Promise<T>): Promise<T> {
+export async function timedRead<T extends { size?: number } | null | undefined>(
+  f: () => Promise<T>,
+): Promise<T> {
   const t = store.getStore();
   if (!t) return f();
   const now = performance.now();
@@ -42,10 +44,19 @@ export function keptHit() {
 }
 
 /** Run a request with a trace, and put Server-Timing on its response. */
-export async function withTiming(f: () => Promise<Response> | Response): Promise<Response> {
+export async function withTiming(
+  f: () => Promise<Response> | Response,
+): Promise<Response> {
   const cold = !started;
   started = true;
-  const t: Trace = { reads: 0, bytes: 0, busy: 0, inflight: 0, since: 0, kept: 0 };
+  const t: Trace = {
+    reads: 0,
+    bytes: 0,
+    busy: 0,
+    inflight: 0,
+    since: 0,
+    kept: 0,
+  };
   const t0 = performance.now();
   const res = await store.run(t, async () => f());
   const app = performance.now() - t0;

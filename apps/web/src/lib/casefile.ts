@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /** Orders [key, value] pairs by key, so two views compare equal whatever order they were built in. */
-export const byKey = (a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+export const byKey = (a: [string, unknown], b: [string, unknown]) =>
+  a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
 
 export interface CaseStep {
   at: number;
@@ -18,7 +19,12 @@ export interface CaseStep {
   ask?: { route: string; models: string[]; cost: number };
 }
 
-export interface SavedCase { id: string; name: string; at: number; steps: CaseStep[] }
+export interface SavedCase {
+  id: string;
+  name: string;
+  at: number;
+  steps: CaseStep[];
+}
 
 const CASE_KEY = "bh-case";
 const SAVED_KEY = "bh-saved";
@@ -33,16 +39,26 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    state = { steps: JSON.parse(sessionStorage.getItem(CASE_KEY) ?? "[]"), saved: JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"), present: null };
-  } catch { /* a corrupt store starts empty */ }
+    state = {
+      steps: JSON.parse(sessionStorage.getItem(CASE_KEY) ?? "[]"),
+      saved: JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]"),
+      present: null,
+    };
+  } catch {
+    /* a corrupt store starts empty */
+  }
 }
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };
   try {
-    if (next.steps) sessionStorage.setItem(CASE_KEY, JSON.stringify(state.steps));
-    if (next.saved) localStorage.setItem(SAVED_KEY, JSON.stringify(state.saved));
-  } catch { /* storage full or off: the case still works for this page */ }
+    if (next.steps)
+      sessionStorage.setItem(CASE_KEY, JSON.stringify(state.steps));
+    if (next.saved)
+      localStorage.setItem(SAVED_KEY, JSON.stringify(state.saved));
+  } catch {
+    /* storage full or off: the case still works for this page */
+  }
   subs.forEach((f) => f());
 }
 
@@ -50,14 +66,26 @@ const EMPTY: State = { steps: [], saved: [], present: null };
 
 export function useCase(): State {
   return useSyncExternalStore(
-    (f) => { load(); subs.add(f); return () => subs.delete(f); },
-    () => { load(); return state; },
+    (f) => {
+      load();
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => {
+      load();
+      return state;
+    },
     () => EMPTY,
   );
 }
 
 const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
-  const strip = (x: Record<string, unknown>) => JSON.stringify(Object.entries(x).filter(([k]) => !["z", "pitch", "bearing", "rail", "view"].includes(k)).sort(byKey));
+  const strip = (x: Record<string, unknown>) =>
+    JSON.stringify(
+      Object.entries(x)
+        .filter(([k]) => !["z", "pitch", "bearing", "rail", "view"].includes(k))
+        .sort(byKey),
+    );
   return strip(a) === strip(b);
 };
 
@@ -69,24 +97,48 @@ export function recordStep(s: Omit<CaseStep, "at">) {
   const last = state.steps[state.steps.length - 1];
   if (last && same(last.search, s.search)) {
     // Same view: keep the step, but take a better label (place names load late) or Ask's details.
-    if ((s.ask && !last.ask) || s.label !== last.label) set({ steps: [...state.steps.slice(0, -1), { ...last, label: s.label, ...(s.ask ? { ask: s.ask, via: s.via } : {}) }] });
+    if ((s.ask && !last.ask) || s.label !== last.label)
+      set({
+        steps: [
+          ...state.steps.slice(0, -1),
+          {
+            ...last,
+            label: s.label,
+            ...(s.ask ? { ask: s.ask, via: s.via } : {}),
+          },
+        ],
+      });
     return;
   }
   const now = Date.now();
-  const keep = last && now - last.at < 2000 && last.via === "menu" && s.via === "menu" ? state.steps.slice(0, -1) : state.steps;
+  const keep =
+    last && now - last.at < 2000 && last.via === "menu" && s.via === "menu"
+      ? state.steps.slice(0, -1)
+      : state.steps;
   set({ steps: [...keep, { ...s, at: now }].slice(-MAX_STEPS) });
 }
 
-export const removeStep = (i: number) => set({ steps: state.steps.filter((_, j) => j !== i) });
+export const removeStep = (i: number) =>
+  set({ steps: state.steps.filter((_, j) => j !== i) });
 export const clearCase = () => set({ steps: [] });
 
 export function saveCase(name: string) {
-  const c: SavedCase = { id: Math.random().toString(36).slice(2, 10), name: name.slice(0, 80), at: Date.now(), steps: state.steps };
+  const c: SavedCase = {
+    id: Math.random().toString(36).slice(2, 10),
+    name: name.slice(0, 80),
+    at: Date.now(),
+    steps: state.steps,
+  };
   set({ saved: [c, ...state.saved].slice(0, 50) });
   return c;
 }
-export const deleteSaved = (id: string) => set({ saved: state.saved.filter((c) => c.id !== id) });
+export const deleteSaved = (id: string) =>
+  set({ saved: state.saved.filter((c) => c.id !== id) });
 export const openSaved = (c: SavedCase) => set({ steps: c.steps });
 
 /** Present (interaction model v4): replay the case one step at a time. */
-export const setPresent = (i: number | null) => set({ present: i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)) });
+export const setPresent = (i: number | null) =>
+  set({
+    present:
+      i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)),
+  });

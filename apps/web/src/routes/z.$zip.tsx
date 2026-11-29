@@ -8,8 +8,11 @@ import { ZipRoute } from "../features/dossier/routes";
 
 export const Route = createFileRoute("/z/$zip")({
   loader: ({ params }): Promise<PlaceResult> | PlaceResult =>
-    /^\d{5}$/.test(params.zip) ? getPlace({ data: { kind: "zip", id: params.zip } }) : { ok: true, v: { missing: true } },
+    /^\d{5}$/.test(params.zip)
+      ? getPlace({ data: { kind: "zip", id: params.zip } })
+      : { ok: true, v: { missing: true } },
   staleTime: 300_000,
-  head: ({ loaderData, matches, params }) => placeHead(loaderData, "ZIP code", matches, `/z/${params.zip}`),
+  head: ({ loaderData, matches, params }) =>
+    placeHead(loaderData, "ZIP code", matches, `/z/${params.zip}`),
   component: ZipRoute,
 });

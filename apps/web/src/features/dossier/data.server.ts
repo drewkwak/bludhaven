@@ -1,16 +1,48 @@
 // Server-only reads for the building and place pages. Everything comes from published files (C4):
 // the root manifest, dataset manifests, one block file, one owner shard, the tract's rent profile
 // and series cubes. Hashed files never change, so they are kept in the isolate between requests.
-import { CubeFlag, decodeCube, decodeDataset, decodeRoot, NO_VALUE, type Cube, type DatasetManifest } from "@bludhaven/schema";
-import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
-import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
+import {
+  CubeFlag,
+  decodeCube,
+  decodeDataset,
+  decodeRoot,
+  NO_VALUE,
+  type Cube,
+  type DatasetManifest,
+} from "@bludhaven/schema";
+import {
+  blockOf,
+  ownerKey,
+  ownerShard,
+  type BlockFile,
+  type OwnerFile,
+  type PlaceLots,
+} from "@bludhaven/schema/building";
+import {
+  isNetworkId,
+  networkShard,
+  type NetworkFile,
+  type NetworkIndex,
+} from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
 import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
-import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import type {
+  BuildingView,
+  NetworkSummary,
+  NetworkView,
+  PlaceEvents,
+  PlaceKind,
+  PlaceView,
+  RentSeries,
+} from "./types";
 import { blockNeighbors, placeLinks } from "./links";
-import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
+import {
+  basemapBase,
+  placeMapSrc,
+  streetMapSrc,
+} from "./stage/streetmap.server";
 import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
@@ -55,10 +87,15 @@ export async function json<T>(path: string): Promise<T | undefined> {
   return (await r.json()) as T;
 }
 
-export const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
-export async function manifest(id: string): Promise<DatasetManifest | undefined> {
+export const root = () =>
+  fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
+export async function manifest(
+  id: string,
+): Promise<DatasetManifest | undefined> {
   const e = (await root()).datasets[id];
-  return e ? immutable(e.manifest, async () => decodeDataset(await json(e.manifest))) : undefined;
+  return e
+    ? immutable(e.manifest, async () => decodeDataset(await json(e.manifest)))
+    : undefined;
 }
 export const cube = (path: string) =>
   immutable(path, async () => {
@@ -66,27 +103,45 @@ export const cube = (path: string) =>
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return decodeCube(await r.arrayBuffer());
   });
-export const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
+export const ids = (path: string) =>
+  immutable(path, async () => (await json<string[]>(path)) ?? []);
 export async function places() {
   const geo = await manifest("geo");
   const p = geo?.files?.places;
   return p ? immutable(p, async () => (await json<Places>(p))!) : undefined;
 }
 
-export const BOROUGH: Record<string, string> = { "1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island" };
-const COUNTY_BORO: Record<string, string> = { "36061": "1", "36005": "2", "36047": "3", "36081": "4", "36085": "5" };
+export const BOROUGH: Record<string, string> = {
+  "1": "Manhattan",
+  "2": "Bronx",
+  "3": "Brooklyn",
+  "4": "Queens",
+  "5": "Staten Island",
+};
+const COUNTY_BORO: Record<string, string> = {
+  "36061": "1",
+  "36005": "2",
+  "36047": "3",
+  "36081": "4",
+  "36085": "5",
+};
 
 /**
  * The typical area of each year of a cube, scaled: the median, or for counts the middle value
  * (upper of the two). Worked out once per cube, not on every page: it sorts every area.
  */
 const typicals = new WeakMap<Cube, (number | null)[]>();
-function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median") {
+function typicalOf(
+  c: Cube,
+  scale: number,
+  how: "median" | "middle" = "median",
+) {
   let m = typicals.get(c);
   if (!m) {
     m = c.years.map((y) => {
       const xs: number[] = [];
-      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
+      for (let j = 0; j < y.value.length; j++)
+        if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
       if (how === "median") return median(xs);
       xs.sort((a, b) => a - b);
       return xs.length ? xs[Math.floor(xs.length / 2)]! : null;
@@ -99,15 +154,23 @@ function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median") 
 /** One area's yearly values from a series cube; null where the cube has no value. */
 function seriesAt(c: Cube, i: number, scale = 1) {
   return c.years.map((y) => {
-    const v = y.value[i]!, m = y.moe[i]!;
-    return { year: y.year, v: v === NO_VALUE ? null : v * scale, m: m === NO_VALUE ? null : m * scale, flags: y.flags[i]! };
+    const v = y.value[i]!,
+      m = y.moe[i]!;
+    return {
+      year: y.year,
+      v: v === NO_VALUE ? null : v * scale,
+      m: m === NO_VALUE ? null : m * scale,
+      flags: y.flags[i]!,
+    };
   });
 }
 
 export async function rentFor(
   level: "tract" | "nta" | "zip",
   id: string,
-  parentOf?: { id: string; name: string } | Promise<{ id: string; name: string } | undefined>,
+  parentOf?:
+    | { id: string; name: string }
+    | Promise<{ id: string; name: string } | undefined>,
 ): Promise<RentSeries | null> {
   const rent = await manifest("rent");
   if (!rent) return null;
@@ -115,19 +178,35 @@ export async function rentFor(
   const path = entry?.series["real-all"];
   if (!entry || !path) return null;
   // The area's and its neighborhood's files at once, not one after another.
-  const ntaEntry = level === "tract" && parentOf ? Object.values(rent.cubes).find((x) => x.level === "nta") : undefined;
+  const ntaEntry =
+    level === "tract" && parentOf
+      ? Object.values(rent.cubes).find((x) => x.level === "nta")
+      : undefined;
   const ntaPath = ntaEntry?.series["real-all"];
-  const ntaFiles = ntaEntry && ntaPath ? Promise.all([ids(ntaEntry.ids), cube(ntaPath)]) : undefined;
+  const ntaFiles =
+    ntaEntry && ntaPath
+      ? Promise.all([ids(ntaEntry.ids), cube(ntaPath)])
+      : undefined;
   ntaFiles?.catch(() => undefined);
   const [list, c] = await Promise.all([ids(entry.ids), cube(path)]);
   const i = list.indexOf(id);
   if (i < 0) return null;
   const scale = entry.scale ?? 1;
   const s = seriesAt(c, i, scale);
-  const points = s.map((p) => ({ year: p.year, period: entry.periods[p.year] ?? String(p.year), v: p.v, m: p.m, top: (p.flags & CubeFlag.topCoded) !== 0 }));
+  const points = s.map((p) => ({
+    year: p.year,
+    period: entry.periods[p.year] ?? String(p.year),
+    v: p.v,
+    m: p.m,
+    top: (p.flags & CubeFlag.topCoded) !== 0,
+  }));
   // Every place of this kind, each year: the typical one is the median, not a pooled city figure.
   const compare: NonNullable<RentSeries["compare"]> = [
-    { key: "typical", label: `Typical ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}`, values: typicalOf(c, scale) },
+    {
+      key: "typical",
+      label: `Typical ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}`,
+      values: typicalOf(c, scale),
+    },
   ];
   const parent = await parentOf;
   if (parent && ntaEntry && ntaFiles) {
@@ -136,11 +215,17 @@ export async function rentFor(
     if (j >= 0) {
       const ns = seriesAt(ntaCube, j, ntaEntry.scale ?? 1);
       const by = new Map(ns.map((p) => [p.year, p.v]));
-      compare.unshift({ key: "parent", label: parent.name, values: points.map((p) => by.get(p.year) ?? null) });
+      compare.unshift({
+        key: "parent",
+        label: parent.name,
+        values: points.map((p) => by.get(p.year) ?? null),
+      });
     }
   }
   return {
-    level, baseYear: rent.base_year ?? null, points,
+    level,
+    baseYear: rent.base_year ?? null,
+    points,
     source: "ACS 5-year, median gross rent",
     refreshed: (await root()).datasets.rent?.refreshed_at ?? null,
     compare,
@@ -149,86 +234,161 @@ export async function rentFor(
 }
 
 /** The latest estimate and the change since 2010–14 (or the first estimate after it), among all places. */
-function standing(c: Cube, i: number, scale: number, points: RentSeries["points"], bk: DatasetManifest["breaks"][string] | undefined): RentSeries["stand"] {
+function standing(
+  c: Cube,
+  i: number,
+  scale: number,
+  points: RentSeries["points"],
+  bk: DatasetManifest["breaks"][string] | undefined,
+): RentSeries["stand"] {
   const have = points.filter((p) => p.v != null && p.year >= 2009);
   const last = have[have.length - 1];
   if (!last) return undefined;
   const yl = c.years.find((y) => y.year === last.year)!;
-  const vals = (y: Cube["years"][number]) => Array.from(y.value, (v) => (v === NO_VALUE ? null : v * scale));
+  const vals = (y: Cube["years"][number]) =>
+    Array.from(y.value, (v) => (v === NO_VALUE ? null : v * scale));
   const cur = vals(yl);
-  const amount = stand("amount", cur.filter((v): v is number => v != null), last.v!, last.m, bk?.amount?.["real-all"] ?? [], last.top);
-  const base = have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
+  const amount = stand(
+    "amount",
+    cur.filter((v): v is number => v != null),
+    last.v!,
+    last.m,
+    bk?.amount?.["real-all"] ?? [],
+    last.top,
+  );
+  const base =
+    have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
   let change = null;
   if (base && base !== last && !base.top && !last.top) {
     const yb = c.years.find((y) => y.year === base.year)!;
     const prev = vals(yb);
     const all: number[] = [];
     for (let j = 0; j < cur.length; j++) {
-      const a = prev[j], b = cur[j];
+      const a = prev[j],
+        b = cur[j];
       const capped = ((yb.flags[j]! | yl.flags[j]!) & CubeFlag.topCoded) !== 0;
-      if (a != null && b != null && a > 0 && !capped) all.push((b / a - 1) * 100);
+      if (a != null && b != null && a > 0 && !capped)
+        all.push((b / a - 1) * 100);
     }
     const pct = (last.v! / base.v! - 1) * 100;
-    const moe = (Math.sqrt((base.m ?? 0) ** 2 + (last.m ?? 0) ** 2) / base.v!) * 100;
-    change = stand("change", all, pct, moe, bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30], false, base.m != null && last.m != null && Math.abs(pct) > moe);
+    const moe =
+      (Math.sqrt((base.m ?? 0) ** 2 + (last.m ?? 0) ** 2) / base.v!) * 100;
+    change = stand(
+      "change",
+      all,
+      pct,
+      moe,
+      bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30],
+      false,
+      base.m != null && last.m != null && Math.abs(pct) > moe,
+    );
   }
   return { amount, change, basePeriod: base?.period ?? null };
 }
 
 /** Yearly counts for a place from the event datasets that have its level, with the city total. */
 const PLACE_EVENTS: { ds: string; label?: string }[] = [
-  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "HPD complaints" }, { ds: "litigations", label: "Housing court cases" },
-  { ds: "evictions", label: "Evictions" }, { ds: "dobviol", label: "DOB violations" }, { ds: "ecb", label: "ECB violations" },
-  { ds: "dob", label: "Permits issued (DOB NOW)" }, { ds: "sales", label: "Sales" }, { ds: "311x", label: "311 requests" },
-  { ds: "nypd", label: "Crime complaints" }, { ds: "collisions", label: "Crashes" },
+  { ds: "hpd", label: "HPD violations" },
+  { ds: "hpdcomplaints", label: "HPD complaints" },
+  { ds: "litigations", label: "Housing court cases" },
+  { ds: "evictions", label: "Evictions" },
+  { ds: "dobviol", label: "DOB violations" },
+  { ds: "ecb", label: "ECB violations" },
+  { ds: "dob", label: "Permits issued (DOB NOW)" },
+  { ds: "sales", label: "Sales" },
+  { ds: "311x", label: "311 requests" },
+  { ds: "nypd", label: "Crime complaints" },
+  { ds: "collisions", label: "Crashes" },
 ];
 
-async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<PlaceEvents[]> {
-  const out = await Promise.all(PLACE_EVENTS.map(async ({ ds, label }) => {
-    const m = await manifest(ds).catch(() => undefined);
-    const c = m?.cubes[`${ds}.${level}.2020`];
-    const path = c?.series.nominal;
-    if (!m || !c || !path) return null;
-    const [list, cb] = await Promise.all([ids(c.ids), cube(path).catch(() => undefined)]);
-    const i = list.indexOf(id);
-    if (i < 0 || !cb) return null;
-    const scale = c.scale ?? 1;
-    const here = seriesAt(cb, i, scale);
-    // The median area, so a count reads against a typical place of the same kind.
-    const typical = typicalOf(cb, scale, "middle");
-    const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
-    return {
-      ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
-      years: here.map((p) => p.year), values: here.map((p) => p.v), typical,
-      partialYear: h?.partialYear ?? null, through: h?.throughDate ?? null,
-      crosswalked: (c.crosswalked_years?.length ?? 0) > 0, refreshed: m.refreshed_at, source: c.source,
-    } satisfies PlaceEvents;
-  }));
+async function eventsFor(
+  level: "tract" | "nta" | "zip",
+  id: string,
+): Promise<PlaceEvents[]> {
+  const out = await Promise.all(
+    PLACE_EVENTS.map(async ({ ds, label }) => {
+      const m = await manifest(ds).catch(() => undefined);
+      const c = m?.cubes[`${ds}.${level}.2020`];
+      const path = c?.series.nominal;
+      if (!m || !c || !path) return null;
+      const [list, cb] = await Promise.all([
+        ids(c.ids),
+        cube(path).catch(() => undefined),
+      ]);
+      const i = list.indexOf(id);
+      if (i < 0 || !cb) return null;
+      const scale = c.scale ?? 1;
+      const here = seriesAt(cb, i, scale);
+      // The median area, so a count reads against a typical place of the same kind.
+      const typical = typicalOf(cb, scale, "middle");
+      const h = m.headline as
+        | { partialYear?: number | null; throughDate?: string | null }
+        | undefined;
+      return {
+        ds,
+        label: label ?? indexEntry(ds)?.name ?? ds,
+        unit: c.measure,
+        years: here.map((p) => p.year),
+        values: here.map((p) => p.v),
+        typical,
+        partialYear: h?.partialYear ?? null,
+        through: h?.throughDate ?? null,
+        crosswalked: (c.crosswalked_years?.length ?? 0) > 0,
+        refreshed: m.refreshed_at,
+        source: c.source,
+      } satisfies PlaceEvents;
+    }),
+  );
   return out.filter((x): x is PlaceEvents => !!x && x.values.some((v) => v));
 }
 
 export async function buildingsFiles() {
   const m = await manifest("buildings");
   if (!m?.files?.lots) return undefined;
-  return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
+  return {
+    m,
+    lots: m.files.lots,
+    owners: m.files.owners,
+    places: m.files.places,
+  };
 }
 
 /** Worth knowing (ADR 0018): what clears the bar for a place, leaving out the measures the page already shows. */
-async function worthOf(level: StandoutLevel, id: string, skip: ReadonlySet<string> = new Set()): Promise<Worth | null> {
+async function worthOf(
+  level: StandoutLevel,
+  id: string,
+  skip: ReadonlySet<string> = new Set(),
+): Promise<Worth | null> {
   const m = await manifest("standouts").catch(() => undefined);
   const dir = (m as { profiles?: string } | undefined)?.profiles;
   if (!dir) return null;
-  const f = await json<unknown>(`${dir}${level}/${id}.json`).catch(() => undefined);
+  const f = await json<unknown>(`${dir}${level}/${id}.json`).catch(
+    () => undefined,
+  );
   if (!isStandoutArea(f)) return null;
   const items = shownOf(f, skip);
   const also = f.breaks[0]?.text ?? null;
-  return items.length || also ? { level, id, items: items.map((x) => ({ m: x.m, text: standoutSentence(x, level), facts: standoutFacts(x) })), also } : null;
+  return items.length || also
+    ? {
+        level,
+        id,
+        items: items.map((x) => ({
+          m: x.m,
+          text: standoutSentence(x, level),
+          facts: standoutFacts(x),
+        })),
+        also,
+      }
+    : null;
 }
 
 /** One block file (hashed, so kept). */
-export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
+export const blockFile = (path: string) =>
+  immutable(path, () => json<BlockFile>(path));
 
-export async function loadBuilding(bbl: string): Promise<BuildingView | { missing: "data" | "lot" }> {
+export async function loadBuilding(
+  bbl: string,
+): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();
   if (!b) return { missing: "data" };
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
@@ -238,27 +398,55 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
   const [rent, owner, around, network, worth] = await Promise.all([
-    lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
+    lot.t
+      ? rentFor(
+          "tract",
+          lot.t,
+          t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined,
+        )
+      : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
-    lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
+    lot.t && b.places
+      ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`)
+      : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   return {
-    bbl, lot,
+    bbl,
+    lot,
     place: {
-      tract: lot.t, tractName: tr?.[0] ?? null, nta: tr?.[1] ?? null, ntaName: tr ? (pl?.nta[tr[1]]?.[0] ?? null) : null,
+      tract: lot.t,
+      tractName: tr?.[0] ?? null,
+      nta: tr?.[1] ?? null,
+      ntaName: tr ? (pl?.nta[tr[1]]?.[0] ?? null) : null,
       borough: BOROUGH[bbl[0]!] ?? "",
     },
     rent,
-    owner: owner ? { name: owner.name, n: owner.n, units: owner.units, lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40) } : null,
-    around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
+    owner: owner
+      ? {
+          name: owner.name,
+          n: owner.n,
+          units: owner.units,
+          lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40),
+        }
+      : null,
+    around: around
+      ? {
+          lots: around.lots,
+          units: around.units,
+          top: around.top.filter((l) => l[0] !== bbl).slice(0, 8),
+        }
+      : null,
     block: blockNeighbors(block!, bbl),
     network,
     worth,
-    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
+    map:
+      tiles && lot.lon != null && lot.lat != null
+        ? streetMapSrc(bbl, tiles, b.lots)
+        : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
 }
@@ -271,43 +459,66 @@ async function ownerOf(name: string | undefined, prefix: string | undefined) {
 
 async function ownersFiles() {
   const m = await manifest("owners");
-  const networks = m?.files?.networks, lots = m?.files?.lots;
+  const networks = m?.files?.networks,
+    lots = m?.files?.lots;
   return m && networks && lots ? { m, networks, lots } : undefined;
 }
-const networkFile = (prefix: string, id: string) => immutable(`${prefix}${id}.json`, () => json<NetworkFile>(`${prefix}${id}.json`));
+const networkFile = (prefix: string, id: string) =>
+  immutable(`${prefix}${id}.json`, () =>
+    json<NetworkFile>(`${prefix}${id}.json`),
+  );
 
 /** The lot's network, with this lot's own links and the network's largest other lots. */
 async function networkOf(bbl: string): Promise<NetworkSummary | null> {
   const o = await ownersFiles();
   if (!o) return null;
-  const idx = await immutable(`${o.lots}${networkShard(bbl)}.json`, () => json<NetworkIndex>(`${o.lots}${networkShard(bbl)}.json`));
+  const idx = await immutable(`${o.lots}${networkShard(bbl)}.json`, () =>
+    json<NetworkIndex>(`${o.lots}${networkShard(bbl)}.json`),
+  );
   const hit = idx?.[bbl];
   if (!hit) return null;
   const f = await networkFile(o.networks, hit[0]);
   if (!f) return null;
   const mine = f.lots.find((l) => l[0] === bbl);
   return {
-    id: f.id, name: f.name, office: !!f.office, n: f.n, units: f.units, orgs: f.orgs.length,
+    id: f.id,
+    name: f.name,
+    office: !!f.office,
+    n: f.n,
+    units: f.units,
+    orgs: f.orgs.length,
     via: (mine?.[3] ?? []).map((i) => f.keys[i]!).filter(Boolean),
-    lots: f.lots.filter((l) => l[0] !== bbl).slice(0, 10).map(([b, a, u]) => [b, a, u]),
+    lots: f.lots
+      .filter((l) => l[0] !== bbl)
+      .slice(0, 10)
+      .map(([b, a, u]) => [b, a, u]),
   };
 }
 
-export async function loadNetwork(id: string): Promise<NetworkView | { missing: "data" | "network" }> {
+export async function loadNetwork(
+  id: string,
+): Promise<NetworkView | { missing: "data" | "network" }> {
   const o = await ownersFiles();
   if (!o) return { missing: "data" };
   if (!isNetworkId(id)) return { missing: "network" };
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null };
+  return {
+    file: f,
+    refreshed: o.m.refreshed_at,
+    networks: h?.networks ?? null,
+  };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to
 // it, does no work.
 const views = new Map<string, PlaceView>();
 
-export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
+export async function loadPlace(
+  kind: PlaceKind,
+  id: string,
+): Promise<PlaceView | { missing: true }> {
   const version = (await root()).generated_at;
   const key = `${version} ${kind} ${id}`;
   const done = views.get(key);
@@ -324,37 +535,58 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
   return v;
 }
 
-async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
+async function buildPlace(
+  kind: PlaceKind,
+  id: string,
+): Promise<PlaceView | { missing: true }> {
   // Everything that does not need the place's name starts now, beside the places file: the reads
   // run side by side rather than one after another. The tract's neighborhood comes from places.
   const plP = places();
-  const parentP = kind === "tract" ? plP.then((pl) => {
-    const t = pl?.tract[id];
-    return t ? { id: t[1], name: pl!.nta[t[1]]?.[0] ?? t[1] } : undefined;
-  }) : undefined;
+  const parentP =
+    kind === "tract"
+      ? plP.then((pl) => {
+          const t = pl?.tract[id];
+          return t ? { id: t[1], name: pl!.nta[t[1]]?.[0] ?? t[1] } : undefined;
+        })
+      : undefined;
   const bP = buildingsFiles();
-  const early = kind === "nta" || !/^[0-9]{5,11}$/.test(id) ? undefined : {
-    rent: rentFor(kind, id, parentP),
-    events: eventsFor(kind, id),
-    lots: bP.then((b) => (b?.places ? json<PlaceLots>(`${b.places}${kind}/${id}.json`) : undefined)),
-  };
+  const early =
+    kind === "nta" || !/^[0-9]{5,11}$/.test(id)
+      ? undefined
+      : {
+          rent: rentFor(kind, id, parentP),
+          events: eventsFor(kind, id),
+          lots: bP.then((b) =>
+            b?.places
+              ? json<PlaceLots>(`${b.places}${kind}/${id}.json`)
+              : undefined,
+          ),
+        };
   if (early) for (const p of Object.values(early)) p.catch(() => undefined);
   const pl = await plP;
   if (!pl) return { missing: true };
-  let name: string, parents: PlaceView["parents"], children: { kind: "tract"; id: string; name: string }[] = [];
+  let name: string,
+    parents: PlaceView["parents"],
+    children: { kind: "tract"; id: string; name: string }[] = [];
   if (kind === "tract") {
     const t = pl.tract[id];
     if (!t) return { missing: true };
     name = t[0];
-    parents = [{ kind: "nta", id: t[1], name: pl.nta[t[1]]?.[0] ?? t[1] }, { kind: "borough", id: id.slice(0, 5), name: t[2] }];
+    parents = [
+      { kind: "nta", id: t[1], name: pl.nta[t[1]]?.[0] ?? t[1] },
+      { kind: "borough", id: id.slice(0, 5), name: t[2] },
+    ];
   } else if (kind === "nta") {
     const n = pl.nta[id];
     if (!n) return { missing: true };
     name = n[0];
     parents = [{ kind: "borough", id: "", name: n[1] }];
-    children = Object.entries(pl.tract).filter(([, t]) => t[1] === id).map(([tid, t]) => ({ kind: "tract" as const, id: tid, name: t[0] }));
+    children = Object.entries(pl.tract)
+      .filter(([, t]) => t[1] === id)
+      .map(([tid, t]) => ({ kind: "tract" as const, id: tid, name: t[0] }));
   } else {
-    if (!/^\d{5}$/.test(id) || (pl.zip && !pl.zip[id])) return { missing: true };
+    if (!/^\d{5}$/.test(id) || (pl.zip && !pl.zip[id]))
+      return { missing: true };
     name = `ZIP ${id}`;
     parents = [];
   }
@@ -363,18 +595,39 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     early?.rent ?? rentFor(kind, id),
     evP,
     early?.lots,
-    kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
-    evP.then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds)))).catch(() => null),
+    kind === "nta"
+      ? childRents(children.map((c) => c.id))
+      : Promise.resolve(
+          {} as Record<
+            string,
+            { v: number | null; m: number | null; top: boolean }
+          >,
+        ),
+    evP
+      .then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds))))
+      .catch(() => null),
   ]);
   const [root0, geo] = await Promise.all([root(), manifest("geo")]);
   const links = placeLinks(pl, kind, id);
-  const set = geo?.tiles?.[`${kind}-2020`], tiles = basemapBase(geo?.tiles?.basemap?.url), areaBase = basemapBase(set?.url);
+  const set = geo?.tiles?.[`${kind}-2020`],
+    tiles = basemapBase(geo?.tiles?.basemap?.url),
+    areaBase = basemapBase(set?.url);
   return {
-    kind, id, name, parents,
-    map: tiles && areaBase && set && links.at ? placeMapSrc(kind, id, links.at, tiles, areaBase, set.maxzoom) : null,
+    kind,
+    id,
+    name,
+    parents,
+    map:
+      tiles && areaBase && set && links.at
+        ? placeMapSrc(kind, id, links.at, tiles, areaBase, set.maxzoom)
+        : null,
     children: children.map((c) => ({ ...c, rent: childRent[c.id] ?? null })),
-    rent, events, worth,
-    lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
+    rent,
+    events,
+    worth,
+    lots: lots
+      ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) }
+      : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
     ...links,
   };
@@ -383,16 +636,28 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
 /** The latest rent for each tract of a neighborhood, from the same series cube. */
 async function childRents(tracts: string[]) {
   const rent = await manifest("rent");
-  const entry = rent && Object.values(rent.cubes).find((c) => c.level === "tract");
+  const entry =
+    rent && Object.values(rent.cubes).find((c) => c.level === "tract");
   const path = entry?.series["real-all"];
   if (!entry || !path) return {};
   const [list, c] = await Promise.all([ids(entry.ids), cube(path)]);
   const last = c.years[c.years.length - 1]!;
-  return Object.fromEntries(tracts.map((t) => {
-    const i = list.indexOf(t);
-    const v = i >= 0 ? last.value[i]! : NO_VALUE, m = i >= 0 ? last.moe[i]! : NO_VALUE;
-    return [t, { v: v === NO_VALUE ? null : v, m: m === NO_VALUE ? null : m, top: i >= 0 && (last.flags[i]! & CubeFlag.topCoded) !== 0 }];
-  }));
+  return Object.fromEntries(
+    tracts.map((t) => {
+      const i = list.indexOf(t);
+      const v = i >= 0 ? last.value[i]! : NO_VALUE,
+        m = i >= 0 ? last.moe[i]! : NO_VALUE;
+      return [
+        t,
+        {
+          v: v === NO_VALUE ? null : v,
+          m: m === NO_VALUE ? null : m,
+          top: i >= 0 && (last.flags[i]! & CubeFlag.topCoded) !== 0,
+        },
+      ];
+    }),
+  );
 }
 
-export const boroughOfCounty = (c: string) => BOROUGH[COUNTY_BORO[c] ?? ""] ?? "";
+export const boroughOfCounty = (c: string) =>
+  BOROUGH[COUNTY_BORO[c] ?? ""] ?? "";

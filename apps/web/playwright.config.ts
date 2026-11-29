@@ -21,11 +21,21 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   workers: CI ? 2 : undefined,
   timeout: 60_000,
-  reporter: CI ? [["github"], ["html", { outputFolder: "../../playwright-report", open: "never" }]] : "list",
+  reporter: CI
+    ? [
+        ["github"],
+        ["html", { outputFolder: "../../playwright-report", open: "never" }],
+      ]
+    : "list",
   expect: {
     timeout: 15_000,
     // The map is drawn by software WebGL; anti-aliasing differs by a few pixels between runs.
-    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled", caret: "hide", scale: "css" },
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.01,
+      animations: "disabled",
+      caret: "hide",
+      scale: "css",
+    },
   },
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -42,7 +52,13 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
         // MapLibre needs WebGL; headless Chromium draws it with SwiftShader.
-        launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
+        launchOptions: {
+          args: [
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+          ],
+        },
       },
     },
   ],
@@ -52,7 +68,9 @@ export default defineConfig({
       process.env.E2E_DATA_DIR ? "" : "bun e2e/fixture/unpack.ts &&",
       process.env.E2E_SKIP_BUILD ? "" : "bunx vite build &&",
       `bunx vite preview --port ${PORT} --strictPort`,
-    ].join(" ").trim(),
+    ]
+      .join(" ")
+      .trim(),
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !CI,
     timeout: 120_000,

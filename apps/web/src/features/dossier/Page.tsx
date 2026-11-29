@@ -9,17 +9,41 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
-export interface Crumb { href?: string; label: string }
+export interface Crumb {
+  href?: string;
+  label: string;
+}
 
-export function DossierPage({ trail, kind, id, title, where, lede, actions, main, side }: {
-  trail: Crumb[]; kind: string; id: string; title: string; where?: ReactNode; lede: ReactNode; actions?: ReactNode; main: ReactNode; side: ReactNode;
+export function DossierPage({
+  trail,
+  kind,
+  id,
+  title,
+  where,
+  lede,
+  actions,
+  main,
+  side,
+}: {
+  trail: Crumb[];
+  kind: string;
+  id: string;
+  title: string;
+  where?: ReactNode;
+  lede: ReactNode;
+  actions?: ReactNode;
+  main: ReactNode;
+  side: ReactNode;
 }) {
   return (
     <div {...stylex.props(s.page)}>
       <TopBar trail={trail} />
       <main {...stylex.props(s.main)}>
         <section {...stylex.props(s.ident)}>
-          <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
+          <div {...stylex.props(s.ty)}>
+            <span>{kind}</span>
+            <span {...stylex.props(s.id)}>{id}</span>
+          </div>
           <h1 {...stylex.props(s.h1)}>{title}</h1>
           {where ? <div {...stylex.props(s.where)}>{where}</div> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -37,27 +61,61 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
 /** The bar every dossier page has: the mark home, the trail back up to the city, search. */
 export function TopBar({ trail }: { trail: Crumb[] }) {
   return (
-      <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
-        <nav aria-label="Where this is" {...stylex.props(s.trail)}>
-          {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
-              {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
-              {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
-            </span>
-          ))}
-        </nav>
-        <a href="/places" {...stylex.props(s.search)}>All places</a>
-        <a href="/" {...stylex.props(s.search)}>Search the city</a>
-      </header>
+    <header {...stylex.props(s.top)}>
+      <a href="/" {...stylex.props(s.brand)}>
+        <i aria-hidden="true" {...stylex.props(s.mark)} />
+        bludhaven
+      </a>
+      <nav aria-label="Where this is" {...stylex.props(s.trail)}>
+        {trail.map((c, i) => (
+          <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
+            {i > 0 ? (
+              <span aria-hidden="true" {...stylex.props(s.sep)}>
+                /
+              </span>
+            ) : null}
+            {c.href ? (
+              <a href={c.href} {...stylex.props(s.crumbA)}>
+                {c.label}
+              </a>
+            ) : (
+              <span aria-current="page" {...stylex.props(s.crumbHere)}>
+                {c.label}
+              </span>
+            )}
+          </span>
+        ))}
+      </nav>
+      <a href="/places" {...stylex.props(s.search)}>
+        All places
+      </a>
+      <a href="/" {...stylex.props(s.search)}>
+        Search the city
+      </a>
+    </header>
   );
 }
 
 /** A section: a small header line (title left, period or scope right), the body, then the caption. */
-export function Section({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
+export function Section({
+  title,
+  aside,
+  caption,
+  children,
+  id,
+}: {
+  title: string;
+  aside?: ReactNode;
+  caption?: ReactNode;
+  children: ReactNode;
+  id?: string;
+}) {
   return (
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
-      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
+      <h2 id={id} {...stylex.props(s.h2)}>
+        <span {...stylex.props(s.h2L)}>{title}</span>
+        {aside ? <span>{aside}</span> : null}
+      </h2>
       {children}
       {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
     </section>
@@ -65,7 +123,13 @@ export function Section({ title, aside, caption, children, id }: { title: string
 }
 
 /** Key-value rows with right-aligned values. */
-export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single?: boolean }) {
+export function Facts({
+  rows,
+  single,
+}: {
+  rows: [ReactNode, ReactNode][];
+  single?: boolean;
+}) {
   return (
     <dl {...stylex.props(s.dl, single && s.dl1)}>
       {rows.map(([k, v], i) => (
@@ -79,14 +143,28 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 }
 
 /** A list of linked rows: label, a dimmed detail, a right-aligned number. */
-export function LinkList({ rows }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode }[] }) {
+export function LinkList({
+  rows,
+}: {
+  rows: {
+    href: string;
+    label: ReactNode;
+    sub?: ReactNode;
+    value?: ReactNode;
+  }[];
+}) {
   return (
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
           <a href={r.href} {...stylex.props(s.row)}>
-            <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
-            {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
+            <span {...stylex.props(s.rowL)}>
+              {r.label}
+              {r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}
+            </span>
+            {r.value != null ? (
+              <span {...stylex.props(s.rowV)}>{r.value}</span>
+            ) : null}
           </a>
         </li>
       ))}
@@ -104,66 +182,238 @@ export function Missing({ title, body }: { title: string; body: ReactNode }) {
       <div {...stylex.props(s.nf)} role="status">
         <p {...stylex.props(s.nfH)}>{title}</p>
         <p {...stylex.props(s.nfP)}>{body}</p>
-        <a href="/" {...stylex.props(s.crumbA)}>Back to the city</a>
+        <a href="/" {...stylex.props(s.crumbA)}>
+          Back to the city
+        </a>
       </div>
     </div>
   );
 }
 
 export const pageStyles = stylex.create({
-  b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
+  b: {
+    color: color.fg,
+    fontWeight: t.w500,
+    fontVariantNumeric: "tabular-nums",
+  },
   dim: { color: color.fg3 },
-  a: { color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg } },
-  action: { display: "inline-flex", alignItems: "center", minHeight: layout.hit, color: color.fg, textDecoration: "none", fontSize: t.md,
-    borderBottom: `1px solid ${color.rule2}`, ":hover": { borderBottomColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  a: {
+    color: color.fg2,
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    ":hover": { color: color.fg },
+  },
+  action: {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: layout.hit,
+    color: color.fg,
+    textDecoration: "none",
+    fontSize: t.md,
+    borderBottom: `1px solid ${color.rule2}`,
+    ":hover": { borderBottomColor: color.fg2 },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   tag: { fontSize: t.sm, color: color.fg3 },
 });
 
 const s = stylex.create({
-  page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
-    position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
-  brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
-  trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
+  page: {
+    height: "100%",
+    overflow: "auto",
+    backgroundColor: color.panel,
+    color: color.fg,
+  },
+  top: {
+    height: layout.cmd,
+    display: "flex",
+    alignItems: "center",
+    gap: "24px",
+    paddingInline: "16px",
+    borderBottom: `1px solid ${color.rule}`,
+    position: "sticky",
+    top: 0,
+    zIndex: 2,
+    backgroundColor: color.panel,
+  },
+  brand: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    fontWeight: t.w600,
+    fontSize: "15px",
+    color: color.fg,
+    textDecoration: "none",
+    flexShrink: 0,
+  },
+  mark: {
+    width: "10px",
+    height: "10px",
+    backgroundColor: color.fg,
+    display: "block",
+    boxShadow: `4px 4px 0 ${color.fg3}`,
+  },
+  trail: {
+    display: "flex",
+    alignItems: "center",
+    minWidth: 0,
+    overflow: "hidden",
+    whiteSpace: "nowrap",
+    fontSize: t.sm,
+    flex: 1,
+  },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg } },
+  crumbA: {
+    color: color.fg3,
+    textDecoration: "none",
+    ":hover": { color: color.fg },
+  },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
-  search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
-    display: { default: "inline", [media.phone]: "none" } },
-  main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
-  ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottom: `1px solid ${color.rule}`, maxWidth: "80ch" },
+  search: {
+    color: color.fg2,
+    textDecoration: "none",
+    fontSize: t.sm,
+    flexShrink: 0,
+    borderBottom: `1px solid ${color.rule2}`,
+    ":hover": { color: color.fg },
+    display: { default: "inline", [media.phone]: "none" },
+  },
+  main: {
+    maxWidth: "1180px",
+    marginInline: "auto",
+    paddingInline: { default: "32px", [media.phone]: "16px" },
+    paddingBottom: "80px",
+  },
+  ident: {
+    paddingTop: { default: "36px", [media.phone]: "20px" },
+    paddingBottom: "24px",
+    borderBottom: `1px solid ${color.rule}`,
+    maxWidth: "80ch",
+  },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
-  id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums", letterSpacing: "0.04em", alignSelf: "center" },
-  h1: { marginTop: "8px", marginBottom: "4px", fontSize: { default: "2rem", [media.phone]: t.xl }, lineHeight: t.lhTight, fontWeight: t.w600,
-    letterSpacing: t.trackTitle, textWrap: "balance" },
+  id: {
+    fontSize: t.xs,
+    fontVariantNumeric: "tabular-nums",
+    letterSpacing: "0.04em",
+    alignSelf: "center",
+  },
+  h1: {
+    marginTop: "8px",
+    marginBottom: "4px",
+    fontSize: { default: "2rem", [media.phone]: t.xl },
+    lineHeight: t.lhTight,
+    fontWeight: t.w600,
+    letterSpacing: t.trackTitle,
+    textWrap: "balance",
+  },
   where: { color: color.fg2, fontSize: t.lg },
-  lede: { marginTop: "16px", marginBottom: 0, fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, maxWidth: "68ch", textWrap: "pretty" },
-  actions: { display: "flex", gap: "24px", marginTop: "16px", flexWrap: "wrap" },
-  cols: { display: "grid", gridTemplateColumns: { default: "minmax(0,1fr) 320px", [media.narrow]: "minmax(0,1fr) 280px", [media.phone]: "1fr" },
-    columnGap: "48px" },
+  lede: {
+    marginTop: "16px",
+    marginBottom: 0,
+    fontSize: "0.9375rem",
+    lineHeight: t.lhLede,
+    color: color.fg2,
+    maxWidth: "68ch",
+    textWrap: "pretty",
+  },
+  actions: {
+    display: "flex",
+    gap: "24px",
+    marginTop: "16px",
+    flexWrap: "wrap",
+  },
+  cols: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "minmax(0,1fr) 320px",
+      [media.narrow]: "minmax(0,1fr) 280px",
+      [media.phone]: "1fr",
+    },
+    columnGap: "48px",
+  },
   mainCol: { minWidth: 0 },
   side: { minWidth: 0 },
-  blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
-  h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+  blk: {
+    paddingTop: "22px",
+    paddingBottom: "20px",
+    borderBottom: `1px solid ${color.rule}`,
+  },
+  h2: {
+    marginTop: 0,
+    marginBottom: "12px",
+    fontSize: t.sm,
+    fontWeight: t.w400,
+    color: color.fg3,
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "12px",
+    fontVariantNumeric: "tabular-nums",
+  },
   h2L: { color: color.fg, fontWeight: t.w500 },
-  cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
-  dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },
+  cap: {
+    marginTop: "12px",
+    marginBottom: 0,
+    fontSize: t.sm,
+    color: color.fg3,
+    lineHeight: t.lh,
+    maxWidth: "78ch",
+  },
+  dl: {
+    margin: 0,
+    display: "grid",
+    gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" },
+    columnGap: "32px",
+  },
   dl1: { gridTemplateColumns: "1fr" },
-  kv: { display: "flex", justifyContent: "space-between", gap: "16px", paddingBlock: "7px", borderTop: `1px solid ${color.rule}` },
+  kv: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "16px",
+    paddingBlock: "7px",
+    borderTop: `1px solid ${color.rule}`,
+  },
   k: { color: color.fg3, flexShrink: 0 },
-  v: { margin: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: 0, overflowWrap: "anywhere" },
+  v: {
+    margin: 0,
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg,
+    minWidth: 0,
+    overflowWrap: "anywhere",
+  },
   list: { listStyle: "none", margin: 0, padding: 0 },
   ruled: { borderTop: `1px solid ${color.rule}` },
-  row: { display: "flex", justifyContent: "space-between", gap: "12px", paddingBlock: "7px", minHeight: layout.hit, color: color.fg2, textDecoration: "none",
-    ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  rowL: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  row: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "12px",
+    paddingBlock: "7px",
+    minHeight: layout.hit,
+    color: color.fg2,
+    textDecoration: "none",
+    ":hover": { color: color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  rowL: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
   sub: { color: color.fg3, fontSize: t.sm },
   rowV: { fontVariantNumeric: "tabular-nums", color: color.fg, flexShrink: 0 },
   empty: { margin: 0, color: color.fg3 },
-  nf: { display: "grid", placeContent: "center", gap: "8px", minHeight: "100%", paddingInline: "16px", maxWidth: "60ch", marginInline: "auto" },
+  nf: {
+    display: "grid",
+    placeContent: "center",
+    gap: "8px",
+    minHeight: "100%",
+    paddingInline: "16px",
+    maxWidth: "60ch",
+    marginInline: "auto",
+  },
   nfH: { margin: 0, fontSize: t.xl, fontWeight: t.w600, color: color.fg },
   nfP: { margin: 0, color: color.fg2, lineHeight: t.lhLede },
 });

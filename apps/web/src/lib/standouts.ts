@@ -1,35 +1,76 @@
 // Worth knowing (ADR 0018): a place's standouts, read from its small nightly file, and the sentence
 // each one is shown as. The numbers come from the file; the words from this template, never a model.
-import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
+import {
+  STANDOUT_BAR,
+  STANDOUT_SHOWN,
+  isStandoutArea,
+  type RootManifest,
+  type DatasetManifest,
+  type Standout,
+  type StandoutArea,
+  type StandoutLevel,
+} from "@bludhaven/schema";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
-const KIND: Record<StandoutLevel, [one: string, many: string]> = { tract: ["tract", "tracts"], nta: ["neighborhood", "neighborhoods"], zip: ["ZIP code", "ZIP codes"] };
+const KIND: Record<StandoutLevel, [one: string, many: string]> = {
+  tract: ["tract", "tracts"],
+  nta: ["neighborhood", "neighborhoods"],
+  zip: ["ZIP code", "ZIP codes"],
+};
 
 /** A place's standouts file, or null when the dataset isn't published or the place has none. */
-export async function loadStandouts(root: RootManifest, inline: Record<string, DatasetManifest>, level: StandoutLevel, id: string): Promise<StandoutArea | null> {
+export async function loadStandouts(
+  root: RootManifest,
+  inline: Record<string, DatasetManifest>,
+  level: StandoutLevel,
+  id: string,
+): Promise<StandoutArea | null> {
   const m = await loadManifest(root, inline, "standouts");
   if (!m?.profiles) return null;
-  const f = await pubJson<unknown>(`${m.profiles}${level}/${id}.json`).catch(() => null);
+  const f = await pubJson<unknown>(`${m.profiles}${level}/${id}.json`).catch(
+    () => null,
+  );
   return isStandoutArea(f) ? f : null;
 }
 
-export interface TopStandout { level: StandoutLevel; id: string; s: Standout }
+export interface TopStandout {
+  level: StandoutLevel;
+  id: string;
+  s: Standout;
+}
 
 /** The city's strongest standouts, one per dataset, from the standouts manifest's headline. */
-export async function loadTopStandouts(root: RootManifest, inline: Record<string, DatasetManifest>): Promise<TopStandout[] | null> {
+export async function loadTopStandouts(
+  root: RootManifest,
+  inline: Record<string, DatasetManifest>,
+): Promise<TopStandout[] | null> {
   const m = await loadManifest(root, inline, "standouts");
   if (!m) return null;
   const top = (m.headline as { top?: TopStandout[] } | undefined)?.top;
-  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number") : [];
+  return Array.isArray(top)
+    ? top.filter(
+        (x) =>
+          x && typeof x.id === "string" && x.s && typeof x.s.score === "number",
+      )
+    : [];
 }
 
 /** What a view shows: what clears the bar, strongest first, leaving out the measures it already shows (`dataset` or `dataset.cat`). */
-export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
-  (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m)).slice(0, k);
+export const shownOf = (
+  a: StandoutArea | null | undefined,
+  skip: ReadonlySet<string> = new Set(),
+  k = STANDOUT_SHOWN,
+): Standout[] =>
+  (a?.items ?? [])
+    .filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m))
+    .slice(0, k);
 
 const ORD = ["", "", "second ", "third ", "fourth ", "fifth "];
-const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : r.toFixed(1).replace(/\.0$/, ""));
+const times = (r: number) =>
+  r >= 10
+    ? Math.round(r).toLocaleString("en-US")
+    : r.toFixed(1).replace(/\.0$/, "");
 
 /** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string): string {
@@ -48,8 +89,10 @@ const boroOf = (b: string) => `${b === "Bronx" ? "the Bronx" : b}'s`;
 export function standoutSentence(s: Standout, level: StandoutLevel): string {
   const [, many] = KIND[level];
   const what = measureWords(s.label);
-  if (s.dir === -1) return `Among the fewest ${what} per home of ${boroOf(s.borough)} ${s.of} ${many}: ${times(1 / Math.max(s.ratio, 0.01))} times below the borough's rate.`;
-  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${boroOf(s.borough)} ${s.of} ${many}, ${times(s.ratio)} times the borough's.`;
+  if (s.dir === -1)
+    return `Among the fewest ${what} per home of ${boroOf(s.borough)} ${s.of} ${many}: ${times(1 / Math.max(s.ratio, 0.01))} times below the borough's rate.`;
+  if (s.rank <= 5)
+    return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${boroOf(s.borough)} ${s.of} ${many}, ${times(s.ratio)} times the borough's.`;
   return `${times(s.ratio)} times ${boroOf(s.borough)} rate of ${what}, higher than ${Math.floor(s.pct)}% of ${many} in the city.`;
 }
 

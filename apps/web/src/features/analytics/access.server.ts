@@ -11,25 +11,51 @@ interface AccessEnv {
   ACCESS_AUD?: string;
 }
 
-const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
-const json = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
+const b64url = (s: string) =>
+  Uint8Array.from(
+    atob(
+      s
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
+        .padEnd(Math.ceil(s.length / 4) * 4, "="),
+    ),
+    (c) => c.charCodeAt(0),
+  );
+const json = (s: string) =>
+  JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
 
-let keys: { at: number; team: string; jwks: (JsonWebKey & { kid?: string })[] } | undefined;
+let keys:
+  | { at: number; team: string; jwks: (JsonWebKey & { kid?: string })[] }
+  | undefined;
 
-async function jwksFor(team: string): Promise<(JsonWebKey & { kid?: string })[]> {
-  if (keys && keys.team === team && Date.now() - keys.at < 3_600_000) return keys.jwks;
+async function jwksFor(
+  team: string,
+): Promise<(JsonWebKey & { kid?: string })[]> {
+  if (keys && keys.team === team && Date.now() - keys.at < 3_600_000)
+    return keys.jwks;
   const r = await fetch(`https://${team}/cdn-cgi/access/certs`);
   if (!r.ok) throw new Error(`access certs ${r.status}`);
-  const { keys: jwks } = (await r.json()) as { keys: (JsonWebKey & { kid?: string })[] };
+  const { keys: jwks } = (await r.json()) as {
+    keys: (JsonWebKey & { kid?: string })[];
+  };
   keys = { at: Date.now(), team, jwks };
   return jwks;
 }
 
 /** The team domain without a scheme or slash, or undefined. */
-export const teamOf = (v: string | undefined) => v?.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "") || undefined;
+export const teamOf = (v: string | undefined) =>
+  v
+    ?.trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "") || undefined;
 
 /** True when the token is a valid Access JWT for this application. */
-export async function verifyAccess(token: string | null, team: string, aud: string, now = Date.now()): Promise<boolean> {
+export async function verifyAccess(
+  token: string | null,
+  team: string,
+  aud: string,
+  now = Date.now(),
+): Promise<boolean> {
   if (!token) return false;
   const parts = token.split(".");
   if (parts.length !== 3) return false;
@@ -42,8 +68,19 @@ export async function verifyAccess(token: string | null, team: string, aud: stri
     if (typeof body.exp !== "number" || body.exp * 1000 < now) return false;
     const jwk = (await jwksFor(team)).find((k) => k.kid === head.kid);
     if (!jwk) return false;
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]!), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    return await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      b64url(parts[2]!),
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
   } catch {
     return false;
   }
@@ -54,6 +91,16 @@ export async function opsGate(req: Request): Promise<Response | undefined> {
   const e = env as unknown as AccessEnv;
   const team = teamOf(e.ACCESS_TEAM_DOMAIN);
   if (!team || !e.ACCESS_AUD) return new Response("not found", { status: 404 });
-  if (await verifyAccess(req.headers.get("cf-access-jwt-assertion"), team, e.ACCESS_AUD)) return undefined;
-  return new Response("Sign in through Cloudflare Access to see this page.", { status: 403, headers: { "cache-control": "no-store" } });
+  if (
+    await verifyAccess(
+      req.headers.get("cf-access-jwt-assertion"),
+      team,
+      e.ACCESS_AUD,
+    )
+  )
+    return undefined;
+  return new Response("Sign in through Cloudflare Access to see this page.", {
+    status: 403,
+    headers: { "cache-control": "no-store" },
+  });
 }

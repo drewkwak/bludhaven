@@ -33,4 +33,5 @@ export const pubCube = (path: string) =>
     return decodeCube(await r.arrayBuffer());
   });
 
-export const peekCube = async (path: string) => (memo.has(path) ? pubCube(path) : undefined);
+export const peekCube = async (path: string) =>
+  memo.has(path) ? pubCube(path) : undefined;

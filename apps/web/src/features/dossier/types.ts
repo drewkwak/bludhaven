@@ -5,7 +5,12 @@ import type { Stand } from "./stand";
 import type { StandoutLevel } from "@bludhaven/schema";
 
 /** Worth knowing (ADR 0018) for one place: what clears the bar, already worded on the server. */
-export interface Worth { level: StandoutLevel; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
+export interface Worth {
+  level: StandoutLevel;
+  id: string;
+  items: { m: string; text: string; facts: string }[];
+  also: string | null;
+}
 
 export type PlaceKind = "tract" | "nta" | "zip";
 
@@ -13,13 +18,27 @@ export interface RentSeries {
   level: "tract" | "nta" | "zip";
   baseYear: number | null;
   /** One point per published estimate; v and m are real dollars a month (m is the 90% margin). */
-  points: { year: number; period: string; v: number | null; m: number | null; top: boolean }[];
+  points: {
+    year: number;
+    period: string;
+    v: number | null;
+    m: number | null;
+    top: boolean;
+  }[];
   source: string;
   refreshed: string | null;
   /** Reference lines on the same years as points: the typical place of this kind, and the neighborhood. */
-  compare?: { key: "typical" | "parent"; label: string; values: (number | null)[] }[];
+  compare?: {
+    key: "typical" | "parent";
+    label: string;
+    values: (number | null)[];
+  }[];
   /** Where the latest estimate, and the change since basePeriod, stand among every place of this kind. */
-  stand?: { amount: Stand | null; change: Stand | null; basePeriod: string | null };
+  stand?: {
+    amount: Stand | null;
+    change: Stand | null;
+    basePeriod: string | null;
+  };
 }
 
 export interface LaneMeta {
@@ -34,10 +53,25 @@ export interface LaneMeta {
 export interface BuildingView {
   bbl: string;
   lot: Lot;
-  place: { tract: string | null; tractName: string | null; nta: string | null; ntaName: string | null; borough: string };
+  place: {
+    tract: string | null;
+    tractName: string | null;
+    nta: string | null;
+    ntaName: string | null;
+    borough: string;
+  };
   rent: RentSeries | null;
-  owner: { name: string; n: number; units: number; lots: [string, string | null, number | null][] } | null;
-  around: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  owner: {
+    name: string;
+    n: number;
+    units: number;
+    lots: [string, string | null, number | null][];
+  } | null;
+  around: {
+    lots: number;
+    units: number;
+    top: [string, string | null, number | null, number, number][];
+  } | null;
   /** Other lots on the same tax block, for links: [bbl, address, homes]. */
   block?: [bbl: string, address: string | null, units: number | null][];
   /** The owner network the lot is in (ADR 0013), if any. */
@@ -47,11 +81,27 @@ export interface BuildingView {
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
-    set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string;
+    set: string;
+    plutoAsOf: string | null;
+    owners: boolean;
+    lots: number;
+    lanes: LaneMeta[];
+    refreshed: string;
     /** Lane measures in this build (ADR 0017); hpdviol.open carries the time its snapshot was pulled. Absent in older builds. */
-    measures?: { key: string; first: number | null; last: number | null; lots: number; asOf?: string | null }[];
+    measures?: {
+      key: string;
+      first: number | null;
+      last: number | null;
+      lots: number;
+      asOf?: string | null;
+    }[];
     /** Rent-stabilized unit years in this build, and whom to credit. */
-    rentstab?: { first: number; last: number; lots: number; sources: string[] } | null;
+    rentstab?: {
+      first: number;
+      last: number;
+      lots: number;
+      sources: string[];
+    } | null;
   };
 }
 
@@ -75,10 +125,19 @@ export interface PlaceView {
   id: string;
   name: string;
   parents: { kind: "nta" | "borough"; id: string; name: string }[];
-  children: { kind: "tract"; id: string; name: string; rent: { v: number | null; m: number | null; top: boolean } | null }[];
+  children: {
+    kind: "tract";
+    id: string;
+    name: string;
+    rent: { v: number | null; m: number | null; top: boolean } | null;
+  }[];
   rent: RentSeries | null;
   events: PlaceEvents[];
-  lots: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  lots: {
+    lots: number;
+    units: number;
+    top: [string, string | null, number | null, number, number][];
+  } | null;
   buildingsRefreshed: string | null;
   /** [lon, lat] of a point inside the place. */
   at?: [number, number] | null;

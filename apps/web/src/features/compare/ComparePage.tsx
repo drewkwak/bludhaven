@@ -14,18 +14,54 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
-import { highlights, outcome, sectionMark, type Highlight, type Mark } from "./digest";
-import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
+import {
+  highlights,
+  outcome,
+  sectionMark,
+  type Highlight,
+  type Mark,
+} from "./digest";
+import {
+  femaOf,
+  femaText,
+  safer,
+  stormOf,
+  stormText,
+  type Flood,
+} from "./flood";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
-import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
+import type {
+  CompareEntity,
+  CompareRow,
+  CompareView,
+  SchoolInfo,
+} from "./data.server";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
 
-const rate = (v: number) => (v >= 100 ? count(v) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v === 0 ? "0" : v.toFixed(2));
-const lowerFirst = (x: string) => (/^[A-Z0-9]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
-const andList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-const KIND = { lot: "Building", tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
+const rate = (v: number) =>
+  v >= 100
+    ? count(v)
+    : v >= 10
+      ? v.toFixed(0)
+      : v >= 1
+        ? v.toFixed(1)
+        : v === 0
+          ? "0"
+          : v.toFixed(2);
+const lowerFirst = (x: string) =>
+  /^[A-Z0-9]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
+const andList = (xs: string[]) =>
+  xs.length <= 1
+    ? xs.join("")
+    : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const KIND = {
+  lot: "Building",
+  tract: "Census tract",
+  nta: "Neighborhood",
+  zip: "ZIP code",
+} as const;
 
 /** About 80 m a minute, rounded to whole minutes: a walk, not a promise. */
 const minutes = (m: number) => Math.max(1, Math.round(m / 80));
@@ -36,40 +72,90 @@ const AROUND = [
 ] as const;
 type AroundKey = (typeof AROUND)[number]["key"];
 const FLOOD = [
-  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema) },
-  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm) },
+  {
+    key: "fema",
+    label: "FEMA flood zone",
+    rank: femaOf,
+    text: (f: Flood) => femaText(f.fema),
+  },
+  {
+    key: "storm",
+    label: "Rainfall flooding",
+    rank: stormOf,
+    text: (f: Flood) => stormText(f.storm),
+  },
 ] as const;
 const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
 /** The pair being compared: the first place and one other. Rows and places are cut down to those two. */
-interface Pair { es: CompareEntity[]; idx: [number, number]; groups: { title: string; rows: CompareRow[] }[] }
+interface Pair {
+  es: CompareEntity[];
+  idx: [number, number];
+  groups: { title: string; rows: CompareRow[] }[];
+}
 function pairOf(v: CompareView, other: number): Pair {
   const idx: [number, number] = [0, other];
-  const es = v.entities.length >= 2 ? idx.map((i) => v.entities[i]!) : v.entities;
-  const cut = (r: CompareRow): CompareRow => ({ def: r.def, cells: v.entities.length >= 2 ? idx.map((i) => r.cells[i] ?? null) : r.cells });
-  return { es, idx, groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map(cut) })) };
+  const es =
+    v.entities.length >= 2 ? idx.map((i) => v.entities[i]!) : v.entities;
+  const cut = (r: CompareRow): CompareRow => ({
+    def: r.def,
+    cells:
+      v.entities.length >= 2 ? idx.map((i) => r.cells[i] ?? null) : r.cells,
+  });
+  return {
+    es,
+    idx,
+    groups: v.groups.map((g) => ({ title: g.title, rows: g.rows.map(cut) })),
+  };
 }
 
-const dist = (x: CompareEntity | undefined, k: AroundKey) => x?.near?.[k]?.m ?? null;
+const dist = (x: CompareEntity | undefined, k: AroundKey) =>
+  x?.near?.[k]?.m ?? null;
 /** A distance gap counts when it is at least 150 m and a third of the longer walk. */
 function closer(es: CompareEntity[], k: AroundKey): number | null {
   if (es.length !== 2) return null;
-  const a = dist(es[0], k), b = dist(es[1], k);
+  const a = dist(es[0], k),
+    b = dist(es[1], k);
   if (a == null || b == null) return null;
-  return Math.abs(a - b) >= 150 && Math.abs(a - b) >= Math.max(a, b) / 3 ? (a < b ? 0 : 1) : null;
+  return Math.abs(a - b) >= 150 && Math.abs(a - b) >= Math.max(a, b) / 3
+    ? a < b
+      ? 0
+      : 1
+    : null;
 }
-const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) => (es.length === 2 ? safer(es[0]!.near?.flood ?? null, es[1]!.near?.flood ?? null, f.rank) : null);
+const floodWin = (es: CompareEntity[], f: (typeof FLOOD)[number]) =>
+  es.length === 2
+    ? safer(es[0]!.near?.flood ?? null, es[1]!.near?.flood ?? null, f.rank)
+    : null;
 
 /** Every call between the two, as {section, label, who}: measures, walks and flood. */
 function calls(p: Pair) {
   const out: { section: string; label: string; who: number }[] = [];
-  for (const g of p.groups) for (const r of g.rows) { const o = outcome(r); if (o.win != null) out.push({ section: g.title, label: r.def.label, who: o.win }); }
-  for (const r of AROUND) { const w = closer(p.es, r.key); if (w != null) out.push({ section: "Getting around", label: `walk to the ${r.label.toLowerCase()}`, who: w }); }
-  for (const f of FLOOD) { const w = floodWin(p.es, f); if (w != null) out.push({ section: "Flood risk", label: f.label.toLowerCase(), who: w }); }
+  for (const g of p.groups)
+    for (const r of g.rows) {
+      const o = outcome(r);
+      if (o.win != null)
+        out.push({ section: g.title, label: r.def.label, who: o.win });
+    }
+  for (const r of AROUND) {
+    const w = closer(p.es, r.key);
+    if (w != null)
+      out.push({
+        section: "Getting around",
+        label: `walk to the ${r.label.toLowerCase()}`,
+        who: w,
+      });
+  }
+  for (const f of FLOOD) {
+    const w = floodWin(p.es, f);
+    if (w != null)
+      out.push({ section: "Flood risk", label: f.label.toLowerCase(), who: w });
+  }
   return out;
 }
 const markOf = (cs: { who: number }[]): Mark => {
-  const a = cs.filter((c) => c.who === 0).length, b = cs.length - a;
+  const a = cs.filter((c) => c.who === 0).length,
+    b = cs.length - a;
   if (!cs.length) return { kind: "even" };
   if (a && b && Math.abs(a - b) <= 1) return { kind: "mixed" };
   return { kind: "lean", who: a > b ? 0 : 1, wins: Math.max(a, b), of: a + b };
@@ -83,20 +169,44 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
   for (const r of AROUND) {
     const w = closer(p.es, r.key);
     if (w == null) continue;
-    const a = dist(p.es[i], r.key)!, b = dist(p.es[j], r.key)!;
-    hs.push({ tone: w === i ? "better" : "worse", text: `${r.short} is a ${minutes(a)} min walk; ${minutes(b)} min from ${letters[j]}`, href: null, weight: Math.max(a, b) / Math.max(40, Math.min(a, b)) });
+    const a = dist(p.es[i], r.key)!,
+      b = dist(p.es[j], r.key)!;
+    hs.push({
+      tone: w === i ? "better" : "worse",
+      text: `${r.short} is a ${minutes(a)} min walk; ${minutes(b)} min from ${letters[j]}`,
+      href: null,
+      weight: Math.max(a, b) / Math.max(40, Math.min(a, b)),
+    });
   }
   for (const f of FLOOD) {
     const w = floodWin(p.es, f);
     if (w == null) continue;
-    const mine = f.text(p.es[i]!.near!.flood!).head, theirs = f.text(p.es[j]!.near!.flood!).head;
-    hs.push({ tone: w === i ? "better" : "worse", text: `${mine}; ${letters[j]}: ${lowerFirst(theirs)}`, href: null, weight: 50 });
+    const mine = f.text(p.es[i]!.near!.flood!).head,
+      theirs = f.text(p.es[j]!.near!.flood!).head;
+    hs.push({
+      tone: w === i ? "better" : "worse",
+      text: `${mine}; ${letters[j]}: ${lowerFirst(theirs)}`,
+      href: null,
+      weight: 50,
+    });
   }
-  const pick = (tone: Highlight["tone"], n: number) => hs.filter((h) => h.tone === tone).sort((x, y) => y.weight - x.weight).slice(0, n);
+  const pick = (tone: Highlight["tone"], n: number) =>
+    hs
+      .filter((h) => h.tone === tone)
+      .sort((x, y) => y.weight - x.weight)
+      .slice(0, n);
   return [...pick("worse", 3), ...pick("better", 2)];
 }
 
-export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: string }) {
+export function ComparePage({
+  v,
+  e,
+  m,
+}: {
+  v: CompareView | null;
+  e: string;
+  m: string;
+}) {
   const entities = v?.entities ?? [];
   const refs = entities.map((x) => x.ref);
   const [other, setOther] = useState(1);
@@ -104,105 +214,308 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
   const p = v && entities.length ? pairOf(v, vs) : null;
   const two = !!p && p.es.length === 2;
   const letters = two ? [LETTERS[0]!, LETTERS[vs]!] : ["A"];
-  const href = (es: EntityRef[]) => `/compare?e=${es.map(entityStr).join(",")}${m !== "home" ? `&m=@${m}` : ""}`;
+  const href = (es: EntityRef[]) =>
+    `/compare?e=${es.map(entityStr).join(",")}${m !== "home" ? `&m=@${m}` : ""}`;
   const remove = (i: number) => href(refs.filter((_, j) => j !== i));
-  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
+  const title =
+    entities.length >= 2
+      ? `Compare ${entities.map((x) => x.title).join(" and ")}`
+      : entities.length
+        ? `${entities[0]!.title}, and another home`
+        : "Compare two homes";
 
   return (
     <Workspace
       layout="pair"
       header={
         <header {...stylex.props(s.top)}>
-          <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+          <a href="/" {...stylex.props(s.brand)}>
+            <i aria-hidden="true" {...stylex.props(s.mark)} />
+            bludhaven
+          </a>
           <div {...stylex.props(s.cmd)}>
             <h1 {...stylex.props(s.q)}>{title}</h1>
             <div {...stylex.props(s.chips)}>
-              <span>Lens <b {...stylex.props(s.chipB)}>{v?.preset.title ?? "Choosing a home"}</b></span>
-              {v?.lotWindow ? <><i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Buildings <b {...stylex.props(s.chipB)}>{v.lotWindow}</b></span></> : null}
-              <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Areas <b {...stylex.props(s.chipB)}>their tracts, latest full year</b></span>
+              <span>
+                Lens{" "}
+                <b {...stylex.props(s.chipB)}>
+                  {v?.preset.title ?? "Choosing a home"}
+                </b>
+              </span>
+              {v?.lotWindow ? (
+                <>
+                  <i aria-hidden="true" {...stylex.props(s.slash)}>
+                    /
+                  </i>
+                  <span>
+                    Buildings <b {...stylex.props(s.chipB)}>{v.lotWindow}</b>
+                  </span>
+                </>
+              ) : null}
+              <i aria-hidden="true" {...stylex.props(s.slash)}>
+                /
+              </i>
+              <span>
+                Areas{" "}
+                <b {...stylex.props(s.chipB)}>their tracts, latest full year</b>
+              </span>
             </div>
           </div>
-          <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+          <a href="/" {...stylex.props(s.topLink)}>
+            Search the city
+          </a>
         </header>
       }
       leftLabel={p?.es[0]?.title ?? "First home"}
-      left={<>
-          {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
-      </>}
+      left={
+        <>
+          {p ? (
+            <Dossier
+              p={p}
+              i={0}
+              letters={letters}
+              lotMonths={v!.lotMonths}
+              remove={remove(0)}
+            />
+          ) : (
+            <div {...stylex.props(s.addPanel)}>
+              <AddHome refs={refs} m={m} />
+              <p {...stylex.props(s.p)}>
+                {e
+                  ? "That address isn't in the data."
+                  : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}
+              </p>
+            </div>
+          )}
+        </>
+      }
       midLabel="Map and verdict"
-      mid={<>
+      mid={
+        <>
           <MapStage v={v} p={p} letters={letters} two={two} />
-          {two && p ? <Strip p={p} letters={letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
-      </>}
+          {two && p ? (
+            <Strip
+              p={p}
+              letters={letters}
+              months={v!.lotMonths}
+              window={v!.lotWindow}
+            />
+          ) : null}
+        </>
+      }
       rightLabel={two ? p!.es[1]!.title : "Add a home"}
-      right={<>
+      right={
+        <>
           {entities.length > 2 ? (
-            <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
+            <div
+              role="tablist"
+              aria-label="Compare A with"
+              {...stylex.props(s.tabs)}
+            >
               {entities.slice(1).map((x, k) => (
-                <button key={x.key} role="tab" type="button" aria-selected={vs === k + 1} onClick={() => setOther(k + 1)} {...stylex.props(s.tab, vs === k + 1 && s.tabOn)}>
+                <button
+                  key={x.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={vs === k + 1}
+                  onClick={() => setOther(k + 1)}
+                  {...stylex.props(s.tab, vs === k + 1 && s.tabOn)}
+                >
                   <Letter l={LETTERS[k + 1]!} ghost={vs !== k + 1} /> {x.title}
                 </button>
               ))}
             </div>
           ) : null}
-          {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
-          {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} m={m} compact /></div> : null}
-      </>}
+          {two && p ? (
+            <Dossier
+              p={p}
+              i={1}
+              letters={letters}
+              lotMonths={v!.lotMonths}
+              remove={remove(vs)}
+            />
+          ) : (
+            <div {...stylex.props(s.addPanel)}>
+              <AddHome refs={refs} m={m} />
+              <p {...stylex.props(s.p)}>
+                Add a second address. Each home gets a dossier like the one
+                beside it, and the map says which reads better, measure by
+                measure.
+              </p>
+            </div>
+          )}
+          {two && entities.length < MAX_ENTITIES ? (
+            <div {...stylex.props(s.addMore)}>
+              <AddHome refs={refs} m={m} compact />
+            </div>
+          ) : null}
+        </>
+      }
     />
   );
 }
 
-const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => <span aria-hidden="true" {...stylex.props(s.letter, ghost && s.letterGhost)}>{l}</span>;
+const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => (
+  <span aria-hidden="true" {...stylex.props(s.letter, ghost && s.letterGhost)}>
+    {l}
+  </span>
+);
 
 /** A sentence with its numbers set in weight: the worse ones in the warning color. */
 function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   const parts = text.split(/(\d[\d,.]*(?:%| times)?)/);
   // Units ("12 months", "per 1,000 homes") are not findings, so they stay plain; neither are names with numbers in them ("311 noise complaints").
-  const unit = (i: number) => /^ months?\b/.test(parts[i + 1] ?? "") || (parts[i - 1] ?? "").endsWith("per ") || parts[i] === "311";
-  return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
+  const unit = (i: number) =>
+    /^ months?\b/.test(parts[i + 1] ?? "") ||
+    (parts[i - 1] ?? "").endsWith("per ") ||
+    parts[i] === "311";
+  return (
+    <>
+      {parts.map((x, i) =>
+        i % 2 && !unit(i) ? (
+          <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>
+            {x}
+          </b>
+        ) : (
+          <span key={i}>{x}</span>
+        ),
+      )}
+      .{" "}
+    </>
+  );
 }
 
-function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string }) {
+function Dossier({
+  p,
+  i,
+  letters,
+  lotMonths,
+  remove,
+}: {
+  p: Pair;
+  i: number;
+  letters: string[];
+  lotMonths: string[];
+  remove: string;
+}) {
   const x = p.es[i]!;
   const two = p.es.length === 2;
-  const facts = x.lot ? [x.lot.homes != null ? `${count(x.lot.homes)} ${x.lot.homes === 1 ? "home" : "homes"}` : null, x.lot.year ? `built ${x.lot.year}` : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
+  const facts = x.lot
+    ? [
+        x.lot.homes != null
+          ? `${count(x.lot.homes)} ${x.lot.homes === 1 ? "home" : "homes"}`
+          : null,
+        x.lot.year ? `built ${x.lot.year}` : null,
+        x.lot.kind?.toLowerCase(),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : null;
   const hs = two ? standsOut(p, i, letters) : [];
   return (
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
         <div {...stylex.props(s.hdRow)}>
-          <span {...stylex.props(s.hdKind)}><Letter l={letters[i]!} />{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
-          <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
+          <span {...stylex.props(s.hdKind)}>
+            <Letter l={letters[i]!} />
+            {KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}
+          </span>
+          <a
+            href={remove}
+            aria-label={`Remove ${x.title}`}
+            {...stylex.props(s.remove)}
+          >
+            Remove
+          </a>
         </div>
-        <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
+        <a href={x.href} {...stylex.props(s.title)}>
+          {x.title}
+        </a>
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
-          {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
-          {hs.map((h) => <Sentence key={h.text} text={h.text} tone={h.tone} />)}
-          {two && !hs.length ? <>Nothing sets it apart from {letters[1 - i]}: every gap is within chance.</> : null}
+          {facts ? (
+            <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </>
+          ) : null}
+          {hs.map((h) => (
+            <Sentence key={h.text} text={h.text} tone={h.tone} />
+          ))}
+          {two && !hs.length ? (
+            <>
+              Nothing sets it apart from {letters[1 - i]}: every gap is within
+              chance.
+            </>
+          ) : null}
         </p>
       ) : null}
-      {p.groups.map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
+      {p.groups.map((g) => (
+        <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />
+      ))}
       {x.near ? <WhereItSits p={p} i={i} /> : null}
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
-          <div><dt {...stylex.props(s.dt)}>Owner</dt><dd {...stylex.props(s.dd)}>
-            {x.lot.network ? <><a href={`/o/${x.lot.network.id}`} {...stylex.props(s.a)}>{x.lot.network.name}</a><span {...stylex.props(s.soft)}>, a network of {count(x.lot.network.lots)} lots</span></>
-              : x.lot.owner ?? <span {...stylex.props(s.soft)}>Not shown for small homes</span>}
-          </dd></div>
+          <div>
+            <dt {...stylex.props(s.dt)}>Owner</dt>
+            <dd {...stylex.props(s.dd)}>
+              {x.lot.network ? (
+                <>
+                  <a href={`/o/${x.lot.network.id}`} {...stylex.props(s.a)}>
+                    {x.lot.network.name}
+                  </a>
+                  <span {...stylex.props(s.soft)}>
+                    , a network of {count(x.lot.network.lots)} lots
+                  </span>
+                </>
+              ) : (
+                (x.lot.owner ?? (
+                  <span {...stylex.props(s.soft)}>
+                    Not shown for small homes
+                  </span>
+                ))
+              )}
+            </dd>
+          </div>
         ) : null}
         {x.rent ? (
-          <div><dt {...stylex.props(s.dt)}>Rent in the {x.rent.level === "nta" ? "neighborhood" : x.rent.level === "zip" ? "ZIP" : "tract"}</dt>
-            <dd {...stylex.props(s.dd)}>{usd(x.rent.v, x.rent.m)}<span {...stylex.props(s.soft)}>{x.rent.pctile != null ? ` · ${ordinal(Math.min(99, Math.max(1, x.rent.pctile)))} percentile` : ""} · {x.rent.period}</span></dd></div>
+          <div>
+            <dt {...stylex.props(s.dt)}>
+              Rent in the{" "}
+              {x.rent.level === "nta"
+                ? "neighborhood"
+                : x.rent.level === "zip"
+                  ? "ZIP"
+                  : "tract"}
+            </dt>
+            <dd {...stylex.props(s.dd)}>
+              {usd(x.rent.v, x.rent.m)}
+              <span {...stylex.props(s.soft)}>
+                {x.rent.pctile != null
+                  ? ` · ${ordinal(Math.min(99, Math.max(1, x.rent.pctile)))} percentile`
+                  : ""}{" "}
+                · {x.rent.period}
+              </span>
+            </dd>
+          </div>
         ) : null}
         {x.zip ? (
-          <div><dt {...stylex.props(s.dt)}>Sex offender registry</dt>
-            <dd {...stylex.props(s.dd)}><a href={REGISTRY} target="_blank" rel="noopener noreferrer" {...stylex.props(s.a)}>Search ZIP {x.zip} on the state's site</a><span {...stylex.props(s.soft)}>. The law limits passing it on, so it isn't copied here.</span></dd></div>
+          <div>
+            <dt {...stylex.props(s.dt)}>Sex offender registry</dt>
+            <dd {...stylex.props(s.dd)}>
+              <a
+                href={REGISTRY}
+                target="_blank"
+                rel="noopener noreferrer"
+                {...stylex.props(s.a)}
+              >
+                Search ZIP {x.zip} on the state's site
+              </a>
+              <span {...stylex.props(s.soft)}>
+                . The law limits passing it on, so it isn't copied here.
+              </span>
+            </dd>
+          </div>
         ) : null}
       </dl>
     </div>
@@ -210,49 +523,137 @@ function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; let
 }
 
 /** A section of a dossier: the rows that differ open, the rest folded under one line. */
-function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: CompareRow[] }; i: number; two: boolean; lotMonths: string[] }) {
+function DosSection({
+  g,
+  i,
+  two,
+  lotMonths,
+}: {
+  g: { title: string; rows: CompareRow[] };
+  i: number;
+  two: boolean;
+  lotMonths: string[];
+}) {
   const open = g.rows.filter((r) => !two || outcome(r).differs);
   const folded = two ? g.rows.filter((r) => !outcome(r).differs) : [];
   const c0 = g.rows.map((r) => r.cells[i]).find((c) => c);
-  const unit = !c0 ? "" : c0.grain === "lot" ? "last 12 months" : c0.per != null ? `per 1,000 ${c0.denom}, ${c0.area.name}` : c0.area.name;
+  const unit = !c0
+    ? ""
+    : c0.grain === "lot"
+      ? "last 12 months"
+      : c0.per != null
+        ? `per 1,000 ${c0.denom}, ${c0.area.name}`
+        : c0.area.name;
   return (
     <section {...stylex.props(s.sec)} aria-label={g.title}>
-      <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{g.title}</h2><span {...stylex.props(s.secUnit)}>{unit}</span></div>
-      {open.map((r) => <DosRow key={r.def.id} r={r} i={i} lotMonths={lotMonths} />)}
-      {two && !open.length ? <div {...stylex.props(s.quiet)}>No clear difference here.</div> : null}
+      <div {...stylex.props(s.secHead)}>
+        <h2 {...stylex.props(s.h2)}>{g.title}</h2>
+        <span {...stylex.props(s.secUnit)}>{unit}</span>
+      </div>
+      {open.map((r) => (
+        <DosRow key={r.def.id} r={r} i={i} lotMonths={lotMonths} />
+      ))}
+      {two && !open.length ? (
+        <div {...stylex.props(s.quiet)}>No clear difference here.</div>
+      ) : null}
       {folded.length ? (
         <details {...stylex.props(s.fold)}>
-          <summary {...stylex.props(s.foldSum)}>{folded.length} more, too close to call or shared</summary>
-          {folded.map((r) => <DosRow key={r.def.id} r={r} i={i} lotMonths={lotMonths} />)}
+          <summary {...stylex.props(s.foldSum)}>
+            {folded.length} more, too close to call or shared
+          </summary>
+          {folded.map((r) => (
+            <DosRow key={r.def.id} r={r} i={i} lotMonths={lotMonths} />
+          ))}
         </details>
       ) : null}
     </section>
   );
 }
 
-function DosRow({ r, i, lotMonths }: { r: CompareRow; i: number; lotMonths: string[] }) {
+function DosRow({
+  r,
+  i,
+  lotMonths,
+}: {
+  r: CompareRow;
+  i: number;
+  lotMonths: string[];
+}) {
   const c = r.cells[i];
   const o = outcome(r);
   const tone = o.win == null ? null : o.win === i ? "better" : "worse";
-  const val = !c ? "–" : c.grain === "lot" || c.per == null ? (c.v != null ? count(c.v) : "–") : rate(c.per);
-  const tip = c ? (c.grain === "lot" ? `${c.v ?? 0} in the ${c.window}` : `${c.v != null ? count(c.v) : "–"} in ${c.area.name}, ${c.window}`) : undefined;
+  const val = !c
+    ? "–"
+    : c.grain === "lot" || c.per == null
+      ? c.v != null
+        ? count(c.v)
+        : "–"
+      : rate(c.per);
+  const tip = c
+    ? c.grain === "lot"
+      ? `${c.v ?? 0} in the ${c.window}`
+      : `${c.v != null ? count(c.v) : "–"} in ${c.area.name}, ${c.window}`
+    : undefined;
   return (
     <a href={c?.href ?? undefined} title={tip} {...stylex.props(s.row)}>
       <span {...stylex.props(s.rowLabel)}>{r.def.label}</span>
       <span {...stylex.props(s.rowVal, tone === "worse" && s.nBad)}>{val}</span>
       <span {...stylex.props(s.rowAux)}>
-        {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={`${r.def.label} by month, ${lotMonths[0] ?? ""} to ${lotMonths[11] ?? ""}`} />
-          : c?.pctile != null ? `${ordinal(Math.min(99, Math.max(1, c.pctile)))} pct` : ""}
+        {c?.months ? (
+          <Spark
+            v={c.months}
+            bad={tone === "worse"}
+            label={`${r.def.label} by month, ${lotMonths[0] ?? ""} to ${lotMonths[11] ?? ""}`}
+          />
+        ) : c?.pctile != null ? (
+          `${ordinal(Math.min(99, Math.max(1, c.pctile)))} pct`
+        ) : (
+          ""
+        )}
       </span>
-      <i aria-label={tone ? (tone === "better" ? "Better" : "Worse") : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
+      <i
+        aria-label={tone ? (tone === "better" ? "Better" : "Worse") : undefined}
+        {...stylex.props(
+          s.sq,
+          tone === "better" && s.sqGood,
+          tone === "worse" && s.sqBad,
+        )}
+      />
     </a>
   );
 }
 
-function Spark({ v, bad, label }: { v: number[]; bad: boolean; label: string }) {
+function Spark({
+  v,
+  bad,
+  label,
+}: {
+  v: number[];
+  bad: boolean;
+  label: string;
+}) {
   const m = Math.max(1, ...v);
-  const pts = v.map((x, k) => `${((k * 64) / (v.length - 1)).toFixed(1)},${(17 - (x / m) * 15).toFixed(1)}`).join(" ");
-  return <svg viewBox="0 0 64 18" role="img" aria-label={label} {...stylex.props(s.spark, bad && s.nBad)}><polyline fill="none" stroke="currentColor" strokeWidth="1.3" points={pts} /></svg>;
+  const pts = v
+    .map(
+      (x, k) =>
+        `${((k * 64) / (v.length - 1)).toFixed(1)},${(17 - (x / m) * 15).toFixed(1)}`,
+    )
+    .join(" ");
+  return (
+    <svg
+      viewBox="0 0 64 18"
+      role="img"
+      aria-label={label}
+      {...stylex.props(s.spark, bad && s.nBad)}
+    >
+      <polyline
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        points={pts}
+      />
+    </svg>
+  );
 }
 
 const prof = (v: number) => v.toFixed(2).replace(/0$/, "");
@@ -260,68 +661,190 @@ const share = (v: number) => `${Math.round(v * 100)}%`;
 /** Zoned schools, walks and flood risk for one place, each marked when it clearly differs from the other. */
 function WhereItSits({ p, i }: { p: Pair; i: number }) {
   const x = p.es[i]!;
-  const tone = (w: number | null) => (w == null ? null : w === i ? "better" : "worse");
-  const rows: { label: string; body: ReactNode; tone: "better" | "worse" | null }[] = [];
+  const tone = (w: number | null) =>
+    w == null ? null : w === i ? "better" : "worse";
+  const rows: {
+    label: string;
+    body: ReactNode;
+    tone: "better" | "worse" | null;
+  }[] = [];
   for (const lv of ["es", "ms", "hs"] as const) {
     const z = x.near!.schools.find((y) => y.level === lv);
     const sc = z?.info[0];
-    rows.push({ label: `${LEVEL[lv]} zone`, tone: null, body: !z || !z.dbns.length ? <span {...stylex.props(s.soft)}>{z?.remark ?? "No zoned school"}</span>
-      : sc ? <SchoolText sc={sc} hs={lv === "hs"} more={z.dbns.length - 1} /> : <>{z.dbns.join(", ")}</> });
+    rows.push({
+      label: `${LEVEL[lv]} zone`,
+      tone: null,
+      body:
+        !z || !z.dbns.length ? (
+          <span {...stylex.props(s.soft)}>
+            {z?.remark ?? "No zoned school"}
+          </span>
+        ) : sc ? (
+          <SchoolText sc={sc} hs={lv === "hs"} more={z.dbns.length - 1} />
+        ) : (
+          <>{z.dbns.join(", ")}</>
+        ),
+    });
   }
   for (const r of AROUND) {
     const n = x.near![r.key];
-    rows.push({ label: r.label, tone: tone(closer(p.es, r.key)), body: n ? <>{minutes(n.m)} min walk<span {...stylex.props(s.soft)}> · {n.name}{"routes" in n && n.routes ? ` (${n.routes})` : ""}</span></> : <span {...stylex.props(s.soft)}>None within 5 km</span> });
+    rows.push({
+      label: r.label,
+      tone: tone(closer(p.es, r.key)),
+      body: n ? (
+        <>
+          {minutes(n.m)} min walk
+          <span {...stylex.props(s.soft)}>
+            {" "}
+            · {n.name}
+            {"routes" in n && n.routes ? ` (${n.routes})` : ""}
+          </span>
+        </>
+      ) : (
+        <span {...stylex.props(s.soft)}>None within 5 km</span>
+      ),
+    });
   }
-  if (x.near!.flood) for (const f of FLOOD) {
-    const tx = f.text(x.near!.flood);
-    rows.push({ label: f.label, tone: tone(floodWin(p.es, f)), body: <>{tx.head}<span {...stylex.props(s.subLine)}>{tx.sub}</span></> });
-  }
+  if (x.near!.flood)
+    for (const f of FLOOD) {
+      const tx = f.text(x.near!.flood);
+      rows.push({
+        label: f.label,
+        tone: tone(floodWin(p.es, f)),
+        body: (
+          <>
+            {tx.head}
+            <span {...stylex.props(s.subLine)}>{tx.sub}</span>
+          </>
+        ),
+      });
+    }
   return (
     <section {...stylex.props(s.sec)} aria-label="Where it sits">
-      <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Where it sits</h2><span {...stylex.props(s.secUnit)}>DOE zones, walks, flood maps</span></div>
+      <div {...stylex.props(s.secHead)}>
+        <h2 {...stylex.props(s.h2)}>Where it sits</h2>
+        <span {...stylex.props(s.secUnit)}>DOE zones, walks, flood maps</span>
+      </div>
       {rows.map((r) => (
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
-          <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>{r.body}</span>
-          <i aria-label={r.tone ? (r.tone === "better" ? "Better" : "Worse") : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
+          <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>
+            {r.body}
+          </span>
+          <i
+            aria-label={
+              r.tone ? (r.tone === "better" ? "Better" : "Worse") : undefined
+            }
+            {...stylex.props(
+              s.sq,
+              r.tone === "better" && s.sqGood,
+              r.tone === "worse" && s.sqBad,
+            )}
+          />
         </div>
       ))}
     </section>
   );
 }
 
-function SchoolText({ sc, hs, more }: { sc: SchoolInfo; hs: boolean; more: number }) {
-  const m = hs ? ([["4-year graduation", sc.m.grad_4yr, share]] as const) : ([["ELA", sc.m.ela, prof], ["math", sc.m.math, prof]] as const);
+function SchoolText({
+  sc,
+  hs,
+  more,
+}: {
+  sc: SchoolInfo;
+  hs: boolean;
+  more: number;
+}) {
+  const m = hs
+    ? ([["4-year graduation", sc.m.grad_4yr, share]] as const)
+    : ([
+        ["ELA", sc.m.ela, prof],
+        ["math", sc.m.math, prof],
+      ] as const);
   const shown = m.filter((q) => q[1]);
   return (
     <>
-      {sc.name}{more > 0 ? <span {...stylex.props(s.soft)}> and {more} more</span> : null}
-      {shown.length ? <span {...stylex.props(s.subLine)}>{shown.map(([l, v, f]) => `${l} ${f(v![0])}${v![1] != null ? ` (similar schools ${f(v![1])})` : ""}`).join(" · ")}</span> : null}
+      {sc.name}
+      {more > 0 ? (
+        <span {...stylex.props(s.soft)}> and {more} more</span>
+      ) : null}
+      {shown.length ? (
+        <span {...stylex.props(s.subLine)}>
+          {shown
+            .map(
+              ([l, v, f]) =>
+                `${l} ${f(v![0])}${v![1] != null ? ` (similar schools ${f(v![1])})` : ""}`,
+            )
+            .join(" · ")}
+        </span>
+      ) : null}
     </>
   );
 }
 
 /** The map of both tracts with the places pinned, and the verdict card over it. */
-function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | null; letters: string[]; two: boolean }) {
+function MapStage({
+  v,
+  p,
+  letters,
+  two,
+}: {
+  v: CompareView | null;
+  p: Pair | null;
+  letters: string[];
+  two: boolean;
+}) {
   const map = v?.map;
   const cs = two && p ? calls(p) : [];
-  const sections = two && p ? [...p.groups.map((g) => g.title), ...(p.es.some((x) => x.near) ? ["Getting around"] : []), ...(p.es.some((x) => x.near?.flood) ? ["Flood risk"] : [])] : [];
-  const a = cs.filter((c) => c.who === 0), b = cs.filter((c) => c.who === 1);
+  const sections =
+    two && p
+      ? [
+          ...p.groups.map((g) => g.title),
+          ...(p.es.some((x) => x.near) ? ["Getting around"] : []),
+          ...(p.es.some((x) => x.near?.flood) ? ["Flood risk"] : []),
+        ]
+      : [];
+  const a = cs.filter((c) => c.who === 0),
+    b = cs.filter((c) => c.who === 1);
   const lead = b.length > a.length ? 1 : 0;
-  const win = lead ? b : a, lose = lead ? a : b;
+  const win = lead ? b : a,
+    lose = lead ? a : b;
   const total = p ? p.groups.reduce((n, g) => n + g.rows.length, 0) : 0;
-  const folded = p ? p.groups.reduce((n, g) => n + g.rows.filter((r) => !outcome(r).differs).length, 0) : 0;
+  const folded = p
+    ? p.groups.reduce(
+        (n, g) => n + g.rows.filter((r) => !outcome(r).differs).length,
+        0,
+      )
+    : 0;
   return (
     <div {...stylex.props(s.stage)}>
       {map ? (
-        <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
-          <div {...stylex.props(s.mapSvg)} dangerouslySetInnerHTML={{ __html: map.svg }} />
+        <div
+          {...stylex.props(s.mapFit)}
+          style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}
+        >
+          <div
+            {...stylex.props(s.mapSvg)}
+            dangerouslySetInnerHTML={{ __html: map.svg }}
+          />
           {v!.entities.map((x, k) => {
             const pin = map.pins[k];
-            if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;
+            if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3)
+              return null;
             return (
-              <a key={x.key} href={x.href} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
-                <span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span>
+              <a
+                key={x.key}
+                href={x.href}
+                {...stylex.props(s.pin, s.pinGhost)}
+                style={{
+                  left: `${(pin[0] / map.w) * 100}%`,
+                  top: `${(pin[1] / map.h) * 100}%`,
+                }}
+              >
+                <span {...stylex.props(s.pinDot, s.pinDotGhost)}>
+                  {LETTERS[k]}
+                </span>
               </a>
             );
           })}
@@ -329,30 +852,85 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
             const pin = map.pins[p.idx[i] ?? i];
             if (!pin) return null;
             return (
-              <a key={x.key} href={x.href} {...stylex.props(s.pin)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
+              <a
+                key={x.key}
+                href={x.href}
+                {...stylex.props(s.pin)}
+                style={{
+                  left: `${(pin[0] / map.w) * 100}%`,
+                  top: `${(pin[1] / map.h) * 100}%`,
+                }}
+              >
                 <span {...stylex.props(s.pinDot)}>{letters[i]}</span>
                 <span {...stylex.props(s.pinLabel)}>{x.title}</span>
               </a>
             );
           })}
         </div>
-      ) : <div {...stylex.props(s.noMap)}>{p ? "No map for these places yet." : ""}</div>}
+      ) : (
+        <div {...stylex.props(s.noMap)}>
+          {p ? "No map for these places yet." : ""}
+        </div>
+      )}
       {two && p ? (
         <div {...stylex.props(s.verdict)}>
-          <div {...stylex.props(s.vk)}><span>Verdict</span><span>{total} measures · {folded} too close to call or shared</span></div>
+          <div {...stylex.props(s.vk)}>
+            <span>Verdict</span>
+            <span>
+              {total} measures · {folded} too close to call or shared
+            </span>
+          </div>
           <p {...stylex.props(s.vp)}>
-            {!cs.length ? <>No measure clearly separates them.</> : <>
-              <Letter l={letters[lead]!} /> {p.es[lead]!.title} reads better on <b {...stylex.props(s.vb)}>{win.length} of the {cs.length}</b> measures that clearly differ.
-              {lose.length ? <> <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is ahead on {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}{lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.</> : null}
-            </>}
+            {!cs.length ? (
+              <>No measure clearly separates them.</>
+            ) : (
+              <>
+                <Letter l={letters[lead]!} /> {p.es[lead]!.title} reads better
+                on{" "}
+                <b {...stylex.props(s.vb)}>
+                  {win.length} of the {cs.length}
+                </b>{" "}
+                measures that clearly differ.
+                {lose.length ? (
+                  <>
+                    {" "}
+                    <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is
+                    ahead on{" "}
+                    {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}
+                    {lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.
+                  </>
+                ) : null}
+              </>
+            )}
           </p>
-          <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          <div
+            {...stylex.props(s.tally)}
+            style={{
+              gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))`,
+            }}
+          >
             {sections.map((title) => {
-              const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
+              const mk =
+                title === "Getting around" || title === "Flood risk"
+                  ? markOf(cs.filter((c) => c.section === title))
+                  : sectionMark(
+                      p.groups.find((g) => g.title === title)!.rows,
+                      2,
+                    );
               return (
                 <div key={title} {...stylex.props(s.tallyCell)}>
                   <span {...stylex.props(s.tallyT)}>{title}</span>
-                  <b {...stylex.props(s.tallyB)}>{mk.kind === "lean" ? <><Letter l={letters[mk.who]!} /> {mk.wins} of {mk.of}</> : mk.kind === "mixed" ? "Mixed" : "Even"}</b>
+                  <b {...stylex.props(s.tallyB)}>
+                    {mk.kind === "lean" ? (
+                      <>
+                        <Letter l={letters[mk.who]!} /> {mk.wins} of {mk.of}
+                      </>
+                    ) : mk.kind === "mixed" ? (
+                      "Mixed"
+                    ) : (
+                      "Even"
+                    )}
+                  </b>
                 </div>
               );
             })}
@@ -360,30 +938,86 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
         </div>
       ) : null}
       {map && two && map.meters != null ? (
-        <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
+        <div {...stylex.props(s.scale)}>
+          {letters[0]} to {letters[1]} ·{" "}
+          {map.meters >= 1000
+            ? `${(map.meters / 1000).toFixed(1)} km`
+            : `${Math.round(map.meters / 10) * 10} m`}{" "}
+          in a straight line
+        </div>
       ) : null}
     </div>
   );
 }
 
 /** The buildings' own records month by month, one pair of rows per measure that has any. */
-function Strip({ p, letters, months, window }: { p: Pair; letters: string[]; months: string[]; window: string | null }) {
-  const rows = p.groups.flatMap((g) => g.rows).filter((r) => r.cells.every((c) => c?.months) && r.cells.some((c) => c!.months!.some((n) => n > 0))).slice(0, 4);
+function Strip({
+  p,
+  letters,
+  months,
+  window,
+}: {
+  p: Pair;
+  letters: string[];
+  months: string[];
+  window: string | null;
+}) {
+  const rows = p.groups
+    .flatMap((g) => g.rows)
+    .filter(
+      (r) =>
+        r.cells.every((c) => c?.months) &&
+        r.cells.some((c) => c!.months!.some((n) => n > 0)),
+    )
+    .slice(0, 4);
   if (!rows.length || !months.length) return null;
   return (
     <div {...stylex.props(s.strip)}>
-      <div {...stylex.props(s.stripHead)}><span><b {...stylex.props(s.vb)}>Month by month</b> · the buildings' own records, {window?.replace("12 months to", `${months[0]} to`)}</span><span>Each cell is a month; brighter is more</span></div>
+      <div {...stylex.props(s.stripHead)}>
+        <span>
+          <b {...stylex.props(s.vb)}>Month by month</b> · the buildings' own
+          records, {window?.replace("12 months to", `${months[0]} to`)}
+        </span>
+        <span>Each cell is a month; brighter is more</span>
+      </div>
       {rows.map((r) => {
         const m = Math.max(1, ...r.cells.flatMap((c) => c!.months!));
         return r.cells.map((c, k) => (
-          <a key={`${r.def.id}${k}`} href={c!.href ?? undefined} {...stylex.props(s.lane)}>
-            <span {...stylex.props(s.laneName)}>{k === 0 ? r.def.label : ""}</span>
-            <span {...stylex.props(s.cells)}>{c!.months!.map((n, j) => <i key={j} title={`${months[j]}: ${n}`} {...stylex.props(s.cell, n > 0 && s.cellOn)} style={n > 0 ? { opacity: 0.3 + (0.7 * n) / m } : undefined} />)}</span>
-            <span {...stylex.props(s.laneSum)}><Letter l={letters[k]!} /> {count(c!.v ?? 0)}</span>
+          <a
+            key={`${r.def.id}${k}`}
+            href={c!.href ?? undefined}
+            {...stylex.props(s.lane)}
+          >
+            <span {...stylex.props(s.laneName)}>
+              {k === 0 ? r.def.label : ""}
+            </span>
+            <span {...stylex.props(s.cells)}>
+              {c!.months!.map((n, j) => (
+                <i
+                  key={j}
+                  title={`${months[j]}: ${n}`}
+                  {...stylex.props(s.cell, n > 0 && s.cellOn)}
+                  style={n > 0 ? { opacity: 0.3 + (0.7 * n) / m } : undefined}
+                />
+              ))}
+            </span>
+            <span {...stylex.props(s.laneSum)}>
+              <Letter l={letters[k]!} /> {count(c!.v ?? 0)}
+            </span>
           </a>
         ));
       })}
-      <div {...stylex.props(s.lane, s.laneMonths)}><span /><span {...stylex.props(s.cells)}>{months.map((mo, j) => <span key={j} {...stylex.props(s.mo)}>{mo.charAt(0)}</span>)}</span><span /></div>
+      <div {...stylex.props(s.lane, s.laneMonths)}>
+        <span />
+        <span {...stylex.props(s.cells)}>
+          {months.map((mo, j) => (
+            <span key={j} {...stylex.props(s.mo)}>
+              {mo.charAt(0)}
+            </span>
+          ))}
+        </span>
+        <span />
+      </div>
     </div>
   );
 }
@@ -528,110 +1162,485 @@ function AddHome({
 
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
-  top: { display: "grid", gridTemplateColumns: `${layout.dossier} minmax(0, 1fr) auto`, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: `1px solid ${color.rule}` },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
-  cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: "24px", minWidth: 0 },
-  q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-  chips: { display: "flex", gap: "10px", fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
+  top: {
+    display: "grid",
+    gridTemplateColumns: `${layout.dossier} minmax(0, 1fr) auto`,
+    alignItems: "stretch",
+    borderBottom: `1px solid ${color.rule}`,
+    backgroundColor: color.panel,
+  },
+  brand: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    paddingInline: "16px",
+    fontWeight: t.w600,
+    fontSize: t.lg,
+    color: color.fg,
+    textDecoration: "none",
+    borderRight: `1px solid ${color.rule}`,
+  },
+  mark: {
+    width: "10px",
+    height: "10px",
+    backgroundColor: color.fg,
+    display: "block",
+    boxShadow: `4px 4px 0 ${color.fg3}`,
+  },
+  cmd: {
+    display: "grid",
+    alignContent: "center",
+    gap: "4px",
+    paddingInline: "24px",
+    minWidth: 0,
+  },
+  q: {
+    margin: 0,
+    fontSize: t.lg,
+    fontWeight: t.w500,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  chips: {
+    display: "flex",
+    gap: "10px",
+    fontSize: t.sm,
+    color: color.fg3,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+  },
   chipB: { fontWeight: t.w400, color: color.fg2 },
   slash: { fontStyle: "normal", color: color.rule2 },
-  topLink: { alignSelf: "center", marginInline: "20px", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
+  topLink: {
+    alignSelf: "center",
+    marginInline: "20px",
+    color: color.fg2,
+    textDecoration: "none",
+    fontSize: t.md,
+    borderBottom: `1px solid ${color.rule2}`,
+    ":hover": { color: color.fg },
+  },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   addMore: { padding: "16px 22px 28px", borderTop: `1px solid ${color.rule}` },
-  tabs: { display: "flex", borderBottom: `1px solid ${color.rule}`, overflowX: "auto" },
-  tab: { display: "flex", alignItems: "center", gap: "8px", paddingBlock: "10px", paddingInline: "14px", border: 0, borderBottom: "2px solid transparent", backgroundColor: "transparent",
-    color: color.fg2, fontFamily: t.family, fontSize: t.sm, whiteSpace: "nowrap", cursor: "pointer", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  tabs: {
+    display: "flex",
+    borderBottom: `1px solid ${color.rule}`,
+    overflowX: "auto",
+  },
+  tab: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    paddingBlock: "10px",
+    paddingInline: "14px",
+    border: 0,
+    borderBottom: "2px solid transparent",
+    backgroundColor: "transparent",
+    color: color.fg2,
+    fontFamily: t.family,
+    fontSize: t.sm,
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    ":hover": { color: color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   tabOn: { color: color.fg, borderBottomColor: color.fg },
 
   dos: { display: "flex", flexDirection: "column" },
   hd: { padding: "20px 22px 18px", borderBottom: `1px solid ${color.rule}` },
-  hdRow: { display: "flex", justifyContent: "space-between", alignItems: "center" },
-  hdKind: { display: "flex", alignItems: "center", gap: "10px", fontSize: t.sm, color: color.fg2 },
-  remove: { fontSize: t.sm, color: color.fg2, textDecoration: "none", ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  title: { display: "block", marginTop: "12px", fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, lineHeight: t.lhTight, color: color.fg, textDecoration: "none",
-    ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
+  hdRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  hdKind: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    fontSize: t.sm,
+    color: color.fg2,
+  },
+  remove: {
+    fontSize: t.sm,
+    color: color.fg2,
+    textDecoration: "none",
+    ":hover": { color: color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  title: {
+    display: "block",
+    marginTop: "12px",
+    fontSize: t.xl,
+    fontWeight: t.w600,
+    letterSpacing: t.trackTitle,
+    lineHeight: t.lhTight,
+    color: color.fg,
+    textDecoration: "none",
+    ":hover": {
+      textDecoration: "underline",
+      textDecorationColor: color.rule2,
+      textUnderlineOffset: "4px",
+    },
+  },
   where: { marginTop: "4px", color: color.fg2 },
   warn: { marginTop: "6px", color: color.danger },
-  lede: { margin: 0, padding: "16px 22px 18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
-  n: { color: color.fg, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
+  lede: {
+    margin: 0,
+    padding: "16px 22px 18px",
+    fontSize: t.lg,
+    lineHeight: t.lhLede,
+    color: color.fg2,
+    borderBottom: `1px solid ${color.rule}`,
+    textWrap: "pretty",
+  },
+  n: {
+    color: color.fg,
+    fontWeight: t.w600,
+    fontVariantNumeric: "tabular-nums",
+  },
   nBad: { color: color.danger },
   soft: { color: color.fg2 },
 
   sec: { padding: "14px 22px 6px" },
-  secHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", marginBottom: "2px" },
+  secHead: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: "12px",
+    marginBottom: "2px",
+  },
   h2: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg2 },
-  secUnit: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  row: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto 64px 10px", alignItems: "center", columnGap: "12px", minHeight: "34px", paddingBlock: "4px",
-    borderBottom: `1px solid ${color.rule}`, color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-    backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
-  rowText: { gridTemplateColumns: "92px minmax(0, 1fr) 10px", alignItems: "start", paddingBlock: "8px", backgroundColor: "transparent" },
+  secUnit: {
+    fontSize: t.sm,
+    color: color.fg3,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  row: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto 64px 10px",
+    alignItems: "center",
+    columnGap: "12px",
+    minHeight: "34px",
+    paddingBlock: "4px",
+    borderBottom: `1px solid ${color.rule}`,
+    color: color.fg,
+    textDecoration: "none",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    transitionProperty: "background-color",
+    transitionDuration: motion.fade,
+    transitionTimingFunction: motion.easeOut,
+  },
+  rowText: {
+    gridTemplateColumns: "92px minmax(0, 1fr) 10px",
+    alignItems: "start",
+    paddingBlock: "8px",
+    backgroundColor: "transparent",
+  },
   rowLabel: { fontSize: t.md, color: color.fg, minWidth: 0 },
-  rowVal: { fontSize: t.md, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", textAlign: "right" },
-  rowAux: { fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", display: "flex", justifyContent: "flex-end" },
+  rowVal: {
+    fontSize: t.md,
+    fontWeight: t.w600,
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "right",
+  },
+  rowAux: {
+    fontSize: t.sm,
+    color: color.fg3,
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+    display: "flex",
+    justifyContent: "flex-end",
+  },
   rowBody: { fontSize: t.md, color: color.fg, minWidth: 0 },
-  subLine: { display: "block", fontSize: t.sm, color: color.fg2, marginTop: "2px" },
-  sq: { width: "8px", height: "8px", justifySelf: "end", boxSizing: "border-box" },
+  subLine: {
+    display: "block",
+    fontSize: t.sm,
+    color: color.fg2,
+    marginTop: "2px",
+  },
+  sq: {
+    width: "8px",
+    height: "8px",
+    justifySelf: "end",
+    boxSizing: "border-box",
+  },
   sqGood: { border: `1.5px solid ${color.fg}` },
   sqBad: { backgroundColor: color.danger },
   spark: { width: "64px", height: "18px", color: color.fg2, display: "block" },
-  quiet: { paddingBlock: "10px", color: color.fg2, borderBottom: `1px solid ${color.rule}` },
+  quiet: {
+    paddingBlock: "10px",
+    color: color.fg2,
+    borderBottom: `1px solid ${color.rule}`,
+  },
   fold: { borderBottom: `1px solid ${color.rule}` },
-  foldSum: { cursor: "pointer", paddingBlock: "9px", fontSize: t.sm, color: color.fg2, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  foldSum: {
+    cursor: "pointer",
+    paddingBlock: "9px",
+    fontSize: t.sm,
+    color: color.fg2,
+    ":hover": { color: color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
 
-  facts: { margin: 0, marginTop: "10px", padding: "14px 22px 24px", borderTop: `1px solid ${color.rule}`, display: "grid", gap: "12px" },
+  facts: {
+    margin: 0,
+    marginTop: "10px",
+    padding: "14px 22px 24px",
+    borderTop: `1px solid ${color.rule}`,
+    display: "grid",
+    gap: "12px",
+  },
   dt: { fontSize: t.sm, color: color.fg3 },
   dd: { margin: 0, marginTop: "2px", fontSize: t.md, color: color.fg },
-  a: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
+  a: {
+    color: color.fg,
+    textDecoration: "underline",
+    textDecorationColor: color.rule2,
+    textUnderlineOffset: "3px",
+    ":hover": { textDecorationColor: color.fg2 },
+  },
   p: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lhLede },
 
-  letter: { display: "inline-grid", placeItems: "center", minWidth: "20px", height: "20px", paddingInline: "3px", boxSizing: "border-box", fontSize: t.sm,
-    fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
-  letterGhost: { color: color.fg, backgroundColor: "transparent", border: `1px solid ${color.rule2}` },
+  letter: {
+    display: "inline-grid",
+    placeItems: "center",
+    minWidth: "20px",
+    height: "20px",
+    paddingInline: "3px",
+    boxSizing: "border-box",
+    fontSize: t.sm,
+    fontWeight: t.w600,
+    lineHeight: 1,
+    color: color.panel,
+    backgroundColor: color.fg,
+    verticalAlign: "-3px",
+    flexShrink: 0,
+  },
+  letterGhost: {
+    color: color.fg,
+    backgroundColor: "transparent",
+    border: `1px solid ${color.rule2}`,
+  },
 
-  stage: { position: "relative", overflow: "hidden", containerType: "size", minHeight: 0 },
-  mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-    width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
+  stage: {
+    position: "relative",
+    overflow: "hidden",
+    containerType: "size",
+    minHeight: 0,
+  },
+  mapFit: {
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    transform: "translate(-50%, -50%)",
+    width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))",
+    height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))",
+  },
   mapSvg: { position: "absolute", inset: 0, display: "block" },
-  noMap: { position: "absolute", inset: 0, display: "grid", placeItems: "center", color: color.fg3 },
-  pin: { position: "absolute", transform: "translate(-50%, -50%)", display: "grid", justifyItems: "center", gap: "6px", textDecoration: "none", color: color.fg,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md,
-    boxShadow: `0 0 0 4px ${color.void}` },
+  noMap: {
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+    color: color.fg3,
+  },
+  pin: {
+    position: "absolute",
+    transform: "translate(-50%, -50%)",
+    display: "grid",
+    justifyItems: "center",
+    gap: "6px",
+    textDecoration: "none",
+    color: color.fg,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  pinDot: {
+    display: "grid",
+    placeItems: "center",
+    width: "28px",
+    height: "28px",
+    borderRadius: "999px",
+    backgroundColor: color.fg,
+    color: color.panel,
+    fontWeight: t.w600,
+    fontSize: t.md,
+    boxShadow: `0 0 0 4px ${color.void}`,
+  },
   pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
-  pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, border: `1px solid ${color.fg2}` },
-  pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
-  verdict: { position: "absolute", left: "50%", top: "20px", transform: "translateX(-50%)", width: "min(600px, calc(100% - 40px))", backgroundColor: color.instrument,
-    border: `1px solid ${color.rule2}`, padding: "16px 20px 14px", backdropFilter: "blur(6px)" },
-  vk: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
-  vp: { margin: 0, marginTop: "8px", marginBottom: "14px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, textWrap: "pretty" },
+  pinDotGhost: {
+    width: "22px",
+    height: "22px",
+    fontSize: t.sm,
+    backgroundColor: color.void,
+    color: color.fg,
+    border: `1px solid ${color.fg2}`,
+  },
+  pinLabel: {
+    position: "absolute",
+    top: "34px",
+    whiteSpace: "nowrap",
+    fontSize: t.sm,
+    fontWeight: t.w500,
+    color: color.fg,
+    backgroundColor: color.instrument,
+    paddingInline: "6px",
+    paddingBlock: "2px",
+  },
+  verdict: {
+    position: "absolute",
+    left: "50%",
+    top: "20px",
+    transform: "translateX(-50%)",
+    width: "min(600px, calc(100% - 40px))",
+    backgroundColor: color.instrument,
+    border: `1px solid ${color.rule2}`,
+    padding: "16px 20px 14px",
+    backdropFilter: "blur(6px)",
+  },
+  vk: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "12px",
+    fontSize: t.sm,
+    color: color.fg3,
+  },
+  vp: {
+    margin: 0,
+    marginTop: "8px",
+    marginBottom: "14px",
+    fontSize: t.lg,
+    lineHeight: t.lhLede,
+    color: color.fg,
+    textWrap: "pretty",
+  },
   vb: { fontWeight: t.w600, color: color.fg },
-  tally: { display: "grid", borderTop: `1px solid ${color.rule2}`, paddingTop: "10px", columnGap: "12px" },
+  tally: {
+    display: "grid",
+    borderTop: `1px solid ${color.rule2}`,
+    paddingTop: "10px",
+    columnGap: "12px",
+  },
   tallyCell: { display: "grid", gap: "4px", minWidth: 0 },
-  tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-  tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
-  scale: { position: "absolute", left: "16px", bottom: "12px", display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2 },
+  tallyT: {
+    fontSize: t.sm,
+    color: color.fg3,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  tallyB: {
+    fontSize: t.md,
+    fontWeight: t.w500,
+    color: color.fg,
+    display: "flex",
+    alignItems: "center",
+    gap: "6px",
+    whiteSpace: "nowrap",
+  },
+  scale: {
+    position: "absolute",
+    left: "16px",
+    bottom: "12px",
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+    fontSize: t.sm,
+    color: color.fg2,
+  },
 
-  strip: { borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, paddingBlock: "10px 8px" },
-  stripHead: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "20px", paddingBottom: "6px", fontSize: t.sm, color: color.fg2 },
-  lane: { display: "grid", gridTemplateColumns: "180px minmax(0, 1fr) 64px", alignItems: "center", columnGap: "12px", paddingInline: "20px", minHeight: "24px", textDecoration: "none", color: color.fg },
+  strip: {
+    borderTop: `1px solid ${color.rule}`,
+    backgroundColor: color.panel,
+    paddingBlock: "10px 8px",
+  },
+  stripHead: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "16px",
+    paddingInline: "20px",
+    paddingBottom: "6px",
+    fontSize: t.sm,
+    color: color.fg2,
+  },
+  lane: {
+    display: "grid",
+    gridTemplateColumns: "180px minmax(0, 1fr) 64px",
+    alignItems: "center",
+    columnGap: "12px",
+    paddingInline: "20px",
+    minHeight: "24px",
+    textDecoration: "none",
+    color: color.fg,
+  },
   laneName: { fontSize: t.sm, color: color.fg2, lineHeight: t.lhTight },
-  cells: { display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: "3px", height: "14px" },
+  cells: {
+    display: "grid",
+    gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
+    gap: "3px",
+    height: "14px",
+  },
   cell: { display: "block", backgroundColor: color.rule },
   cellOn: { backgroundColor: color.danger },
-  laneSum: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px", fontSize: t.sm, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
+  laneSum: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: "6px",
+    fontSize: t.sm,
+    fontWeight: t.w600,
+    fontVariantNumeric: "tabular-nums",
+  },
   laneMonths: { height: "18px" },
   mo: { fontSize: t.xs, color: color.fg3, textAlign: "center" },
 
   dim: { color: color.fg2 },
-  add: { position: "relative", display: "grid", gap: "8px", alignContent: "start" },
+  add: {
+    position: "relative",
+    display: "grid",
+    gap: "8px",
+    alignContent: "start",
+  },
   addCompact: { gap: "6px" },
   addLabel: { fontSize: t.md, color: color.fg2 },
-  input: { width: "100%", boxSizing: "border-box", height: layout.row, paddingInline: "12px", backgroundColor: color.raise, color: color.fg, fontSize: t.lg,
-    fontFamily: t.family, border: `1px solid ${color.rule2}`, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  hits: { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 4, listStyle: "none", margin: 0, marginTop: "4px", padding: "4px 0",
-    backgroundColor: color.raise, border: `1px solid ${color.rule2}` },
-  hit: { paddingBlock: "8px", paddingInline: "12px", cursor: "pointer", color: color.fg2, fontSize: t.md, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    height: layout.row,
+    paddingInline: "12px",
+    backgroundColor: color.raise,
+    color: color.fg,
+    fontSize: t.lg,
+    fontFamily: t.family,
+    border: `1px solid ${color.rule2}`,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  hits: {
+    position: "absolute",
+    top: "100%",
+    left: 0,
+    right: 0,
+    zIndex: 4,
+    listStyle: "none",
+    margin: 0,
+    marginTop: "4px",
+    padding: "4px 0",
+    backgroundColor: color.raise,
+    border: `1px solid ${color.rule2}`,
+  },
+  hit: {
+    paddingBlock: "8px",
+    paddingInline: "12px",
+    cursor: "pointer",
+    color: color.fg2,
+    fontSize: t.md,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
   hitOn: { backgroundColor: color.rule, color: color.fg },
 });

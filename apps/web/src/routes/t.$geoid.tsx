@@ -8,8 +8,11 @@ import { TractRoute } from "../features/dossier/routes";
 
 export const Route = createFileRoute("/t/$geoid")({
   loader: ({ params }): Promise<PlaceResult> | PlaceResult =>
-    /^\d{11}$/.test(params.geoid) ? getPlace({ data: { kind: "tract", id: params.geoid } }) : { ok: true, v: { missing: true } },
+    /^\d{11}$/.test(params.geoid)
+      ? getPlace({ data: { kind: "tract", id: params.geoid } })
+      : { ok: true, v: { missing: true } },
   staleTime: 300_000,
-  head: ({ loaderData, matches, params }) => placeHead(loaderData, "census tract", matches, `/t/${params.geoid}`),
+  head: ({ loaderData, matches, params }) =>
+    placeHead(loaderData, "census tract", matches, `/t/${params.geoid}`),
   component: TractRoute,
 });

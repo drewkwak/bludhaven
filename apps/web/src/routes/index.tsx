@@ -13,7 +13,10 @@ export const Route = createFileRoute("/")({
   head: ({ matches, match }) => {
     const site = siteOf(matches);
     const seo = viewSeo((match.search ?? {}) as Record<string, unknown>);
-    return seoHead(site, seo.path === "/" ? { ...seo, ld: graph(websiteLd(site)) } : seo);
+    return seoHead(
+      site,
+      seo.path === "/" ? { ...seo, ld: graph(websiteLd(site)) } : seo,
+    );
   },
   component: Home,
 });

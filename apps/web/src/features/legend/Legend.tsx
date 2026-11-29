@@ -7,7 +7,13 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import {
+  count,
+  span,
+  usd,
+  type DatasetManifest,
+  type ViewSearch,
+} from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
@@ -18,26 +24,61 @@ import type { Nav } from "../shell/Workspace";
 const MINUS = "−";
 const grey = (h: string) => {
   const n = parseInt(h.slice(1), 16);
-  const l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) * 0.3 + 12;
+  const l =
+    (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) *
+      0.3 +
+    12;
   const v = Math.round(l).toString(16).padStart(2, "0");
-  return "#" + v + v + Math.round(l + 6).toString(16).padStart(2, "0");
+  return (
+    "#" +
+    v +
+    v +
+    Math.round(l + 6)
+      .toString(16)
+      .padStart(2, "0")
+  );
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
 /** pending: keeps the key's line while its data loads, unseen. */
-export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
+export type LegendKey = {
+  kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch";
+  label: string;
+  pending?: boolean;
+};
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
-  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+export function Legend({
+  r,
+  fr,
+  search,
+  nav,
+  rent,
+  keys = [],
+  neutral = false,
+  eventFrame,
+}: {
+  r: Resolved;
+  fr: Frame | undefined;
+  search: ViewSearch;
+  nav: Nav;
+  rent: DatasetManifest;
+  keys?: LegendKey[];
+  neutral?: boolean;
+  eventFrame?: EventFrame;
 }) {
   const [open, setOpen] = useState(false);
   const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
-  const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
+  const cols = (amount ? palettes.dark.amount : palettes.dark.change).map(
+    (c) => (dim ? grey(c) : c),
+  );
   const br = fr?.breaks ?? [];
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
-  const dollars = r.basis === "nominal" ? "nominal dollars" : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
+  const dollars =
+    r.basis === "nominal"
+      ? "nominal dollars"
+      : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
   let sub = amount
     ? `$ a month, ${dollars}, ${per(r.year)}`
     : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
@@ -51,52 +92,140 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
-    const back = eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021 ? 2019 : eventFrame.year - 5;
+    const back =
+      eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021
+        ? 2019
+        : eventFrame.year - 5;
     const base = ch?.from ?? (full.includes(back) ? back : full[0]);
-    const per = eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract";
+    const per =
+      eventFrame.level === "nta"
+        ? "neighborhood"
+        : eventFrame.level === "zip"
+          ? "ZIP"
+          : "tract";
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
-            <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            <b {...stylex.props(s.b)}>
+              {LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}
+            </b>
             {eventFrame.categories.length > 1 ? (
-              <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
+              <select
+                aria-label="Category"
+                value={eventFrame.cat ?? ""}
+                onChange={(e) =>
+                  nav({ cat: e.target.value || undefined }, { push: true })
+                }
+                {...stylex.props(s.select)}
+              >
                 <option value="">All</option>
-                {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                {eventFrame.categories.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
               </select>
             ) : null}
             {base != null ? (
               <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
-                <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
-                <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
+                <button
+                  type="button"
+                  aria-pressed={!ch}
+                  onClick={() => nav({ from: undefined }, { push: true })}
+                  {...stylex.props(s.segBtn, !ch && s.segOn)}
+                >
+                  Count
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!!ch}
+                  onClick={() =>
+                    nav(
+                      { lens: "change", from: base, year: eventFrame.year },
+                      { push: true },
+                    )
+                  }
+                  {...stylex.props(s.segBtn, !!ch && s.segOn)}
+                >
+                  Change since {base}
+                </button>
               </span>
             ) : null}
           </span>
           <span {...stylex.props(s.sub)}>
-            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+            {ch
+              ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
-          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
+          <Bars
+            areas={eventFrame.frame.areas}
+            n={cols.length}
+            word={WORD[eventFrame.level]}
+          />
           <div {...stylex.props(s.sw)}>
-            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
+            {cols.map((c, i) => (
+              <span
+                key={i}
+                {...stylex.props(s.cell)}
+                style={{
+                  backgroundColor: c,
+                  backgroundImage: ch && i === 3 ? DOTS : undefined,
+                }}
+              />
+            ))}
             <span {...stylex.props(s.gapCell)} />
-            <span {...stylex.props(s.cell, s.none)} title={ch ? "None in either year" : "None"} />
+            <span
+              {...stylex.props(s.cell, s.none)}
+              title={ch ? "None in either year" : "None"}
+            />
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
           {eventFrame.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === eventFrame.frame.breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
+            <span
+              key={i}
+              {...stylex.props(s.tk)}
+              style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}
+            >
+              {ch
+                ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === eventFrame.frame.breaks.length - 1 ? "%" : ""}`
+                : count(b, true)}
+            </span>
           ))}
         </div>
         <div {...stylex.props(s.src)}>
-          {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
+          {info ? (
+            <a
+              href={info.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              title={info.notes}
+              {...stylex.props(s.about)}
+            >
+              Source: {info.source.split(" (")[0]}
+            </a>
+          ) : null}
         </div>
         {keys.length ? (
           <div {...stylex.props(s.keys)}>
             {keys.map((k) => (
-              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
-                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+              <span
+                key={k.label}
+                aria-hidden={k.pending || undefined}
+                {...stylex.props(s.nc, k.pending && s.pending)}
+              >
+                <i
+                  aria-hidden="true"
+                  {...stylex.props(
+                    s.key,
+                    k.kind === "set" && s.kSet,
+                    k.kind === "gray" && s.kGray,
+                    k.kind === "rings" && s.kRing,
+                    k.kind === "outline" && s.kOutline,
+                  )}
+                />
                 {k.label}
               </span>
             ))}
@@ -110,71 +239,149 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <b {...stylex.props(s.b)}>NYCHA developments</b>
-          <span {...stylex.props(s.sub)}>Tracts are left uncolored until you ask about a measure, such as "rent around it"</span>
+          <span {...stylex.props(s.sub)}>
+            Tracts are left uncolored until you ask about a measure, such as
+            "rent around it"
+          </span>
         </div>
         <div />
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
-              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+            <span
+              key={k.label}
+              aria-hidden={k.pending || undefined}
+              {...stylex.props(s.nc, k.pending && s.pending)}
+            >
+              <i
+                aria-hidden="true"
+                {...stylex.props(
+                  s.key,
+                  k.kind === "set" && s.kSet,
+                  k.kind === "gray" && s.kGray,
+                  k.kind === "rings" && s.kRing,
+                  k.kind === "outline" && s.kOutline,
+                )}
+              />
               {k.label}
             </span>
           ))}
-          <span {...stylex.props(s.nc)}><i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />Census tract, not colored</span>
+          <span {...stylex.props(s.nc)}>
+            <i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />
+            Census tract, not colored
+          </span>
         </div>
       </div>
     );
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
-        <b {...stylex.props(s.b)}>{amount ? "Median gross rent" : "Rent change after inflation"}</b>
+        <b {...stylex.props(s.b)}>
+          {amount ? "Median gross rent" : "Rent change after inflation"}
+        </b>
         <span {...stylex.props(s.sub)}>{sub}</span>
       </div>
-      <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
-        {fr ? <Bars areas={fr.areas} n={cols.length} word={WORD[r.info.level as keyof typeof WORD] ?? "areas"} /> : null}
+      <div
+        {...stylex.props(s.ramp)}
+        aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}
+      >
+        {fr ? (
+          <Bars
+            areas={fr.areas}
+            n={cols.length}
+            word={WORD[r.info.level as keyof typeof WORD] ?? "areas"}
+          />
+        ) : null}
         <div {...stylex.props(s.sw)}>
           {cols.map((c, i) => (
-            <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
+            <span
+              key={i}
+              {...stylex.props(s.cell)}
+              style={{
+                backgroundColor: c,
+                backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined,
+              }}
+            />
           ))}
           <span {...stylex.props(s.gapCell)} />
           <span {...stylex.props(s.cell, s.none)} title="No estimate" />
         </div>
         <span {...stylex.props(s.tk, s.tkNone)}>none</span>
         {br.map((b, i) => (
-          <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>
-            {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
+          <span
+            key={i}
+            {...stylex.props(s.tk)}
+            style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}
+          >
+            {amount
+              ? b >= 1000
+                ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k`
+                : usd(b)
+              : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
           </span>
         ))}
       </div>
       <div {...stylex.props(s.src)}>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(s.about, open && s.aboutOn)}>
-          <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          {...stylex.props(s.about, open && s.aboutOn)}
+        >
+          <span aria-hidden="true" {...stylex.props(s.q)}>
+            ?
+          </span>
+          What is this number?
         </button>
       </div>
       {keys.length ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
-              <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
+            <span
+              key={k.label}
+              aria-hidden={k.pending || undefined}
+              {...stylex.props(s.nc, k.pending && s.pending)}
+            >
+              <i
+                aria-hidden="true"
+                {...stylex.props(
+                  s.key,
+                  k.kind === "set" && s.kSet,
+                  k.kind === "gray" && s.kGray,
+                  k.kind === "rings" && s.kRing,
+                  k.kind === "outline" && s.kOutline,
+                  k.kind === "lines" && s.lines,
+                  k.kind === "hatch" && s.nd,
+                )}
+              />
               {k.label}
             </span>
           ))}
         </div>
       ) : null}
       {open ? (
-        <div {...stylex.props(s.pop)} role="dialog" aria-label="What is this number?">
+        <div
+          {...stylex.props(s.pop)}
+          role="dialog"
+          aria-label="What is this number?"
+        >
           <p {...stylex.props(s.p)}>
-            <b {...stylex.props(s.b)}>Median gross rent</b> is what the middle renter household pays a month: contract rent plus
-            utilities, from the Census Bureau's American Community Survey (table B25064). Each tract value pools five years of
-            interviews, so "{per(r.year)}" is one estimate, not one year.
+            <b {...stylex.props(s.b)}>Median gross rent</b> is what the middle
+            renter household pays a month: contract rent plus utilities, from
+            the Census Bureau's American Community Survey (table B25064). Each
+            tract value pools five years of interviews, so "{per(r.year)}" is
+            one estimate, not one year.
           </p>
           <p {...stylex.props(s.p)}>
-            {r.basis === "nominal" ? "Values are in the dollars of each estimate's last year." : `Values are adjusted to ${rent.base_year} dollars with the New York area CPI-U (${r.basis === "real-rent" ? "rent of primary residence" : "all items"}).`}{" "}
-            A change counts as clear only when it is larger than its 90% margin of error, the square root of the two estimates'
-            squared margins. Values above the survey's top code ($2,001 to 2014, $3,501 since) are hatched, because the true
-            median is unknown. Before 2020, tracts were drawn on 2010 or 2000 boundaries; those values are moved onto 2020
-            tracts by housing units and labelled.
+            {r.basis === "nominal"
+              ? "Values are in the dollars of each estimate's last year."
+              : `Values are adjusted to ${rent.base_year} dollars with the New York area CPI-U (${r.basis === "real-rent" ? "rent of primary residence" : "all items"}).`}{" "}
+            A change counts as clear only when it is larger than its 90% margin
+            of error, the square root of the two estimates' squared margins.
+            Values above the survey's top code ($2,001 to 2014, $3,501 since)
+            are hatched, because the true median is unknown. Before 2020, tracts
+            were drawn on 2010 or 2000 boundaries; those values are moved onto
+            2020 tracts by housing units and labelled.
           </p>
           <Link onClick={() => setOpen(false)}>Close</Link>
         </div>
@@ -183,19 +390,38 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   );
 }
 
-const WORD = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+const WORD = {
+  tract: "tracts",
+  nta: "neighborhoods",
+  zip: "ZIP codes",
+} as const;
 
 /**
  * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
  * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.
  */
-function Bars({ areas, n, word }: { areas: readonly { k: number }[]; n: number; word: string }) {
+function Bars({
+  areas,
+  n,
+  word,
+}: {
+  areas: readonly { k: number }[];
+  n: number;
+  word: string;
+}) {
   const c = Array.from({ length: n + 1 }, () => 0);
   for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
   const top = Math.max(1, ...c);
   const bar = (i: number) => (
-    <span key={i} {...stylex.props(s.cell, s.barCell)} title={`${c[i]!.toLocaleString("en-US")} ${word}`}>
-      <i {...stylex.props(s.bar, i === n && s.barNone)} style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }} />
+    <span
+      key={i}
+      {...stylex.props(s.cell, s.barCell)}
+      title={`${c[i]!.toLocaleString("en-US")} ${word}`}
+    >
+      <i
+        {...stylex.props(s.bar, i === n && s.barNone)}
+        style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }}
+      />
     </span>
   );
   return (
@@ -207,13 +433,19 @@ function Bars({ areas, n, word }: { areas: readonly { k: number }[]; n: number; 
   );
 }
 
-const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
+const pop = stylex.keyframes({
+  from: { opacity: 0, transform: "scale(0.95)" },
+  to: { opacity: 1, transform: "none" },
+});
 
 const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(250px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: {
+      default: "minmax(200px,1.4fr) minmax(250px,320px) max-content",
+      [media.phone]: "minmax(0,1fr)",
+    },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",
@@ -222,56 +454,182 @@ const s = stylex.create({
     borderBottom: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
     minWidth: 0,
   },
-  t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
+  t: {
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    lineHeight: 1.35,
+  },
   b: { fontWeight: t.w500, color: color.fg },
-  sub: { color: color.fg3, fontSize: t.sm, display: { default: "block", [media.phone]: "none" } },
+  sub: {
+    color: color.fg3,
+    fontSize: t.sm,
+    display: { default: "block", [media.phone]: "none" },
+  },
   ramp: { position: "relative", height: "38px" },
   bars: { display: "flex", height: "10px", alignItems: "flex-end" },
-  barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },
-  bar: { display: "block", width: "100%", backgroundColor: color.fg3, opacity: 0.55 },
+  barCell: {
+    height: "100%",
+    display: "flex",
+    alignItems: "flex-end",
+    paddingInline: "1px",
+  },
+  bar: {
+    display: "block",
+    width: "100%",
+    backgroundColor: color.fg3,
+    opacity: 0.55,
+  },
   barNone: { opacity: 0.3 },
   sw: { display: "flex", height: "8px", marginTop: "3px" },
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
-  none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
-  tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "25px", fontSize: t.xs, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
-  src: {
-    fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
-    justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
+  none: {
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)`,
   },
-  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
-  lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
-  nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
+  tk: {
+    position: "absolute",
+    top: "25px",
+    fontSize: t.xs,
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg2,
+    transform: "translateX(-50%)",
+    whiteSpace: "nowrap",
+  },
+  src: {
+    fontSize: t.sm,
+    color: color.fg3,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: { default: "flex-end", [media.phone]: "flex-start" },
+    columnGap: "16px",
+    rowGap: 0,
+    minWidth: 0,
+    textAlign: "right",
+  },
+  nc: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    whiteSpace: "nowrap",
+  },
+  lines: {
+    width: "10px",
+    height: "10px",
+    display: "block",
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)`,
+  },
+  nd: {
+    width: "10px",
+    height: "10px",
+    display: "block",
+    backgroundColor: color.raise,
+    backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)`,
+  },
   pending: { visibility: "hidden" },
-  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
+  keys: {
+    gridColumn: "1 / -1",
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: "18px",
+    rowGap: "4px",
+    fontSize: t.sm,
+    color: color.fg2,
+    paddingBottom: "2px",
+  },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
+  kSet: {
+    backgroundColor: "rgba(169,220,255,0.4)",
+    border: `1px solid ${color.ice}`,
+  }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
-  kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
+  kRing: {
+    borderRadius: "999px",
+    border: `1px solid ${color.ice}`,
+    backgroundColor: "rgba(169,220,255,0.22)",
+  }, // tokens-allow: overlay fill alpha
   kOutline: { border: `1.5px solid ${color.ice}` },
   about: {
-    display: "inline-flex", alignItems: "center", gap: "6px", border: `1px solid ${color.rule2}`, paddingInline: "8px 10px", minHeight: "24px",
-    backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    border: `1px solid ${color.rule2}`,
+    paddingInline: "8px 10px",
+    minHeight: "24px",
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    color: { default: color.fg2, ":hover": color.fg },
+    fontSize: t.sm,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
-  q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
-  seg: { display: "inline-flex", border: `1px solid ${color.rule2}`, flexShrink: 0 },
-  segBtn: {
-    borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm,
-    color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", whiteSpace: "nowrap",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  q: {
+    width: "14px",
+    height: "14px",
+    borderRadius: "999px",
+    border: `1px solid ${color.fg3}`,
+    display: "grid",
+    placeItems: "center",
+    fontSize: "10px",
+    fontWeight: t.w600,
+    lineHeight: 1,
   },
-  segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
+  seg: {
+    display: "inline-flex",
+    border: `1px solid ${color.rule2}`,
+    flexShrink: 0,
+  },
+  segBtn: {
+    borderWidth: 0,
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    paddingInline: "8px",
+    paddingBlock: 0,
+    minHeight: "22px",
+    fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg },
+    cursor: "pointer",
+    whiteSpace: "nowrap",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  segOn: {
+    color: { default: color.fg, ":hover": color.fg },
+    backgroundColor: { default: color.rule2, ":hover": color.rule2 },
+  },
   titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
-  select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  select: {
+    backgroundColor: color.raise,
+    color: color.fg,
+    border: `1px solid ${color.rule2}`,
+    fontSize: t.sm,
+    paddingBlock: "2px",
+    paddingInline: "6px",
+    minHeight: "24px",
+    maxWidth: "180px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
   pop: {
-    position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
-    backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",
-    color: color.fg2, fontSize: t.md, lineHeight: t.lhLede,
-    transformOrigin: "bottom right", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut,
+    position: "absolute",
+    right: "16px",
+    bottom: "calc(100% + 8px)",
+    width: "min(440px, calc(100vw - 32px))",
+    zIndex: 30,
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    paddingBlock: "12px",
+    paddingInline: "16px",
+    color: color.fg2,
+    fontSize: t.md,
+    lineHeight: t.lhLede,
+    transformOrigin: "bottom right",
+    animationName: pop,
+    animationDuration: motion.tooltip,
+    animationTimingFunction: motion.easeOut,
   },
   p: { marginTop: 0, marginBottom: "10px" },
 });

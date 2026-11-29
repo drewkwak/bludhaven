@@ -4,21 +4,37 @@ import { acsValue, count, type AcsSet } from "@bludhaven/schema";
 
 export type Per = "residents" | "homes";
 /** Below this, a rate per 1,000 swings on a handful of records. */
-export const MIN_DENOMINATOR: Record<Per, number> = { residents: 500, homes: 200 };
+export const MIN_DENOMINATOR: Record<Per, number> = {
+  residents: 500,
+  homes: 200,
+};
 
 /** Housing records are counted per home; everything else per resident. */
-export const perFor = (domain: string): Per => (domain === "housing" || domain === "buildings" ? "homes" : "residents");
+export const perFor = (domain: string): Per =>
+  domain === "housing" || domain === "buildings" ? "homes" : "residents";
 
 /**
  * The count here as a rate per 1,000 residents or homes, from the ACS set, and the city's the same
  * way: counts mostly map where people live, so the rate is the fair comparison. Places too small to
  * carry a rate (parks, airports) get none.
  */
-export function perThousand(acs: AcsSet, level: "tract" | "nta" | "zip", id: string, here: number, city: number | null, per: Per) {
+export function perThousand(
+  acs: AcsSet,
+  level: "tract" | "nta" | "zip",
+  id: string,
+  here: number,
+  city: number | null,
+  per: Per,
+) {
   const field = per === "homes" ? "housing_units" : "population";
   const den = acsValue(acs, acs[level][id], field).e;
   if (den == null || den < MIN_DENOMINATOR[per]) return null;
   const cden = acsValue(acs, acs.city.nyc, field).e;
-  return { here: (here * 1000) / den, city: city != null && cden ? (city * 1000) / cden : null, per: per === "homes" ? "homes" : "residents" };
+  return {
+    here: (here * 1000) / den,
+    city: city != null && cden ? (city * 1000) / cden : null,
+    per: per === "homes" ? "homes" : "residents",
+  };
 }
-export const rateText = (x: number) => (x >= 100 ? count(Math.round(x)) : x >= 10 ? x.toFixed(0) : x.toFixed(1));
+export const rateText = (x: number) =>
+  x >= 100 ? count(Math.round(x)) : x >= 10 ? x.toFixed(0) : x.toFixed(1);

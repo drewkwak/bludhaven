@@ -2,7 +2,13 @@
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
 import { loadDatasetDetails } from "@bludhaven/catalog";
-import { decodeDataset, decodeRoot, type DatasetManifest, type FindingCard, type RootManifest } from "@bludhaven/schema";
+import {
+  decodeDataset,
+  decodeRoot,
+  type DatasetManifest,
+  type FindingCard,
+  type RootManifest,
+} from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
 
 /** An event dataset's citywide yearly counts, as its manifest's headline has them. */
@@ -31,12 +37,31 @@ export interface Boot {
 export const CORE = ["rent", "geo", "nycha"];
 
 /** Shown when no overlay is on: the datasets people ask about most, in this order. */
-export const PINNED = ["hpd", "nypd", "collisions", "evictions", "sales", "311x", "restaurants", "dobviol", "affordable", "dob"];
+export const PINNED = [
+  "hpd",
+  "nypd",
+  "collisions",
+  "evictions",
+  "sales",
+  "311x",
+  "restaurants",
+  "dobviol",
+  "affordable",
+  "dob",
+];
 
 async function cityLane(path: string): Promise<CityLane | undefined> {
-  const h = (decodeDataset(await serverPubJson(path)).headline ?? {}) as { city?: { years: number[]; values: number[] }; partialYear?: number | null; snapshot?: boolean };
+  const h = (decodeDataset(await serverPubJson(path)).headline ?? {}) as {
+    city?: { years: number[]; values: number[] };
+    partialYear?: number | null;
+    snapshot?: boolean;
+  };
   if (!h.city || h.snapshot) return undefined;
-  return { years: h.city.years, values: h.city.values, ...(h.partialYear != null ? { partialYear: h.partialYear } : {}) };
+  return {
+    years: h.city.years,
+    values: h.city.values,
+    ...(h.partialYear != null ? { partialYear: h.partialYear } : {}),
+  };
 }
 
 let cached: { at: number; boot: Boot } | undefined;
@@ -49,27 +74,58 @@ async function load(): Promise<Boot> {
     Promise.all(
       Object.entries(root.datasets)
         .filter(([k]) => CORE.includes(k))
-        .map(async ([k, d]) => [k, decodeDataset(await serverPubJson(d.manifest))] as const),
+        .map(
+          async ([k, d]) =>
+            [k, decodeDataset(await serverPubJson(d.manifest))] as const,
+        ),
     ).then(async (es) => {
       const labels = es.find(([k]) => k === "geo")?.[1].files?.labels;
-      const all = labels ? ((await serverPubJson(labels).catch(() => [])) as [number, string, number, number][]) : [];
-      return [es, all.filter((l) => l[0] === 1).map(([, n, x, y]) => [n, x, y] as [string, number, number])] as const;
+      const all = labels
+        ? ((await serverPubJson(labels).catch(() => [])) as [
+            number,
+            string,
+            number,
+            number,
+          ][])
+        : [];
+      return [
+        es,
+        all
+          .filter((l) => l[0] === 1)
+          .map(([, n, x, y]) => [n, x, y] as [string, number, number]),
+      ] as const;
     }),
     Promise.all(
-      PINNED.filter((k) => root.datasets[k]).map(async (k) => [k, await cityLane(root.datasets[k]!.manifest).catch(() => undefined)] as const),
+      PINNED.filter((k) => root.datasets[k]).map(
+        async (k) =>
+          [
+            k,
+            await cityLane(root.datasets[k]!.manifest).catch(() => undefined),
+          ] as const,
+      ),
     ),
     loadDatasetDetails(),
   ]);
   const found = root.datasets.findings
-    ? await serverPubJson(root.datasets.findings.manifest).then((m) => ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3)).catch(() => [])
+    ? await serverPubJson(root.datasets.findings.manifest)
+        .then((m) =>
+          ((decodeDataset(m).headline?.top ?? []) as FindingCard[]).slice(0, 3),
+        )
+        .catch(() => [])
     : [];
   const sources = Object.fromEntries(
-    entries.flatMap(([k]) => (details[k] ? [[k, { source: details[k].source, sourceUrl: details[k].sourceUrl }]] : [])),
+    entries.flatMap(([k]) =>
+      details[k]
+        ? [[k, { source: details[k].source, sourceUrl: details[k].sourceUrl }]]
+        : [],
+    ),
   );
   const boot: Boot = {
     root,
     datasets: Object.fromEntries(entries),
-    lanes: Object.fromEntries(lanes.filter((l): l is readonly [string, CityLane] => !!l[1])),
+    lanes: Object.fromEntries(
+      lanes.filter((l): l is readonly [string, CityLane] => !!l[1]),
+    ),
     sources,
     found,
     boroughLabels,
@@ -82,6 +138,10 @@ export const getBoot = createServerFn({ method: "GET" }).handler(async () => {
   try {
     return { ok: true as const, boot: await load() };
   } catch (e) {
-    return { ok: false as const, error: String(e), missing: e instanceof NotPublished };
+    return {
+      ok: false as const,
+      error: String(e),
+      missing: e instanceof NotPublished,
+    };
   }
 });

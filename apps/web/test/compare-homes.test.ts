@@ -328,17 +328,20 @@ describe("compare: flood risk", () => {
 });
 
 describe("compare: the map's frame", () => {
-  const a: [number, number] = [-73.9441, 40.6812], b: [number, number] = [-73.9617, 40.7206];
+  const a: [number, number] = [-73.9441, 40.6812],
+    b: [number, number] = [-73.9617, 40.7206];
   test("distances in meters", () => {
     expect(meters(a, a)).toBe(0);
     expect(Math.round(meters(a, b) / 100)).toBe(46);
   });
   test("both places land inside the view, below the verdict card", () => {
-    const w = 760, h = 640;
+    const w = 760,
+      h = 640;
     const f = frameOf([a, b], w, h);
     const k = 2 ** f.zoom;
     for (const p of [a, b]) {
-      const x = worldX(p[0], 0) * k - f.x0, y = worldY(p[1], 0) * k - f.y0;
+      const x = worldX(p[0], 0) * k - f.x0,
+        y = worldY(p[1], 0) * k - f.y0;
       expect(x).toBeGreaterThan(w * 0.15);
       expect(x).toBeLessThan(w * 0.85);
       expect(y).toBeGreaterThan(h * 0.4);

@@ -11,7 +11,10 @@ export function Share({ title, text }: { title: string; text: string }) {
   const go = async () => {
     const url = location.href;
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title, text, url }); return; }
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title, text, url });
+        return;
+      }
       await navigator.clipboard.writeText(url);
       setSaid("Link copied");
     } catch {
@@ -28,10 +31,22 @@ export function Share({ title, text }: { title: string; text: string }) {
 
 const s = stylex.create({
   b: {
-    minHeight: "44px", paddingInline: "18px", backgroundColor: "transparent", color: color.fg, borderWidth: 1, borderStyle: "solid",
-    borderColor: { default: color.rule2, ":hover": color.fg3 }, font: "inherit", fontSize: t.md, fontWeight: t.w500, cursor: "pointer",
-    transitionProperty: "transform, border-color", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
+    minHeight: "44px",
+    paddingInline: "18px",
+    backgroundColor: "transparent",
+    color: color.fg,
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: { default: color.rule2, ":hover": color.fg3 },
+    font: "inherit",
+    fontSize: t.md,
+    fontWeight: t.w500,
+    cursor: "pointer",
+    transitionProperty: "transform, border-color",
+    transitionDuration: motion.press,
+    transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active": `scale(${motion.pressScale})` },
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+    outlineOffset: "2px",
   },
 });

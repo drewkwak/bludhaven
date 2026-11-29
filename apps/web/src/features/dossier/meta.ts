@@ -7,5 +7,5 @@ export function buildingTitle(v: BuildingView) {
   return prettyAddress(v.lot.a) ?? `Lot ${formatBbl(v.bbl)}`;
 }
 
-export const placeTitle = (v: PlaceView) => (v.kind === "tract" ? v.name.replace("Census tract", "Tract") : v.name);
-
+export const placeTitle = (v: PlaceView) =>
+  v.kind === "tract" ? v.name.replace("Census tract", "Tract") : v.name;

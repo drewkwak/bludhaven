@@ -13,7 +13,11 @@ describe("shareRows", () => {
     expect(rows[0]).toEqual({ id: "b", share: 0.15, n: 60, total: 400 });
   });
   test("lowest first when asked", () => {
-    expect(shareRows(["a", "b"], [100, 100], [[10, 30]], 1, "bottom").map((r) => r.id)).toEqual(["a", "b"]);
+    expect(
+      shareRows(["a", "b"], [100, 100], [[10, 30]], 1, "bottom").map(
+        (r) => r.id,
+      ),
+    ).toEqual(["a", "b"]);
   });
   test("pct keeps a decimal under 10%", () => {
     expect(pct(0.053)).toBe("5.3%");
@@ -23,8 +27,14 @@ describe("shareRows", () => {
 
 describe("shareQuery", () => {
   test("dying trees are poor or dead (blank health), healthy trees are good", () => {
-    expect(shareQuery("Where are street trees dying?")?.measures).toEqual([{ dataset: "share", cat: "trees" }, { dataset: "trees", cat: "poor" }, { dataset: "trees", cat: "unknown" }]);
-    expect(shareQuery("healthiest trees in Queens")?.measures.slice(1)).toEqual([{ dataset: "trees", cat: "good" }]);
+    expect(shareQuery("Where are street trees dying?")?.measures).toEqual([
+      { dataset: "share", cat: "trees" },
+      { dataset: "trees", cat: "poor" },
+      { dataset: "trees", cat: "unknown" },
+    ]);
+    expect(shareQuery("healthiest trees in Queens")?.measures.slice(1)).toEqual(
+      [{ dataset: "trees", cat: "good" }],
+    );
   });
   test("tree counts and my block are not shares", () => {
     expect(shareQuery("street trees in Forest Hills")).toBeUndefined();
