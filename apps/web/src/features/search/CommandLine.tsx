@@ -24,6 +24,8 @@ const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examp
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { useCase } from "../../lib/casefile";
+import { openRailOn } from "../shell/railShut";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }
 
@@ -39,6 +41,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const { saved } = useCase();
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -164,6 +167,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
         <i aria-hidden="true" {...stylex.props(s.mark)} />
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
+        {/* A returning visitor's saved cases (QA-56): the rail is hidden on the first view, so name them here. */}
+        {level0 && saved.length ? <Link sx={s.lyr} onClick={() => { openRailOn("saved"); nav({ rail: true }, { push: true }); }}>Saved · {saved.length}</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
