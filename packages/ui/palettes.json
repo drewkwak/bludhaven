@@ -70,7 +70,23 @@
       "baseline": "rgba(230,235,240,0.35)"
     },
     "labelSolid": "#e6ebf0",
-    "labelBoroughSolid": "#c3ccd6"
+    "labelBoroughSolid": "#c3ccd6",
+    "hologram": {
+      "$comment": "The building page's 3D view (ADR 0022): the lot's building in near-white hidden line, neighbors in dim line on faces of the water's tone, floors with an open violation tinted.",
+      "face": "#1b2129",
+      "roof": "#222830",
+      "edge": "#f3f5f7",
+      "floor": "rgba(212,218,224,0.38)",
+      "ghostFace": "#13181e",
+      "ghostRoof": "#161b21",
+      "ghostEdge": "rgba(122,136,152,0.6)",
+      "ground": "rgba(150,162,176,0.14)",
+      "openC": "rgba(242,162,154,0.34)",
+      "openOther": "rgba(212,218,224,0.16)",
+      "lead": "#aeb7c1",
+      "mark": "#f3f5f7",
+      "markC": "#f2a29a"
+    }
   },
   "light": {
     "amount": [
@@ -142,6 +158,22 @@
       "baseline": "rgba(11,15,20,0.35)"
     },
     "labelSolid": "#0b0f14",
-    "labelBoroughSolid": "#3d4753"
+    "labelBoroughSolid": "#3d4753",
+    "hologram": {
+      "$comment": "Light theme: dark lines on paper.",
+      "face": "#eef1f4",
+      "roof": "#e2e7ec",
+      "edge": "#1b2129",
+      "floor": "rgba(27,33,41,0.3)",
+      "ghostFace": "#f7f8fa",
+      "ghostRoof": "#f1f3f6",
+      "ghostEdge": "rgba(90,102,116,0.55)",
+      "ground": "rgba(90,102,116,0.14)",
+      "openC": "rgba(196,72,60,0.3)",
+      "openOther": "rgba(27,33,41,0.12)",
+      "lead": "#5a6674",
+      "mark": "#1b2129",
+      "markC": "#c4483c"
+    }
   }
 }

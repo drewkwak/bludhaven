@@ -21,5 +21,7 @@ export const motion = stylex.defineVars({
 });
 
 /** Durations JS needs (camera flights, play), in ms. Reduced motion is applied at the call site. */
-export const MOTION_MS = { place: 650, city: 800, play: 700, relief: 240, fade: 150, press: 100, sheet: 240 } as const;
+export const MOTION_MS = { place: 650, city: 800, play: 700, relief: 240, fade: 150, press: 100, sheet: 240, rise: 700 } as const;
+/** The building page's 3D view (ADR 0022): one slow turn in this many ms, after the building rises once. Reduced motion: neither. */
+export const TURN_MS = 120_000;
 export const EASE_IN_OUT = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
