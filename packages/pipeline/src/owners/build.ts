@@ -6,7 +6,7 @@
 // mean nothing outside this process. Only organizations, addresses and lots are written.
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { networkShard, NETWORKS_FORMAT, type NetworkFile, type NetworkIndex, type NetworkKey, type NetworkLot } from "@bludhaven/schema/owners";
+import { CITY_FRAME, cityXY, networkShard, NETWORKS_FORMAT, type NetworkFile, type NetworkIndex, type NetworkKey, type NetworkLot } from "@bludhaven/schema/owners";
 import { config, paths } from "../config";
 import { Duck } from "../duck";
 import { log } from "../log";
@@ -53,8 +53,23 @@ export function networkFile(n: Network, facts: Map<string, LotFact>, asOf: Netwo
   };
 }
 
+/** Every tax lot as a small square on a grid, in the city frame: the ground network maps draw on. */
+export function citySvg(facts: Iterable<LotFact>, cell = 4) {
+  const seen = new Set<number>();
+  let d = "";
+  for (const f of facts) {
+    if (f.lon == null || f.lat == null) continue;
+    const [x, y] = cityXY(f.lon, f.lat);
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    if (cx < 0 || cy < 0 || cx * cell > CITY_FRAME.w || cy * cell > CITY_FRAME.h || seen.has(cy * 10_000 + cx)) continue;
+    seen.add(cy * 10_000 + cx);
+    d += `M${cx * cell} ${cy * cell}h${cell - 1}v${cell - 1}h-${cell - 1}z`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CITY_FRAME.w} ${CITY_FRAME.h}"><path fill="#1c2632" d="${d}"/></svg>`;
+}
+
 async function digest(files: string[]) {
-  const h = createHash("sha256").update(`format ${NETWORKS_FORMAT}\n${JSON.stringify(RULES)}\n`);
+  const h = createHash("sha256").update(`format ${NETWORKS_FORMAT} city 1\n${JSON.stringify(RULES)}\n`);
   for (const f of files) {
     const side = Bun.file(`${f}.sha256`);
     h.update(f.replace(config.dataDir, "")).update((await side.exists()) ? await side.text() : String(Bun.file(f).size));
@@ -123,6 +138,7 @@ export async function buildOwners() {
       if (i % 2000 === 0) log(`owners: ${i.toLocaleString()} of ${files.length.toLocaleString()} network files`);
     }
     for (const [sh, m] of index) await store.put(`${PUB}${base}lots/${sh}.json`, JSON.stringify(m), "application/json");
+    await store.put(`${PUB}${base}city.svg`, citySvg(facts.values()), "image/svg+xml");
     log(`owners: ${files.length.toLocaleString()} network files (${(bytes / 1e6).toFixed(1)} MB), ${index.size} lot shards`);
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
@@ -139,7 +155,7 @@ export async function buildOwners() {
     cubes: {},
     headline: { set, networks: files.length, lots: lotsIn, units: unitsIn, largest: r.stats.largest, eligible: r.stats.eligible, keys: r.stats.keys,
       droppedAddresses: r.stats.droppedAddresses, droppedBroad: r.stats.droppedBroad, asOf, top },
-    files: { networks: `${base}n/`, lots: `${base}lots/` },
+    files: { networks: `${base}n/`, lots: `${base}lots/`, city: `${base}city.svg` },
     changes: {
       kind: "publish",
       summary: `Owner networks: ${files.length.toLocaleString("en-US")} landlord groups covering ${lotsIn.toLocaleString("en-US")} lots and ${unitsIn.toLocaleString("en-US")} homes`,

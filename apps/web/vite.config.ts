@@ -18,7 +18,7 @@ const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucke
  * Tiles go through the same handler the tile Worker uses.
  */
 function localPub(): Plugin {
-  const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml" };
+  const MIME: Record<string, string> = { json: "application/json", bin: "application/octet-stream", xml: "application/atom+xml", svg: "image/svg+xml" };
   return {
     name: "bludhaven-local-pub",
     configureServer(server) {

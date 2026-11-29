@@ -112,4 +112,6 @@ export interface NetworkView {
   refreshed: string;
   /** How many networks the build found, for scale. */
   networks: number | null;
+  /** Every tax lot in the city frame (CITY_FRAME), the ground the footprint is drawn on. */
+  city: string | null;
 }
