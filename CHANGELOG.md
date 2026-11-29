@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
+
+- "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
+  ranking only knew tract-level datasets. A dataset drawn by neighborhood or ZIP code is now ranked,
+  outlined, framed and counted at that level, and a focused borough becomes its ZIP codes.
+- Ask's streamed steps could arrive all at once with the answer, held back by a compressing
+  proxy. The stream now opts out of transforms and sends its first line at once.
+
 ## 2026-11-28 20:28 — Two measures, area by area
 
 - An Ask answer that compares two datasets ("do evictions track rent increases") gets its own

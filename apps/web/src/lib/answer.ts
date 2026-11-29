@@ -164,7 +164,8 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     return { kind: "podium", unit: ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top" };
   }
   if (ev) {
-    const inWork = (id: string) => !working || ev.level !== "tract" || working.has(id);
+    // `working` is already at the frame's level (Workspace maps a focus's tracts to its areas).
+    const inWork = (id: string) => !working || working.has(id);
     let total = 0, city = 0, areas = 0;
     ev.frame.ids.forEach((id, i) => {
       const v = ev.frame.areas[i]!.value;
@@ -172,7 +173,7 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
       city += v;
       if (inWork(id)) { total += v; areas++; }
     });
-    const scoped = !!working && ev.level === "tract";
+    const scoped = !!working;
     return { kind: "figure", value: total, unit: "count", label: `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${ev.unit.replace(/[._-]+/g, " ")}, ${ev.period}`, refs: scoped ? [{ label: "City", value: city }] : [], share: scoped && city > 0 ? total / city : undefined, areas, areaWord: ev.level === "nta" ? "Neighborhoods" : ev.level === "zip" ? "ZIPs" : "Tracts" };
   }
   if (!fr) return undefined;
