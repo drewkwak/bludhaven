@@ -63,6 +63,6 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   intersections: {
     id: "intersections", name: "Collisions by intersection", source: "New York City Police Department",
     sourceUrl: NYC("h9gi-nx95"), geography: "Intersections, NTAs", cadence: "Daily", licence: OPEN, domain: "transit",
-    notes: "Crashes, people injured and killed, and pedestrians and cyclists injured, by year since 2013, for every street pair NYPD recorded on a crash report. Street names are normalized so different spellings of one corner meet; crashes without a cross street are left out. An intersection is placed at the mean of its geocoded crashes.",
+    notes: "Crashes, injuries and deaths by year since 2013 for every street pair on NYPD crash reports, with street spellings merged.",
   },
 };
