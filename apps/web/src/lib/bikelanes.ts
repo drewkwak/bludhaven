@@ -6,7 +6,7 @@
 // (2020's empty streets, more people cycling) doesn't pass for an effect.
 
 /** [[install year (0 = unknown), km of I, II, III, L], ...] for one place. */
-export type LaneRows = number[][];
+export type LaneRows = (number | string)[][];
 export interface LaneEffectRow { id: string; year: number; km: number; pre: number; post: number; chg: number; ctrlChg: number; diff: number }
 
 /** A comparison of fewer neighborhoods than this widens to the quarter with the least protected lane. */
@@ -17,7 +17,9 @@ export const medianOf = (xs: readonly number[]) => { const s = [...xs].sort((a, 
 
 export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: ReadonlyMap<string, ReadonlyMap<number, number>>, o: { first: number; last: number; minKm?: number; ctrlKm?: number; w?: number; minPre?: number; keep?: (id: string) => boolean }) {
   const minKm = o.minKm ?? 1, ctrlKm = o.ctrlKm ?? 0.3, w = o.w ?? 3, minPre = o.minPre ?? 10;
-  const protectedKm = (rows: LaneRows | undefined, a: number, b: number) => (rows ?? []).filter((r) => r[0]! >= a && r[0]! <= b).reduce((x, r) => x + (r[1] ?? 0), 0);
+  // The set writes install years as strings ("2017"); "2017" + 1 would be "20171", so read them as numbers.
+  const yr = (r: LaneRows[number]) => Number(r[0]);
+  const protectedKm = (rows: LaneRows | undefined, a: number, b: number) => (rows ?? []).filter((r) => yr(r) >= a && yr(r) <= b).reduce((x, r) => x + (Number(r[1]) || 0), 0);
   // Parks, airports and cemeteries have no streets to speak of: neither treated nor a fair comparison.
   const ids = [...injured.keys()].filter((id) => !o.keep || o.keep(id));
   const km = new Map(ids.map((id) => [id, protectedKm(lanes[id], o.first - w, o.last + w)]));
@@ -32,7 +34,7 @@ export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: R
   const rows: LaneEffectRow[] = [];
   for (const id of ids) {
     let year = 0, km = 0;
-    for (const r of lanes[id] ?? []) if (r[0]! >= o.first && r[0]! <= o.last && (r[1] ?? 0) > km) { year = r[0]!; km = r[1]!; }
+    for (const r of lanes[id] ?? []) if (yr(r) >= o.first && yr(r) <= o.last && (Number(r[1]) || 0) > km) { year = yr(r); km = Number(r[1]); }
     if (km < minKm) continue;
     const pre = sum(injured.get(id), year - w, year - 1), post = sum(injured.get(id), year + 1, year + w);
     if (pre < minPre) continue;
