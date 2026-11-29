@@ -126,7 +126,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         <div {...stylex.props(s.keys)}>
           <span {...stylex.props(s.nc)}>
             <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
-            Sized by {paint.unit.split(",")[0]}
+            {paint.kind === "points" && paint.points.length === 1 ? paint.unit : `Sized by ${paint.unit.split(",")[0]}`}
           </span>
         </div>
       )}

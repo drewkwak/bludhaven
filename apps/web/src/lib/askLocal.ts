@@ -4,7 +4,7 @@
 // One building opens its own page at the section that answers, or the home view for its surroundings.
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
-import { bblOfAddress, networkOfLot } from "./building";
+import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
 import { asksProfile, profileEntity, profileQuery, profileQuestion } from "./profile";
 import { perHomeAsked, topLotsAsked } from "./topLots";
 import { catOf } from "./categoryRank";
@@ -426,7 +426,7 @@ export const claimsLocal = (q: string) => asksWhy(q) || asksLotHere(q) || asksPl
 export const asksWhy = (q: string) => /^\s*(why|how come)\b|\bwhat (makes|explains)\b|\bwhy (is|are|does|do|did|has|have)\b/i.test(q);
 
 /** What a question lacks: a building or a place on screen, or a dataset (`missing-<id>`). */
-export type Need = "building" | "unfound" | "place" | `missing-${string}`;
+export type Need = "building" | "unfound" | "which" | "place" | `missing-${string}`;
 /** The measure dataset that marks a Need query; features/place/QueryPanel routes it to NeedPanel. */
 export const NEED = "ask";
 export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: NEED, cat: need }] });
@@ -435,6 +435,9 @@ export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ k
 export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; building?: string }): Need | undefined {
   if (c.building || addressesIn(q).length) return undefined;
   if (asksLotHere(q)) return "building";
+  // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
+  // have. Ask for its address rather than open the citywide map (QA-84).
+  if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
   if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
   return undefined;
 }
@@ -577,6 +580,8 @@ async function tractOfAddress(address: string, signal?: AbortSignal): Promise<st
 }
 
 type LocalCtx = Parameters<typeof localRoute>[1];
+/** A borough or a ZIP in the question: the address is pinned to one borough. */
+const PLACE_HINT = /\b(manhattan|brooklyn|bklyn|bk|queens|qns|bronx|bx|staten island|si|new york,? ny|ny 1\d{4}|1[01]\d{3})\b/i;
 /** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
 async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Homes side by side without the building files (a server that hasn't built them): each address's
@@ -593,6 +598,11 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   const gone = missingNeed(q, c.boot.root.datasets);
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  // One address, no borough or ZIP, and that number on that street in two boroughs: ask which (QA-85).
+  if ("addresses" in plan && plan.addresses.length === 1 && !PLACE_HINT.test(q)) {
+    const boros = await boroughsOfAddress(plan.addresses[0]!, c.signal).catch(() => []);
+    if (boros.length > 1) return { kind: "query", query: needQuery("which") };
+  }
   const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;

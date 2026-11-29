@@ -73,7 +73,10 @@ export function recordStep(s: Omit<CaseStep, "at">) {
     return;
   }
   const now = Date.now();
-  const keep = last && now - last.at < 2000 && last.via === "menu" && s.via === "menu" ? state.steps.slice(0, -1) : state.steps;
+  // The answer to the question just typed arriving (its view gains op): the same step, not a second
+  // one under the view that showed while it was worked out (QA-81).
+  const answered = !!last && !!s.q && last.q === s.q && last.search.op === undefined && s.search.op !== undefined && now - last.at < 60_000;
+  const keep = answered || (last && now - last.at < 2000 && last.via === "menu" && s.via === "menu") ? state.steps.slice(0, -1) : state.steps;
   set({ steps: [...keep, { ...s, at: now }].slice(-MAX_STEPS) });
 }
 
@@ -90,3 +93,5 @@ export const openSaved = (c: SavedCase) => set({ steps: c.steps });
 
 /** Present (interaction model v4): replay the case one step at a time. */
 export const setPresent = (i: number | null) => set({ present: i == null ? null : Math.max(0, Math.min(state.steps.length - 1, i)) });
+/** The steps now, outside React (tests). */
+export const caseSteps = () => state.steps;

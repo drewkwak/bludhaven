@@ -38,9 +38,21 @@ const cached =
  * The business Enter opens without a pick: the best match, when every word typed is in its name.
  * It gets a second at most, so a slow or missing names file never holds up the question.
  */
-export async function wholeMatch(q: string, files: BusinessFiles): Promise<string | null> {
-  const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => (h[0]?.whole ? h[0].id : null));
-  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 1000))]);
+/**
+ * The business a question names (QA-41): its id when it is one location, or, for a chain named in
+ * full ("is joe's pizza clean"), a line asking which one, so the question doesn't fall through to a
+ * citywide map. Null when no business is named, or the names don't load within a second.
+ */
+export async function nameMatch(q: string, files: BusinessFiles): Promise<{ id: string } | { which: string } | null> {
+  const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => {
+    const b = h[0];
+    if (!b) return null;
+    if (b.whole) return { id: b.id };
+    return b.named && b.branches > 1
+      ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }
+      : null;
+  });
+  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 2000))]);
 }
 
 export function BusinessSuggest({

@@ -182,8 +182,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
-      const id = await import("./BusinessList").then((m) => m.wholeMatch(text, bizFiles), () => null);
-      if (id) return openBiz(id);
+      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles), () => null);
+      if (biz && "id" in biz) return openBiz(biz.id);
+      if (biz) return setNote(biz.which);
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
