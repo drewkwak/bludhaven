@@ -129,7 +129,7 @@ function full(y: number[], c: number[], a: number[], b: number[], phi: number) {
   return { test: shareTest(yA, cA, yB, cB, phi), observed: yA, expected: cB > 0 ? (yB / cB) * cA : 0 };
 }
 
-const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+export const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 
 /**
  * Whether a tested candidate is a finding. Benjamini–Hochberg runs over every eligible test first;
@@ -233,4 +233,23 @@ export function lastFullMonth(city: number[]): number {
     T--;
   }
   return T - 1;
+}
+
+/**
+ * Is the shift explained by a reference series? True when the place's share of `ref` in months
+ * `after` is not past the effect floor, in the finding's direction, against months `before`.
+ * Used two ways: against the borough (a borough-wide shift is not a neighborhood's story), and
+ * against an older window (a fall after a one-off campaign is a return to the usual level).
+ */
+export function sameLevel(y: number[], ref: number[], after: number[], before: number[], dir: 1 | -1): boolean {
+  const yA = sum(y, after), rA = sum(ref, after), yB = sum(y, before), rB = sum(ref, before);
+  if (rA <= 0 || rB <= 0 || (yA <= 0 && yB <= 0)) return false;
+  const r = (yA / rA) / (yB / rB);
+  return dir > 0 ? r < RULES.minRatio : r > 1 / RULES.minRatio;
+}
+
+/** The older window for the return check: two to five years before the split, at least a year of it. */
+export function olderWindow(split: number): number[] | null {
+  const to = split - 24, from = Math.max(0, split - 60);
+  return to - from >= 12 ? range(from, to) : null;
 }

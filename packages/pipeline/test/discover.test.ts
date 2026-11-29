@@ -1,6 +1,6 @@
 // ADR 0014's checks: on data where nothing happens almost nothing passes, and planted shifts are found.
 import { describe, expect, test } from "bun:test";
-import { anomaly, burstiness, changepoint, cityStep, dispersion, dispersionOf, eligible, lastFullMonth, passes, shareTest, type Candidate } from "../src/discover/scan";
+import { anomaly, burstiness, changepoint, cityStep, dispersion, dispersionOf, eligible, lastFullMonth, olderWindow, passes, range, sameLevel, shareTest, type Candidate } from "../src/discover/scan";
 import { bh, binomLower, binomUpper, chi2Tail1, ibeta } from "../src/discover/stats";
 import { selectFamily } from "../src/discover/select";
 import { cards, caveatFor, merge, sentence, type Fresh } from "../src/discover/findings";
@@ -124,6 +124,30 @@ describe("discovery on synthetic data", () => {
     const s = scanWorld(world(51, 60, 96, (i, t) => (i === 2 && t >= 48 ? 1.2 : 1)));
     expect(s.changepoint.filter((x) => x.pass && x.i === 2)).toEqual([]);
     expect(passes({ dir: 1, p: 0, pConfirm: 0, holds: true, start: 0, observed: 10, expected: 2, test: shareTest(10, 100, 2, 100, 1) }, 0)).toBe(false);
+  });
+
+  test("a shift the whole borough shares is explained by the borough", () => {
+    // Twenty places in one borough all fall to half from month 60; place 0 is one of them.
+    const w = world(61, 120, 96, (i, t) => (i < 20 && t >= 60 ? 0.5 : 1));
+    const boro = Array.from({ length: 96 }, (_, t) => w.ys.slice(0, 20).reduce((a, y) => a + y[t]!, 0));
+    expect(sameLevel(w.ys[0]!, w.city, range(60, 96), range(0, 60), -1)).toBe(false);
+    expect(sameLevel(w.ys[0]!, boro, range(60, 96), range(0, 60), -1)).toBe(true);
+    // A place that falls on its own is not explained by its borough.
+    const v = world(62, 120, 96, (i, t) => (i === 0 && t >= 60 ? 0.4 : 1));
+    const vb = Array.from({ length: 96 }, (_, t) => v.ys.slice(0, 20).reduce((a, y) => a + y[t]!, 0));
+    expect(sameLevel(v.ys[0]!, vb, range(60, 96), range(0, 60), -1)).toBe(false);
+  });
+
+  test("a fall after a one-off campaign is a return to the older level, not a new pattern", () => {
+    // Ten times the usual share during months 40–63, then back to usual from 64.
+    const w = world(63, 120, 96, (i, t) => (i === 4 && t >= 40 && t < 64 ? 10 : 1));
+    const c = changepoint(w.ys[4]!, w.city, dispersionOf(w.ys[4]!, burstiness(w.ys, w.city)));
+    expect(c?.dir).toBe(-1);
+    expect(sameLevel(w.ys[4]!, w.city, range(c!.start, 96), olderWindow(c!.start)!, -1)).toBe(true);
+    // A real fall stays a fall against the older window too.
+    const v = world(64, 120, 96, (i, t) => (i === 4 && t >= 60 ? 0.3 : 1));
+    expect(sameLevel(v.ys[4]!, v.city, range(60, 96), olderWindow(60)!, -1)).toBe(false);
+    expect(olderWindow(30)).toBeNull();
   });
 
   test("a place with no records before never passes: there is no earlier share to compare with", () => {

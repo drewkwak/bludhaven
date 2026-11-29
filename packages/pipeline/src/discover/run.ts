@@ -18,7 +18,7 @@ import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 import { TIER1_SOURCES } from "../sources/points/sources";
 import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
-import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, RULES, type Candidate } from "./scan";
+import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
 import { selectFamily } from "./select";
 
 /**
@@ -41,7 +41,7 @@ const MIN_HOMES = 500;
 const APPROVED = new URL("./approved.json", import.meta.url).pathname;
 const J = (b: Uint8Array | undefined) => (b ? JSON.parse(new TextDecoder().decode(b)) : undefined);
 
-interface Test { c: Candidate; dataset: string; measure: string; cat?: string; level: "nta" | "zip"; geo_id: string; y: number[]; city: number[]; m0: number }
+interface Test { c: Candidate; dataset: string; measure: string; cat?: string; level: "nta" | "zip"; geo_id: string; y: number[]; city: number[]; boro?: number[]; m0: number }
 
 export async function readFindings(store: Store): Promise<{ file?: FindingsFile; manifest?: Record<string, unknown> }> {
   const root = J(await store.get(PUB + "manifest.json"));
@@ -202,11 +202,19 @@ export async function discover() {
             go: { layers: [s.dataset, "boro"], ...(cat ? { cat } : {}) } });
         }
         const k = burstiness(ys, city);
+        // Borough totals (NTA codes start with the borough), to tell a borough-wide shift from a neighborhood's.
+        const boros = new Map<string, number[]>();
+        if (level === "nta")
+          rs.forEach((r, i) => {
+            const b = r.geo_id.slice(0, 2);
+            const acc = boros.get(b) ?? boros.set(b, Array.from({ length: city.length }, () => 0)).get(b)!;
+            ys[i]!.forEach((v, t) => (acc[t]! += v));
+          });
         rs.forEach((r, i) => {
           const y = ys[i]!;
           if (!eligible(y) || (r.units != null && r.units < MIN_HOMES)) return;
           const phi = dispersionOf(y, k);
-          const base = { dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: level as "nta" | "zip", geo_id: r.geo_id, y, city, m0 };
+          const base = { dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: level as "nta" | "zip", geo_id: r.geo_id, y, city, boro: boros.get(r.geo_id.slice(0, 2)), m0 };
           const a = anomaly(y, city, phi);
           if (a) tests.anomaly.push({ c: a, ...base });
           const c = changepoint(y, city, phi);
@@ -251,6 +259,21 @@ export async function discover() {
         for (const t of ts) if (Math.abs(at(t) - (Number(s.since!.slice(0, 4)) * 12 + Number(s.since!.slice(5)) - 1)) <= 1) held.add(`${key}|${t.geo_id}`);
     }
 
+    // Two more reasons to hold a shift. The whole borough moved the same way (a precinct or borough
+    // office changed practice, or a real borough-wide change that is not this neighborhood's story);
+    // or the place went back to the level it had before a one-off campaign set its earlier share.
+    const boroWide = new Set<string>(), returned = new Set<string>();
+    const windows = (kind: "anomaly" | "changepoint", t: Test) =>
+      kind === "anomaly" ? { after: range(t.c.start, t.y.length), before: range(t.c.start - RULES.baseline, t.c.start) } : { after: range(t.c.start, t.y.length), before: range(0, t.c.start) };
+    for (const kind of ["anomaly", "changepoint"] as const)
+      for (const t of passed[kind]!) {
+        const key = `${t.dataset}|${t.measure}|${t.geo_id}`, w = windows(kind, t);
+        if (t.boro && sameLevel(t.y, t.boro, w.after, w.before, t.c.dir)) boroWide.add(`${kind}|${key}`);
+        const older = kind === "changepoint" ? olderWindow(t.c.start) : null;
+        if (older && sameLevel(t.y, t.city, w.after, older, t.c.dir)) returned.add(`${kind}|${key}`);
+      }
+    const kept = (kind: "anomaly" | "changepoint", t: Test) => !boroWide.has(`${kind}|${t.dataset}|${t.measure}|${t.geo_id}`) && !returned.has(`${kind}|${t.dataset}|${t.measure}|${t.geo_id}`);
+
     const placeName = (t: Test) => (t.level === "nta" ? places.nta[t.geo_id]?.[0] ?? t.geo_id : `ZIP ${t.geo_id}`);
     const toFresh = (kind: FindingKind, t: Test & { q: number }): Fresh => {
       const T = t.y.length, c = t.c;
@@ -269,8 +292,9 @@ export async function discover() {
       };
     };
     const cps = new Map<string, Test & { q: number }>();
-    for (const t of passed.changepoint!) if (!held.has(`${t.dataset}|${t.measure}|${t.geo_id}`)) { cps.set(`${t.dataset}|${t.measure}|${t.geo_id}`, t); fresh.push(toFresh("changepoint", t)); }
+    for (const t of passed.changepoint!) if (!held.has(`${t.dataset}|${t.measure}|${t.geo_id}`) && kept("changepoint", t)) { cps.set(`${t.dataset}|${t.measure}|${t.geo_id}`, t); fresh.push(toFresh("changepoint", t)); }
     for (const t of passed.anomaly!) {
+      if (!kept("anomaly", t)) continue;
       // A recent shift already tells the anomaly's story.
       const cp = cps.get(`${t.dataset}|${t.measure}|${t.geo_id}`);
       if (cp && cp.c.start >= cp.y.length - 12) continue;
@@ -284,7 +308,7 @@ export async function discover() {
     const ver = await publishFindings(store, checkFindingsFile(file));
     const n = (s: Finding["status"]) => findings.filter((f) => f.status === s).length;
     log(`discover: ${families.anomaly?.tested ?? 0} anomaly and ${families.changepoint?.tested ?? 0} changepoint tests; ` +
-      `${families.anomaly?.confirmed ?? 0} + ${families.changepoint?.confirmed ?? 0} held, ${held.size} held back as data changes, ${steps.length} citywide jumps; ` +
+      `${families.anomaly?.confirmed ?? 0} + ${families.changepoint?.confirmed ?? 0} held, ${held.size} held back as data changes, ${boroWide.size} as borough-wide, ${returned.size} as returns to an older level, ${steps.length} citywide jumps; ` +
       `${n("published")} published, ${n("review")} for review (${paths.work("findings", "review.md")}), ${n("retired")} retired; ${ver}`);
     for (const f of findings.filter((f) => f.status !== "retired").slice(0, 5)) log(`  ${f.status}: ${f.text} (since ${f.since ? monthWords(f.since) : f.from})`);
   } finally {
