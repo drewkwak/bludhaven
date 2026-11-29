@@ -5,7 +5,7 @@
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
 import { Workspace } from "../dossier/stage/Workspace";
-import { useNavigate } from "@tanstack/react-router";
+import { pageLoad } from "../../lib/pageLoad";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -221,6 +221,8 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
 }
 
 const SCOPE = { building: "The building", tract: "Its tract", nta: "Its neighborhood" } as const;
+/** The scope after a home's letter: "B’s tract". */
+const OWN = { building: "building", tract: "tract", nta: "neighborhood" } as const;
 
 /** Which home the asked-for measures favor, when one clearly does (two homes only). */
 function leader(p: Pair): number | null {
@@ -445,7 +447,7 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
           {(() => {
             // A winner with a standout against it says so here, not only at the end of its dossier.
             const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
-            return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked: {lowerFirst(SCOPE[bad.scope])} of <Letter l={letters[lead]!} /> stands out against it. {bad.text}</p> : null;
+            return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked, <Letter l={letters[lead]!} />’s {OWN[bad.scope]} stands out against it. {bad.text}</p> : null;
           })()}
           <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
             {sections.map((title) => {
@@ -510,7 +512,6 @@ function AddHome({
   const [hits, setHits] = useState<Hit[]>([]);
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (q.trim().length < 4) return setHits([]);
@@ -549,10 +550,9 @@ function AddHome({
       ...refs.filter((x) => entityStr(x) !== entityStr(ref)),
       ref,
     ].slice(0, MAX_ENTITIES);
-    void navigate({
-      to: "/compare",
-      search: { e: es.map(entityStr).join(","), m },
-    });
+    // A full load, not a client route change: /compare is server-rendered, and swapping it in on the
+    // client trips the Trusted Types policy (lib/pageLoad).
+    pageLoad(`/compare?${new URLSearchParams({ e: es.map(entityStr).join(","), ...(m ? { m } : {}) })}`);
   };
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>

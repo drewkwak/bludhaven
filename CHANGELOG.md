@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
+
+- Adding another address on a comparison opened a blank "Something broke" page; it now loads the
+  comparison with the new home. The warning under the verdict reads "B’s tract stands out against it".
+
 ## 2026-11-29 08:45 — Two addresses compare even before the building files are built
 
 - Where the server hasn't built the building files yet (staging today), two addresses now open the
