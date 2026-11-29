@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  PLACE_TOPICS,
   placeCall,
   placeReasons,
   placeTopicOf,
@@ -100,4 +101,9 @@ test("rent leans only when it is well off the typical neighborhood and in the ci
   expect(rentSide(1.3, 60)).toBe("same");
   expect(rentSide(0.8, 20)).toBe("better");
   expect(rentSide(1.05, 70)).toBe("same");
+});
+
+test("the rats verdict says it counts inspections, which follow complaints, not rats", () => {
+  expect(PLACE_TOPICS.rats!.caveat).toMatch(/inspections that found rats, not rats/);
+  expect(PLACE_TOPICS.rats!.caveat).toMatch(/complain/);
 });

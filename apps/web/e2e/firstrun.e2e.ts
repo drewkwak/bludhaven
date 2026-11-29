@@ -46,7 +46,7 @@ test("an address inside a question opens its building", async ({ page }) => {
   // The chips and the legend are about the building, not citywide rent (QA-86).
   const chips = page.getByRole("group", { name: "The question, as chips" });
   await expect(chips).toContainText("building records");
-  await expect(chips).toContainText("475 Tompkins Ave, Brooklyn");
+  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
@@ -118,6 +118,22 @@ test("Enter on the empty blank asks for an address instead of answering the exam
   await expect(guide).toContainText("Type one first");
   await expect(page).not.toHaveURL(/q=/);
   await expect(guide.getByLabel("Address")).toBeFocused();
+});
+
+test("the Sunlight goal opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByRole("radio", { name: /Sunlight/ }).check();
+  await guide.getByLabel("Address").fill("475 Tompkins Ave");
+  await guide.getByLabel("Address").press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001\?.*simple=1.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#sunlight")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
+  await expect(page.locator("#card")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
+  await expect(page).not.toHaveURL(/simple=1/);
+  await expect(page.locator("#card")).toBeVisible();
 });
 
 test("an address in the building blank asks for that building's verdict", async ({ page }) => {

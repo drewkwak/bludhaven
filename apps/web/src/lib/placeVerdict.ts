@@ -17,6 +17,8 @@ export interface PlaceTopic {
   calls: Record<PlaceCall, string>;
   /** The note's sources, in plain words. */
   sources: string;
+  /** What the measure is not, said before anything else when it could be misread ("inspections, not rats"). */
+  caveat?: string;
   /** Follow-up questions about the place: [label, question]. */
   more: (name: string) => [string, string][];
 }
@@ -86,6 +88,8 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     },
     sources:
       "Source: the city's rat inspections, which go where people complain, so a neighborhood that calls less can look cleaner.",
+    caveat:
+      "This counts inspections that found rats, not rats. Inspectors go where people complain, so a high rate means many confirmed complaints, not a count of the animals.",
     more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
   },
 };

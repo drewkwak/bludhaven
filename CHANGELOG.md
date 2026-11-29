@@ -15,6 +15,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   filings (most of which say "none").
 - With measures side by side, the map caption explains the small maps instead of naming the rent map
   behind them.
+## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
+
+- "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about
+  5% under July and August"), with advice to start looking in October or November, for the 44 busiest
+  rental neighborhoods. Elsewhere it gives the borough's season and says so. Source: StreetEasy.
+- "Is Bushwick loud at night" now opens with a plain call ("Noisier at night than most of the city").
+
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
 
 ## 2026-11-29 15:45 — Side-by-side measures say what they mean
 
@@ -164,6 +175,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 11:40 — Planned buildings in the Sun view
 ## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
 
+- The Sun view opens at the moment that makes the point: the middle of the sunniest stretch, or, from
+  "See what it would take", when the planned building takes the most sun. The owner card steps
+  off the 3D view while the sun is shown, so it no longer covers a planned building to the west.
+- When a planned building takes less than half an hour, the Sunlight box says the minutes ("would
+  cost the ground floor only about 10 minutes") instead of saying it wouldn't cut the sun, so it
+  agrees with the 3D view (QA-115).
+- The Sunlight box opens with a plain call ("Sunny, even in winter.", "Fair winter sun.", "Little
+  direct sun in winter.") and gives the hours out of the hours the sun is up, then June's (QA-117).
 - A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
   direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
   says "Sunlight" instead of "Sun".

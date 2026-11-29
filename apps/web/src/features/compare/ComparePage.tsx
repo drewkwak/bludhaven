@@ -112,7 +112,10 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
   return [...pick("worse", 3), ...pick("better", 2)];
 }
 
-export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: "schools" }) {
+/** The part of the page a question from Ask asked about, answered first. */
+export type CompareAt = "schools" | "flood";
+
+export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: CompareAt }) {
   const entities = v?.entities ?? [];
   const refs = entities.map((x) => x.ref);
   // The newest home is the one just added, so it is the one compared first.
@@ -125,7 +128,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
   // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
   const gone = !!v?.notFound?.length || (!!e && !entities.length);
-  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
+  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${at === "flood" ? "flood risk" : "school zones"}` : entities[0]!.title) : "Compare two homes";
 
   return (
     <Workspace
@@ -154,7 +157,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           <MapStage v={v} p={p} letters={letters} two={two} pick={setOther} />
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
-      rightLabel={two ? p!.es[1]!.title : "Add a home"}
+      rightLabel={two ? p!.es[1]!.title : entities.length ? "Compare with another home" : "Add a home"}
       right={<>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
@@ -167,7 +170,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             </div>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>
+            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Optional: add a second address to set it beside this one. Each home gets a dossier like this, and the map says which reads better, measure by measure.</p></div>
             // One address box at a time: the second opens once the first is picked.
             : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> The second home goes here once the first is picked.</p></div>}
           {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} names={names} m={m} compact /></div> : null}
@@ -199,7 +202,7 @@ function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
 }
 
-function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string; at?: "schools" }) {
+function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string; at?: CompareAt }) {
   const x = p.es[i]!;
   const two = p.es.length === 2;
   const other = two ? p.es[1 - i] : undefined;
@@ -217,7 +220,8 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
-      {at === "schools" && x.near ? <Schools x={x} /> : null}
+      {at === "schools" ? (x.near ? <Schools x={x} /> : <NotRead label="School zones" text="The DOE's school zones couldn't be read for this address just now. Its building page has the rest." />) : null}
+      {at === "flood" ? (x.near?.flood ? <FloodFirst x={x} /> : <NotRead label="Flood risk" text="The flood maps couldn't be read for this address just now. Its building page has the rest." />) : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
           {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
@@ -226,7 +230,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
         </p>
       ) : null}
       {p.groups.map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
-      {x.near ? <WhereItSits p={p} i={i} schools={at !== "schools"} /> : null}
+      {x.near ? <WhereItSits p={p} i={i} schools={at !== "schools"} flood={at !== "flood"} /> : null}
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
           <div><dt {...stylex.props(s.dt)}>Owner</dt><dd {...stylex.props(s.dd)}>
@@ -338,7 +342,7 @@ function DosRow({ r, i, lotMonths }: { r: CompareRow; i: number; lotMonths: stri
       <span {...stylex.props(s.rowVal, tone === "worse" && s.nBad)}>{val}</span>
       <span {...stylex.props(s.rowAux)}>
         {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={`${r.def.label} by month, ${lotMonths[0] ?? ""} to ${lotMonths[11] ?? ""}`} />
-          : c?.pctile != null ? `${ordinal(Math.min(99, Math.max(1, c.pctile)))} pct` : ""}
+          : c?.pctile != null ? `${ordinal(Math.min(99, Math.max(1, c.pctile)))} percentile` : ""}
       </span>
       <i aria-label={tone ? (tone === "better" ? "Better" : "Worse") : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
     </a>
@@ -354,7 +358,7 @@ function Spark({ v, bad, label }: { v: number[]; bad: boolean; label: string }) 
 const prof = (v: number) => v.toFixed(2).replace(/0$/, "");
 const share = (v: number) => `${Math.round(v * 100)}%`;
 /** Zoned schools, walks and flood risk for one place, each marked when it clearly differs from the other. */
-function WhereItSits({ p, i, schools = true }: { p: Pair; i: number; schools?: boolean }) {
+function WhereItSits({ p, i, schools = true, flood = true }: { p: Pair; i: number; schools?: boolean; flood?: boolean }) {
   const x = p.es[i]!;
   const tone = (w: number | null) => (w == null ? null : w === i ? "better" : "worse");
   const rows: { label: string; body: ReactNode; tone: "better" | "worse" | null }[] = [];
@@ -368,7 +372,7 @@ function WhereItSits({ p, i, schools = true }: { p: Pair; i: number; schools?: b
     const n = x.near![r.key];
     rows.push({ label: r.label, tone: tone(closer(p.es, r.key)), body: n ? <>{minutes(n.m)} min walk<span {...stylex.props(s.soft)}> · {n.name}{"routes" in n && n.routes ? ` (${n.routes})` : ""}</span></> : <span {...stylex.props(s.soft)}>None within 5 km</span> });
   }
-  if (x.near!.flood) for (const f of FLOOD) {
+  if (flood && x.near!.flood) for (const f of FLOOD) {
     const tx = f.text(x.near!.flood);
     rows.push({ label: f.label, tone: tone(floodWin(p.es, f)), body: <>{tx.head}<span {...stylex.props(s.subLine)}>{tx.sub}</span></> });
   }
@@ -380,6 +384,32 @@ function WhereItSits({ p, i, schools = true }: { p: Pair; i: number; schools?: b
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
           <span {...stylex.props(s.rowBody, r.tone === "worse" && s.nBad)}>{r.body}</span>
           <i aria-label={r.tone ? (r.tone === "better" ? "Better" : "Worse") : undefined} {...stylex.props(s.sq, r.tone === "better" && s.sqGood, r.tone === "worse" && s.sqBad)} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The part a question asked about, when it couldn't be read: said where the answer would be, not left out. */
+const NotRead = ({ label, text }: { label: string; text: string }) => (
+  <section {...stylex.props(s.sec)} aria-label={label}>
+    <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{label}</h2></div>
+    <p {...stylex.props(s.lede, s.ledeTight)}>{text}</p>
+  </section>
+);
+
+/** A flood question, answered first (QA-88): FEMA's zone and the city's rainfall maps, in a sentence and a row each. */
+function FloodFirst({ x }: { x: CompareEntity }) {
+  const rows = FLOOD.map((f) => ({ label: f.label, tx: f.text(x.near!.flood!) }));
+  return (
+    <section {...stylex.props(s.sec)} aria-label="Flood risk">
+      <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Flood risk</h2><span {...stylex.props(s.secUnit)}>FEMA and city flood maps</span></div>
+      <p {...stylex.props(s.lede, s.ledeTight)}>{rows.map((r) => r.tx.head).join(". ")}.</p>
+      {rows.map((r) => (
+        <div key={r.label} {...stylex.props(s.row, s.rowText)}>
+          <span {...stylex.props(s.rowLabel)}>{r.label}</span>
+          <span {...stylex.props(s.rowBody)}>{r.tx.head}<span {...stylex.props(s.subLine)}>{r.tx.sub}</span></span>
+          <i aria-hidden="true" {...stylex.props(s.sq)} />
         </div>
       ))}
     </section>

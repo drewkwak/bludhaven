@@ -19,6 +19,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 import { addressesIn } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 import { measuresOf } from "../../lib/profileRef";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
@@ -31,9 +32,13 @@ const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brookly
 export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
 export interface Section { title?: string; items: Item[] }
 
-export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
+export function LensBar({ search, r, nav, places, live, ev, inputRef, here, drawn }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** The page a question was handed from (lib/handoff): its building's name, when the query is about it. */
+  here?: { ref: string; label: string };
+  /** The title of what a panel answer drew on the map: the Measure chip says it, not the dataset's name (QA-89). */
+  drawn?: string;
 }) {
   const go = (p: Partial<ViewSearch>) => nav(p, { push: true });
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
@@ -140,11 +145,13 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
   // pedestrians hurt) names its own measures, so the chips never claim rent under it.
   const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
-  const askedLabel = asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
+  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
   // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
   const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
-  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  // Named as typed, else as the building page it was asked from, else plainly.
+  const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
+  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);

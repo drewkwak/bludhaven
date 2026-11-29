@@ -13,16 +13,19 @@ export function Cameras({
   v,
   cam,
   under,
+  focus = [],
   onClose,
 }: {
   v: CameraView;
   cam: { i: number; x: number; y: number } | null;
   under: boolean;
+  /** Makers the question names, drawn bright while the rest dim. */
+  focus?: readonly number[];
   onClose: () => void;
 }) {
   return (
     <>
-      <CameraKey v={v} />
+      <CameraKey v={v} focus={focus} />
       {cam && v.set.cameras[cam.i] ? (
         <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} under={under} onClose={onClose} />
       ) : null}
@@ -31,8 +34,10 @@ export function Cameras({
 }
 
 /** Who runs the cameras on the map, and where the map comes from: always on screen with the layer (ODbL credit). */
-function CameraKey({ v }: { v: CameraView }) {
+function CameraKey({ v, focus }: { v: CameraView; focus: readonly number[] }) {
   const total = v.set.cameras.length;
+  const lit = focus.length ? v.set.cameras.filter((c) => focus.includes(c[4])).length : 0;
+  const litName = focus.map((i) => v.set.makers[i]).join(", ");
   // Folds to its first line so it doesn't cover the map (QA-110); the credit stays on that line.
   const [open, setOpen] = useState(true);
   return (
@@ -44,6 +49,11 @@ function CameraKey({ v }: { v: CameraView }) {
           {open ? "Hide" : "Show"}
         </button>
       </div>
+      {focus.length ? (
+        <p {...stylex.props(c.camNote, c.lit)}>
+          Bright: {lit.toLocaleString("en-US")} made by {litName}. Dimmed: the other {(total - lit).toLocaleString("en-US")}.
+        </p>
+      ) : null}
       {open ? null : (
         <p {...stylex.props(c.camNote)}>
           Not complete · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
@@ -134,6 +144,7 @@ const c = stylex.create({
   headRow: { display: "flex", alignItems: "baseline" },
   fold: { marginInlineStart: "10px" },
   title: { whiteSpace: "nowrap" },
+  lit: { color: color.fg2 },
   line: {
     fontSize: t.sm,
     color: color.fg2,

@@ -12,6 +12,8 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { addressesIn, namedBuilding } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
 
@@ -37,7 +39,7 @@ const rate = (v: number | null) =>
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
-export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "buildings");
     const block = m?.files?.lots
@@ -52,17 +54,23 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
     return { v, owner, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as const) : undefined };
   }, [bbl]).data;
   const v = d?.v;
-  const here = v?.address ? titleCase(v.address) : `lot ${formatBbl(bbl)}`;
+  // Named as asked (QA-104): "350 5th Ave" resolved to a lot the city lists as "338 5 AVENUE".
+  // As asked: "1 City Point", not the lot's "138 Willoughby Street" (QA-84).
+  const typed = addressesIn(q, 1)[0] ?? namedBuilding(q);
+  const here = typed ? addressWords(typed) : v?.address ? addressWords(titleCase(v.address)) : `lot ${formatBbl(bbl)}`;
+  const noHomes = v?.call === "thin" && !v.units;
   // The map goes to the building (QA-86): one ring on it, rent grayed under it, the legend naming it.
   useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Verdict: ${here}`, unit: "ringed on the map" } : null, [d, here, bbl]);
   return (
     <Answer
       label="Is it a good building to rent in"
-      kick={`Verdict · ${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · ${v.years[0]}–${v.years.at(-1)}` : ""}`}
+      kick={`${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · city records ${v.years[0]}–${v.years.at(-1)}` : ""}`}
       headline={
         v ? (
           <>
-            {VERDICT_WORDS[v.call]}: {here}, {BORO[+bbl[0]!] ?? "NYC"}, has {reasons(v)}
+            {noHomes
+              ? <>No homes here: the city lists no homes at {here}, {BORO[+bbl[0]!] ?? "NYC"}, so there is nothing to judge as a rental.</>
+              : <>{VERDICT_WORDS[v.call]}: {here}, {BORO[+bbl[0]!] ?? "NYC"}, has {reasons(v)}</>}
           </>
         ) : (
           `Is ${here} a good building to rent in?`

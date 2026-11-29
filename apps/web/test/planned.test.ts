@@ -103,3 +103,39 @@ test("sunlight and new-building questions about a building open its Sunlight sec
     expect([q, plannedQuestion(q)]).toEqual([q, false]);
   expect(sunHref("3018520001", "475 Tompkins Ave")).toBe("/b/3018520001?a=475+Tompkins+Ave#sunlight");
 });
+
+test("the sun view opens on the moment that shows the point", async () => {
+  const { telling } = await import("../src/features/dossier/stage/hologram/days");
+  const minutes = [600, 610, 620, 630, 640, 650];
+  // Floor 1 is in sun 600-640, floor 2 all day; the planned building takes floor 1's sun at 620-630 and floor 2's at 630.
+  const floors = [[1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]];
+  const kept = [[1, 1, 0, 0, 1, 0], [1, 1, 1, 0, 1, 1]];
+  expect(telling({ minutes, floors, kept }, "loss")).toBe(630);
+  // Most floors in sun from 600 to 640: the middle of that stretch.
+  expect(telling({ minutes, floors, kept: null }, "sun")).toBe(620);
+  // A planned building that takes nothing falls back to the sunniest moment.
+  expect(telling({ minutes, floors, kept: floors }, "loss")).toBe(620);
+});
+
+test("a plain call on the winter sun", async () => {
+  const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
+  expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
+  expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
+  expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
+});
+
+test("the Sunlight box and the 3D label share one answer for what a planned building takes (QA-115)", async () => {
+  const { floorWords, lossWords, planLoss } = await import("../src/features/dossier/stage/hologram/days");
+  expect(planLoss([2, 3, 4], [2, 3, 4])).toBeNull();
+  // 20 minutes off floor 3 only: named, in minutes, not rounded away to nothing
+  const small = planLoss([2, 3, 4], [2, 3, 4 - 1 / 3])!;
+  expect(small).toMatchObject({ floor: 3, every: false });
+  expect(lossWords(small.lost)).toBe("about 20 minutes");
+  // within ten minutes of the most, the lower floor is named
+  expect(planLoss([4, 4, 4], [2.5, 2.4, 3])!).toMatchObject({ floor: 1, every: true });
+  expect(lossWords(1.5)).toBe("about 1½ hours");
+  expect(lossWords(1)).toBe("about 1 hour");
+  expect(floorWords(1)).toBe("the ground floor");
+  expect(floorWords(4)).toBe("floor 4");
+});
