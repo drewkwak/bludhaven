@@ -137,3 +137,30 @@ test("an address opens its building, and Back returns to the question before it"
   await page.goBack();
   await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
 });
+
+test("a neighborhood clicked in the city dossier, then Back: the city view returns without a crash", async ({ page }) => {
+  const errors = await open(page, "/");
+  // Back to "/" puts the home page's JSON-LD back in the head through innerHTML; under Trusted Types
+  // that once broke the whole view ("requires 'TrustedHTML' assignment").
+  const row = dossier(page).getByRole("table").first().getByRole("row").first();
+  const name = (await row.getByRole("cell").nth(1).innerText()).split("·")[0]!.trim();
+  await row.click();
+  await expect.poll(() => params(page).get("focus")).toMatch(/^nta:/);
+  await expect(dossier(page).getByRole("heading", { level: 2 }).first()).toContainText(name);
+  await page.goBack();
+  await expect.poll(() => params(page).get("focus")).toBeNull();
+  await expect(page.getByText("Something broke")).toBeHidden();
+  await expect(dossier(page)).toContainText("New York City");
+  await page.goForward();
+  await expect.poll(() => params(page).get("focus")).toMatch(/^nta:/);
+  expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
+});
+
+test("a panel answer about a place selects it on the map, and the city dossier is not left under it", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "How has Bushwick changed since 2010?");
+  await expect.poll(() => params(page).get("op")).toBe("trend");
+  expect(params(page).get("sel") ?? "").toMatch(/nta:BK04/);
+  await expect(chips(page)).toContainText(/Bushwick/);
+  await expect(dossier(page)).not.toContainText(/New York City\s*Five boroughs/);
+});

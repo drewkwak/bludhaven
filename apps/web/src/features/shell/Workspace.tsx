@@ -561,12 +561,14 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
           </div>
         ) : null}
         {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
-        {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
-        <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
+            Under a panel answer with no place picked, the city's rent dossier would describe something
+            the question didn't ask about, so it stays out until a place is chosen. */}
+        {search.query && !sel && !search.focus ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />
-        </div>
+        </div>}
       </Sheet>
     </div>
   );

@@ -17,6 +17,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   question's answer card back with its view.
 - Clicking another place on the map moves the side panel to that place, instead of leaving an
   answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
 
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
