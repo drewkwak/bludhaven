@@ -141,6 +141,8 @@ test("intersections: street pairs normalized, ordered and summed by year", async
   expect(x.slat / x.ngeo).toBeCloseTo(40.73);
   expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
   expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+  // SoQL needs AS before every alias.
+  for (const part of collisionQuery(2024, 0).$select.split(/,(?![^(]*\))/)) expect(part).toMatch(/ AS \w+$/);
 });
 
 test("pumsrent: weighted medians with replicate margins, by measure", async () => {
@@ -161,4 +163,24 @@ test("pumsrent: weighted medians with replicate margins, by measure", async () =
   expect(s[0]![0]).toBe(5400);
   expect(s[1]![2]).toBe(15); // recent movers: below the minimum sample
   expect(s[1]![0]).toBeNull();
+});
+
+test("ehdp: portal columns reshaped by measure, geography and place, in time order", async () => {
+  const { reshape, ntaCode, plain } = await import("../src/sets/ehdp");
+  expect(ntaCode("50101")).toBe("BX0101");
+  expect(ntaCode("471503")).toBe("BK1503");
+  expect(ntaCode("12345")).toBeNull();
+  expect(plain('Rate per <a href="x">10,000</a>\n residents')).toBe("Rate per 10,000 residents");
+  const order = new Map([[7, 1], [3, 0]]);
+  const label = new Map([[7, "2023"], [3, "2019"]]);
+  const out = reshape({ MeasureID: [1198, 1198, 1198, 1198], GeoType: ["CD", "CD", "NYCKIDS2017", "CD"], GeoID: [101, 101, 1, 102], TimePeriodID: [7, 3, 7, 7], Value: [13.8, 11.5, 2, null] }, order, label);
+  expect(out).toEqual({ "1198": { CD: { "101": [["2019", 11.5], ["2023", 13.8]], "102": [["2023", null]] } } });
+});
+
+test("lotfacts: park edges densified to at most the step apart", async () => {
+  const { densify } = await import("../src/sets/lotfacts");
+  const pts = densify({ coordinates: [[0, 0], [0.001, 0]] }, 0.0002);
+  expect(pts.length).toBe(6);
+  expect(pts[5]).toEqual([0.001, 0]);
+  expect(densify({ coordinates: [[[0, 0], [0, 0.0001]], [[1, 1], [1, 1.0001]]] }, 0.0002).length).toBe(4);
 });

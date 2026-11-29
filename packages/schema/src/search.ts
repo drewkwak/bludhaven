@@ -3,6 +3,7 @@
 // defaults and never throw.
 import { LEVELS, type Level } from "./geo-codes";
 import { parseQuery, serializeQuery, type Query } from "./query";
+import { ENCODINGS, type Encoding } from "./encoding";
 
 export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];
@@ -104,6 +105,11 @@ export interface ViewSearch {
   /** Rail open (analyst level). */
   rail: boolean;
   /**
+   * A mark picked by hand (ADR 0019): "areas" puts a hex or faded view back on plain classes.
+   * Absent means the mark follows from the measure (encodingOf).
+   */
+  enc?: Encoding;
+  /**
    * The view as the grammar says it (C11, ADR 0015): `op`, `e`, `m`, `t` and `norm` in the URL.
    * Absent on older links, whose query the app derives with queryOf.
    */
@@ -156,7 +162,7 @@ export function parseSel(id: string): { kind: SelKind; id: string } | undefined 
  * The camera is left alone.
  */
 export function restoreSearch(raw: Record<string, unknown>): Partial<ViewSearch> {
-  return { year: undefined, from: undefined, focus: undefined, rank: undefined, q: undefined, cat: undefined, net: undefined, ...parseSearch(raw) };
+  return { year: undefined, from: undefined, focus: undefined, rank: undefined, q: undefined, cat: undefined, net: undefined, enc: undefined, ...parseSearch(raw) };
 }
 
 export function parseSearch(raw: Record<string, unknown>): ViewSearch {
@@ -197,6 +203,7 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
   if (typeof raw.net === "string" && /^[0-9a-f]{10}$/.test(raw.net)) s.net = raw.net;
   if (typeof raw.cat === "string" && /^[a-z0-9_-]{1,48}$/.test(raw.cat)) s.cat = raw.cat;
   if (typeof raw.q === "string" && raw.q.length > 0) s.q = raw.q.slice(0, 200);
+  if (typeof raw.enc === "string" && (ENCODINGS as readonly string[]).includes(raw.enc)) s.enc = raw.enc as Encoding;
   const query = parseQuery(raw);
   if (query) s.query = query;
   return s;
@@ -226,6 +233,7 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.net) out.net = s.net;
   if (s.cat) out.cat = s.cat;
   if (s.q) out.q = s.q;
+  if (s.enc) out.enc = s.enc;
   if (s.steps.length) out.steps = serializeSteps(s.steps);
   if (s.query) Object.assign(out, serializeQuery(s.query));
   return out;

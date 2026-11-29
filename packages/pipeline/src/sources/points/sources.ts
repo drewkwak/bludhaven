@@ -65,6 +65,8 @@ export interface PointSource {
   /** Raw values that start with `match` (case-insensitively) join one category with this label. */
   catGroups?: { match: string; label: string }[];
   where?: string;
+  /** Bump when the query changes (a new where): the next pull re-pulls every year once. */
+  revision?: number;
   /** measure -> aggregation. The first is the headline measure. */
   measures: Record<string, Agg>;
   units?: Record<string, string>;
@@ -208,6 +210,10 @@ export const TIER1_SOURCES: PointSource[] = [
     parts: [{ id: "wz6d-d3jb" }],
     date: { col: "filing_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    // ADR 0019: one building files ~415,000 dwelling units (and as many infested) every year since
+    // 2023, 95% of the city's total. No NYC building has 5,000 homes; such filings are typos.
+    where: "(of_dwelling_units IS NULL OR of_dwelling_units < 5000) AND (infested_dwelling_unit_count IS NULL OR infested_dwelling_unit_count < 5000)",
+    revision: 1,
     measures: { filings: "count", infested_units: "sum:infested_dwelling_unit_count", units: "sum:of_dwelling_units" }, from: 2017,
   },
   {

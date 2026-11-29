@@ -27,7 +27,7 @@ const groupBy = <T>(xs: readonly T[], key: (x: T) => string) => {
  * usually land where an agency books them (a station house, a courthouse, one serial caller), so
  * the score is cut back, though the standout stays.
  */
-export const RULES = { minCount: 20, ratio: 2, z: 2.5, zPrev: 1.5, q: 0.01, madFloor: 0.35, zCap: 6, keep: 6, where: 20 } as const;
+export const RULES = { minCount: 20, ratio: 2, z: 2.5, zPrev: 1.5, q: 0.01, madFloor: 0.35, zCap: 6, keep: 6, where: 20, oneSource: 0.5 } as const;
 
 /** Robust z of log rates per place against its borough: (x − median) ÷ (1.4826 · MAD), MAD floored. */
 export function robustZ(places: readonly Place[], counts: ReadonlyMap<string, number>): Map<string, number> {
@@ -66,6 +66,10 @@ export function scanLevel(places: readonly Place[], measures: readonly MeasureIn
     const z = robustZ(ok, me.cur);
     const zp = me.prev ? robustZ(ok, me.prev) : undefined;
     const rates = ok.map((p) => (me.cur.get(p.id) ?? 0) / p.homes).sort((a, b) => a - b);
+    // One place holding most of a widespread measure's citywide count is a record-keeping artifact
+    // (one filing with every unit of a complex, one address an agency books everything to), not a pattern.
+    const total = ok.reduce((a, p) => a + (me.cur.get(p.id) ?? 0), 0);
+    const spread = ok.filter((p) => (me.cur.get(p.id) ?? 0) > 0).length >= 20;
     for (const [borough, ps] of byB) {
       if (ps.length < 5) continue;
       const N = ps.reduce((a, p) => a + (me.cur.get(p.id) ?? 0), 0);
@@ -79,6 +83,7 @@ export function scanLevel(places: readonly Place[], measures: readonly MeasureIn
       const rankHi = new Map(sorted.map((x, i) => [x.id, i + 1]));
       for (const p of ps) {
         const n = me.cur.get(p.id) ?? 0;
+        if (spread && n > total * RULES.oneSource) continue;
         const share = p.homes / H, expected = R * p.homes, rate = n / p.homes;
         const zz = z.get(p.id)!, zprev = zp?.get(p.id) ?? null;
         for (const dir of [1, -1] as const) {

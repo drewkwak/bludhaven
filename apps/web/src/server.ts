@@ -17,6 +17,7 @@ import { withTiming } from "./lib/timing.server";
 import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
+import { applySecurityHeaders, makeNonce } from "./security";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -53,7 +54,9 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
 async function opsResponse(req: Request, md: boolean): Promise<Response> {
   const denied = await opsGate(req);
   if (denied) return denied;
-  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
+  // A static page with an inline style sheet and no script: its own policy, not the app's nonce one.
+  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
   const obj = await bucket()?.get(md ? "ops/questions/latest.md" : "ops/questions/latest.json");
   if (md) return new Response(obj ? obj.body : "No report yet.\n", { headers: { ...headers, "content-type": "text/markdown; charset=utf-8" } });
   const report = obj ? ((await obj.json()) as Report) : undefined;
@@ -63,6 +66,19 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    const nonce = makeNonce();
+    const res = await route(req, url, nonce);
+    // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
+    if (import.meta.env.DEV) return res;
+    const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
+    const out = new Response(res.body, res);
+    applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
+    return out;
+  },
+});
+
+async function route(req: Request, url: URL, nonce: string): Promise<Response> {
+  {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
@@ -85,11 +101,15 @@ export default createServerEntry({
       if (bindings.OG) return bindings.OG.fetch(req);
       return Response.redirect(new URL("/og/default.png", url).href, 302);
     }
-    const res = await withTiming(() => start(req));
+    // The page's CSP nonce reaches the router as a request header (router.tsx). Set here, so a
+    // client-sent x-bh-nonce is always replaced.
+    const headers = new Headers(req.headers);
+    headers.set("x-bh-nonce", nonce);
+    const res = await withTiming(() => start(new Request(req, { headers })));
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);
     out.headers.set("x-robots-tag", "noindex");
     return out;
-  },
-});
+  }
+}

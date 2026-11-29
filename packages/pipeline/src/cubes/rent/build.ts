@@ -4,6 +4,7 @@
 // Inflation: CPI-U New York area, all items or rent of primary residence, with the latest full
 // year as the base. ACS 5-year values are in their end year's dollars; Furman's are already 2025
 // dollars. Each value is adjusted exactly once, here.
+import { QUALITY_VERSION } from "@bludhaven/schema";
 import { BASES, CubeFlag, encodeCube, toU16, type Basis, type CubeEntry, span } from "@bludhaven/schema";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
@@ -270,6 +271,22 @@ export async function buildRent() {
     cubes,
     profiles: profDir + "/",
     headline,
+    // C13: the tract tables cap median rent ("$3,500 or more"); the quality step fills in the rest and keeps `uncapped`.
+    quality: {
+      version: QUALITY_VERSION,
+      checked_at: new Date().toISOString(),
+      measures: {
+        median_gross_rent: {
+          topcoded: {
+            at: 3501,
+            share: tractsLatest.size ? Math.round(([...tractsLatest.values()].filter((r) => r.top).length / tractsLatest.size) * 1000) / 1000 : 0,
+            years: [...new Set(tRows.filter((r) => r.top).map((r) => r.year))].sort((a, b) => a - b),
+            uncapped: "pumsrent",
+          },
+        },
+      },
+      issues: [],
+    },
     changes: {
       kind: "publish",
       summary: prev ? (added.length ? `ACS ${added.map((y) => span(y)).join(", ")} added` : "Rebuilt with no new years") : `Rent history from ${t.years[0]} to ${span(latest)} published`,

@@ -62,6 +62,10 @@ jobs:
         run: bun pipeline points:pull $DATASETS
       - name: Rebuild and publish the cubes
         run: bun pipeline points:cubes $DATASETS
+      - name: Check data quality
+        # ADR 0019: caps, pileups, unreliable estimates and reporting breaks, written back as cube
+        # flags and manifest metadata so ranks and Ask skip them. Republishes only what changed.
+        run: bun pipeline quality $DATASETS
       - name: Owner networks
         # HPD's registration contacts name people; ADR 0013 uses them only as hashed keys inside
         # owners:build. Their CSVs stay on the runner (the state sync below leaves them out), so

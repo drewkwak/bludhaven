@@ -5,13 +5,107 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 22:55 — Where stabilized homes are disappearing
+## 2026-11-29 01:20 — Where stabilized homes are disappearing
 
 - Rent-stabilized units now have their own map data: the units on each lot's tax bills, summed by
   tract, neighborhood and ZIP code for every bill year on file, so Ask can show where they're
   falling. A lot counts only in years it has a bill, and the source changes in 2018.
 - The citywide file lists the 100 buildings that lost the most stabilized units between the first
   and latest bill years.
+
+## 2026-11-28 23:56 — How a neighborhood has changed
+
+- Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its
+  typical tract against the city's after inflation, then every yearly record count the neighborhood
+  has enough of, in order of how far its change strayed from the city's. A citywide rise doesn't read
+  as the neighborhood's own, and a row maps that dataset. Typed into the command line, both this and
+  "Astoria vs Long Island City" now open these answers; naming rent still opens the rent map.
+
+## 2026-11-28 23:23 — Accessibility and security pass
+
+- Every page and state passes axe (WCAG 2.2 AA and best practices) with no violations, and Lighthouse
+  scores 100 for accessibility, best practices and SEO on the production build.
+- Buttons now show their designed colors and sizes. The CSS reset was unlayered, so it overrode
+  every StyleX rule on buttons and inputs; it now sits in the lowest cascade layer.
+- Keyboard: a "Skip to the dossier" link comes first; the map and the query show a focus ring;
+  every clickable row answers Enter and Space; [ and ] rotate only while the map has focus, and the
+  single-key "/" shortcut is gone (⌘K stays), so speech input can't trigger them by accident.
+- Screen readers: one h1 per page, a main landmark on error and empty pages, real column headers in
+  the table, the map hidden behind the table view, and the Casefile's small buttons at 24 px.
+- Pages are served with a nonce-based Content Security Policy that also enforces Trusted Types,
+  plus HSTS, nosniff, a strict referrer policy, a permissions policy (location only) and
+  framing denied. Turnstile is the one outside script allowed, for Ask's visitor check.
+
+## 2026-11-28 23:24 — The catalog lists every dataset
+
+- /catalog said "2 live datasets" because it read only the two manifests the map inlines. It now
+  reads every published manifest on the server (once per publish) and lists all of them: rent first,
+  then the datasets people ask about most, then the rest by name.
+- Each row's source, cadence and licence come with the page, so nothing shifts as it loads, and the
+  page no longer downloads the dataset details in the browser. The stale "next from the city's
+  inventory" line is gone, since those datasets are live.
+
+## 2026-11-28 22:44 — End-to-end and visual tests
+
+- Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
+  tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
+- They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
+  manifests, so Ask is tested against the real catalog size, plus invented building lots.
+- A fake model service stands in for Workers AI and rejects what the real models reject (more
+  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
+  without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
+
+## 2026-11-28 23:16 — Two neighborhoods, side by side
+
+- Ask "Astoria vs Long Island City" (two to four neighborhoods, no dataset named) and the answer
+  lines them up on rent and then on every dataset, in order of where they differ most: each place's
+  count and where it falls among all neighborhoods. A row maps that dataset with the places selected.
+
+## 2026-11-28 23:15 — Health by neighborhood, and what bike lanes do
+
+- Ask about asthma, lead, obesity, smoking, park access or any of the Health Department's 264
+  portal indicators "by neighborhood" and the answer ranks community districts for the latest year,
+  against the city, with each district's change, and selects the district's neighborhoods on the
+  map. Ask for the lowest and it ranks the other way. Rates are age-adjusted where the Health
+  Department publishes them that way. "Hottest neighborhoods" now ranks by summer surface
+  temperature.
+- Ask whether new bike lanes reduce crashes and the answer is a before and after: cyclists injured
+  in the three years before and after each neighborhood got a protected lane, against the same years
+  where almost no protected lane went in, with what such a comparison can't show.
+- Ask where rent-stabilized homes are disappearing and neighborhoods rank by the stabilized units
+  their tax bills lost from the first year on file to the last, with the buildings that lost the most.
+- Ask where new apartments are being built and neighborhoods rank by net new apartments over five
+  years from City Planning's Housing Database, market-rate and affordable alike.
+- With a place selected, "my neighborhood" and "here" in a question now mean that place.
+
+## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
+
+- Ask for the cheapest neighborhoods near a place with low crime ("near Midtown", "within 3 miles
+  of Downtown Brooklyn") and neighborhoods rank by median rent within reach, kept to those at or
+  below the city's typical felony rate per resident, with crime on a rail beside each.
+- Ask which neighborhoods are gentrifying and the answer says what it means: neighborhoods that
+  started below the city's typical rent, ranked by how far they have outpaced the rest on real rent,
+  new building and sale prices, each part on its own rail, with what the measure leaves out.
+
+## 2026-11-28 22:50 — Trees, restaurants and the worst buildings
+
+- Ask "where are street trees dying?" and neighborhoods rank by the share of their street trees in
+  poor health or dead, each with its count, against the city's share. "Healthiest trees" ranks the
+  other way. It works for any dataset with categories, not only trees.
+- Ask which restaurants the Health Department has closed, which failed inspection near you, or the
+  best grades in a neighborhood, and the answer is the list: names, addresses, grades, points and the
+  violation cited.
+- Ask for the buildings with the most open violations, by count or per home, and each one opens
+  its report card. It fills in after tonight's building data run.
+
+## 2026-11-28 22:45 — The strangest patterns
+
+- Ask "what's the weirdest pattern in the data?" and the answer is tonight's strongest standouts
+  across the city: neighborhoods that stand furthest from the rest of their borough on something,
+  one per dataset, each opening the map there. "What changed this month?" opens the findings page.
+- A standout no longer counts when one place holds most of the city's records for a measure (one
+  filing listing every unit of a complex is a record-keeping artifact, not a pattern).
 
 ## 2026-11-28 23:15 — Rent without the cap
 
@@ -31,7 +125,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   ellipsis first, the When chip always shows in full, and the "or ask in your own words" hint
   steps aside when there's no room for it.
 
-## 2026-11-28 23:00 — Ties at the Census cap
+## 2026-11-28 22:45 — Ties at the Census cap
 
 - "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
   Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and
@@ -313,7 +407,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   citywide, and the categories behind it (critical and not critical violations, for
   restaurants) against the city's mix. Rent follows lower down, as context. It works for a
   tract, a neighborhood or a ZIP code.
-
 
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 
