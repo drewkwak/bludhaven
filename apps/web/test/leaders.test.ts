@@ -3,9 +3,9 @@ import { networkTitle } from "../src/features/owners/words";
 import { lotName } from "../src/features/place/failing";
 
 test("a network filed under a street address reads as an address, not a company (QA-91)", () => {
-  expect(networkTitle("1752 MONROE AVENUE", false)).toBe("Owner at 1752 Monroe Avenue");
+  expect(networkTitle("1200 GRAND CONCOURSE", false)).toBe("Owner at 1200 Grand Concourse");
   expect(networkTitle("ACME MANAGEMENT LLC", false)).not.toMatch(/^Owner at/);
-  expect(networkTitle("1752 MONROE AVENUE LLC", false)).not.toMatch(/^Owner at/);
+  expect(networkTitle("1200 GRAND CONCOURSE LLC", false)).not.toMatch(/^Owner at/);
   expect(networkTitle("185 MADISON AVENUE", true)).toBe("Office at 185 Madison Avenue");
 });
 

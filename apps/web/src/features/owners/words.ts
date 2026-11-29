@@ -36,7 +36,7 @@ export function keyHeads(keys: NetworkKey[]) {
 
 /**
  * "Acme Management LLC" or "Office at 185 Madison Avenue". An owner of record filed as a street
- * address (QA-91: "1752 MONROE AVENUE") reads as an address, not a company: "Owner at 1752 Monroe Avenue".
+ * address (QA-91) reads as an address, not a company: "Owner at 1200 Grand Concourse".
  */
 export function networkTitle(name: string, office: boolean) {
   if (office) return `Office at ${prettyAddress(name)}`;
