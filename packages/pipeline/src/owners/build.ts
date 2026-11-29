@@ -12,6 +12,7 @@ import { log } from "../log";
 import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
 import { loadContacts, loadFacts, ownersRaw, plutoFile } from "./load";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "./pull";
+import { ACRIS, readDeeds } from "./acris";
 import { resolve, RULES, type LotFact, type Network } from "./resolve";
 
 /** Lots listed in a network file; `n` and `at` keep the whole network. */
@@ -45,7 +46,7 @@ export function networkFile(n: Network, facts: Map<string, LotFact>, asOf: Netwo
   return {
     v: NETWORKS_FORMAT, id: n.id, name: n.name, ...(n.office ? { office: true as const } : {}), n: n.lots.length, units, boroughs,
     orgs: n.orgs.slice(0, ORG_CAP),
-    keys: keys.map((k): NetworkKey => ({ k: k.kind, label: k.label, ...(k.hidden ? { hidden: k.hidden } : {}), n: k.lots.length })),
+    keys: keys.map((k): NetworkKey => ({ k: k.kind, label: k.label, ...(k.hidden ? { hidden: k.hidden } : {}), n: k.lots.length, ...(k.to ? { to: k.to } : {}) })),
     lots: n.lots.slice(0, LOT_CAP).map((b): NetworkLot => [b, facts.get(b)?.a ?? null, facts.get(b)?.u ?? null, (via.get(b) ?? []).sort((x, y) => x - y), orgAt.get(n.lotOrg.get(b) ?? "") ?? -1]),
     at: pts, asOf,
   };
@@ -65,7 +66,9 @@ export async function buildOwners() {
   const regs = ownersRaw(HPD_REGISTRATIONS.file), contacts = ownersRaw(HPD_CONTACTS.file);
   if (!pluto) throw new Error("no PLUTO facts: run bun pipeline buildings:pull pluto");
   if (!(await Bun.file(regs).exists()) || !(await Bun.file(contacts).exists())) throw new Error("no HPD registrations: run bun pipeline owners:pull");
-  const set = await digest([pluto.file, regs, contacts]);
+  const deedFile = ownersRaw(ACRIS.file);
+  const hasDeeds = await Bun.file(deedFile).exists();
+  const set = await digest([pluto.file, regs, contacts, ...(hasDeeds ? [deedFile] : [])]);
   const base = `owners/${set}/`;
   const store = openStore();
   // Same inputs and rules as the published version: nothing to do (the daily refresh runs this).
@@ -81,11 +84,13 @@ export async function buildOwners() {
   d.close();
   const salt = randomBytes(32);
   const hash = (s: string) => createHash("sha256").update(salt).update(s).digest("base64url").slice(0, 22);
-  const r = resolve(facts, c.rows, hash, networkId);
+  const deeds = hasDeeds ? await readDeeds(deedFile) : [];
+  const acrisAsOf = deeds.reduce((m, d) => (d.recorded > m ? d.recorded : m), "") || null;
+  const r = resolve(facts, c.rows, hash, networkId, deeds);
   salt.fill(0);
   c.rows.length = 0;
-  const asOf = { hpd: c.asOf, pluto: pluto.asOf };
-  log(`owners: ${r.networks.length.toLocaleString()} networks from ${r.stats.eligible.toLocaleString()} eligible lots; ${r.stats.droppedAddresses} shared addresses, ${r.stats.droppedBroad} broad keys and ${r.stats.cutBridges} weak bridges dropped; largest ${r.stats.largest} lots`);
+  const asOf = { hpd: c.asOf, pluto: pluto.asOf, ...(hasDeeds ? { acris: acrisAsOf } : {}) };
+  log(`owners: ${r.networks.length.toLocaleString()} networks from ${r.stats.eligible.toLocaleString()} eligible lots and ${deeds.length.toLocaleString()} deed lots (${r.stats.keys.deed} deed keys); ${r.stats.droppedAddresses} shared addresses, ${r.stats.droppedBroad} broad keys and ${r.stats.cutBridges} weak bridges dropped; largest ${r.stats.largest} lots`);
 
   let lotsIn = 0, unitsIn = 0;
   const done = `${base}done.json`;
@@ -119,9 +124,9 @@ export async function buildOwners() {
   const v = await publishDataset(store, {
     dataset: "owners",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: { [HPD_REGISTRATIONS.id]: c.asOf ?? "", "64uk-42ks": pluto.asOf },
+    source_updated_at: { [HPD_REGISTRATIONS.id]: c.asOf ?? "", "64uk-42ks": pluto.asOf, ...(hasDeeds ? { [ACRIS.master]: acrisAsOf ?? "" } : {}) },
     watermark: null,
-    inputs: { [HPD_REGISTRATIONS.id]: "raw/owners", [HPD_CONTACTS.id]: "raw/owners" },
+    inputs: { [HPD_REGISTRATIONS.id]: "raw/owners", [HPD_CONTACTS.id]: "raw/owners", ...(hasDeeds ? { [ACRIS.master]: "raw/owners", [ACRIS.parties]: "raw/owners", [ACRIS.legals]: "raw/owners" } : {}) },
     years: {},
     breaks: {},
     cubes: {},

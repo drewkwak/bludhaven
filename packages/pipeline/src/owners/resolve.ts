@@ -32,6 +32,13 @@ export interface Contact {
   zip: string | null;
 }
 
+/** A nominal ACRIS deed from one organization to another, on one lot (owners:acris). */
+export interface Deed {
+  bbl: string;
+  grantor: string;
+  grantee: string;
+}
+
 /** Contact types that speak for the owner. Agents and site managers serve many owners. */
 export const OWNER_TYPES = new Set(["HeadOfficer", "IndividualOwner", "CorporateOwner", "JointOwner"]);
 const PERSON_TYPES = new Set(["HeadOfficer", "IndividualOwner", "JointOwner"]);
@@ -41,7 +48,7 @@ export const ORG = /\b(LLC|L L C|INC|CORP|CORPORATION|COMPANY|CO|LP|L P|LLP|LTD|
 /** Co-ops and condominiums: owned by their residents, and registered at their managing agent's office. */
 export const COOP = /\b(OWNERS? (CORP|INC|CORPORATION)|TENANTS? (CORP|INC|CORPORATION)|APARTMENTS? (CORP|INC|CORPORATION)|HOUSING DEVELOPMENT FUND|HDFC|BOARD OF MANAGERS|CONDOMINIUM|CONDO|COOPERATIVE|CO OP|COOP|MUTUAL HOUSING|HOUSING CO INC|HOUSING CORP)\b/;
 /** Public owners: not a landlord group in the sense people ask about, and large enough to swamp the graph. */
-export const PUBLIC = /\b(TRANSPORTATION AUTH|NYC HEALTH|HEALTH AND HOSPITALS|NYC HOUSING AUTH|NEW YORK CITY HOUSING AUTH|NYCHA|HOUSING AUTHORITY|CITY OF NEW YORK|NYC DCAS|DEPT OF|DEPARTMENT OF|HOUSING PRESERVATION|UNITED STATES|US GOVT|U S GOVT|STATE OF NEW YORK|PEOPLE OF THE STATE|DORMITORY AUTH|URBAN DEV|BATTERY PARK CITY|SCHOOL CONSTRUCTION|TRANSIT AUTH|PORT AUTHORITY)/
+export const PUBLIC = /\b(TRANSPORTATION AUTH|NYC HEALTH|HEALTH AND HOSPITALS|NYC HOUSING AUTH|NEW YORK CITY HOUSING AUTH|NYCHA|HOUSING AUTHORITY|CITY OF NEW YORK|NYC DCAS|DEPT OF|DEPARTMENT OF|HOUSING PRESERVATION|UNITED STATES|US GOVT|U S GOVT|STATE OF NEW YORK|PEOPLE OF THE STATE|DORMITORY AUTH|URBAN DEV|BATTERY PARK CITY|SCHOOL CONSTRUCTION|TRANSIT AUTH|PORT AUTHORITY|ECONOMIC DEVELOPMENT CORP|CITY HOUSING DEVELOPMENT CORP)/
 /** Banks and trustees: they hold lots for many unrelated trusts and borrowers. */
 export const TRUSTEE = /\b(BANK|BANCORP|NATIONAL ASSOC|NATIONAL ASSN|SAVINGS|MORTGAGE|AS TRUSTEE|TRUST CO|TRUST COMPANY|FANNIE MAE|FREDDIE MAC|FEDERAL HOME LOAN|SECRETARY OF HOUSING)/
 const NO_OWNER = /^(UNAVAILABLE OWNER|NOT ON FILE|UNKNOWN|OWNER UNKNOWN|UNKNOWN OWNER)$/;
@@ -147,6 +154,9 @@ interface KeyInfo {
   people?: Set<string>;
   /** For a person key, the address key they were seen at. */
   at?: string;
+  /** For a deed key: the lots the deeds were recorded on (what it shows, and its weight as a bridge), and the grantee's spellings. */
+  deedLots?: Set<string>;
+  to?: Map<string, number>;
 }
 
 export interface Network {
@@ -156,7 +166,7 @@ export interface Network {
   name: string;
   lots: string[];
   /** Keys that link at least two of its lots, with the lots that carry each. */
-  keys: { key: string; kind: KeyKind; label: string | null; hidden?: "person" | "home"; lots: string[] }[];
+  keys: { key: string; kind: KeyKind; label: string | null; hidden?: "person" | "home"; to?: string; lots: string[] }[];
   /** Named after a business address rather than an organization. */
   office?: true;
   /** Every organization named on its lots, most lots first. */
@@ -182,7 +192,7 @@ export interface Resolved {
  * The networks. `hash` turns a person's name and ZIP into an opaque key; the caller salts it and
  * keeps the salt in memory. `id` turns an anchor key into the network's public id.
  */
-export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: (s: string) => string, id: (anchor: string) => string): Resolved {
+export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: (s: string) => string, id: (anchor: string) => string, deeds: Deed[] = []): Resolved {
   const keys = new Map<string, KeyInfo>();
   const regPeople = new Map<string, Set<string>>();
   const regAddrs = new Map<string, Set<string>>();
@@ -250,6 +260,24 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     add(`org:${k}`, "org", f.bbl, o);
     if (!orgOf.has(f.bbl)) orgOf.set(f.bbl, `org:${k}`);
   }
+  // Nominal deeds between two organizations join both organizations' lots and the deed's own lot.
+  // Only lots that may carry keys count, and a deed between two spellings of one name adds nothing.
+  for (const d of deeds) {
+    if (!isOk(d.bbl)) continue;
+    const a = orgKey(d.grantor), b = orgKey(d.grantee);
+    if (a === b || !namesSomething(a) || !namesSomething(b)) continue;
+    const key = `deed:${a}>${b}`;
+    let k = keys.get(key);
+    if (!k) keys.set(key, (k = { kind: "deed", lots: new Set(), spell: new Map(), deedLots: new Set(), to: new Map() }));
+    k.deedLots!.add(d.bbl);
+    k.spell.set(d.grantor, (k.spell.get(d.grantor) ?? 0) + 1);
+    k.to!.set(d.grantee, (k.to!.get(d.grantee) ?? 0) + 1);
+  }
+  for (const [key, k] of keys) {
+    if (k.kind !== "deed") continue;
+    for (const l of k.deedLots!) k.lots.add(l);
+    for (const o of key.slice(5).split(">")) for (const l of keys.get(`org:${o}`)?.lots ?? []) k.lots.add(l);
+  }
   // Which people stand behind each address.
   for (const [reg, addrs] of regAddrs) {
     const ppl = regPeople.get(reg);
@@ -286,7 +314,7 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     for (const [r, ks] of keysOf) {
       if ((groups.get(r)?.length ?? 0) < 2 * RULES.bridgeSide) continue;
       for (const [key, k] of ks) {
-        if (k.lots.size > RULES.bridgeKeyLots) continue;
+        if ((k.deedLots ?? k.lots).size > RULES.bridgeKeyLots) continue;
         const sizes = components(ks.filter(([x]) => x !== key && !cut.has(x))).sizes;
         if ((sizes[1] ?? 0) >= RULES.bridgeSide) { cut.add(key); break; }
       }
@@ -315,10 +343,13 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     if (!lots.some((b) => (facts.get(b)?.u ?? 0) >= RULES.minHomes)) continue;
     lots.sort((a, b) => (facts.get(b)?.u ?? 0) - (facts.get(a)?.u ?? 0) || (a < b ? -1 : 1));
     largest = Math.max(largest, lots.length);
+    const lotSet = new Set(lots);
     const ks = (keysOf.get(r) ?? []).map(([key, k]) => {
       const label = k.kind === "person" ? null : top(k.spell);
       const hidden = k.kind === "person" ? ("person" as const) : k.kind === "addr" && !shown.has(key) ? ("home" as const) : undefined;
-      return { key, kind: k.kind, label: hidden ? null : label, ...(hidden ? { hidden } : {}), lots: [...k.lots].sort() };
+      const to = k.to ? top(k.to) : null;
+      const on = k.deedLots ? [...k.deedLots].filter((b) => lotSet.has(b)) : [...k.lots];
+      return { key, kind: k.kind, label: hidden ? null : label, ...(hidden ? { hidden } : {}), ...(to ? { to } : {}), lots: on.sort() };
     }).sort((a, b) => b.lots.length - a.lots.length || (a.key < b.key ? -1 : 1));
     const lotOrg = new Map<string, string>();
     const orgN = new Map<string, number>();
@@ -349,7 +380,7 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     stats: {
       lots: facts.size,
       eligible: [...facts.values()].filter(eligible).length,
-      keys: { org: count("org"), addr: count("addr"), person: count("person") },
+      keys: { org: count("org"), addr: count("addr"), person: count("person"), deed: count("deed") },
       droppedAddresses, droppedBroad, cutBridges, largest,
     },
   };

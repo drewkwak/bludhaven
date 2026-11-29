@@ -29,6 +29,12 @@ Agent, SiteManager, Officer, Shareholder or Lessee):
   with their business address, hashed with a salt drawn at random for each build and kept in
   memory. The names, the salt and the hashes are never written to disk or published. The address is
   in the key so two people with a common name are not joined.
+- **deed** (added Nov 29, 2026): an ACRIS deed (doc type DEED) recorded since 2010 for $100 or
+  less, from an organization to an organization. A nominal deed between two companies is how a
+  landlord moves a building between its own LLCs; a sale to a stranger carries a price. The key
+  joins the lots of the grantor's and grantee's org keys and the deed's own lot. Grantors and
+  grantees that are people, banks, trustees, public bodies or co-ops are dropped when the deeds are
+  pulled (`owners:acris`), so the deed file holds only organization names and never a person's.
 
 Guards, set to miss links rather than invent them:
 
@@ -48,6 +54,9 @@ Guards, set to miss links rather than invent them:
 - Weak bridges are cut: a key on three lots or fewer that alone holds together two groups of five
   lots or more is dropped, and the check repeats. That is how two landlords get merged by one sold
   building still registered to the seller, or one shared typo.
+- A deed key counts as many lots as it has deed lots for the weak-bridge rule, so one or two
+  nominal deeds cannot merge two large networks; deeds where grantor and grantee normalize to the
+  same name, or whose lot is not eligible, are ignored.
 - A network is published only with at least two lots and one lot of three or more homes.
 
 What a network shows: its organizations' names, its lots, and for each lot the keys that link it,
@@ -63,9 +72,9 @@ address when nothing else can be named.
 - Names in the open, as Who Owns What does: finds the same networks and names private people.
 - Organizations only (no person keys): misses most networks, since one-building LLCs often share
   only their head officer.
-- ACRIS deed and mortgage parties: a deed trail is strong evidence. It needs the ACRIS master,
-  legals and parties tables (tens of millions of rows), so it is a later step under this ADR's
-  rules.
+- Every ACRIS deed and mortgage: sales at a price join buyer and seller, who are usually
+  strangers, and a lender joins every borrower. Only nominal org-to-org deeds are used; mortgages
+  are not.
 - Management company or agent as a key: one firm manages for many unrelated owners.
 
 ## Consequences
