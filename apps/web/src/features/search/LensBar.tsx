@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
+import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type LayerId, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
 import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import { whereLabel } from "../../lib/sets";
@@ -18,6 +18,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 import { addressesIn } from "../../lib/addresses";
+import { measuresOf } from "../../lib/profileRef";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
 const NOT_LAYER: Record<string, string> = { buildings: "building records" };
@@ -144,21 +145,27 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
   const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
-  const measureLabel = search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
+  // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
+  const several = measuresOf(search.query);
+  const measureLabel = several
+    ? several.map((m) => lowerName(LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset)).join(", ")
+    : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
     <div {...stylex.props(s.bar)} role="group" aria-label="The question, as chips">
-      <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
-        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />
+      {several ? <Chip k="Measures" label={measureLabel} sections={() => []}
+        clear={() => go({ query: undefined, layers: [several[0]!.dataset as LayerId, "boro"], cat: several[0]!.cat })} />
+        : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
+        clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       <Chip k="Where" give label={focusName ?? lotName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />
-      <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
+      <Chip k="When" keep label={whenLabel} sections={several ? () => [] : whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
         { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}

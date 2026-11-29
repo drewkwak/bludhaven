@@ -1,0 +1,27 @@
+{
+  "reason": "Several measures in one place (ADR 0028): StyleX writes one stylesheet for every route and the small maps, the lines and the pair cards add about 0.2 KB gzip to it; / JS carries about 0.4 KB for the measure check in the URL, the Measures chip and the lazy loaders. The maps, the chart, the panel and the preset list (a dynamic import of @bludhaven/catalog/presets) are lazy chunks.",
+  "routes": {
+    "/": {
+      "js": 1,
+      "total": 1
+    },
+    "/b/$bbl": {
+      "js": 1,
+      "total": 1
+    },
+    "/places": {
+      "js": 1,
+      "total": 1
+    },
+    "/catalog": {
+      "js": 1,
+      "total": 1
+    },
+    "/changelog": {
+      "total": 1
+    },
+    "/o/$id": {
+      "total": 1
+    }
+  }
+}

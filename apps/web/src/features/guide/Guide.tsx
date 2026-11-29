@@ -77,13 +77,14 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
             ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={g.example}
+            placeholder={`e.g. ${g.example}`}
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}
           />
           <p {...stylex.props(s.preview)} aria-live="polite">
-            <span {...stylex.props(s.previewK)}>Asking</span>
+            {/* Until something is typed, the question is only an example of what will be asked. */}
+            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : "For example"}</span>
             {q.charAt(0).toUpperCase() + q.slice(1)}
             {/[?]$/.test(q) ? "" : "?"}
           </p>
