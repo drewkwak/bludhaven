@@ -18,6 +18,9 @@ const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047
 /** Lots shown per owner, and per tract or ZIP. */
 const OWNER_CAP = 300;
 const PLACE_TOP = 25;
+/** The citywide open-violations lists: how many lots each, and the fewest homes a lot needs for the per-home list. */
+const CITY_TOP = 100;
+const CITY_MIN_UNITS = 6;
 const SITEMAP_SHARD = 45_000;
 
 /** Owners that read as an organization. Words like TRUST and ESTATE are left out: on a small home they are usually a person. */
@@ -37,6 +40,21 @@ export const sqlMonth = (c: string) => `CASE
   WHEN regexp_matches(${c}, '^\\d{8}') THEN (TRY_CAST(substr(${c}, 1, 4) AS INT) - 2000) * 12 + TRY_CAST(substr(${c}, 5, 2) AS INT) - 1
   WHEN regexp_matches(${c}, '^\\d{1,2}/\\d{1,2}/\\d{4}') THEN (TRY_CAST(split_part(${c}, '/', 3)[1:4] AS INT) - 2000) * 12 + TRY_CAST(split_part(${c}, '/', 1) AS INT) - 1
   END`;
+
+export interface CityLot { bbl: string; a: string | null; u: number | null; open: number; c: number; hpd: number }
+
+/**
+ * The citywide file (files.top): the lots with the most open HPD violations, and the most per home
+ * among lots with at least CITY_MIN_UNITS homes. Rows are [bbl, address, homes, open, open class C,
+ * HPD violations issued in the last 36 months]; ties go to more class C, then BBL.
+ */
+export function cityTop(lots: CityLot[], k = CITY_TOP) {
+  const row = (r: CityLot) => [r.bbl, r.a, r.u, r.open, r.c, r.hpd] as const;
+  const most = lots.toSorted((x, y) => y.open - x.open || y.c - x.c || x.bbl.localeCompare(y.bbl)).slice(0, k).map(row);
+  const perHome = lots.filter((r) => (r.u ?? 0) >= CITY_MIN_UNITS)
+    .toSorted((x, y) => y.open / y.u! - x.open / x.u! || y.open - x.open || x.bbl.localeCompare(y.bbl)).slice(0, k).map(row);
+  return { v: 1, cols: ["bbl", "address", "units", "open", "openC", "hpd36"], minUnits: CITY_MIN_UNITS, most, perHome };
+}
 
 /** json_object writes every key, null or not; dropping the nulls keeps block files about a third smaller. Keys are short lower-case names. */
 export const dropNulls = (json: string) => json.replace(/"[a-z]+":null,/g, "").replace(/,"[a-z]+":null\}/g, "}").replace(/\{"[a-z]+":null\}/g, "{}");
@@ -269,6 +287,16 @@ export async function buildBuildings() {
       }
       log(`buildings: ${rows.length.toLocaleString()} ${kind} files`);
     }
+    // The city's lots with the most open HPD violations, and the most per home among lots with at least
+    // CITY_MIN_UNITS homes: one small file, so a citywide question reads one file instead of every tract's.
+    const city = await d.all<CityLot>(`
+      WITH o AS (SELECT bbl, sum(n)::INT open, (sum(n) FILTER (WHERE c = 'C'))::INT c FROM ev WHERE lane = 'hpdviol.open' GROUP BY bbl),
+      h AS (SELECT bbl, sum(n)::INT hpd FROM ev WHERE lane = 'hpdviol' AND m >= ${since} GROUP BY bbl)
+      SELECT l.bbl, l.a, l.u, o.open, coalesce(o.c, 0) c, coalesce(h.hpd, 0) hpd FROM o JOIN lots l USING (bbl) LEFT JOIN h USING (bbl)`);
+    if (city.length) {
+      await store.put(`${PUB}${base}places/city.json`, JSON.stringify(cityTop(city)), "application/json");
+      log(`buildings: city top lists from ${city.length.toLocaleString()} lots with open violations`);
+    }
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
 
@@ -315,7 +343,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, ...(measures.some((x) => x.key === "hpdviol.open") ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,

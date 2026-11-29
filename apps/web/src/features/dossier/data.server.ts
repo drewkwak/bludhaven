@@ -11,6 +11,9 @@ import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
+import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
+import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import type { Worth } from "./types";
 import { median, stand } from "./stand";
 
 const LIVE_MS = 60_000;
@@ -210,6 +213,18 @@ export async function buildingsFiles() {
   return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
 }
 
+/** Worth knowing (ADR 0018): what clears the bar for a place, leaving out the measures the page already shows. */
+async function worthOf(level: StandoutLevel, id: string, skip: ReadonlySet<string> = new Set()): Promise<Worth | null> {
+  const m = await manifest("standouts").catch(() => undefined);
+  const dir = (m as { profiles?: string } | undefined)?.profiles;
+  if (!dir) return null;
+  const f = await json<unknown>(`${dir}${level}/${id}.json`).catch(() => undefined);
+  if (!isStandoutArea(f)) return null;
+  const items = shownOf(f, skip);
+  const also = f.breaks[0]?.text ?? null;
+  return items.length || also ? { level, id, items: items.map((x) => ({ m: x.m, text: standoutSentence(x, level), facts: standoutFacts(x) })), also } : null;
+}
+
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
 
@@ -222,11 +237,12 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const [pl, geo] = await Promise.all([places(), manifest("geo")]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network] = await Promise.all([
+  const [rent, owner, around, network, worth] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
+    lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -241,6 +257,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
     block: blockNeighbors(block!, bbl),
     network,
+    worth,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -341,11 +358,13 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     name = `ZIP ${id}`;
     parents = [];
   }
-  const [rent, events, lots, childRent] = await Promise.all([
+  const evP = early?.events ?? eventsFor(kind, id);
+  const [rent, events, lots, childRent, worth] = await Promise.all([
     early?.rent ?? rentFor(kind, id),
-    early?.events ?? eventsFor(kind, id),
+    evP,
     early?.lots,
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
+    evP.then((ev) => worthOf(kind, id, new Set(ev.map((e) => e.ds)))).catch(() => null),
   ]);
   const [root0, geo] = await Promise.all([root(), manifest("geo")]);
   const links = placeLinks(pl, kind, id);
@@ -354,7 +373,7 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     kind, id, name, parents,
     map: tiles && areaBase && set && links.at ? placeMapSrc(kind, id, links.at, tiles, areaBase, set.maxzoom) : null,
     children: children.map((c) => ({ ...c, rent: childRent[c.id] ?? null })),
-    rent, events,
+    rent, events, worth,
     lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
     ...links,

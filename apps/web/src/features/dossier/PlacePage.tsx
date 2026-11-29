@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
+import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
@@ -94,6 +95,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
+          <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>
       }
