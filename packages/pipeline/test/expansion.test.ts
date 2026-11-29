@@ -43,3 +43,11 @@ test("every added source has a catalog entry with details", async () => {
     expect(details[s.dataset]?.notes).toBeTruthy();
   }
 });
+
+test("311 by type also sums days to close", () => {
+  const s = pointSource("311x")!;
+  const q = queryFor(s, s.parts[0]!, 2024);
+  expect(q.$select).toContain("count(*) as n_requests");
+  expect(q.$select).toContain("count(closed_date) as n_closed");
+  expect(q.$select).toContain("sum(case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)) as n_days_open");
+});
