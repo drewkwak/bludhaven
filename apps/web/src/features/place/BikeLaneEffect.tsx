@@ -5,12 +5,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { NO_VALUE, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import { useAnswerMap } from "../../lib/answerPaint";
 import { laneEffect, type LaneRows } from "../../lib/bikelanes";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { isResidentialNta } from "../../lib/view";
 import { railScale } from "../../lib/rail";
+import { useAnswerMap } from "../../lib/answerPaint";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 
@@ -34,12 +34,12 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
     const out = laneEffect(set.nta, injured, { first, last, w: W, keep: isResidentialNta });
     return { ...out, first, last, scale: railScale(out.rows.map((r) => r.diff)) };
   }, []).data;
-  // The map shows the same comparison (QA-81): each neighborhood that got a lane, by how its cyclist
-  // injuries moved against the comparison neighborhoods; the rest hatched.
+  // QA-81: the map draws the answer, each neighborhood that got a lane by how far its cyclist
+  // injuries beat or trailed the comparison, instead of leaving rent under it.
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.diff)])),
     title: "Cyclists injured after a new protected lane",
-    unit: `points of change over ${W} years against neighborhoods without one`, high: "worse than elsewhere", low: "better",
+    unit: `points against neighborhoods with no new lane, ${d.first}–${d.last}`, high: "worse than the comparison", low: "better",
   } : null, [d]);
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["collisions" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", cat: "cyclists_injured", rank: undefined, steps: [], query: undefined }, { push: true });

@@ -180,3 +180,15 @@ test("a building question from a building page keeps the map and chips on the bu
   await expect(chips).not.toContainText(/rent change|all five boroughs/i);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).not.toContainText(/rent change/i);
 });
+
+test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("is bushwick safe");
+  await commandLine(page).press("Enter");
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
+  await expect(v).toBeVisible({ timeout: 30_000 });
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
+  await readsClean(page, "is bushwick safe");
+});
