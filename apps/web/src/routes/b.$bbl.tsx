@@ -5,11 +5,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parseBbl } from "@bludhaven/schema/building";
 import { loadBuilding } from "../features/dossier/data.server";
-import type { BuildingResult } from "../features/dossier/routes";
+import type { BuildingResult } from "../features/dossier/buildingRoute";
 import { seoHead, siteOf } from "../features/seo/head";
 import { buildingSeo } from "../features/seo/pages";
 import { currentSite } from "../features/seo/site.server";
-import { BuildingRoute } from "../features/dossier/routes";
+import { BuildingRoute } from "../features/dossier/buildingRoute";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((bbl: string) => bbl)
