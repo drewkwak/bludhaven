@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
+
+- Comparing places now leads with median rent, then serious crime, shootings, housing-code violations
+  and rats, each per 1,000 residents or homes beside the city's rate, and says in words where they
+  differ most ("Bushwick has about 2 times Williamsburg's rate of …"). Other records follow.
+- A place the city splits in parts, like Bushwick (West) and (East), is one column, and the Where
+  chip reads "Williamsburg vs Bushwick".
+
 ## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
 
 - "Is Bushwick safe" now focuses the map on Bushwick as one place, instead of comparing its western and

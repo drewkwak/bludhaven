@@ -1,90 +1,217 @@
-// "Astoria vs Long Island City" (usefulness Q18): two to four neighborhoods side by side on the
-// measures where they differ most. Rent leads (ACS 5-year, today's dollars); then every dataset the
-// profile index ranks, by the largest gap between the places' percentiles among all neighborhoods,
-// each place's count and percentile beside. A row maps that dataset with the places selected.
+// "Williamsburg vs Bushwick" (usefulness Q18, QA-103): two to four places side by side, on what a
+// renter weighs first: median rent (ACS 5-year, today's dollars), then serious crime, shootings,
+// housing-code violations and rats per 1,000 residents or homes (lib/placeFacts), each against the
+// city. A place the city splits in parts ("Bushwick (West)", "(East)") is one column, its parts summed.
+// After those, the other datasets the profile index ranks where the places' percentiles differ most.
+// A row maps that dataset with the places selected.
 import * as stylex from "@stylexjs/stylex";
-import { count, CubeFlag, NO_VALUE, type LayerId } from "@bludhaven/schema";
+import { count, type LayerId } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
-import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
+import { compareLead } from "../../lib/compareLead";
+import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
-import type { AroundRow, RankFile } from "../../lib/profile";
+import { factKey, ntaRates, ntaRents, RENTER_FACTS } from "../../lib/placeFacts";
+import { groupPlaces } from "../../lib/placeNames";
+import { readMeasure, type MeasureRead } from "../../lib/placeVerdict";
+import type { AroundRow, RankCell, RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
+import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
-import { lowerName } from "../../lib/lowerName";
 
-const ord = (n: number) => { const r = Math.round(n); return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][r % 10] ?? "th"}`; };
+const ord = (n: number) => {
+  const r = Math.round(n);
+  return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][r % 10] ?? "th")}`;
+};
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+const rate = (v: number) =>
+  v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
-  // The dataset's name gets the row's full width; the places' values sit beneath it in equal columns.
+  // The measure's name gets the row's full width; the places' values sit beneath it in equal columns.
   span: { gridColumn: "1 / -1" },
 });
+/** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
+const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
+const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
 
-export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
-  const d = useAsync(async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "around");
-    if (!m?.profiles) return null;
-    const [rows, ranks] = await Promise.all([
-      Promise.all(ids.map((id) => pubJson<AroundRow>(`${m.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow))),
-      Promise.all(ids.map((id) => pubJson<RankFile>(`${m.profiles}rank/nta/${id}.json`).catch(() => null))),
-    ]);
-    if (ranks.some((r) => !r)) return null;
-    const keep = (ds: string) => !!LAYER_INFO[ds as LayerId] && !!boot.root.datasets[ds] && !indexEntry(ds)?.archived && (indexEntry(ds)?.tier ?? 1) === 1;
-    const diffs = differences(ranks.map((r) => r!.ds), keep);
-    // Rent first, when the neighborhood cube has it.
-    const rent = await loadManifest(boot.root, boot.datasets, "rent");
-    const e = rent?.cubes["acs5_nta.nta.2020"], p = e?.series["real-all"];
-    let rents: (number | null)[] | undefined, capped: boolean[] = [], period: string | undefined;
-    if (e && p) {
-      const [rids, c] = await Promise.all([loadIds(e.ids), loadCube(p)]);
-      const y = c.years[c.years.length - 1]!;
-      rents = ids.map((id) => { const i = rids.indexOf(id); const v = i >= 0 ? y.value[i] : undefined; return v == null || v === NO_VALUE ? null : v * (e.scale ?? 1); });
-      capped = ids.map((id) => { const i = rids.indexOf(id); return i >= 0 && !!(y.flags[i]! & CubeFlag.topCoded); });
-      period = e.periods?.[String(y.year)];
-    }
-    return { rows, diffs, rents, capped, period };
-  }, [ids.join()]).data;
+export function CompareMost({
+  ids,
+  boot,
+  places,
+  nav,
+  ask,
+}: {
+  ids: string[];
+  boot: Boot;
+  places: Places | undefined;
+  nav: Nav;
+  ask?: (q: string) => void;
+}) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
-  // "Astoria (North)-Ditmars-Steinway" reads "Astoria (North)"; the full name when two would read alike.
-  const short = (id: string) => { const a = name(id).split("-")[0]!.trim(); return ids.some((o) => o !== id && name(o).split("-")[0]!.trim() === a) ? name(id) : a; };
-  const dsName = (ds: string) => LAYER_INFO[ds as LayerId]?.name ?? ds;
-  const go = (ds: string) => nav({ layers: [ds as LayerId, "boro"], sel: ids.map((id) => `nta:${id}`), level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
-  const cols = `repeat(${ids.length}, minmax(0,1fr))`;
-  const top = d?.diffs[0];
-  const names = ids.map(short);
+  const groups = groupPlaces(ids, name);
+  const d = useAsync(async () => {
+    const [acs, rents, around] = await Promise.all([
+      loadAcs(boot),
+      ntaRents(boot),
+      loadManifest(boot.root, boot.datasets, "around"),
+    ]);
+    // The renter measures: each place's rate among every residential neighborhood.
+    const facts = acs
+      ? await Promise.all(
+          RENTER_FACTS.map(async (f) => {
+            const r = await ntaRates(boot, acs, places, f).catch(() => null);
+            if (!r) return null;
+            return { f, period: r.period, reads: groups.map((g) => readMeasure(factKey(f), f.words, r.rows, g.ids)) };
+          }),
+        )
+      : [];
+    // Rent: the mean of a place's parts' medians.
+    const rent = rents
+      ? groups.map((g) => {
+          const vs = g.ids.map((id) => rents.by.get(id)).filter((v): v is number => v != null);
+          return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+        })
+      : undefined;
+    const capped = groups.map((g) => !!rents && g.ids.some((id) => rents.capped.has(id)));
+    // Everything else the index ranks: a place's percentile is its parts' average, its count their sum.
+    let diffs: ReturnType<typeof differences> = [];
+    let counts: Record<string, number>[] = [];
+    if (around?.profiles) {
+      const [rows, ranks] = await Promise.all([
+        Promise.all(
+          ids.map((id) => pubJson<AroundRow>(`${around.profiles}nta/${id}.json`).catch(() => ({}) as AroundRow)),
+        ),
+        Promise.all(ids.map((id) => pubJson<RankFile>(`${around.profiles}rank/nta/${id}.json`).catch(() => null))),
+      ]);
+      if (ranks.every((r) => r)) {
+        const at = (id: string) => ids.indexOf(id);
+        const merged = groups.map((g) => {
+          const out: Record<string, RankCell> = {};
+          for (const ds of Object.keys(ranks[at(g.ids[0]!)]!.ds)) {
+            const cells = g.ids.map((id) => ranks[at(id)]!.ds[ds]);
+            if (cells.some((c) => !c)) continue;
+            const p = cells.reduce((a, c) => a + (c![1] ?? c![0]), 0) / cells.length;
+            out[ds] = [p, null, 0, null, 0];
+          }
+          return out;
+        });
+        counts = groups.map((g) => {
+          const out: Record<string, number> = {};
+          for (const id of g.ids) for (const [ds, c] of Object.entries(rows[at(id)]!)) out[ds] = (out[ds] ?? 0) + c[1];
+          return out;
+        });
+        const keep = (ds: string) =>
+          !SHOWN.has(ds) &&
+          !!LAYER_INFO[ds as LayerId] &&
+          !!boot.root.datasets[ds] &&
+          !indexEntry(ds)?.archived &&
+          (indexEntry(ds)?.tier ?? 1) === 1;
+        diffs = differences(merged, keep, 6);
+      }
+    }
+    const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
+    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
+  }, [ids.join()]).data;
+  const names = groups.map((g) => g.name.split("-")[0]!.trim());
+  const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
+  const go = (ds: string, cat?: string) =>
+    nav(
+      {
+        layers: [ds as LayerId, "boro"],
+        sel: ids.map((id) => `nta:${id}`),
+        level: "nta",
+        cat,
+        rank: undefined,
+        steps: [],
+        query: undefined,
+      },
+      { push: true },
+    );
+  const cols = `repeat(${groups.length}, minmax(0,1fr))`;
+  const lead = d
+    ? compareLead(
+        shown,
+        d.rent,
+        d.facts.map((x) => x.reads),
+        perOf,
+      )
+    : undefined;
+  const period = d?.facts[0]?.period;
   return (
     <Answer
-      label="Where they differ most"
-      kick={`Compare · ${ids.length} neighborhoods · every ranked dataset`}
-      headline={top && d ? <>{names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ")} differ most on {lowerName(dsName(top.ds))}: {names.map((n, i) => `${n} sits in the ${ord(top.pcts[i]!)} percentile`).join(", ")} of the city's neighborhoods.</> : `${names.join(" vs ")}`}
-      lede={d === undefined ? "Reading every dataset for each place…" : d === null ? "The profile index isn't published for these neighborhoods yet."
-        : `Each place's percentile among all neighborhoods on each dataset (per home where the index has homes, else by count), the latest year; the datasets with the largest gaps come first. ${d.diffs.length ? "" : "No dataset separates them by 20 points or more."}`}
-      note={d ? "A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance; counts follow population, so a bigger place ranks higher on most records. Rent is the median gross rent, with a margin of error the census publishes; a + means the census caps it there, so the true median is higher." : undefined}
-      next={ask ? ids.map((id) => ({ label: `Everything about ${short(id)}`, go: () => nav({ sel: [`nta:${id}`], query: { op: "profile", entities: [{ kind: "nta", id }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) })) : undefined}
+      label="Side by side"
+      kick={`Compare · ${groups.length} places · rent, safety, upkeep, rats${period ? ` · ${period}` : ""}`}
+      headline={lead ?? shown.join(" vs ")}
+      lede={
+        d === undefined
+          ? "Reading rents, crime, violations and rats for each place…"
+          : `Rent first, then what a renter weighs: serious crime and shootings per 1,000 residents, housing-code violations per 1,000 homes and inspections that found rats, each beside the whole city's rate over the latest full year.${d.diffs.length ? " After those, the other records where the places differ most, by percentile among all neighborhoods." : ""}`
+      }
+      note={
+        d
+          ? "Rates are per resident or per home, so a place with more visitors than residents reads high. Rent is the median every renter pays, long-time tenants included; a + means the census caps it there. A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance."
+          : undefined
+      }
+      next={
+        ask
+          ? groups.map((g, i) => ({
+              label: `Is ${shown[i]} safe?`,
+              go: () => ask(`is ${g.name} safe`),
+            }))
+          : undefined
+      }
     >
       {d ? (
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: cols }}>
-            {names.map((n) => <span key={n} {...stylex.props(s.hcol, st.v)}>{n}</span>)}
+            {shown.map((n) => (
+              <span key={n} {...stylex.props(s.hcol, st.v)}>
+                {n}
+              </span>
+            ))}
           </div>
-          <ol {...stylex.props(s.rows)}>
-            {d.rents && d.rents.some((v) => v != null) ? (
+          <ol {...stylex.props(s.rows)} aria-label="Side by side">
+            {d.rent && d.rent.some((v) => v != null) ? (
               <li>
-                <button type="button" onClick={() => go("rent")} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
-                  <span {...stylex.props(s.who, st.span)}><span {...stylex.props(s.name, s.strong)}>Median rent</span><span {...stylex.props(s.sub)}>{d.period ?? "latest"} · today's dollars</span></span>
-                  {d.rents.map((v, i) => <span key={i} {...stylex.props(s.val, s.strong)}>{v == null ? "–" : `${usd(v)}${d.capped[i] ? "+" : ""}`}</span>)}
+                <button
+                  type="button"
+                  onClick={() => go("rent")}
+                  {...stylex.props(s.row, s.button)}
+                  style={{ gridTemplateColumns: cols }}
+                >
+                  <span {...stylex.props(s.who, st.span)}>
+                    <span {...stylex.props(s.name, s.strong)}>Median rent</span>
+                    <span {...stylex.props(s.sub)}>{d.rentPeriod ?? "latest"} · today's dollars</span>
+                  </span>
+                  {d.rent.map((v, i) => (
+                    <span key={i} {...stylex.props(s.val, s.strong)}>
+                      {v == null ? "–" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
+                    </span>
+                  ))}
                 </button>
               </li>
             ) : null}
+            {d.facts.map((x) => (
+              <Fact key={factKey(x.f)} reads={x.reads} per={x.f.per} cols={cols} go={() => go(x.f.dataset, x.f.cat)} />
+            ))}
             {d.diffs.map((x) => (
               <li key={x.ds}>
-                <button type="button" onClick={() => go(x.ds)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
-                  <span {...stylex.props(s.who, st.span)}><span {...stylex.props(s.name)}>{dsName(x.ds)}</span><span {...stylex.props(s.sub)}>{Math.round(x.gap)} points apart</span></span>
+                <button
+                  type="button"
+                  onClick={() => go(x.ds)}
+                  {...stylex.props(s.row, s.button)}
+                  style={{ gridTemplateColumns: cols }}
+                >
+                  <span {...stylex.props(s.who, st.span)}>
+                    <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
+                    <span {...stylex.props(s.sub)}>also differs · {Math.round(x.gap)} percentile points apart</span>
+                  </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
-                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.rows[i]![x.ds]?.[1] ?? 0)}</span>
+                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
                       <span {...stylex.props(s.sub)}>{ord(p)}</span>
                     </span>
                   ))}
@@ -95,5 +222,45 @@ export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; bo
         </>
       ) : null}
     </Answer>
+  );
+}
+
+function Fact({
+  reads,
+  per,
+  cols,
+  go,
+}: {
+  reads: (MeasureRead | undefined)[];
+  per: "residents" | "homes";
+  cols: string;
+  go: () => void;
+}) {
+  const m0 = reads.find((m) => m)!;
+  return (
+    <li>
+      <button type="button" onClick={go} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: cols }}>
+        <span {...stylex.props(s.who, st.span)}>
+          <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
+          <span {...stylex.props(s.sub)}>
+            per 1,000 {per} · city {rate(m0.city)}
+          </span>
+        </span>
+        {reads.map((m, i) => (
+          <span key={i} {...stylex.props(st.v)}>
+            <span {...stylex.props(s.val, m?.side === "worse" && s.strong)}>{m ? rate(m.rate) : "–"}</span>
+            <span {...stylex.props(s.sub)}>
+              {m
+                ? m.side === "worse"
+                  ? "above the city"
+                  : m.side === "better"
+                    ? "below the city"
+                    : "near the city"
+                : ""}
+            </span>
+          </span>
+        ))}
+      </button>
+    </li>
   );
 }

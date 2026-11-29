@@ -5,8 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { loadManifest, useAsync, type Places } from "../../lib/data";
-import { eventFrame } from "../../lib/eventFrame";
+import { useAsync, type Places } from "../../lib/data";
+import { ntaRates } from "../../lib/placeFacts";
 import {
   placeCall,
   placeReasons,
@@ -16,7 +16,7 @@ import {
   versusCity,
   type MeasureRead,
 } from "../../lib/placeVerdict";
-import { loadAcs, ratesPer } from "../../lib/rates";
+import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 
@@ -47,24 +47,11 @@ export function PlaceVerdict({
     if (!acs) return null;
     const reads = await Promise.all(
       t.measures.map(async (m) => {
-        const man = await loadManifest(boot.root, boot.datasets, m.dataset);
-        if (!man) return null;
-        // The latest whole year, so a few months of this year don't read as a quiet place.
-        let ef = await eventFrame(man, 9999, m.cat, undefined, "nta");
-        if (ef && ef.partial === ef.year && ef.years.includes(ef.year - 1))
-          ef = await eventFrame(man, ef.year - 1, m.cat, undefined, "nta");
-        if (!ef || ef.level !== "nta" || (m.cat && ef.cat !== m.cat)) return null;
-        const rows = ratesPer(
-          acs,
-          "nta",
-          "residents",
-          ef.frame.ids.flatMap((id, i) => {
-            const v = ef.frame.areas[i]!.value;
-            return v == null ? [] : [{ id, v }];
-          }),
-        );
+        const r = await ntaRates(boot, acs, places, { ...m, per: "residents" }).catch(() => null);
+        if (!r) return null;
+        const rows = r.rows;
         const read = readMeasure(m.cat ? `${m.dataset}.${m.cat}` : m.dataset, m.words, rows, ids);
-        return read ? { read, period: ef.period, rows } : null;
+        return read ? { read, period: r.period, rows } : null;
       }),
     );
     const ok = reads.filter((x): x is NonNullable<typeof x> => !!x);
