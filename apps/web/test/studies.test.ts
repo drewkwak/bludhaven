@@ -25,3 +25,10 @@ describe("studies", () => {
     expect(sum(st.months.control.slice(13)) / sum(st.months.control.slice(0, 12))).toBeLessThan(1.1);
   });
 });
+
+describe("where the sale study leads", () => {
+  test("stabilized loss rises with construction complaints, from the not-yet-sold baseline", () => {
+    const rows = studyOf("building-sales-and-construction")!.leads!.rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.share).toBeGreaterThan(rows[i - 1]!.share);
+  });
+});

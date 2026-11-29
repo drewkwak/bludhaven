@@ -22,6 +22,14 @@ export type Study = {
   /** Difference-in-differences ratio per complaint category. */
   categories: Cut[];
   cuts: { label: string; range: string; note: string }[];
+  /** Where the event leads: share of buildings with a later outcome, by how much of the pattern they showed. */
+  leads?: {
+    title: string;
+    body: string;
+    rows: { label: string; share: number; n: number }[];
+    before: string;
+    caveat: string;
+  };
   sure: string;
   notShown: string;
   method: string[];
@@ -74,6 +82,21 @@ export const STUDIES: Study[] = [
       { label: "Work contrary to plans", sold: 2.26 },
       { label: "Illegal conversion", sold: 1.42 },
     ],
+    leads: {
+      title: "Where it leads",
+      body: "The more construction complaints a building gets in the year after it is bought, the more likely it is to lose rent-stabilized apartments within two years. The same buildings also need about 1.5 times more emergency repairs by the city's own crews.",
+      rows: [
+        { label: "Not yet sold", share: 0.092, n: 2920 },
+        { label: "Bought, no complaints", share: 0.158, n: 1272 },
+        { label: "Bought, 1 complaint", share: 0.281, n: 89 },
+        { label: "Bought, 2 or 3", share: 0.306, n: 72 },
+        { label: "Bought, 4 or more", share: 0.4, n: 45 },
+      ],
+      before:
+        "Share of buildings that lost any rent-stabilized apartments from the year before the sale to two years after. In the year before the sale there is no such pattern: 4 to 12% in every group, with no rise.",
+      caveat:
+        "Counts come from the city's tax bills for buildings listed as stabilized in every year from 2018 to 2024, sales from 2019 to 2022. The buildings stay registered; individual apartments leave the rolls. Buildings that left the rolls entirely are not counted here, and do not show the pattern. The groups with complaints are small (45 to 89 buildings).",
+    },
     cuts: [
       { label: "Each year", range: "×4.8 to ×10.7", note: "2018 through 2022" },
       { label: "Each borough", range: "×3.6 to ×9.3", note: "Highest in Brooklyn" },
