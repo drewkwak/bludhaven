@@ -24,6 +24,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Right-click a place and pick "Everything here" to open the same view. It follows the selection,
   and the link keeps it (`?op=profile&e=tract:…&m=@all`).
 
+## 2026-11-28 21:30 — Bigger, brighter text
+
+- Text across the app is larger and brighter: body text is 14px (was 13), captions 13px (was 12),
+  headline sentences and values 16px (was 14). Main text is near-white, and the gray text is far
+  brighter: secondary text has 12:1 contrast (was 8.7:1), the faintest meta text 7.9:1 (was 5.4:1).
+- Text no longer renders in the thinner antialiased style on Macs, and the last hard-coded sizes
+  (chart ticks, figure labels) follow the shared sizes.
+
 ## 2026-11-28 21:30 — Ask runs on a shared question pool
 
 - Ask answers no longer show what each one cost. "How we got this" still names the models, the
@@ -34,6 +42,22 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - When the pool runs out, Ask says so and offers a way to chip in, showing first where the money
   goes: the card fee, 25% to keep the site running, and the rest as questions for everyone.
 - Someone asking a lot may be asked for a quick check that they're a person.
+
+## 2026-11-28 21:17 — Compare two homes
+
+- New page, /compare: put two addresses (up to four) side by side. Each home gets a card with when
+  it was built, its homes, its owner or landlord network, rent in its tract, and a short list of
+  what stands out, in plain sentences: "19 HPD violations in the last 12 months; the other has none".
+- Sections follow: the building, tenancy, safety, schools, getting around, flood risk and the
+  streets. Each one says which home comes out ahead, and only the measures that really differ are
+  open, drawn as bars. The rest fold into one line, such as "8 more measures: too close to call".
+- A building's own records are counts; crime, crashes, noise and the rest are rates per 1,000
+  residents for the tract. A home is called better only when the gap is bigger than chance. Every
+  number links to the records behind it.
+- Flood risk: FEMA's flood zone at the building and the city's stormwater maps, today and with
+  sea level rise.
+- The sex offender registry is linked to the state's own search rather than copied.
+- A building page has a "Compare with another home" link.
 
 ## 2026-11-28 20:59 — A new question starts from its own view
 

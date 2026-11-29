@@ -36,13 +36,23 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     notes: "Every restaurant's latest inspection: score, letter grade, critical violations and closures. A restaurant fails when the health department closed it, its latest grade is C, or its latest score is 28 or more (the C range). Initial inspections scoring 28+ have no grade until re-inspection, so they count as failing.",
   },
   lotfacts: {
-    id: "lotfacts", name: "School zones, nearest subway and park by lot", source: "NYC Department of Education, MTA, NYC Parks",
+    id: "lotfacts", name: "School zones, transit, parks and flood risk by lot", source: "NYC Department of Education, MTA, NYC Parks, FEMA, NYC DEP",
     sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
-    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more. Straight-line distances from the lot's PLUTO point.",
+    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios. Straight-line distances and flood zones at the lot's PLUTO point.",
   },
   schools: {
     id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",
     sourceUrl: NYC("dnpx-dfnc"), geography: "Schools", cadence: "Yearly", licence: OPEN, domain: "education",
     notes: "Every public school with a School Quality Report, by DBN, with its latest year's headline measures beside DOE's comparison group average: average student proficiency in ELA and math (DOE's 1–4.5 scale, 3 is proficient) and attendance for elementary and middle schools; 4- and 6-year graduation, college enrollment within 18 months and attendance for high schools. Locations from DOE's 2019–20 school points; schools opened since have none.",
+  },
+  environment: {
+    id: "environment", name: "Air quality and heat vulnerability", source: "NYC Department of Health and Mental Hygiene (NYC Community Air Survey, Heat Vulnerability Index)",
+    sourceUrl: NYC("c3uy-2p5r"), geography: "Community districts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
+    notes: "Yearly fine particles (PM2.5) and nitrogen dioxide annual means and summer ozone from the NYC Community Air Survey, by community district since 2009; NTAs and tracts take their district's value. The Heat Vulnerability Index ranks ZIPs from 1 (least) to 5 (most vulnerable to heat-related illness and death).",
+  },
+  precincts: {
+    id: "precincts", name: "NYPD by precinct", source: "New York City Police Department",
+    sourceUrl: NYC("y76i-bdw7"), geography: "Police precincts", cadence: "Quarterly", licence: OPEN, domain: "safety",
+    notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
   },
 };

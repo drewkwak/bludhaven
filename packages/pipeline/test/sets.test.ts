@@ -77,3 +77,40 @@ test("the school query asks only for the headline measures", async () => {
   expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
   for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
 });
+
+test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
+  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/flood");
+  expect(femaCode("AE", null)).toBe("AE");
+  expect(femaCode("VE", null)).toBe("VE");
+  expect(femaCode("X", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD")).toBe("0.2%");
+  expect(femaCode("X", "AREA OF MINIMAL FLOOD HAZARD")).toBeNull();
+  const tiles = femaTiles();
+  expect(tiles.length).toBeGreaterThan(50);
+  expect(tiles[0]).toBe("-74.2700,40.4900,-74.2100,40.5500");
+  expect(femaQuery(tiles[0]!, 2000).where).toContain("DFIRM_ID = '360497'");
+  const dir = "NYCFloodStormwaterFloodMaps/NYC Stormwater Flood Map - ";
+  expect(scenarioOf(`${dir}Limited Flood (1.77 inches per hr) with Current Sea Levels/NYC_Stormwater_Flood_Map_Limited_Flood_1_77_inches_per_hr_with_Current_Sea_Levels.gdb`)).toBe(0);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with Current Sea Levels/x.gdb`)).toBe(1);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`)).toBe(2);
+  expect(scenarioOf(`${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`)).toBe(3);
+});
+
+test("environment: NTAs map to their community district", async () => {
+  const { cdOfNta, yearOf } = await import("../src/sets/environment");
+  expect(cdOfNta("BK0101")).toBe("301");
+  expect(cdOfNta("MN1201")).toBe("112");
+  expect(cdOfNta("SI0391")).toBe("503");
+  expect(cdOfNta("MN6401")).toBeNull(); // Central Park, a joint interest area
+  expect(cdOfNta("QN8001")).toBeNull();
+  expect(yearOf("2022")).toBe(2022);
+  expect(yearOf("2015-2017")).toBeNull();
+});
+
+test("precincts: yearly counts grouped by the recorded precinct", async () => {
+  const { precinctQuery, PRECINCT_MEASURES, LAW_CAT } = await import("../src/sets/precincts");
+  const c = precinctQuery(PRECINCT_MEASURES.complaints![0]!, 2024);
+  expect(c.$select).toBe("addr_pct_cd as p, law_cat_cd as c, count(*) as n");
+  expect(c.$where).toBe("cmplnt_fr_dt >= '2024-01-01T00:00:00' and cmplnt_fr_dt < '2025-01-01T00:00:00'");
+  expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe("p");
+  expect(LAW_CAT.FELONY).toBe(LAW_CAT.F);
+});
