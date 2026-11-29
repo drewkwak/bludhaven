@@ -28,6 +28,9 @@ import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
 import type { AskState, Next } from "../ask/AnswerCard";
+import type { Parsed } from "../../lib/parse";
+
+type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
@@ -54,9 +57,35 @@ interface AddressHit { label: string; lon: number; lat: number; tract: string | 
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
 
-export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
+/**
+ * Moves the view. `fresh` marks a new question: the view is replaced, not patched (lib/viewState),
+ * and any answer still on its way for an older question is dropped.
+ */
+export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: boolean }) => void;
 
-export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+type Place = NonNullable<Parsed["place"]>;
+
+export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+  // Ask: questions the local parser can't read go to the server; the answer is a view plus a
+  // headline whose slots are filled here, from what the map draws. The card belongs to one
+  // question (askFor): when the URL's question is another, the card goes, and a request still
+  // running for it is aborted, so a late answer never lands on a newer question.
+  const [ask, setAsk] = useState<AskState | null>(null);
+  const askCtl = useRef<AbortController | null>(null);
+  const askFor = useRef<string | undefined>(undefined);
+  // Answers by question, so Back and Forward bring a question's card back with its view.
+  const answers = useRef(new Map<string, AskDone>());
+  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
+  const [building, setBuilding] = useState<Building | null>(null);
+  const nav = useCallback<Nav>((patch, opts) => {
+    if (opts?.fresh) {
+      askCtl.current?.abort();
+      askFor.current = undefined;
+      setAsk(null);
+      setBuilding(null);
+    }
+    navUrl(patch, opts);
+  }, [navUrl]);
   const rent = boot.datasets.rent!;
   const geo = boot.datasets.geo!;
   const r = resolve(rent, search);
@@ -89,7 +118,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && search.layers.join() === "rent,boro";
 
   const select = useCallback(
-    (id: string | null, how: "map" | "list" | "search" = "map", add = false) => {
+    (id: string | null, how: "map" | "list" | "search" = "map", add = false, question?: Partial<ViewSearch>) => {
       if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
@@ -98,15 +127,22 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
       if (id.startsWith("nycha:")) return nav({ sel: [id] }, { push: true });
-      const lv = r?.info.level ?? "tract";
-      // An open profile follows the selection: "this tract" is whichever tract is picked.
-      const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) } : {};
-      nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
+      // A searched tract is a new question: the view starts over at the tract level.
+      if (question) nav({ ...question, level: "tract", sel: [`tract:${id}`] }, { push: true, fresh: true });
+      else {
+        const lv = r?.info.level ?? "tract";
+        // An open profile follows the selection: "this tract" is whichever tract is picked. Any other
+        // panel answered a question about other places, so a click on the map moves the subject to
+        // the clicked place and the panel goes with it, rather than describing something else.
+        const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) }
+          : search.query && how === "map" ? { query: undefined, q: undefined } : {};
+        nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
+      }
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
         const n = places.nta[id];
         const c = t ? ([t[3], t[4]] as [number, number]) : n ? ([n[2], n[3]] as [number, number]) : undefined;
-        if (c) stage.current?.fly(c, r?.info.level === "tract" ? 13.3 : 12.2, "place");
+        if (c) stage.current?.fly(c, question || r?.info.level === "tract" ? 13.3 : 12.2, "place");
       }
     },
     [nav, places, r?.info.level, search.sel, search.query],
@@ -118,8 +154,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const selNta = sel?.kind === "nta" ? sel.id : undefined;
   const selInside = useMemo(() => (selNta && places ? tractsIn({ kind: "nta", id: selNta }, places) : undefined), [selNta, places]);
   const setFocus = useCallback(
-    (f: string | undefined, _how: "search" | "list" = "search") => {
-      nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
+    (f: string | undefined, _how: "search" | "list" = "search", question?: Partial<ViewSearch>) => {
+      if (question) nav({ ...question, focus: f, sel: [], level: "tract" }, { push: true, fresh: true });
+      else nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
       const ff = parseFocus(f, places);
       if (ff?.bbox) stage.current?.fitBox(ff.bbox);
     },
@@ -189,9 +226,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
-    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
+    // Ranked by neighborhood or ZIP code (QA-57: "cheapest neighborhood in Manhattan"), a focus becomes the areas at that level.
+    const lv = r.info.level;
+    const within = lv === "nta" || lv === "zip" ? withinAt(lv, inside, places) : inside;
+    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!within || within.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
     return rankTop(xs, search.rank).rows;
-  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer, places]);
+  }, [search.rank, fr, inside, r?.lens, r?.info.level, evFrame, evWorking, rates, rankPer, places]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -217,6 +257,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
+  const areaWords = r?.info.level === "nta" ? "neighborhoods" : r?.info.level === "zip" ? "ZIP codes" : "tracts";
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
   const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
   const caption = !r ? undefined
@@ -231,9 +272,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
-          ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
           : ranked
-            ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
             : focus && inside
               ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
               : undefined;
@@ -250,30 +291,27 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
   if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
-  // Ask: questions the local parser can't read go to the server; the answer is a view plus a
-  // headline whose slots are filled here, from what the map draws.
-  const [ask, setAsk] = useState<AskState | null>(null);
-  const askCtl = useRef<AbortController | null>(null);
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   // The shared question pool, read after each answer (never on the first view).
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
-  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
-  const [building, setBuilding] = useState<Building | null>(null);
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // An address lands on its building: the building page when building records are published and the
   // address has a tax lot; otherwise an address card over the tract it sits in, never a bare tract.
   const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string) => {
-    setBuilding({ label: p.name, ...(q ? { q } : {}) });
     const toTract = () => {
+      // One step in history: the question, the address and its tract, as a fresh view.
+      const asked = q ?? p.name;
       // From our index the tract is known; from GeoSearch, read it off the map under the pin.
       if (/^\d{11}$/.test(p.id)) {
-        nav({ level: "tract", focus: undefined, sel: [`tract:${p.id}`] }, { push: true });
+        nav({ q: asked, level: "tract", sel: [`tract:${p.id}`] }, { push: true, fresh: true });
         void stage.current?.areaAt(p.center[0], p.center[1]);
       } else {
-        nav({ level: "tract", focus: undefined }, { push: true });
-        void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
+        nav({ q: asked, level: "tract" }, { push: true, fresh: true });
+        void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && navUrl({ sel: [`tract:${id}`] }, { push: false }));
       }
+      // After the fresh navigation, which clears the last address card.
+      setBuilding({ label: p.name, ...(q ? { q } : {}) });
     };
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
@@ -293,6 +331,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
+    askCtl.current = null;
     trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined);
     landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
     return true;
@@ -301,28 +340,32 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
+    askFor.current = q;
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, (search.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (search.sel.length || search.focus))) && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
+    // The view the question was asked from goes with a follow-up or a "here", so the model reads which place is meant.
+    askQuestion(q, (from.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (from.sel.length || from.focus))) && !deep ? serializeSearch(from) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
-          // Restored, not merged: a focus, year or baseline the answer doesn't name must not linger
-          // from the view before it ("harlem vs east harlem" after a Brooklyn question).
-          nav({ ...restoreSearch(a.search), q }, { push: true });
+          // Replaced, not merged: nothing the answer doesn't name lingers from the view before it
+          // ("harlem vs east harlem" after a Brooklyn question). It replaces the history entry the
+          // question opened, so Back goes to the question before.
+          navUrl({ ...restoreSearch(a.search), q }, { push: false, fresh: true });
           // The map frames what the answer is about: the focused place, or the asked tract.
           const f = parseFocus(next.focus, places);
           const tr = next.sel[0]?.startsWith("tract:") ? places?.tract[next.sel[0].slice(6)] : undefined;
           if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
         }
+        answers.current.set(q, { status: "done", answer: a });
         setAsk({ status: "done", answer: a });
       })
       .catch((e: unknown) => {
@@ -330,35 +373,55 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
-  }, [nav, search, places]);
+  }, [navUrl, search, places]);
   const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
-    if (deep || turnstile) return askModel(q, deep, turnstile, via);
+    if (turnstile) return askModel(q, deep, turnstile, via);
+    // A new question replaces the view at once: the old place, layers and panel go now, not when
+    // the answer arrives, and Back returns to the view it was asked from.
+    const from = search;
+    if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
+    setBuilding(null);
+    if (deep) return askModel(q, deep, turnstile, via, from);
     // "Everything about this tract", a building by its address, two to compare, or "this
     // building": answered from the screen and the address index, with no model call
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     const ctl = (askCtl.current = new AbortController());
+    askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
+    // The map's reading of a panel answer loads beside the answer (lib/queryView).
+    const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: from, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
         if (!r) {
-          if (await addressFallback(q, ctl.signal).catch(() => false)) { nav({ q, rank: undefined, steps: [] }, { push: false }); return setAsk(null); }
+          if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
-          return askModel(q, deep, turnstile, via);
+          return askModel(q, deep, turnstile, via, from);
         }
         // Answered here with no model: it still goes in the question log (ADR 0017).
         trackQuestion("parse", q);
+        askFor.current = undefined;
         setAsk(null);
-        if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
-        else pageLoad(r.href);
+        // The map shows what the panel answers: its places selected, its one dataset drawn.
+        if (r.kind === "query") {
+          const { viewOfQuery } = await qv;
+          if (ctl.signal.aborted) return;
+          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+        } else pageLoad(r.href);
       });
-  }, [nav, search, building, askModel, routes, addressFallback]);
+  }, [navUrl, search, building, askModel, routes, addressFallback, boot]);
   useEffect(() => {
-    // A new typed question, or leaving the answer's question, closes the card.
-    if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
+    // The card belongs to one question. When the URL's question is another (a new search, Back,
+    // Forward, a click that moves the subject), the card goes and anything still asking is
+    // aborted; a question answered before brings its card back.
+    if (search.q === askFor.current) return;
+    askCtl.current?.abort();
+    const again = search.q ? answers.current.get(search.q) : undefined;
+    askFor.current = again ? search.q : undefined;
+    setAsk(again ?? null);
   }, [search.q]);
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
@@ -470,10 +533,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
-        onPlace={(p) => {
-          if (p.kind === "tract") select(p.id, "search");
-          else if (p.kind === "address") landAddress(p);
-          else setFocus(`${p.kind}:${p.id}`);
+        onPlace={(p: Place, question?: Partial<ViewSearch>) => {
+          if (p.kind === "address") return landAddress(p, question?.q);
+          if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
+          setFocus(`${p.kind}:${p.id}`, "search", question ?? {});
         }}
         onCompare={(pts) => {
           const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -505,7 +568,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
-          onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
+          onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); askFor.current = undefined; setAsk(null); }}
           onView={(v) => {
             if (!answer) return;
             track("followup", "view", answer.how.qid);
@@ -513,6 +576,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             // Clicks on the opened view still count toward the question that led to it.
             const a = { ...local, how: { ...local.how, ...(answer.how.qid ? { qid: answer.how.qid } : {}) } };
             askedRef.current = { q: a.q, how: a.how };
+            askFor.current = a.q;
+            answers.current.set(a.q, { status: "done", answer: a });
             nav({ ...v.patch, q: a.q }, { push: true });
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
@@ -528,12 +593,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           </div>
         ) : null}
         {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
-        {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
-        <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
+            Under a panel answer with no place picked, the city's rent dossier would describe something
+            the question didn't ask about, so it stays out until a place is chosen. */}
+        {search.query && !sel && !search.focus ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />
-        </div>
+        </div>}
       </Sheet>
     </div>
   );

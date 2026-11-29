@@ -140,7 +140,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) patch.level = "nta";
+  // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 

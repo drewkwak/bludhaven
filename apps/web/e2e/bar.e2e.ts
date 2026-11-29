@@ -123,3 +123,14 @@ test("a name that covers several neighborhoods reads all of them, by name", asyn
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
   await readsClean(page, "restaurants in Bushwick");
 });
+
+test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("cheapest neighborhood in manhattan");
+  await commandLine(page).press("Enter");
+  // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  await expect(page).toHaveURL(/[?&]level=nta/);
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side).toContainText("Lowest rent");
+});

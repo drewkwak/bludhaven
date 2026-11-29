@@ -9,6 +9,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
   them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
 ## 2026-11-29 11:00 — "Couldn't find that home"
 
 - A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot

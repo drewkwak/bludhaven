@@ -132,3 +132,14 @@ test("on a narrower window the building page's columns stack instead of drawing 
   expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
   expect(right!.height).toBeGreaterThan(100);
 });
+
+test("a record type on a tract page opens those records on the map, the tract selected", async ({ page }) => {
+  await open(page, "/t/36047026900");
+  const link = page.getByRole("link", { name: /: show the records$/ }).first();
+  // The fixture has no lot-level files, so the named buildings are checked on staging; here the
+  // link must land on the map with that dataset drawn and the tract selected.
+  const name = (await link.textContent())!;
+  await link.click();
+  await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
+});
