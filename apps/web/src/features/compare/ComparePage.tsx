@@ -123,6 +123,8 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const letters = two ? [LETTERS[0]!, LETTERS[vs]!] : ["A"];
   const names = askedNames(entities);
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
+  // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
+  const gone = !!v?.notFound?.length || (!!e && !entities.length);
   const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
 
   return (
@@ -145,7 +147,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       leftLabel={p?.es[0]?.title ?? "First home"}
       left={<>
           {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
+            : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away.</p>}</div>}
       </>}
       midLabel="Map and verdict"
       mid={<>
@@ -154,6 +156,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       </>}
       rightLabel={two ? p!.es[1]!.title : "Add a home"}
       right={<>
+          {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
               {entities.slice(1).map((x, k) => (
@@ -164,10 +167,25 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             </div>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
+            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>
+            // One address box at a time: the second opens once the first is picked.
+            : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> The second home goes here once the first is picked.</p></div>}
           {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} names={names} m={m} compact /></div> : null}
       </>}
     />
+  );
+}
+
+/** The homes a link asked for that the city's files don't have, named, with what to do instead. */
+function Gone({ gone, raw }: { gone: { title: string; why: string }[]; raw?: string }) {
+  return (
+    <div role="status" {...stylex.props(s.gone)}>
+      <b {...stylex.props(s.goneH)}>{gone.length ? `Couldn't find ${andList(gone.map((x) => x.title))}` : "Couldn't find that home"}</b>
+      <p {...stylex.props(s.p)}>
+        {gone.length ? gone.map((x) => x.why).filter((w, i, a) => w && a.indexOf(w) === i).join(" ") : `The link names ${raw ? `“${raw.slice(0, 40)}”` : "nothing"}, which isn't a tax lot, tract or neighborhood the city lists.`}
+        {" "}Search for the address instead{gone.length ? "; it was left out of the comparison" : ""}.
+      </p>
+    </div>
   );
 }
 
@@ -702,6 +720,8 @@ const s = stylex.create({
     ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "4px" } },
   where: { marginTop: "4px", color: color.fg2 },
   warn: { marginTop: "6px", color: color.danger },
+  gone: { display: "grid", gap: "6px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  goneH: { fontSize: t.lg, fontWeight: t.w600, color: color.fg },
   lede: { margin: 0, padding: "16px 22px 18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
   n: { color: color.fg, fontWeight: t.w600, fontVariantNumeric: "tabular-nums" },
   nBad: { color: color.danger },

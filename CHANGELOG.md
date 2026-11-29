@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
 
 ## 2026-11-29 11:05 — A first visit says what this is
 
