@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:05 — Three homes compared as three, and one count of open violations
+
+- Add a third home to a comparison and the verdict now covers all of them: which home reads better
+  than each of the others (or that none does), and every pair's score. Click a pair with A to see
+  it side by side. The new home is the one shown first, and the month-by-month records list every
+  home, not only the first two.
+- A building page gave two counts of open violations (12 in the report card, 13 under Still open).
+  Both now use HPD's live list of open violations, which is newer than the monthly records.
+- The street map's legend sits on its own plate, so a street name under it no longer runs through
+  "Same block".
+
 ## 2026-11-29 09:35 — A building goes by the address you searched
 
 - Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with

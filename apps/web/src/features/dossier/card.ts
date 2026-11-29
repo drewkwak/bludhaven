@@ -9,6 +9,18 @@ export function openViolations(lot: Lot) {
   return { all, c: laneSum(lot.e["hpdviol.open:C"]), b: laneSum(lot.e["hpdviol.open:B"]), a: laneSum(lot.e["hpdviol.open:A"]) };
 }
 
+/**
+ * One count of open violations for the whole page. HPD's live open list (the hpdopen set) is newer
+ * than the monthly lane, so when it has the lot its counts win; the report card and "Still open"
+ * then agree.
+ */
+export function openCounts(lot: Lot, live?: Partial<Record<"C" | "B" | "A" | "I", number>> | null) {
+  const lane = openViolations(lot);
+  if (!live) return lane;
+  const all = Object.values(live).reduce((a: number, b) => a + (b ?? 0), 0);
+  return all ? { all, c: live.C ?? 0, b: live.B ?? 0, a: live.A ?? 0 } : lane;
+}
+
 /** The latest bedbug filing: its month and the units it reported infested. */
 export function lastBedbug(lot: Lot) {
   const f = lot.e.bedbug;

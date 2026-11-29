@@ -434,3 +434,19 @@ describe("compare: worth knowing, with what counts against a home", () => {
     for (const g of PRESETS.home!.groups) for (const d of g.measures) if (d.lane) expect(skip.has(d.lane.split(":")[0]!)).toBe(true);
   });
 });
+
+import { tournament } from "../src/features/compare/digest";
+describe("tournament (three or more homes)", () => {
+  test("names the home that reads better than each of the others", () => {
+    // C (2) beats A and B; A beats B.
+    const t = tournament(3, (i, j) => (j === 2 ? { a: 1, b: 5 } : { a: 4, b: 2 }));
+    expect(t.best).toBe(2);
+    expect(t.beats).toEqual([[1], [], [0, 1]]);
+    expect(t.pairs.find((p) => p.i === 0 && p.j === 2)).toEqual({ i: 0, j: 2, win: 2, of: 6, by: 5 });
+  });
+  test("no best when the pairs go around in a circle or tie", () => {
+    const circle = tournament(3, (i, j) => (i === 0 && j === 1 ? { a: 3, b: 1 } : i === 1 ? { a: 3, b: 1 } : { a: 1, b: 3 }));
+    expect(circle.best).toBeNull();
+    expect(tournament(3, () => ({ a: 2, b: 2 })).pairs.every((p) => p.win === null)).toBe(true);
+  });
+});
