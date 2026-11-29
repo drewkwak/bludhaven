@@ -286,3 +286,42 @@ test("str reads a Socrata cell as text and never prints [object Object]", async 
   const { str } = await import("../src/sets/projects");
   expect([str("C"), str(1012340001), str(true), str(null), str(undefined), str({ a: 1 }), str(["x"])]).toEqual(["C", "1012340001", "true", "", "", "", ""]);
 });
+
+test("a bracket median interpolates inside the middle bracket and reads the open top as 'this or more'", async () => {
+  const { bracketMedian, INCOME_BRACKETS } = await import("../src/sets/acs");
+  const z = INCOME_BRACKETS.map(() => 0);
+  // 100 households: 40 under $10k, 20 in $10–15k, 40 at $200k+. The 50th falls halfway into $10–15k.
+  const a = [...z]; a[0] = 40; a[1] = 20; a[15] = 40;
+  expect(bracketMedian(a)).toBe(12500);
+  const top = [...z]; top[15] = 10; top[0] = 1;
+  expect(bracketMedian(top)).toBe(200000);
+  expect(bracketMedian(top, INCOME_BRACKETS, "null")).toBeNull();
+  expect(bracketMedian(z)).toBeNull();
+});
+
+test("older tracts carry onto 2020 tracts by land share, and NYC rows only", async () => {
+  const { parseTractRelationship, crosswalkBrackets, sumBrackets, INCOME_BRACKETS } = await import("../src/sets/acs");
+  const text = [
+    "﻿OID_TRACT_20|GEOID_TRACT_20|AREALAND_TRACT_20|GEOID_TRACT_10|AREALAND_TRACT_10|AREALAND_PART",
+    "1|36061000100|100|36061000100|200|100",
+    "2|36061000200|100|36061000100|200|100",
+    "3|36061000200|100|36061000300|50|50",
+    "4|06001400100|100|06001400100|100|100",
+  ].join("\n");
+  const rel = parseTractRelationship(text);
+  expect([...rel.keys()]).toEqual(["36061000100", "36061000200"]);
+  const b = (n: number) => INCOME_BRACKETS.map((_, i) => (i === 0 ? n : 0));
+  const out = crosswalkBrackets(new Map([["36061000100", b(10)], ["36061000300", b(4)]]), rel);
+  expect(out.get("36061000100")![0]).toBe(5);
+  expect(out.get("36061000200")![0]).toBe(9);
+  expect(sumBrackets(out, () => "x").get("x")![0]).toBe(14);
+});
+
+test("Data API bracket rows key tracts and counties by their full GEOIDs", async () => {
+  const { parseApiBrackets, INCOME_BRACKETS } = await import("../src/sets/acs");
+  const cols = INCOME_BRACKETS.map((_, i) => `B19001_${String(i + 2).padStart(3, "0")}E`);
+  const t = parseApiBrackets([["NAME", ...cols, "state", "county", "tract"], ["x", ...cols.map((_, i) => String(i)), "36", "061", "000100"]], "tract");
+  expect(t.get("36061000100")![3]).toBe(3);
+  const c = parseApiBrackets([["NAME", ...cols, "state", "county"], ["x", ...cols.map(() => "-666666666"), "36", "005"]], "county");
+  expect(c.get("36005")!.every((v) => v === 0)).toBe(true);
+});
