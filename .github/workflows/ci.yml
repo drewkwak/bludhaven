@@ -36,6 +36,8 @@ jobs:
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
     steps:
       - uses: actions/checkout@v4
+      # setup-bun unpacks a zip; Playwright's image has no unzip.
+      - run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
       - run: bun install --frozen-lockfile
