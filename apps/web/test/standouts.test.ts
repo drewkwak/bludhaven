@@ -8,7 +8,9 @@ const base: Standout = { m: "rodents.active", label: "Rodent inspections: active
 describe("worth knowing", () => {
   test("a category reads before its dataset", () => {
     expect(measureWords("Rodent inspections: active rat signs")).toBe("active rat signs (Rodent inspections)");
-    expect(measureWords("Evictions")).toBe("Evictions");
+    expect(measureWords("Evictions")).toBe("evictions");
+    expect(measureWords("DOB complaints: boiler")).toBe("boiler (DOB complaints)");
+    expect(standoutSentence({ ...base, borough: "Bronx" }, "nta")).toContain("of the Bronx's 54");
   });
   test("near the top: the rank in the borough", () => {
     expect(standoutSentence(base, "nta")).toBe("The highest rate of active rat signs (Rodent inspections) of Brooklyn's 54 neighborhoods, 4.2 times the borough's.");
