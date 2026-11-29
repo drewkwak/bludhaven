@@ -27,10 +27,17 @@ publishes a findings file (C10, `packages/schema/src/finding.ts`) as the `findin
    records (one building, one sweep) do not pass as signal.
 5. **Effect floor.** A rate ratio of at least 1.5 (or at most 1/1.5) and at least 20 records.
 6. **Data changes.** A citywide jump inside one month, or many places shifting in the same month,
-   is labelled a data change, and place findings starting that month are held.
-7. **Templates.** Sentences and caveats come from templates fed by the finding's numbers. They say
+   is labelled a data change, and place findings starting that month are held. So are records
+   that move between places: a fall in one neighborhood beside a rise in another of the same
+   borough within two months (a geocoder or a booking location changed). Ratios past 10 times
+   either way are coverage, not patterns.
+7. **Scope.** Twenty-one Tier 1 datasets of things that happen in places; shifts in the last
+   36 months only; places with fewer than 500 homes (airports, parks, cemeteries) left out; sales
+   given nine months to settle. The first scan of all 213 monthly datasets returned 3,247
+   findings, most of them paperwork moving between offices.
+8. **Templates.** Sentences and caveats come from templates fed by the finding's numbers. They say
    "ran 2.1 times its usual share", never "because" or "caused".
-8. **Review.** Findings that pass go to `review` until a person approves them
+9. **Review.** Findings that pass go to `review` until a person approves them
    (`bun pipeline findings:approve`). After the first batch, `FINDINGS_AUTOPUBLISH=1` lets passing
    findings publish on their own. A published finding that stops holding is retired with the
    reason, not deleted.
