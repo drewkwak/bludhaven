@@ -2,7 +2,8 @@
 // order, back faces culled. Neighbors are dim line on faces of the stage's own tone; the lot's
 // building is near-white line with its floors drawn, and floors with an open violation tinted.
 // Runs in the worker on an OffscreenCanvas, or on the main thread where there is none.
-import type { Scene, XY } from "./scene";
+import type { Prism, Scene, XY } from "./scene";
+import type { Sun, WallCell } from "./sun";
 
 export interface Palette {
   face: string;
@@ -14,6 +15,16 @@ export interface Palette {
   ghostEdge: string;
   openC: string;
   openOther: string;
+  sunWall: string;
+  sunGround: string;
+}
+/** The sun view's layer (ADR 0023): the sun now, the lot's wall cells and which are lit, and what casts shadows. */
+export interface SunLayer {
+  sun: Sun;
+  cells: readonly WallCell[];
+  /** One flag per cell: in direct sun now. */
+  lit: Uint8Array;
+  casters: readonly Prism[];
 }
 export interface Camera {
   yaw: number;
@@ -43,7 +54,7 @@ export function fit(scene: Scene, cam: Camera) {
 /** A pitch that shows a low building's roof and a tower's height. */
 export const pitchFor = (top: number) => (top > 60 ? 0.42 : top > 25 ? 0.52 : 0.6);
 
-export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number): Anchors {
+export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number, sun?: SunLayer | null): Anchors {
   const { scale, oy } = fit(scene, cam);
   const c = Math.cos(cam.yaw),
     s = Math.sin(cam.yaw),
@@ -64,10 +75,51 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
 
   ctx.clearRect(0, 0, cam.w, cam.h);
   ctx.lineJoin = "round";
+  // Sunlit ground: a faint plate, cut back to the water where a building's shadow falls.
+  const byWall = new Map<string, number[]>();
+  if (sun) {
+    sun.cells.forEach((c, i) => {
+      if (sun.lit[i]) (byWall.get(c.wall) ?? byWall.set(c.wall, []).get(c.wall)!).push(i);
+    });
+    const R = scene.view * 1.15;
+    ctx.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2,
+        q = P(Math.cos(a) * R, Math.sin(a) * R, 0);
+      if (i) ctx.lineTo(q[0], q[1]);
+      else ctx.moveTo(q[0], q[1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = pal.sunGround;
+    ctx.fill();
+    if (sun.sun.alt > 0.005) {
+      const k = 1 / Math.tan(sun.sun.alt),
+        sx = -Math.sin(sun.sun.az) * k,
+        sy = -Math.cos(sun.sun.az) * k;
+      ctx.fillStyle = pal.ghostFace;
+      for (const p of sun.casters) {
+        const L = p.z1 * rise,
+          r = p.rings[0]!;
+        // Only shadows that can reach the plate.
+        if (p.d - L * k > R + 20) continue;
+        const t = (q: XY) => P(q[0] + sx * L, q[1] + sy * L, 0);
+        poly(r.map((q) => P(q[0], q[1], 0)));
+        ctx.fill();
+        poly(r.map(t));
+        ctx.fill();
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i]!,
+            b = r[(i + 1) % r.length]!;
+          poly([P(a[0], a[1], 0), P(b[0], b[1], 0), t(b), t(a)]);
+          ctx.fill();
+        }
+      }
+    }
+  }
 
   // Back to front by each prism's middle.
   const order = scene.prisms
-    .map((p) => {
+    .map((p, pi) => {
       const r = p.rings[0]!;
       let x = 0,
         y = 0;
@@ -75,30 +127,39 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
         x += q[0];
         y += q[1];
       }
-      return { p, d: P(x / r.length, y / r.length, ((p.z0 + p.z1) / 2) * rise)[2] };
+      return { p, pi, d: P(x / r.length, y / r.length, ((p.z0 + p.z1) / 2) * rise)[2] };
     })
     .sort((a, b) => b.d - a.d);
 
   const fade = (d: number) => Math.max(0.2, 1 - d / (scene.view * 1.4));
-  for (const { p } of order) {
+  for (const { p, pi } of order) {
     const z0 = p.z0 * rise,
       z1 = p.z1 * rise,
       T = p.target;
     ctx.globalAlpha = T ? 1 : fade(p.d);
-    const walls: { d: number; a: XY; b: XY }[] = [];
-    for (const r of p.rings)
+    const walls: { d: number; a: XY; b: XY; key: string }[] = [];
+    p.rings.forEach((r, ri) => {
       for (let i = 0; i < r.length; i++) {
         const a = r[i]!,
           b = r[(i + 1) % r.length]!;
-        if (faces(a, b)) walls.push({ d: (P(a[0], a[1], z0)[2] + P(b[0], b[1], z0)[2]) / 2, a, b });
+        if (faces(a, b)) walls.push({ d: (P(a[0], a[1], z0)[2] + P(b[0], b[1], z0)[2]) / 2, a, b, key: `${pi}:${ri}:${i}` });
       }
+    });
     walls.sort((x, y) => y.d - x.d);
-    for (const { a, b } of walls) {
+    for (const { a, b, key } of walls) {
       poly([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
       ctx.fillStyle = T ? pal.face : pal.ghostFace;
       ctx.fill();
+      if (T && sun) {
+        ctx.fillStyle = pal.sunWall;
+        for (const i of byWall.get(key) ?? []) {
+          const c = sun.cells[i]!;
+          poly([P(c.a[0], c.a[1], c.z0 * rise), P(c.b[0], c.b[1], c.z0 * rise), P(c.b[0], c.b[1], c.z1 * rise), P(c.a[0], c.a[1], c.z1 * rise)]);
+          ctx.fill();
+        }
+      }
       if (T) {
-        for (const f of scene.lit) {
+        for (const f of sun ? [] : scene.lit) {
           const f0 = (f.floor - 1) * scene.floorM * rise,
             f1 = Math.min(z1, f0 + scene.floorM * rise);
           poly([P(a[0], a[1], f0), P(b[0], b[1], f0), P(b[0], b[1], f1), P(a[0], a[1], f1)]);

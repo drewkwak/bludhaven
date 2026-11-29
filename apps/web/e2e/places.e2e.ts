@@ -36,6 +36,23 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   expect(errors).toEqual([]);
 });
 
+// The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
+test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  await page.getByRole("button", { name: "Sun" }).click();
+  await page.getByRole("button", { name: "Dec 21" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sun up about/ })).toBeVisible();
+  const clock = page.getByRole("slider", { name: "Time of day" });
+  await clock.fill("720");
+  await expect(page.getByRole("img", { name: /^Sun on 475 Tompkins Avenue: 475 Tompkins Avenue, 12:00 PM · sun 2\d° up in the south/ })).toBeVisible();
+  // One lane and one table row per floor of a five-storey building.
+  for (let f = 1; f <= 5; f++) await expect(page.getByRole("img", { name: new RegExp(`^Floor ${f}: `) })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("South side");
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("the server-rendered HTML already holds the building's facts", async ({ request }) => {
   const html = await (await request.get("/b/3018520001")).text();
   expect(html).toContain("475 Tompkins Avenue");
