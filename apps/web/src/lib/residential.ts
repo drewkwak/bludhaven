@@ -10,7 +10,8 @@ export const isResidentialNta = (id: string) => {
 };
 
 /** Said under a ranking that leaves them out. */
-export const NON_RESIDENTIAL_NOTE = "Parks, cemeteries, airports and Rikers Island are left out: few people live there, so a rate per resident means little.";
+export const NON_RESIDENTIAL_NOTE =
+  "Parks, cemeteries, airports and Rikers Island are left out: few people live there, so a rate per resident means little.";
 
 /** Fewest residents a ZIP code needs to rank per resident (ZIP 11430 is JFK Airport, with about 600). */
 export const MIN_ZIP_RESIDENTS = 2000;

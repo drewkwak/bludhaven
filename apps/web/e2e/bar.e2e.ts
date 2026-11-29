@@ -47,10 +47,15 @@ for (const u of USEFUL) {
       return;
     }
     // A page, a query panel, or Ask's answer: whichever comes first.
-    await expect.poll(async () => {
-      const o = await outcome(page);
-      return o.path !== "/" || o.query || !!o.ask;
-    }, { timeout: 30_000, message: `${u.q} opened nothing` }).toBe(true);
+    await expect
+      .poll(
+        async () => {
+          const o = await outcome(page);
+          return o.path !== "/" || o.query || !!o.ask;
+        },
+        { timeout: 30_000, message: `${u.q} opened nothing` },
+      )
+      .toBe(true);
     const o = await outcome(page);
     expect(o.ask ?? "", `${u.q} fell to the nearest-data list`).not.toMatch(/Nearest data/i);
     expect(o.path !== "/" || o.query || !!o.ask, `${u.q}: ${JSON.stringify(o)}`).toBe(true);
@@ -78,5 +83,15 @@ test("a neighborhood picked from the 'which neighborhood' panel answers for it",
   await page.getByRole("combobox", { name: "Neighborhood" }).fill("Bushwick (East)");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeHidden();
-  await expect.poll(() => new URL(page.url()).searchParams.has("op") || page.getByRole("region", { name: "Answer" }).count().then((n) => n > 0), { timeout: 30_000 }).toBe(true);
+  await expect
+    .poll(
+      () =>
+        new URL(page.url()).searchParams.has("op") ||
+        page
+          .getByRole("region", { name: "Answer" })
+          .count()
+          .then((n) => n > 0),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 });
