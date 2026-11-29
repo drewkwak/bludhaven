@@ -31,6 +31,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "owners:build": async () => (await import("./owners/build")).buildOwners(),
   "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
   "index:around": async () => (await import("./indexes/around")).buildAround(),
+  "index:landlords": async () => { await (await import("./indexes/landlords")).buildLandlords(); },
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
   discover: async () => (await import("./discover/run")).discover(),
   "findings:approve": async () => (await import("./discover/run")).approve(args),
@@ -46,7 +47,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:build", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:build", "index:landlords", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

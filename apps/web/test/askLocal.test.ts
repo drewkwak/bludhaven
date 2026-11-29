@@ -1,0 +1,34 @@
+import { describe, expect, test } from "bun:test";
+import { addressesIn, lotPlan, lotQuery } from "../src/lib/askLocal";
+
+describe("building questions without a model", () => {
+  test("addresses", () => {
+    expect(addressesIn("Is 123 Main St a good building to rent in?")).toEqual(["123 Main St"]);
+    expect(addressesIn("Compare 475 Tompkins Ave and 300 Jefferson Ave")).toEqual(["475 Tompkins Ave", "300 Jefferson Ave"]);
+    expect(addressesIn("evictions at 30-12 31st Street in Astoria")).toEqual(["30-12 31st Street"]);
+    expect(addressesIn("who owns 1 Broadway")).toEqual(["1 Broadway"]);
+    expect(addressesIn("650 W 42nd St heat complaints")).toEqual(["650 W 42nd St"]);
+    expect(addressesIn("rent from 2019 to 2024 in Harlem")).toEqual([]);
+    expect(addressesIn("Where are the most 311 complaints about noise?")).toEqual([]);
+    expect(addressesIn("311 complaints on Main St")).toEqual([]);
+  });
+  test("plans", () => {
+    expect(lotPlan("Compare 475 Tompkins Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["475 Tompkins Ave", "300 Jefferson Ave"] });
+    expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
+    expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
+    expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
+    expect(lotQuery(["1", "2"]).op).toBe("compare");
+    expect(lotQuery(["1"])).toMatchObject({ op: "profile", entities: [{ kind: "lot", id: "1" }], measures: [{ preset: "home" }] });
+  });
+});
+
+describe("landlord questions", () => {
+  test("measure by words", async () => {
+    const { landlordMeasure } = await import("../src/lib/askLocal");
+    expect(landlordMeasure("Worst landlords in NYC")).toBe("hpdviol");
+    expect(landlordMeasure("Which landlords file the most evictions?")).toBe("evict");
+    expect(landlordMeasure("Which landlords are sued most in housing court?")).toBe("litig");
+    expect(landlordMeasure("Does this landlord have a lot of violations?")).toBeUndefined();
+    expect(landlordMeasure("Where is rent rising fastest?")).toBeUndefined();
+  });
+});
