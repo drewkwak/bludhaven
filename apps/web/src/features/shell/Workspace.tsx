@@ -215,7 +215,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, withinAt(primarySeries.level, inside, places)) : undefined), [join?.cmp, primarySeries, second, inside, places]);
   const joinLit = joined && join?.cmp !== "vs" ? joined.lit : undefined;
   const working = joinLit ?? inside ?? stepTracts;
-  // Several measures lined up in one place (ADR 0027): small maps take the stage, the panel says how they pair.
+  // Several measures lined up in one place (ADR 0028): small maps take the stage, the panel says how they pair.
   const several = measuresOf(search.query);
   const severalAt = several ? (search.focus ?? (search.query!.entities[0] && search.query!.entities[0].kind === "nta" ? `nta:${search.query!.entities[0].id}` : undefined)) : undefined;
   // Brushing and list hover in the dossier light areas on the map.
@@ -529,16 +529,20 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
     if (!r || stepKey === "{}" || !where) return;
-    const what = several ? `${several.map((m) => LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset).join(", ")}, side by side` : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+    // A panel answer names what it answers (its map's title, or its measures), never the rent under it.
+    const askedWhat = search.query && !primaryDs && !several
+      ? paint?.title ?? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))].map((d) => LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d).join(" + ")
+      : "";
+    const what = several ? `${several.map((m) => LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset).join(", ")}, side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
       + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
-    const when = several ? "last three full years" : primaryDs ? (search.year ? String(search.year) : "latest year") : per;
+    const when = several ? "last three full years" : primaryDs || askedWhat ? (search.year ? String(search.year) : "latest year") : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
     lastQ.current = search.q;
     recordStep({ label: [what, where, when].join(" · "), ...(search.q ? { q: search.q } : {}), via, search: questionPart, ...(asked ? { ask: asked.how } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepKey, where]);
+  }, [stepKey, where, paint?.title]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);

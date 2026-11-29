@@ -115,6 +115,13 @@ const BORO_WORD = /\b(bklyn|brooklyn|bk|bronx|bx|manhattan|queens|qns|staten isl
  * street by its first letters, "bklyn" read as Brooklyn). Each one re-asks the question about it;
  * none is ever answered as if it were the address typed.
  */
+/** The question with the typed address replaced by the match, and the borough word that followed it dropped (the match names its borough). */
+const swapAddress = (question: string, typed: string, label: string) => {
+  const i = question.indexOf(typed);
+  const after = question.slice(i + typed.length).replace(new RegExp(`^[\\s,]*(${BORO_WORD.source})\\b`, "i"), "");
+  return question.slice(0, i) + label + after;
+};
+
 function DidYouMean({ typed, question, ask }: { typed: string; question: string; ask: (q: string) => void }) {
   const [hits, setHits] = useState<string[]>([]);
   useEffect(() => {
@@ -131,7 +138,7 @@ function DidYouMean({ typed, question, ask }: { typed: string; question: string;
     <div role="group" aria-label="Did you mean" {...stylex.props(s.mean)}>
       <span {...stylex.props(s.label)}>Did you mean</span>
       {hits.map((h) => (
-        <button key={h} type="button" onClick={() => ask(question.includes(typed) ? question.replace(typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
+        <button key={h} type="button" onClick={() => ask(question.includes(typed) ? swapAddress(question, typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
           {h}
         </button>
       ))}

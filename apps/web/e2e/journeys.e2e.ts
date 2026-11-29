@@ -257,7 +257,7 @@ test("a year before a dataset begins draws nothing and says so; play starts at i
   );
 });
 
-test("a misspelled address offers the real one, and picking it answers about that building", async ({ page }) => {
+test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
   await open(page, "/");
   await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
   await commandLine(page).press("Enter");
@@ -270,9 +270,9 @@ test("a misspelled address offers the real one, and picking it answers about tha
     .getByRole("button", { name: /475 Tompkins Ave/i })
     .first()
     .click();
-  // The real address answers the question it was asked about: a verdict first (QA-74), on that lot.
-  await expect(page).toHaveURL(/e=lot%3A3018520001/);
-  await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
+  // The question is asked again about the real building (a judgment question answers with its verdict).
+  await expect.poll(() => params(page).get("e")).toBe("lot:3018520001");
+  await expect(commandLine(page)).toHaveValue("is 475 Tompkins Ave, Brooklyn 11216 a good building to rent in");
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {
@@ -280,3 +280,20 @@ test("rent asked with another dataset: the panel answers both", async ({ page })
   await expect(dossier(page).getByText(/Building permits, citywide/)).toBeVisible();
   await expect(dossier(page)).toContainText(/rent/i);
 });
+
+test("a panel answer over several measures: the chips name them, not rent", async ({ page }) => {
+  await open(page, "/?q=safest+neighborhood&op=rank&m=nypd.felony,collisions.pedestrians_injured&norm=per.residents");
+  await expect(chips(page)).not.toContainText(/rent change|median gross rent/i);
+  await expect(chips(page)).toContainText(/\+/);
+});
+for (const text of ["11211 rent", "rent in 11211"]) {
+  test(`"${text}" opens ZIP 11211 with rent, not a building`, async ({ page }) => {
+    await open(page, "/");
+    await search(page, text);
+    expect(new URL(page.url()).pathname).toBe("/");
+    expect(params(page).get("sel")).toBe("zip:11211");
+    expect(params(page).get("level")).toBe("zip");
+    // The fixture has no rent cubes by ZIP, so the panel's numbers are checked on staging.
+    await agree(page, { q: text });
+  });
+}

@@ -1,4 +1,4 @@
-// Several measures in one place (ADR 0027): "pull up Bed-Stuy, add bedbugs, rats and HPD
+// Several measures in one place (ADR 0028): "pull up Bed-Stuy, add bedbugs, rats and HPD
 // violations, and see whether they show up in the same spots". Each measure is a rate per 1,000
 // homes or residents in each of the place's tracts over the last full years; each pair is compared
 // tract by tract (Spearman, with its interval) and said in plain words that never claim a cause.
