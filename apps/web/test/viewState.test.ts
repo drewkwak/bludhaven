@@ -123,6 +123,20 @@ describe("the map shows what a query answers", () => {
     expect(v.layers).toEqual(["nypd", "boro"]);
     expect(v.sel).toEqual(["zip:11216"]);
   });
+  test("a measure's category goes to the map with its dataset", () => {
+    expect(
+      viewOfQuery(
+        {
+          op: "rank",
+          entities: [],
+          measures: [{ dataset: "nypd.felony" }],
+          time: { kind: "latest" },
+          norm: { kind: "raw" },
+        },
+        published,
+      ).cat,
+    ).toBe("felony");
+  });
   test("a dataset that isn't published leaves rent on the map", () => {
     const v = viewOfQuery(
       {
