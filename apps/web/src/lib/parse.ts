@@ -228,3 +228,6 @@ export const canopyQuestion = (q: string) =>
 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am, which Ask reads (noise311 night). */
 export const nightNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) && /\b(night\w*|late|overnight|after dark|evenings?|sleep\w*)\b/i.test(q);
+
+/** "Is crime going up in Crown Heights?": a direction over time, which Ask answers for one place (PlaceTrend). */
+export const trendQuestion = (q: string) => /\b(going up|go(?:ing)? down|rising|on the rise|increas\w*|decreas\w*|falling|dropp\w*|getting (?:worse|better|safer)|trend\w*|over (?:time|the years)|up or down)\b/i.test(q);

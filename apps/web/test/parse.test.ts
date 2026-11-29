@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { canopyQuestion, nightNoiseQuestion, parseQuestion } from "../src/lib/parse";
+import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
 const places = {
@@ -49,4 +49,10 @@ test("night noise questions", () => {
   expect(nightNoiseQuestion("How noisy is this block at night?")).toBe(true);
   expect(nightNoiseQuestion("is it quiet enough to sleep in Bushwick")).toBe(true);
   expect(nightNoiseQuestion("noise complaints in Astoria")).toBe(false);
+});
+
+test("trend questions", () => {
+  expect(trendQuestion("Is crime going up in my neighborhood?")).toBe(true);
+  expect(trendQuestion("are shootings falling in the Bronx")).toBe(true);
+  expect(trendQuestion("crime in Bushwick")).toBe(false);
 });

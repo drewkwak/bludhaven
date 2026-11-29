@@ -13,7 +13,7 @@ import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { canopyQuestion, geocode, nightNoiseQuestion, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { canopyQuestion, geocode, nightNoiseQuestion, trendQuestion, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -106,6 +106,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     if (/\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b/i.test(text) && !p.place && !p.patch.layers?.length) { setNote(null); return onAsk(text.trim()); }
     // "How noisy is Bushwick at night?": noise complaints by hour, which Ask reads; not the all-hours 311 map.
     if (boot.root.datasets.noise311 && nightNoiseQuestion(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Is crime going up in Crown Heights?": a place's yearly direction, which Ask answers; not a map of one year.
+    if (trendQuestion(text) && p.patch.layers?.some((l) => l !== "boro" && l !== "rent") && (p.place?.kind === "nta" || p.place?.kind === "tract" || /\b(my|our|this|here)\b/i.test(text))) { setNote(null); return onAsk(text.trim()); }
+    // "Most walkable areas with parks": a stated rank over shops, subway entries, trees and park land, which Ask answers.
+    if (boot.root.datasets.area && /\b(walkab\w*|pedestrian[- ]friendly)\b/i.test(text) && !p.place) { setNote(null); return onAsk(text.trim()); }
     // "Where are the fewest trees?": tree canopy by neighborhood, which Ask ranks; not the street tree map.
     if (boot.root.datasets.ehdp && !p.place && canopyQuestion(text)) { setNote(null); return onAsk(text.trim()); }
     if (noMeasure && (p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text)))) { setNote(null); return onAsk(text.trim()); }
