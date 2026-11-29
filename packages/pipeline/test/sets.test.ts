@@ -94,3 +94,14 @@ test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
   expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`)).toBe(2);
   expect(scenarioOf(`${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`)).toBe(3);
 });
+
+test("environment: NTAs map to their community district", async () => {
+  const { cdOfNta, yearOf } = await import("../src/sets/environment");
+  expect(cdOfNta("BK0101")).toBe("301");
+  expect(cdOfNta("MN1201")).toBe("112");
+  expect(cdOfNta("SI0391")).toBe("503");
+  expect(cdOfNta("MN6401")).toBeNull(); // Central Park, a joint interest area
+  expect(cdOfNta("QN8001")).toBeNull();
+  expect(yearOf("2022")).toBe(2022);
+  expect(yearOf("2015-2017")).toBeNull();
+});
