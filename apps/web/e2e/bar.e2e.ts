@@ -175,10 +175,9 @@ test("a building question from a building page keeps the map and chips on the bu
   await box.fill("How many evictions has this building had?");
   await box.press("Enter");
   await expect(page).toHaveURL(/lot(%3A|:)3018520001/, { timeout: 30_000 });
-  const chips = page.getByRole("group", { name: "The question, as chips" });
-  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
-  await expect(chips).not.toContainText(/rent change|all five boroughs/i);
-  await expect(page.getByRole("region", { name: "Legend and timeline" })).not.toContainText(/rent change/i);
+  // The map rings the building and says so; the answer opens on its own (ADR 0029), so no chips claim the city.
+  await expect(page.getByText("Evictions: 475 Tompkins Avenue, ringed on the map")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "The question, as chips" }).or(page.locator("main"))).not.toContainText(/all five boroughs/i);
   // One case step for the question, named for the building, never a "Rent change · New York City" one (QA-90).
   await expect.poll(async () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label).join(" | ")))
     .toMatch(/^Evictions: 475 Tompkins Avenue|Evictions · 475 Tompkins Avenue/i);
