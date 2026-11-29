@@ -84,6 +84,7 @@ export function queryFor(s: PointSource, p: Part, year: number | null, month?: n
     if (a === "count") return raw ? null : `count(*) as n_${k}`;
     const col = a.slice(a.indexOf(":") + 1);
     if (a.startsWith("distinct:")) return raw ? null : `count(distinct ${col}) as n_${k}`;
+    if (a.startsWith("count:")) return raw ? null : `count(${col}) as n_${k}`;
     return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
   }).filter(Boolean);
   const span = s.whole && s.date?.kind === "date" ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'` : null;

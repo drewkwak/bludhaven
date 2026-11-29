@@ -23,9 +23,9 @@ export function Figure({ f, w = 640, h = 132 }: { f: Pick<Finding, "months" | "f
       ))}
       {line ? <path d={line} fill="none" stroke={color.fg3} strokeWidth={1.25} strokeDasharray="2 3" /> : null}
       {at > 0 ? <line x1={at * bw} x2={at * bw} y1={top - 8} y2={bottom} stroke={color.fg3} strokeWidth={1} /> : null}
-      {at > 0 ? <text x={at * bw + 4} y={top - 1} fontSize={11} fill={color.fg3}>{shortMonth(ms[at]![0])}</text> : null}
-      <text x={0} y={h - 3} fontSize={11} fill={color.fg3}>{shortMonth(ms[0]![0])}</text>
-      <text x={w} y={h - 3} fontSize={11} fill={color.fg3} textAnchor="end">{shortMonth(ms.at(-1)![0])}</text>
+      {at > 0 ? <text x={at * bw + 4} y={top - 1} fontSize={12} fill={color.fg3}>{shortMonth(ms[at]![0])}</text> : null}
+      <text x={0} y={h - 3} fontSize={12} fill={color.fg3}>{shortMonth(ms[0]![0])}</text>
+      <text x={w} y={h - 3} fontSize={12} fill={color.fg3} textAnchor="end">{shortMonth(ms.at(-1)![0])}</text>
     </svg>
   );
 }

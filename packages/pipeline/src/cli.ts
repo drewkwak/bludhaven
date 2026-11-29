@@ -19,6 +19,12 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   "sets:acs": async () => (await import("./sets/acs")).buildAcs(),
   "sets:restaurants": async () => (await import("./sets/restaurants")).buildRestaurants(),
+  "sets:lotfacts": async () => (await import("./sets/lotfacts")).buildLotFacts(),
+  "sets:schools": async () => (await import("./sets/schools")).buildSchools(),
+  "sets:environment": async () => (await import("./sets/environment")).buildEnvironment(),
+  "sets:precincts": async () => (await import("./sets/precincts")).buildPrecincts(),
+  "sets:bikelanes": async () => (await import("./sets/bikelanes")).buildBikeLanes(),
+  "sets:intersections": async () => (await import("./sets/intersections")).buildIntersections(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
   "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
   "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
@@ -27,6 +33,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "owners:build": async () => (await import("./owners/build")).buildOwners(),
   "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
   "index:around": async () => (await import("./indexes/around")).buildAround(),
+  "index:landlords": async () => { await (await import("./indexes/landlords")).buildLandlords(); },
   "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
   discover: async () => (await import("./discover/run")).discover(),
   "findings:approve": async () => (await import("./discover/run")).approve(args),
@@ -42,7 +49,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

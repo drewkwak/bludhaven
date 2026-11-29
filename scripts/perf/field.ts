@@ -1,0 +1,57 @@
+// Real-user Core Web Vitals (features/perf): the 75th percentile of each metric over the last days,
+// by route shape and device, from the Workers Analytics Engine dataset the app Worker writes to.
+// Google judges a page by its p75, so that is the number here. Needs an API token with Account
+// Analytics Read, and prints nothing personal (the beacons hold none).
+//
+//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/perf/field.ts bludhaven-web-staging [days]
+const dataset = (process.argv[2] ?? "").replace(/[^a-z0-9_]/gi, "_").replace(/(_vitals)?$/, "_vitals");
+const days = Math.max(1, Math.min(90, Number(process.argv[3] ?? 7)));
+const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+const token = process.env.CLOUDFLARE_API_TOKEN;
+if (!process.argv[2] || !account || !token) {
+  console.log("usage: CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/perf/field.ts <app Worker name> [days]");
+  process.exit(2);
+}
+
+// Good / poor thresholds (web.dev). CLS is stored in thousandths.
+const GOOD: Record<string, [number, number]> = { LCP: [2500, 4000], INP: [200, 500], CLS: [100, 250], FCP: [1800, 3000], TTFB: [800, 1800] };
+const sql = `SELECT blob2 AS route, blob3 AS device, blob1 AS metric, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75,
+  SUM(_sample_interval) AS n FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, device, metric ORDER BY route, device, metric`;
+const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql });
+if (!r.ok) {
+  console.log(`field: the SQL API answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  process.exit(1);
+}
+const { data } = (await r.json()) as { data: { route: string; device: string; metric: string; p75: number; n: number }[] };
+const rows = new Map<string, Record<string, { p75: number; n: number }>>();
+for (const d of data) {
+  const k = `${d.route} | ${d.device}`;
+  rows.set(k, { ...rows.get(k), [d.metric]: { p75: Number(d.p75), n: Number(d.n) } });
+}
+const cell = (m: string, x?: { p75: number }) => {
+  if (!x) return "–";
+  const [good, poor] = GOOD[m]!;
+  const v = m === "CLS" ? (x.p75 / 1000).toFixed(2) : `${Math.round(x.p75)}`;
+  return `${v} ${x.p75 <= good ? "good" : x.p75 <= poor ? "needs work" : "poor"}`;
+};
+const table = [
+  `Real visits, last ${days} days, 75th percentile (ms; CLS unitless).`,
+  "",
+  "| Route | Device | Views | LCP | INP | CLS | FCP | TTFB |",
+  "|---|---|---|---|---|---|---|---|",
+  ...[...rows].map(([k, m]) => `| \`${k.split(" | ")[0]}\` | ${k.split(" | ")[1]} | ${Math.round(m.LCP?.n ?? m.FCP?.n ?? 0)} | ${["LCP", "INP", "CLS", "FCP", "TTFB"].map((x) => cell(x, m[x])).join(" | ")} |`),
+].join("\n");
+// First bytes by the server's state: a cold isolate has read nothing into memory yet.
+const sql2 = `SELECT blob2 AS route, blob6 AS isolate, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75, SUM(_sample_interval) AS n
+  FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'TTFB' AND blob6 != '' GROUP BY route, isolate ORDER BY route, isolate`;
+const r2 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql2 });
+const split = r2.ok ? ((await r2.json()) as { data: { route: string; isolate: string; p75: number; n: number }[] }).data : [];
+const ttfb = split.length
+  ? ["", "First byte (TTFB) p75 by the server's isolate:", "", "| Route | Isolate | Views | TTFB |", "|---|---|---|---|",
+    ...split.map((d) => `| \`${d.route}\` | ${d.isolate} | ${Math.round(Number(d.n))} | ${cell("TTFB", { p75: Number(d.p75) })} |`)].join("\n")
+  : "";
+console.log(rows.size ? table + ttfb : `field: no beacons in ${dataset} yet`);
+const summary = process.env.GITHUB_STEP_SUMMARY;
+if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}${ttfb}\n`);
+
+export {};

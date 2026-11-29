@@ -14,6 +14,7 @@ import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
 import type { Resolved } from "../../lib/view";
@@ -75,6 +76,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   }, [q]);
   const pick = (h: AddressHit) => {
     picked.current = h.label;
+    // The question log keeps an address search only as its tract (ADR 0017).
+    trackQuestion("address", "[address]", h.tract ? `tract:${h.tract}` : undefined);
     setHits([]);
     setQ(h.label);
     setNote(null);
@@ -89,6 +92,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       if (hits[active]) return pick(hits[active]!);
       setNote("Finding the address…");
       const a = await geocode(text);
+      trackQuestion("address", "[address]");
       if (!a) return setNote("That address wasn't found in New York City.");
       setNote(null);
       nav({ q: a.name, rank: undefined }, { push: true });
@@ -96,6 +100,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     }
     const p = parseQuestion(text, places);
     if (p.compare) {
+      trackQuestion("compare", text);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
       setNote(null);
       nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, level: "nta", focus: undefined,
@@ -104,6 +109,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
+      trackQuestion("steps", text);
       setNote(null);
       return nav({ steps, q: text, focus: undefined, sel: [], rank: undefined, layers: ["rent", "boro"], ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
         ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true });
@@ -113,6 +119,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return onAsk(text.trim());
     }
     setNote(null);
+    trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined);
     // A new question starts from rent alone; layers from an earlier question don't linger unless asked for.
     nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
     if (p.place) onPlace(p.place);
@@ -168,7 +175,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
-          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a></> : null}
+          {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a> · <a href="/privacy" {...stylex.props(s.chg)}>Privacy</a></> : null}
         </span>
         <Link onClick={() => {
           navigator.clipboard?.writeText(location.href).catch(() => {});

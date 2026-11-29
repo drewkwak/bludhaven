@@ -27,7 +27,8 @@ export interface DateCol {
 }
 
 /** count(*), sum of a column, median of a column, or a count of distinct values (graded restaurants). */
-export type Agg = "count" | `sum:${string}` | `median:${string}` | `distinct:${string}`;
+/** count rows; count:col counts non-null values; sum:expr sums a column or SoQL expression; median:col needs raw rows. */
+export type Agg = "count" | `count:${string}` | `sum:${string}` | `median:${string}` | `distinct:${string}`;
 
 export interface Part {
   id: string;
@@ -111,7 +112,11 @@ export const TIER1_SOURCES: PointSource[] = [
     parts: [{ id: "erm2-nwe9" }],
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
-    cat: "complaint_type", topK: 15, measures: { requests: "count" }, from: 2020, grain: "year",
+    cat: "complaint_type", topK: 15, from: 2020, grain: "year",
+    // Time to close: closed requests and their summed whole days open (negative spans count as 0),
+    // so average days to close = days_open / closed for any place, year and type.
+    measures: { requests: "count", closed: "count:closed_date", days_open: "sum:case(closed_date >= created_date, date_diff_d(closed_date, created_date), true, 0)" },
+    units: { days_open: "days" },
     // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
     catGroups: [{ match: "noise", label: "Noise" }],
   },

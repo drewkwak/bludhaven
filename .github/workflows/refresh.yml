@@ -73,6 +73,18 @@ jobs:
           bun pipeline owners:pull
           bun pipeline owners:acris
           bun pipeline owners:build
+      - name: Indexes
+        # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
+        # how each landlord network's record ranks.
+        if: env.DATASETS == ''
+        run: |
+          bun pipeline index:around
+          bun pipeline index:landlords
+      - name: Findings
+        # ADR 0014: the nightly scan over the monthly panel. Findings someone approved in
+        # packages/pipeline/src/discover/approved.json publish; the rest wait in review.
+        if: env.DATASETS == ''
+        run: bun pipeline discover
       - name: Save the pull state
         if: always()
         run: |

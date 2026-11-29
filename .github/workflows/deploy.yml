@@ -43,3 +43,12 @@ jobs:
       - name: Lighthouse against the budgets
         env: { URL: "${{ needs.staging.outputs.url }}" }
         run: bun scripts/perf/vitals.ts "$URL"
+      # What real visitors got over the last week (features/perf). Informational: it needs a token
+      # with Account Analytics Read, and an empty week is not a failure.
+      - name: Real-user vitals
+        if: always()
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun scripts/perf/field.ts "bludhaven-web${{ vars.WORKER_SUFFIX || '-staging' }}"

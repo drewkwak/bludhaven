@@ -5,6 +5,130 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:30 — Dangerous intersections
+
+- Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
+  then injured, over the last five years, inside the borough you name. Each one shows its crashes
+  and the pedestrians and cyclists hurt there, and maps crashes in its neighborhood. "Where do
+  cyclists get hit most?" and "where are pedestrians hit most?" rank by those. No model call.
+
+## 2026-11-29 11:15 — Air and heat
+
+- Ask "where is air quality worst?" and the panel ranks community districts by fine particles from
+  the NYC Community Air Survey, with nitrogen dioxide beside and the city's value for scale. Each
+  district lists its neighborhoods and selects them on the map.
+- Ask "hottest neighborhoods in summer" and the panel lists the ZIP codes at the top two levels of
+  the city's Heat Vulnerability Index, by borough, each one selectable. No model call for either.
+
+## 2026-11-29 11:00 — Precincts ranked
+
+- Ask "which precincts have the most complaints?" (or felonies, arrests, shootings) and the panel
+  ranks NYPD precincts per 1,000 residents for the latest full year, with the count and the
+  residents beside. Counts are by the precinct NYPD records; residents are summed from the census
+  tracts inside each precinct. No model call.
+
+## 2026-11-29 10:40 — Safest neighborhoods, on more than one measure
+
+- Ask "safest neighborhoods for families" (or "most dangerous ZIP codes") and the panel ranks
+  places on felonies, shootings and pedestrians hurt together, each per 1,000 residents. The order
+  is the average of where a place falls on each, and every measure stays beside it with its own
+  bar, so a place that is calm on crime but hard on pedestrians shows both. No model call.
+
+## 2026-11-29 10:20 — How does this landlord compare?
+
+- With a building on screen, ask "does this landlord have a lot of violations?" (or evictions,
+  complaints, housing court cases) and Ask shows the building's landlord network against every
+  network with 50 or more homes: its rate per 100 homes over 36 months, where that falls among
+  all of them, the typical rate, and its place in the ranking. Networks too small to rank say so.
+  No model call.
+
+## 2026-11-29 10:05 — Building questions open the part of the page that answers
+
+- Ask a question about one building and it opens that building's page at the section that answers:
+  who owns it opens the landlord network, what it sold for opens its sales, and bedbugs, rats,
+  violations or evictions open its records month by month. Questions about what is around it
+  (flood zones, schools, the nearest subway, noise, safety) open the home view instead. With a
+  building on screen, "how far is the nearest subway?" now answers for that building.
+
+## 2026-11-29 09:40 — Ranks of counts are fair to big and small places
+
+- "Which neighborhood has the most rat complaints?" now ranks places per 1,000 residents, and
+  housing and building datasets per 1,000 homes, so a large tract no longer wins because it is
+  large. The podium names the rate and still shows the count behind it. Places with fewer than
+  500 residents (or 200 homes) are left out of a rate rank.
+
+## 2026-11-28 21:25 — Everything about a place, led by what stands out
+
+- Ask "tell me everything about this tract" or "what's unusual about my neighborhood" with a tract,
+  neighborhood or ZIP code selected, and the panel lists every dataset counted there. It leads
+  with the counts that are in the top or bottom 5% of all places of that kind and further from the
+  typical place than chance allows. Places with homes are compared per 1,000 homes. Each standout
+  shows where it falls among all those places, the typical value, and the change on the year
+  before. Published findings for the neighborhood come next, then every other dataset by theme.
+  This question needs no model call.
+- Ask a question that names a building by its address ("is 123 Main St a good building to rent
+  in?"), two addresses ("compare 475 Tompkins Ave and 300 Jefferson Ave"), or "this building" while
+  one is on screen. Ask opens the home view for those buildings straight from the city's address
+  points, with no model call. Before, Ask refused these questions or showed a citywide map.
+- Ask "worst landlords in NYC" or "which landlords file the most evictions?" and the panel ranks
+  owner networks with 50 or more homes by violations, complaints, housing court cases or
+  evictions per 100 homes over the last three years. Each row links to the network's page.
+- Right-click a place and pick "Everything here" to open the same view. It follows the selection,
+  and the link keeps it (`?op=profile&e=tract:…&m=@all`).
+
+## 2026-11-28 21:40 — Building pages answer the common questions
+
+- Building pages now say how many HPD violations are still open, and how many of those are
+  immediately hazardous.
+- Bedbug filings and the Health Department's rat inspections are two new rows on the strip.
+  Inspections that found rats show brighter.
+- The facts list the last bedbug filing and whether rats were found in the last three years.
+- A Sales list shows each recorded sale with its price.
+- A new chart shows how many homes were rent-stabilized on each year's tax bill since 2007. The
+  data comes from taxbills.nyc and JustFix.
+
+## 2026-11-28 21:30 — Bigger, brighter text
+
+- Text across the app is larger and brighter: body text is 14px (was 13), captions 13px (was 12),
+  headline sentences and values 16px (was 14). Main text is near-white, and the gray text is far
+  brighter: secondary text has 12:1 contrast (was 8.7:1), the faintest meta text 7.9:1 (was 5.4:1).
+- Text no longer renders in the thinner antialiased style on Macs, and the last hard-coded sizes
+  (chart ticks, figure labels) follow the shared sizes.
+
+## 2026-11-28 21:30 — Ask runs on a shared question pool
+
+- Ask answers no longer show what each one cost. "How we got this" still names the models, the
+  steps and the time.
+- Questions a model answers now come from one pool everyone shares, which starts at 10,000.
+  Under each answer a quiet line shows how many are left. Answers already asked, follow-ups,
+  the map, building pages and typed searches never draw from it.
+- When the pool runs out, Ask says so and offers a way to chip in, showing first where the money
+  goes: the card fee, 25% to keep the site running, and the rest as questions for everyone.
+- Someone asking a lot may be asked for a quick check that they're a person.
+
+## 2026-11-28 21:17 — Compare two homes
+
+- New page, /compare: put two addresses (up to four) side by side. Each home gets a card with when
+  it was built, its homes, its owner or landlord network, rent in its tract, and a short list of
+  what stands out, in plain sentences: "19 HPD violations in the last 12 months; the other has none".
+- Sections follow: the building, tenancy, safety, schools, getting around, flood risk and the
+  streets. Each one says which home comes out ahead, and only the measures that really differ are
+  open, drawn as bars. The rest fold into one line, such as "8 more measures: too close to call".
+- A building's own records are counts; crime, crashes, noise and the rest are rates per 1,000
+  residents for the tract. A home is called better only when the gap is bigger than chance. Every
+  number links to the records behind it.
+- Flood risk: FEMA's flood zone at the building and the city's stormwater maps, today and with
+  sea level rise.
+- The sex offender registry is linked to the state's own search rather than copied.
+- A building page has a "Compare with another home" link.
+
+## 2026-11-28 20:59 — A new question starts from its own view
+
+- An Ask answer opened after another view kept that view's place, year and baseline when the new
+  answer named none ("noise in Harlem vs East Harlem" asked after a Brooklyn question stayed
+  focused on Brooklyn). Answers now open exactly the view they describe.
+- "Counted per nta" reads "Counted per neighborhood".
+
 ## 2026-11-28 21:00 — Failing restaurants by name
 
 - When the map shows restaurant inspection violations, a selected tract, neighborhood or ZIP code's

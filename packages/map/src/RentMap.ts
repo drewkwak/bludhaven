@@ -9,6 +9,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { LABEL_ZOOM, labelStyle } from "./labels";
 
 const P = palettes.dark;
 
@@ -162,12 +163,7 @@ export class RentMap {
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
       const el = document.createElement("span");
-      // A crisp 3 px outline in the water color (paint-order puts it under the glyphs), not a soft
-      // glow: it reads on the palest and the darkest tract alike, and never looks like a shadow.
-      const halo = `-webkit-text-stroke:3px ${P.labelHalo};paint-order:stroke fill;`;
-      el.style.cssText = isB
-        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBoroughSolid};white-space:nowrap;pointer-events:none;${halo}`
-        : `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.01em;color:${P.labelSolid};white-space:nowrap;pointer-events:none;${halo}`;
+      Object.assign(el.style, labelStyle(isB === 1));
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
@@ -254,7 +250,7 @@ export class RentMap {
 
   private syncLabels = () => {
     const z = this.map.getZoom();
-    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > 12.4 ? "0" : "1") : z > 11.4 ? "1" : "0";
+    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > LABEL_ZOOM.boroughBelow ? "0" : "1") : z > LABEL_ZOOM.placeAbove ? "1" : "0";
   };
 
   private bindPointer() {

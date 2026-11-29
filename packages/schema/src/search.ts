@@ -2,6 +2,7 @@
 // shared link renders the same view and the server can render it. Bad values fall back to
 // defaults and never throw.
 import { LEVELS, type Level } from "./geo-codes";
+import { parseQuery, serializeQuery, type Query } from "./query";
 
 export const LENSES = ["amount", "change"] as const;
 export type Lens = (typeof LENSES)[number];
@@ -102,6 +103,11 @@ export interface ViewSearch {
   steps: Step[];
   /** Rail open (analyst level). */
   rail: boolean;
+  /**
+   * The view as the grammar says it (C11, ADR 0015): `op`, `e`, `m`, `t` and `norm` in the URL.
+   * Absent on older links, whose query the app derives with queryOf.
+   */
+  query?: Query;
 }
 
 export const DEFAULT_SEARCH: ViewSearch = {
@@ -191,6 +197,8 @@ export function parseSearch(raw: Record<string, unknown>): ViewSearch {
   if (typeof raw.net === "string" && /^[0-9a-f]{10}$/.test(raw.net)) s.net = raw.net;
   if (typeof raw.cat === "string" && /^[a-z0-9_-]{1,48}$/.test(raw.cat)) s.cat = raw.cat;
   if (typeof raw.q === "string" && raw.q.length > 0) s.q = raw.q.slice(0, 200);
+  const query = parseQuery(raw);
+  if (query) s.query = query;
   return s;
 }
 
@@ -219,5 +227,6 @@ export function serializeSearch(s: ViewSearch): Record<string, string | number> 
   if (s.cat) out.cat = s.cat;
   if (s.q) out.q = s.q;
   if (s.steps.length) out.steps = serializeSteps(s.steps);
+  if (s.query) Object.assign(out, serializeQuery(s.query));
   return out;
 }

@@ -10,6 +10,7 @@
 //   score   its latest score is 28 or more, the C range (14–27 is B, 0–13 is A). An initial
 //           inspection scoring 28+ gets no grade until re-inspection, so this catches those too.
 import { mkdir } from "node:fs/promises";
+import { RESTAURANT_FAIL, RESTAURANT_FAIL_SCORE, RESTAURANT_FIELDS, type RestaurantsIndex } from "@bludhaven/schema";
 import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
@@ -17,15 +18,10 @@ import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 
 export const INSPECTIONS_ID = "43nn-pn8j";
+export { RESTAURANT_FIELDS };
 /** Scores from this up are in the C range. */
-export const FAIL_SCORE = 28;
-export const FAIL = { closed: 1, grade_c: 2, score: 4 } as const;
-
-/** The columns of each restaurant row, in order. */
-export const RESTAURANT_FIELDS = [
-  "camis", "name", "address", "zip", "cuisine", "lon", "lat", "tract", "nta",
-  "inspected", "score", "grade", "graded", "last_closed", "critical", "codes", "failed",
-] as const;
+export const FAIL_SCORE = RESTAURANT_FAIL_SCORE;
+export const FAIL = RESTAURANT_FAIL;
 
 export interface Latest {
   score: number | null;
@@ -149,7 +145,7 @@ export async function buildRestaurants() {
   for (const [n, list] of byNta) await store.put(`${PUB}${base}nta/${n}.json`, JSON.stringify(list.map(enc)), "application/json");
   await store.put(`${PUB}${base}failed.json`, JSON.stringify(failing.map(enc)), "application/json");
   const totals = { restaurants: rows.length, failing: failing.length, closed: rows.filter((r) => r.failed & FAIL.closed).length, grade_c: rows.filter((r) => r.failed & FAIL.grade_c).length, score_28: rows.filter((r) => r.failed & FAIL.score).length, unplaced: byNta.get("_")?.length ?? 0 };
-  const index = {
+  const index: RestaurantsIndex = {
     v: 1, as_of: src.stamp, fields: RESTAURANT_FIELDS, fail: { ...FAIL, score_from: FAIL_SCORE }, violations, totals,
     /** place id -> [restaurants, failing, closed] */
     tract: counts("tract"), nta: counts("nta"), zip: counts("zip"),

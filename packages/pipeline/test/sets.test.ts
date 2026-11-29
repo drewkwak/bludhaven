@@ -44,3 +44,101 @@ test("worst first: closed, then failing, then score, then most recent", () => {
   const list = [r("a", 0, 40, "2026-01-01"), r("b", FAIL.score, 30, "2026-01-01"), r("c", FAIL.closed, 20, "2025-01-01"), r("d", FAIL.score, 30, "2026-05-01")];
   expect(list.sort(worstFirst).map((x) => x.camis)).toEqual(["c", "d", "b", "a"]);
 });
+
+test("the ACS builder writes the fields the shared schema names", async () => {
+  const { ACS_FIELDS } = await import("../src/sets/acs");
+  const { ACS_FIELD_NAMES } = await import("@bludhaven/schema");
+  expect(ACS_FIELDS.map((f) => f[0])).toEqual([...ACS_FIELD_NAMES]);
+});
+
+test("the lot-facts grid finds the true nearest point, within the limit", async () => {
+  const { Grid, toXY } = await import("../src/sets/lotfacts");
+  const g = new Grid<string>(250);
+  const pts: [string, number, number][] = [["a", -73.99, 40.75], ["b", -73.985, 40.752], ["c", -73.9, 40.8]];
+  for (const [id, lon, lat] of pts) g.add(...toXY(lon, lat), id);
+  const [x, y] = toXY(-73.986, 40.7515);
+  const hit = g.nearest(x, y, 5000)!;
+  expect(hit.v).toBe("b");
+  const brute = Math.min(...pts.map(([, lon, lat]) => Math.hypot(toXY(lon, lat)[0] - x, toXY(lon, lat)[1] - y)));
+  expect(hit.d).toBeCloseTo(brute, 6);
+  expect(hit.d).toBeGreaterThan(80);
+  expect(hit.d).toBeLessThan(120);
+  expect(g.nearest(...toXY(-74.2, 40.5), 1000)).toBeNull();
+  // A point just across a cell edge is still found before a farther one in the home cell.
+  const h = new Grid<string>(100);
+  h.add(99, 50, "home");
+  h.add(101, 0, "across");
+  expect(h.nearest(99, 1, 1000)!.v).toBe("across");
+});
+
+test("the school query asks only for the headline measures", async () => {
+  const { sqrQuery, SCHOOL_MEASURES } = await import("../src/sets/schools");
+  const qy = sqrQuery(2021);
+  expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
+  for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
+});
+
+test("flood: FEMA codes, tiles and stormwater scenarios", async () => {
+  const { femaCode, femaTiles, femaQuery, scenarioOf } = await import("../src/sets/flood");
+  expect(femaCode("AE", null)).toBe("AE");
+  expect(femaCode("VE", null)).toBe("VE");
+  expect(femaCode("X", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD")).toBe("0.2%");
+  expect(femaCode("X", "AREA OF MINIMAL FLOOD HAZARD")).toBeNull();
+  const tiles = femaTiles();
+  expect(tiles.length).toBeGreaterThan(50);
+  expect(tiles[0]).toBe("-74.2700,40.4900,-74.2100,40.5500");
+  expect(femaQuery(tiles[0]!, 2000).where).toContain("DFIRM_ID = '360497'");
+  const dir = "NYCFloodStormwaterFloodMaps/NYC Stormwater Flood Map - ";
+  expect(scenarioOf(`${dir}Limited Flood (1.77 inches per hr) with Current Sea Levels/NYC_Stormwater_Flood_Map_Limited_Flood_1_77_inches_per_hr_with_Current_Sea_Levels.gdb`)).toBe(0);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with Current Sea Levels/x.gdb`)).toBe(1);
+  expect(scenarioOf(`${dir}Moderate Flood (2.13 inches per hr) with 2050 Sea Level Rise/x.gdb`)).toBe(2);
+  expect(scenarioOf(`${dir}Extreme Flood (3.66 inches per hr) with 2080 Sea Level Rise/x.gdb`)).toBe(3);
+});
+
+test("environment: NTAs map to their community district", async () => {
+  const { cdOfNta, yearOf } = await import("../src/sets/environment");
+  expect(cdOfNta("BK0101")).toBe("301");
+  expect(cdOfNta("MN1201")).toBe("112");
+  expect(cdOfNta("SI0391")).toBe("503");
+  expect(cdOfNta("MN6401")).toBeNull(); // Central Park, a joint interest area
+  expect(cdOfNta("QN8001")).toBeNull();
+  expect(yearOf("2022")).toBe(2022);
+  expect(yearOf("2015-2017")).toBeNull();
+});
+
+test("precincts: yearly counts grouped by the recorded precinct", async () => {
+  const { precinctQuery, PRECINCT_MEASURES, LAW_CAT } = await import("../src/sets/precincts");
+  const c = precinctQuery(PRECINCT_MEASURES.complaints![0]!, 2024);
+  expect(c.$select).toBe("addr_pct_cd as p, law_cat_cd as c, count(*) as n");
+  expect(c.$where).toBe("cmplnt_fr_dt >= '2024-01-01T00:00:00' and cmplnt_fr_dt < '2025-01-01T00:00:00'");
+  expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe("p");
+  expect(LAW_CAT.FELONY).toBe(LAW_CAT.F);
+});
+
+test("bike lanes: km by install year and class", async () => {
+  const { byYear } = await import("../src/sets/bikelanes");
+  expect(byYear([{ y: 2010, c: "I", km: 1.234 }, { y: 2010, c: "II", km: 2 }, { y: 2008, c: "III", km: 0.5 }, { y: null, c: "I", km: 1 }, { y: 2010, c: "I", km: 1 }, { y: 2012, c: "X", km: 9 }]))
+    .toEqual([[0, 1, 0, 0, 0], [2008, 0, 0, 0.5, 0], [2010, 2.23, 2, 0, 0]]);
+});
+
+test("intersections: street pairs normalized, ordered and summed by year", async () => {
+  const { normStreet, pairKey, addYear, total, worstFirst, collisionQuery } = await import("../src/sets/intersections");
+  expect(normStreet(" East 14th  Street ")).toBe("E 14 ST");
+  expect(normStreet("FIRST AVENUE")).toBe("1 AVE");
+  expect(pairKey("MANHATTAN", "1 AVENUE", "E 14 STREET")).toBe(pairKey("MANHATTAN", "EAST 14TH ST", "First Ave"));
+  expect(pairKey("BROOKLYN", "ATLANTIC AVE", "Atlantic Avenue")).toBeNull();
+  expect(pairKey("BROOKLYN", "ATLANTIC AVE", null)).toBeNull();
+  const m = addYear(new Map(), 2024, [
+    { b: "MANHATTAN", s1: "1 AVENUE", s2: "E 14 STREET", n: "3", inj: "2", k: "0", ped: "1", cyc: "0", slat: "81.46", slon: "-147.96", ngeo: "2" },
+    { b: "MANHATTAN", s1: "EAST 14TH ST", s2: "FIRST AVE", n: "1", inj: "1", k: "1", ped: "0", cyc: "1", slat: "0", slon: "0", ngeo: "0" },
+  ]);
+  addYear(m, 2020, [{ b: "MANHATTAN", s1: "1 AVE", s2: "E 14 ST", n: "5" }]);
+  expect(m.size).toBe(1);
+  const x = [...m.values()][0]!;
+  expect(x.years.get(2024)).toEqual([4, 3, 1, 1, 1]);
+  expect(total(x)).toEqual([9, 3, 1, 1, 1]);
+  expect(total(x, 2021)).toEqual([4, 3, 1, 1, 1]);
+  expect(x.slat / x.ngeo).toBeCloseTo(40.73);
+  expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
+  expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+});
