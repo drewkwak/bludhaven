@@ -35,7 +35,9 @@ jobs:
   vitals:
     needs: staging
     runs-on: ubuntu-24.04
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    # Docker's 64 MB /dev/shm crashes Chromium's tabs under Lighthouse; share the host's, as
+    # Playwright's docs advise.
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

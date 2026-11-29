@@ -43,7 +43,7 @@ function runOnce(url: string, i: number): Metrics {
   const out = join(dir, `${i}-${encodeURIComponent(url)}.json`);
   const p = Bun.spawnSync(
     ["npx", "-y", LIGHTHOUSE, url, "--preset=desktop", "--only-categories=performance", "--output=json", `--output-path=${out}`, "--quiet",
-      `--emulatedUserAgent=${LAB_UA}`, "--chrome-flags=--headless=new --no-sandbox"],
+      `--emulatedUserAgent=${LAB_UA}`, "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage"],
     { stdout: "pipe", stderr: "pipe" },
   );
   if (p.exitCode !== 0) throw new Error(`lighthouse failed on ${url}: ${p.stderr.toString().slice(-500)}`);
