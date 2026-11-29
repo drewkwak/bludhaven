@@ -4,7 +4,7 @@
 import { createContext, useContext } from "react";
 import { NO_VALUE, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
-import type { Boot } from "../../lib/boot";
+import { PINNED, type Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 
 export interface EventLane {
@@ -27,16 +27,17 @@ export interface EventHeadline {
   snapshot?: boolean;
 }
 
-/** Shown when no overlay is on: the datasets people ask about most, in this order. */
-export const PINNED = ["hpd", "nypd", "collisions", "evictions", "sales", "311x", "restaurants", "dobviol", "affordable", "dob"];
+export { PINNED };
 
 export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<string>, only?: string[]): EventLane[] {
   const boot = useContext(BootContext);
   const present = (id: string) => !!boot?.root.datasets[id] && !!LAYER_INFO[id]?.overlay;
   const active = search.layers.filter(present);
   const ids = (only ?? (active.length ? active : PINNED)).filter(present);
+  // Citywide lanes the server already sent: render them synchronously, so the first paint is final.
+  const city = !selId && !inside && boot && ids.every((id) => boot.lanes?.[id] || !boot.root.datasets[id]);
   const st = useAsync(
-    boot && ids.length
+    boot && ids.length && !city
       ? async () =>
           (await Promise.all(
             ids.map(async (ds): Promise<EventLane | undefined> => {
@@ -76,5 +77,11 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
       : null,
     [ids.join(","), selId, boot?.root.generated_at, inside],
   );
+  if (city) {
+    return ids.flatMap((id) => {
+      const l = boot.lanes[id];
+      return l ? [{ id, name: LAYER_INFO[id]?.name ?? id, years: l.years, values: l.values, partialYear: l.partialYear, scope: "citywide" }] : [];
+    });
+  }
   return st.data ?? [];
 }

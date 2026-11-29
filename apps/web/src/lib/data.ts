@@ -74,7 +74,10 @@ export function headlineCube(m: DatasetManifest) {
   return Object.values(m.cubes)[0];
 }
 
-/** Dataset details (source, link, notes, licence): a separate chunk, loaded once when first needed. */
-export function useDetails() {
-  return useAsync(() => import("@bludhaven/catalog").then((m) => m.loadDatasetDetails()), []).data;
+/**
+ * Dataset details (source, link, notes, licence): a separate chunk (about 25 KB), loaded once and
+ * only when something on screen needs it, never for the first view.
+ */
+export function useDetails(when = true) {
+  return useAsync(when ? () => import("@bludhaven/catalog").then((m) => m.loadDatasetDetails()) : null, [when]).data;
 }
