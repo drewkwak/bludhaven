@@ -278,3 +278,9 @@ test("rent asked with another dataset: the panel answers both", async ({ page })
   await expect(dossier(page).getByText(/Building permits, citywide/)).toBeVisible();
   await expect(dossier(page)).toContainText(/rent/i);
 });
+
+test("a panel answer over several measures: the chips name them, not rent", async ({ page }) => {
+  await open(page, "/?q=safest+neighborhood&op=rank&m=nypd.felony,collisions.pedestrians_injured&norm=per.residents");
+  await expect(chips(page)).not.toContainText(/rent change|median gross rent/i);
+  await expect(chips(page)).toContainText(/\+/);
+});
