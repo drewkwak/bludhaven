@@ -14,7 +14,7 @@ export interface LayerInfo {
 
 export type { DatasetInfo } from "./tier1";
 
-/** Kept while the app moves to DATASET_INDEX + loadDatasetDetails(); tier 1 only. */
+/** The hand-configured (tier 1) datasets with their details; Ask's core set is built from these. */
 export const DATASETS: Record<string, DatasetInfo> = TIER1_DATASETS;
 
 const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings", geo: "reference" };
