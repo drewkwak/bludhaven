@@ -20,6 +20,13 @@ test("FDNY and EMS group by ZIP, kind and period", () => {
   expect(e.$select).toContain("date_trunc_y(incident_datetime) as m");
 });
 
+test("restaurant grades count distinct restaurants per place, grade and month", () => {
+  const s = pointSource("grades")!;
+  const q = queryFor(s, s.parts[0]!, 2024);
+  expect(q.$select).toBe("latitude as lat, longitude as lon, grade as c, date_trunc_ym(grade_date) as m, count(distinct camis) as n_graded_inspections");
+  expect(q.$where).toContain("grade in ('A','B','C','P','Z')");
+});
+
 test("tier 2 overrides add measures without changing the key", () => {
   expect(Object.keys(pointSource("housing-database-project-level")!.measures)).toEqual(["records", "net_units"]);
 });

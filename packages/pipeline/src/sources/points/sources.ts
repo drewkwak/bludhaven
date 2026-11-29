@@ -26,7 +26,8 @@ export interface DateCol {
   kind: "date" | "ymd" | "mdy";
 }
 
-export type Agg = "count" | `sum:${string}` | `median:${string}`;
+/** count(*), sum of a column, median of a column, or a count of distinct values (graded restaurants). */
+export type Agg = "count" | `sum:${string}` | `median:${string}` | `distinct:${string}`;
 
 export interface Part {
   id: string;

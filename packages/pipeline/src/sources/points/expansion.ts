@@ -54,6 +54,20 @@ export const EXPANSION_SOURCES: PointSource[] = [
   },
 ];
 
+EXPANSION_SOURCES.push({
+  // One row per violation, but the grade is the inspection's: distinct restaurants per place, grade
+  // and month is the number of graded inspections. Grades are posted after initial inspections that
+  // score A and after re-inspections; P and Z are placards for a pending grade.
+  dataset: "grades", name: "Restaurant letter grades",
+  parts: [{ id: "43nn-pn8j" }],
+  date: { col: "grade_date", kind: "date" },
+  loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+  where: "grade in ('A','B','C','P','Z')",
+  cat: "grade", topK: 5,
+  catLabels: { A: "A", B: "B", C: "C", P: "Grade pending (reopening)", Z: "Grade pending" },
+  measures: { graded_inspections: "distinct:camis" }, from: 2015,
+});
+
 /** Better measures for generated tier 2 sources, by dataset key (keys stay as generated). */
 export const TIER2_OVERRIDES: Record<string, Partial<PointSource>> = {
   // Net new apartments (class A units proposed minus existing) is what the Housing Database is for.
