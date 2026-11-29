@@ -20,6 +20,7 @@ import { BootContext, type EventHeadline } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
+import { Restaurants } from "./Restaurants";
 
 const NONE = "\u0000";
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
@@ -147,6 +148,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
       ) : <div {...stylex.props(s.sk)} />}
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
       {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
+      {ev.dataset === "restaurants" ? <Restaurants id={id} level={lvl} places={places} /> : null}
       {BUILDING_RECORDS.has(ev.dataset) && lvl !== "nta" ? <Buildings id={id} level={lvl} hpd={ev.dataset === "hpd"} /> : null}
     </div>
   );
