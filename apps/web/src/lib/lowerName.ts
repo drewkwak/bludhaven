@@ -34,3 +34,18 @@ export function lowerName(name: string): string {
     .replace(/\bciti bike\b/gi, "Citi Bike")
     .replace(/\bsection 8\b/gi, "Section 8");
 }
+
+/**
+ * City record text written mostly in capitals ("PROVIDE HOT WATER AT APT 3, 2nd STORY") in sentence
+ * case, acronyms kept. "Mostly": a stray lowercase ordinal or "(a)" doesn't make a line mixed case.
+ */
+export function sentenceCase(x: string): string;
+export function sentenceCase(x: string | null): string | null;
+export function sentenceCase(x: string | null): string | null {
+  if (!x) return x;
+  const letters = x.match(/\p{L}/gu) ?? [];
+  const upper = letters.filter((c) => c !== c.toLowerCase()).length;
+  if (letters.length < 4 || upper / letters.length < 0.8) return x;
+  const l = lowerName(x.toUpperCase());
+  return l.charAt(0).toUpperCase() + l.slice(1);
+}

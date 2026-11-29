@@ -157,6 +157,19 @@ test.describe("phone, 390 px", () => {
     expect(wide.sw).toBeLessThanOrEqual(wide.W);
   });
 
+  test("swiping up on the peeking sheet opens it, so the Brief is reachable without Expand", async ({ page }) => {
+    // QA re-test 5: the home page doesn't scroll, and the peeking sheet ignored swipes.
+    await open(page, "/");
+    const sheet = page.getByRole("complementary", { name: "Dossier" });
+    const expand = sheet.getByRole("button", { name: "Expand", exact: true });
+    await expect(expand).toHaveAttribute("aria-expanded", "false");
+    const box = (await sheet.boundingBox())!;
+    const x = box.x + box.width / 2, y = 844 - 60;
+    await sheet.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: x, clientY: y }] });
+    await sheet.dispatchEvent("touchmove", { touches: [{ identifier: 1, clientX: x, clientY: y - 80 }] });
+    await expect(sheet.getByRole("button", { name: "Collapse", exact: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("a building page's column fits the phone", async ({ page }) => {
     // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
     // the report card's answers ran off the right edge inside a panel that hid them.
