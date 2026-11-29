@@ -130,6 +130,8 @@ test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-5
   await commandLine(page).fill("cheapest neighborhood in manhattan");
   await commandLine(page).press("Enter");
   // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  // Manhattan becomes the focus, and the question's level survives it.
+  await expect(page).toHaveURL(/[?&]focus=borough%3A36061/);
   await expect(page).toHaveURL(/[?&]level=nta/);
   const side = page.getByRole("complementary", { name: "Dossier" });
   await expect(side).toContainText("Lowest rent");
