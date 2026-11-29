@@ -269,3 +269,15 @@ test("sets:transit: wait, ride and transfer on a two-line toy schedule", async (
   expect(m.minutes[ix("A") * n + ix("C")]).toBe(47);
   expect(m.minutes[ix("C") * n + ix("A")]).toBe(255);
 });
+
+test("sets:hpdopen: rows from the open violations table, class C first then newest", async () => {
+  const { violationRow, worstFirst } = await import("../src/sets/hpdopen");
+  const v = violationRow({ id: "1", bbl: "1000160180", cls: "c", desc: "  NO HEAT ", apt: "4B", issued: "2025-01-02T00:00:00.000", impair: "Y" })!;
+  expect(v.bbl).toBe("1000160180");
+  expect(v.row[1]).toBe("C");
+  expect(v.row[2]).toBe("NO HEAT");
+  expect(v.row[7]).toBe(true);
+  expect(violationRow({ bbl: "0", cls: "C" })).toBeNull();
+  const rows = [["a", "B", null, null, null, "2025-05-01"], ["b", "C", null, null, null, "2024-01-01"], ["c", "C", null, null, null, "2025-01-01"]];
+  expect(rows.sort(worstFirst).map((r) => r[0])).toEqual(["c", "b", "a"]);
+});

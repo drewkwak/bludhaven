@@ -24,7 +24,7 @@ const TOP_NTA = 20;
 const TOP_CITY = 100;
 
 /** Output field -> candidate source columns, first present wins. */
-type Want = Record<string, string[]>;
+export type Want = Record<string, string[]>;
 const JOB_WANT: Want = {
   job: ["job_filing_number", "job__", "job_number"],
   type: ["job_type"],
@@ -104,7 +104,7 @@ async function getJson<T>(u: URL | string): Promise<T> {
 }
 
 /** Every matching row of the chosen columns, cached by day under raw/projects/<id>/. */
-async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string) {
+export async function pull(id: string, want: Want, where: (cols: Record<string, string>) => string) {
   const meta = await getJson<{ rowsUpdatedAt: number; columns: { fieldName: string }[] }>(`${config.socrata.domain}/api/views/${id}.json`);
   const cols = pick(want, meta.columns.map((c) => c.fieldName));
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
