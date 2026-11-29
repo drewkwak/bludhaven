@@ -9,15 +9,21 @@
 export type LaneRows = number[][];
 export interface LaneEffectRow { id: string; year: number; km: number; pre: number; post: number; chg: number; ctrlChg: number; diff: number }
 
+/** A comparison of fewer neighborhoods than this widens to the quarter with the least protected lane. */
+export const MIN_CONTROL = 5;
 const sum = (m: ReadonlyMap<number, number> | undefined, a: number, b: number) => { let n = 0; for (let y = a; y <= b; y++) n += m?.get(y) ?? 0; return n; };
 const pct = (a: number, b: number) => (a > 0 ? (b / a - 1) * 100 : NaN);
 export const medianOf = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN; };
 
-export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: ReadonlyMap<string, ReadonlyMap<number, number>>, o: { first: number; last: number; minKm?: number; ctrlKm?: number; w?: number; minPre?: number }) {
+export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: ReadonlyMap<string, ReadonlyMap<number, number>>, o: { first: number; last: number; minKm?: number; ctrlKm?: number; w?: number; minPre?: number; keep?: (id: string) => boolean }) {
   const minKm = o.minKm ?? 1, ctrlKm = o.ctrlKm ?? 0.3, w = o.w ?? 3, minPre = o.minPre ?? 10;
   const protectedKm = (rows: LaneRows | undefined, a: number, b: number) => (rows ?? []).filter((r) => r[0]! >= a && r[0]! <= b).reduce((x, r) => x + (r[1] ?? 0), 0);
-  const ids = [...injured.keys()];
-  const control = ids.filter((id) => protectedKm(lanes[id], o.first - w, o.last + w) <= ctrlKm);
+  // Parks, airports and cemeteries have no streets to speak of: neither treated nor a fair comparison.
+  const ids = [...injured.keys()].filter((id) => !o.keep || o.keep(id));
+  const km = new Map(ids.map((id) => [id, protectedKm(lanes[id], o.first - w, o.last + w)]));
+  // Where nearly every neighborhood got some protected lane, the comparison is the quarter that got least.
+  let control = ids.filter((id) => km.get(id)! <= ctrlKm), least = false;
+  if (control.length < MIN_CONTROL) { control = [...ids].sort((a, b) => km.get(a)! - km.get(b)!).slice(0, Math.max(MIN_CONTROL, Math.ceil(ids.length / 4))).filter((id) => km.get(id)! < minKm); least = true; }
   const ctrlChg = new Map<number, number>();
   for (let y = o.first; y <= o.last; y++) {
     const a = control.reduce((n, id) => n + sum(injured.get(id), y - w, y - 1), 0), b = control.reduce((n, id) => n + sum(injured.get(id), y + 1, y + w), 0);
@@ -30,10 +36,12 @@ export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: R
     if (km < minKm) continue;
     const pre = sum(injured.get(id), year - w, year - 1), post = sum(injured.get(id), year + 1, year + w);
     if (pre < minPre) continue;
-    const chg = pct(pre, post), c = ctrlChg.get(year)!;
+    const chg = pct(pre, post), c = ctrlChg.get(year);
+    // No comparison for that year (no neighborhood went without a lane, or none had injuries): no row.
+    if (c == null || !Number.isFinite(c) || !Number.isFinite(chg)) continue;
     rows.push({ id, year, km: Math.round(km * 10) / 10, pre, post, chg, ctrlChg: c, diff: chg - c });
   }
   rows.sort((a, b) => b.km - a.km || a.id.localeCompare(b.id));
   const better = rows.filter((r) => r.diff < 0).length;
-  return { rows, control: control.length, median: medianOf(rows.map((r) => r.diff)), better };
+  return { rows, control: control.length, least, median: medianOf(rows.map((r) => r.diff)), better };
 }
