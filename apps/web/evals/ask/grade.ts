@@ -25,7 +25,8 @@ const placeId = (cat: AskCatalog, phrase: string) => {
 /** Every gold dataset and place the case names must exist, or the case is skipped. */
 export function caseProblems(cat: AskCatalog, c: Case): string[] {
   const out: string[] = [];
-  const all = [c.expect, ...(c.alt ?? [])].filter((e): e is Expect => !!e && !("refuse" in e));
+  // Only the main expectation must be posable; an alternate naming a missing dataset just never matches.
+  const all = [c.expect].filter((e): e is Expect => !!e);
   for (const e of all) {
     const ids = e.dataset === undefined ? [] : Array.isArray(e.dataset) ? e.dataset : [e.dataset];
     if (ids.length && !ids.some((id) => cat.byId.has(id))) out.push(`no dataset ${ids.join("|")} in the catalog`);
@@ -46,6 +47,7 @@ function gradeExpect(cat: AskCatalog, e: Expect, o: Outcome): Omit<Grade, "unbou
   const nycha = steps.find((x) => x.kind === "measure")?.rel ?? (steps.some((x) => x.kind === "set" && x.set === "nycha") ? "only" : undefined);
   const ds = s.layers?.find((l) => l !== "boro");
   const want = e.dataset === undefined ? [] : (Array.isArray(e.dataset) ? e.dataset : [e.dataset]).filter((id) => cat.byId.has(id));
+  if (e.dataset !== undefined && !want.length) return { ok: false, why: ["dataset not in the catalog"], dropped };
   if (want.length && (!ds || !want.includes(ds))) why.push(`dataset ${ds} ≠ ${want.join("|")}`);
   if (e.cat) {
     const d = ds ? cat.byId.get(ds) : undefined;

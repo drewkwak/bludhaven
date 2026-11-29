@@ -111,7 +111,8 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
   const s: ViewSearch = { ...parseSearch(raw), steps };
   if (spec.nycha === "only") s.layers = ["rent", "boro"];
 
-  const catLabel = ds.categories.find((c) => c.key === spec.cat)?.label.toLowerCase();
+  // A label with a digit ("C1 walk-up") would read as a number in the headline, so it stays out of it.
+  const catLabel = ds.categories.find((c) => c.key === spec.cat)?.label.toLowerCase().replace(/^.*\d.*$/, "") || undefined;
   const measure = ds.kind === "rent" ? (s.lens === "change" ? "change in typical rent" : "typical tract median rent") : `${catLabel ? `${catLabel} ` : ""}${ds.noun}`;
   const jCatLabel = jb && spec.join?.cat ? jb.categories.find((c) => c.key === spec.join!.cat)?.label.toLowerCase() : undefined;
   const jMeasure = jb ? (jb.kind === "rent" ? (spec.join!.lens === "amount" ? "median rent" : "rent change") : `${jCatLabel ? `${jCatLabel} ` : ""}${jb.noun}`) : "";

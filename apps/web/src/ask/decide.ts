@@ -5,7 +5,7 @@
 // the spec is built here and no language model runs.
 import { parseQuestion } from "../lib/parse";
 import { DATASETS } from "@bludhaven/catalog";
-import { findDatasets, type AskCatalog } from "./catalog";
+import { datasetScore, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -50,16 +50,20 @@ const usageOf = (r: unknown) => {
 
 export const CONFIDENT = 0.6;
 
-/** Clef takes at most 255 options in one choice question; "none" takes one of them. */
-const MAX_CHOICES = 254;
+/** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
+const EXTRA = 6;
+const EXTRA_MIN_SCORE = 2;
 
-/** The datasets the decision model chooses among: every tier 1 dataset, then the best word matches
- * among the rest. With tier 2 the catalog holds over 400, more than one choice question can hold. */
-export function shortlist(cat: AskCatalog, q: string): AskCatalog["datasets"] {
+/** The datasets the decision model chooses among: every tier 1 dataset, then a few narrower ones that
+ * match at least two of the question's words. Tier 2 holds 400 city record sets, more than one choice
+ * question can take (255), and loosely matched ones crowd out the right answer ("rent" pulled in
+ * condo comparables), so only close matches join, marked as narrower. */
+export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datasets"]; narrow: Set<string> } {
   const core = cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
   const seen = new Set(core.map((d) => d.id));
-  const extra = findDatasets(cat, q, MAX_CHOICES).filter((d) => !seen.has(d.id));
-  return [...core, ...extra].slice(0, MAX_CHOICES);
+  const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, q)] as const)
+    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
+  return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
@@ -72,7 +76,8 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so the question went to Muse Ember"] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
-  for (const d of shortlist(cat, q)) datasets[d.id] = describe(d);
+  const sl = shortlist(cat, q);
+  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it only when the question names exactly this" : ""}`;
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {
     kind: {

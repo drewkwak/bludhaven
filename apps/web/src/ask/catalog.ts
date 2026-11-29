@@ -87,16 +87,18 @@ export function askCatalog(get: (path: string) => Promise<unknown>): Promise<Ask
   return p;
 }
 
-/** Words-overlap search over the catalog, for the model's find_datasets tool. */
-export function findDatasets(cat: AskCatalog, words: string, n = 5): AskDataset[] {
+/** Words overlap between a question and a dataset: 3 for each of its plain words, 1 for each question word in its name. */
+export function datasetScore(d: AskDataset, words: string): number {
   const q = ` ${words.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
   const toks = q.split(" ").filter((t) => t.length > 2);
-  const score = (d: AskDataset) => {
-    let s = 0;
-    for (const w of d.words) if (q.includes(` ${w}`)) s += 3;
-    const hay = `${d.name} ${d.noun} ${d.categories.map((c) => c.label).join(" ")}`.toLowerCase();
-    for (const t of toks) if (hay.includes(t)) s += 1;
-    return s;
-  };
-  return cat.datasets.map((d) => [d, score(d)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([d]) => d);
+  let s = 0;
+  for (const w of d.words) if (q.includes(` ${w}`)) s += 3;
+  const hay = `${d.name} ${d.noun} ${d.categories.map((c) => c.label).join(" ")}`.toLowerCase();
+  for (const t of toks) if (hay.includes(t)) s += 1;
+  return s;
+}
+
+/** Words-overlap search over the catalog, for the model's find_datasets tool. */
+export function findDatasets(cat: AskCatalog, words: string, n = 5): AskDataset[] {
+  return cat.datasets.map((d) => [d, datasetScore(d, words)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([d]) => d);
 }
