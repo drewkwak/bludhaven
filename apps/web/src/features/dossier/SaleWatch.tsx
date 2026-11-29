@@ -19,24 +19,22 @@ const group = (k: number) =>
         ? "two or three such complaints"
         : "four or more";
 
-const STEPS = [
+const STEPS: { t: string; d: string; href?: string; link?: string }[] = [
   {
     t: "Get your apartment's rent history",
-    d: "Free from the state's housing agency. It shows whether your apartment is still registered as stabilized, and every rent on record.",
+    d: "Free from the state's housing agency (HCR): ask for your rent history with form REC-1. It shows whether your apartment is still registered as stabilized, and every rent on record.",
     href: "https://hcr.ny.gov/records-access",
-    link: "Request it from HCR",
+    link: "HCR records",
   },
   {
     t: "Report work without a permit",
-    d: "Work in an occupied building needs a permit and a plan to keep tenants safe. Report unsafe or unpermitted work to 311.",
-    href: "https://portal.311.nyc.gov/",
-    link: "311",
+    d: "Work in an occupied building needs a permit and a plan to keep tenants safe. Report unsafe or unpermitted work to the Buildings Department, online or by calling 311.",
+    href: "https://www.nyc.gov/site/buildings/dob/file-a-complaint.page",
+    link: "File a complaint",
   },
   {
     t: "Get advice before you sign anything",
-    d: "Before a buyout, a new lease or a move, the city's Tenant Helpline gives free advice.",
-    href: "https://www.nyc.gov/site/mayorspeu/resources/tenant-helpline.page",
-    link: "Tenant Helpline",
+    d: "Before a buyout, a new lease or a move, call 311 and ask for the Tenant Helpline. The advice is free.",
   },
 ];
 
@@ -67,8 +65,8 @@ export function SaleWatch({ w }: { w: W }) {
         {k == null ? (
           <>
             Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.none)} to {share(SALE_ODDS.many)}{" "}
-            lost some stabilized apartments within two years, more often when construction complaints followed. Of
-            buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
+            lost some stabilized apartments within two years: the more construction complaints followed the sale, the
+            higher the share. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
           </>
         ) : (
           <>
@@ -87,10 +85,15 @@ export function SaleWatch({ w }: { w: W }) {
             <span>
               <span {...stylex.props(s.t)}>{x.t}</span>
               <span {...stylex.props(s.d)}>
-                {x.d}{" "}
-                <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
-                  {x.link}
-                </a>
+                {x.d}
+                {x.href ? (
+                  <>
+                    {" "}
+                    <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+                      {x.link}
+                    </a>
+                  </>
+                ) : null}
               </span>
             </span>
           </li>
