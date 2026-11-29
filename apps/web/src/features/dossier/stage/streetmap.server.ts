@@ -19,7 +19,7 @@ async function streetTile(base: string, x: number, y: number, z = TILE_Z): Promi
 }
 
 /** The street map around a point, or null when the basemap is not published. `base` is the basemap's tile path (tiles/basemap.<hash>). */
-export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 1200, h = 800): Promise<string | null> {
+export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 960, h = 640): Promise<string | null> {
   const key = `${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
   const hit = kept.get(key);
   if (hit) {
@@ -118,7 +118,7 @@ export async function placeMapResponse(req: Request): Promise<Response> {
   const key = req.url;
   const hit = kept.get(key);
   const svg = hit ?? (async () => {
-    const w = 1200, h = 800;
+    const w = 960, h = 640;
     let z = PLACE_Z[kind], center: readonly [number, number] = [c[0]!, c[1]!];
     let tiles = await areaTiles(area, az, center, w * 2, h * 2, z);
     // Fit: the place's box, from tiles twice the view so a place off its center point is still found.

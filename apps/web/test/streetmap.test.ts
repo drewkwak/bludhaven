@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 // The tile reader takes its bucket from cloudflare:workers; these tests never reach it.
-mock.module("cloudflare:workers", () => ({ env: {} }));
+void mock.module("cloudflare:workers", () => ({ env: {} }));
 import { decodeLayer } from "../src/features/poster/mvt";
 import { drawStreetMap, tilesFor, MAP_Z } from "../src/features/dossier/stage/streetmap";
 import { gridTile } from "./helpers/mvt-encode";

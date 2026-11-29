@@ -238,13 +238,13 @@ export function drawStreetMap({ tiles, center, w, h, points, z = MAP_Z, area }: 
     labels.push(`<text transform="translate(${Math.round(l.x)} ${Math.round(l.y)}) rotate(${l.a.toFixed(1)})" dy=".35em">${esc(name)}</text>`);
     if (labels.length >= 9) break;
   }
-  out.push(`<g text-anchor="middle" font-size="11" letter-spacing=".04em" fill="${P.label}" stroke="${P.labelHalo}" stroke-width="3" paint-order="stroke">${labels.join("")}</g>`);
+  out.push(`<g text-anchor="middle" font-size="13" letter-spacing=".03em" fill="${P.label}" stroke="${P.labelHalo}" stroke-width="3" paint-order="stroke">${labels.join("")}</g>`);
   // The label sits off the footprint's right edge when there is one, else off the point.
   const mine = [...marked].find(([, p]) => p.role === "this")?.[0];
   const ring = mine != null ? blds[mine]!.ps[0]! : null;
   const lx = ring ? Math.max(...ring.filter((_, k) => k % 2 === 0)) + 10 : (me?.x ?? 0) + 14;
   const ly = ring ? Math.round((Math.min(...ring.filter((_, k) => k % 2)) + Math.max(...ring.filter((_, k) => k % 2))) / 2) + 4 : (me?.y ?? 0) + 4;
-  if (me?.label) out.push(`<text x="${lx}" y="${ly}" font-size="13" font-weight="600" fill="${P.labelSolid}" stroke="${P.labelHalo}" stroke-width="4" paint-order="stroke">${esc(me.label)}</text>`);
+  if (me?.label) out.push(`<text x="${lx}" y="${ly}" font-size="16" font-weight="600" fill="${P.labelSolid}" stroke="${P.labelHalo}" stroke-width="4" paint-order="stroke">${esc(me.label)}</text>`);
   out.push(`</svg>`);
   return out.join("");
 }

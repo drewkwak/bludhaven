@@ -6,7 +6,7 @@ import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
-import { Panel, Workspace } from "./stage/Workspace";
+import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -84,8 +84,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const mapHref = v.kind === "tract" ? `/?sel=tract:${v.id}` : v.kind === "nta" ? `/?focus=nta:${v.id}` : `/?focus=zip:${v.id}`;
   return (
     <Workspace
-      trail={trail} label="Connected places and buildings"
-      dossier={
+      trail={trail} rightLabel="Connected places and buildings"
+      left={
         <>
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{KIND[v.kind]}</span><span {...stylex.props(s.id)}>{v.id}</span></div>
@@ -97,9 +97,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
           <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>
       }
-      stage={<PlaceStage v={v} title={title} />}
-      below={
-        <>
+      mid={
+        <MapColumn stage={<PlaceStage v={v} title={title} />}>
           {lanes.length ? (
             <div {...stylex.props(s.strip)} id="strip">
               <EventStrip
@@ -130,9 +129,9 @@ export function PlacePage({ v }: { v: PlaceView }) {
               <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
             </Panel>
           ) : null}
-        </>
+        </MapColumn>
       }
-      side={
+      right={
         <>
           {v.children.length ? (
             <Panel title="Tracts here" aside={`${v.children.length} · rent ${pts.length ? latest!.period : ""}`} id="tracts"
@@ -192,7 +191,7 @@ const s = stylex.create({
   map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
   legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2 },
-  sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", border: `1.5px solid ${color.ice}` },
+  sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   attr: { color: color.fg3 },
   boro: { margin: 0, paddingTop: "7px", borderTop: "1px solid", borderTopColor: "inherit", opacity: 0.7, fontSize: "0.8125rem" },
 });

@@ -6,7 +6,7 @@ import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
-import { Panel, Workspace } from "./stage/Workspace";
+import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -104,8 +104,8 @@ export function BuildingPage({ v }: { v: BuildingView }) {
 
   return (
     <Workspace
-      trail={trail} label="Connected records"
-      dossier={
+      trail={trail} rightLabel="Connected records"
+      left={
         <>
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
@@ -135,9 +135,8 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           </p>
         </>
       }
-      stage={<StreetStage v={v} title={title} />}
-      below={
-        <>
+      mid={
+        <MapColumn stage={<StreetStage v={v} title={title} />}>
           <div {...stylex.props(s.strip)} id="strip">
             <EventStrip
               lanes={lanes} start={START} end={end} label="Records filed against this lot by month"
@@ -170,9 +169,9 @@ export function BuildingPage({ v }: { v: BuildingView }) {
               {v.rent.stand ? <div {...stylex.props(s.stand)}><Standing stand={v.rent.stand} period={latest.period} of="tracts" name="This tract" /></div> : null}
             </Panel>
           ) : null}
-        </>
+        </MapColumn>
       }
-      side={
+      right={
         <>
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
@@ -359,7 +358,7 @@ const s = stylex.create({
   legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
-  swBlock: { border: `1.5px solid ${color.fg3}` },
+  swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   stand: { marginTop: "20px" },

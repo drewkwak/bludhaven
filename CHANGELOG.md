@@ -5,6 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:50 — Building and place pages stand on the map
+
+- A building page is now a workspace: the dossier on the left with a report card (are the
+  violations fixed, bedbugs, rats, rent-stabilized homes, the last sale), a street map in the
+  middle with the building's footprint lit and its block outlined, the month-by-month records
+  under it with each sale marked, and the owner's other buildings, the stabilized-homes chart and
+  sales on the right.
+- Tract, neighborhood and ZIP pages use the same frame: the place cut out of a dimmed city with its
+  streets inside, an "at a glance" card, and the records under the map.
+- The maps are drawn on the server from the basemap, so they arrive as one picture with no map code
+  in the browser. The compare page now shares the same frame.
+
 ## 2026-11-28 22:35 — Worth knowing
 
 - Every neighborhood, tract and ZIP is now measured each night on every count the site publishes

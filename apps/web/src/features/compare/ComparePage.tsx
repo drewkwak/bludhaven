@@ -4,12 +4,12 @@
 // the verdict, and under it the buildings' own records month by month. Every row links to the
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
+import { Workspace } from "../dossier/stage/Workspace";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
-import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
@@ -109,32 +109,34 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
   const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
 
   return (
-    <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
-        <div {...stylex.props(s.cmd)}>
-          <h1 {...stylex.props(s.q)}>{title}</h1>
-          <div {...stylex.props(s.chips)}>
-            <span>Lens <b {...stylex.props(s.chipB)}>{v?.preset.title ?? "Choosing a home"}</b></span>
-            {v?.lotWindow ? <><i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Buildings <b {...stylex.props(s.chipB)}>{v.lotWindow}</b></span></> : null}
-            <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Areas <b {...stylex.props(s.chipB)}>their tracts, latest full year</b></span>
+    <Workspace
+      layout="pair"
+      header={
+        <header {...stylex.props(s.top)}>
+          <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+          <div {...stylex.props(s.cmd)}>
+            <h1 {...stylex.props(s.q)}>{title}</h1>
+            <div {...stylex.props(s.chips)}>
+              <span>Lens <b {...stylex.props(s.chipB)}>{v?.preset.title ?? "Choosing a home"}</b></span>
+              {v?.lotWindow ? <><i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Buildings <b {...stylex.props(s.chipB)}>{v.lotWindow}</b></span></> : null}
+              <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Areas <b {...stylex.props(s.chipB)}>their tracts, latest full year</b></span>
+            </div>
           </div>
-        </div>
-        <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
-      </header>
-
-      <div {...stylex.props(s.shell)}>
-        <aside {...stylex.props(s.side, s.sideL)} aria-label={p?.es[0]?.title ?? "First home"}>
+          <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+        </header>
+      }
+      leftLabel={p?.es[0]?.title ?? "First home"}
+      left={<>
           {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} />
             : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
-        </aside>
-
-        <section {...stylex.props(s.mid)} aria-label="Map and verdict">
+      </>}
+      midLabel="Map and verdict"
+      mid={<>
           <MapStage v={v} p={p} letters={letters} two={two} />
           {two && p ? <Strip p={p} letters={letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
-        </section>
-
-        <aside {...stylex.props(s.side, s.sideR)} aria-label={two ? p!.es[1]!.title : "Add a home"}>
+      </>}
+      rightLabel={two ? p!.es[1]!.title : "Add a home"}
+      right={<>
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
               {entities.slice(1).map((x, k) => (
@@ -147,9 +149,8 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} />
             : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
           {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} m={m} compact /></div> : null}
-        </aside>
-      </div>
-    </div>
+      </>}
+    />
   );
 }
 
@@ -527,8 +528,6 @@ function AddHome({
 
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
-  page: { height: "100%", display: "grid", gridTemplateRows: `${layout.cmd} minmax(0, 1fr)`, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh,
-    overflow: { default: "hidden", [media.phone]: "auto" } },
   top: { display: "grid", gridTemplateColumns: `${layout.dossier} minmax(0, 1fr) auto`, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: `1px solid ${color.rule}` },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
@@ -539,10 +538,6 @@ const s = stylex.create({
   slash: { fontStyle: "normal", color: color.rule2 },
   topLink: { alignSelf: "center", marginInline: "20px", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
 
-  shell: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) ${layout.dossier}`, [media.phone]: "1fr" }, minHeight: 0 },
-  side: { minHeight: 0, overflowY: "auto", backgroundColor: color.panel, scrollbarWidth: "thin" },
-  sideL: { borderRight: `1px solid ${color.rule}` },
-  sideR: { borderLeft: `1px solid ${color.rule}` },
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   addMore: { padding: "16px 22px 28px", borderTop: `1px solid ${color.rule}` },
   tabs: { display: "flex", borderBottom: `1px solid ${color.rule}`, overflowX: "auto" },
@@ -595,7 +590,6 @@ const s = stylex.create({
     fontWeight: t.w600, lineHeight: 1, color: color.panel, backgroundColor: color.fg, verticalAlign: "-3px", flexShrink: 0 },
   letterGhost: { color: color.fg, backgroundColor: "transparent", border: `1px solid ${color.rule2}` },
 
-  mid: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", minHeight: { default: 0, [media.phone]: "70vh" }, backgroundColor: color.void },
   stage: { position: "relative", overflow: "hidden", containerType: "size", minHeight: 0 },
   mapFit: { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
     width: "max(100cqw, calc(100cqh * var(--mw) / var(--mh)))", height: "max(100cqh, calc(100cqw * var(--mh) / var(--mw)))" },
