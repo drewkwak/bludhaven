@@ -139,7 +139,7 @@ export const USEFUL: UsefulCase[] = [
   C(22, "neighborhood", "Safest neighborhoods for families", "none",
     { op: "rank", entity: "nta", measures: ["nypd.felony", "collisions", "shootings"], norm: "per.residents", shows: "Ranked by violent crime and traffic injuries per resident, with schools and parks beside, the per-resident caveat for commercial areas stated." },
     ["per residents", "multi-measure rank", "parks and school quality by area"],
-    e(2, "A crime rank by raw count, which favors empty places.")),
+    e(4, "Ranks neighborhoods on felonies, shootings and pedestrians hurt per 1,000 residents by mean percentile, each measure beside it with the per-resident caveat; no schools or parks yet.")),
   C(23, "neighborhood", "Most walkable areas with parks", "none",
     { op: "rank", entity: "nta", measures: ["parks", "subway", "storefronts"], shows: "Park area within a 10-minute walk, transit access and storefront density, ranked, with the method stated." },
     ["data: park polygons, walk access", "multi-measure rank"],

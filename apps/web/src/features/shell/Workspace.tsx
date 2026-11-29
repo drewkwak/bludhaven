@@ -35,12 +35,13 @@ import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
-import { profiled, profileQuery } from "../../lib/profileRef";
+import { multiRanked, profiled, profileQuery } from "../../lib/profileRef";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
 const LandlordRank = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordRank })));
+const MultiRank = lazy(() => import("../place/MultiRank").then((m) => ({ default: m.MultiRank })));
 const LandlordStanding = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordStanding })));
 import { bblForBin, type Building } from "../../lib/building";
 
@@ -312,6 +313,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const profiledArea = profiled(search.query);
   const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
   const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
+  const multi = multiRanked(search.query, search.q);
   const net = search.query?.op === "profile" && search.query.entities[0]?.kind === "network" ? search.query.entities[0].id : undefined;
   const nm = net ? search.query!.measures[0] : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
@@ -476,6 +478,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         {landlordMeasure ? (
           <Suspense fallback={null}>
             <LandlordRank key={landlordMeasure} measure={landlordMeasure} boot={boot} />
+          </Suspense>
+        ) : null}
+        {multi ? (
+          <Suspense fallback={null}>
+            <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} />
           </Suspense>
         ) : null}
         {net ? (

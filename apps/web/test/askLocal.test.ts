@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, lotQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, lotQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
   test("addresses", () => {
@@ -56,5 +57,18 @@ describe("thisLandlordMeasure", () => {
     expect(thisLandlordMeasure("Has the owner been taken to housing court?")).toBe("litig");
     expect(thisLandlordMeasure("Who owns this building, and what else do they own?")).toBeUndefined();
     expect(thisLandlordMeasure("Worst landlords in NYC")).toBeUndefined();
+  });
+});
+
+describe("safety ranks", () => {
+  test("ranks places on several measures per resident", () => {
+    const q = safetyQuery("Safest neighborhoods for families")!;
+    expect(q.op).toBe("rank");
+    expect(q.measures.length).toBe(3);
+    expect(q.norm).toEqual({ kind: "per", denominator: "residents" });
+    expect(multiRanked(q, "Safest neighborhoods for families")).toMatchObject({ dir: "low", level: "nta" });
+    expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
+    expect(safetyQuery("Is my neighborhood safe?")).toBeUndefined();
+    expect(safetyQuery("Where is rent rising fastest?")).toBeUndefined();
   });
 });
