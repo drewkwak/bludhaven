@@ -12,6 +12,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
   the command line runs it. Hide puts it away for good in this browser.
 - "Brief" is now "What changed lately", and "Found" is "Patterns we found".
+## 2026-11-29 12:00 — Building records stay current
+
+- The named records behind a building's counts (violations, complaints, evictions, sales and the
+  rest) now refresh every day: this year's records daily, the three years before weekly. A day's
+  update uploads only the blocks whose records changed.
 ## 2026-11-29 11:45 — Rent rankings skip guesses
 
 - "Where is rent rising fastest?" no longer leads with a Midtown tract at +288% whose margin was
