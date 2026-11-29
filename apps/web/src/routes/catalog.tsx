@@ -61,13 +61,13 @@ function Catalog() {
                 <h2 {...stylex.props(s.h2)}><a href={d.dataset === "rent" ? "/" : `/?rail=1&layers=rent,${d.dataset},boro`} {...stylex.props(s.a)}>{name ?? info?.name ?? d.dataset}</a></h2>
                 <div {...stylex.props(s.sub)}>{info?.geography} · {info?.cadence}</div>
               </div>
-              <div {...stylex.props(s.bar)} aria-label={`Years: ${years.join(", ")}`}>
+              <div {...stylex.props(s.bar)} role="img" aria-label={`Years with data: ${years.join(", ")}`}>
                 {years.map((y) => (
                   <span key={y} {...stylex.props(s.yr, y === NOW && s.partial)} style={{ left: `${((y - AXIS0) / (NOW - AXIS0 + 1)) * 100}%`, width: `${100 / (NOW - AXIS0 + 1)}%` }} />
                 ))}
               </div>
               <div {...stylex.props(s.src)}>
-                <a href={info?.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{info?.source}</a>
+                {info?.sourceUrl ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{info.source}</a> : <span>{info?.source}</span>}
                 <div {...stylex.props(s.sub)}>{info?.licence} · refreshed {new Date(d.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
               </div>
             </section>

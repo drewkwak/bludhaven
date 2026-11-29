@@ -1,4 +1,8 @@
 # Workers static assets default to max-age=0 (spike A). Vite's assets are content-hashed.
+# Pages get their full set of security headers (CSP and all) from the Worker, src/security.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*

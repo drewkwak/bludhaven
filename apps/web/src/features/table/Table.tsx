@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { moeUsd, pct, span, usd } from "@bludhaven/schema";
 import type { Places } from "../../lib/data";
@@ -42,10 +43,11 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
   const box = useRef<HTMLDivElement>(null);
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => box.current, estimateSize: () => 32, overscan: 12 });
   const head = (k: Key, label: string, num = false) => (
-    <button type="button" role="columnheader" aria-sort={sort.k === k ? (sort.desc ? "descending" : "ascending") : "none"}
-      onClick={() => setSort((s) => ({ k, desc: s.k === k ? !s.desc : k !== "name" && k !== "nta" }))} {...stylex.props(s.th, num && s.num)}>
-      {label}{sort.k === k ? (sort.desc ? " ↓" : " ↑") : ""}
-    </button>
+    <div role="columnheader" aria-sort={sort.k === k ? (sort.desc ? "descending" : "ascending") : "none"} {...stylex.props(s.thCell)}>
+      <button type="button" onClick={() => setSort((s) => ({ k, desc: s.k === k ? !s.desc : k !== "name" && k !== "nta" }))} {...stylex.props(s.th, num && s.num)}>
+        {label}<span aria-hidden="true">{sort.k === k ? (sort.desc ? " ↓" : " ↑") : ""}</span>
+      </button>
+    </div>
   );
   return (
     <div {...stylex.props(s.wrap)} role="table" aria-label={`${rows.length} areas`} aria-rowcount={rows.length}>
@@ -65,7 +67,7 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
                 style={{ transform: `translateY(${it.start}px)` }}
                 {...stylex.props(s.row, s.body, x.id === selected && s.sel)}
                 onClick={() => onSelect(x.id)} onKeyDown={(e) => {
-                  if (e.key === "Enter") onSelect(x.id);
+                  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(x.id); }
                   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
                     const n = (e.currentTarget as HTMLElement)[e.key === "ArrowDown" ? "nextElementSibling" : "previousElementSibling"] as HTMLElement | null;
@@ -100,7 +102,8 @@ const s = stylex.create({
     color: color.fg2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   sel: { color: color.fg, backgroundColor: color.raise },
-  th: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg2 }, whiteSpace: "nowrap",
+  thCell: { display: "grid", minWidth: 0 },
+  th: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, textAlign: "left", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg2 }, whiteSpace: "nowrap",
     overflow: "hidden", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   td: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums" },

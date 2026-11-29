@@ -1,5 +1,6 @@
 /* The only global CSS: the font, a reset, and the few MapLibre rules the canvas needs. Colors come
    from the StyleX tokens; this file has none of its own. */
+@layer reset;
 @font-face {
   font-family: Inter;
   src: url(/fonts/inter-sub.woff2) format("woff2");
@@ -14,13 +15,21 @@
   descent-override: 22%;
   line-gap-override: 0%;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { overflow: hidden; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "tnum"; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+/* The reset sits in the lowest cascade layer. StyleX writes its rules into layers too, and an
+   unlayered rule beats every layered one, so an unlayered `button { color: inherit }` silently
+   overrode every component's own button colors and sizes. */
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "tnum"; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+}
 [hidden] { display: none !important; }
 .maplibregl-map { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .maplibregl-canvas { position: absolute; left: 0; top: 0; outline: none; }
+/* The map takes keyboard focus (arrows pan, + and - zoom, [ and ] rotate). Its ring is drawn inside the
+   canvas; the color is the token focus color, handed down from the root as --bh-focus. */
+.maplibregl-canvas:focus-visible { outline: 1px solid var(--bh-focus); outline-offset: -2px; }
 .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
 .maplibregl-marker { position: absolute; top: 0; left: 0; will-change: transform; }

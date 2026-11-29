@@ -9,6 +9,7 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { applySecurityHeaders, makeNonce } from "./security";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -41,26 +42,41 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
-    if (url.pathname === "/api/v1/ask/status") return askStatus();
-    if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
-    if (url.pathname.startsWith("/pub/")) {
-      const r = await servePub(req, url.pathname.slice(5));
-      if (r) return r;
-    }
-    const site = siteFor(req.url);
-    const crawl = await crawlResponse(url.pathname, site);
-    if (crawl) return crawl;
-    // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
-    if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
-      if (bindings.OG) return bindings.OG.fetch(req);
-      return Response.redirect(new URL("/og/default.png", url).href, 302);
-    }
-    const res = await start(req);
-    if (site.index) return res;
-    // Staging and previews: nothing here is for search engines, whatever a page's tags say.
+    const nonce = makeNonce();
+    const res = await route(req, url, nonce);
+    // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
+    if (import.meta.env.DEV) return res;
+    const html = (res.headers.get("content-type") ?? "").startsWith("text/html");
     const out = new Response(res.body, res);
-    out.headers.set("x-robots-tag", "noindex");
+    applySecurityHeaders(out.headers, { https: url.protocol === "https:", nonce: html ? nonce : undefined });
     return out;
   },
 });
+
+async function route(req: Request, url: URL, nonce: string): Promise<Response> {
+  if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
+  if (url.pathname === "/api/v1/ask/status") return askStatus();
+  if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
+  if (url.pathname.startsWith("/pub/")) {
+    const r = await servePub(req, url.pathname.slice(5));
+    if (r) return r;
+  }
+  const site = siteFor(req.url);
+  const crawl = await crawlResponse(url.pathname, site);
+  if (crawl) return crawl;
+  // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
+  if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
+    if (bindings.OG) return bindings.OG.fetch(req);
+    return Response.redirect(new URL("/og/default.png", url).href, 302);
+  }
+  // The page's CSP nonce reaches the router as a request header (router.tsx). Set here, so a
+  // client-sent x-bh-nonce is always replaced.
+  const headers = new Headers(req.headers);
+  headers.set("x-bh-nonce", nonce);
+  const res = await start(new Request(req, { headers }));
+  if (site.index) return res;
+  // Staging and previews: nothing here is for search engines, whatever a page's tags say.
+  const out = new Response(res.body, res);
+  out.headers.set("x-robots-tag", "noindex");
+  return out;
+}

@@ -100,7 +100,7 @@ const s = stylex.create({
   q: { fontSize: t.md, color: color.fg },
   label: { fontSize: t.sm, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer" },
-  more: { gridColumn: 2, justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.xs, color: { default: color.fg3, ":hover": color.fg2 }, cursor: "pointer" },
+  more: { gridColumn: 2, justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.xs, color: { default: color.fg3, ":hover": color.fg2 }, cursor: "pointer" },
   detail: { gridColumn: "2 / 4", display: "grid", gap: "4px", paddingTop: "4px" },
   p: { margin: 0, fontSize: t.sm, color: color.fg3 },
   code: { fontSize: t.xs, color: color.fg2, overflowWrap: "anywhere" },

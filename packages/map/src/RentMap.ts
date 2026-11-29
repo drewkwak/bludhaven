@@ -6,7 +6,13 @@ import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap, MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
-maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
+const WORKER = new URL(workerUrl, location.href).href;
+// The page enforces Trusted Types (require-trusted-types-for 'script'). MapLibre's worker is the one
+// script URL the app hands to a sink, so the default policy blesses exactly that URL and nothing else:
+// any other string sent to a script, HTML or script-URL sink is refused.
+const tt = (globalThis as { trustedTypes?: { defaultPolicy: unknown; createPolicy(n: string, p: object): unknown } }).trustedTypes;
+if (tt && !tt.defaultPolicy) tt.createPolicy("default", { createScriptURL: (u: string) => (u === WORKER ? u : null) });
+maplibregl.setWorkerUrl(WORKER);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 

@@ -287,10 +287,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
-  if (!r) return <div {...stylex.props(s.empty)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</div>;
+  if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
     <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+      {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
+      <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
@@ -408,5 +410,11 @@ const s = stylex.create({
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
     minWidth: 0,
   },
+  skip: {
+    position: "fixed", zIndex: 100, top: "8px", left: "8px", paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm,
+    color: color.fg, backgroundColor: color.panel, textDecoration: "none", outline: `1px solid ${color.ice}`,
+    transform: { default: "translateY(-200%)", ":focus-visible": "none" },
+  },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
+  emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });

@@ -44,11 +44,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
         input.current?.focus();
         input.current?.select();
       }
+      // No single-key shortcut here: "/" used to focus the query from anywhere, which speech-input
+      // users trigger by accident (WCAG 2.1.4). ⌘K does the same.
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
-      if (e.key === "/" && tag !== "input") {
-        e.preventDefault();
-        input.current?.focus();
-      }
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
         else if (search.focus) nav({ focus: undefined }, { push: true });
@@ -123,7 +121,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
         <i aria-hidden="true" {...stylex.props(s.mark)} />
-        <a href="/" {...stylex.props(s.name)}>bludhaven</a>
+        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -211,6 +209,8 @@ const s = stylex.create({
   },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
+  h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
+  srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
@@ -219,6 +219,8 @@ const s = stylex.create({
   prompt: { fontWeight: t.w500, fontSize: t.sm, color: color.fg3, display: { default: "inline", [media.noHover]: "none" } },
   input: {
     flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0,
+    // The caret alone is too faint a focus indicator: a 1 px ice underline while the query has focus.
+    boxShadow: { default: null, ":focus-visible": `inset 0 -1px 0 ${color.ice}` },
     fontSize: { default: t.lg, [media.phone]: t.touchInput }, lineHeight: { default: "24px", [media.phone]: "44px" }, height: { default: "24px", [media.phone]: "44px" },
     "::placeholder": { color: color.fg3 },
   },
