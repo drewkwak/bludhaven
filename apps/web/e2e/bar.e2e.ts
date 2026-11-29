@@ -187,7 +187,7 @@ test("a building question from a building page keeps the map and chips on the bu
 });
 
 test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("is bushwick safe");
   await commandLine(page).press("Enter");
