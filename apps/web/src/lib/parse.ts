@@ -67,9 +67,12 @@ const ALIASES: Record<string, string> = {
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
+// Built once per place list: a different list (another test's fixture) gets its own index.
+let ntaIndexOf: Places["nta"] | undefined;
 function ntas(p: Places) {
-  if (!ntaIndex) {
+  if (!ntaIndex || ntaIndexOf !== p.nta) {
     ntaIndex = [];
+    ntaIndexOf = p.nta;
     for (const [id, [name, , x, y]] of Object.entries(p.nta)) {
       // NTA names join neighborhoods with hyphens ("Bushwick (East)", "Fort Greene-Clinton Hill"); index each part too.
       const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...name.split(/-(?=[A-Z])/)]);
