@@ -159,7 +159,7 @@ export async function buildRent() {
       const m = (Math.sqrt(m0 * m0 + m1 * m1) / v0) * 100;
       // Either estimate with a coefficient of variation over 30% (the Census Bureau's "unreliable")
       // may color the map but never leads the brief: a tract of a few dozen homes "rose 365%".
-      const sure = (m0 === 0 || m0 / 1.645 / v0 <= 0.3) && (m1 === 0 || m1 / 1.645 / v1 <= 0.3);
+      const sure = (m0 === 0 || m0 / 1.645 / v0 <= 0.3) && (m1 === 0 || m1 / 1.645 / v1 <= 0.3) && (c === 0 || m / 1.645 / Math.abs(c) <= 0.3);
       chg.push({ id, c, m, clear: Math.abs(c) > m, y, sure });
     }
   }

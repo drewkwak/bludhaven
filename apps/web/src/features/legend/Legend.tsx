@@ -95,7 +95,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         {keys.length ? (
           <div {...stylex.props(s.keys)}>
             {keys.map((k) => (
-              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
                 {k.label}
               </span>
@@ -116,7 +116,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
               {k.label}
             </span>
@@ -155,7 +155,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
       {keys.length ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
           {keys.map((k) => (
-            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
               {k.label}
             </span>
@@ -240,7 +240,9 @@ const s = stylex.create({
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
   },
-  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
+  nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", minWidth: 0, maxWidth: "100%" },
+  // A long key wraps instead of pushing the page wider on a phone.
+  ncLong: { whiteSpace: "normal" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   pending: { visibility: "hidden" },

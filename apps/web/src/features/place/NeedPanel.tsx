@@ -8,7 +8,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
-import { withPlace } from "../../lib/askLocal";
+import { addressesIn, withAddress, withPlace } from "../../lib/askLocal";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
 import { Answer, s as a } from "./Answer";
@@ -68,6 +68,19 @@ export function NeedPanel({
       />
     );
   }
+  if (need === "unfound") {
+    const typed = addressesIn(question, 1)[0] ?? "That address";
+    return (
+      <Answer
+        label="Address not found"
+        kick="Ask · address not found"
+        headline={<>We couldn't find {typed} in the city's address points.</>}
+        lede="Check the number and the street, or add the borough (the same street name runs through several boroughs). Ask then answers the same question for that building."
+      >
+        <Ask kind="building" question={question} ask={ask} />
+      </Answer>
+    );
+  }
   if (need === "building") {
     return (
       <Answer
@@ -120,7 +133,7 @@ function Ask({
         e.preventDefault();
         const x = v.trim();
         if (!x) return;
-        ask(kind === "building" ? `${question.replace(/[?.!\s]+$/, "")} at ${x}` : withPlace(question, x));
+        ask(kind === "building" ? withAddress(question, x) : withPlace(question, x));
       }}
     >
       <label {...stylex.props(s.label)}>
