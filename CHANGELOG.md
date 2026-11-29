@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:47 — Places side by side
+
+- Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
+  the Bronx") lays them out side by side, the same as shift-clicking them, with the gap between the
+  highest and the lowest. A rent gap within the combined margin of error is called no clear
+  difference; counts are called totals, not rates. Hover a row to find the place on the map.
+
 ## 2026-11-28 20:42 — Answers over time
 
 - A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
@@ -17,6 +24,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   follow-up view.
 - A rent change answer about a place draws the typical tract every survey year, here and in the
   city, with the asked years on a faint band.
+
+## 2026-11-28 20:36 — The panel leads with what you asked about
+
+- Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
+  lead with rent. The panel now leads with that dataset: the count here this year against the
+  typical place, the change on the year before tested against chance, where the place stands
+  among every place of its kind, the count over time against the typical place nearby and
+  citywide, and the categories behind it (critical and not critical violations, for
+  restaurants) against the city's mix. Rent follows lower down, as context. It works for a
+  tract, a neighborhood or a ZIP code.
+
 
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 
@@ -34,6 +52,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   for small counts) spread across the ranks they share.
 - Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
   the picked areas against every other area.
+
+## 2026-11-28 20:30 — Compare over time
+
+- Compare now draws every compared place's median rent over time on one chart, each line with its
+  90% margin as a faint band. Where the bands overlap, the survey can't tell the places apart that
+  year. Top-coded years are hollow dots with a "+". A pointer or the arrow keys read every line at
+  a year, and a click moves the map there.
 
 ## 2026-11-28 20:27 — The timeline follows a selected neighborhood
 

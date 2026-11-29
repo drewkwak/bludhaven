@@ -15,7 +15,8 @@ const PAGE = 1_000_000;
 
 export const domainOf = (p: Part) =>
   p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : p.portal === "cdc" ? config.socrata.cdcDomain : config.socrata.domain;
-export const rawDir = (p: Part) => paths.raw("points", p.id);
+/** One folder per pull: a part that queries a table another dataset also pulls names its own folder. */
+export const rawDir = (p: Part) => paths.raw("points", p.raw ?? p.id);
 
 export interface PartMeta {
   rowsUpdatedAt: number;
@@ -80,6 +81,7 @@ export function queryFor(s: PointSource, p: Part, year: number | null, month?: n
   const aggs = Object.entries(s.measures).map(([k, a]: [string, Agg]) => {
     if (a === "count") return raw ? null : `count(*) as n_${k}`;
     const col = a.slice(a.indexOf(":") + 1);
+    if (a.startsWith("distinct:")) return raw ? null : `count(distinct ${col}) as n_${k}`;
     return raw ? `${col} as v_${k}` : `sum(${col}) as n_${k}`;
   }).filter(Boolean);
   const span = s.whole && s.date?.kind === "date" ? `${s.date.col} >= '${Math.max(s.from, p.from ?? 0)}-01-01T00:00:00'` : null;
