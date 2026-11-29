@@ -49,7 +49,7 @@ export const lotQuery = (bbls: string[]): Query => ({
  */
 export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
   const a = addressesIn(q);
-  // Two or more addresses are homes side by side, with or without a compare word ("406 Monroe St
+  // Two or more addresses are homes side by side, with or without a compare word ("475 Tompkins Ave
   // and 1200 Bedford Ave").
   if (a.length >= 2) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
@@ -92,7 +92,7 @@ export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\
 export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
 /** "How many evictions has this building had?": one lane's records at the lot by year. */
 export const laneQuery = (bbl: string, lane: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: `lane-${lane}` }] });
-/** "Is 406 Monroe St a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
+/** "Is 475 Tompkins Ave a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
 export const verdictQuestion = (q: string) =>
   !/\b(neighbou?rhood|area|block|street|school|subway|train|crime|safe|safety|flood|noise|noisy)\b/i.test(q)
   && (/\b(red flags?|should i (?:rent|live|move|sign|take)|worth renting)\b/i.test(q)
@@ -468,7 +468,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
-  // ("compare 406 Monroe St with 1200 Bedford Ave" names no measure, and isn't a rent map).
+  // ("compare 475 Tompkins Ave with 1200 Bedford Ave" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };

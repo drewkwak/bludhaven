@@ -71,9 +71,9 @@ test("each row says its comparison in words, with no agency names", async () => 
 
 test("a judgment about a building is a verdict question; a count or a neighborhood question is not", async () => {
   const { verdictQuestion } = await import("../src/lib/askLocal");
-  expect(verdictQuestion("is 406 Monroe St a good building to rent in?")).toBe(true);
-  expect(verdictQuestion("should I rent at 406 Monroe St")).toBe(true);
+  expect(verdictQuestion("is 475 Tompkins Ave a good building to rent in?")).toBe(true);
+  expect(verdictQuestion("should I rent at 475 Tompkins Ave")).toBe(true);
   expect(verdictQuestion("any red flags at 1200 Bedford Ave")).toBe(true);
-  expect(verdictQuestion("is 406 Monroe St in a safe neighborhood")).toBe(false);
-  expect(verdictQuestion("how many evictions at 406 Monroe St")).toBe(false);
+  expect(verdictQuestion("is 475 Tompkins Ave in a safe neighborhood")).toBe(false);
+  expect(verdictQuestion("how many evictions at 475 Tompkins Ave")).toBe(false);
 });
