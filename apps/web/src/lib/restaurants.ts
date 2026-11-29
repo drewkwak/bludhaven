@@ -3,7 +3,7 @@
 // Pure: the panel loads the rows, these decide which and in what order.
 import { FAIL, type Restaurant } from "../features/place/failing";
 
-export { restaurantAsk, type RestaurantAsk } from "./parse";
+export { restaurantAsk, type RestaurantAsk } from "./questions";
 
 
 const by = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? "");
@@ -51,3 +51,16 @@ export function failingNear<R extends Restaurant & { lon: number | null; lat: nu
 /** Neighborhoods whose centre is within `km` of a point, nearest first: the shards to read around it. */
 export const ntasNear = (ntas: Record<string, readonly [string, string, number, number]>, at: Point, km: number) =>
   Object.entries(ntas).map(([id, n]) => ({ id, m: metresBetween(at, { lon: n[2], lat: n[3] }) })).filter((x) => x.m <= km * 1000).sort((a, b) => a.m - b.m).map((x) => x.id);
+
+/** The cuisine a question names ("best Chinese food grades in Flushing"), among those on the list; matched on its words. */
+export function cuisineOf(q: string, cuisines: readonly string[]): string | undefined {
+  const asked = new Set(q.toLowerCase().split(/[^a-zà-ÿ]+/).filter((w) => w.length >= 4));
+  return cuisines.find((c) => c.toLowerCase().split(/[^a-zà-ÿ]+/).some((w) => w.length >= 4 && asked.has(w)));
+}
+
+/** The cleanest restaurant of each cuisine, cuisines with the most A-graded restaurants first. */
+export function bestByCuisine<R extends Restaurant>(rs: readonly R[], n: number) {
+  const groups = new Map<string, R[]>();
+  for (const r of bestFirst(rs)) if (r.cuisine) groups.set(r.cuisine, [...(groups.get(r.cuisine) ?? []), r]);
+  return [...groups].map(([cuisine, xs]) => ({ cuisine, best: xs[0]!, count: xs.length })).sort((a, b) => b.count - a.count || a.cuisine.localeCompare(b.cuisine)).slice(0, n);
+}

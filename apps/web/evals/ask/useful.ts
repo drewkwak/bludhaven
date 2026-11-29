@@ -183,7 +183,7 @@ export const USEFUL: UsefulCase[] = [
   C(32, "daily", "Best food safety grades in the East Village", "nta",
     { op: "records", entity: "rec", measures: ["restaurants"], shows: "A-graded restaurants with the lowest scores and clean histories, by cuisine." },
     ["records op with a sort"],
-    e(4, "A grades in the named neighborhood, fewest points first, then no critical violation, then never closed; not grouped by cuisine.")),
+    e(5, "A grades in the named neighborhood, fewest points first, then no critical violation, then never closed, then the cleanest of each cuisine, each asking for that cuisine's list; a cuisine named in the question keeps the list to it.")),
   C(33, "daily", "Where are the most 311 complaints about noise?", "none",
     { op: "rank", entity: "tract", measures: ["311x.noise"], norm: "per.homes", shows: "Top places per 1,000 homes and by count, the main kinds of noise, and the hours." },
     ["per homes in rank"],
@@ -217,7 +217,7 @@ export const USEFUL: UsefulCase[] = [
   C(40, "housing-justice", "Do evictions track rent increases?", "none",
     { op: "relate", entity: "tract", measures: ["evictions", "rent"], norm: "per.homes", shows: "Scatter of eviction rate against real rent change, with the correlation, its confidence and the outliers named." },
     [],
-    e(4, "The scatter layout exists for joins.")),
+    e(5, "The join's scatter by rank with the rank correlation in words, its 95% interval (saying so when it includes no link), the not-causation line, and the places furthest off the pattern named on both sides, each selecting its area; \"track\", \"follow\" and \"related\" now count as join words. Read from code: the scatter needs a model answer, so not seen locally.")),
 
   // ── Health and environment ────────────────────────────────────────────────────────────────────
   C(41, "health", "Asthma rates by neighborhood", "none",
@@ -253,7 +253,7 @@ export const USEFUL: UsefulCase[] = [
   C(48, "civic", "Where do 311 complaints go unanswered longest?", "none",
     { op: "rank", entity: "nta", measures: ["311x.response"], shows: "Median days to close by neighborhood and by agency, the slowest complaint types named." },
     ["311 resolution time as a measure"],
-    e(4, "Neighborhoods ranked by average days to close for the latest full year, the city average and the closed count beside, for all requests or the type named; agencies and slowest types not named.")),
+    e(5, "Neighborhoods ranked by average days to close for the latest full year, the city average and the closed count beside, for all requests or any kind named (matched on the 311 categories' words), then the slowest kinds citywide, each asking for its own rank; the agency handling each kind is not named.")),
   C(49, "civic", "Does a new bike lane reduce crashes?", "none",
     { op: "relate", entity: "scope", measures: ["collisions", "bike-lanes"], shows: "Before and after crash counts on streets that got a lane, against similar streets that didn't, with the caveat that it isn't a controlled study." },
     ["data: bike lane install dates", "before/after with a comparison group"],

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "../src/lib/parse";
+import { parseQuestion } from "../src/lib/parse";
+import { canopyQuestion, nightNoiseQuestion, trendQuestion } from "../src/lib/questions";
 import type { Places } from "../src/lib/data";
 
 const places = {

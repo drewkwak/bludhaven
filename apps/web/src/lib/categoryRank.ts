@@ -39,4 +39,4 @@ export function topCategory(id: string, byCat: readonly { key: string; label: st
   return best && total > 0 ? { label: best.label, share: best.n / total } : undefined;
 }
 
-export { hotspotAsked } from "./parse";
+export { hotspotAsked } from "./questions";

@@ -6,13 +6,13 @@ import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bl
 import type { Boot } from "./boot";
 import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
-import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
-import { catOf, hotspotAsked } from "./categoryRank";
+import { catOf } from "./categoryRank";
 import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
-import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "./parse";
+import { parseQuestion } from "./parse";
+import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -170,12 +170,14 @@ export function intersectionQuery(q: string): Query | undefined {
   if (/\b(this|my|our)\b/.test(s) || !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
 }
-/** "Where do 311 complaints go unanswered longest?": average days to close, by neighborhood. */
-export function responseQuery(q: string): Query | undefined {
+/**
+ * "Where do 311 complaints go unanswered longest?": average days to close, by neighborhood, for every
+ * request or the kind named (matched on the 311 categories' own words; "loud" reads as noise).
+ */
+export function responseQuery(q: string, cats: readonly Category[] = []): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b311\b|\bcomplaints?\b|\brequests?\b/.test(s) || !/\b(unanswered|ignored|longest|slowest|fastest|take (the )?longest|response time|to close|closed|wait)/.test(s)) return undefined;
-  if (/\b(this|my|our)\b/.test(s)) return undefined;
-  const cat = /noise|loud/.test(s) ? "noise" : /heat|hot water/.test(s) ? "heat-hot-water" : /parking|driveway/.test(s) ? "illegal-parking" : /street|pothole/.test(s) ? "street-condition" : undefined;
+  if (!responseAsked(s)) return undefined;
+  const cat = catOf(s.replace(/\bloud\b/g, "noise").replace(/\b(311|longest|slowest|fastest|close|closed|unanswered|ignored|response|time|wait)\b/g, " "), cats);
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" }] };
 }
 /**
@@ -302,6 +304,11 @@ export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: []
  * or the home view for the buildings asked about. Undefined sends the question to the models,
  * as does an address the index can't find. Loaded only when a question is asked.
  */
+/** A dataset's categories (key, label, total), from its manifest's headline. */
+async function categoriesOf(boot: Boot, ds: string): Promise<Category[]> {
+  const man = await loadManifest(boot.root, boot.datasets, ds);
+  return (man?.headline as { categories?: Category[] } | undefined)?.categories ?? [];
+}
 /**
  * "Illegal parking hotspots", "which areas have the most ambulance calls": one dataset (or one of its
  * categories, matched on the category's own words) ranked by place per resident. Only datasets
@@ -314,8 +321,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
   const p = parseQuestion(q, await loadPlaces(geo));
   const ds = p.place || p.compare ? undefined : p.patch.layers?.find((l) => l !== "boro" && l !== "rent");
   if (!ds || !boot.root.datasets[ds]) return undefined;
-  const man = await loadManifest(boot.root, boot.datasets, ds);
-  const cats = (man?.headline as { categories?: Category[] } | undefined)?.categories ?? [];
+  const cats = await categoriesOf(boot, ds);
   if (!cats.length) return undefined;
   return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
 }
@@ -341,7 +347,7 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (tl) return { kind: "query", query: tl };
   const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
   if (food) return { kind: "query", query: food };
-  const rq = c.boot.root.datasets["311x"] ? responseQuery(q) : undefined;
+  const rq = c.boot.root.datasets["311x"] && responseAsked(q) ? responseQuery(q, await categoriesOf(c.boot, "311x").catch(() => [])) : undefined;
   if (rq) return { kind: "query", query: rq };
   const bq = c.boot.root.datasets.bikelanes && c.boot.root.datasets.collisions ? bikeLaneQuery(q) : undefined;
   if (bq) return { kind: "query", query: bq };

@@ -75,8 +75,8 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
-/** Words that relate one dataset to another ("near", "where", "vs"), and public housing, which is not a join. */
-const RELATE = /\b(near|nearby|next to|close to|around|where|with|vs\.?|versus|compared? (to|with)|correlat\w*)\b/i;
+/** Words that relate one dataset to another ("near", "where", "vs", "track"), and public housing, which is not a join. */
+const RELATE = /\b(near|nearby|next to|close to|around|where|with|vs\.?|versus|compared? (to|with)|correlat\w*|track|tracks|follows?|go(es)? (up )?with|related|relationship|linked|tied to|rises? with|falls? with)\b/i;
 const HOUSING = /\b(nycha|public housing|housing projects?)\b/i;
 
 /** How a question relates to public housing, from its words alone. */

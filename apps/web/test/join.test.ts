@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { corrWords, joinStats, spearman, toNta, withinAt, type Series } from "../src/lib/join";
+import { corrWords, joinStats, offPattern, rhoInterval, spearman, toNta, withinAt, type Series } from "../src/lib/join";
 import type { Places } from "../src/lib/data";
 
 const ids = Array.from({ length: 10 }, (_, i) => `t${i}`);
@@ -63,5 +63,20 @@ describe("joins by area", () => {
   test("spearman needs enough areas and handles ties", () => {
     expect(spearman([1, 2, 3], [1, 2, 3])).toBeNull();
     expect(spearman([1, 1, 1, 2, 2, 2, 3, 3], [8, 7, 6, 5, 4, 3, 2, 1])!).toBeLessThan(-0.9);
+  });
+});
+
+describe("rhoInterval and offPattern", () => {
+  test("the interval narrows with more areas and holds the estimate", () => {
+    const a = rhoInterval(0.4, 50)!, b = rhoInterval(0.4, 2000)!;
+    expect(a[0]).toBeLessThan(0.4); expect(a[1]).toBeGreaterThan(0.4);
+    expect(b[1] - b[0]).toBeLessThan(a[1] - a[0]);
+    expect(rhoInterval(0.4, 8)).toBeUndefined();
+  });
+  test("off the pattern: high y low x, and low y high x, furthest first", () => {
+    const pts = [{ id: "a", x: 0.1, y: 0.9 }, { id: "b", x: 0.2, y: 0.95 }, { id: "c", x: 0.5, y: 0.5 }, { id: "d", x: 0.9, y: 0.1 }];
+    const o = offPattern(pts, 2);
+    expect(o.upLeft.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(o.downRight.map((p) => p.id)).toEqual(["d"]);
   });
 });

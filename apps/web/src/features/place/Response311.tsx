@@ -13,7 +13,9 @@ import { WorthKnowing } from "./WorthKnowing";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
-const TYPES: [cat: string, words: string][] = [["noise", "noise"], ["heat-hot-water", "heat"], ["illegal-parking", "parking"], ["street-condition", "street"]];
+const KINDS = 5;
+const KCOLS = "minmax(0,1fr) 88px";
+const st = stylex.create({ h: { margin: "14px 0 4px" } });
 
 export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -27,7 +29,17 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
     const val = (cube: typeof c, scale: number) => Array.from(cube.years.find((y) => y.year === year)?.value ?? [], (v) => (v === NO_VALUE ? null : v * scale));
     const rows = responseTimes(ids, val(c, cc.scale ?? 1), val(dd, dc.scale ?? 1));
     const label = (m!.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories?.find((x) => x.key === cat)?.label;
-    return { year, rows, city: cityDays(rows), label, scale: railScale(rows.map((r) => r.days)) };
+    // With no kind asked: each kind's citywide average for the same year, slowest first.
+    const cats = (m!.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories ?? [];
+    const kinds = cat ? [] : (await Promise.all(cats.map(async (k) => {
+      const kc = m!.cubes[`311x.nta.2020.closed.${k.key}`], kd = m!.cubes[`311x.nta.2020.days_open.${k.key}`];
+      if (!kc || !kd) return null;
+      const [c1, d1] = await Promise.all([loadCube(kc.series.nominal ?? Object.values(kc.series)[0]!), loadCube(kd.series.nominal ?? Object.values(kd.series)[0]!)]);
+      const r = responseTimes(ids, val(c1, kc.scale ?? 1), val(d1, kd.scale ?? 1), 1);
+      const days = cityDays(r);
+      return days == null ? null : { key: k.key, label: k.label, days, closed: r.reduce((a, x) => a + x.closed, 0) };
+    }))).filter((x): x is NonNullable<typeof x> => !!x && !/^other\b/i.test(x.label)).sort((a, b) => b.days - a.days);
+    return { year, rows, city: cityDays(rows), label, kinds, scale: railScale(rows.map((r) => r.days)) };
   }, [cat]).data;
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
@@ -41,8 +53,8 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
       headline={top && d ? <>{what[0]!.toUpperCase() + what.slice(1)} take longest to close in {name(top.id)}: {top.days.toFixed(1)} days on average{d.city != null ? `, against ${d.city} across the city` : ""}.</> : `Where ${what} take longest to close`}
       lede={d === undefined ? "Reading 311 requests…" : d === null ? "Time to close isn't published for 311 yet."
         : `Average days from a request to the agency closing it, ${d.year}, by neighborhood. Each rail is every neighborhood: the notch is the median. Neighborhoods with fewer than 200 closed requests are left out.`}
-      note={d ? "Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not counted, so the slowest places may read faster than they are." : undefined}
-      next={d && ask ? TYPES.filter(([c]) => c !== cat).slice(0, 3).map(([, w]) => ({ label: `${w[0]!.toUpperCase()}${w.slice(1)} only`, go: () => ask(`where do ${w} complaints take longest to close`) })) : undefined}
+      note={d ? "Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not counted, so the slowest places may read faster than they are. Which agency handles each kind is not in this view." : undefined}
+      next={d && ask ? (cat ? [{ label: "Every kind of request", go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: `${k.label} only`, go: () => ask(`where do ${k.label.toLowerCase()} requests take longest to close`) }))) : undefined}
     >
       {shown.length && d ? (
         <>
@@ -63,6 +75,21 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
               </li>
             ))}
           </ol>
+          {d.kinds.length ? (
+            <>
+              <p {...stylex.props(s.kick, st.h)}>Slowest kinds of request, citywide</p>
+              <ol {...stylex.props(s.rows)}>
+                {d.kinds.slice(0, KINDS).map((k) => (
+                  <li key={k.key}>
+                    <button type="button" onClick={() => ask?.(`where do ${k.label.toLowerCase()} requests take longest to close`)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: KCOLS }}>
+                      <span {...stylex.props(s.who)}><span {...stylex.props(s.name)}>{k.label}</span><span {...stylex.props(s.sub)}>{count(k.closed)} closed</span></span>
+                      <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{k.days.toFixed(1)} days</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
           {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} lead={`Also true of ${name(top.id)}:`} /> : null}
         </>
       ) : null}
