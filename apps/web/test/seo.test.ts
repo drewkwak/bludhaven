@@ -1,19 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import {
-  clip,
-  graph,
-  seoHead,
-  siteFrom,
-  type Site,
-} from "../src/features/seo/head";
+import { clip, graph, seoHead, siteFrom, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
 import { viewPath, viewSeo } from "../src/features/seo/view";
-import {
-  robotsTxt,
-  sitemapIndex,
-  SITEMAP_MAX,
-  urlset,
-} from "../src/features/seo/crawl";
+import { robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
 import { directoryOf } from "../src/features/seo/directory";
 import { blockNeighbors, placeLinks } from "../src/features/dossier/links";
 import { parseSearch, serializeSearch } from "@bludhaven/schema";
@@ -28,134 +17,53 @@ const places: Places = {
     "36047025400": ["Census tract 254", "BK0302", "Brooklyn", -73.94, 40.68],
     "36047025600": ["Census tract 256", "BK0302", "Brooklyn", -73.941, 40.681],
     "36047099900": ["Census tract 999", "BK0901", "Brooklyn", -73.96, 40.65],
-    "36061000100": ["Census tract 1", "MN0101", "Manhattan", -74.01, 40.7],
+    "36061000100": ["Census tract 1", "MN0101", "Manhattan", -74.01, 40.70],
   },
   nta: {
     BK0302: ["Bedford-Stuyvesant (West)", "Brooklyn", -73.94, 40.68],
     BK0901: ["Flatbush", "Brooklyn", -73.96, 40.65],
-    MN0101: ["Financial District", "Manhattan", -74.01, 40.7],
+    MN0101: ["Financial District", "Manhattan", -74.01, 40.70],
   },
   borough: {},
-  zip: { "11216": [-73.945, 40.68], "10004": [-74.012, 40.7] },
+  zip: { "11216": [-73.945, 40.68], "10004": [-74.012, 40.70] },
 };
 
 function building(over: Partial<BuildingView["lot"]> = {}): BuildingView {
   return {
     bbl: "3018500001",
-    lot: {
-      a: "475 TOMPKINS AVE",
-      z: "11216",
-      t: "36047025400",
-      u: 8,
-      ut: 9,
-      y: 1910,
-      f: 4,
-      c: "C1",
-      lu: "2",
-      lon: -73.94,
-      lat: 40.68,
-      e: { hpdviol: [130, 3, 200, 2], "311": [210, 5] },
-      o: "475 TOMPKINS LLC",
-      ...over,
-    },
-    place: {
-      tract: "36047025400",
-      tractName: "Census tract 254",
-      nta: "BK0302",
-      ntaName: "Bedford-Stuyvesant (West)",
-      borough: "Brooklyn",
-    },
-    rent: {
-      level: "tract",
-      baseYear: 2024,
-      points: [
-        { year: 2014, period: "2010–14", v: 1500, m: 90, top: false },
-        { year: 2023, period: "2019–23", v: 1850, m: 120, top: false },
-      ],
-      source: "ACS",
-      refreshed: "2026-11-01T00:00:00Z",
-    },
+    lot: { a: "475 TOMPKINS AVE", z: "11216", t: "36047025400", u: 8, ut: 9, y: 1910, f: 4, c: "C1", lu: "2", lon: -73.94, lat: 40.68,
+      e: { hpdviol: [130, 3, 200, 2], "311": [210, 5] }, o: "475 TOMPKINS LLC", ...over },
+    place: { tract: "36047025400", tractName: "Census tract 254", nta: "BK0302", ntaName: "Bedford-Stuyvesant (West)", borough: "Brooklyn" },
+    rent: { level: "tract", baseYear: 2024, points: [{ year: 2014, period: "2010–14", v: 1500, m: 90, top: false }, { year: 2023, period: "2019–23", v: 1850, m: 120, top: false }], source: "ACS", refreshed: "2026-11-01T00:00:00Z" },
     owner: { name: "475 TOMPKINS LLC", n: 3, units: 20, lots: [] },
     around: null,
-    meta: {
-      set: "x",
-      plutoAsOf: null,
-      owners: true,
-      lots: 858000,
-      lanes: [{ key: "hpdviol", sources: [], first: 120, last: 310, lots: 1 }],
-      refreshed: "2026-11-28T00:00:00Z",
-    },
+    meta: { set: "x", plutoAsOf: null, owners: true, lots: 858000, lanes: [{ key: "hpdviol", sources: [], first: 120, last: 310, lots: 1 }], refreshed: "2026-11-28T00:00:00Z" },
   };
 }
 
 function place(kind: PlaceView["kind"], id: string): PlaceView {
-  const base = {
-    rent: null,
-    events: [],
-    lots: null,
-    children: [],
-    buildingsRefreshed: null,
-    ...placeLinks(places, kind, id),
-  };
-  if (kind === "tract")
-    return {
-      ...base,
-      kind,
-      id,
-      name: "Census tract 254",
-      parents: [
-        { kind: "nta", id: "BK0302", name: "Bedford-Stuyvesant (West)" },
-        { kind: "borough", id: "36047", name: "Brooklyn" },
-      ],
-    };
-  if (kind === "nta")
-    return {
-      ...base,
-      kind,
-      id,
-      name: "Bedford-Stuyvesant (West)",
-      parents: [{ kind: "borough", id: "", name: "Brooklyn" }],
-    };
+  const base = { rent: null, events: [], lots: null, children: [], buildingsRefreshed: null, ...placeLinks(places, kind, id) };
+  if (kind === "tract") return { ...base, kind, id, name: "Census tract 254", parents: [{ kind: "nta", id: "BK0302", name: "Bedford-Stuyvesant (West)" }, { kind: "borough", id: "36047", name: "Brooklyn" }] };
+  if (kind === "nta") return { ...base, kind, id, name: "Bedford-Stuyvesant (West)", parents: [{ kind: "borough", id: "", name: "Brooklyn" }] };
   return { ...base, kind, id, name: `ZIP ${id}`, parents: [] };
 }
 
 const meta = (h: ReturnType<typeof seoHead>, key: string) =>
-  (h.meta as Record<string, string>[]).find(
-    (m) => m.name === key || m.property === key,
-  )?.content;
+  (h.meta as Record<string, string>[]).find((m) => m.name === key || m.property === key)?.content;
 
 describe("site config", () => {
   test("indexing needs both the switch and a configured origin", () => {
-    expect(
-      siteFrom(
-        { SITE_ORIGIN: "https://example.org/", INDEXING: "on" },
-        "https://preview.example.net/x",
-      ),
-    ).toEqual({ origin: "https://example.org", index: true });
-    expect(
-      siteFrom({ INDEXING: "on" }, "https://preview.example.net/x"),
-    ).toEqual({ origin: "https://preview.example.net", index: false });
-    expect(
-      siteFrom(
-        { SITE_ORIGIN: "https://example.org" },
-        "https://preview.example.net/x",
-      ).index,
-    ).toBe(false);
-    expect(
-      siteFrom(
-        { SITE_ORIGIN: "not a url", INDEXING: "on" },
-        "https://preview.example.net/",
-      ).origin,
-    ).toBe("https://preview.example.net");
+    expect(siteFrom({ SITE_ORIGIN: "https://example.org/", INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://example.org", index: true });
+    expect(siteFrom({ INDEXING: "on" }, "https://preview.example.net/x")).toEqual({ origin: "https://preview.example.net", index: false });
+    expect(siteFrom({ SITE_ORIGIN: "https://example.org" }, "https://preview.example.net/x").index).toBe(false);
+    expect(siteFrom({ SITE_ORIGIN: "not a url", INDEXING: "on" }, "https://preview.example.net/").origin).toBe("https://preview.example.net");
   });
 });
 
 describe("head tags", () => {
   test("canonical, cards and robots", () => {
     const h = seoHead(prod, { title: "A", description: "B", path: "/b/1" });
-    expect(h.links).toEqual([
-      { rel: "canonical", href: "https://example.org/b/1" },
-    ]);
+    expect(h.links).toEqual([{ rel: "canonical", href: "https://example.org/b/1" }]);
     expect(meta(h, "og:url")).toBe("https://example.org/b/1");
     expect(meta(h, "og:image")).toBe("https://example.org/og/default.png");
     expect(meta(h, "twitter:card")).toBe("summary_large_image");
@@ -164,23 +72,8 @@ describe("head tags", () => {
   });
 
   test("staging and missing pages are noindex", () => {
-    expect(
-      meta(
-        seoHead(staging, { title: "A", description: "B", path: "/" }),
-        "robots",
-      ),
-    ).toBe("noindex, follow");
-    expect(
-      meta(
-        seoHead(prod, {
-          title: "A",
-          description: "B",
-          path: "/",
-          noindex: true,
-        }),
-        "robots",
-      ),
-    ).toBe("noindex, follow");
+    expect(meta(seoHead(staging, { title: "A", description: "B", path: "/" }), "robots")).toBe("noindex, follow");
+    expect(meta(seoHead(prod, { title: "A", description: "B", path: "/", noindex: true }), "robots")).toBe("noindex, follow");
   });
 
   test("descriptions are clipped at a word", () => {
@@ -198,9 +91,7 @@ describe("building pages", () => {
   test("title and description come from the lot", () => {
     const s = buildingSeo(prod, building());
     expect(s.title).toBe("475 Tompkins Avenue, Brooklyn NY 11216");
-    expect(s.description).toContain(
-      "4-floor walk-up apartment building with 8 homes built 1910",
-    );
+    expect(s.description).toContain("4-floor walk-up apartment building with 8 homes built 1910");
     expect(s.description).toContain("5 HPD violations");
     expect(s.description).toContain("Owner: 475 Tompkins LLC");
     expect(s.path).toBe("/b/3018500001");
@@ -216,55 +107,33 @@ describe("building pages", () => {
   });
 
   test("schema.org: an apartment complex with an address, coordinates and breadcrumbs", () => {
-    const g = JSON.parse(buildingSeo(prod, building()).ld!)["@graph"] as Record<
-      string,
-      any
-    >[];
+    const g = JSON.parse(buildingSeo(prod, building()).ld!)["@graph"] as Record<string, any>[];
     const node = g.find((n) => n["@type"] === "ApartmentComplex")!;
-    expect(node.address).toMatchObject({
-      streetAddress: "475 Tompkins Avenue",
-      addressLocality: "Brooklyn",
-      postalCode: "11216",
-      addressRegion: "NY",
-    });
+    expect(node.address).toMatchObject({ streetAddress: "475 Tompkins Avenue", addressLocality: "Brooklyn", postalCode: "11216", addressRegion: "NY" });
     expect(node.geo).toMatchObject({ latitude: 40.68, longitude: -73.94 });
-    expect(node.containedInPlace["@id"]).toBe(
-      "https://example.org/t/36047025400#place",
-    );
+    expect(node.containedInPlace["@id"]).toBe("https://example.org/t/36047025400#place");
     const crumbs = g.find((n) => n["@type"] === "BreadcrumbList")!;
-    expect(crumbs.itemListElement.map((i: { item: string }) => i.item)).toEqual(
-      [
-        "https://example.org/",
-        "https://example.org/n/BK0302",
-        "https://example.org/t/36047025400",
-        "https://example.org/b/3018500001",
-      ],
-    );
+    expect(crumbs.itemListElement.map((i: { item: string }) => i.item)).toEqual([
+      "https://example.org/", "https://example.org/n/BK0302", "https://example.org/t/36047025400", "https://example.org/b/3018500001",
+    ]);
   });
 });
 
 describe("place pages", () => {
   test("a tract names its neighborhood and borough", () => {
     const s = placeSeo(prod, place("tract", "36047025400"));
-    expect(s.title).toBe(
-      "Tract 254, Bedford-Stuyvesant (West), Brooklyn: rent and records",
-    );
+    expect(s.title).toBe("Tract 254, Bedford-Stuyvesant (West), Brooklyn: rent and records");
   });
 
   test("a ZIP takes its borough from its nearest tract", () => {
     const v = place("zip", "11216");
     expect(v.borough).toBe("Brooklyn");
-    expect(placeSeo(prod, v).title).toBe(
-      "ZIP 11216, Brooklyn: rent, violations and 311",
-    );
+    expect(placeSeo(prod, v).title).toBe("ZIP 11216, Brooklyn: rent, violations and 311");
   });
 
   test("a tract with rent carries a Dataset", () => {
     const v = { ...place("tract", "36047025400"), rent: building().rent };
-    const g = JSON.parse(placeSeo(prod, v).ld!)["@graph"] as Record<
-      string,
-      any
-    >[];
+    const g = JSON.parse(placeSeo(prod, v).ld!)["@graph"] as Record<string, any>[];
     const ds = g.find((n) => n["@type"] === "Dataset")!;
     expect(ds.description.length).toBeGreaterThan(50);
     expect(ds.temporalCoverage).toBe("2010/2023");
@@ -279,78 +148,28 @@ describe("place pages", () => {
 
 describe("block neighbors", () => {
   test("the addressed lots next to this one, not itself", () => {
-    const lot = (a: string | null) => ({
-      a,
-      z: null,
-      t: null,
-      u: 1,
-      ut: 1,
-      y: null,
-      f: null,
-      c: null,
-      lu: null,
-      lon: null,
-      lat: null,
-      e: {},
-    });
-    const block = {
-      v: 1 as const,
-      lots: {
-        "3018500001": lot("1 A ST"),
-        "3018500002": lot(null),
-        "3018500003": lot("3 A ST"),
-        "3018500004": lot("5 A ST"),
-      },
-    };
-    expect(blockNeighbors(block, "3018500003").map((x) => x[0])).toEqual([
-      "3018500001",
-      "3018500004",
-    ]);
+    const lot = (a: string | null) => ({ a, z: null, t: null, u: 1, ut: 1, y: null, f: null, c: null, lu: null, lon: null, lat: null, e: {} });
+    const block = { v: 1 as const, lots: { "3018500001": lot("1 A ST"), "3018500002": lot(null), "3018500003": lot("3 A ST"), "3018500004": lot("5 A ST") } };
+    expect(blockNeighbors(block, "3018500003").map((x) => x[0])).toEqual(["3018500001", "3018500004"]);
   });
 });
 
 describe("map views", () => {
   test("the canonical drops camera state and sorts keys", () => {
-    expect(
-      viewPath({
-        z: "12/40.7/-73.9",
-        pitch: "40",
-        year: "2020",
-        lens: "amount",
-        junk: "1",
-      }),
-    ).toBe("/?lens=amount&year=2020");
+    expect(viewPath({ z: "12/40.7/-73.9", pitch: "40", year: "2020", lens: "amount", junk: "1" })).toBe("/?lens=amount&year=2020");
     expect(viewPath({ lens: "change", layers: "rent,boro" })).toBe("/");
   });
 
   test("the canonical keys agree with the schema's serializer", () => {
-    const raw = {
-      level: "nta",
-      lens: "amount",
-      year: "2021",
-      focus: "borough:36047",
-      layers: "rent,hpd,boro",
-      sel: "tract:36047025400",
-      z: "11/40.7/-73.9",
-    };
-    const s = serializeSearch(parseSearch(raw)) as Record<
-      string,
-      string | number
-    >;
+    const raw = { level: "nta", lens: "amount", year: "2021", focus: "borough:36047", layers: "rent,hpd,boro", sel: "tract:36047025400", z: "11/40.7/-73.9" };
+    const s = serializeSearch(parseSearch(raw)) as Record<string, string | number>;
     delete s.z;
     expect(viewPath(raw)).toBe(viewPath(s));
-    expect(viewPath(raw)).toBe(
-      `/?${Object.keys(s)
-        .sort()
-        .map((k) => `${k}=${String(s[k])}`)
-        .join("&")}`,
-    );
+    expect(viewPath(raw)).toBe(`/?${Object.keys(s).sort().map((k) => `${k}=${String(s[k])}`).join("&")}`);
   });
 
   test("a shared view names what it shows; a typed question is not indexed", () => {
-    expect(viewSeo({ lens: "amount", year: "2020", level: "nta" }).title).toBe(
-      "Median rent in 2020 by neighborhood",
-    );
+    expect(viewSeo({ lens: "amount", year: "2020", level: "nta" }).title).toBe("Median rent in 2020 by neighborhood");
     const q = viewSeo({ q: "where did rent rise most" });
     expect(q.title).toBe("“where did rent rise most”");
     expect(q.noindex).toBe(true);
@@ -360,27 +179,14 @@ describe("map views", () => {
 describe("crawling", () => {
   test("robots.txt: staging disallows all, production points at the sitemap", () => {
     expect(robotsTxt(staging)).toContain("Disallow: /\n");
-    expect(robotsTxt(prod)).toContain(
-      "Sitemap: https://example.org/sitemap.xml",
-    );
+    expect(robotsTxt(prod)).toContain("Sitemap: https://example.org/sitemap.xml");
     expect(robotsTxt(prod)).not.toMatch(/Disallow: \/\n/);
   });
 
   test("sitemaps escape URLs and refuse more than 50,000", () => {
-    expect(
-      urlset(prod, [{ path: "/?a=1&b=2", lastmod: "2026-11-28" }]),
-    ).toContain(
-      "<loc>https://example.org/?a=1&amp;b=2</loc><lastmod>2026-11-28</lastmod>",
-    );
-    expect(sitemapIndex(prod, [{ path: "/sitemaps/pages.xml" }])).toContain(
-      "<sitemap><loc>https://example.org/sitemaps/pages.xml</loc></sitemap>",
-    );
-    expect(() =>
-      urlset(
-        prod,
-        Array.from({ length: SITEMAP_MAX + 1 }, () => ({ path: "/" })),
-      ),
-    ).toThrow();
+    expect(urlset(prod, [{ path: "/?a=1&b=2", lastmod: "2026-11-28" }])).toContain("<loc>https://example.org/?a=1&amp;b=2</loc><lastmod>2026-11-28</lastmod>");
+    expect(sitemapIndex(prod, [{ path: "/sitemaps/pages.xml" }])).toContain("<sitemap><loc>https://example.org/sitemaps/pages.xml</loc></sitemap>");
+    expect(() => urlset(prod, Array.from({ length: SITEMAP_MAX + 1 }, () => ({ path: "/" })))).toThrow();
   });
 
   test("the directory groups neighborhoods and ZIPs by borough", () => {

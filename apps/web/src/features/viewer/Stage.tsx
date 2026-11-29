@@ -6,52 +6,22 @@
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
-import {
-  forwardRef,
-  lazy,
-  Suspense,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import {
-  count,
-  moeUsd,
-  pct,
-  span,
-  usd,
-  type ViewSearch,
-} from "@bludhaven/schema";
+import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
-import {
-  headlineCube,
-  loadCube,
-  loadIds,
-  loadLabels,
-  loadManifest,
-  loadPlaces,
-} from "../../lib/data";
+import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
-import {
-  offsetOf,
-  POSTER_ZOOM,
-  posterBox,
-  posterSrc,
-  tileSet,
-  worldX,
-  worldY,
-} from "../poster/geometry";
+import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
@@ -71,27 +41,11 @@ export interface StageApi {
   areaAt: (lon: number, lat: number) => Promise<string | null>;
 }
 
-type MapInst = InstanceType<
-  Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>
->;
+type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const LANDING = {
-  center: [-73.94, 40.7] as [number, number],
-  zoom: 10.2,
-  phoneZoom: 9.35,
-};
-const BORO_NTA: Record<string, string> = {
-  "36061": "MN",
-  "36005": "BX",
-  "36047": "BK",
-  "36081": "QN",
-  "36085": "SI",
-};
-const TILE_KEY: Record<string, string> = {
-  tract: "tract-2020",
-  nta: "nta-2020",
-  zip: "zip-2020",
-};
+const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZoom: 9.35 };
+const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
+const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
 
 function whenQuiet(cb: () => void) {
   let t: ReturnType<typeof setTimeout>;
@@ -102,17 +56,11 @@ function whenQuiet(cb: () => void) {
   const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
   const done = () => {
     evs.forEach((e) => removeEventListener(e, arm, true));
-    const ric = (
-      globalThis as {
-        requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void;
-      }
-    ).requestIdleCallback;
+    const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
     if (ric) ric(cb, { timeout: 600 });
     else cb();
   };
-  evs.forEach((e) =>
-    addEventListener(e, arm, { capture: true, passive: true }),
-  );
+  evs.forEach((e) => addEventListener(e, arm, { capture: true, passive: true }));
   arm();
   return () => {
     clearTimeout(t);
@@ -120,50 +68,14 @@ function whenQuiet(cb: () => void) {
   };
 }
 
-export const Stage = forwardRef<
-  StageApi,
-  {
-    boot: Boot;
-    r: Resolved;
-    fr: Frame | undefined;
-    search: ViewSearch;
-    selected: string | null;
-    onSelect: (id: string | null, add?: boolean) => void;
-    nav: Nav;
-    focus?: Focus;
-    inside?: Set<string>;
-    highlight: Set<string> | null;
-    listHover: string | null;
-    places?: Places;
-    onListHover: (id: string | null) => void;
-    setFile?: SetFile;
-    caption?: string;
-    eventFrame?: EventFrame;
-    /** Right-click on an area, in page coordinates: the Around menu. */
-    onAround?: (a: { id: string; x: number; y: number }) => void;
-  }
->(function Stage(
-  {
-    boot,
-    r,
-    fr,
-    search,
-    selected,
-    onSelect,
-    nav,
-    focus,
-    inside,
-    highlight,
-    listHover,
-    places,
-    onListHover,
-    setFile,
-    caption,
-    eventFrame,
-    onAround,
-  },
-  ref,
-) {
+export const Stage = forwardRef<StageApi, {
+  boot: Boot; r: Resolved; fr: Frame | undefined; search: ViewSearch; selected: string | null;
+  onSelect: (id: string | null, add?: boolean) => void; nav: Nav;
+  focus?: Focus; inside?: Set<string>; highlight: Set<string> | null; listHover: string | null;
+  places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
+  /** Right-click on an area, in page coordinates: the Around menu. */
+  onAround?: (a: { id: string; x: number; y: number }) => void;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, onAround }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -175,23 +87,9 @@ export const Stage = forwardRef<
   const [posterOn, setPosterOn] = useState(!!poster);
   const [shown, setShown] = useState(!poster);
   const firstSrc = useRef(poster?.src);
-  const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(
-    null,
-  );
-  const [hover, setHover] = useState<{
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-  } | null>(null);
-  const [inst, setInst] = useState({
-    zoom: LANDING.zoom,
-    lat: LANDING.center[1],
-    lon: LANDING.center[0],
-    bearing: 0,
-    pitch: 0,
-    cursor: undefined as [number, number] | undefined,
-  });
+  const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
+  const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
+  const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
   frRef.current = fr;
@@ -204,28 +102,20 @@ export const Stage = forwardRef<
   const focusRef = useRef(focus);
   focusRef.current = focus;
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      fly: (center, zoom, kind) => {
-        const o = {
-          center,
-          zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom,
-        };
-        if (mapRef.current) return mapRef.current.fly(o, kind);
-        pendingFly.current = o;
-        setWant(true);
-      },
-      fitBox: (b) => {
-        if (mapRef.current) return mapRef.current.fitBox(b);
-        pendingBox.current = b;
-        setWant(true);
-      },
-      areaAt: async (lon, lat) =>
-        mapRef.current ? mapRef.current.areaAt(lon, lat) : null,
-    }),
-    [],
-  );
+  useImperativeHandle(ref, () => ({
+    fly: (center, zoom, kind) => {
+      const o = { center, zoom: matchMedia("(max-width: 899.98px)").matches ? zoom - 0.8 : zoom };
+      if (mapRef.current) return mapRef.current.fly(o, kind);
+      pendingFly.current = o;
+      setWant(true);
+    },
+    fitBox: (b) => {
+      if (mapRef.current) return mapRef.current.fitBox(b);
+      pendingBox.current = b;
+      setWant(true);
+    },
+    areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
+  }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
 
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
@@ -233,13 +123,7 @@ export const Stage = forwardRef<
     const el = stageEl.current;
     if (want || !el) return;
     const go = () => setWant(true);
-    const evs = [
-      "pointermove",
-      "pointerdown",
-      "wheel",
-      "touchstart",
-      "focusin",
-    ] as const;
+    const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => el.removeEventListener(e, go));
   }, [want]);
@@ -252,19 +136,12 @@ export const Stage = forwardRef<
     if (!want) return;
     let dead = false;
     const start = async () => {
-      const [RentMap, labels] = await Promise.all([
-        import("@bludhaven/map").then((m) => m.loadRentMap()),
-        loadLabels(geo),
-      ]);
+      const [RentMap, labels] = await Promise.all([import("@bludhaven/map").then((m) => m.loadRentMap()), loadLabels(geo)]);
       if (dead || !box.current) return;
       const origin = location.origin;
       const tl = (k: string) => {
         const x = geo.tiles![k]!;
-        return {
-          url: `${origin}/pub/${x.url}`,
-          minzoom: x.minzoom,
-          maxzoom: x.maxzoom,
-        };
+        return { url: `${origin}/pub/${x.url}`, minzoom: x.minzoom, maxzoom: x.maxzoom };
       };
       const phone = matchMedia("(max-width: 899.98px)").matches;
       const z = search.z;
@@ -272,24 +149,12 @@ export const Stage = forwardRef<
         container: box.current,
         borough: tl("borough"),
         ...(geo.tiles!.basemap ? { basemap: tl("basemap") } : {}),
-        layers: Object.fromEntries(
-          Object.values(TILE_KEY).map((k) => [k, tl(k)]),
-        ),
+        layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
-        camera: pendingFly.current
-          ? pendingFly.current
-          : z
-            ? {
-                center: [z.lon, z.lat],
-                zoom: z.zoom,
-                pitch: search.pitch ?? 0,
-                bearing: search.bearing ?? 0,
-              }
-            : {
-                center: LANDING.center,
-                zoom: phone ? LANDING.phoneZoom : LANDING.zoom,
-              },
+        camera: pendingFly.current ? pendingFly.current
+          : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
+          : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
         onSelect: (id, add) => selectRef.current(id, add),
@@ -298,16 +163,10 @@ export const Stage = forwardRef<
           if (b) aroundRef.current?.({ id, x: b.left + x, y: b.top + y });
         },
         onMove: (mm) => setInst((s) => ({ ...s, ...mm })),
-        onMoveEnd: (mm) =>
-          navRef.current({
-            z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon },
-            ...(mm.bearing ? { bearing: mm.bearing } : {}),
-            ...(mm.pitch ? { pitch: mm.pitch } : {}),
-          }),
+        onMoveEnd: (mm) => navRef.current({ z: { zoom: mm.zoom, lat: mm.lat, lon: mm.lon }, ...(mm.bearing ? { bearing: mm.bearing } : {}), ...(mm.pitch ? { pitch: mm.pitch } : {}) }),
       });
       mapRef.current = m;
-      if (import.meta.env.DEV)
-        (window as unknown as { __map: unknown }).__map = m;
+      if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = m;
       m.map.on("error", (e) => console.error("map", e.error?.message ?? e));
       await m.whenReady();
       if (dead) return;
@@ -319,8 +178,7 @@ export const Stage = forwardRef<
     const onKey = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (tag === "input" || tag === "textarea") return;
-      if (e.key === "[" || e.key === "]")
-        mapRef.current?.rotateBy(e.key === "]" ? 15 : -15);
+      if (e.key === "[" || e.key === "]") mapRef.current?.rotateBy(e.key === "]" ? 15 : -15);
     };
     addEventListener("keydown", onKey);
     return () => {
@@ -336,67 +194,31 @@ export const Stage = forwardRef<
   // Push the frame into feature-state. Instant: year scrubbing and play never animate.
   // When the question is about a dataset and not rent, that dataset colors the map instead.
   const F = eventFrame?.frame ?? fr;
-  const dim =
-    !eventFrame && search.layers.some((l) => l !== "rent" && l !== "boro");
+  const dim = !eventFrame && search.layers.some((l) => l !== "rent" && l !== "boro");
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
-    m.setRamp(
-      eventFrame
-        ? eventFrame.change
-          ? palettes.dark.change
-          : palettes.dark.count
-        : r.lens === "change"
-          ? palettes.dark.change
-          : palettes.dark.amount,
-      dim,
-    );
+    m.setRamp(eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm =
-        (eventFrame ? !!eventFrame.change : r.lens === "change") &&
-        a.change != null &&
-        !a.clear;
-      next.set(id, {
-        k: a.k,
-        wm,
-        tc: a.top,
-        h: eventFrame
-          ? Math.min(420, Math.sqrt(a.value ?? 0) * 12)
-          : heightOf(r.lens, a),
-      });
+      const wm = (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [
-    F,
-    ready,
-    r.lens,
-    r.info.level,
-    dim,
-    eventFrame?.level,
-    !!eventFrame?.change,
-  ]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
-  const [net, setNet] = useState<{
-    id: string;
-    n: number;
-    caption: string;
-  } | null>(null);
+  const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     if (!search.net || !boot.root.datasets.owners) return setNet(null);
     let live = true;
     const id = search.net;
-    void import("../owners/onMap")
-      .then(({ showNetwork }) => showNetwork(boot, id, m, () => live))
-      .then((n) => {
-        if (live && n) setNet(n);
-      });
+    void import("../owners/onMap").then(({ showNetwork }) => showNetwork(boot, id, m, () => live)).then((n) => { if (live && n) setNet(n); });
     return () => {
       live = false;
     };
@@ -428,56 +250,28 @@ export const Stage = forwardRef<
   }, [shown, posterOn]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find(
-    (l) =>
-      LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!],
-  );
+  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
     if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
     void (async () => {
-      const ds = await loadManifest(
-        boot.root,
-        boot.datasets,
-        LAYER_INFO[ovLayer]!.dataset!,
-      );
+      const ds = await loadManifest(boot.root, boot.datasets, LAYER_INFO[ovLayer]!.dataset!);
       const entry = ds ? headlineCube(ds) : undefined;
       if (!entry || !live) return;
       const ys = Object.keys(entry.slices).map(Number);
       if (!ys.length) return;
-      const y = ys.includes(r.year)
-        ? r.year
-        : ys.reduce((a, b) =>
-            Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a,
-          );
-      const [ids, cube, places] = await Promise.all([
-        loadIds(entry.ids),
-        loadCube(
-          entry.slices[y]!.nominal ?? Object.values(entry.slices[y]!)[0]!,
-        ),
-        loadPlaces(geo),
-      ]);
+      const y = ys.includes(r.year) ? r.year : ys.reduce((a, b) => (Math.abs(b - r.year) < Math.abs(a - r.year) ? b : a));
+      const [ids, cube, places] = await Promise.all([loadIds(entry.ids), loadCube(entry.slices[y]!.nominal ?? Object.values(entry.slices[y]!)[0]!), loadPlaces(geo)]);
       if (!live) return;
       const vals = cube.years[0]!.value;
       const pts: [number, number, number][] = [];
       ids.forEach((id, i) => {
-        const c =
-          entry.level === "zip"
-            ? places.zip?.[id]
-            : entry.level === "nta"
-              ? places.nta[id]
-                ? ([places.nta[id]![2], places.nta[id]![3]] as [number, number])
-                : undefined
-              : places.tract[id]
-                ? ([places.tract[id]![3], places.tract[id]![4]] as [
-                    number,
-                    number,
-                  ])
-                : undefined;
-        if (c && vals[i] !== 65535)
-          pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
+        const c = entry.level === "zip" ? places.zip?.[id]
+          : entry.level === "nta" ? (places.nta[id] ? ([places.nta[id]![2], places.nta[id]![3]] as [number, number]) : undefined)
+          : places.tract[id] ? ([places.tract[id]![3], places.tract[id]![4]] as [number, number]) : undefined;
+        if (c && vals[i] !== 65535) pts.push([c[0], c[1], vals[i]! * (entry.scale ?? 1)]);
       });
       m.setOverlay(pts);
       m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
@@ -495,61 +289,24 @@ export const Stage = forwardRef<
     const lvl = r.info.level;
     // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
     if (search.steps.some((st) => st.kind === "where"))
-      return m.setFocus(
-        inside,
-        focus
-          ? {
-              source: focus.kind === "nta" ? "nta-2020" : "borough",
-              ids: focus.kind === "nta" ? focus.ids : [focus.boroughId],
-            }
-          : null,
-      );
+      return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
-    const ins =
-      lvl === "tract"
-        ? inside
-        : lvl === "nta"
-          ? new Set(
-              focus.kind === "nta"
-                ? focus.ids
-                : fr.ids.filter(
-                    (id) => BORO_NTA[focus.boroughId] === id.slice(0, 2),
-                  ),
-            )
-          : null;
-    m.setFocus(ins, {
-      source: focus.kind === "nta" ? "nta-2020" : "borough",
-      ids: focus.kind === "nta" ? focus.ids : [focus.boroughId],
-    });
+    const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
+    m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
   }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
-  const setLayer = search.steps.some(
-    (st) => st.kind === "set" && st.set === "nycha",
-  )
-    ? boot.datasets.nycha?.tiles?.nycha
-    : undefined;
+  const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
   // An owner network on the map is the question, so the rent colors step back too.
-  const neutral =
-    (search.steps.some((st) => st.kind === "set") &&
-      !search.steps.some((st) => st.kind === "measure")) ||
-    !!search.net;
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setSetLayer(
-      setLayer
-        ? {
-            url: `${location.origin}/pub/${setLayer.url}`,
-            minzoom: setLayer.minzoom,
-            maxzoom: setLayer.maxzoom,
-          }
-        : null,
-    );
+    m.setSetLayer(setLayer ? { url: `${location.origin}/pub/${setLayer.url}`, minzoom: setLayer.minzoom, maxzoom: setLayer.maxzoom } : null);
   }, [setLayer?.url, ready]);
   useEffect(() => {
     if (ready) mapRef.current?.setHighlight(highlight);
@@ -567,8 +324,7 @@ export const Stage = forwardRef<
   useEffect(() => {
     if (!ready || !mapRef.current) return;
     const v = search.layers.includes("boro") ? "visible" : "none";
-    if (mapRef.current.map.getLayer("bl"))
-      mapRef.current.map.setLayoutProperty("bl", "visibility", v);
+    if (mapRef.current.map.getLayer("bl")) mapRef.current.map.setLayoutProperty("bl", "visibility", v);
   }, [search.layers, ready]);
 
   // The hover readout reads the current frame, so it always matches the map.
@@ -576,8 +332,7 @@ export const Stage = forwardRef<
   const per = (y: number) => r.info.entry.periods[y] ?? span(y);
   const lat = inst.cursor ? inst.cursor[1] : inst.lat;
   const lon = inst.cursor ? inst.cursor[0] : inst.lon;
-  const mpp =
-    (78271.517 * Math.cos((inst.lat * Math.PI) / 180)) / 2 ** inst.zoom;
+  const mpp = (78271.517 * Math.cos((inst.lat * Math.PI) / 180)) / 2 ** inst.zoom;
   const steps = [100, 200, 500, 1000, 2000, 5000, 10000];
   let sc = steps[0]!;
   for (const st of steps) if (st / mpp <= 110) sc = st;
@@ -590,112 +345,41 @@ export const Stage = forwardRef<
       {cap ? (
         <p {...stylex.props(s.caption)} aria-live="polite" title={cap}>
           {cap}
-          {netCaption ? (
-            <>
-              {" "}
-              <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>
-                Every lot
-              </a>{" "}
-              ·{" "}
-              <button
-                type="button"
-                onClick={() => nav({ net: undefined }, { push: true })}
-                {...stylex.props(s.capB)}
-              >
-                Clear
-              </button>
-            </>
-          ) : null}
+          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
       ) : null}
       {posterOn && poster ? <Poster p={poster} under={!!cap} /> : null}
-      <div
-        ref={box}
-        {...stylex.props(
-          s.map,
-          cap ? s.mapUnderCaption : null,
-          pictureFirst && (shown ? s.mapIn : s.mapWait),
-        )}
-        role="application"
-        aria-label="Map of New York City. The dossier and the table give the same values."
-      />
-      {!ready && !posterOn && search.view !== "table" ? (
-        <div {...stylex.props(s.drawing)} aria-hidden="true">
-          Drawing map…
-        </div>
-      ) : null}
+      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
+        aria-label="Map of New York City. The dossier and the table give the same values." />
+      {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
-          <Table
-            r={r}
-            fr={fr}
-            places={places}
-            inside={inside}
-            selected={selected}
-            onSelect={(id) => onSelect(id)}
-            onHover={onListHover}
-          />
+          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
         </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
-        <div
-          {...stylex.props(s.tip)}
-          style={{ left: hover.x, top: hover.y }}
-          role="presentation"
-        >
+        <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{titleCase(hover.name)}</div>
           <div {...stylex.props(s.tipB)}>
             NYCHA development
             {(() => {
               const it = setFile?.items[hover.id.slice(6)];
-              return it ? (
-                <>
-                  {it[2] != null
-                    ? ` · ${it[2].toLocaleString("en-US")} apartments`
-                    : ""}
-                  {it[4] != null ? ` · NYCHA rent ${usd(it[4])}` : ""}
-                </>
-              ) : null;
+              return it ? <>{it[2] != null ? ` · ${it[2].toLocaleString("en-US")} apartments` : ""}{it[4] != null ? ` · NYCHA rent ${usd(it[4])}` : ""}</> : null;
             })()}
           </div>
         </div>
       ) : hover && ha ? (
-        <div
-          {...stylex.props(s.tip)}
-          style={{ left: hover.x, top: hover.y }}
-          role="presentation"
-        >
+        <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
             {eventFrame ? (
-              <>
-                {ha.value == null
-                  ? "No data"
-                  : `${count(ha.value)} ${LAYER_INFO[eventFrame.dataset]?.name.toLowerCase() ?? ""}`}
-                , {eventFrame.period}
-              </>
+              <>{ha.value == null ? "No data" : `${count(ha.value)} ${LAYER_INFO[eventFrame.dataset]?.name.toLowerCase() ?? ""}`}, {eventFrame.period}</>
             ) : r.lens === "amount" ? (
-              ha.value == null ? (
-                "No estimate"
-              ) : (
-                <>
-                  {usd(ha.value, ha.moe)}
-                  {ha.top ? "+" : ""} a month
-                  {ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""},{" "}
-                  {per(r.year)}
-                </>
-              )
+              ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
             ) : ha.change == null ? (
-              ha.top ? (
-                "Top-coded, so change can't be measured"
-              ) : (
-                "No estimate for both years"
-              )
+              ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
             ) : (
-              <>
-                {pct(ha.change)} since {per(r.from)}, after inflation
-                {ha.clear ? "" : ", within margin of error"}
-              </>
+              <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
         </div>
@@ -703,79 +387,28 @@ export const Stage = forwardRef<
       <div {...stylex.props(s.strip)}>
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              title={
-                v === "map"
-                  ? "Show the map"
-                  : "Show every area as a sortable table"
-              }
-              aria-pressed={
-                search.view === v || (v === "map" && search.view === "chart")
-              }
-              onPointerEnter={
-                v === "table" ? () => void loadTable() : undefined
-              }
-              onFocus={v === "table" ? () => void loadTable() : undefined}
-              onClick={() => nav({ view: v }, { push: true })}
-              {...stylex.props(s.modeBtn, search.view === v && s.modeOn)}
-            >
+            <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
+              onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
           ))}
         </div>
         <div {...stylex.props(s.scale)}>
-          <div
-            {...stylex.props(s.bar)}
-            style={{ width: Math.round(sc / mpp) }}
-          />
+          <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
         <div {...stylex.props(s.ro)}>
-          {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N,{" "}
-          {Math.abs(lon).toFixed(4)}° W
+          {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
         </div>
         <span {...stylex.props(s.sp)} />
-        {geo.tiles?.basemap ? (
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-            title="Map data © OpenStreetMap contributors"
-            {...stylex.props(s.attr)}
-          >
-            © <span {...stylex.props(s.attrLong)}>OpenStreetMap</span>
-            <span aria-hidden="true" {...stylex.props(s.attrShort)}>
-              OSM
-            </span>
-          </a>
-        ) : null}
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
         <div {...stylex.props(s.compass)}>
-          <span {...stylex.props(s.brg)}>
-            N {bearing}° · tilt {Math.round(inst.pitch)}°
-          </span>
-          <button
-            type="button"
-            aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate."
-            title="Click to face north · [ and ] rotate · right-drag to tilt"
-            {...stylex.props(s.cmp)}
-            onClick={() => mapRef.current?.north()}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              style={{ transform: `rotate(${-bearing}deg)` }}
-            >
-              <circle
-                cx="8"
-                cy="8"
-                r="7.5"
-                fill="none"
-                stroke={palettes.dark.noDataHatch}
-              />
+          <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
+            onClick={() => mapRef.current?.north()}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
+              <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />
               <path d="M8 2 10 8H6z" fill={palettes.dark.hover} />
               <path d="M8 14 6 8h4z" fill={palettes.dark.noDataHatch} />
             </svg>
@@ -783,14 +416,8 @@ export const Stage = forwardRef<
         </div>
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
-            <button
-              key={String(rel)}
-              type="button"
-              aria-pressed={search.relief === rel}
-              title={rel ? "3D: each tract rises by its value" : "Flat map"}
-              onClick={() => nav({ relief: rel }, { push: true })}
-              {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}
-            >
+            <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? "3D: each tract rises by its value" : "Flat map"} onClick={() => nav({ relief: rel }, { push: true })}
+              {...stylex.props(s.modeBtn, search.relief === rel && s.modeOn)}>
               {rel ? "3D" : "Flat"}
             </button>
           ))}
@@ -807,230 +434,75 @@ const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
 
 const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
-  stage: {
-    gridArea: "stage",
-    position: "relative",
-    minWidth: 0,
-    minHeight: 0,
-    backgroundColor: color.void,
-    overflow: "hidden",
-    contain: "paint",
-    isolation: "isolate",
-  },
-  map: {
-    overflow: "hidden",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: { default: layout.strip, [media.phone]: layout.stripTouch },
-  },
+  stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
+  map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
   caption: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 4,
-    margin: 0,
-    height: "30px",
-    lineHeight: "30px",
-    paddingInline: "14px",
-    whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    fontSize: t.sm,
-    color: color.fg2,
-    backgroundColor: color.panel,
-    borderBottom: `1px solid ${color.rule}`,
+    position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
   },
   mapUnderCaption: { top: "30px" },
-  capA: {
-    color: color.fg,
-    textDecoration: "underline",
-    textDecorationColor: color.rule2,
-    textUnderlineOffset: "3px",
-  },
-  capB: {
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    borderStyle: "none",
-    padding: 0,
-    color: color.fg,
-    fontSize: "inherit",
-    cursor: "pointer",
-    textDecoration: "underline",
-    textDecorationColor: color.rule2,
-    textUnderlineOffset: "3px",
-  },
+  capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
+    textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   // Picture first: the live map draws unseen, then fades in over the picture.
   mapWait: { opacity: 0 },
-  mapIn: {
-    opacity: 1,
-    transitionProperty: "opacity",
-    transitionDuration: motion.fade,
-    transitionTimingFunction: motion.easeOut,
-  },
+  mapIn: { opacity: 1, transitionProperty: "opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   // The picture and its labels sit where MapLibre would put them: offsets from the box's center,
   // one set per zoom (desktop, phone), passed in as custom properties.
   posterImg: {
-    position: "absolute",
-    maxWidth: "none",
-    left: {
-      default: "calc(50% + var(--px))",
-      [media.phone]: "calc(50% + var(--qx))",
-    },
-    top: {
-      default: "calc(50% + var(--py))",
-      [media.phone]: "calc(50% + var(--qy))",
-    },
+    position: "absolute", maxWidth: "none",
+    left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
+    top: { default: "calc(50% + var(--py))", [media.phone]: "calc(50% + var(--qy))" },
     width: { default: "var(--pw)", [media.phone]: "var(--qw)" },
     height: { default: "var(--ph)", [media.phone]: "var(--qh)" },
   },
   posterLabel: {
-    position: "absolute",
-    transform: "translate(-50%,-50%)",
-    left: {
-      default: "calc(50% + var(--px))",
-      [media.phone]: "calc(50% + var(--qx))",
-    },
-    top: {
-      default: "calc(50% + var(--py))",
-      [media.phone]: "calc(50% + var(--qy))",
-    },
+    position: "absolute", transform: "translate(-50%,-50%)",
+    left: { default: "calc(50% + var(--px))", [media.phone]: "calc(50% + var(--qx))" },
+    top: { default: "calc(50% + var(--py))", [media.phone]: "calc(50% + var(--qy))" },
   },
   drawing: {
-    position: "absolute",
-    left: "50%",
-    top: "45%",
-    transform: "translate(-50%,-50%)",
-    fontSize: t.sm,
-    color: color.fg3,
+    position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",
   },
   tip: {
-    position: "absolute",
-    zIndex: 5,
-    pointerEvents: "none",
-    transform: "translate(14px,14px)",
-    backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
-    paddingBlock: "7px",
-    paddingInline: "10px",
-    minWidth: "190px",
-    maxWidth: "320px",
+    position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
   },
   tipA: { fontWeight: t.w500 },
-  tipB: {
-    fontSize: t.sm,
-    color: color.fg2,
-    marginTop: "2px",
-    fontVariantNumeric: "tabular-nums",
-  },
+  tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   strip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex",
-    alignItems: "center",
-    gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" },
-    paddingInline: { default: "14px", [media.phone]: "16px 4px" },
-    borderTop: `1px solid ${color.rule}`,
-    backgroundColor: color.panel,
-    fontSize: t.sm,
-    fontVariantNumeric: "tabular-nums",
-    color: color.fg2,
-    zIndex: 3,
-    whiteSpace: "nowrap",
-    containerType: "inline-size",
-    containerName: "strip",
+    position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
+    color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
-  scale: {
-    display: { default: "flex", [media.phone]: "none" },
-    alignItems: "center",
-    gap: "8px",
-    flexShrink: 0,
-  },
+  scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
-  ro: {
-    color: color.fg3,
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    display: { default: "block", [STRIP_NO_CURSOR]: "none" },
-  },
+  ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   sp: { flex: 1 },
-  attr: {
-    color: color.fg3,
-    textDecoration: "none",
-    ":hover": { color: color.fg2 },
-    flexShrink: 0,
-  },
+  attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 }, flexShrink: 0 },
   attrShort: { display: { default: "none", [STRIP_SHORT_CREDIT]: "inline" } },
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
-  compass: {
-    display: { default: "flex", [media.phone]: "none" },
-    alignItems: "center",
-    gap: "8px",
-    flexShrink: 0,
-  },
+  compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: {
-    flexShrink: 0,
-    border: `1px solid ${color.rule2}`,
-    backgroundColor: {
-      default: "transparent",
-      [media.hover]: { default: "transparent", ":hover": color.raise },
-    },
-    padding: 0,
-    width: layout.hit,
-    height: layout.hit,
-    display: "grid",
-    placeItems: "center",
-    color: color.fg,
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  mode: {
-    display: "flex",
-    gap: 0,
-    border: `1px solid ${color.rule2}`,
-    flexShrink: 0,
-  },
+  cmp: { flexShrink: 0, border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
   modeBtn: {
-    borderWidth: 0,
-    backgroundColor: {
-      default: "transparent",
-      [media.hover]: { default: "transparent", ":hover": color.raise },
-    },
-    paddingInline: { default: "10px", [media.phone]: "12px" },
-    paddingBlock: 0,
-    minHeight: { default: "22px", [media.phone]: layout.touch },
-    fontSize: t.sm,
-    color: {
-      default: color.fg2,
-      [media.hover]: { default: color.fg2, ":hover": color.fg },
-    },
-    transitionProperty: "transform",
-    transitionDuration: motion.press,
-    transitionTimingFunction: motion.easeOut,
+    borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+    paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
+    transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  modeOn: {
-    color: {
-      default: color.fg,
-      [media.hover]: { default: color.fg, ":hover": color.fg },
-    },
-    backgroundColor: {
-      default: color.rule2,
-      [media.hover]: { default: color.rule2, ":hover": color.rule2 },
-    },
-  },
+  modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
 interface PosterView {
@@ -1041,12 +513,7 @@ interface PosterView {
 }
 
 /** The map picture for this view, or undefined when the picture can't show it as the map would. */
-function usePoster(
-  boot: Boot,
-  r: Resolved,
-  search: ViewSearch,
-  eventFrame: EventFrame | undefined,
-): PosterView | undefined {
+function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined): PosterView | undefined {
   const geo = boot.datasets.geo!;
   const rent = boot.datasets.rent!;
   const tk = TILE_KEY[r.info.level];
@@ -1054,50 +521,17 @@ function usePoster(
   const land = geo.tiles?.borough;
   const bounds = area?.bounds;
   const cur = r.info.entry.slices[r.year]?.[r.basis];
-  const base =
-    r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
+  const base = r.lens === "change" ? r.info.entry.slices[r.from]?.[r.basis] : undefined;
   const z = search.z;
-  const plain =
-    search.view === "map" &&
-    !search.relief &&
-    !search.net &&
-    !search.rank &&
-    !search.q &&
-    !search.sel.length &&
-    !search.focus &&
-    !search.steps.length &&
-    !eventFrame &&
-    search.layers.every((l) => l === "rent" || l === "boro") &&
-    !search.bearing &&
-    !search.pitch;
-  const inRange = (zoom: number) =>
-    zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
-  if (
-    !plain ||
-    !area ||
-    !land ||
-    !bounds ||
-    bounds.length !== 4 ||
-    !cur ||
-    (r.lens === "change" && !base) ||
-    (z && !inRange(z.zoom))
-  )
-    return undefined;
+  const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
+    search.layers.every((l) => l === "rent" || l === "boro") && !search.bearing && !search.pitch;
+  const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
+  if (!plain || !area || !land || !bounds || bounds.length !== 4 || !cur || (r.lens === "change" && !base) || (z && !inRange(z.zoom))) return undefined;
   const bb = bounds as unknown as [number, number, number, number];
   const center: [number, number] = z ? [z.lon, z.lat] : LANDING.center;
   const at = (zoom: number) => ({
-    src: posterSrc({
-      z: zoom,
-      bounds: bb,
-      area: tileSet(area, zoom),
-      land: tileSet(land, zoom),
-      ids: r.info.entry.ids,
-      cur,
-      ...(base ? { base } : {}),
-      lens: r.lens,
-      breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)],
-      boro: search.layers.includes("boro"),
-    }),
+    src: posterSrc({ z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
+      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro") }),
     box: posterBox(bb, zoom),
     zoom,
   });
@@ -1105,31 +539,14 @@ function usePoster(
   const q = at(z ? z.zoom : LANDING.phoneZoom);
   const px = (n: number) => `${Math.round(n * 100) / 100}px`;
   const vars = (a: typeof d, b: typeof q) => ({
-    "--px": px(a.box.x0 - worldX(center[0], a.zoom)),
-    "--py": px(a.box.y0 - worldY(center[1], a.zoom)),
-    "--pw": px(a.box.w),
-    "--ph": px(a.box.h),
-    "--qx": px(b.box.x0 - worldX(center[0], b.zoom)),
-    "--qy": px(b.box.y0 - worldY(center[1], b.zoom)),
-    "--qw": px(b.box.w),
-    "--qh": px(b.box.h),
+    "--px": px(a.box.x0 - worldX(center[0], a.zoom)), "--py": px(a.box.y0 - worldY(center[1], a.zoom)), "--pw": px(a.box.w), "--ph": px(a.box.h),
+    "--qx": px(b.box.x0 - worldX(center[0], b.zoom)), "--qy": px(b.box.y0 - worldY(center[1], b.zoom)), "--qw": px(b.box.w), "--qh": px(b.box.h),
   });
-  const labels =
-    d.zoom > LABEL_ZOOM.boroughBelow
-      ? []
-      : boot.boroughLabels.map(([name, lon, lat]) => {
-          const [dx, dy] = offsetOf(lon, lat, center, d.zoom);
-          const [qx, qy] = offsetOf(lon, lat, center, q.zoom);
-          return {
-            name,
-            vars: {
-              "--px": px(dx),
-              "--py": px(dy),
-              "--qx": px(qx),
-              "--qy": px(qy),
-            },
-          };
-        });
+  const labels = d.zoom > LABEL_ZOOM.boroughBelow ? [] : boot.boroughLabels.map(([name, lon, lat]) => {
+    const [dx, dy] = offsetOf(lon, lat, center, d.zoom);
+    const [qx, qy] = offsetOf(lon, lat, center, q.zoom);
+    return { name, vars: { "--px": px(dx), "--py": px(dy), "--qx": px(qx), "--qy": px(qy) } };
+  });
   return { src: d.src, phoneSrc: q.src, vars: vars(d, q), labels };
 }
 
@@ -1138,27 +555,13 @@ const BOROUGH_LABEL = labelStyle(true);
 /** The picture, under the live map's box, with the borough names the map would set on it. */
 function Poster({ p, under }: { p: PosterView; under: boolean }) {
   return (
-    <div
-      {...stylex.props(s.map, under ? s.mapUnderCaption : null)}
-      aria-hidden="true"
-    >
+    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
-        <img
-          src={p.src}
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          {...stylex.props(s.posterImg)}
-          style={p.vars as React.CSSProperties}
-        />
+        <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />
       </picture>
       {p.labels.map((l) => (
-        <span
-          key={l.name}
-          {...stylex.props(s.posterLabel)}
-          style={l.vars as React.CSSProperties}
-        >
+        <span key={l.name} {...stylex.props(s.posterLabel)} style={l.vars as React.CSSProperties}>
           <span style={BOROUGH_LABEL}>{l.name}</span>
         </span>
       ))}

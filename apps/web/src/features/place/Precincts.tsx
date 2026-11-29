@@ -8,150 +8,56 @@ import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import { loadAcs } from "../../lib/rates";
-import {
-  latestYear,
-  precinctName,
-  rankPrecincts,
-  type PrecinctSet,
-} from "../../lib/precincts";
+import { latestYear, precinctName, rankPrecincts, type PrecinctSet } from "../../lib/precincts";
 import { Answer, num, Rail, s } from "./Answer";
 
 const WHAT: Record<string, [title: string, unit: string]> = {
-  complaints: ["Crime complaints", "complaints"],
-  "complaints.F": ["Felony complaints", "felonies"],
-  arrests: ["Arrests", "arrests"],
-  shootings: ["Shootings", "shootings"],
+  complaints: ["Crime complaints", "complaints"], "complaints.F": ["Felony complaints", "felonies"],
+  arrests: ["Arrests", "arrests"], shootings: ["Shootings", "shootings"],
 };
 const SHOWN = 15;
 const COLS = "20px minmax(0,1fr) 112px";
 
-export function PrecinctRank({
-  measure,
-  cat,
-  q,
-  boot,
-  ask,
-}: {
-  measure: string;
-  cat?: string;
-  q?: string;
-  boot: Boot;
-  ask?: (q: string) => void;
-}) {
-  const dir = /\b(fewest|least|lowest|safest)\b/i.test(q ?? "")
-    ? "low"
-    : "high";
+export function PrecinctRank({ measure, cat, q, boot, ask }: { measure: string; cat?: string; q?: string; boot: Boot; ask?: (q: string) => void }) {
+  const dir = /\b(fewest|least|lowest|safest)\b/i.test(q ?? "") ? "low" : "high";
   const d = useAsync(async () => {
-    const [m, acs] = await Promise.all([
-      loadManifest(boot.root, boot.datasets, "precincts"),
-      loadAcs(boot),
-    ]);
+    const [m, acs] = await Promise.all([loadManifest(boot.root, boot.datasets, "precincts"), loadAcs(boot)]);
     if (!m?.files?.set || !acs) return null;
     const set = await pubJson<PrecinctSet>(m.files.set);
     const year = latestYear(set, measure);
     if (year == null) return null;
-    const rows = rankPrecincts(
-      set,
-      (g) => acsValue(acs, acs.tract[g], "population").e,
-      measure,
-      year,
-      cat,
-    );
-    return {
-      year,
-      rows: dir === "low" ? rows.slice().reverse() : rows,
-      scale: railScale(rows.map((r) => r.per1000)),
-    };
+    const rows = rankPrecincts(set, (g) => acsValue(acs, acs.tract[g], "population").e, measure, year, cat);
+    return { year, rows: dir === "low" ? rows.slice().reverse() : rows, scale: railScale(rows.map((r) => r.per1000)) };
   }, [measure, cat, dir]).data;
-  const [title, unit] = WHAT[cat ? `${measure}.${cat}` : measure] ?? [
-    measure,
-    "records",
-  ];
+  const [title, unit] = WHAT[cat ? `${measure}.${cat}` : measure] ?? [measure, "records"];
   const top = d?.rows[0];
   const other = (k: string) => (k === "complaints.F" ? "felonies" : k);
   return (
     <Answer
       label="Precincts ranked"
       kick={`Rank · NYPD precincts · per 1,000 residents${d ? ` · ${d.year}` : ""}`}
-      headline={
-        top ? (
-          <>
-            {precinctName(top.id)} has the {dir === "low" ? "fewest" : "most"}{" "}
-            {unit} per resident: {num(top.per1000)} per 1,000 in {d!.year}.
-          </>
-        ) : (
-          `${title} per 1,000 residents`
-        )
-      }
-      lede={
-        d === undefined
-          ? "Reading the precincts and the census…"
-          : d === null
-            ? "The precincts set or residents per place (ACS) aren't published yet."
-            : `All ${d.rows.length} residential precincts, ${dir === "low" ? "lowest" : "highest"} rate first, counted by the precinct NYPD records, with residents summed from the census tracts inside each. Each rail is every precinct: the notch is the median.`
-      }
-      note={
-        d
-          ? "Precincts with many workers, shoppers or visitors and few residents (Midtown, the Financial District) read high per resident. Complaints are reports to the police, not convictions. Central Park and other precincts with under 5,000 residents are left out."
-          : undefined
-      }
-      next={
-        d && ask
-          ? [
-              {
-                label: dir === "low" ? "Most instead" : "Fewest instead",
-                go: () =>
-                  ask(
-                    `${dir === "low" ? "which precincts have the most" : "which precincts have the fewest"} ${other(cat ? `${measure}.${cat}` : measure)}`,
-                  ),
-              },
-              ...(measure !== "shootings"
-                ? [
-                    {
-                      label: "Shootings by precinct",
-                      go: () => ask("which precincts have the most shootings"),
-                    },
-                  ]
-                : []),
-              ...(measure !== "arrests"
-                ? [
-                    {
-                      label: "Arrests by precinct",
-                      go: () => ask("which precincts have the most arrests"),
-                    },
-                  ]
-                : []),
-            ]
-          : undefined
-      }
+      headline={top ? <>{precinctName(top.id)} has the {dir === "low" ? "fewest" : "most"} {unit} per resident: {num(top.per1000)} per 1,000 in {d!.year}.</> : `${title} per 1,000 residents`}
+      lede={d === undefined ? "Reading the precincts and the census…" : d === null ? "The precincts set or residents per place (ACS) aren't published yet."
+        : `All ${d.rows.length} residential precincts, ${dir === "low" ? "lowest" : "highest"} rate first, counted by the precinct NYPD records, with residents summed from the census tracts inside each. Each rail is every precinct: the notch is the median.`}
+      note={d ? "Precincts with many workers, shoppers or visitors and few residents (Midtown, the Financial District) read high per resident. Complaints are reports to the police, not convictions. Central Park and other precincts with under 5,000 residents are left out." : undefined}
+      next={d && ask ? [
+        { label: dir === "low" ? "Most instead" : "Fewest instead", go: () => ask(`${dir === "low" ? "which precincts have the most" : "which precincts have the fewest"} ${other(cat ? `${measure}.${cat}` : measure)}`) },
+        ...(measure !== "shootings" ? [{ label: "Shootings by precinct", go: () => ask("which precincts have the most shootings") }] : []),
+        ...(measure !== "arrests" ? [{ label: "Arrests by precinct", go: () => ask("which precincts have the most arrests") }] : []),
+      ] : undefined}
     >
       {d?.rows.length ? (
         <ol {...stylex.props(s.rows)}>
           {d.rows.slice(0, SHOWN).map((r, i) => (
-            <li
-              key={r.id}
-              {...stylex.props(s.row)}
-              style={{ gridTemplateColumns: COLS }}
-            >
+            <li key={r.id} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.n)}>{i + 1}</span>
               <span {...stylex.props(s.who)}>
-                <span {...stylex.props(s.name, i === 0 && s.strong)}>
-                  {precinctName(r.id)}
-                </span>
-                <span {...stylex.props(s.sub)}>
-                  {count(r.n)} {unit} · {count(r.residents)} residents
-                </span>
+                <span {...stylex.props(s.name, i === 0 && s.strong)}>{precinctName(r.id)}</span>
+                <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.residents)} residents</span>
               </span>
               <span {...stylex.props(s.cell)}>
-                <span {...stylex.props(s.val, i === 0 && s.strong)}>
-                  {num(r.per1000)}
-                </span>
-                <Rail
-                  scale={d.scale}
-                  value={r.per1000}
-                  strong={i === 0}
-                  title={`${num(r.per1000)} ${unit} per 1,000 residents`}
-                />
+                <span {...stylex.props(s.val, i === 0 && s.strong)}>{num(r.per1000)}</span>
+                <Rail scale={d.scale} value={r.per1000} strong={i === 0} title={`${num(r.per1000)} ${unit} per 1,000 residents`} />
               </span>
             </li>
           ))}

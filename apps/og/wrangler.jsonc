@@ -10,5 +10,5 @@
   "main": "./src/worker.ts",
   "vars": { "SITE_ORIGIN": "" },
   "cache": { "enabled": true },
-  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }]
 }

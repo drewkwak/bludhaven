@@ -1,49 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import {
-  findingId,
-  findingPath,
-  isFindingId,
-  type Finding,
-} from "@bludhaven/schema/finding";
-import {
-  certainty,
-  headline,
-  mapHref,
-  times,
-} from "../src/features/findings/words";
+import { findingId, findingPath, isFindingId, type Finding } from "@bludhaven/schema/finding";
+import { certainty, headline, mapHref, times } from "../src/features/findings/words";
 import { lede, marks } from "../src/features/findings/page-words";
 import { findingCard } from "../../og/src/card";
 
 const f: Finding = {
-  id: "",
-  kind: "changepoint",
-  status: "published",
-  dataset: "nypd",
-  measure: "complaints.felony",
-  cat: "felony",
-  level: "nta",
-  geo_id: "BK0101",
-  place: "Greenpoint",
-  label: "Felony (NYPD complaints)",
-  since: "2025-03",
-  from: "2025-03",
-  to: "2026-10",
-  observed: 1234,
-  expected: 500,
-  ratio: 2.47,
-  ratio_lo: 2.1,
-  ratio_hi: 2.9,
-  q: 0.001,
-  p_confirm: 0.002,
-  months: [
-    ["2026-09", 30, 12],
-    ["2026-10", 40, 12],
-  ],
-  text: "Since March 2025, …",
-  caveat: "It shows a change in recorded numbers, not why it happened.",
-  go: { layers: ["nypd", "boro"], focus: "nta:BK0101", cat: "felony" },
-  first_seen: "2026-11-29",
-  last_seen: "2026-11-29",
+  id: "", kind: "changepoint", status: "published", dataset: "nypd", measure: "complaints.felony", cat: "felony", level: "nta", geo_id: "BK0101",
+  place: "Greenpoint", label: "Felony (NYPD complaints)", since: "2025-03", from: "2025-03", to: "2026-10", observed: 1234, expected: 500,
+  ratio: 2.47, ratio_lo: 2.1, ratio_hi: 2.9, q: 0.001, p_confirm: 0.002, months: [["2026-09", 30, 12], ["2026-10", 40, 12]],
+  text: "Since March 2025, …", caveat: "It shows a change in recorded numbers, not why it happened.", go: { layers: ["nypd", "boro"], focus: "nta:BK0101", cat: "felony" },
+  first_seen: "2026-11-29", last_seen: "2026-11-29",
 };
 f.id = findingId(f);
 
@@ -52,16 +18,12 @@ describe("findings in the app", () => {
     expect(f.id).toBe("changepoint~nypd~complaints.felony~nta~BK0101");
     expect(isFindingId(f.id)).toBe(true);
     expect(isFindingId("../etc/passwd")).toBe(false);
-    expect(findingPath(f.id)).toBe(
-      "/f/changepoint~nypd~complaints.felony~nta~BK0101",
-    );
+    expect(findingPath(f.id)).toBe("/f/changepoint~nypd~complaints.felony~nta~BK0101");
   });
   test("words", () => {
     expect(times(2.47)).toBe("2.5×");
     expect(times(0.381)).toBe("0.38×");
-    expect(headline(f)).toBe(
-      "Felony (NYPD complaints) at 2.5× the earlier share",
-    );
+    expect(headline(f)).toBe("Felony (NYPD complaints) at 2.5× the earlier share");
     expect(certainty(f)).toContain("held in the other months");
   });
   test("the map link opens the dataset focused on the place, with the category", () => {
@@ -80,25 +42,9 @@ describe("findings in the app", () => {
 });
 
 describe("the finding page's words", () => {
-  const g: Finding = {
-    ...f,
-    months: [
-      ["2025-01", 10, 10],
-      ["2025-02", 12, 11],
-      ["2025-03", 30, 12],
-      ["2025-04", 44, 12],
-      ["2025-05", 35, 12],
-    ],
-    since: "2025-03",
-    from: "2025-03",
-    to: "2025-05",
-    observed: 109,
-    expected: 36,
-  };
+  const g: Finding = { ...f, months: [["2025-01", 10, 10], ["2025-02", 12, 11], ["2025-03", 30, 12], ["2025-04", 44, 12], ["2025-05", 35, 12]], since: "2025-03", from: "2025-03", to: "2025-05", observed: 109, expected: 36 };
   test("the lede gives the counts behind the ratio", () => {
-    expect(lede(g)).toBe(
-      "109 recorded from March to May 2025, where Greenpoint's earlier share of the city's total would give about 36.",
-    );
+    expect(lede(g)).toBe("109 recorded from March to May 2025, where Greenpoint's earlier share of the city's total would give about 36.");
     expect(lede({ ...g, kind: "anomaly" })).toContain("usual share");
   });
   test("the chart notes: where the claim starts, the usual level before it, and its peak", () => {

@@ -3,15 +3,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { isFindingId } from "@bludhaven/schema/finding";
 import { loadFindingPage, loadFindings } from "./data.server";
 
-export const getFindings = createServerFn({ method: "GET" }).handler(
-  async () => {
-    try {
-      return { ok: true as const, v: await loadFindings() };
-    } catch (e) {
-      return { ok: false as const, error: String(e) };
-    }
-  },
-);
+export const getFindings = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    return { ok: true as const, v: await loadFindings() };
+  } catch (e) {
+    return { ok: false as const, error: String(e) };
+  }
+});
 
 export const getFinding = createServerFn({ method: "GET" })
   .validator((d: { id: string }) => d)

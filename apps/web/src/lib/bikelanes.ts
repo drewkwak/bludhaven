@@ -7,98 +7,33 @@
 
 /** [[install year (0 = unknown), km of I, II, III, L], ...] for one place. */
 export type LaneRows = number[][];
-export interface LaneEffectRow {
-  id: string;
-  year: number;
-  km: number;
-  pre: number;
-  post: number;
-  chg: number;
-  ctrlChg: number;
-  diff: number;
-}
+export interface LaneEffectRow { id: string; year: number; km: number; pre: number; post: number; chg: number; ctrlChg: number; diff: number }
 
-const sum = (
-  m: ReadonlyMap<number, number> | undefined,
-  a: number,
-  b: number,
-) => {
-  let n = 0;
-  for (let y = a; y <= b; y++) n += m?.get(y) ?? 0;
-  return n;
-};
+const sum = (m: ReadonlyMap<number, number> | undefined, a: number, b: number) => { let n = 0; for (let y = a; y <= b; y++) n += m?.get(y) ?? 0; return n; };
 const pct = (a: number, b: number) => (a > 0 ? (b / a - 1) * 100 : NaN);
-export const medianOf = (xs: readonly number[]) => {
-  const s = [...xs].sort((a, b) => a - b),
-    n = s.length;
-  return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN;
-};
+export const medianOf = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2) : NaN; };
 
-export function laneEffect(
-  lanes: Readonly<Record<string, LaneRows>>,
-  injured: ReadonlyMap<string, ReadonlyMap<number, number>>,
-  o: {
-    first: number;
-    last: number;
-    minKm?: number;
-    ctrlKm?: number;
-    w?: number;
-    minPre?: number;
-  },
-) {
-  const minKm = o.minKm ?? 1,
-    ctrlKm = o.ctrlKm ?? 0.3,
-    w = o.w ?? 3,
-    minPre = o.minPre ?? 10;
-  const protectedKm = (rows: LaneRows | undefined, a: number, b: number) =>
-    (rows ?? [])
-      .filter((r) => r[0]! >= a && r[0]! <= b)
-      .reduce((x, r) => x + (r[1] ?? 0), 0);
+export function laneEffect(lanes: Readonly<Record<string, LaneRows>>, injured: ReadonlyMap<string, ReadonlyMap<number, number>>, o: { first: number; last: number; minKm?: number; ctrlKm?: number; w?: number; minPre?: number }) {
+  const minKm = o.minKm ?? 1, ctrlKm = o.ctrlKm ?? 0.3, w = o.w ?? 3, minPre = o.minPre ?? 10;
+  const protectedKm = (rows: LaneRows | undefined, a: number, b: number) => (rows ?? []).filter((r) => r[0]! >= a && r[0]! <= b).reduce((x, r) => x + (r[1] ?? 0), 0);
   const ids = [...injured.keys()];
-  const control = ids.filter(
-    (id) => protectedKm(lanes[id], o.first - w, o.last + w) <= ctrlKm,
-  );
+  const control = ids.filter((id) => protectedKm(lanes[id], o.first - w, o.last + w) <= ctrlKm);
   const ctrlChg = new Map<number, number>();
   for (let y = o.first; y <= o.last; y++) {
-    const a = control.reduce(
-        (n, id) => n + sum(injured.get(id), y - w, y - 1),
-        0,
-      ),
-      b = control.reduce((n, id) => n + sum(injured.get(id), y + 1, y + w), 0);
+    const a = control.reduce((n, id) => n + sum(injured.get(id), y - w, y - 1), 0), b = control.reduce((n, id) => n + sum(injured.get(id), y + 1, y + w), 0);
     ctrlChg.set(y, pct(a, b));
   }
   const rows: LaneEffectRow[] = [];
   for (const id of ids) {
-    let year = 0,
-      km = 0;
-    for (const r of lanes[id] ?? [])
-      if (r[0]! >= o.first && r[0]! <= o.last && (r[1] ?? 0) > km) {
-        year = r[0]!;
-        km = r[1]!;
-      }
+    let year = 0, km = 0;
+    for (const r of lanes[id] ?? []) if (r[0]! >= o.first && r[0]! <= o.last && (r[1] ?? 0) > km) { year = r[0]!; km = r[1]!; }
     if (km < minKm) continue;
-    const pre = sum(injured.get(id), year - w, year - 1),
-      post = sum(injured.get(id), year + 1, year + w);
+    const pre = sum(injured.get(id), year - w, year - 1), post = sum(injured.get(id), year + 1, year + w);
     if (pre < minPre) continue;
-    const chg = pct(pre, post),
-      c = ctrlChg.get(year)!;
-    rows.push({
-      id,
-      year,
-      km: Math.round(km * 10) / 10,
-      pre,
-      post,
-      chg,
-      ctrlChg: c,
-      diff: chg - c,
-    });
+    const chg = pct(pre, post), c = ctrlChg.get(year)!;
+    rows.push({ id, year, km: Math.round(km * 10) / 10, pre, post, chg, ctrlChg: c, diff: chg - c });
   }
   rows.sort((a, b) => b.km - a.km || a.id.localeCompare(b.id));
   const better = rows.filter((r) => r.diff < 0).length;
-  return {
-    rows,
-    control: control.length,
-    median: medianOf(rows.map((r) => r.diff)),
-    better,
-  };
+  return { rows, control: control.length, median: medianOf(rows.map((r) => r.diff)), better };
 }

@@ -16,18 +16,13 @@ export async function open(page: Page, path: string) {
 /** The live map is up and its tiles and cubes have loaded. The landing shows a server-drawn picture
  * first and starts the map on intent (or when the page is quiet), so this points at the map. */
 export async function mapReady(page: Page) {
-  const stage = page.getByRole("application", {
-    name: /^Map of New York City/,
-  });
+  const stage = page.getByRole("application", { name: /^Map of New York City/ });
   await stage.hover();
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
 
-export const commandLine = (page: Page) =>
-  page.getByRole("combobox", { name: "Ask about any place or dataset" });
+export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
 
 /** Masks for text that changes from run to run (the times casefile steps were taken). */
-export const volatile = (page: Page) => [
-  page.getByRole("navigation", { name: "Casefile" }),
-];
+export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Casefile" })];

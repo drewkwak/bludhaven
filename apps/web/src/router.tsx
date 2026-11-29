@@ -2,12 +2,7 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  return createRouter({
-    routeTree,
-    scrollRestoration: false,
-    defaultPreload: "intent",
-    defaultStructuralSharing: true,
-  });
+  return createRouter({ routeTree, scrollRestoration: false, defaultPreload: "intent", defaultStructuralSharing: true });
 }
 
 declare module "@tanstack/react-router" {

@@ -2,34 +2,17 @@
 // memory, sent as one sendBeacon when the page is hidden (or when it fills), so tracking never
 // costs a request while someone is using the page. No cookies, no ids: the server adds only a
 // daily hash of Ask's own session, when there is one.
-import {
-  EVENTS_PER_BEACON,
-  type BeaconEvent,
-  type EventKind,
-  type LocalPath,
-} from "@bludhaven/schema";
+import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
 import { routeShape } from "../perf/shape";
 
 const queue: BeaconEvent[] = [];
 let listening = false;
 
 function flush() {
-  if (
-    !queue.length ||
-    typeof navigator === "undefined" ||
-    !("sendBeacon" in navigator)
-  )
-    return;
+  if (!queue.length || typeof navigator === "undefined" || !("sendBeacon" in navigator)) return;
   const e = queue.splice(0, EVENTS_PER_BEACON);
   const phone = matchMedia("(max-width: 899.98px)").matches;
-  navigator.sendBeacon(
-    "/api/v1/events",
-    JSON.stringify({
-      p: routeShape(location.pathname),
-      d: phone ? "phone" : "desktop",
-      e,
-    }),
-  );
+  navigator.sendBeacon("/api/v1/events", JSON.stringify({ p: routeShape(location.pathname), d: phone ? "phone" : "desktop", e }));
   if (queue.length) flush();
 }
 
@@ -37,10 +20,7 @@ function push(ev: BeaconEvent) {
   if (typeof window === "undefined") return;
   if (!listening) {
     listening = true;
-    addEventListener(
-      "visibilitychange",
-      () => document.visibilityState === "hidden" && flush(),
-    );
+    addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
     addEventListener("pagehide", flush);
   }
   queue.push(ev);
@@ -58,11 +38,5 @@ export const trackView = (path: string) => track("view", routeShape(path));
 /** A typed question the command line answered without Ask. The server redacts it before storing. */
 export function trackQuestion(path: LocalPath, q: string, place?: string) {
   const text = q.trim().slice(0, 300);
-  if (text)
-    push({
-      k: "question",
-      path,
-      q: path === "address" ? "[address]" : text,
-      ...(place && /^(tract|nta|zip|borough):/.test(place) ? { place } : {}),
-    });
+  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(place && /^(tract|nta|zip|borough):/.test(place) ? { place } : {}) });
 }

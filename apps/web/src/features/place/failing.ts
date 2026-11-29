@@ -33,62 +33,26 @@ export const worstFirst = (a: Restaurant, b: Restaurant) =>
   (b.inspected ?? "").localeCompare(a.inspected ?? "");
 
 /** A manifest folder path joined to a file name, with or without its trailing slash. */
-export const joinPath = (dir: string, file: string) =>
-  dir.endsWith("/") ? dir + file : `${dir}/${file}`;
+export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir + file : `${dir}/${file}`);
 
 /** One published row, in `fields` order, as a record. */
-export function toRestaurant(
-  r: readonly unknown[],
-  fields: readonly string[],
-): Restaurant {
+export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
   const o: Record<string, unknown> = {};
   fields.forEach((f, i) => (o[f] = r[i]));
   return {
-    camis: String(o.camis as string | number),
-    name: o.name == null ? "" : String(o.name as string),
-    address: (o.address as string) ?? "",
-    cuisine: (o.cuisine as string) ?? "",
-    inspected: o.inspected as string | null,
-    score: (o.score as number | null) ?? null,
-    grade: (o.grade as string | null) || null,
-    graded: (o.graded as string | null) ?? null,
-    last_closed: (o.last_closed as string | null) ?? null,
-    critical: Number(o.critical ?? 0),
-    codes: Array.isArray(o.codes)
-      ? (o.codes as string[])
-      : typeof o.codes === "string" && o.codes
-        ? (o.codes as string).split(/[ ,;]+/)
-        : [],
+    camis: String(o.camis as string | number), name: o.name == null ? "" : String(o.name as string), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
+    inspected: o.inspected as string | null, score: (o.score as number | null) ?? null, grade: (o.grade as string | null) || null,
+    graded: (o.graded as string | null) ?? null, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
+    codes: Array.isArray(o.codes) ? (o.codes as string[]) : typeof o.codes === "string" && o.codes ? (o.codes as string).split(/[ ,;]+/) : [],
     failed: Number(o.failed ?? 0),
   };
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2025-03-14" → "Mar 14, 2025"; anything else as given. */
 export const day = (d: string | null | undefined) => {
   const m = d ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null;
-  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : (d ?? "");
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d ?? "";
 };
 /** City records shout ("JOE'S PIZZA"): an all-caps name reads as title case ("Joe's Pizza"). */
-export const titleCase = (x: string) =>
-  x === x.toUpperCase()
-    ? x
-        .toLowerCase()
-        .replace(
-          /(^|[\s\-/(&])(\p{L})/gu,
-          (_, a: string, b: string) => a + b.toUpperCase(),
-        )
-    : x;
+export const titleCase = (x: string) => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : x);

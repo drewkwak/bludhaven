@@ -15,9 +15,7 @@ export async function serverPubFetch(path: string): Promise<Response> {
     return body ? new Response(body) : new Response(null, { status: 404 });
   }
   return timedRead(async () => {
-    const r = await fetch(
-      `${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`,
-    );
+    const r = await fetch(`${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`);
     const b = await r.arrayBuffer();
     return Object.assign(new Response(b, r), { size: b.byteLength });
   });

@@ -28,13 +28,8 @@ export interface Stand {
 /** Share of a sorted array strictly below v, plus half of the ties, as 0..100. */
 export function percentileOf(sorted: readonly number[], v: number) {
   if (!sorted.length) return 0;
-  let lo = 0,
-    hi = sorted.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    if (sorted[m]! < v) lo = m + 1;
-    else hi = m;
-  }
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m]! < v) lo = m + 1; else hi = m; }
   let eq = lo;
   while (eq < sorted.length && sorted[eq] === v) eq++;
   return ((lo + (eq - lo) / 2) / sorted.length) * 100;
@@ -45,38 +40,19 @@ export function quantiles(sorted: readonly number[], n = 100) {
   if (!sorted.length) return [];
   return Array.from({ length: n + 1 }, (_, i) => {
     const at = (i / n) * (sorted.length - 1);
-    const a = Math.floor(at),
-      b = Math.min(sorted.length - 1, a + 1);
+    const a = Math.floor(at), b = Math.min(sorted.length - 1, a + 1);
     return sorted[a]! + (sorted[b]! - sorted[a]!) * (at - a);
   });
 }
 
-export function stand(
-  kind: Stand["kind"],
-  all: readonly number[],
-  value: number,
-  moe: number | null,
-  breaks: readonly number[],
-  top = false,
-  clear?: boolean,
-): Stand {
+export function stand(kind: Stand["kind"], all: readonly number[], value: number, moe: number | null, breaks: readonly number[], top = false, clear?: boolean): Stand {
   const sorted = [...all].sort((a, b) => a - b);
   const m = moe ?? 0;
-  const lo = value - m,
-    hi = top ? value : value + m;
+  const lo = value - m, hi = top ? value : value + m;
   return {
-    kind,
-    value,
-    lo,
-    hi,
-    top,
-    pct: percentileOf(sorted, value),
-    pctLo: percentileOf(sorted, lo),
-    pctHi: top ? 100 : percentileOf(sorted, hi),
-    of: sorted.length,
-    q: quantiles(sorted).map((x) => Math.round(x * 10) / 10),
-    breaks: [...breaks],
-    ...(clear == null ? {} : { clear }),
+    kind, value, lo, hi, top,
+    pct: percentileOf(sorted, value), pctLo: percentileOf(sorted, lo), pctHi: top ? 100 : percentileOf(sorted, hi),
+    of: sorted.length, q: quantiles(sorted).map((x) => Math.round(x * 10) / 10), breaks: [...breaks], ...(clear == null ? {} : { clear }),
   };
 }
 
@@ -90,20 +66,8 @@ export function median(xs: readonly (number | null)[]) {
 
 /** "62nd". */
 export function ordinal(n: number) {
-  const r = Math.round(n),
-    t = r % 100;
-  return (
-    r +
-    (t >= 11 && t <= 13
-      ? "th"
-      : r % 10 === 1
-        ? "st"
-        : r % 10 === 2
-          ? "nd"
-          : r % 10 === 3
-            ? "rd"
-            : "th")
-  );
+  const r = Math.round(n), t = r % 100;
+  return r + (t >= 11 && t <= 13 ? "th" : r % 10 === 1 ? "st" : r % 10 === 2 ? "nd" : r % 10 === 3 ? "rd" : "th");
 }
 
 /**
@@ -114,10 +78,8 @@ export function standSentence(s: Stand, of: string) {
   const c = (p: number) => Math.min(99, Math.max(1, p));
   const p = c(s.pct);
   const where = `Higher than ${Math.round(p)}% of ${of}`;
-  const lo = c(s.pctLo),
-    hi = c(s.pctHi);
-  if (s.top)
-    return `${where}, and likely higher: the estimate is at the survey's ceiling.`;
+  const lo = c(s.pctLo), hi = c(s.pctHi);
+  if (s.top) return `${where}, and likely higher: the estimate is at the survey's ceiling.`;
   if (hi - lo < 10) return `${where}.`;
   return `${where}. Within its margin of error it could sit anywhere from the ${ordinal(lo)} to the ${ordinal(hi)} percentile.`;
 }

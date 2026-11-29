@@ -6,34 +6,19 @@ import { readTile } from "../../../../tiles/src/handler";
 import { serverPubFetch } from "../../lib/pub.server";
 import { classify } from "../../lib/view";
 import { drawPoster, type Tile } from "./draw";
-import {
-  parsePoster,
-  posterBox,
-  worldX,
-  worldY,
-  type TileSet,
-} from "./geometry";
+import { parsePoster, posterBox, worldX, worldY, type TileSet } from "./geometry";
 import { decodeLayer } from "./mvt";
 
 async function gunzipIfNeeded(b: ArrayBuffer): Promise<Uint8Array> {
   const u = new Uint8Array(b);
   if (u[0] !== 0x1f || u[1] !== 0x8b) return u;
-  return new Uint8Array(
-    await new Response(
-      new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip")),
-    ).arrayBuffer(),
-  );
+  return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
 
 export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
   const pub = (env as { PUB?: R2Bucket }).PUB;
   if (pub) {
-    const t = await readTile(
-      async (k, offset, length) =>
-        (await pub.get(k, { range: { offset, length } }))?.arrayBuffer(),
-      "pub/",
-      path,
-    );
+    const t = await readTile(async (k, offset, length) => (await pub.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
     return t?.data ? gunzipIfNeeded(t.data) : undefined;
   }
   const r = await serverPubFetch(path);
@@ -41,24 +26,13 @@ export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
 }
 
 /** Every tile at the set's zoom that touches the city's bounds. */
-async function tilesOf(
-  set: TileSet,
-  bounds: readonly number[],
-): Promise<Tile[]> {
+async function tilesOf(set: TileSet, bounds: readonly number[]): Promise<Tile[]> {
   const n = 2 ** set.tz;
   const col = (lon: number) => Math.floor(worldX(lon, set.tz) / 512);
   const row = (lat: number) => Math.floor(worldY(lat, set.tz) / 512);
   const jobs: Promise<Tile | undefined>[] = [];
-  for (
-    let x = Math.max(0, col(bounds[0]!));
-    x <= Math.min(n - 1, col(bounds[2]!));
-    x++
-  )
-    for (
-      let y = Math.max(0, row(bounds[3]!));
-      y <= Math.min(n - 1, row(bounds[1]!));
-      y++
-    )
+  for (let x = Math.max(0, col(bounds[0]!)); x <= Math.min(n - 1, col(bounds[2]!)); x++)
+    for (let y = Math.max(0, row(bounds[3]!)); y <= Math.min(n - 1, row(bounds[1]!)); y++)
       jobs.push(
         tileBytes(`${set.path}/${set.tz}/${x}/${y}.mvt`).then((b) => {
           const layer = b ? decodeLayer(b, "geo") : undefined;
@@ -83,21 +57,13 @@ const remember = (key: string, svg: string) => {
   if (recent.size > 6) recent.delete(recent.keys().next().value!);
 };
 const svgResponse = (svg: string) =>
-  new Response(svg, {
-    headers: {
-      "content-type": "image/svg+xml",
-      "cache-control": "public, max-age=31536000, immutable",
-      "x-content-type-options": "nosniff",
-    },
-  });
+  new Response(svg, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
 
 export async function posterResponse(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const p = parsePoster(url.searchParams);
   if (!p) return new Response("bad poster request", { status: 400 });
-  const cache = (
-    globalThis.caches as unknown as { default?: Cache } | undefined
-  )?.default;
+  const cache = (globalThis.caches as unknown as { default?: Cache } | undefined)?.default;
   const kept = recent.get(url.search);
   if (kept) return svgResponse(kept);
   const hit = await cache?.match(req);
@@ -106,32 +72,19 @@ export async function posterResponse(req: Request): Promise<Response> {
     const [ids, cur, base, area, land] = await Promise.all([
       pubOk(p.ids).then((r) => r.json() as Promise<string[]>),
       pubOk(p.cur).then(async (r) => decodeCube(await r.arrayBuffer())),
-      p.base
-        ? pubOk(p.base).then(async (r) => decodeCube(await r.arrayBuffer()))
-        : undefined,
+      p.base ? pubOk(p.base).then(async (r) => decodeCube(await r.arrayBuffer())) : undefined,
       tilesOf(p.area, p.bounds),
       tilesOf(p.land, p.bounds),
     ]);
     // Never keep a picture of nothing: a missing tile set is an error, not an empty map.
     if (!area.length || !land.length) throw new Error("no tiles for this view");
     const frame = classify(p.lens, p.breaks, ids, cur, base);
-    const svg = drawPoster({
-      z: p.z,
-      box: posterBox(p.bounds, p.z),
-      area: { tz: p.area.tz, tiles: area },
-      land: { tz: p.land.tz, tiles: land },
-      frame,
-      lens: p.lens,
-      boro: p.boro,
-    });
+    const svg = drawPoster({ z: p.z, box: posterBox(p.bounds, p.z), area: { tz: p.area.tz, tiles: area }, land: { tz: p.land.tz, tiles: land }, frame, lens: p.lens, boro: p.boro });
     remember(url.search, svg);
     const res = svgResponse(svg);
     if (cache) await cache.put(req, res.clone()).catch(() => undefined);
     return res;
   } catch (e) {
-    return new Response(String(e), {
-      status: 502,
-      headers: { "cache-control": "no-store" },
-    });
+    return new Response(String(e), { status: 502, headers: { "cache-control": "no-store" } });
   }
 }

@@ -13,18 +13,9 @@ export interface FieldBeacon {
 }
 
 /** Lighthouse and other headless browsers: CI's lab runs, which are not visitors. */
-export const isRobot = (ua: string) =>
-  /Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot|bot\b/i.test(ua);
+export const isRobot = (ua: string) => /Chrome-Lighthouse|HeadlessChrome|PTST|Googlebot|bot\b/i.test(ua);
 
-const KNOWN = new Set([
-  "/",
-  "/places",
-  "/catalog",
-  "/changelog",
-  "/compare",
-  "/findings",
-  "/privacy",
-]);
+const KNOWN = new Set(["/", "/places", "/catalog", "/changelog", "/compare", "/findings", "/privacy"]);
 
 export function routeShape(path: string): string {
   const m = /^\/(t|b|n|z|d|f|o)\/[^/]+\/?$/.exec(path);
@@ -40,28 +31,10 @@ const ROUTE = /^(\/|\/[a-z]+|\/[a-z]\/:id|other)$/;
 /** The beacon, or undefined when it is not one this app sends. */
 export function parseBeacon(x: unknown): FieldBeacon | undefined {
   const b = x as Partial<FieldBeacon> | null;
-  if (
-    !b ||
-    typeof b.p !== "string" ||
-    !ROUTE.test(b.p) ||
-    (b.d !== "desktop" && b.d !== "phone") ||
-    !Array.isArray(b.m) ||
-    b.m.length > FIELD_METRICS.length
-  )
-    return undefined;
+  if (!b || typeof b.p !== "string" || !ROUTE.test(b.p) || (b.d !== "desktop" && b.d !== "phone") || !Array.isArray(b.m) || b.m.length > FIELD_METRICS.length) return undefined;
   if (b.s !== undefined && b.s !== "cold" && b.s !== "warm") return undefined;
   for (const m of b.m)
-    if (
-      !m ||
-      !FIELD_METRICS.includes(m.n) ||
-      typeof m.v !== "number" ||
-      !Number.isFinite(m.v) ||
-      m.v < 0 ||
-      m.v > 600_000 ||
-      !RATINGS.has(m.r) ||
-      typeof m.t !== "string" ||
-      !NAV.test(m.t)
-    )
+    if (!m || !FIELD_METRICS.includes(m.n) || typeof m.v !== "number" || !Number.isFinite(m.v) || m.v < 0 || m.v > 600_000 || !RATINGS.has(m.r) || typeof m.t !== "string" || !NAV.test(m.t))
       return undefined;
   return b as FieldBeacon;
 }

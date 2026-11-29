@@ -10,31 +10,16 @@ import { pubJson } from "./pub";
 import { MIN_DENOMINATOR, type Per } from "./per";
 export { MIN_DENOMINATOR, perFor, type Per } from "./per";
 
-export interface RateRow {
-  id: string;
-  v: number;
-  n: number;
-  den: number;
-}
+export interface RateRow { id: string; v: number; n: number; den: number }
 
 /** Each area's count as a rate per 1,000, for the areas big enough to carry one. */
-export function ratesPer(
-  acs: AcsSet,
-  level: "tract" | "nta" | "zip",
-  per: Per,
-  rows: readonly { id: string; v: number }[],
-): RateRow[] {
+export function ratesPer(acs: AcsSet, level: "tract" | "nta" | "zip", per: Per, rows: readonly { id: string; v: number }[]): RateRow[] {
   const field = per === "homes" ? "housing_units" : "population";
   const out: RateRow[] = [];
   for (const r of rows) {
     const den = acsValue(acs, acs[level][r.id], field).e;
     if (den == null || den < MIN_DENOMINATOR[per]) continue;
-    out.push({
-      id: r.id,
-      v: Math.round((r.v * 10000) / den) / 10,
-      n: r.v,
-      den,
-    });
+    out.push({ id: r.id, v: Math.round((r.v * 10000) / den) / 10, n: r.v, den });
   }
   return out;
 }

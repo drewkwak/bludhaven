@@ -17,18 +17,6 @@ describe("gentrifying", () => {
     expect(out.rows[0]!.pcts).toEqual([75, 67, 50]);
   });
   test("typical tract is the median per neighborhood", () => {
-    expect(
-      typicalBy([
-        { nta: "x", v: 1 },
-        { nta: "x", v: 3 },
-        { nta: "x", v: 10 },
-        { nta: "y", v: 4 },
-      ]),
-    ).toEqual(
-      new Map([
-        ["x", 3],
-        ["y", 4],
-      ]),
-    );
+    expect(typicalBy([{ nta: "x", v: 1 }, { nta: "x", v: 3 }, { nta: "x", v: 10 }, { nta: "y", v: 4 }])).toEqual(new Map([["x", 3], ["y", 4]]));
   });
 });

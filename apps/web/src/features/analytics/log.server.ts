@@ -2,16 +2,8 @@
 // Without the bindings (local work, forks) every write is dropped, like real-user vitals.
 import { env } from "cloudflare:workers";
 import {
-  EVENT_BLOBS,
-  QUESTION_BLOBS,
-  QUESTION_DOUBLES,
-  type AskAnswer,
-  type AskVia,
-  type EventBlob,
-  type QuestionBlob,
-  type QuestionDouble,
-  type QuestionOutcome,
-  type QuestionRoute,
+  EVENT_BLOBS, QUESTION_BLOBS, QUESTION_DOUBLES,
+  type AskAnswer, type AskVia, type EventBlob, type QuestionBlob, type QuestionDouble, type QuestionOutcome, type QuestionRoute,
 } from "@bludhaven/schema";
 import { coarsePlace, normalizeQuestion, redact } from "./redact";
 import { parseEvents } from "./shape";
@@ -24,52 +16,25 @@ interface LogEnv {
 }
 const e = () => env as unknown as LogEnv;
 
-const hex = (b: ArrayBuffer) =>
-  [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** A hash of the Ask session that changes every UTC day (ADR 0017): groups a day, follows no one. */
-export async function sessionHash(
-  sid: string | undefined,
-  now = new Date(),
-): Promise<string> {
+export async function sessionHash(sid: string | undefined, now = new Date()): Promise<string> {
   if (!sid) return "";
   const day = now.toISOString().slice(0, 10);
-  return hex(
-    await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`),
-    ),
-  ).slice(0, 12);
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`))).slice(0, 12);
 }
 
 /** The Ask session id from the request's cookie, if it has one (never set here). */
-export const sidOf = (req: Request) =>
-  /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1];
+export const sidOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1];
 
 /** A random id for a question's row (AskAnswer.how.qid); unrelated to the visitor. */
 export const newQid = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
-const GRAMMAR_KEYS = [
-  "op",
-  "e",
-  "m",
-  "t",
-  "norm",
-  "layers",
-  "lens",
-  "rank",
-  "cat",
-  "level",
-  "dollars",
-  "steps",
-  "year",
-  "from",
-];
+const GRAMMAR_KEYS = ["op", "e", "m", "t", "norm", "layers", "lens", "rank", "cat", "level", "dollars", "steps", "year", "from"];
 
 /** The grammar call from an answer's serialized search, without the place. */
-export function grammarOf(
-  search: Record<string, string | number> | undefined,
-): string {
+export function grammarOf(search: Record<string, string | number> | undefined): string {
   if (!search) return "";
   const out: string[] = [];
   for (const k of GRAMMAR_KEYS) {
@@ -82,24 +47,15 @@ export function grammarOf(
 }
 
 /** The answer's place at tract grain or coarser: the focus, else the first selection. */
-export function placeOf(
-  search: Record<string, string | number> | undefined,
-): string {
+export function placeOf(search: Record<string, string | number> | undefined): string {
   if (!search) return "";
   const f = coarsePlace(search.focus ? String(search.focus) : undefined);
   if (f) return f;
   return coarsePlace(String(search.sel ?? "").split(",")[0]);
 }
 
-const SHORT: Record<string, string> = {
-  "@cf/cloudflare/clef-flash": "clef-flash",
-  "meta/muse-ember-1.0": "muse-ember",
-};
-const modelsOf = (ms: string[]) =>
-  ms
-    .map((m) => SHORT[m] ?? m.split("/").pop()!)
-    .join(">")
-    .slice(0, 120);
+const SHORT: Record<string, string> = { "@cf/cloudflare/clef-flash": "clef-flash", "meta/muse-ember-1.0": "muse-ember" };
+const modelsOf = (ms: string[]) => ms.map((m) => SHORT[m] ?? m.split("/").pop()!).join(">").slice(0, 120);
 
 export interface QuestionRow {
   q: string;
@@ -125,53 +81,24 @@ export interface QuestionRow {
 export function questionPoint(r: QuestionRow): AnalyticsEngineDataPoint {
   const display = redact(r.q);
   const vals: Record<QuestionBlob, string> = {
-    text: normalizeQuestion(display),
-    outcome: r.outcome,
-    route: r.route,
-    reason: r.reason ?? "",
-    template: r.template ?? "",
-    grammar: r.grammar ?? "",
-    place: coarsePlace(r.place),
-    models: modelsOf(r.models ?? []),
-    session: r.session ?? "",
-    qid: r.qid ?? "",
-    via: r.via ?? "",
-    deep: r.deep ? "1" : "",
-    version: r.version ?? "",
-    display,
+    text: normalizeQuestion(display), outcome: r.outcome, route: r.route, reason: r.reason ?? "", template: r.template ?? "", grammar: r.grammar ?? "",
+    place: coarsePlace(r.place), models: modelsOf(r.models ?? []), session: r.session ?? "", qid: r.qid ?? "", via: r.via ?? "", deep: r.deep ? "1" : "",
+    version: r.version ?? "", display,
   };
-  const nums: Record<QuestionDouble, number> = {
-    ms: r.ms ?? 0,
-    cost: r.cost ?? 0,
-    units: r.units ?? 0,
-    followups: r.followups ?? 0,
-  };
-  return {
-    indexes: [r.outcome],
-    blobs: QUESTION_BLOBS.map((k) => vals[k]),
-    doubles: QUESTION_DOUBLES.map((k) => nums[k]),
-  };
+  const nums: Record<QuestionDouble, number> = { ms: r.ms ?? 0, cost: r.cost ?? 0, units: r.units ?? 0, followups: r.followups ?? 0 };
+  return { indexes: [r.outcome], blobs: QUESTION_BLOBS.map((k) => vals[k]), doubles: QUESTION_DOUBLES.map((k) => nums[k]) };
 }
 
 export function logQuestion(r: QuestionRow) {
-  try {
-    e().QUESTIONS?.writeDataPoint(questionPoint(r));
-  } catch (err) {
-    console.error("question log failed", String(err));
-  }
+  try { e().QUESTIONS?.writeDataPoint(questionPoint(r)); } catch (err) { console.error("question log failed", String(err)); }
 }
 
 /** What became of an Ask answer, for the log. why: the reason a fallback answered instead. */
-export function outcomeOf(
-  a: AskAnswer,
-  why?: string,
-): { outcome: QuestionOutcome; reason: string } {
+export function outcomeOf(a: AskAnswer, why?: string): { outcome: QuestionOutcome; reason: string } {
   if (a.refusal) return { outcome: "refused", reason: a.refusal };
-  if (why && ["empty", "month", "day", "session", "ip"].includes(why))
-    return { outcome: "capped", reason: why };
+  if (why && ["empty", "month", "day", "session", "ip"].includes(why)) return { outcome: "capped", reason: why };
   if (why === "down" || why === "off") return { outcome: "error", reason: why };
-  if (a.report || Object.keys(a.search).length)
-    return { outcome: "answered", reason: "" };
+  if (a.report || Object.keys(a.search).length) return { outcome: "answered", reason: "" };
   return { outcome: "unanswered", reason: why ?? "no_match" };
 }
 
@@ -180,11 +107,7 @@ export async function eventsResponse(req: Request): Promise<Response> {
   const text = await req.text();
   if (text.length > 16_384) return new Response(null, { status: 413 });
   let beacon;
-  try {
-    beacon = parseEvents(JSON.parse(text));
-  } catch {
-    beacon = undefined;
-  }
+  try { beacon = parseEvents(JSON.parse(text)); } catch { beacon = undefined; }
   if (!beacon) return new Response(null, { status: 400 });
   const session = await sessionHash(sidOf(req));
   const ds = e().EVENTS;
@@ -192,36 +115,11 @@ export async function eventsResponse(req: Request): Promise<Response> {
     if (ev.k === "question") {
       // An address search keeps only its tract (ADR 0017); its words are never stored.
       const q = ev.path === "address" ? "[address]" : ev.q;
-      logQuestion({
-        q,
-        outcome: "answered",
-        route: ev.path,
-        place: ev.place,
-        session,
-        via: "typed",
-      });
+      logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
       continue;
     }
-    const vals: Record<EventBlob, string> = {
-      kind: ev.k,
-      route: beacon.p,
-      device: beacon.d,
-      detail: ev.x ?? "",
-      qid: ev.qid ?? "",
-      session,
-    };
-    try {
-      ds?.writeDataPoint({
-        indexes: [ev.k],
-        blobs: EVENT_BLOBS.map((k) => vals[k]),
-        doubles: [1],
-      });
-    } catch {
-      /* dropped */
-    }
+    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session };
+    try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1] }); } catch { /* dropped */ }
   }
-  return new Response(null, {
-    status: 204,
-    headers: { "cache-control": "no-store" },
-  });
+  return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

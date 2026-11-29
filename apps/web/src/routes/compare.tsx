@@ -27,37 +27,23 @@ export const lotOfBin = createServerFn({ method: "GET" })
   .validator((bin: string) => bin)
   .handler(async ({ data }) => bblOfBin(data).catch(() => null));
 
-interface Search {
-  e: string;
-  m: string;
-}
+interface Search { e: string; m: string }
 
 export const Route = createFileRoute("/compare")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
     // Entities are parsed on the server too, so the grammar stays out of the first view's bundle.
-    e:
-      typeof raw.e === "string"
-        ? raw.e.replace(/[^A-Za-z0-9:,]/g, "").slice(0, 200)
-        : "",
+    e: typeof raw.e === "string" ? raw.e.replace(/[^A-Za-z0-9:,]/g, "").slice(0, 200) : "",
     // The preset is checked on the server: the catalog stays out of the first view's bundle.
-    m:
-      typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m)
-        ? raw.m.replace(/^@/, "")
-        : "home",
+    m: typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m) ? raw.m.replace(/^@/, "") : "home",
   }),
   loaderDeps: ({ search }) => ({ e: search.e, m: search.m }),
-  loader: ({ deps }): Promise<CompareResult> | CompareResult =>
-    deps.e ? getCompare({ data: deps }) : { ok: true, v: null },
+  loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
   staleTime: 300_000,
   head: ({ matches, loaderData }) => {
-    const names =
-      loaderData?.ok && loaderData.v
-        ? loaderData.v.entities.map((x) => x.title)
-        : [];
+    const names = loaderData?.ok && loaderData.v ? loaderData.v.entities.map((x) => x.title) : [];
     return seoHead(siteOf(matches), {
       title: names.length > 1 ? `${names.join(" vs ")}` : "Compare homes",
-      description:
-        "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
+      description: "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
       path: "/compare",
       noindex: true,
     });

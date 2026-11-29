@@ -1,11 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import {
-  HeadContent,
-  Outlet,
-  Scripts,
-  createRootRoute,
-  useRouterState,
-} from "@tanstack/react-router";
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
@@ -28,29 +22,17 @@ export const Route = createRootRoute({
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1, viewport-fit=cover",
-      },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
       { title: `${HOME_TITLE} · ${SITE_NAME}` },
       { name: "description", content: HOME_DESCRIPTION },
-      {
-        name: "robots",
-        content: loaderData?.site.index ? "index, follow" : "noindex, follow",
-      },
+      { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
       { property: "og:site_name", content: SITE_NAME },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "data:," },
-      {
-        rel: "preload",
-        href: interUrl,
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
+      { rel: "preload", href: interUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
   component: () => (
@@ -62,24 +44,14 @@ export const Route = createRootRoute({
   errorComponent: ({ error }) => (
     <div {...stylex.props(s.nf)} role="alert">
       <p>Something broke while drawing this view.</p>
-      <code {...stylex.props(s.code)}>
-        {error instanceof Error ? error.message : String(error)}
-      </code>
-      <button
-        type="button"
-        onClick={() => location.reload()}
-        {...stylex.props(s.btn)}
-      >
-        Reload
-      </button>
+      <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
+      <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
     </div>
   ),
   notFoundComponent: () => (
     <div {...stylex.props(s.nf)}>
       <p>Nothing lives at this address.</p>
-      <a href="/" {...stylex.props(s.link)}>
-        Back to the city
-      </a>
+      <a href="/" {...stylex.props(s.link)}>Back to the city</a>
     </div>
   ),
 });
@@ -93,9 +65,7 @@ function Doc({ children }: { children: ReactNode }) {
     <html lang="en" {...stylex.props(s.html)}>
       <head>
         <HeadContent />
-        {import.meta.env.DEV ? (
-          <link rel="stylesheet" href="/virtual:stylex.css" />
-        ) : null}
+        {import.meta.env.DEV ? <link rel="stylesheet" href="/virtual:stylex.css" /> : null}
       </head>
       <body {...stylex.props(s.body)}>
         {children}
@@ -107,29 +77,9 @@ function Doc({ children }: { children: ReactNode }) {
 
 const s = stylex.create({
   html: { colorScheme: "dark", backgroundColor: color.void },
-  body: {
-    backgroundColor: color.void,
-    color: color.fg,
-    fontFamily: type.family,
-    fontSize: type.md,
-    lineHeight: type.lh,
-  },
-  nf: {
-    display: "grid",
-    placeContent: "center",
-    gap: "12px",
-    height: "100%",
-    color: color.fg2,
-  },
+  body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
+  nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
-  btn: {
-    justifySelf: "start",
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    padding: 0,
-    color: color.fg,
-    borderBottom: `1px solid ${color.rule2}`,
-    minHeight: "24px",
-  },
+  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
 });

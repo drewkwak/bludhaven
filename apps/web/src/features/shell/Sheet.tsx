@@ -10,37 +10,16 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
 
-export function Sheet({
-  full,
-  setFull,
-  children,
-}: {
-  full: boolean;
-  setFull: (v: boolean) => void;
-  children: ReactNode;
-}) {
+export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
-  const drag = useRef<{
-    id: number;
-    y0: number;
-    t0: number;
-    base: number;
-    moved: boolean;
-  } | null>(null);
+  const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
   const isPhone = () => matchMedia("(max-width: 899.98px)").matches;
 
   const down = (e: React.PointerEvent) => {
     if (drag.current || !isPhone() || !el.current) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const base = new DOMMatrixReadOnly(getComputedStyle(el.current).transform)
-      .m42;
-    drag.current = {
-      id: e.pointerId,
-      y0: e.clientY,
-      t0: performance.now(),
-      base,
-      moved: false,
-    };
+    const base = new DOMMatrixReadOnly(getComputedStyle(el.current).transform).m42;
+    drag.current = { id: e.pointerId, y0: e.clientY, t0: performance.now(), base, moved: false };
     el.current.style.transition = "none";
   };
   const move = (e: React.PointerEvent) => {
@@ -60,49 +39,18 @@ export function Sheet({
     if (!d.moved) return setFull(!full);
     const dy = e.clientY - d.y0;
     const v = dy / Math.max(1, performance.now() - d.t0);
-    const travel =
-      el.current.offsetHeight -
-      parseFloat(
-        getComputedStyle(el.current).getPropertyValue("--peek") || "0",
-      );
+    const travel = el.current.offsetHeight - parseFloat(getComputedStyle(el.current).getPropertyValue("--peek") || "0");
     setFull(Math.abs(v) > 0.11 ? v < 0 : d.base + dy < travel / 2);
   };
 
   return (
-    <aside
-      ref={el}
-      aria-label="Dossier"
-      {...stylex.props(s.dos, full && s.full)}
-    >
+    <aside ref={el} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)}>
       <div {...stylex.props(s.head)}>
-        <button
-          type="button"
-          aria-label={full ? "Collapse details" : "Expand details"}
-          {...stylex.props(s.grab)}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onKeyDown={(e) =>
-            (e.key === "Enter" || e.key === " ") &&
-            (e.preventDefault(), setFull(!full))
-          }
-        />
-        <TextButton
-          sx={s.hb}
-          onClick={() =>
-            navigator.clipboard?.writeText(location.href).catch(() => {})
-          }
-        >
-          Share
-        </TextButton>
-        <TextButton
-          sx={s.hb}
-          aria-expanded={full}
-          onClick={() => setFull(!full)}
-        >
-          {full ? "Collapse" : "Expand"}
-        </TextButton>
+        <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setFull(!full))} />
+        <TextButton sx={s.hb} onClick={() => navigator.clipboard?.writeText(location.href).catch(() => {})}>Share</TextButton>
+        <TextButton sx={s.hb} aria-expanded={full} onClick={() => setFull(!full)}>{full ? "Collapse" : "Expand"}</TextButton>
       </div>
       {children}
     </aside>
@@ -124,18 +72,12 @@ const s = stylex.create({
     height: { default: null, [media.phone]: layout.sheetFull },
     borderTop: { default: null, [media.phone]: `1px solid ${color.rule2}` },
     "--peek": layout.sheetPeek,
-    transform: {
-      default: null,
-      [media.phone]: `translateY(calc(${layout.sheetFull} - ${layout.sheetPeek}))`,
-    },
+    transform: { default: null, [media.phone]: `translateY(calc(${layout.sheetFull} - ${layout.sheetPeek}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
     transitionDuration: motion.sheet,
     transitionTimingFunction: motion.easeOut,
     touchAction: { default: null, [media.phone]: "none" },
-    paddingBottom: {
-      default: null,
-      [media.phone]: "env(safe-area-inset-bottom, 0px)",
-    },
+    paddingBottom: { default: null, [media.phone]: "env(safe-area-inset-bottom, 0px)" },
   },
   full: {
     transform: { default: null, [media.phone]: "none" },
@@ -160,15 +102,7 @@ const s = stylex.create({
     borderWidth: 0,
     padding: 0,
     touchAction: "none",
-    "::after": {
-      content: '""',
-      display: "block",
-      width: "36px",
-      height: "3px",
-      backgroundColor: color.rule2,
-      marginInline: "auto",
-      borderRadius: "999px",
-    },
+    "::after": { content: '""', display: "block", width: "36px", height: "3px", backgroundColor: color.rule2, marginInline: "auto", borderRadius: "999px" },
   },
   hb: { minHeight: layout.touch, paddingInline: "10px", borderBottomWidth: 0 },
 });

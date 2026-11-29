@@ -10,20 +10,12 @@ import semibold from "../fonts/inter-600.woff";
 import { isBbl } from "@bludhaven/schema/building";
 import { isFindingId } from "@bludhaven/schema/finding";
 import { loadFinding } from "../../web/src/features/findings/data.server";
-import {
-  loadBuilding,
-  loadPlace,
-} from "../../web/src/features/dossier/data.server";
+import { loadBuilding, loadPlace } from "../../web/src/features/dossier/data.server";
 import { buildingCard, findingCard, placeCard, type Card } from "./card";
 import { renderPng } from "./render";
 
 const ROUTE = /^\/og\/(b|t|n|z)\/([A-Za-z0-9]{2,11})\.png$/;
-const VALID = {
-  b: isBbl,
-  t: (s: string) => /^\d{11}$/.test(s),
-  n: (s: string) => /^[A-Z]{2}\d{2,4}$/.test(s),
-  z: (s: string) => /^\d{5}$/.test(s),
-};
+const VALID = { b: isBbl, t: (s: string) => /^\d{11}$/.test(s), n: (s: string) => /^[A-Z]{2}\d{2,4}$/.test(s), z: (s: string) => /^\d{5}$/.test(s) };
 const KIND = { t: "tract", n: "nta", z: "zip" } as const;
 const FINDING = /^\/og\/f\/([^/]{1,200})\.png$/;
 
@@ -35,10 +27,7 @@ async function findingCardFor(path: string): Promise<Card | undefined> {
   return f && f.status === "published" ? findingCard(f) : undefined;
 }
 
-async function cardFor(
-  kind: keyof typeof VALID,
-  id: string,
-): Promise<Card | undefined> {
+async function cardFor(kind: keyof typeof VALID, id: string): Promise<Card | undefined> {
   if (kind === "b") {
     const v = await loadBuilding(id);
     return "missing" in v ? undefined : buildingCard(v);
@@ -49,19 +38,14 @@ async function cardFor(
 
 export default {
   async fetch(req: Request): Promise<Response> {
-    if (req.method !== "GET" && req.method !== "HEAD")
-      return new Response("method not allowed", { status: 405 });
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
     const path = new URL(req.url).pathname;
     const m = ROUTE.exec(path);
     const kind = m?.[1] as keyof typeof VALID | undefined;
     const id = m?.[2];
-    const card =
-      kind && id && VALID[kind](id)
-        ? await cardFor(kind, id)
-        : await findingCardFor(path);
+    const card = kind && id && VALID[kind](id) ? await cardFor(kind, id) : await findingCardFor(path);
     // Anything unknown gets the default card, so a share preview never breaks.
-    if (!card)
-      return Response.redirect(new URL("/og/default.png", req.url).href, 302);
+    if (!card) return Response.redirect(new URL("/og/default.png", req.url).href, 302);
     const png = await renderPng(card, { layout, resvg, regular, semibold });
     return new Response(png as Uint8Array<ArrayBuffer>, {
       headers: {

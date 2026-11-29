@@ -11,10 +11,7 @@ import { tileBytes } from "../poster/poster.server";
 
 const P = palettes.dark;
 
-export interface MapPlace {
-  at: [number, number] | null;
-  tract: string | null;
-}
+export interface MapPlace { at: [number, number] | null; tract: string | null }
 export interface CompareMap {
   /** The picture, W×H CSS pixels. */
   svg: string;
@@ -31,20 +28,9 @@ export interface CompareMap {
   zoom: number;
 }
 
-interface Tile {
-  x: number;
-  y: number;
-  layer: MvtLayer;
-}
+interface Tile { x: number; y: number; layer: MvtLayer }
 
-async function tiles(
-  set: { url: string; minzoom: number; maxzoom: number },
-  zoom: number,
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-) {
+async function tiles(set: { url: string; minzoom: number; maxzoom: number }, zoom: number, x0: number, y0: number, w: number, h: number) {
   // A zoom below the view's: its tiles are already generalized, and at this size no one can tell.
   const tz = Math.min(set.maxzoom, Math.max(set.minzoom, Math.floor(zoom) - 1));
   const size = 512 * 2 ** (zoom - tz);
@@ -52,111 +38,56 @@ async function tiles(
   const jobs: Promise<Tile | undefined>[] = [];
   for (let x = Math.floor(x0 / size); x <= Math.floor((x0 + w) / size); x++)
     for (let y = Math.floor(y0 / size); y <= Math.floor((y0 + h) / size); y++)
-      jobs.push(
-        tileBytes(`${path}/${tz}/${x}/${y}.mvt`).then((b) => {
-          const layer = b ? decodeLayer(b, "geo") : undefined;
-          return layer ? { x, y, layer } : undefined;
-        }),
-      );
-  return {
-    size,
-    list: (await Promise.all(jobs)).filter((t): t is Tile => !!t),
-  };
+      jobs.push(tileBytes(`${path}/${tz}/${x}/${y}.mvt`).then((b) => {
+        const layer = b ? decodeLayer(b, "geo") : undefined;
+        return layer ? { x, y, layer } : undefined;
+      }));
+  return { size, list: (await Promise.all(jobs)).filter((t): t is Tile => !!t) };
 }
 
 /** A tile's features as path data in view pixels: whole pixels, repeated points dropped, off-view rings skipped. */
-function paths(
-  t: Tile,
-  size: number,
-  x0: number,
-  y0: number,
-  w: number,
-  h: number,
-  keep: (id: string) => boolean,
-) {
-  const k = size / t.layer.extent,
-    ox = t.x * size - x0,
-    oy = t.y * size - y0;
+function paths(t: Tile, size: number, x0: number, y0: number, w: number, h: number, keep: (id: string) => boolean) {
+  const k = size / t.layer.extent, ox = t.x * size - x0, oy = t.y * size - y0;
   let d = "";
   for (const f of t.layer.features) {
     if (!keep(f.id)) continue;
     for (const ring of f.rings) {
-      let pts = "",
-        n = 0,
-        px = NaN,
-        py = NaN,
-        minx = Infinity,
-        maxx = -Infinity,
-        miny = Infinity,
-        maxy = -Infinity;
+      let pts = "", n = 0, px = NaN, py = NaN, minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
       for (let i = 0; i < ring.length; i += 2) {
-        const x = Math.round(ring[i]! * k + ox),
-          y = Math.round(ring[i + 1]! * k + oy);
+        const x = Math.round(ring[i]! * k + ox), y = Math.round(ring[i + 1]! * k + oy);
         // Points closer than 2 px to the last one add bytes and nothing visible.
-        if (
-          n &&
-          Math.abs(x - px) < 2 &&
-          Math.abs(y - py) < 2 &&
-          i < ring.length - 2
-        )
-          continue;
+        if (n && Math.abs(x - px) < 2 && Math.abs(y - py) < 2 && i < ring.length - 2) continue;
         // Relative steps after the first point: about half the bytes of absolute ones.
-        pts += n
-          ? `${x - px < 0 ? "" : " "}${x - px}${y - py < 0 ? "" : " "}${y - py}`
-          : `M${x} ${y}l`;
-        px = x;
-        py = y;
-        n++;
-        minx = Math.min(minx, x);
-        maxx = Math.max(maxx, x);
-        miny = Math.min(miny, y);
-        maxy = Math.max(maxy, y);
+        pts += n ? `${x - px < 0 ? "" : " "}${x - px}${y - py < 0 ? "" : " "}${y - py}` : `M${x} ${y}l`;
+        px = x; py = y; n++;
+        minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
       }
-      if (n < 3 || maxx < -8 || minx > w + 8 || maxy < -8 || miny > h + 8)
-        continue;
+      if (n < 3 || maxx < -8 || minx > w + 8 || maxy < -8 || miny > h + 8) continue;
       d += pts + "Z";
     }
   }
   return d;
 }
 
-export async function compareMap(
-  places: MapPlace[],
-  w = 760,
-  h = 640,
-): Promise<CompareMap | null> {
+export async function compareMap(places: MapPlace[], w = 760, h = 640): Promise<CompareMap | null> {
   const pts = places.map((p) => p.at).filter((p): p is [number, number] => !!p);
   if (!pts.length) return null;
   const geo = await manifest("geo").catch(() => undefined);
-  const tract = geo?.tiles?.["tract-2020"],
-    land = geo?.tiles?.borough;
+  const tract = geo?.tiles?.["tract-2020"], land = geo?.tiles?.borough;
   if (!tract || !land) return null;
   const { zoom, x0, y0 } = frameOf(pts, w, h);
-  const [ta, tl] = await Promise.all([
-    tiles(tract, zoom, x0, y0, w, h),
-    tiles(land, zoom, x0, y0, w, h),
-  ]);
+  const [ta, tl] = await Promise.all([tiles(tract, zoom, x0, y0, w, h), tiles(land, zoom, x0, y0, w, h)]);
   if (!ta.list.length) return null;
-  const mine = new Set(
-    places.map((p) => p.tract).filter((x): x is string => !!x),
-  );
-  const clips: string[] = [],
-    landD: string[] = [],
-    areaD: string[] = [],
-    hotD: string[] = [];
+  const mine = new Set(places.map((p) => p.tract).filter((x): x is string => !!x));
+  const clips: string[] = [], landD: string[] = [], areaD: string[] = [], hotD: string[] = [];
   const clipOf = (prefix: string, t: Tile, size: number) => {
     const id = `${prefix}${t.x}_${t.y}`;
-    clips.push(
-      `<clipPath id="${id}"><rect x="${Math.round(t.x * size - x0)}" y="${Math.round(t.y * size - y0)}" width="${Math.ceil(size) + 1}" height="${Math.ceil(size) + 1}"/></clipPath>`,
-    );
+    clips.push(`<clipPath id="${id}"><rect x="${Math.round(t.x * size - x0)}" y="${Math.round(t.y * size - y0)}" width="${Math.ceil(size) + 1}" height="${Math.ceil(size) + 1}"/></clipPath>`);
     return id;
   };
   for (const t of tl.list) {
     const d = paths(t, tl.size, x0, y0, w, h, () => true);
-    if (d)
-      landD.push(
-        `<path clip-path="url(#${clipOf("l", t, tl.size)})" d="${d}"/>`,
-      );
+    if (d) landD.push(`<path clip-path="url(#${clipOf("l", t, tl.size)})" d="${d}"/>`);
   }
   for (const t of ta.list) {
     const all = paths(t, ta.size, x0, y0, w, h, () => true);
@@ -174,26 +105,12 @@ export async function compareMap(
     `<g fill="${P.selection}" fill-opacity="0.08" stroke="${P.selection}" stroke-width="1.5">${hotD.join("")}</g>` +
     `</svg>`;
   const k = 2 ** zoom;
-  const pins = places.map((p) =>
-    p.at
-      ? ([worldX(p.at[0], 0) * k - x0, worldY(p.at[1], 0) * k - y0] as [
-          number,
-          number,
-        ])
-      : null,
-  );
+  const pins = places.map((p) => (p.at ? ([worldX(p.at[0], 0) * k - x0, worldY(p.at[1], 0) * k - y0] as [number, number]) : null));
   const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-  const per100 =
-    (100 * 40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * k);
-  const a = places[0]?.at,
-    b = places[1]?.at;
+  const per100 = (100 * 40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * k);
+  const a = places[0]?.at, b = places[1]?.at;
   return {
-    svg,
-    w,
-    h,
-    pins,
-    per100,
-    zoom,
+    svg, w, h, pins, per100, zoom,
     meters: a && b ? meters(a, b) : null,
     center: [pts.reduce((s, p) => s + p[0], 0) / pts.length, lat],
   };

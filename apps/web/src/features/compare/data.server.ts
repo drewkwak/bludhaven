@@ -566,9 +566,7 @@ export async function loadCompare(
         typical: null,
         pctile: null,
         href: `/b/${e.ref.id}#strip`,
-        months: Array.from({ length: 12 }, (_, k) =>
-          laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k),
-        ),
+        months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
     const c = await getCube(def.dataset!, def.cat, r.grain);
@@ -617,23 +615,13 @@ export async function loadCompare(
     })),
   );
 
-  const map = await compareMap(
-    entities.map((e) => ({
-      at: e.at,
-      tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null),
-    })),
-  ).catch(() => null);
+  const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
-    lotMonths: end
-      ? Array.from(
-          { length: 12 },
-          (_, k) => monthShort(end - 11 + k).split(" ")[0]!,
-        )
-      : [],
+    lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
     buildings,
     map,
   };

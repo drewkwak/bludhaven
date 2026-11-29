@@ -8,74 +8,25 @@
 import { HOME_DESCRIPTION, HOME_TITLE, type PageSeo } from "./head";
 
 const LEVEL_WORD: Record<string, string> = {
-  tract: "census tract",
-  nta: "neighborhood",
-  zip: "ZIP code",
-  borough: "borough",
-  subboro: "community district",
-  se: "neighborhood",
-  bg: "block group",
+  tract: "census tract", nta: "neighborhood", zip: "ZIP code", borough: "borough", subboro: "community district", se: "neighborhood", bg: "block group",
 };
-const BOROUGH: Record<string, string> = {
-  "36005": "the Bronx",
-  "36047": "Brooklyn",
-  "36061": "Manhattan",
-  "36081": "Queens",
-  "36085": "Staten Island",
-};
+const BOROUGH: Record<string, string> = { "36005": "the Bronx", "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
 /** Keys that only move the camera or open a panel; they never change what a view shows. */
 const CAMERA = new Set(["z", "pitch", "bearing", "rail"]);
 /** C7 defaults: a key at its default is the same view as the key left out. */
-const DEFAULTS: Record<string, string> = {
-  level: "tract",
-  dollars: "real",
-  cpi: "all",
-  lens: "change",
-  classes: "7",
-  view: "map",
-  layers: "rent,boro",
-};
-const KNOWN = new Set([
-  "level",
-  "year",
-  "from",
-  "dollars",
-  "cpi",
-  "lens",
-  "classes",
-  "view",
-  "sel",
-  "layers",
-  "relief",
-  "focus",
-  "rank",
-  "q",
-  "cat",
-  "steps",
-  "net",
-]);
+const DEFAULTS: Record<string, string> = { level: "tract", dollars: "real", cpi: "all", lens: "change", classes: "7", view: "map", layers: "rent,boro" };
+const KNOWN = new Set(["level", "year", "from", "dollars", "cpi", "lens", "classes", "view", "sel", "layers", "relief", "focus", "rank", "q", "cat", "steps", "net"]);
 
-const str = (v: unknown) =>
-  typeof v === "string"
-    ? v
-    : typeof v === "number"
-      ? String(v)
-      : Array.isArray(v)
-        ? v.join(",")
-        : undefined;
+const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : Array.isArray(v) ? v.join(",") : undefined);
 
 /** The canonical path of a view: known keys only, defaults and camera dropped, keys sorted. */
 export function viewPath(raw: Record<string, unknown>) {
-  const keys = Object.keys(raw)
-    .filter((k) => KNOWN.has(k) && !CAMERA.has(k))
-    .sort();
+  const keys = Object.keys(raw).filter((k) => KNOWN.has(k) && !CAMERA.has(k)).sort();
   const parts: string[] = [];
   for (const k of keys) {
     const v = str(raw[k]);
     if (v === undefined || v === "" || DEFAULTS[k] === v) continue;
-    parts.push(
-      `${k}=${encodeURIComponent(v).replace(/%2C/g, ",").replace(/%3A/g, ":")}`,
-    );
+    parts.push(`${k}=${encodeURIComponent(v).replace(/%2C/g, ",").replace(/%3A/g, ":")}`);
   }
   return parts.length ? `/?${parts.join("&")}` : "/";
 }
@@ -94,12 +45,10 @@ const year = (v: unknown) => {
 
 export function viewSeo(raw: Record<string, unknown>): PageSeo {
   const path = viewPath(raw);
-  if (path === "/")
-    return { title: HOME_TITLE, description: HOME_DESCRIPTION, path };
+  if (path === "/") return { title: HOME_TITLE, description: HOME_DESCRIPTION, path };
   const level = LEVEL_WORD[str(raw.level) ?? "tract"] ?? "census tract";
   const where = focusName(str(raw.focus));
-  const y = year(raw.year),
-    from = year(raw.from);
+  const y = year(raw.year), from = year(raw.from);
   const q = str(raw.q)?.slice(0, 70);
   const change = (str(raw.lens) ?? "change") === "change";
   const base = `${change ? `Rent change since ${from ?? 2010}${y ? ` to ${y}` : ""}` : `Median rent${y ? ` in ${y}` : ""}`} by ${level}${where ? ` in ${where}` : ""}`;

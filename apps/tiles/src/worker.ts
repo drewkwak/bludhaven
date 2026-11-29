@@ -10,21 +10,13 @@ interface Env {
 
 export default {
   async fetch(req: Request, env: Env) {
-    if (req.method !== "GET" && req.method !== "HEAD")
-      return new Response("method not allowed", { status: 405 });
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
     const path = new URL(req.url).pathname.replace(/^\/(pub\/)?/, "");
     const res = await tileResponse(
-      async (key, offset, length) =>
-        (await env.PUB.get(key, { range: { offset, length } }))?.arrayBuffer(),
+      async (key, offset, length) => (await env.PUB.get(key, { range: { offset, length } }))?.arrayBuffer(),
       "pub/",
       path,
     );
-    return (
-      res ??
-      new Response("not found", {
-        status: 404,
-        headers: { "cache-control": "no-store" },
-      })
-    );
+    return res ?? new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
   },
 };

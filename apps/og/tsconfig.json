@@ -1,8 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "types": ["@cloudflare/workers-types", "bun"],
-    "resolveJsonModule": true
-  },
+  "compilerOptions": { "types": ["@cloudflare/workers-types", "bun"], "resolveJsonModule": true },
   "include": ["src", "scripts", "test"]
 }

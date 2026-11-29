@@ -2,11 +2,7 @@
 // in development the Vite server serves the local bucket at /pub before requests get here.
 // Tiles go to the tile Worker (TILES, behind Workers Cache) when it is bound, and the C5 API runs
 // here on D1 (DB) so a search is one hop. Bindings come from `bun run setup` (C9).
-import {
-  createServerEntry,
-  createStartHandler,
-  defaultStreamHandler,
-} from "@tanstack/react-start/server";
+import { createServerEntry, createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
@@ -14,10 +10,7 @@ import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
-import {
-  placeMapResponse,
-  streetMapResponse,
-} from "./features/dossier/stage/streetmap.server";
+import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
 import { blockFile } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
@@ -28,56 +21,26 @@ import { reportHtml, type Report } from "./features/analytics/report";
 export { AskLedger } from "./ask/ledger";
 
 const start = createStartHandler(defaultStreamHandler);
-const bindings = env as {
-  PUB?: R2Bucket;
-  TILES?: Fetcher;
-  DB?: D1Database;
-  OG?: Fetcher;
-};
+const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
 const bucket = () => bindings.PUB;
 const d1 = (): Db => ({
-  all: async <T>(sql: string, params: unknown[]) =>
-    ((
-      await bindings
-        .DB!.prepare(sql)
-        .bind(...params)
-        .all<T>()
-    ).results ?? []) as T[],
+  all: async <T,>(sql: string, params: unknown[]) => ((await bindings.DB!.prepare(sql).bind(...params).all<T>()).results ?? []) as T[],
 });
 let api: ReturnType<typeof makeApp> | undefined;
 
-async function servePub(
-  req: Request,
-  path: string,
-): Promise<Response | undefined> {
+async function servePub(req: Request, path: string): Promise<Response | undefined> {
   const b = bucket();
   if (!b) return undefined;
-  if (bindings.TILES && path.startsWith("tiles/"))
-    return bindings.TILES.fetch(req);
-  const tile = await tileResponse(
-    async (k, offset, length) =>
-      (await b.get(k, { range: { offset, length } }))?.arrayBuffer(),
-    "pub/",
-    path,
-  );
+  if (bindings.TILES && path.startsWith("tiles/")) return bindings.TILES.fetch(req);
+  const tile = await tileResponse(async (k, offset, length) => (await b.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);
   if (tile) return tile;
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const hashed =
-    /\.[0-9a-f]{8}\.[a-z]+$/.test(path) ||
-    path.startsWith("manifests/") ||
-    path.startsWith("profiles/") ||
-    path.startsWith("buildings/");
+  const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
   return new Response(obj.body, {
     headers: {
-      "content-type":
-        obj.httpMetadata?.contentType ??
-        (path.endsWith(".json")
-          ? "application/json"
-          : "application/octet-stream"),
-      "cache-control": hashed
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=60",
+      "content-type": obj.httpMetadata?.contentType ?? (path.endsWith(".json") ? "application/json" : "application/octet-stream"),
+      "cache-control": hashed ? "public, max-age=31536000, immutable" : "public, max-age=60",
       etag: obj.httpEtag,
     },
   });
@@ -90,49 +53,29 @@ async function servePub(
 async function opsResponse(req: Request, md: boolean): Promise<Response> {
   const denied = await opsGate(req);
   if (denied) return denied;
-  const headers = {
-    "cache-control": "private, no-store",
-    "x-robots-tag": "noindex",
-  };
-  const obj = await bucket()?.get(
-    md ? "ops/questions/latest.md" : "ops/questions/latest.json",
-  );
-  if (md)
-    return new Response(obj ? obj.body : "No report yet.\n", {
-      headers: { ...headers, "content-type": "text/markdown; charset=utf-8" },
-    });
+  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
+  const obj = await bucket()?.get(md ? "ops/questions/latest.md" : "ops/questions/latest.json");
+  if (md) return new Response(obj ? obj.body : "No report yet.\n", { headers: { ...headers, "content-type": "text/markdown; charset=utf-8" } });
   const report = obj ? ((await obj.json()) as Report) : undefined;
-  return new Response(reportHtml(report), {
-    headers: { ...headers, "content-type": "text/html; charset=utf-8" },
-  });
+  return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
 }
 
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === "/api/v1/ask" && req.method === "POST")
-      return handleAsk(req);
+    if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
-    if (url.pathname === "/api/v1/vitals" && req.method === "POST")
-      return vitalsResponse(req);
-    if (url.pathname === "/api/v1/events" && req.method === "POST")
-      return eventsResponse(req);
-    if (
-      url.pathname === "/ops/questions" ||
-      url.pathname === "/ops/questions.md"
-    )
-      return opsResponse(req, url.pathname.endsWith(".md"));
-    if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST")
-      return handleStripe(req);
-    if (url.pathname.startsWith("/api/v1/") && bindings.DB)
-      return (api ??= makeApp(d1)).fetch(req);
+    if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
+    if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
+    if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
+    if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
+    if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;
     }
     if (url.pathname === "/poster.svg") return posterResponse(req);
-    if (url.pathname === "/streetmap.svg")
-      return streetMapResponse(req, blockFile);
+    if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile);
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
     const site = siteFor(req.url);
     const crawl = await crawlResponse(url.pathname, site);

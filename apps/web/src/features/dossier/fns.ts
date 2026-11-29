@@ -11,11 +11,7 @@ export const getPlace = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     try {
       const v = await loadPlace(data.kind, data.id);
-      return {
-        ok: true as const,
-        v,
-        ...("missing" in v ? {} : { seo: placeSeo(currentSite(), v) }),
-      };
+      return { ok: true as const, v, ...("missing" in v ? {} : { seo: placeSeo(currentSite(), v) }) };
     } catch (e) {
       return { ok: false as const, error: String(e) };
     }

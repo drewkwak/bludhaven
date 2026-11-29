@@ -103,9 +103,7 @@ for (const size of SIZES) {
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toBeVisible();
         // Wait for the dossier itself, not its loading skeleton.
-        await expect(side).toContainText(
-          state.path === "/" ? "New York City" : "Census tract 265",
-        );
+        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
         const sb = await side.boundingBox();
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);

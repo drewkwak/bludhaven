@@ -6,15 +6,11 @@ import { join } from "node:path";
 const tgz = join(import.meta.dir, "pub.tar.gz");
 const out = join(import.meta.dir, "../.fixture");
 const stamp = join(out, ".stamp");
-const hash = new Bun.CryptoHasher("sha256")
-  .update(await readFile(tgz))
-  .digest("hex");
+const hash = new Bun.CryptoHasher("sha256").update(await readFile(tgz)).digest("hex");
 if ((await readFile(stamp, "utf8").catch(() => "")) !== hash) {
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  const r = Bun.spawnSync(["tar", "-xzf", tgz, "-C", out], {
-    stderr: "inherit",
-  });
+  const r = Bun.spawnSync(["tar", "-xzf", tgz, "-C", out], { stderr: "inherit" });
   if (r.exitCode) throw new Error("could not unpack the e2e fixture");
   await writeFile(stamp, hash);
 }

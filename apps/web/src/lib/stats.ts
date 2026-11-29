@@ -32,76 +32,31 @@ export interface Focus {
   bbox?: [number, number, number, number];
 }
 
-const BORO_FIPS: Record<string, string> = {
-  Manhattan: "36061",
-  Bronx: "36005",
-  Brooklyn: "36047",
-  Queens: "36081",
-  "Staten Island": "36085",
-};
+const BORO_FIPS: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
 
-export function parseFocus(
-  f: string | undefined,
-  places: Places | undefined,
-): Focus | undefined {
+export function parseFocus(f: string | undefined, places: Places | undefined): Focus | undefined {
   if (!f || !places) return undefined;
   const [kind, id] = f.split(":") as [string, string];
   const ids = id.split("+");
-  const boxes =
-    (
-      places as Places & {
-        bbox?: Record<string, [number, number, number, number]>;
-      }
-    ).bbox ?? {};
-  const bs = ids
-    .map((i) => boxes[`${kind}:${i}`])
-    .filter((b): b is [number, number, number, number] => !!b);
-  const bbox = bs.length
-    ? ([
-        Math.min(...bs.map((b) => b[0])),
-        Math.min(...bs.map((b) => b[1])),
-        Math.max(...bs.map((b) => b[2])),
-        Math.max(...bs.map((b) => b[3])),
-      ] as [number, number, number, number])
-    : undefined;
+  const boxes = (places as Places & { bbox?: Record<string, [number, number, number, number]> }).bbox ?? {};
+  const bs = ids.map((i) => boxes[`${kind}:${i}`]).filter((b): b is [number, number, number, number] => !!b);
+  const bbox = bs.length ? ([Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))] as [number, number, number, number]) : undefined;
   if (kind === "nta" && ids.every((i) => places.nta[i])) {
     const names = ids.map((i) => places.nta[i]![0]);
-    const name =
-      names.length > 1 ? names[0]!.replace(/\s*\(.*\)$/, "") : names[0]!;
+    const name = names.length > 1 ? names[0]!.replace(/\s*\(.*\)$/, "") : names[0]!;
     const borough = places.nta[ids[0]!]![1];
-    return {
-      kind,
-      id,
-      ids,
-      name,
-      borough,
-      boroughId: BORO_FIPS[borough] ?? "",
-      bbox,
-    };
+    return { kind, id, ids, name, borough, boroughId: BORO_FIPS[borough] ?? "", bbox };
   }
-  if (kind === "borough" && places.borough[id])
-    return {
-      kind,
-      id,
-      ids,
-      name: places.borough[id]![0],
-      borough: places.borough[id]![0],
-      boroughId: id,
-      bbox,
-    };
+  if (kind === "borough" && places.borough[id]) return { kind, id, ids, name: places.borough[id]![0], borough: places.borough[id]![0], boroughId: id, bbox };
   return undefined;
 }
 
 /** Tract ids inside a focus. */
-export function tractsIn(
-  focus: { kind: FocusKind; id: string },
-  places: Places,
-): Set<string> {
+export function tractsIn(focus: { kind: FocusKind; id: string }, places: Places): Set<string> {
   const out = new Set<string>();
   const ids = new Set(focus.id.split("+"));
   for (const [tid, t] of Object.entries(places.tract)) {
-    if (focus.kind === "nta" ? ids.has(t[1]) : BORO_FIPS[t[2]] === focus.id)
-      out.add(tid);
+    if (focus.kind === "nta" ? ids.has(t[1]) : BORO_FIPS[t[2]] === focus.id) out.add(tid);
   }
   return out;
 }
@@ -117,18 +72,11 @@ export interface Trend {
 }
 
 /** The typical tract's rent each year for the area, its borough and the city. */
-export function trend(
-  series: Cube,
-  ids: string[],
-  area: Set<string>,
-  boroughId: string,
-): Trend {
+export function trend(series: Cube, ids: string[], area: Set<string>, boroughId: string): Trend {
   const years = series.years.map((y) => y.year);
   const out: Trend = { years, area: [], borough: [], city: [], lo: [], hi: [] };
   for (const y of series.years) {
-    const a: number[] = [],
-      b: number[] = [],
-      c: number[] = [];
+    const a: number[] = [], b: number[] = [], c: number[] = [];
     for (let i = 0; i < ids.length; i++) {
       const v = y.value[i]!;
       if (v === NO_VALUE) continue;
@@ -147,8 +95,7 @@ export function trend(
 }
 
 /** The metric the lens shows, per tract, from the current frame. */
-export const metricOf = (r: Resolved, fr: Frame, i: number) =>
-  r.lens === "change" ? fr.areas[i]!.change : fr.areas[i]!.value;
+export const metricOf = (r: Resolved, fr: Frame, i: number) => (r.lens === "change" ? fr.areas[i]!.change : fr.areas[i]!.value);
 
 export interface Rank {
   rank: number;
@@ -157,12 +104,7 @@ export interface Rank {
 }
 
 /** Neighborhoods ranked by their typical tract on the current lens (3 or more tracts with values). */
-export function rankNtas(
-  r: Resolved,
-  fr: Frame,
-  places: Places,
-  focusId: string | undefined,
-): Rank | undefined {
+export function rankNtas(r: Resolved, fr: Frame, places: Places, focusId: string | undefined): Rank | undefined {
   const by = new Map<string, number[]>();
   fr.ids.forEach((id, i) => {
     const v = metricOf(r, fr, i);
@@ -170,14 +112,7 @@ export function rankNtas(
     if (v == null || !nta) return;
     (by.get(nta) ?? by.set(nta, []).get(nta)!).push(v);
   });
-  const rows = [...by.entries()]
-    .filter(([, vs]) => vs.length >= 3)
-    .map(([id, vs]) => ({
-      id,
-      name: places.nta[id]?.[0] ?? id,
-      v: median(vs)!,
-      n: vs.length,
-    }));
+  const rows = [...by.entries()].filter(([, vs]) => vs.length >= 3).map(([id, vs]) => ({ id, name: places.nta[id]?.[0] ?? id, v: median(vs)!, n: vs.length }));
   rows.sort((a, b) => b.v - a.v);
   const rank = focusId ? rows.findIndex((x) => x.id === focusId) + 1 : 0;
   return { rank, of: rows.length, rows };
