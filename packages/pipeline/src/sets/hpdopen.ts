@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
-import { isoDay, pull, type Want } from "./projects";
+import { isoDay, pull, str, type Want } from "./projects";
 
 export const HPD_VIOLATIONS = "wvxf-dwi5";
 export const OPEN_PER_LOT = 10;
@@ -26,22 +26,22 @@ const WANT: Want = {
 
 const RANK: Record<string, number> = { C: 0, B: 1, A: 2, I: 3 };
 const clean = (v: unknown, max: number) => {
-  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  const s = str(v).replace(/\s+/g, " ").trim();
   return s ? s.slice(0, max) : null;
 };
 
 /** One row: [violation id, class, description, apartment, story, issued, current status, rent impairing]. */
 export function violationRow(r: Record<string, unknown>) {
-  const bbl = String(r.bbl ?? "").replace(/\.0+$/, "");
-  const cls = String(r.cls ?? "").trim().toUpperCase();
+  const bbl = str(r.bbl).replace(/\.0+$/, "");
+  const cls = str(r.cls).trim().toUpperCase();
   if (!/^[1-5]\d{9}$/.test(bbl) || !cls) return null;
-  const impair = String(r.impair ?? "").trim().toUpperCase();
+  const impair = str(r.impair).trim().toUpperCase();
   return { bbl, row: [clean(r.id, 20), cls, clean(r.desc, 400), clean(r.apt, 20), clean(r.story, 10), isoDay(r.issued), clean(r.status, 60), impair === "Y" || impair === "YES" ? true : impair ? false : null] as const };
 }
 
 /** Worst first: class C, then B, then A; newest first within a class. */
 export const worstFirst = (a: readonly unknown[], b: readonly unknown[]) =>
-  (RANK[String(a[1])] ?? 9) - (RANK[String(b[1])] ?? 9) || String(b[5] ?? "").localeCompare(String(a[5] ?? ""));
+  (RANK[String(a[1])] ?? 9) - (RANK[String(b[1])] ?? 9) || str(b[5]).localeCompare(str(a[5]));
 
 export async function buildHpdOpen() {
   const set = await pull(HPD_VIOLATIONS, WANT, () => "violationstatus = 'Open'");

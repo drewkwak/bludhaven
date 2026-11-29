@@ -65,19 +65,23 @@ export function pick(want: Want, have: string[]) {
   })) as Record<string, string>;
 }
 
+/** A Socrata cell as text: strings, numbers and booleans as written, anything else (null, objects) as "". */
+export const str = (v: unknown): string =>
+  typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" || typeof v === "bigint" ? String(v) : "";
+
 const BORO: Record<string, string> = { MANHATTAN: "1", BRONX: "2", BROOKLYN: "3", QUEENS: "4", "STATEN ISLAND": "5", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" };
 /** A ten-digit BBL from borough (name or code), block and lot; null when any part is missing. */
 export function bblOf(borough: unknown, block: unknown, lot: unknown) {
-  const b = BORO[String(borough ?? "").trim().toUpperCase()];
-  const bl = Number.parseInt(String(block ?? ""), 10);
-  const lt = Number.parseInt(String(lot ?? ""), 10);
+  const b = BORO[str(borough).trim().toUpperCase()];
+  const bl = Number.parseInt(str(block), 10);
+  const lt = Number.parseInt(str(lot), 10);
   if (!b || !Number.isFinite(bl) || !Number.isFinite(lt) || bl <= 0) return null;
   return `${b}${String(bl).padStart(5, "0")}${String(lt).padStart(4, "0")}`;
 }
 
 /** "2024-03-07T00:00:00.000" or "03/07/2024" as "2024-03-07". */
 export function isoDay(v: unknown) {
-  const s = String(v ?? "").trim();
+  const s = str(v).trim();
   const m = s.match(/^(\d{4})-(\d\d)-(\d\d)/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   const u = s.match(/^(\d\d?)\/(\d\d?)\/(\d{4})/);
@@ -85,11 +89,11 @@ export function isoDay(v: unknown) {
 }
 
 const num = (v: unknown) => {
-  const n = Number(String(v ?? "").replace(/[$,]/g, ""));
-  return Number.isFinite(n) && String(v ?? "").trim() !== "" ? n : null;
+  const n = Number(str(v).replace(/[$,]/g, ""));
+  return Number.isFinite(n) && str(v).trim() !== "" ? n : null;
 };
 const text = (v: unknown, max = 200) => {
-  const s = String(v ?? "").replace(/\s+/g, " ").trim();
+  const s = str(v).replace(/\s+/g, " ").trim();
   return s ? s.slice(0, max) : null;
 };
 
@@ -173,13 +177,13 @@ export async function buildProjects() {
   const hpd = await pull(HPD_PRODUCTION, HPD_WANT, (c) => (c.name ? `${c.name} IS NOT NULL` : "1=1"));
   const nameOf = new Map<string, { name: string; units: number | null }>();
   for (const r of hpd.rows) {
-    const bbl = String(r.bbl ?? "").replace(/\.0+$/, "");
+    const bbl = str(r.bbl).replace(/\.0+$/, "");
     const name = text(r.name, 120);
     if (/^[1-5]\d{9}$/.test(bbl) && name && !nameOf.has(bbl)) nameOf.set(bbl, { name, units: num(r.units) });
   }
   /** [name, address, bbl, job type, status, net homes, proposed homes, filed, completed, NTA, affordable homes (HPD)]. */
   const projects = housing.rows.map((r) => {
-    const bbl = String(r.bbl ?? "").replace(/\.0+$/, "");
+    const bbl = str(r.bbl).replace(/\.0+$/, "");
     const named = nameOf.get(bbl);
     return [named?.name ?? null, text(r.address, 80), /^[1-5]\d{9}$/.test(bbl) ? bbl : null, text(r.type, 30), text(r.status, 40),
       num(r.net), num(r.prop), isoDay(r.filed), isoDay(r.done), text(r.nta, 10), named?.units ?? null] as const;

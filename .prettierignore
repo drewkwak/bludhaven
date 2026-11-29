@@ -1,0 +1,4 @@
+# Generated files are never edited by hand (CLAUDE.md).
+*.gen.ts
+*.gen.json
+packages/ui/src/tokens/data.stylex.ts

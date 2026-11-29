@@ -43,6 +43,8 @@ describe("the cron", () => {
     expect(g.calls).toHaveLength(0);
   });
   test("a refused dispatch fails loudly", async () => {
-    await expect(refresh(env, now, github([], 403).fetcher)).rejects.toThrow("403");
+    const err = await refresh(env, now, github([], 403).fetcher).then(() => undefined, (e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain("403");
   });
 });
