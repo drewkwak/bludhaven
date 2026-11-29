@@ -99,7 +99,8 @@ jobs:
   owners:
     if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    # The pull alone took 53 minutes on Nov 29; the build writes ~12k files after it.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
