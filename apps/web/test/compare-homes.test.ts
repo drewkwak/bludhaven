@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
 import { frameOf, meters } from "../src/features/compare/mapframe";
+import { districtOf, periodYear, worthSkip } from "../src/features/compare/extras";
 import { worldX, worldY } from "../src/features/poster/geometry";
 import {
   parseEntities,
@@ -17,6 +18,7 @@ import {
   femaRank,
   femaText,
   safer,
+  stormOf,
   stormRank,
   stormText,
 } from "../src/features/compare/flood";
@@ -325,6 +327,15 @@ describe("compare: flood risk", () => {
       safer({ fema: "AE", storm: null }, { fema: "A", storm: null }, femaOf),
     ).toBeNull();
   });
+  test("a stormwater scenario that couldn't be read is unknown, not dry", () => {
+    expect(stormRank([null, null, null, null])).toBeNull();
+    expect(stormText([null, null, null, null]).head).toBe("Not known");
+    // A flood in a milder scenario is still known; an unread milder one hides the first flood.
+    expect(stormRank([1, null, 2, 2])).toBe(0);
+    expect(stormRank([0, null, 2, 2])).toBeNull();
+    expect(stormText([0, 0, 0, null]).head).toBe("Not known");
+    expect(safer({ fema: null, storm: [null, null, null, null] }, { fema: null, storm: [0, 1, 1, 2] }, stormOf)).toBeNull();
+  });
 });
 
 describe("compare: the map's frame", () => {
@@ -346,5 +357,29 @@ describe("compare: the map's frame", () => {
     }
     // One place: the closest zoom the map allows.
     expect(frameOf([a], w, h).zoom).toBe(15);
+  });
+});
+
+describe("compare extras", () => {
+  const cell = (v: number, m: number): [number, number, number] => [v, m, 120];
+  const none = { all: null, recent: null, br0: null, br1: null, br2: null, br3: null };
+  test("Worth knowing skips the preset's datasets and their categories", () => {
+    const skip = worthSkip(PRESETS.home!);
+    for (const g of PRESETS.home!.groups) for (const d of g.measures) if (d.dataset) {
+      expect(skip.has(d.dataset)).toBe(true);
+      if (d.cat) expect(skip.has(`${d.dataset}.${d.cat}`)).toBe(true);
+    }
+  });
+  test("district rent leads with recent movers, then all renters", () => {
+    const d = { year: 2024, puma: "04012", here: { ...none, all: cell(2100, 80), recent: cell(2900, 210) }, city: { ...none, all: cell(1800, 20), recent: cell(2500, 40) } };
+    expect(districtOf(d)).toEqual({ v: 2900, m: 210, recent: true, city: 2500, year: 2024, puma: "04012" });
+    expect(districtOf({ ...d, here: { ...none, all: cell(2100, 80) } })).toMatchObject({ v: 2100, recent: false, city: 1800 });
+    expect(districtOf({ ...d, here: none })).toBeNull();
+    expect(districtOf(null)).toBeNull();
+  });
+  test("an ACS period's last year sets its cap", () => {
+    expect(periodYear("2019–2023")).toBe(2023);
+    expect(periodYear("2010-2014")).toBe(2014);
+    expect(periodYear("")).toBe(9999);
   });
 });

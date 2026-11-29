@@ -12,6 +12,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   first, each with its distance, grade or closure, and address.
 - Restaurant questions typed with Enter now open the list instead of a count map.
 
+## 2026-11-29 02:20 — Compare: rent without the cap, and what else is true of each tract
+
+- Each home's dossier now leads its rent with its community district's median for renters who
+  moved in within two years, uncapped, against the city's. A tract whose published median sits in
+  the survey's top bracket reads "$3,500+" instead of an inflated dollar figure.
+- After the measures you asked about, "Worth knowing" lists up to three things that stand out about
+  each home's tract against its borough, leaving out what the comparison already shows. Each opens
+  the map on that measure.
+- Rainfall flooding reads "Not known" when the city's stormwater maps couldn't be read in a build,
+  instead of calling the home dry, and it no longer counts toward either home.
+
 ## 2026-11-29 02:17 — What moved in a neighborhood this year
 
 - "What's unusual about my neighborhood right now?" now also lists the counts that moved most in the
