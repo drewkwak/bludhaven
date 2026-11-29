@@ -60,7 +60,7 @@ export const tileSet = (t: { url: string; minzoom: number; maxzoom: number }, z:
 });
 
 /** Bump when the drawing changes, so pictures kept at the edge under the old drawing are not served. */
-export const POSTER_VERSION = 1;
+export const POSTER_VERSION = 2;
 
 const PUB_PATH = /^(?!.*\.\.)[a-z0-9][a-z0-9_./-]*$/i;
 const TILES_PATH = /^tiles\/[a-z0-9-]+\.[0-9a-f]{8}$/;
