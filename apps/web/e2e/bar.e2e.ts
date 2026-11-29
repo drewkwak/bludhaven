@@ -95,3 +95,14 @@ test("a neighborhood picked from the 'which neighborhood' panel answers for it",
     )
     .toBe(true);
 });
+
+test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("cheapest neighborhood in manhattan");
+  await commandLine(page).press("Enter");
+  // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  await expect(page).toHaveURL(/[?&]level=nta/);
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side).toContainText("Lowest rent");
+});

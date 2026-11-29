@@ -143,6 +143,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
+  const lvl = ev ? ev.level : r.info.level;
+  const areas = lvl === "nta" ? "neighborhoods" : lvl === "zip" ? "ZIP codes" : "tracts";
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
   // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
@@ -156,13 +158,14 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         <tbody>
           {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
-            const t0 = places?.tract[x.id];
+            const t0 = lvl === "tract" ? places?.tract[x.id] : undefined;
+            const areaName = lvl === "nta" ? places?.nta[x.id]?.[0] : lvl === "zip" ? `ZIP ${x.id}` : undefined;
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
-                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
+                <td {...stylex.props(s.td)}>{areaName ?? (t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id)}{t0 ? <span {...stylex.props(s.dimText)}> · {places?.nta[t0[1]]?.[0] ?? ""}</span> : null}</td>
                 <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
               </tr>
             );
@@ -170,8 +173,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         </tbody>
       </table>
       <p {...stylex.props(s.mth)}>
-        {capped.length > 1 ? `${count(capped.length)} tracts are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
-        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+        {capped.length > 1 ? `${count(capped.length)} ${areas} are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {areas}, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
       </p>
     </div>
   );
