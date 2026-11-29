@@ -37,7 +37,7 @@ describe("the examples under the command line", () => {
     const { looksLikeAddress } = await import("../src/lib/parse");
     for (const x of EXAMPLES) {
       const isAddress = looksLikeAddress(x.q) || addressesIn(x.q).length > 0;
-      expect([x.q, isAddress]).toEqual([x.q, x.group === "Addresses" || x.group === "Sunlight" || (x.group === "" && /\d+ \w+ St/.test(x.q))]);
+      expect([x.q, isAddress]).toEqual([x.q, x.group === "Addresses" || x.group === "Sunlight" || (x.group === "" && /\d+ \w+ (St|Ave)\b/.test(x.q))]);
     }
     expect(EXAMPLES.filter((x) => zipOnly(x.q)).map((x) => x.q)).toEqual(["11216"]);
   });

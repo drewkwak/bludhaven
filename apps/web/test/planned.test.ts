@@ -80,24 +80,24 @@ test("the sun work reports kept sun only with plans on, and marks lost cells in 
 test("sunlight and new-building questions about a building open its Sunlight section", async () => {
   const { sunQuestion, plannedQuestion, sunHref } = await import("../src/lib/askLocal");
   for (const q of [
-    "how much sun does 406 Monroe St get",
+    "how much sun does 475 Tompkins Ave get",
     "is this apartment sunny",
-    "does 406 Monroe get natural light",
-    "is 406 monroe st dark",
+    "does 475 Tompkins get natural light",
+    "is 475 tompkins ave dark",
   ])
     expect([q, sunQuestion(q)]).toEqual([q, true]);
-  for (const q of ["who owns 406 Monroe St", "rats in Sunset Park", "is 406 Monroe a good building"])
+  for (const q of ["who owns 475 Tompkins Ave", "rats in Sunset Park", "is 475 Tompkins a good building"])
     expect([q, sunQuestion(q)]).toEqual([q, false]);
   for (const q of [
-    "is anything being built near 406 Monroe St?",
+    "is anything being built near 475 Tompkins Ave?",
     "is a tower going up next to me",
-    "new buildings near 406 Monroe St",
+    "new buildings near 475 Tompkins Ave",
   ])
     expect([q, plannedQuestion(q)]).toEqual([q, true]);
   // The block's DOB filings answer these, as before; and a rising count is not a building.
   for (const q of [
     "is there construction planned next door",
-    "is crime going up near 406 Monroe St",
+    "is crime going up near 475 Tompkins Ave",
     "is rent going up on this block",
   ])
     expect([q, plannedQuestion(q)]).toEqual([q, false]);

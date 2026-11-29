@@ -76,10 +76,10 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
 
-/** "How much sun does 406 Monroe St get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
+/** "How much sun does 475 Tompkins Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
 export const sunQuestion = (q: string) =>
   /\b(sun|sunny|sunnier|sunniest|sunlit|sunlight|sunshine|daylight|natural light|south[- ]facing|bright|dark)\b/i.test(q) && !/\b(sunset park|sunnyside|dark ?sky)\b/i.test(q);
-/** "Is anything being built next to 406 Monroe St?": approved new buildings nearby and the sun they would take. */
+/** "Is anything being built next to 475 Tompkins Ave?": approved new buildings nearby and the sun they would take. */
 export const plannedQuestion = (q: string) =>
   /\b(being built|getting built|will be built|(?:building|tower|anything|something)s? (?:is |are )?going up|new (?:buildings?|towers?|developments?|construction)|towers?|high[- ]rises?)\b/i.test(q) &&
   /\b(next door|next to|nearby|near|beside|around|across|behind|adjacent|block|street|me|us|here|this)\b/i.test(q);

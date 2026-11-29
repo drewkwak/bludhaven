@@ -9,8 +9,8 @@ export interface Example {
 export const EXAMPLES: Example[] = [
   { group: "Addresses", q: "406 Monroe St, Brooklyn", opens: "The building: owner, violations, permits, sales" },
   { group: "", q: "is 406 Monroe St a good building to rent in?", opens: "The building, read against its block" },
-  { group: "Sunlight", q: "how much sun does 406 Monroe St get?", opens: "Hours of direct sun on each floor, winter and summer" },
-  { group: "", q: "is anything being built near 406 Monroe St?", opens: "New buildings approved nearby, and the sun they'd take" },
+  { group: "Sunlight", q: "how much sun does 475 Tompkins Ave get?", opens: "Hours of direct sun on each floor, winter and summer" },
+  { group: "", q: "is anything being built near 475 Tompkins Ave?", opens: "New buildings approved nearby, and the sun they'd take" },
   { group: "Places", q: "Astoria", opens: "The neighborhood: rent, change, every dataset" },
   { group: "", q: "11216", opens: "The ZIP code page" },
   { group: "Questions", q: "rats in Bushwick", opens: "Mapped by tract, ranked, with the records behind it" },
