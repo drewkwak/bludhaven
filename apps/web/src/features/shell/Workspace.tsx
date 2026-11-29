@@ -17,7 +17,7 @@ import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
@@ -160,19 +160,27 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // A dataset drawn by neighborhood or ZIP code is ranked at its own level; a focus becomes the
   // areas at that level that its tracts fall in.
   const evWorking = useMemo(() => (evFrame && !joinLit ? withinAt(evFrame.level, working, places) : working), [evFrame?.level, working, joinLit, places]);
-  const ranked = useMemo(() => {
+  // Ranks of counts are per 1,000 residents or homes (lib/rates, loaded with the first rank).
+  const rates = useAsync(search.rank && evFrame && boot.root.datasets.acs ? async () => {
+    const m = await import("../../lib/rates");
+    const acs = await m.loadAcs(boot);
+    return acs ? { acs, m } : null;
+  } : null, [!!search.rank && !!evFrame]).data;
+  const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
+  const ranked = useMemo((): { id: string; v: number | null; n?: number }[] | undefined => {
     if (search.rank && evFrame) {
-      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value, a: evFrame.frame.areas[i]! }))
-        .filter((x) => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
-      xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
-      return xs.slice(0, 10);
+      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value }))
+        .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
+      const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
+      rs.sort((a, b) => (search.rank === "top" ? b.v - a.v : a.v - b.v));
+      return rs.slice(0, 10);
     }
     if (!search.rank || !fr || !r) return undefined;
     const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
       .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
     xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
     return xs.slice(0, 10);
-  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking]);
+  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -300,8 +308,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
   const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
-  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined }) : {}),
-    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
+  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
+    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined, rankPer, ranked]);
   // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
   const answer = ask?.status === "done" ? ask.answer : undefined;
   const askLayout = answer ? layoutOf(answer) : undefined;
@@ -339,7 +347,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
   const askNext = useMemo((): Next[] => {

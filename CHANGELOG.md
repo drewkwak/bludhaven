@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:40 — Ranks of counts are fair to big and small places
+
+- "Which neighborhood has the most rat complaints?" now ranks places per 1,000 residents, and
+  housing and building datasets per 1,000 homes, so a large tract no longer wins because it is
+  large. The podium names the rate and still shows the count behind it. Places with fewer than
+  500 residents (or 200 homes) are left out of a rate rank.
+
 ## 2026-11-28 21:25 — Everything about a place, led by what stands out
 
 - Ask "tell me everything about this tract" or "what's unusual about my neighborhood" with a tract,

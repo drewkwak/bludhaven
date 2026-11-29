@@ -57,8 +57,10 @@ export interface FigureData {
 
 export interface PodiumData {
   kind: "podium";
-  unit: "usd" | "pct" | "count";
-  rows: { id: string; name: string; sub: string; value: number }[];
+  unit: "usd" | "pct" | "count" | "rate";
+  rows: { id: string; name: string; sub: string; value: number; n?: number }[];
+  /** For a rate: per 1,000 of what, and what the count beside it counts. */
+  per?: { of: "residents" | "homes"; unit: string };
   more: number;
   dir: "top" | "bottom";
 }
@@ -300,7 +302,9 @@ export interface AnswerInput {
   working?: Set<string>;
   placeName?: string;
   places?: Places;
-  ranked?: { id: string; v: number | null }[];
+  ranked?: { id: string; v: number | null; n?: number }[];
+  /** Ranked counts are rates per 1,000 of these (lib/rates). */
+  rankPer?: "residents" | "homes";
   /** For split: the groups' tracts, from the set the question builds on. */
   groups?: { label: string; ids: Set<string> }[];
   /** For a neighborhood: its borough's tracts, for a second reference. */
@@ -331,8 +335,12 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   }
   if (layout === "podium") {
     if (!a.ranked?.length) return undefined;
-    const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v! }));
-    return { kind: "podium", unit: ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top" };
+    const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v!, ...(x.n != null ? { n: x.n } : {}) }));
+    const rate = !!(ev && a.rankPer);
+    return {
+      kind: "podium", unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top",
+      ...(rate ? { per: { of: a.rankPer!, unit: ev!.unit.replace(/[._-]+/g, " ") } } : {}),
+    };
   }
   if (layout === "compare") {
     const cmp = a.compare ?? [];
