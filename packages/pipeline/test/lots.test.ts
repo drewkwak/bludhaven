@@ -1,15 +1,15 @@
 // ADR 0020: lots against buildings like them.
 import { describe, expect, test } from "bun:test";
-import { bandOf, eraOf, groupOf, measureOf, slug, type LotData, type LotRow } from "../src/lots/peers";
+import { bandOf, eraOf, groupOf, measureOf, slug, widenGroups, type LotData, type LotRow } from "../src/lots/peers";
 import { scanLots } from "../src/standouts/lots";
-import { networkFresh, testNetworks, type NetworkMeta } from "../src/discover/networks";
+import { cleanName, networkFresh, testNetworks, type NetworkMeta } from "../src/discover/networks";
 import { caveatFor, merge, sentence } from "../src/discover/findings";
 
 /** A peer group of `n` lots with 20 homes built in 1930 in Brooklyn, and counts from `f`. */
 function data(n: number, f: (i: number, year: number) => number): LotData {
   const lots: LotRow[] = Array.from({ length: n }, (_, i) => ({ bbl: `3${String(1000 + Math.floor(i / 20)).padStart(5, "0")}${String(1 + (i % 20)).padStart(4, "0")}`, boro: "3", homes: 20, built: 1930, group: groupOf("3", 20, 1930)! }));
   const counts = new Map([["hpdviol", new Map([2024, 2025].map((y) => [y, new Map(lots.map((l, i) => [l.bbl, f(i, y)]))] as const))]]);
-  return { lots, counts, latest: new Map([["hpdviol", 2025]]), lastMonth: 311 };
+  return { lots, counts, latest: new Map([["hpdviol", 2025]]), lastMonth: 311, measures: new Map([["hpdviol", measureOf("hpdviol")]]) };
 }
 
 describe("peers", () => {
@@ -24,6 +24,16 @@ describe("peers", () => {
     expect(groupOf("3", 25, 1990)).toBe("3|20|1980");
     expect(groupOf("3", 25, 0)).toBe("3|20|u");
     expect(groupOf("1", 2, 1925)).toBeNull();
+  });
+  test("a small peer group drops its era, and one still too small is not compared", () => {
+    const mk = (n: number, boro: string, built: number) => Array.from({ length: n }, (_, i) => ({ bbl: `${boro}0000${String(i).padStart(5, "0")}`, boro, homes: 120, built, group: groupOf(boro, 120, built)! }));
+    const w = widenGroups([...mk(28, "5", 1990), ...mk(40, "5", 1930), ...mk(60, "1", 1930), ...mk(10, "2", 1930)]);
+    expect(new Set(w.filter((l) => l.boro === "5").map((l) => l.group))).toEqual(new Set(["5|100|*"]));
+    expect(w.filter((l) => l.boro === "1").every((l) => l.era && l.group === "1|100|-")).toBe(true);
+    expect(w.some((l) => l.boro === "2")).toBe(false);
+  });
+  test("names as records truncate them", () => {
+    expect(cleanName("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY, ")).toBe("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY");
   });
   test("measure keys stay URL-safe and keep their words", () => {
     expect(measureOf("hpdcomp.HEAT/HOT WATER")).toMatchObject({ key: "hpdcomp.heat-hot-water", lane: "hpdcomp", label: "HPD complaints: heat/hot water" });

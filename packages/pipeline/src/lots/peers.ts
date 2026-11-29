@@ -63,6 +63,22 @@ export function eraOf(built: number | null | undefined): [number | null, number 
   if (!built || built < 1800) return [null, null];
   return ERAS.find(([a, b]) => (a == null || built >= a) && (b == null || built <= b))!;
 }
+/** Fewer lots than this in a peer group and its era is dropped (borough and size only); still fewer, not compared. */
+export const MIN_PEERS = 50;
+
+/**
+ * Each lot's peer group, widened where it is small: a group of 28 big new Staten Island buildings
+ * ranks its members against too few others. Returns lots with `group` set and whether the era held.
+ */
+export function widenGroups(lots: readonly LotRow[]): (LotRow & { era: boolean })[] {
+  const size = (ls: readonly LotRow[], key: (l: LotRow) => string) => { const m = new Map<string, number>(); for (const l of ls) m.set(key(l), (m.get(key(l)) ?? 0) + 1); return m; };
+  const full = size(lots, (l) => l.group);
+  const wide = (l: LotRow) => l.group.split("|").slice(0, 2).join("|") + "|*";
+  const out = lots.map((l) => ((full.get(l.group) ?? 0) >= MIN_PEERS ? { ...l, era: true } : { ...l, group: wide(l), era: false }));
+  const after = size(out, (l) => l.group);
+  return out.filter((l) => (after.get(l.group) ?? 0) >= MIN_PEERS);
+}
+
 /** The peer group's key: borough digit, band floor, era start ("u" for unknown). */
 export function groupOf(boro: string, homes: number, built: number | null | undefined): string | null {
   const b = bandOf(homes);
@@ -81,6 +97,8 @@ export interface LotData {
   latest: Map<string, number>;
   /** Newest month in the warehouse, as months since 2000-01. */
   lastMonth: number;
+  /** measure key -> its words, from the raw category ("paint/plaster", not the key's "paint-plaster"). */
+  measures: Map<string, LotMeasure>;
 }
 
 const FACTS = () => paths.warehouse("lots", "facts.parquet");
@@ -109,7 +127,8 @@ export async function loadLots(d: Duck): Promise<LotData> {
     byL.set(r.bbl, (byL.get(r.bbl) ?? 0) + Number(r.n));
   }
   const latestByKey = new Map([...latest].map(([k, y]) => [measureOf(k).key, y] as const));
-  return { lots, counts, latest: latestByKey, lastMonth: Number(lastMonth) };
+  const measures = new Map([...latest.keys()].map((k) => [measureOf(k).key, measureOf(k)] as const));
+  return { lots, counts, latest: latestByKey, lastMonth: Number(lastMonth), measures };
 }
 
 /** Pooled rate per home of a measure in each peer group, from one year's counts. */

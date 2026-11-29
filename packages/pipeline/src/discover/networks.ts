@@ -47,7 +47,7 @@ export function lotDispersion(lots: readonly LotRow[], counts: ReadonlyMap<strin
 }
 
 /** Every network × measure test, and the ones that pass. Pure. */
-export function testNetworks(data: LotData, members: ReadonlyMap<string, string>, meta: ReadonlyMap<string, NetworkMeta>): { tested: number; discovered: number; passed: NetworkResult[] } {
+export function testNetworks(data: LotData, members: ReadonlyMap<string, string>, meta: ReadonlyMap<string, NetworkMeta>): { tested: number; discovered: number; held: number; passed: NetworkResult[] } {
   const byNet = new Map<string, LotRow[]>();
   for (const l of data.lots) {
     const id = members.get(l.bbl);
@@ -94,14 +94,25 @@ export function testNetworks(data: LotData, members: ReadonlyMap<string, string>
   const qs = bh(cands.map((c) => c.p).concat(Array.from({ length: untested }, () => 1)));
   const withQ = cands.map((c, i) => ({ ...c, q: qs[i]! }));
   const found = withQ.filter((c) => c.q < NETWORK_RULES.fdr && c.ratio >= NETWORK_RULES.ratio);
-  const passed = found
+  const held = found
     .filter((c) => c.ratioPrev >= NETWORK_RULES.ratioPrev && c.pPrev < NETWORK_RULES.pPrev && c.above >= NETWORK_RULES.above && c.worstOut >= NETWORK_RULES.worstOut)
     .map(({ p: _p, ...c }) => c);
-  return { tested: cands.length + untested, discovered: found.length, passed };
+  // One finding per network and lane: its complaint categories tell one story, so the strongest
+  // (by the interval's low end) speaks for the lane and the rest stay in the count of tests.
+  const best = new Map<string, NetworkResult>();
+  for (const c of held) {
+    const k = `${c.id}|${measureOf(c.key).lane}`, b = best.get(k);
+    if (!b || c.lo > b.lo) best.set(k, c);
+  }
+  const passed = [...best.values()].sort((a, b) => b.lo - a.lo);
+  return { tested: cands.length + untested, discovered: found.length, held: held.length, passed };
 }
 
 /** The finding's place words: "the network around Acme Management LLC", or "run from 185 MADISON AVE". */
-export const networkPlace = (m: NetworkMeta) => (m.office ? `the network run from ${m.name}` : `the network around ${m.name}`);
+export const networkPlace = (m: NetworkMeta) => (m.office ? `the network run from ${cleanName(m.name)}` : `the network around ${cleanName(m.name)}`);
+
+/** A name as records truncate it ("... FUN D COMPANY,"): single spaces, no trailing punctuation. */
+export const cleanName = (s: string) => s.replace(/\s+/g, " ").replace(/[\s,.;:&-]+$/, "").trim();
 
 const ym = (m: number) => { const { year, month } = monthOf(m); return `${year}-${String(month).padStart(2, "0")}`; };
 
@@ -141,8 +152,7 @@ export async function networkMonths(d: Duck, data: LotData, members: ReadonlyMap
 }
 
 /** A passing test as a finding for merge(); it always waits for review (findings.ts). */
-export function networkFresh(r: NetworkResult, m: NetworkMeta, months: [string, number, number][]): Fresh {
-  const me = measureOf(r.key);
+export function networkFresh(r: NetworkResult, m: NetworkMeta, months: [string, number, number][], me = measureOf(r.key)): Fresh {
   return {
     kind: "network", dataset: me.lane, measure: r.key, level: "network", geo_id: r.id, place: networkPlace(m), label: me.phrase,
     from: `${r.year}-01`, to: `${r.year}-12`, observed: Math.round(r.observed), expected: Math.round(r.expected * 10) / 10,

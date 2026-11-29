@@ -327,12 +327,12 @@ export async function discover() {
       const months = await networkMonths(d, data, members, r.passed, paths.work("findings", "lots.jsonl"));
       const notes: Record<string, string> = {};
       for (const x of r.passed) {
-        const f = networkFresh(x, meta.get(x.id)!, months.get(`${x.id}|${x.key}`) ?? []);
+        const f = networkFresh(x, meta.get(x.id)!, months.get(`${x.id}|${x.key}`) ?? [], data.measures.get(x.key));
         fresh.push(f);
         notes[findingId(f)] = `${x.above} of ${x.lots} lots above what buildings like them would have; ${x.worstOut.toFixed(1)}× with the worst lot left out; ${x.ratioPrev.toFixed(1)}× in ${x.year - 1}`;
       }
       await Bun.write(NOTES(), JSON.stringify(notes));
-      log(`discover: ${r.tested.toLocaleString()} network tests, ${r.discovered} past the bar, ${r.passed.length} held the year before and across their lots`);
+      log(`discover: ${r.tested.toLocaleString()} network tests, ${r.discovered} past the bar, ${r.held} held the year before and across their lots, ${r.passed.length} after one per network and lane, in ${new Set(r.passed.map((x) => x.id)).size} networks`);
     } else log("discover: no lot warehouse or owner networks yet (run buildings:build and owners:build), so no network tests");
 
     const prev = (await readFindings(store)).file;
