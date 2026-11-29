@@ -31,7 +31,7 @@ export function withAddress(q: string, address: string): string {
   return i < 0 ? `${q.replace(/[?.!\s]+$/, "")} at ${address}` : q.slice(0, i) + address + q.slice(i + old.length);
 }
 
-const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
+const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\b(is|was) (this|it) (an? |the )?(\w+ ){0,2}(building|apartment|apt|place|landlord)\b|\b(rent|live|living|move|lease) (here|there)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
 /** The question is about the building on screen. */
 export const asksThisLot = (q: string) => THIS_LOT_RE.test(q);
 

@@ -300,3 +300,14 @@ for (const text of ["11211 rent", "rent in 11211"]) {
     await agree(page, { q: text });
   });
 }
+
+test("on a building's page, 'is this a good building to rent in?' answers about that building (QA-94)", async ({
+  page,
+}) => {
+  await page.goto("/b/3018520001");
+  const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
+  await bar.fill("is this a good building to rent in?");
+  await bar.press("Enter");
+  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
+  await expect(verdict).toContainText(/475 Tompkins/i, { timeout: 30_000 });
+});
