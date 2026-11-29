@@ -143,3 +143,26 @@ export const isStale = (latestYear: number, cadence: string | undefined, nowYear
   const a = cadence ? staleAfter(cadence) : undefined;
   return a != null && nowYear - latestYear > a;
 };
+
+/**
+ * Day-of-month heaping (ADR 0022): days holding far more of a year's records than the calendar gives
+ * them (undated reports defaulted to the 1st). counts[d-1] is the year's records on day d.
+ */
+export function dayHeaping(counts: readonly number[], year: number, ratio = 1.8, sigmas = 6): { days: number[]; excess: number } {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (total < 1000) return { days: [], excess: 0 };
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const months = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const yearDays = months.reduce((a, b) => a + b, 0);
+  const days: number[] = [];
+  let excess = 0;
+  for (let d = 1; d <= 31; d++) {
+    const expected = (total * months.filter((m) => m >= d).length) / yearDays;
+    const n = counts[d - 1] ?? 0;
+    if (expected > 0 && n >= expected * ratio && n - expected > sigmas * Math.sqrt(expected)) {
+      days.push(d);
+      excess += n - expected;
+    }
+  }
+  return { days, excess: Math.round((excess / total) * 1000) / 1000 };
+}
