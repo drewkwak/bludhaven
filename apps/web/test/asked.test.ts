@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { askedNames, cleanAsked, namesParam } from "../src/lib/asked";
 import { askedTitle, sameAddress } from "../src/lib/askedName";
-import { nameEntities } from "../src/features/compare/names";
+import { dropGone, nameEntities } from "../src/features/compare/names";
+import type { EntityRef } from "../src/features/compare/grammar";
 
 describe("the address the person asked for", () => {
   test("only an address is kept, without its borough and ZIP", () => {
@@ -44,5 +45,23 @@ describe("compare names each home by the address asked for", () => {
   test("names follow the entities, not their order, and junk is ignored", () => {
     const out = nameEntities([es[1]!, es[0]!], asked.slice(0, 2), ["Main Street", "350 5 Ave"]);
     expect(out.map((e) => e.title)).toEqual(["350 5th Avenue", "406 Monroe Street"]);
+  });
+});
+
+describe("dropGone (a compare link naming a home the city's files don't have)", () => {
+  const lot = (id: string, gone = false) => ({ e: { ref: { kind: "lot", id } as EntityRef, title: `Lot ${id}`, gone, missing: gone ? "This tax lot is not in the city's lot file." : undefined } });
+  test("leaves the missing lot out and keeps names lined up", () => {
+    const all = [lot("1999999999", true), lot("3018200038")];
+    const r = dropGone(all, all.map((x) => x.e.ref), ["1 Nowhere St", "406 Monroe Street"]);
+    expect(r.kept.map((x) => x.e.ref.id)).toEqual(["3018200038"]);
+    expect(r.names).toEqual(["406 Monroe Street"]);
+    expect(r.notFound).toEqual([{ ref: { kind: "lot", id: "1999999999" }, title: "Lot 1999999999", why: "This tax lot is not in the city's lot file." }]);
+  });
+  test("nothing gone, nothing changes", () => {
+    const all = [lot("1"), lot("2")];
+    const r = dropGone(all, all.map((x) => x.e.ref));
+    expect(r.kept).toHaveLength(2);
+    expect(r.names).toBeUndefined();
+    expect(r.notFound).toEqual([]);
   });
 });
