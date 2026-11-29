@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:30 — Dangerous intersections
+
+- Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
+  then injured, over the last five years, inside the borough you name. Each one shows its crashes
+  and the pedestrians and cyclists hurt there, and maps crashes in its neighborhood. "Where do
+  cyclists get hit most?" and "where are pedestrians hit most?" rank by those. No model call.
+
 ## 2026-11-29 11:15 — Air and heat
 
 - Ask "where is air quality worst?" and the panel ranks community districts by fine particles from
