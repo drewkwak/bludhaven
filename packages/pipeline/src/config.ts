@@ -28,6 +28,10 @@ export const config = {
   census: {
     /** The Census Bureau's ACS summary files (keyless downloads). */
     summaryFiles: env("CENSUS_SUMMARY_FILES", "https://www2.census.gov/programs-surveys/acs/summary_file")!,
+    /** ACS Public Use Microdata Sample files, by year (keyless downloads). */
+    pums: env("CENSUS_PUMS", "https://www2.census.gov/programs-surveys/acs/data/pums")!,
+    /** Census geography relationship files (tract to PUMA). */
+    relationships: env("CENSUS_RELATIONSHIPS", "https://www2.census.gov/geo/docs/maps-data/data")!,
   },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:

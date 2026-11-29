@@ -65,4 +65,10 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("h9gi-nx95"), geography: "Intersections, NTAs", cadence: "Daily", licence: OPEN, domain: "transit",
     notes: "Crashes, injuries and deaths by year since 2013 for every street pair on NYPD crash reports, with street spellings merged.",
   },
+  pumsrent: {
+    id: "pumsrent", name: "Rent without the cap", source: "U.S. Census Bureau, ACS 1-year microdata (PUMS)",
+    sourceUrl: "https://www.census.gov/programs-surveys/acs/microdata.html", geography: "Community districts (PUMAs), boroughs", cadence: "Yearly, each October", licence: "Public domain",
+    domain: "housing",
+    notes: "Median gross rent from household microdata, not capped at $3,500: all renters, recent movers, by bedrooms, since 2012.",
+  },
 };
