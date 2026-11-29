@@ -3,6 +3,7 @@ import type { LaneKey, Lot } from "@bludhaven/schema/building";
 import type { NetworkFile, NetworkKey } from "@bludhaven/schema/owners";
 import type { Stand } from "./stand";
 import type { StandoutLevel } from "@bludhaven/schema";
+import type { OpenViolation } from "./openviol";
 
 /** Worth knowing (ADR 0018) for one place: what clears the bar, already worded on the server. */
 export interface Worth { level: StandoutLevel | "lot"; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
@@ -46,6 +47,8 @@ export interface BuildingView {
   worth?: Worth | null;
   /** Worth knowing about the lot itself, against buildings like it (ADR 0020). */
   worthLot?: Worth | null;
+  /** The worst still-open HPD violations by name (the hpdopen set), with open counts by class; absent when not published. */
+  openViol?: { open: Partial<Record<"C" | "B" | "A" | "I", number>>; worst: OpenViolation[] } | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {

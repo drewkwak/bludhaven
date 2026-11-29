@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 06:40 — What isn't fixed, by name
+
+- A building's page now lists its worst open HPD violations under the report card, immediately
+  hazardous first, each in plain words with the apartment and the month HPD issued it. Ask's "is
+  this a good building to rent in?" opens there.
+
 ## 2026-11-29 06:30 — Worth knowing for buildings, and landlords against buildings like theirs
 
 - A building page now says what stands out about the building itself, against buildings in the same
