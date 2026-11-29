@@ -9,7 +9,18 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
   them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+## 2026-11-29 11:00 — "Couldn't find that home"
 
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
 ## 2026-11-29 10:40 — Every count on a building page opens its records
 
 - On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales

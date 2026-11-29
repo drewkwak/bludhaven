@@ -49,6 +49,22 @@ test("Enter on an address before the suggestions arrive still opens it", async (
   await expect(page).toHaveURL(/\/b\/3018520001/);
 });
 
+test("a first visit says what this is and runs an example from the side panel; Hide keeps it away", async ({ page }) => {
+  await open(page, "/");
+  const intro = page.getByRole("region", { name: "New here" });
+  await expect(intro).toContainText("Every public record about a New York City place");
+  await page.screenshot({ path: "test-results/home-intro.png" });
+  await intro.getByRole("button", { name: "rats in Bushwick" }).click();
+  await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("rats in Bushwick");
+  await expect(page).toHaveURL(/q=rats/);
+  await open(page, "/");
+  await page.getByRole("region", { name: "New here" }).getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByRole("region", { name: "New here" })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /What changed lately/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "New here" })).toBeHidden();
+});
+
 test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("bh-saved", JSON.stringify([{ id: "c1", name: "Rats in Bushwick", at: Date.now(), steps: [] }])));
   await open(page, "/");

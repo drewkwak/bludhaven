@@ -2,7 +2,7 @@
 // cached readers. A lot brings its building file (monthly lanes, owner, network) and its tract; an
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
-import { nameEntities } from "./names";
+import { dropGone, nameEntities } from "./names";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -52,6 +52,8 @@ export interface CompareEntity {
   where: string;
   href: string;
   missing?: string;
+  /** Not in the city's files at all (a lot not in PLUTO, a tract or neighborhood code that doesn't exist): left out of the comparison and named in its place. */
+  gone?: boolean;
   lot?: {
     homes: number | null;
     year: number | null;
@@ -132,6 +134,8 @@ export interface CompareRow {
 export interface CompareView {
   preset: { id: string; title: string; notYet: string[] };
   entities: CompareEntity[];
+  /** Asked-for places the city's files don't have, in the order asked. */
+  notFound: { ref: EntityRef; title: string; why: string }[];
   groups: { title: string; rows: CompareRow[] }[];
   /** "12 months to Oct 2026": the window every lot lane uses. */
   lotWindow: string | null;
@@ -393,6 +397,7 @@ async function entityOf(
           title: `Lot ${ref.id}`,
           where: BOROUGH[ref.id[0]!] ?? "",
           href: `/b/${ref.id}`,
+          gone: b.missing !== "data",
           missing:
             b.missing === "data"
               ? "Building files are not built on this server, so only area figures can be shown."
@@ -451,6 +456,7 @@ async function entityOf(
           where: "",
           href: `/t/${ref.id}`,
           missing: "No census tract with this code.",
+          gone: !!pl,
         },
       };
     const nta = { id: t[1], name: pl?.nta[t[1]]?.[0] ?? t[1] };
@@ -477,6 +483,7 @@ async function entityOf(
           where: "",
           href: `/n/${ref.id}`,
           missing: "No neighborhood with this code.",
+          gone: !!pl,
         },
       };
     return {
@@ -530,8 +537,10 @@ export async function loadCompare(
   /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
   names?: string[],
 ): Promise<CompareView> {
-  const loaded = await Promise.all(refs.map(entityOf));
-  const entities = names ? nameEntities(loaded.map((x) => x.e), refs, names) : loaded.map((x) => x.e);
+  const all = await Promise.all(refs.map(entityOf));
+  // Homes the city's files don't have are named once and left out, so nothing is compared against an empty dossier.
+  const { kept: loaded, notFound, refs: keptRefs, names: keptNames } = dropGone(all, refs, names);
+  const entities = keptNames ? nameEntities(loaded.map((x) => x.e), keptRefs, keptNames) : loaded.map((x) => x.e);
   const bf = await buildingsFiles();
   const buildings = !!bf;
   const lanesMeta =
@@ -649,6 +658,7 @@ export async function loadCompare(
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
+    notFound,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
     lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
