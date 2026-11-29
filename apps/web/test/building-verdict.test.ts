@@ -66,7 +66,7 @@ test("each row says its comparison in words, with no agency names", async () => 
     ...neighbors({ hpdviol: [[2025, 1]] }),
   };
   const v = verdictOf(lots, "3000000001", 2024, 2026)!;
-  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!)).toBe("about 15 times its block per home");
+  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!)).toBe("about 15 times its block, per home");
   expect(versusWords(v.lanes.find((l) => l.lane === "evict")!)).toBe("none here or on its block");
   for (const w of Object.values(LANE_WORDS)) expect(w).not.toMatch(/\bHPD\b|class [ABC]/);
 });

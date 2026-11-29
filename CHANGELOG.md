@@ -12,6 +12,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   differ most ("Bushwick has about 2 times Williamsburg's rate of …"). Other records follow.
 - A place the city splits in parts, like Bushwick (West) and (East), is one column, and the Where
   chip reads "Williamsburg vs Bushwick".
+- A building's verdict shows one number per record, the building's own count, with "about 2 times its
+  block" in words beside it. The rates per 100 homes fold away under the list, and nothing is cut off on a phone.
 
 ## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
 

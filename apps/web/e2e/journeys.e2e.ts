@@ -311,3 +311,23 @@ test("on a building's page, 'is this a good building to rent in?' answers about 
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
   await expect(verdict).toContainText(/475 Tompkins/i, { timeout: 30_000 });
 });
+
+test("a building verdict shows one count per row, its comparison in words, and fits a phone (QA-105)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/b/3018520001");
+  const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
+  await bar.fill("is this a good building to rent in?");
+  await bar.press("Enter");
+  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
+  const rows = verdict.getByRole("list", { name: /records over \d+ years, against its block/ });
+  await expect(rows).toBeVisible({ timeout: 30_000 });
+  // The rates per 100 homes are folded away; nothing in a row is cut off.
+  await expect(verdict.getByRole("list", { name: /^Per 100 homes/ })).toBeHidden();
+  const cut = await rows
+    .locator("span")
+    .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  expect(cut).toEqual([]);
+  await expect(rows).toContainText(/its block|to compare/);
+});
