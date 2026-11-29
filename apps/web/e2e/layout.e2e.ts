@@ -89,11 +89,6 @@ for (const size of SIZES) {
       test("the top bar fits, and no chip in it is cut off", async ({
         page,
       }) => {
-        // Known bug: at 1280 px, and at 1440 px with nothing selected, the question chips run out of room and the last one is cut
-        // mid-word ("2006–10 to 2"), and the "or ask in your own words" hint is hidden.
-        const known =
-          size.width === 1280 || (size.width === 1440 && state.path === "/");
-        test.fail(known, "the question chips are clipped at this width");
         await open(page, state.path);
         const top = page.getByRole("banner").first();
         await expect(top).toBeInViewport();
@@ -107,6 +102,8 @@ for (const size of SIZES) {
         await open(page, state.path);
         const side = page.getByRole("complementary", { name: "Dossier" });
         await expect(side).toBeVisible();
+        // Wait for the dossier itself, not its loading skeleton.
+        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
         const sb = await side.boundingBox();
         expect(sb!.x + sb!.width).toBeLessThanOrEqual(size.width + 0.5);
         expect(sb!.y + sb!.height).toBeLessThanOrEqual(size.height + 0.5);
