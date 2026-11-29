@@ -72,7 +72,7 @@ const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners
 export function landlordMeasure(q: string): string | undefined {
   if (!LANDLORD_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   const s = q.toLowerCase();
-  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
+  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : /\bdob\b/.test(s) ? "dobviol" : /\becb\b/.test(s) ? "ecb" : "hpdviol";
 }
 /** "Does this landlord have a lot of violations?": a building's landlord against all landlords. */
 const THIS_LANDLORD_Q = /\b(landlord|owner|management|llc)s?\b.*\b(violation|complain|evict|court|su(e|ed|ing)|harass|bad|good|record|problem)|\b(violation|complain|evict|court|record)s?\b.*\b(landlord|owner)\b/i;

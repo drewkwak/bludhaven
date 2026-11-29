@@ -2,19 +2,20 @@
 // to its closing, by neighborhood, for the latest full year, from the 311x cubes' closed and
 // days-open measures, for every request or one type the question names. Rows select the place.
 import * as stylex from "@stylexjs/stylex";
-import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
-import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, NO_VALUE, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
+import { railScale } from "../../lib/rail";
 import { cityDays, responseTimes } from "../../lib/response";
 import type { Nav } from "../shell/Workspace";
+import { Answer, Rail, s } from "./Answer";
+import { WorthKnowing } from "./WorthKnowing";
 
 const SHOWN = 12;
+const COLS = "20px minmax(0,1fr) 112px";
+const TYPES: [cat: string, words: string][] = [["noise", "noise"], ["heat-hot-water", "heat"], ["illegal-parking", "parking"], ["street-condition", "street"]];
 
-export function Response311({ cat, boot, places, nav }: { cat?: string; boot: Boot; places: Places | undefined; nav: Nav }) {
+export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "311x");
     const suf = cat ? `.${cat}` : "";
@@ -26,67 +27,45 @@ export function Response311({ cat, boot, places, nav }: { cat?: string; boot: Bo
     const val = (cube: typeof c, scale: number) => Array.from(cube.years.find((y) => y.year === year)?.value ?? [], (v) => (v === NO_VALUE ? null : v * scale));
     const rows = responseTimes(ids, val(c, cc.scale ?? 1), val(dd, dc.scale ?? 1));
     const label = (m!.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories?.find((x) => x.key === cat)?.label;
-    return { year, rows, city: cityDays(rows), label };
+    return { year, rows, city: cityDays(rows), label, scale: railScale(rows.map((r) => r.days)) };
   }, [cat]).data;
   const shown = d?.rows.slice(0, SHOWN) ?? [];
-  const max = shown[0]?.days ?? 1;
+  const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const go = (id: string) => nav({ layers: ["311x" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], cat, query: undefined }, { push: true });
+  const what = d?.label ? `${d.label.toLowerCase()} requests` : "311 requests";
+  const top = shown[0];
   return (
-    <section aria-label="311 response times" {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>311 response</p>
-      <h2 {...stylex.props(s.title)}>Where {d?.label ? `${d.label.toLowerCase()} requests` : "311 requests"} take longest to close</h2>
-      {d === undefined ? <p {...stylex.props(s.lede)}>Reading 311 requests…</p>
-        : d === null ? <p {...stylex.props(s.lede)}>Time to close isn't published for 311 yet.</p>
-        : (
-          <>
-            <p {...stylex.props(s.lede)}>
-              Average days from a request to the agency closing it, {d.year}, by neighborhood{d.city != null ? `; ${d.city} days across the city` : ""}.
-              Neighborhoods with fewer than 200 closed requests are left out.
-            </p>
-            <ol {...stylex.props(s.rows)}>
-              {shown.map((r, i) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row)}>
-                    <span {...stylex.props(s.n)}>{i + 1}</span>
-                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{places?.nta[r.id]?.[0] ?? r.id}</span>
-                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{r.days.toFixed(1)} days</span>
+    <Answer
+      label="311 response times"
+      kick={`Rank · 311 days to close · neighborhoods${d ? ` · ${d.year}` : ""}`}
+      headline={top && d ? <>{what[0]!.toUpperCase() + what.slice(1)} take longest to close in {name(top.id)}: {top.days.toFixed(1)} days on average{d.city != null ? `, against ${d.city} across the city` : ""}.</> : `Where ${what} take longest to close`}
+      lede={d === undefined ? "Reading 311 requests…" : d === null ? "Time to close isn't published for 311 yet."
+        : `Average days from a request to the agency closing it, ${d.year}, by neighborhood. Each rail is every neighborhood: the notch is the median. Neighborhoods with fewer than 200 closed requests are left out.`}
+      note={d ? "Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not counted, so the slowest places may read faster than they are." : undefined}
+      next={d && ask ? TYPES.filter(([c]) => c !== cat).slice(0, 3).map(([, w]) => ({ label: `${w[0]!.toUpperCase()}${w.slice(1)} only`, go: () => ask(`where do ${w} complaints take longest to close`) })) : undefined}
+    >
+      {shown.length && d ? (
+        <>
+          <ol {...stylex.props(s.rows)}>
+            {shown.map((r, i) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.n)}>{i + 1}</span>
+                  <span {...stylex.props(s.who)}>
+                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
                     <span {...stylex.props(s.sub)}>{count(r.closed)} requests closed</span>
-                    <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, i === 0 && s.barFirst)} style={{ inlineSize: `${(r.days / max) * 100}%` }} /></span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <p {...stylex.props(s.note)}>
-              Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not
-              counted, so the slowest places may read faster than they are.
-            </p>
-          </>
-        )}
-    </section>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{r.days.toFixed(1)} days</span>
+                    <Rail scale={d.scale} value={r.days} strong={i === 0} title={`${r.days.toFixed(1)} days on average to close`} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} lead={`Also true of ${name(top.id)}:`} /> : null}
+        </>
+      ) : null}
+    </Answer>
   );
 }
-
-const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
-
-const s = stylex.create({
-  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
-  kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
-  title: { margin: "2px 0 6px", fontSize: t.md, fontWeight: t.w500, color: color.fg },
-  lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
-  rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  row: {
-    display: "grid", gridTemplateColumns: "20px minmax(0,1fr) auto", columnGap: "8px", rowGap: "2px", alignItems: "baseline", inlineSize: "100%",
-    textAlign: "start", font: "inherit", cursor: "pointer", borderWidth: 0, borderTop: `1px solid ${color.rule}`,
-    backgroundColor: { default: "transparent", ":hover": color.raise }, paddingBlock: "8px 7px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
-    transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  name: { fontSize: t.md, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  strong: { color: color.fg, fontWeight: t.w500 },
-  val: { fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  sub: { gridColumn: "2 / 4", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  track: { gridColumn: "2 / 4", display: "block", height: "2px", marginTop: "4px", backgroundColor: color.rule },
-  bar: { display: "block", height: "100%", backgroundColor: color.fg3 },
-  barFirst: { backgroundColor: color.fg },
-  note: { margin: "8px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
-});

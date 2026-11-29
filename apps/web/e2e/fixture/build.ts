@@ -151,4 +151,4 @@ const tar = Bun.spawnSync(["tar", "-czf", OUT, "--sort=name", "--owner=0", "--gr
 if (tar.exitCode) throw new Error("tar failed");
 await writeFile(join(import.meta.dir, "contents.txt"), [...files].sort().join("\n") + "\n");
 await rm(stage, { recursive: true, force: true });
-console.log(`${files.size} files -> ${OUT} (${((await Bun.file(OUT).size) / 1e6).toFixed(1)} MB)`);
+console.log(`${files.size} files -> ${OUT} (${(Bun.file(OUT).size / 1e6).toFixed(1)} MB)`);
