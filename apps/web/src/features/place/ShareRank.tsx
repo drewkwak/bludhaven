@@ -12,6 +12,7 @@ import { pct, SHARE_WORDS, shareKey, shareRows } from "../../lib/share";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -34,7 +35,7 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
     const labels = cats.map((c) => all.categories.find((x) => x.key === c)?.label ?? c);
     return { rows, period: all.period, city: cityAll ? cityPart / cityAll : undefined, labels, scale: railScale(rows.map((r) => r.share)) };
   }, [dataset, cats.join(","), level]).data;
-  const words = SHARE_WORDS[shareKey(dataset, cats)] ?? { what: `${dataset} records`, part: d ? `marked ${d.labels.join(" or ").toLowerCase()}` : "" };
+  const words = SHARE_WORDS[shareKey(dataset, cats)] ?? { what: `${dataset} records`, part: d ? `marked ${lowerName(d.labels.join(" or "))}` : "" };
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: cats[0], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
