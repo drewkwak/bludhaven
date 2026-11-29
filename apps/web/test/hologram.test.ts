@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { encodeRing, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
-import { buildScene, cellsAround, litFloors } from "../src/features/dossier/stage/hologram/scene";
+import { buildScene, cellsAround, litFloors, restOpen } from "../src/features/dossier/stage/hologram/scene";
 import { draw, fit, pitchFor, type Palette } from "../src/features/dossier/stage/hologram/draw";
 import { storyOf } from "../src/features/dossier/openviol";
 
@@ -120,4 +120,11 @@ test("draw paints every prism and hangs the callouts on the building", () => {
   expect(calls.filter((c) => c === "fill").length).toBeGreaterThan(4);
   expect(a.floors).toHaveLength(1);
   expect(a.roof[1]).toBeLessThan(a.base[1]);
+});
+
+test("the floor callouts and the rest add up to the open total (QA-52)", () => {
+  const lit = [{ n: 6 }, { n: 2 }, { n: 2 }];
+  expect(restOpen(293, lit.slice(0, 2), lit)).toEqual({ unplaced: 285, sub: "2 on other floors, 283 with no floor recorded" });
+  expect(restOpen(10, lit.slice(0, 2), lit.slice(0, 2))).toEqual({ unplaced: 2, sub: "no floor recorded on these" });
+  expect(restOpen(10, lit.slice(0, 2), lit)).toEqual({ unplaced: 2, sub: "on other floors" });
 });

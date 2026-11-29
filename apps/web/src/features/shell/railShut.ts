@@ -29,3 +29,8 @@ export function isRailKey(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
   return !(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)));
 }
+
+/** A tab to open the rail on, set by a link outside it (the home page's "Saved"), read once. */
+let nextTab: "case" | "saved" | "data" | null = null;
+export const openRailOn = (t: "case" | "saved" | "data") => { nextTab = t; };
+export function takeRailTab() { const t = nextTab; nextTab = null; return t; }
