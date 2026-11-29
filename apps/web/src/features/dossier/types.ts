@@ -116,6 +116,18 @@ export interface NetworkSummary {
   via: NetworkKey[];
   /** The network's largest other lots: [bbl, address, homes]. */
   lots: [bbl: string, address: string | null, units: number | null][];
+  /** Its housing-code record from the landlords index, when that index has the network. */
+  record?: NetworkRecord | null;
+}
+
+/** A landlord network's HPD record over the landlords index window (months as y*12+m-1, like the index). */
+export interface NetworkRecord {
+  from: number; to: number;
+  homes: number; lots: number;
+  violations: number; per100: number;
+  /** Ranked only with min_homes or more: then pct is the share of ranked networks with a lower rate. */
+  ranked: boolean; minHomes: number; pct: number | null; median: number | null;
+  complaints: number | null;
 }
 
 export interface NetworkView {

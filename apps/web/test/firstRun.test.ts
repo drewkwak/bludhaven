@@ -5,9 +5,9 @@ import { zipOnly } from "../src/lib/parse";
 
 describe("an address inside a sentence goes to the address", () => {
   test.each([
-    ["is 406 monroe street a good building to rent in?", "406 monroe street"],
-    ["who owns 406 monroe st brooklyn", "406 monroe st"],
-    ["is 406 monroe street brooklyn a good building", "406 monroe street"],
+    ["is 475 tompkins avenue a good building to rent in?", "475 tompkins avenue"],
+    ["who owns 475 tompkins ave brooklyn", "475 tompkins ave"],
+    ["is 475 tompkins avenue brooklyn a good building", "475 tompkins avenue"],
   ])("%s", (q, a) => expect(addressesIn(q)).toEqual([a]));
   test("questions without an address stay with the parser", () => {
     for (const q of [

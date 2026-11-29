@@ -9,7 +9,7 @@ import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
 import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
-import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import type { BuildingView, NetworkRecord, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
 import { groundSrc } from "../owners/ground.server";
@@ -20,6 +20,7 @@ import { median, stand } from "./stand";
 import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
+import { standingOf } from "../../lib/landlords";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -364,10 +365,35 @@ async function networkOf(bbl: string): Promise<NetworkSummary | null> {
   const f = await networkFile(o.networks, hit[0]);
   if (!f) return null;
   const mine = f.lots.find((l) => l[0] === bbl);
+  const record = await recordOf(f.id).catch(() => null);
   return {
+    record,
     id: f.id, name: f.name, office: !!f.office, n: f.n, units: f.units, orgs: f.orgs.length,
     via: (mine?.[3] ?? []).map((i) => f.keys[i]!).filter(Boolean),
     lots: f.lots.filter((l) => l[0] !== bbl).slice(0, 10).map(([b, a, u]) => [b, a, u]),
+  };
+}
+
+interface LandlordTop { measures: string[]; min_homes: number; from: number; to: number }
+
+/** The network's housing-code record over the landlords index's 36 months (ADR 0015), with its standing. */
+async function recordOf(id: string): Promise<NetworkRecord | null> {
+  const m = await manifest("landlords");
+  const f = m?.files;
+  if (!f?.top || !f.dist || !f.stats) return null;
+  const [top, dist, stats] = await Promise.all([
+    immutable(f.top, () => json<LandlordTop>(f.top!)),
+    immutable(f.dist, () => json<{ dist: Record<string, number[]> }>(f.dist!)),
+    immutable(`${f.stats}${id.slice(0, 2)}.json`, () => json<Record<string, number[]>>(`${f.stats}${id.slice(0, 2)}.json`)),
+  ]);
+  const row = stats?.[id];
+  if (!top || !row) return null;
+  const at = (k: string) => standingOf(row, top.measures, k, dist?.dist[k], top.min_homes);
+  const v = at("hpdviol"), c = at("hpdcomp");
+  if (!v) return null;
+  return {
+    from: top.from, to: top.to, homes: v.homes, lots: v.lots, ranked: v.ranked, minHomes: top.min_homes,
+    violations: v.count, per100: v.per100, pct: v.pct, median: v.median, complaints: c?.count ?? null,
   };
 }
 

@@ -88,7 +88,7 @@ test("a lot that doesn't exist says so, and isn't indexed", async ({ page }) => 
 });
 
 test("an address picked in the command line opens its building page", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   const box = page.getByRole("combobox", { name: "Ask about any place or dataset" });
   await box.fill("475 tompkins");
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });

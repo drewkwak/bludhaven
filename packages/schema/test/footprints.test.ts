@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { decodeRing, encodeRing, footCellKey, footCellOf, footXY, FOOT_CELL_M } from "../src/footprints";
 
 test("a ring survives encoding to within half a decimetre, without its closing vertex", () => {
-  const [x, y] = footXY(-73.9421212, 40.6862085);
+  const [x, y] = footXY(-73.943348, 40.681207);
   const c = footCellOf(x, y);
   const ring: [number, number][] = [
     [x, y],
