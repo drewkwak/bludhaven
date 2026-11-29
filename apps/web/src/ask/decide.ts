@@ -108,6 +108,22 @@ export const looksJoined = (cat: AskCatalog, q: string) => RELATE.test(q) && !HO
 /** One apartment or unit ("apartment 4B", "unit 12", "apt #3F"): no public data is per apartment, ever. */
 export const ONE_UNIT = /\b(?:apt\.?|apartment|unit|suite|flat)\s*#?\s*(?=[a-z]?\d)[a-z0-9-]{1,6}\b/i;
 
+const COMPARE_WORDS = /\b(compare|compared|vs|versus)\b/i;
+
+/**
+ * Places named with a compare word, side by side: the parser's neighborhoods ("astoria vs long
+ * island city"), else two or more boroughs ("queens vs brooklyn"). Names are exact, so compile
+ * resolves each one to the same place.
+ */
+export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestion>, places: AskCatalog["places"]): string[] | undefined {
+  if (!COMPARE_WORDS.test(q) || HOUSING.test(q)) return undefined;
+  if (parsed.compare && parsed.compare.length >= 2) return parsed.compare.map((c) => c.name);
+  const lower = ` ${q.toLowerCase().replace(/[^a-z ]+/g, " ")} `;
+  const boros = Object.values(places.borough).map((b) => b[0]).filter((name) => lower.includes(` ${name.toLowerCase()} `))
+    .sort((a, b) => lower.indexOf(` ${a.toLowerCase()} `) - lower.indexOf(` ${b.toLowerCase()} `));
+  return boros.length >= 2 ? boros.slice(0, 4) : undefined;
+}
+
 export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
   if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
@@ -189,6 +205,8 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (parsed.place) trace.push(`The place, ${parsed.place.name}, came from our own list of NYC places`);
   const spec: AskSpec = { dataset: d.id };
   if (parsed.place) spec.place = parsed.place.name;
+  const side = comparedPlaces(q, parsed, cat.places);
+  if (side) { spec.places = side; delete spec.place; trace.push(`It compares ${side.join(", ")} side by side`); }
   if (parsed.patch.year) spec.year = parsed.patch.year;
   if (parsed.patch.from) spec.from = parsed.patch.from;
   const rank = pick(a.rank);

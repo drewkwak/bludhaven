@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { checkHeadline, DEFAULT_SEARCH, parseSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
-import { bodyData, layoutOf, localAnswer, modelFollowups, nextViews, spreadRanks, suggestedLayer } from "../src/lib/answer";
+import { bodyData, gapWords, layoutOf, levelShift, localAnswer, modelFollowups, nextViews, shiftWords, spreadRanks, suggestedLayer, trendData, yearlyTotals } from "../src/lib/answer";
 import { askQuestion } from "../src/lib/ask";
 import type { Frame, Resolved } from "../src/lib/view";
 import type { EventFrame } from "../src/lib/eventFrame";
@@ -23,7 +23,10 @@ describe("answer layouts", () => {
     expect(layoutOf(answer({ layers: "hpd,boro", focus: "nta:BK0302" }))).toBe("figure");
     expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.vs.change" }))).toBe("scatter");
     expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.top.change" }))).toBe("split");
-    expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.top.change" }))).toBe("split");
+    expect(layoutOf(answer({ layers: "evictions,boro", from: 2019 }))).toBe("trend");
+    expect(layoutOf(answer({ layers: "rent,boro", sel: "nta:QN0103,nta:QN0201" }))).toBe("compare");
+    expect(layoutOf(answer({ layers: "rent,boro", lens: "amount", sel: "nycha:1,nta:QN0201" }))).toBe("figure");
+    expect(layoutOf(answer({ layers: "evictions,boro", from: 2019, rank: "top" }))).toBe("podium");
   });
 });
 
@@ -80,6 +83,84 @@ describe("answer numbers come from the frame", () => {
   test("nothing to show until the data loads", () => {
     expect(bodyData("figure", { search: s(), r: r("amount") })).toBeUndefined();
     expect(bodyData("podium", { search: s(), r: r("amount"), fr })).toBeUndefined();
+  });
+});
+
+describe("places side by side", () => {
+  const moeArea = (value: number, moe: number) => ({ ...area(value), moe });
+  const nfr: Frame = { ids: ["A", "B", "C"], areas: [moeArea(2000, 100), moeArea(2100, 100), moeArea(2600, 100)], breaks: [] };
+  const rn = { ...r("amount"), info: { ...r("amount").info, level: "nta" } } as unknown as Resolved;
+  test("rent: a gap within the combined margin of error is no clear difference", () => {
+    const d = bodyData("compare", { search: s(), r: rn, fr: nfr, compare: [{ id: "A", name: "Astoria", ids: new Set(["A"]) }, { id: "B", name: "Long Island City", ids: new Set(["B"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.rows.map((x) => x.value)).toEqual([2000, 2100]);
+    expect(d.gap).toMatchObject({ hi: "Long Island City", lo: "Astoria", by: 100, clear: false });
+    expect(gapWords(d)).toBe("Long Island City is $100 higher than Astoria, within the combined margin of error, so no clear difference.");
+    const far = bodyData("compare", { search: s(), r: rn, fr: nfr, compare: [{ id: "A", name: "Astoria", ids: new Set(["A"]) }, { id: "C", name: "Dumbo", ids: new Set(["C"]) }] });
+    if (far?.kind !== "compare") throw new Error("not compare");
+    expect(far.gap?.clear).toBe(true);
+  });
+  test("rent over many tracts makes no margin claim", () => {
+    const d = bodyData("compare", { search: s(), r: r("amount"), fr, compare: [{ id: "x", name: "X", ids: new Set(["a", "b"]) }, { id: "y", name: "Y", ids: new Set(["c", "d"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.gap?.clear).toBeNull();
+    expect(d.rows.map((x) => x.n)).toEqual([2, 2]);
+  });
+  test("a ranking follow-up leaves the compare", () => {
+    const v = nextViews(s({ sel: ["nta:A", "nta:B"] }), {});
+    expect(v[0]!.patch).toMatchObject({ rank: "top", sel: [] });
+  });
+  test("counts: totals with counting noise, and said to be totals", () => {
+    const ev = { dataset: "evictions", level: "tract", frame: fr, unit: "evictions", categories: [], fullYears: [] } as unknown as EventFrame;
+    const d = bodyData("compare", { search: s(), r: r("amount"), ev, compare: [{ id: "x", name: "X", ids: new Set(["a", "b"]) }, { id: "y", name: "Y", ids: new Set(["c", "d"]) }] });
+    if (d?.kind !== "compare") throw new Error("not compare");
+    expect(d.rows.map((x) => x.value)).toEqual([3000, 7000]);
+    expect(d.city).toBe(10000);
+    expect(gapWords(d)).toContain("Y has 4,000 more than X, well beyond counting noise. These are totals, not rates");
+  });
+});
+
+describe("trends over the years", () => {
+  const years = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+  test("a lasting change in level is found, and its year", () => {
+    const sh = levelShift(years, [100, 104, 97, 210, 205, 198, 214, 207, 201]);
+    expect(sh?.year).toBe(2020);
+    expect(sh!.ratio).toBeCloseTo(2.05, 1);
+  });
+  test("noise, a short blip or a small step is not a shift", () => {
+    expect(levelShift(years, [100, 112, 91, 104, 96, 109, 93, 101, 107])).toBeUndefined();
+    expect(levelShift(years, [100, 101, 99, 400, 100, 98, 102, 101, 99])).toBeUndefined();
+    expect(levelShift(years, [1000, 1004, 997, 1100, 1105, 1098, 1101, 1104, 1099])).toBeUndefined();
+    expect(levelShift(years.slice(0, 5), [1, 1, 9, 9, 9])).toBeUndefined();
+    // A dip that recovered (evictions under the 2020–21 moratorium) is not a new level.
+    expect(levelShift(years, [5300, 5190, 4900, 2400, 1100, 1400, 2900, 3800, 4250])).toBeUndefined();
+  });
+  test("totals per year for the place and the city, skipping no-data cells", () => {
+    const none = 65535;
+    const cube = { years: [{ year: 2024, value: [1, 2, none] }, { year: 2025, value: [3, none, 5] }] };
+    expect(yearlyTotals(cube, ["a", "b", "c"], new Set(["a", "b"]), 2, none)).toEqual({ years: [2024, 2025], place: [6, 6], city: [6, 16] });
+  });
+  test("from the baseline to the latest full year; the year to date stays out", () => {
+    const place = [100, 104, 97, 210, 205, 198, 214, 207, 201, 50];
+    const city = [1000, 1010, 990, 1020, 1000, 1015, 1005, 1010, 1000, 400];
+    const d = trendData({ years: [...years, 2026], place, city }, { from: 2019, partial: 2026, label: "evictions", name: "Bushwick" })!;
+    expect(d.from).toEqual({ year: 2019, value: 97 });
+    expect(d.to).toEqual({ year: 2025, value: 201 });
+    expect(d.change.clear).toBe(true);
+    expect(d.shift?.year).toBe(2020);
+    expect(d.shift!.cityRatio).toBeCloseTo(1.01, 1);
+    expect(shiftWords(d)).toContain("The city over the same years");
+    const same = trendData({ years, place: place.slice(0, 9), city: place.slice(0, 9).map((v) => v * 10) }, { from: 2019, label: "x", name: "Here" })!;
+    expect(shiftWords(same)).toContain("may be citywide, or a change in how the data is recorded");
+    expect(shiftWords({ ...same, shift: undefined })).toContain("No lasting change");
+    const dip = trendData({ years, place: [5300, 5190, 4900, 2400, 1100, 1400, 2900, 3800, 4950] }, { from: 2017, label: "evictions", name: "Brooklyn" })!;
+    expect(dip.shift).toBeUndefined();
+    expect(shiftWords(dip)).toBe("No lasting change in level: it fell to 1,100 in 2021, then came back near where it started.");
+  });
+  test("an event view with a baseline offers its latest count, and one without offers the change", () => {
+    const ev = { fullYears: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], categories: [] } as unknown as EventFrame;
+    expect(nextViews(s({ layers: ["evictions", "boro"] }), { ev, placeName: "Bushwick" })[1]).toMatchObject({ label: "How it changed in Bushwick since 2020", patch: { from: 2020 } });
+    expect(nextViews(s({ layers: ["evictions", "boro"], from: 2020 }), { ev }).map((v) => v.label)).toContain("The latest year's count");
   });
 });
 
