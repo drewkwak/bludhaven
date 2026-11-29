@@ -68,8 +68,11 @@ test("a rank of a move ranks the change, falls first when falling", () => {
   expect(parseQuestion("flood risk in Queens", places).patch.lens).not.toBe("change");
 });
 
-test("a rent-change ranking ranks neighborhoods unless tracts are asked for (QA-91)", () => {
-  expect(parseQuestion("Where is rent rising fastest?", places).patch.level).toBe("nta");
+test("a rent-change ranking stays on tracts: neighborhood rent has no 5-year baseline to change from", () => {
+  // Neighborhood medians start in 2020-24, so at that level the map fell back to rent itself and
+  // "Where is rent rising fastest?" answered with the highest rents (staging, after #247).
+  expect(parseQuestion("Where is rent rising fastest?", places).patch).toMatchObject({ lens: "change", rank: "top" });
+  expect(parseQuestion("Where is rent rising fastest?", places).patch.level).toBeUndefined();
   expect(parseQuestion("which tracts saw rent rise fastest", places).patch.level).toBe("tract");
   expect(parseQuestion("highest rent in Queens", places).patch.level).toBeUndefined();
 });

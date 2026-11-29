@@ -14,6 +14,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
+import { pageLoad } from "../../lib/pageLoad";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -62,7 +63,12 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
       lede={d === undefined ? "Reading the block's building records…" : d === null ? "The building records for this block aren't published yet."
         : <>Each lot on the tax block with a DOB job filing (work someone has applied to do) or a permit issued (work cleared to start) in the last {MONTHS} months, nearest first, from {monthName(d.from)}, with the latest month beside. {plural(d.lots, "lot", "lots")} on the block; next door means a lot within {NEXT_DOOR} m of this one.</>}
       note={d ? `Counts are records, not projects: one job can carry several filings and permits, and a permit for a boiler or a sign counts the same as one for a new floor. ${jobs ? "Each lot is described by its largest job in that time, in the filing's own words; lots across the street are on other blocks and not shown." : "Lots across the street are on other blocks and not shown."} Open a lot for its records.` : undefined}
-      next={ask ? [{ label: "Rats on this block", go: () => ask("are there rats on this street") }, { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }] : undefined}
+      next={ask ? [
+        // New buildings approved nearby, drawn in the building's sun view with the sun they would take (ADR 0025).
+        ...(boot.root.datasets.planned ? [{ label: "New buildings going up nearby, and the sun they'd take", go: () => pageLoad(`/b/${bbl}#sunlight`) }] : []),
+        { label: "Rats on this block", go: () => ask("are there rats on this street") },
+        { label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") },
+      ] : undefined}
     >
       {d ? (
         <>

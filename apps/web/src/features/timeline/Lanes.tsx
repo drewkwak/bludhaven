@@ -130,7 +130,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       g.clearRect(0, 0, W, H);
       const off = rentOn ? 1 : 0;
       const N = Math.max(1, off + lanes.length);
-      const axis = 26, lh = (H - axis) / N, px = 14;
+      const axis = innerWidth < 900 ? 26 : 40, lh = (H - axis) / N, px = 14; // matches the axis row (40 px; phones keep 26)
       const X = (y: number) => px + ((y - AXIS0) * (W - 2 * px)) / (NOW - AXIS0);
       const font = getComputedStyle(c).fontFamily;
       g.strokeStyle = CH.rule;
@@ -203,7 +203,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           const sz = y === cur ? 5 : 2;
           g.fillRect(X(y) - sz / 2, Y(v) - sz / 2, sz, sz);
         }
-        g.font = `12px ${font}`;
+        g.font = `13px ${font}`;
         g.textAlign = "left";
         g.textBaseline = "middle";
         g.fillStyle = CH.fg3;
@@ -232,7 +232,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         if (ev.partialYear) hatch(X(ev.partialYear) - 6, X(ev.partialYear) + 6, top + 3, lh - 6);
       });
       // Axis.
-      g.font = `12px ${font}`;
+      g.font = `13px ${font}`;
       g.textAlign = "center";
       g.textBaseline = "middle";
       const narrow = W < 700;
@@ -362,15 +362,15 @@ const s = stylex.create({
     borderTop: { default: 0, [media.phone]: `1px solid ${color.rule}` },
   },
   names: { display: "flex", flexDirection: "column", borderRight: `1px solid ${color.rule}` },
-  name: { flex: 1, display: "flex", alignItems: "center", gap: "8px", paddingInline: "16px", fontSize: t.sm, color: color.fg, minHeight: 0 },
+  name: { flex: 1, display: "flex", alignItems: "center", gap: "8px", paddingInline: "16px", fontSize: t.md, color: color.fg, minHeight: "28px" },
   on: { color: color.fg },
   hideOnPhone: { display: { default: "flex", [media.phone]: "none" } },
-  ax: { flex: { default: "0 0 32px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
-    paddingInline: { default: "16px", [media.phone]: "12px 0" }, color: color.fg3, fontSize: t.sm },
+  ax: { flex: { default: "0 0 40px", [media.phone]: 1 }, display: "flex", alignItems: "center", gap: { default: "6px", [media.phone]: 0 },
+    paddingInline: { default: "16px", [media.phone]: "12px 0" }, color: color.fg3, fontSize: t.md },
   play: {
     border: `1px solid ${color.fg3}`,
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    width: { default: "26px", [media.phone]: layout.touch }, height: { default: "26px", [media.phone]: layout.touch },
+    width: { default: "30px", [media.phone]: layout.touch }, height: { default: "30px", [media.phone]: layout.touch },
     display: "grid", placeItems: "center", color: color.fg, padding: 0,
     borderColor: { default: color.fg3, [media.hover]: { default: color.fg3, ":hover": color.fg } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
@@ -385,6 +385,6 @@ const s = stylex.create({
   cv: { position: "absolute", inset: 0, width: "100%", height: "100%", fontFamily: t.family },
   vals: { display: "flex", flexDirection: "column", borderLeft: `1px solid ${color.rule}` },
   val: { flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingInline: { default: "14px", [media.phone]: "10px" },
-    fontSize: t.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
-  axv: { flex: { default: "0 0 30px", [media.phone]: "0 0 22px" }, color: color.fg3 },
+    fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums" },
+  axv: { flex: { default: "0 0 40px", [media.phone]: "0 0 22px" }, color: color.fg3 },
 });
