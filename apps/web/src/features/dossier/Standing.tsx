@@ -19,7 +19,8 @@ const short = (s: Stand, v: number) =>
   s.kind === "amount" ? (v >= 1000 ? `$${(v / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(v)) : `${v > 0 ? "+" : v < 0 ? MINUS : ""}${Math.abs(Math.round(v))}%`;
 const full = (s: Stand, v: number, m?: number) => (s.kind === "amount" ? usd(v, m || null) : pct(v));
 
-export function StandRow({ s: st, title, of, name }: { s: Stand; title: string; of: string; name: string }) {
+/** `stack` puts the sentence above the strip, for a narrow column such as the workspace's side panel. */
+export function StandRow({ s: st, title, of, name, stack = false }: { s: Stand; title: string; of: string; name: string; stack?: boolean }) {
   // The axis runs from the 1st to the 99th percentile, widened to keep the place's bracket in view.
   const a = Math.min(st.q[1]!, st.lo), b = Math.max(st.q[99]!, st.hi);
   const pad = (b - a) * 0.02;
@@ -33,7 +34,7 @@ export function StandRow({ s: st, title, of, name }: { s: Stand; title: string; 
   const within = st.kind === "change" && st.clear === false;
   const pctX = (X(st.value) / W) * 100;
   return (
-    <div {...stylex.props(s.row)}>
+    <div {...stylex.props(s.row, stack && s.stack)}>
       <div {...stylex.props(s.head)}>
         <span {...stylex.props(s.title)}>{title}</span>
         <span {...stylex.props(s.big)}>{full(st, st.value, (st.hi - st.lo) / 2)}{st.top ? " or more" : ""}</span>
@@ -81,6 +82,7 @@ const ordinal = (p: number) => `${ord(Math.min(99, Math.max(1, p)))} pct.`;
 const s = stylex.create({
   row: { display: "grid", gridTemplateColumns: { default: "minmax(180px, 220px) minmax(0, 1fr)", [media.phone]: "1fr" }, columnGap: "28px", rowGap: "8px",
     alignItems: "start", paddingBlock: "12px", borderTop: `1px solid ${color.rule}` },
+  stack: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "14px", borderTop: "none", paddingBlock: 0 },
   head: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 },
   title: { fontSize: t.sm, color: color.fg3 },
   big: { fontSize: t.lg, color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
