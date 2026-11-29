@@ -56,6 +56,8 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
     || (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left)\b/i.test(text))
     // "Illegal parking hotspots", "most ambulance calls": places per resident on a kind of call, with each place's mix.
     || (hotspotAsked(text) && !p.place && !p.compare && /\b(hot ?spots?|calls?|requests?|complaints?)\b/i.test(text) && !!measured)
+    // "Buildings with the most open violations": named buildings, not a tract map of the count.
+    || (hotspotAsked(text) && !p.place && /\b(buildings?|properties|addresses|apartment buildings)\b/i.test(text) && !!measured)
     // "Restaurants that failed inspection near me"; "where do 311 complaints go unanswered longest?".
     || !!restaurantAsk(text) || responseAsked(text)
     // "Where are the fewest trees?": tree canopy by neighborhood, not the street tree map.

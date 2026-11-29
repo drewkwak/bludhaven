@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
-import { laneAsked, laneOf, laneYears } from "../src/lib/lotLane";
+import { laneAsked, laneOf, laneYears, worstLots } from "../src/lib/lotLane";
 
 describe("laneOf", () => {
   test("names the lane from its label", () => {
@@ -28,4 +28,10 @@ test("laneYears: by year at the building and summed for the block's homes", () =
   expect(r.here).toEqual([0, 0, 3, 0, 0, 0, 0, 1]);
   expect(r.block).toEqual([0, 0, 1, 0, 0, 0, 0, 0]);
   expect(r).toMatchObject({ total: 4, units: 10, blockUnits: 20, blockLots: 1, last: m(2024, 1) });
+});
+
+test("a landlord's worst buildings: records in the window per 100 homes, small lots left out", () => {
+  const lot = (u: number, e: number[]) => ({ a: `${u} MAIN STREET`, z: null, t: null, u, ut: u, y: null, f: null, c: null, e: { hpdviol: e } }) as unknown as Lot;
+  const rows = worstLots({ a: lot(10, [100, 5, 200, 50]), b: lot(4, [150, 4]), c: lot(2, [150, 9]), d: lot(20, [10, 3]) }, "hpdviol", 100, 160);
+  expect(rows.map((r) => [r.bbl, r.n, r.per100])).toEqual([["b", 4, 100], ["a", 5, 50]]);
 });

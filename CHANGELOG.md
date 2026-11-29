@@ -5,19 +5,31 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 04:58 — How sure a link is, and who breaks it
+## 2026-11-29 03:10 — Rent rising fastest, and who owns the worst buildings
+
+- "Where is rent rising fastest?" now ranks the change in rent, not the rent itself: the largest
+  clear rises after inflation, leaving out changes inside their margin of error. "Falling fastest"
+  ranks the falls, and any form of the words (rising, grew, declining) works.
+- "Buildings with the most open violations" opens the list of named buildings from the command line,
+  and each building now shows its landlord network or owner of record. When one network holds several
+  of the buildings, the list says so and links to it.
+- A landlord's standing now ends with its five worst buildings on the same measure and months, per
+  100 homes, each opening its report card.
+- The changelog's entries from earlier tonight now carry the times they were made.
+
+## 2026-11-29 02:54 — How sure a link is, and who breaks it
 
 - When an answer sets two measures against each other ("do evictions track rent increases?"), it now
   gives the rank correlation's 95% interval, says when that interval includes no link at all, and
   names the places furthest off the pattern on each side, each selecting its area on the map.
 - "Track", "follow", "go with" and "related" now read as relating two datasets.
 
-## 2026-11-29 04:31 — Cleanest restaurants by cuisine
+## 2026-11-29 02:51 — Cleanest restaurants by cuisine
 
 - "Best food safety grades in the East Village" now ends with the cleanest restaurant of each
   cuisine, and naming one ("best Chinese food grades in Flushing") keeps the list to it.
 
-## 2026-11-29 04:12 — Slowest kinds of 311 request; a lighter command line
+## 2026-11-29 02:49 — Slowest kinds of 311 request; a lighter command line
 
 - "Where do 311 complaints go unanswered longest?" now also lists the slowest kinds of request
   citywide, each opening its own neighborhood rank, and any kind can be named ("how long do
@@ -25,21 +37,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The checks that send a typed question to Ask instead of a map now load when the command line is
   focused, not with the first view, which takes almost 1 KB off the home page.
 
-## 2026-11-29 03:48 — How many evictions has this building had?
+## 2026-11-29 02:38 — How many evictions has this building had?
 
 - Ask how many evictions (or HPD violations, complaints, housing court cases, bedbug filings,
   permits) a building on screen has had, and the answer gives each year over the last ten, per 100
   homes beside the same for the rest of its block, the total and the latest month. The record type
   is matched from the building page's own lane names.
 
-## 2026-11-29 03:21 — Rats on the block
+## 2026-11-29 02:35 — Rats on the block
 
 - Ask "are there rats on this street?" with a building on screen, and the answer lists the Health
   Department's rodent inspections over the last three years on the building and every lot of its
   tax block: how many were made, how many found rats and when, lots with rats first and nearest
   first, each opening that building's records.
 
-## 2026-11-29 02:58 — Hotspots for any kind of call
+## 2026-11-29 02:31 — Hotspots for any kind of call
 
 - "Illegal parking hotspots", "where are the most 311 complaints about noise?" and "which areas have
   the most ambulance calls?" now rank places per 1,000 residents, with the count under each. When a
@@ -295,7 +307,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   mostly maps where people live; the rate is the fair comparison. Places too small to carry a
   rate, such as parks and airports, show none. It appears once the ACS set is published.
 
-## 2026-11-29 11:45 — How long 311 takes
+## 2026-11-28 22:10 — How long 311 takes
 
 - Ask "where do 311 complaints go unanswered longest?" and the panel ranks neighborhoods by the
   average days from a request to the agency closing it, for the latest full year, with the city's
@@ -313,14 +325,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A verdict card over the map says which home reads better and where each is ahead, section by
   section. Under the map, the buildings' own violations and complaints month by month.
 
-## 2026-11-29 11:30 — Dangerous intersections
+## 2026-11-28 22:03 — Dangerous intersections
 
 - Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
   then injured, over the last five years, inside the borough you name. Each one shows its crashes
   and the pedestrians and cyclists hurt there, and maps crashes in its neighborhood. "Where do
   cyclists get hit most?" and "where are pedestrians hit most?" rank by those. No model call.
 
-## 2026-11-29 11:15 — Air and heat
+## 2026-11-28 22:01 — Air and heat
 
 - Ask "where is air quality worst?" and the panel ranks community districts by fine particles from
   the NYC Community Air Survey, with nitrogen dioxide beside and the city's value for scale. Each
@@ -328,21 +340,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Ask "hottest neighborhoods in summer" and the panel lists the ZIP codes at the top two levels of
   the city's Heat Vulnerability Index, by borough, each one selectable. No model call for either.
 
-## 2026-11-29 11:00 — Precincts ranked
+## 2026-11-28 21:58 — Precincts ranked
 
 - Ask "which precincts have the most complaints?" (or felonies, arrests, shootings) and the panel
   ranks NYPD precincts per 1,000 residents for the latest full year, with the count and the
   residents beside. Counts are by the precinct NYPD records; residents are summed from the census
   tracts inside each precinct. No model call.
 
-## 2026-11-29 10:40 — Safest neighborhoods, on more than one measure
+## 2026-11-28 21:54 — Safest neighborhoods, on more than one measure
 
 - Ask "safest neighborhoods for families" (or "most dangerous ZIP codes") and the panel ranks
   places on felonies, shootings and pedestrians hurt together, each per 1,000 residents. The order
   is the average of where a place falls on each, and every measure stays beside it with its own
   bar, so a place that is calm on crime but hard on pedestrians shows both. No model call.
 
-## 2026-11-29 10:20 — How does this landlord compare?
+## 2026-11-28 21:50 — How does this landlord compare?
 
 - With a building on screen, ask "does this landlord have a lot of violations?" (or evictions,
   complaints, housing court cases) and Ask shows the building's landlord network against every
@@ -350,7 +362,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   all of them, the typical rate, and its place in the ranking. Networks too small to rank say so.
   No model call.
 
-## 2026-11-29 10:05 — Building questions open the part of the page that answers
+## 2026-11-28 21:48 — Building questions open the part of the page that answers
 
 - Ask a question about one building and it opens that building's page at the section that answers:
   who owns it opens the landlord network, what it sold for opens its sales, and bedbugs, rats,
@@ -358,7 +370,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   (flood zones, schools, the nearest subway, noise, safety) open the home view instead. With a
   building on screen, "how far is the nearest subway?" now answers for that building.
 
-## 2026-11-29 09:40 — Ranks of counts are fair to big and small places
+## 2026-11-28 21:40 — Ranks of counts are fair to big and small places
 
 - "Which neighborhood has the most rat complaints?" now ranks places per 1,000 residents, and
   housing and building datasets per 1,000 homes, so a large tract no longer wins because it is
