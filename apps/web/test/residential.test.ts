@@ -20,3 +20,11 @@ test("a survey estimate the Census Bureau would call unreliable never ranks", as
   expect(reliable(4984, 4000)).toBe(false);
   expect(reliable(1500, null)).toBe(true);
 });
+
+test("a tract ranks only when its neighborhood is residential", async () => {
+  const { rankablePlace } = await import("../src/lib/view");
+  const ntaOf = (t: string) => ({ "36081038302": "QN8191", "36047030600": "BK1802" })[t];
+  expect(rankablePlace("tract", "36081038302", ntaOf)).toBe(false);
+  expect(rankablePlace("tract", "36047030600", ntaOf)).toBe(true);
+  expect(rankablePlace("tract", "36047030600")).toBe(true);
+});

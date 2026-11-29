@@ -16,7 +16,7 @@ import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
+import { inRank, LEVEL_CUBES, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -109,7 +109,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
   const prev = yi > 0 ? lane!.values[yi - 1] : null;
-  const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)))
+  const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)) && rankablePlace(ev.level, x.id, (t) => places.tract[t]?.[1]))
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
   const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
@@ -192,6 +192,9 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
   const cityM = city.moe[r.basis]?.[ci];
   const latestPer = per(r, h.latest);
   const isDefault = r.lens === "change" && r.from === h.baseline && r.year === h.latest && r.basis === "real-all";
+  // Rises whose estimates the map holds out of ranks (a margin over half the value) don't lead here either.
+  const sure = new Map(fr && r.info.level === "tract" ? fr.ids.map((id, k) => [id, inRank(fr.areas[k]!)] as const) : []);
+  const rises = (h?.rises ?? []).filter((x) => sure.get(x.id) !== false);
   return (
     <div>
       <div {...stylex.props(s.dh)}>
@@ -216,10 +219,10 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
         )}
       </p>
       <details {...stylex.props(s.blk)} open={!!search.rail}>
-        <summary {...stylex.props(s.summary)}><span {...stylex.props(s.sumL)}>Largest clear rises after inflation</span><span>{h.rises.length} neighborhoods</span></summary>
+        <summary {...stylex.props(s.summary)}><span {...stylex.props(s.sumL)}>Largest clear rises after inflation</span><span>{rises.length} neighborhoods</span></summary>
         <table {...stylex.props(s.table)}>
           <tbody>
-            {h.rises.map((x, i) => {
+            {rises.map((x, i) => {
               const tr = places?.tract[x.id];
               return (
                 <tr key={x.id} onClick={() => onSelect(x.id)} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0}

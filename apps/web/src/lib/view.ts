@@ -82,7 +82,12 @@ export const isResidentialNta = (id: string) => {
   return !Number.isFinite(n) || n < 50;
 };
 /** Whether an area at this level may be ranked as a place people live. */
-export const rankablePlace = (level: string, id: string) => level !== "nta" || isResidentialNta(id);
+/** Whether a place may rank: a neighborhood that is mostly homes, or a tract inside one (when `ntaOf` knows it). */
+export const rankablePlace = (level: string, id: string, ntaOf?: (tract: string) => string | undefined) => {
+  if (level === "nta") return isResidentialNta(id);
+  const n = level === "tract" ? ntaOf?.(id) : undefined;
+  return !n || isResidentialNta(n);
+};
 
 export interface Frame {
   ids: string[];

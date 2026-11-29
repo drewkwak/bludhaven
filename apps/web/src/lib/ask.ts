@@ -68,7 +68,7 @@ export function slotValues(a: {
   if (ev) {
     out.period = ev.period;
     out.measure = ev.unit.replace(/[._-]+/g, " ");
-    const all = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value, ok: inRank(ev.frame.areas[i]!) && rankablePlace(ev.level, id) })).filter((x) => x.v != null && (!working || working.has(x.id)));
+    const all = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value, ok: inRank(ev.frame.areas[i]!) && rankablePlace(ev.level, id, (t) => places?.tract[t]?.[1]) })).filter((x) => x.v != null && (!working || working.has(x.id)));
     out.value = count(all.reduce((s, x) => s + x.v!, 0));
     out.count = count(all.length);
     // The total counts every area; the top and bottom name only areas the quality step lets rank.
@@ -90,7 +90,7 @@ export function slotValues(a: {
   out.period = r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   out.measure = r.lens === "change" ? "rent change" : "median rent";
   const fmt = (v: number) => (r.lens === "change" ? pct(v) : usd(v));
-  const all = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), clear: fr.areas[i]!.clear, ok: inRank(fr.areas[i]!) && rankablePlace(r.info.level, id) }))
+  const all = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), clear: fr.areas[i]!.clear, ok: inRank(fr.areas[i]!) && rankablePlace(r.info.level, id, (t) => places?.tract[t]?.[1]) }))
     .filter((x) => x.v != null && (!working || working.has(x.id)) && (r.lens !== "change" || !search.rank || x.clear));
   const m = median(all.map((x) => x.v!));
   if (m != null) out.value = fmt(m);

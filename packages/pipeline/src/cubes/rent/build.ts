@@ -147,7 +147,7 @@ export async function buildRent() {
   const latest = Math.max(...t.years);
   const at = (y: number) => new Map(tRows.filter((r) => r.year === y && r.value != null).map((r) => [r.geo_id, r]));
   const b0 = at(baseline);
-  const chg: { id: string; c: number; m: number; clear: boolean; y: number }[] = [];
+  const chg: { id: string; c: number; m: number; clear: boolean; y: number; sure: boolean }[] = [];
   for (const y of t.years.filter((y) => y > baseline)) {
     for (const [id, r1] of at(y)) {
       const r0 = b0.get(id);
@@ -157,7 +157,10 @@ export async function buildRent() {
       const c = (v1 / v0 - 1) * 100;
       // Margin of the difference at 90%, as a share of the baseline.
       const m = (Math.sqrt(m0 * m0 + m1 * m1) / v0) * 100;
-      chg.push({ id, c, m, clear: Math.abs(c) > m, y });
+      // Either estimate with a coefficient of variation over 30% (the Census Bureau's "unreliable")
+      // may color the map but never leads the brief: a tract of a few dozen homes "rose 365%".
+      const sure = (m0 === 0 || m0 / 1.645 / v0 <= 0.3) && (m1 === 0 || m1 / 1.645 / v1 <= 0.3);
+      chg.push({ id, c, m, clear: Math.abs(c) > m, y, sure });
     }
   }
   const absC = chg.filter((x) => x.clear).map((x) => Math.abs(x.c)).sort((a, b) => a - b);
@@ -215,7 +218,7 @@ export async function buildRent() {
   // honest for a median, so we report the interquartile spread alongside instead.
   const places = JSON.parse(new TextDecoder().decode(await store.get(PUB + geo.files.places))) as { tract: Record<string, [string, string, string, number, number]>; nta: Record<string, [string, string, number, number]> };
   const seen = new Set<string>();
-  const rises = latestChg.filter((x) => x.clear).sort((a, b) => b.c - a.c).filter((x) => {
+  const rises = latestChg.filter((x) => x.clear && x.sure).sort((a, b) => b.c - a.c).filter((x) => {
     const nta = places.tract[x.id]?.[1] ?? x.id;
     if (seen.has(nta)) return false;
     seen.add(nta);
