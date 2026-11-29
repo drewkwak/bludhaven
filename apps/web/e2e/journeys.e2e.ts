@@ -223,7 +223,8 @@ test("removing the place chip under a question clears the question line too", as
   await page.getByRole("button", { name: "Reset where" }).click();
   await expect.poll(() => params(page).get("focus")).toBeNull();
   await expect(commandLine(page)).toHaveValue("");
-  await expect(dossier(page)).not.toContainText(/Bushwick/);
+  // The panel no longer describes Bushwick (the New here examples still offer "rats in Bushwick").
+  await expect(dossier(page).getByRole("heading", { name: /Bushwick/ })).toHaveCount(0);
 });
 
 test("a dataset question: the table lists its counts and the rent dossier waits closed", async ({ page }) => {
