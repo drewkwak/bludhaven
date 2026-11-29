@@ -1,6 +1,8 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
+import { cleanAsked } from "../../lib/asked";
+import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
@@ -28,7 +30,7 @@ const Hologram = lazy(() => import("./stage/hologram/Hologram"));
 
 
 
-export function BuildingPage({ v }: { v: BuildingView }) {
+export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) {
   const { lot, place, meta } = v;
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
   const lanes = useMemo<StripLane[]>(() => BUILDING_LANES.map((l) => {
@@ -52,7 +54,10 @@ export function BuildingPage({ v }: { v: BuildingView }) {
     };
   }), [lot, meta, end]);
 
-  const title = buildingTitle(v);
+  // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
+  const listedAs = buildingTitle(v);
+  const ask = cleanAsked(asked);
+  const title = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : listedAs;
   const ticks: [number, string][] = [];
   for (let y = 2010; monthIndex(y, 1) <= end; y += 2) ticks.push([monthIndex(y, 1), String(y)]);
   const recent = lanes.filter((l) => l.recent).sort((a, b) => b.recent! - a.recent!);
@@ -115,6 +120,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
+            {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
               {lot.aka && lot.aka.length > 1 ? <div {...stylex.props(s.aka)}>Also {lot.aka.filter((a) => a !== lot.a).slice(0, 3).map((a) => prettyAddress(a)).join(", ")}</div> : null}
