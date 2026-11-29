@@ -128,7 +128,7 @@ const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
   panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
-  kick: { margin: 0, fontSize: t.xs, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
+  kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   title: { margin: "2px 0 6px", fontSize: t.md, fontWeight: t.w500, color: color.fg },
   lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
   h: { margin: "14px 0 4px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
@@ -152,5 +152,5 @@ const s = stylex.create({
   fLink: { fontSize: t.md, color: color.fg, textDecoration: "none" },
   group: { marginTop: "8px" },
   sum: { display: "flex", justifyContent: "space-between", cursor: "pointer", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
-  note: { margin: "8px 0 0", fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  note: { margin: "8px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });
