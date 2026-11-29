@@ -1,9 +1,10 @@
 // The panel for a question Ask answered on its own (ADR 0015): which one a query opens. Loaded only
 // when there is a query, so none of this code is in the map's first view; each panel loads on its own.
 import { lazy, Suspense } from "react";
-import type { Query } from "@bludhaven/schema";
+import type { MeasureRef, Query } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
+import { BORO_OF_FIPS } from "../../lib/monthly";
 import { multiRanked, profiled } from "../../lib/profileRef";
 import type { Nav } from "../shell/Workspace";
 
@@ -24,6 +25,8 @@ const HealthRank = lazy(() => import("./HealthRank").then((m) => ({ default: m.H
 const BikeLaneEffect = lazy(() => import("./BikeLaneEffect").then((m) => ({ default: m.BikeLaneEffect })));
 const StabLoss = lazy(() => import("./StabLoss").then((m) => ({ default: m.StabLoss })));
 const NewHomes = lazy(() => import("./NewHomes").then((m) => ({ default: m.NewHomes })));
+const MonthChanged = lazy(() => import("./MonthChanged").then((m) => ({ default: m.MonthChanged })));
+const YearToDate = lazy(() => import("./YearToDate").then((m) => ({ default: m.YearToDate })));
 const ChangeSince = lazy(() => import("./ChangeSince").then((m) => ({ default: m.ChangeSince })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
@@ -42,7 +45,12 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   const cmp = query.op === "compare" && query.entities.length >= 2 && query.entities.every((e) => e.kind === "nta") ? query.entities.map((e) => e.id) : undefined;
   let el = null;
   const since = query.op === "trend" && query.entities.every((e) => e.kind === "nta") && query.measures.some((m) => "preset" in m && m.preset === "all") ? query.entities.map((e) => e.id).join("+") : undefined;
-  if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
+  const one = query.entities[0];
+  const monthAll = query.op === "trend" && one?.kind === "city" && query.measures.some((m) => "preset" in m && m.preset === "all");
+  const ytdM = query.op === "trend" && query.time.kind === "span" && query.time.to === query.time.from + 1 && (one?.kind === "city" || one?.kind === "borough") ? query.measures.find((m): m is MeasureRef => "dataset" in m) : undefined;
+  if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
+  else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
+  else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
   else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;

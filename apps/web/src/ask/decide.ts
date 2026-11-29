@@ -5,7 +5,7 @@
 // the spec is built here and no language model runs.
 import { parseQuestion } from "../lib/parse";
 import { DATASETS } from "@bludhaven/catalog";
-import { datasetScore, topicWords, type AskCatalog } from "./catalog";
+import { datasetScore, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -67,12 +67,8 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
   // Words a tier 1 dataset already answers ("rents", "smoke shops") don't count toward a narrower match.
   let rest = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
   for (const w of core.flatMap((d) => d.words).sort((x, y) => y.length - x.length)) rest = rest.replaceAll(` ${w} `, " ").replaceAll(` ${w}s `, " ");
-  const oneTopic = topicWords(rest).length === 1 && topicWords(q).length === 1;
   const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
-    // A one-topic question that no tier 1 dataset answers ("where are the defibrillators") can match
-    // on its one word; once a tier 1 dataset took some of the words ("smoke shops near schools"),
-    // a narrower set needs two.
-    .filter(([, s]) => s >= (oneTopic ? 1 : EXTRA_MIN_SCORE)).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
+    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 

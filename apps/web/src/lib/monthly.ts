@@ -1,0 +1,68 @@
+// Monthly counts (the `monthly` set): every point dataset pulled by month, for the city and each
+// borough, zero-filled and aligned with `months`. Two answers read it: a year to date against the
+// same months of past years (usefulness Q28, "shootings in the Bronx this year vs last"), and each
+// dataset's latest full month against the same month in earlier years (Q47, "what changed in NYC
+// this month"). Pure: the panels load the files.
+
+export type Boro = "BX" | "BK" | "MN" | "QN" | "SI";
+export interface MonthlyIndex { v: number; built_at: string; boroughs: Boro[]; datasets: { dataset: string; name: string; primary: string; from: string; to: string; last_full: string; measures: string[] }[] }
+export interface MonthlyMeasure { label: string; city: number[]; borough?: Partial<Record<Boro, number[]>> }
+export interface MonthlyFile { v: number; dataset: string; name: string; primary: string; watermark?: string; last_full: string; months: string[]; measures: Record<string, MonthlyMeasure> }
+
+/** County FIPS (the places file's borough ids) to the set's borough codes. */
+export const BORO_OF_FIPS: Record<string, Boro> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
+
+/** The measure key for a dataset and an optional category ("felony" meets "count.Felony"), else the primary. */
+export function measureKey(f: MonthlyFile, cat?: string): string | undefined {
+  const keys = Object.keys(f.measures);
+  if (cat) {
+    const c = cat.toLowerCase();
+    const hit = keys.find((k) => k.split(".").slice(1).join(".").toLowerCase() === c) ?? keys.find((k) => k.toLowerCase().endsWith(`.${c}`) || f.measures[k]!.label.toLowerCase() === c);
+    if (hit) return hit;
+  }
+  return f.measures[f.primary] ? f.primary : keys[0];
+}
+
+/** Two counts differ beyond chance when the gap is more than twice the Poisson spread of their sum. */
+export const clear = (a: number, b: number) => a + b > 0 && Math.abs(a - b) > 2 * Math.sqrt(a + b);
+
+export interface YearToDate {
+  /** The last full month (1–12) the year to date runs through, and its year. */
+  through: number; year: number;
+  /** Each year's count over January..through, oldest first. */
+  years: { year: number; n: number }[];
+  /** This year's months against last year's, January..through. */
+  months: { m: number; now: number; last: number }[];
+  now: number; last: number; pct: number; clear: boolean;
+}
+
+/** January through the last full month of its year, this year against each earlier year on the file. */
+export function yearToDate(months: readonly string[], series: readonly number[], lastFull: string): YearToDate | undefined {
+  const [y, m] = lastFull.split("-").map(Number) as [number, number];
+  const at = new Map(months.map((k, i) => [k, series[i] ?? 0]));
+  const sum = (year: number) => { let n = 0; for (let k = 1; k <= m; k++) { const v = at.get(`${year}-${String(k).padStart(2, "0")}`); if (v == null) return undefined; n += v; } return n; };
+  const years: YearToDate["years"] = [];
+  for (let yr = Number(months[0]!.slice(0, 4)); yr <= y; yr++) { const n = sum(yr); if (n != null) years.push({ year: yr, n }); }
+  const now = years.find((x) => x.year === y)?.n, last = years.find((x) => x.year === y - 1)?.n;
+  if (now == null || last == null) return undefined;
+  const mm = Array.from({ length: m }, (_, i) => { const k = String(i + 1).padStart(2, "0"); return { m: i + 1, now: at.get(`${y}-${k}`) ?? 0, last: at.get(`${y - 1}-${k}`) ?? 0 }; });
+  return { through: m, year: y, years, months: mm, now, last, pct: last ? (now / last - 1) * 100 : 0, clear: clear(now, last) };
+}
+
+export interface MonthShift { key: string; month: string; n: number; typical: number; ratio: number; z: number; recent: number[] }
+
+/**
+ * The latest full month against the same month in up to `back` earlier years (their mean), with a
+ * Poisson z-score: (n − typical) / √typical. Undefined when the earlier years are missing or tiny.
+ */
+export function monthShift(key: string, months: readonly string[], series: readonly number[], lastFull: string, back = 3, min = 20): MonthShift | undefined {
+  const i = months.indexOf(lastFull);
+  if (i < 0) return undefined;
+  const prior: number[] = [];
+  for (let k = 1; k <= back; k++) if (i - 12 * k >= 0) prior.push(series[i - 12 * k] ?? 0);
+  if (!prior.length) return undefined;
+  const typical = prior.reduce((a, b) => a + b, 0) / prior.length;
+  const n = series[i] ?? 0;
+  if (Math.max(typical, n) < min || typical <= 0) return undefined;
+  return { key, month: lastFull, n, typical, ratio: n / typical, z: (n - typical) / Math.sqrt(typical), recent: series.slice(Math.max(0, i - 23), i + 1) as number[] };
+}

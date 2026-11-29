@@ -100,6 +100,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     // Places with no measure named ("Astoria vs Long Island City", "how has Bushwick changed since
     // 2010") are about every dataset: Ask answers them (lib/askLocal), not the rent map.
     const noMeasure = !p.patch.layers?.length && !/\b(rents?|prices?|costs?|\$)/i.test(text);
+    // "Shootings in the Bronx this year vs last": a year to date, which Ask reads from monthly counts.
+    if (/\bthis year\b/i.test(text) && /\b(last year|previous year|vs\.?|versus|compared?)\b/i.test(text)) { setNote(null); return onAsk(text.trim()); }
+    // "What changed this month?": every dataset's latest month, which Ask reads from monthly counts.
+    if (/\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b/i.test(text) && !p.place && !p.patch.layers?.length) { setNote(null); return onAsk(text.trim()); }
     if (noMeasure && (p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text)))) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
       trackQuestion("compare", text);
