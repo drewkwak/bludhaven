@@ -62,3 +62,10 @@ describe("C7 carries the query", () => {
     expect(parseSearch({ op: "nope", m: "@all" }).query).toBeUndefined();
   });
 });
+
+describe("rank over several measures", () => {
+  test("keeps up to four measures", () => {
+    const q = parseQuery({ op: "rank", m: "nypd.felony,shootings,collisions,arrests,311x", norm: "per.residents" });
+    expect(q?.measures.map((m) => ("dataset" in m ? m.dataset : m.preset))).toEqual(["nypd", "shootings", "collisions", "arrests"]);
+  });
+});
