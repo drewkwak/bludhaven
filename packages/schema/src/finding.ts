@@ -43,7 +43,7 @@ export interface Finding {
   ratio: number;
   ratio_lo: number;
   ratio_hi: number;
-  /** Benjamini–Hochberg adjusted p on the discovery half, and the confirming half's own p. */
+  /** Benjamini–Hochberg adjusted p on the discovery half, and the confirming half's own p. A data change is not a test: both are 0. */
   q: number;
   p_confirm: number;
   /** Monthly counts and the expected line for the evidence figure: [YYYY-MM, observed, expected]. */

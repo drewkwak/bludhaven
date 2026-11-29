@@ -14,8 +14,12 @@ export const RULES = {
   confirm: 0.05,
   /** Smallest rate ratio worth a sentence, either way. */
   minRatio: 1.5,
-  /** Fewest records in the claimed months (or expected there, for a fall). */
+  /** Fewest records in the claimed months, and fewest the earlier share implies there. */
   minRecords: 20,
+  /** Past this ratio either way, a shift is almost always coverage (a new program, a geocoder change), not a pattern. */
+  maxRatio: 10,
+  /** Changepoints are searched for in the last this many months: findings are about now. */
+  recent: 36,
   /** Anomaly: the claimed window and the baseline before it, in months. */
   window: 6,
   baseline: 24,
@@ -138,8 +142,8 @@ export function passes(c: Candidate, q: number): boolean {
   // started late (a new inspection program, a new address), not a shift. Never a finding.
   if (!Number.isFinite(r) || r <= 0 || !(c.expected > 0)) return false;
   const dirOk = Math.sign(Math.log(r)) === c.dir;
-  const farEnough = Math.abs(Math.log(r)) >= Math.log(RULES.minRatio);
-  const bigEnough = (c.dir > 0 ? c.observed : c.expected) >= RULES.minRecords;
+  const farEnough = Math.abs(Math.log(r)) >= Math.log(RULES.minRatio) && Math.abs(Math.log(r)) <= Math.log(RULES.maxRatio);
+  const bigEnough = c.observed >= RULES.minRecords && c.expected >= RULES.minRecords;
   return q <= RULES.fdr && c.pConfirm < RULES.confirm && c.holds && dirOk && farEnough && bigEnough;
 }
 
@@ -161,7 +165,7 @@ export function anomaly(y: number[], c: number[], phi: number): Candidate | null
 }
 
 /**
- * One shift in the place's share: the split month is searched on the even months only (corrected
+ * One recent shift in the place's share: the split month is searched on the even months only (corrected
  * for the number of splits tried), then tested at that month on the odd months.
  */
 export function changepoint(y: number[], c: number[], phi: number): Candidate | null {
@@ -175,7 +179,9 @@ export function changepoint(y: number[], c: number[], phi: number): Candidate | 
   const n = ev.length, Yt = Y[n]!, Ct = C[n]!;
   if (Yt <= 0 || Ct <= 0) return null;
   let best = { lr: 0, k: -1 };
-  const lo = Math.ceil(m / 2), hi = n - Math.ceil(m / 2);
+  // Splits in the last RULES.recent months only, with at least minSegment months on each side.
+  const firstEven = ev.findIndex((t) => t >= Math.max(m, T - RULES.recent));
+  const lo = Math.max(Math.ceil(m / 2), firstEven < 0 ? n : firstEven), hi = n - Math.ceil(m / 2);
   const xlogx = (a: number, e: number) => (a > 0 && e > 0 ? a * Math.log(a / e) : 0);
   for (let k = lo; k <= hi; k++) {
     const y1 = Y[k]!, c1 = C[k]!, y2 = Yt - y1, c2 = Ct - c1;

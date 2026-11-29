@@ -16,10 +16,20 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
-import { POINT_SOURCES } from "../sources/points/sources";
+import { TIER1_SOURCES } from "../sources/points/sources";
 import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
 import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, RULES, type Candidate } from "./scan";
 import { selectFamily } from "./select";
+
+/**
+ * The datasets scanned: Tier 1 records of things that happen in places. Snapshots, ridership and
+ * administrative tables (correspondence, registrations) are left out: their shares move with
+ * programs and paperwork, and the first scan of all 213 datasets was mostly that. A Tier 2 dataset
+ * joins this list after its series have been looked at.
+ */
+export const DISCOVER = ["nypd", "shootings", "arrests", "collisions", "311x", "hpdcomplaints", "litigations", "dobviol", "dobcomplaints", "ecb",
+  "dobfilings", "dobbispermits", "dobbisjobs", "restaurants", "rodents", "bedbugs", "sales", "dcwp", "dcwpinsp", "liquor", "cannabis"];
+const SOURCES = TIER1_SOURCES.filter((s) => DISCOVER.includes(s.dataset));
 
 const APPROVED = new URL("./approved.json", import.meta.url).pathname;
 const J = (b: Uint8Array | undefined) => (b ? JSON.parse(new TextDecoder().decode(b)) : undefined);
@@ -61,7 +71,7 @@ export async function publishFindings(store: Store, file: FindingsFile) {
 }
 
 async function writeReview(file: FindingsFile) {
-  const waiting = file.findings.filter((f) => f.status === "review");
+  const waiting = file.findings.filter((f) => f.status === "review").sort((a, b) => Number(a.kind === "data_change") - Number(b.kind === "data_change") || a.dataset.localeCompare(b.dataset) || b.ratio - a.ratio);
   await mkdir(paths.work("findings"), { recursive: true });
   const lines = [
     `# Findings waiting for review (${waiting.length})`,
@@ -72,8 +82,10 @@ async function writeReview(file: FindingsFile) {
       `## ${f.text}`,
       "",
       `- id: \`${f.id}\``,
-      `- ${f.observed.toLocaleString()} records against ${Math.round(f.expected).toLocaleString()} expected; ratio ${f.ratio.toFixed(2)} (90% interval ${f.ratio_lo.toFixed(2)} to ${f.ratio_hi.toFixed(2)})`,
-      `- discovery q ${f.q.toExponential(1)}, confirming half p ${f.p_confirm.toExponential(1)}`,
+      ...(f.kind === "data_change"
+        ? [`- citywide: ${f.observed.toLocaleString()} records in the six months from ${f.since}, against ${f.expected.toLocaleString()} in the six before (not a test)`]
+        : [`- ${f.observed.toLocaleString()} records against ${Math.round(f.expected).toLocaleString()} expected; ratio ${f.ratio.toFixed(2)} (90% interval ${f.ratio_lo.toFixed(2)} to ${f.ratio_hi.toFixed(2)})`,
+           `- discovery q ${f.q.toExponential(1)}, confirming half p ${f.p_confirm.toExponential(1)}`]),
       `- ${f.caveat}`,
       "",
     ]),
@@ -88,7 +100,7 @@ async function buildPanel(d: Duck) {
     for (const s of await readdir(paths.warehouse("obs", dd)).catch(() => [] as string[]))
       if (existsSync(paths.warehouse("obs", dd, s, "data.parquet"))) files.push(paths.warehouse("obs", dd, s, "data.parquet"));
   if (!files.length) return false;
-  const monthly = new Set(POINT_SOURCES.filter((s) => s.date && s.grain !== "year").map((s) => s.dataset));
+  const monthly = new Set(SOURCES.filter((s) => s.date && s.grain !== "year").map((s) => s.dataset));
   await d.run(`CREATE OR REPLACE TEMP TABLE ob AS SELECT dataset, measure, geo_type, geo_id, (year * 12 + month - 1)::INT ym, value
     FROM read_parquet([${files.map(q).join(",")}], union_by_name = true)
     WHERE month IS NOT NULL AND unit = 'count' AND value IS NOT NULL AND geo_type IN ('nta', 'zip', 'city')
@@ -129,7 +141,7 @@ export async function discover() {
     const versions: Record<string, string> = {};
     const labels = new Map<string, string>();
 
-    for (const s of POINT_SOURCES) {
+    for (const s of SOURCES) {
       const primary = Object.keys(s.measures)[0]!;
       if (!root.datasets[s.dataset] || s.measures[primary]!.startsWith("median:") || (s.units?.[primary] ?? "count") !== "count") continue;
       const has = await d.all<{ geo_type: string }>(`SELECT DISTINCT geo_type FROM panel WHERE dataset = ${q(s.dataset)}`);
@@ -152,6 +164,8 @@ export async function discover() {
         // The span: up to the last month reported in full, at most ten years.
         const city0 = rs[0]!.cs.map(Number);
         const end = lastFullMonth(city0) + 1;
+        // A dataset that stopped reporting a year ago tells nothing about now.
+        if (rs[0]!.m0 + end - 1 < nowYm - 12) continue;
         const start = Math.max(0, end - RULES.maxMonths);
         const city = city0.slice(start, end);
         const ys = rs.map((r) => r.ns.slice(start, end).map(Number));
@@ -160,10 +174,10 @@ export async function discover() {
         if (step) {
           const at = m0 + step.at;
           steps.push({ kind: "data_change", dataset: s.dataset, measure, ...(cat ? { cat } : {}), level: "city", geo_id: "nyc", place: "New York City",
-            label: labels.get(`${s.dataset}|${measure}`)!, since: ymOf(at), from: ymOf(at - 6), to: ymOf(at + 5),
+            label: labels.get(`${s.dataset}|${measure}`)!, since: ymOf(at), from: ymOf(at), to: ymOf(at + 5),
             observed: Math.round(city.slice(step.at, step.at + 6).reduce((a, b) => a + b, 0)), expected: Math.round(city.slice(step.at - 6, step.at).reduce((a, b) => a + b, 0)),
             ratio: step.ratio, ratio_lo: step.ratio, ratio_hi: step.ratio, q: 0, p_confirm: 0,
-            months: city.slice(Math.max(0, step.at - 18), step.at + 18).map((v, i) => [ymOf(m0 + Math.max(0, step.at - 18) + i), v, 0]),
+            months: city.slice(Math.max(0, step.at - 12), step.at + 12).map((v, i) => [ymOf(m0 + Math.max(0, step.at - 12) + i), v, 0]),
             go: { layers: [s.dataset, "boro"], ...(cat ? { cat } : {}) } });
         }
         const k = burstiness(ys, city);

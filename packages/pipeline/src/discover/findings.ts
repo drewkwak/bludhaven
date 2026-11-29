@@ -31,7 +31,7 @@ export const caveatFor = (dataset: string, kind: Finding["kind"]) =>
 export function sentence(f: Pick<Finding, "kind" | "label" | "place" | "ratio" | "since" | "from" | "to">) {
   const up = f.ratio >= 1;
   if (f.kind === "data_change")
-    return `Citywide, ${f.label} ${up ? "jumped" : "dropped"} to ${ratioWords(f.ratio)} ${up ? "their earlier level" : "of their earlier level"} within ${monthWords(f.since!)}.`;
+    return `Citywide, ${f.label} ${up ? "jumped" : "dropped"} to ${ratioWords(f.ratio)} ${up ? "their earlier level" : "of their earlier level"} in ${monthWords(f.since!)}.`;
   if (f.kind === "changepoint")
     return up
       ? `Since ${monthWords(f.since!)}, ${f.label} in ${f.place} have run ${ratioWords(f.ratio)} their earlier share of the city's total.`
