@@ -29,6 +29,42 @@ const NOTES: Record<string, string> = {
   sales: "Property sale prices and counts. Not rent",
   dcwp: "Business licenses by type. Smoke shops, tobacco and vape shops are its Tobacco Retail Dealer and Electronic Cigarette Dealer types",
   cannabis: "Licensed cannabis dispensaries and businesses. Not smoke shops, tobacco or vape shops",
+  childcare: "Child care center inspections. Not pre-K or 3-K school programs",
+  pluto: "Tax lots and the buildings on them. Not a list of one kind of place, such as plazas, hotels or landmarks",
+  nypd: "Crimes reported to the NYPD: felonies, misdemeanors and violations. Use it for crime",
+  arrests: "Arrests the NYPD made. Use it only when the question says arrests, not for crime in general",
+};
+
+/**
+ * Everyday words for narrower (tier 2) record sets whose names people don't say: nobody asks for
+ * "FDNY Firehouse Listing", they ask for fire stations. Without these the keyword shortlist never
+ * offered the set and the decision model fell back to 311 (Ask eval, narrow group). Each phrase is
+ * lowercase with punctuation as spaces, matched at a word start, and lives on one dataset only, so a
+ * question never names two sets by accident (two named sets and "where" read as a join).
+ */
+export const NARROW_WORDS: Record<string, string[]> = {
+  "alternative-fuel-stations-in-new": ["charging station", "electric car", "electric vehicle", "ev charg", "charge an electric", "charge my"],
+  "nyc-wi-fi-hotspot-locations": ["wifi", "wi fi", "internet", "hotspot"],
+  "new-york-city-automated-external": ["defibrillator", "aed"],
+  "fdny-firehouse-listing": ["fire station", "firehouse", "fire house", "engine compan", "ladder compan"],
+  "greenthumb-garden-info": ["community garden", "vegetable garden", "garden plot"],
+  "electronics-drop-off-locations": ["laptop", "e waste", "ewaste", "electronics"],
+  "dob-stalled-construction-sites": ["stalled", "stopped halfway", "unfinished building", "abandoned construction"],
+  "buildings-selected-for-the-heat": ["heat sensor", "sensors"],
+  "privately-owned-public-spaces": ["public plaza", "privately owned public", "office plaza", "atrium"],
+  "nyc-cooling-tower-registrations": ["cooling tower", "legionnaire"],
+  "voting-poll-sites": ["vote", "voting", "poll site", "polling"],
+  "hotels-properties-citywide": ["hotel", "motel"],
+  "individual-landmark-sites": ["landmark", "historic building"],
+  "nyc-free-tax-prep-sites": ["tax prep", "taxes done", "free tax", "file my taxes", "tax help"],
+  "directory-of-snap-centers": ["food stamp", "snap center", "snap office", "snap benefit", "ebt"],
+  "universal-pre-k-school-locations": ["pre k", "prek", "3 k", "upk"],
+  "department-for-the-aging-senior": ["senior center", "older adult center"],
+  "asbestos-control-program": ["asbestos"],
+  "construction-related-incidents": ["construction accident", "accidents at", "site accident"],
+  "queens-library-branches": ["library branch"],
+  "oer-cleanup-sites": ["toxic", "contaminated", "brownfield", "cleanup site"],
+  "dob-cellular-antenna-filings": ["antenna", "cell tower", "cell phone tower"],
 };
 
 export interface AskCatalog {
@@ -45,6 +81,9 @@ const wordsFor = (id: string) =>
     re.source.replace(/^ \(|\) $/g, "").replace(/\(([^|)]*)\|[^)]*\)/g, "$1").replace(/\[(.)[^\]]*\]/g, "$1").split("|")
       .map((w) => w.replace(/.\?/g, (m) => m[0]!).replace(/[\\?()]/g, "").trim()).filter(Boolean));
 
+/** The plain words for a dataset: the parser's, then its everyday words if it is a narrower set. */
+export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
+
 function fromManifest(m: DatasetManifest): AskDataset | undefined {
   if (m.dataset === "rent") {
     return { id: "rent", name: "Median gross rent (ACS)", noun: "median rent", kind: "rent", levels: ["tract", "nta", "zip"], years: [2000, 2024], categories: [],
@@ -59,7 +98,7 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   const levels = [...new Set(Object.values(m.cubes).map((x) => x.level))];
   return {
     id: m.dataset, name: indexEntry(m.dataset)?.name ?? m.dataset, noun: c.measure.split(".")[0]!.replace(/_/g, " "), kind: "count",
-    levels, years: [ys[0]!, ys[ys.length - 1]!], categories: (h.categories ?? []).map(({ key, label }) => ({ key, label })), words: wordsFor(m.dataset),
+    levels, years: [ys[0]!, ys[ys.length - 1]!], categories: (h.categories ?? []).map(({ key, label }) => ({ key, label })), words: wordsOf(m.dataset),
     note: NOTES[m.dataset],
   };
 }

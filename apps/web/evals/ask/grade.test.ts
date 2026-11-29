@@ -26,8 +26,8 @@ const view = (spec: Parameters<typeof compile>[1], q: string) => {
 const byQ = (q: string) => CASES.find((c) => c.q === q)!;
 
 describe("Ask-3 grading", () => {
-  test("there are 170 cases with unique ids", () => {
-    expect(new Set(CASES.map((c) => c.id)).size).toBe(170);
+  test("there are 192 cases with unique ids (170 from the Ask plan, 22 narrower record sets)", () => {
+    expect(new Set(CASES.map((c) => c.id)).size).toBe(192);
   });
   test("a right view passes, a wrong field fails with a reason", () => {
     const c = byQ("smoke shops in Bed-Stuy");
