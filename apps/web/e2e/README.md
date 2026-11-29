@@ -54,3 +54,10 @@ After a change that is meant to look different, run the **e2e-snapshots** workfl
 (Actions tab, "Run workflow"), or put `[update-snapshots]` in a commit message. It re-takes the screenshots in CI's image and commits the changed
 ones; review them in the PR's diff. CI keeps the report and the image diffs of a failed run as the
 `playwright-report` artifact.
+
+## Known bugs
+
+A test for a bug that is known but not fixed yet is marked `test.fail`, so it passes while the bug
+is there and fails, as a reminder to remove the mark, once it is fixed. Today: `/catalog` counts only
+the core datasets, and the question chips in the top bar are cut off at 1280 px (and at 1440 px with
+nothing selected).
