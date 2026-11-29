@@ -1,4 +1,4 @@
-// "Is 475 Tompkins Ave a good building to rent in?" (QA-74): a plain verdict first, then the evidence.
+// "Is 1 Stuyvesant Oval a good building to rent in?" (QA-74): a plain verdict first, then the evidence.
 // Each tenant-facing record (housing-code violations and complaints, housing court, bedbugs,
 // evictions) over the last three years, per 100 homes, against the other homes on the tax block over
 // the same years. A record counts against the building only when it is clearly worse than its

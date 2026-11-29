@@ -238,9 +238,9 @@ describe("the map shows what a query answers", () => {
 describe("withSimple", () => {
   test("keeps workspace answers and a building's sunlight simple; other pages open as they are", () => {
     expect(withSimple("/?q=x")).toBe("/?q=x&simple=1");
-    expect(withSimple("/b/3018520001?a=475+Tompkins+Ave#sunlight")).toBe("/b/3018520001?a=475+Tompkins+Ave&simple=1#sunlight");
-    expect(withSimple("/b/3018520001#sunlight")).toBe("/b/3018520001?simple=1#sunlight");
-    expect(withSimple("/b/3018520001")).toBe("/b/3018520001");
+    expect(withSimple("/b/1009720001?a=1+Stuyvesant+Oval#sunlight")).toBe("/b/1009720001?a=1+Stuyvesant+Oval&simple=1#sunlight");
+    expect(withSimple("/b/1009720001#sunlight")).toBe("/b/1009720001?simple=1#sunlight");
+    expect(withSimple("/b/1009720001")).toBe("/b/1009720001");
     expect(withSimple("/biz/123")).toBe("/biz/123");
   });
 });

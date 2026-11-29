@@ -24,10 +24,10 @@ test("the same number and street in two boroughs gives each borough's address (Q
 
 test("one borough, or a near-miss street elsewhere, is not a question", async () => {
   serve([
-    hit(3, "475 Tompkins Avenue, Brooklyn 11216", "TOMPKINS AVENUE"),
-    hit(5, "475 Tompkins Place, Staten Island", "TOMPKINS PLACE"),
+    hit(3, "350 5th Avenue, Brooklyn 11215", "5 AVENUE"),
+    hit(5, "350 5th Street, Staten Island", "5 STREET"),
   ]);
-  expect(await boroughsOfAddress("475 Tompkins Ave")).toEqual([]);
+  expect(await boroughsOfAddress("350 5th Ave")).toEqual([]);
   serve([]);
   expect(await boroughsOfAddress("1 Nowhere St")).toEqual([]);
 });

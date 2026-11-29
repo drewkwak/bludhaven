@@ -331,10 +331,10 @@ test("building records: lots from a bbl or borough-block-lot, DOB's text dates, 
   expect(recordDay("20240307", "yyyymmdd")).toBe("2024-03-07");
   expect(recordDay("2024-03-07T00:00:00.000", "ts")).toBe("2024-03-07");
   expect(yearWhere({ col: "issue_date", kind: "yyyymmdd" }, 2024)).toBe("issue_date >= '20240101' AND issue_date < '20250101'");
-  const viol = recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "3018520001", date: "2025-01-02T00:00:00.000", id: 17, type: "C", detail: "  NO   HEAT ", status: "Open", apt: "4B" });
-  expect(viol).toEqual({ bbl: "3018520001", row: ["2025-01-02", "17", "C", "NO HEAT", "Open", "4B", null] });
-  const dob = recordRow({ lot: { boro: "b", block: "k", lot: "l" }, date: { col: "d", kind: "yyyymmdd" } }, { boro: "3", block: "01852", lot: "1", date: "20250102", amount: "$1,250" });
-  expect(dob?.bbl).toBe("3018520001");
+  const viol = recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "1009720001", date: "2025-01-02T00:00:00.000", id: 17, type: "C", detail: "  NO   HEAT ", status: "Open", apt: "4B" });
+  expect(viol).toEqual({ bbl: "1009720001", row: ["2025-01-02", "17", "C", "NO HEAT", "Open", "4B", null] });
+  const dob = recordRow({ lot: { boro: "b", block: "k", lot: "l" }, date: { col: "d", kind: "yyyymmdd" } }, { boro: "1", block: "00972", lot: "1", date: "20250102", amount: "$1,250" });
+  expect(dob?.bbl).toBe("1009720001");
   expect(dob?.row[6]).toBe(1250);
   expect(recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "", date: "2025-01-02" })).toBeNull();
   expect([["2024-01-01", "b"], ["2025-01-01", "a"], ["2024-01-01", "a"]].sort(newestFirst)).toEqual([["2025-01-01", "a"], ["2024-01-01", "a"], ["2024-01-01", "b"]]);
@@ -346,19 +346,19 @@ test("building records: lots from a bbl or borough-block-lot, DOB's text dates, 
 test("building records: a day re-uploads only the blocks that changed, and earlier years stay a week", async () => {
   const { nextMaps, blockBodies, blockPath, pastIsStale, mergeLots, PER_LANE } = await import("../src/sets/lotrecords");
   const lot = (d: string, n = 1) => ({ records: { hpdviol: [[d, "1", "C", null, null, null, null]] }, total: { hpdviol: n } });
-  const past = blockBodies(new Map([["3018520001", lot("2024-05-01")], ["3018520005", lot("2023-02-01")], ["1000010001", lot("2023-01-01")]]));
-  expect([...past.keys()]).toEqual(["100001", "301852"]);
-  const day1 = blockBodies(new Map([["3018520001", lot("2026-01-05")]]));
+  const past = blockBodies(new Map([["1009720001", lot("2024-05-01")], ["1009720005", lot("2023-02-01")], ["1000010001", lot("2023-01-01")]]));
+  expect([...past.keys()]).toEqual(["100001", "100972"]);
+  const day1 = blockBodies(new Map([["1009720001", lot("2026-01-05")]]));
   const first = nextMaps(new Map(), past, day1);
   expect(first.upload.size).toBe(3);
-  expect(first.maps.get("3018")!["301852"]).toEqual({ past: blockPath("301852", past.get("301852")!), now: blockPath("301852", day1.get("301852")!) });
+  expect(first.maps.get("1009")!["100972"]).toEqual({ past: blockPath("100972", past.get("100972")!), now: blockPath("100972", day1.get("100972")!) });
   expect(first.maps.get("1000")!["100001"]).toEqual({ past: blockPath("100001", past.get("100001")!) });
   // The next day: earlier years kept, one block's year changed, a new block appears.
-  const day2 = blockBodies(new Map([["3018520001", lot("2026-01-06")], ["1000010001", lot("2026-01-06")]]));
+  const day2 = blockBodies(new Map([["1009720001", lot("2026-01-06")], ["1000010001", lot("2026-01-06")]]));
   const second = nextMaps(first.maps, undefined, day2);
-  expect([...second.upload.keys()].sort()).toEqual([blockPath("100001", day2.get("100001")!), blockPath("301852", day2.get("301852")!)].sort());
-  expect(second.maps.get("3018")!["301852"]!.past).toBe(first.maps.get("3018")!["301852"]!.past);
-  expect(second.retired).toEqual([blockPath("301852", day1.get("301852")!)]);
+  expect([...second.upload.keys()].sort()).toEqual([blockPath("100001", day2.get("100001")!), blockPath("100972", day2.get("100972")!)].sort());
+  expect(second.maps.get("1009")!["100972"]!.past).toBe(first.maps.get("1009")!["100972"]!.past);
+  expect(second.retired).toEqual([blockPath("100972", day1.get("100972")!)]);
   // The same records again upload nothing.
   expect(nextMaps(second.maps, undefined, day2).upload.size).toBe(0);
   // Earlier years: rebuilt after a week, on a new year, when missing, or when forced.
@@ -395,14 +395,14 @@ test("building records: three days of builds share block files and delete the on
     pulled.push(`${id}:${y}`);
     const cols = Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v[0]!]));
     const d = y === 2026 ? day : `${y}-06-01`;
-    const row = { id: "1", date: RECORD_SOURCES.find((s) => s.id === id)!.date.kind === "yyyymmdd" ? d.replace(/-/g, "") : d, bbl: "3018520001", boro: "3", block: "01852", lot: "1" };
+    const row = { id: "1", date: RECORD_SOURCES.find((s) => s.id === id)!.date.kind === "yyyymmdd" ? d.replace(/-/g, "") : d, bbl: "1009720001", boro: "1", block: "00972", lot: "1" };
     return { rows: [row, { ...row, bbl: "1000010001", block: "00001", lot: "1", date: row.date.replace(/^2026/, "2025") }], stamp: day, cols };
   }) as never;
   const current = async () => {
     const c = await readControl(store, "lotrecords");
     const m = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}manifests/lotrecords/${c!.current}.json`)));
-    const map = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}${m.files.maps}3018.json`)));
-    return { version: c!.current, entry: map["301852"] as { past: string; now: string }, files: m.files };
+    const map = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}${m.files.maps}1009.json`)));
+    return { version: c!.current, entry: map["100972"] as { past: string; now: string }, files: m.files };
   };
   try {
     await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
@@ -412,7 +412,7 @@ test("building records: three days of builds share block files and delete the on
     expect(index.from).toBe("2023-01-01");
     expect(index.layers.past.years).toEqual([2023, 2024, 2025]);
     const block = JSON.parse(new TextDecoder().decode(await store.get(PUB + a.entry.now)));
-    expect(block["3018520001"].records.hpdviol[0][0]).toBe("2026-01-05");
+    expect(block["1009720001"].records.hpdviol[0][0]).toBe("2026-01-05");
     expect(pulled.filter((p) => p.endsWith(":2024")).length).toBe(RECORD_SOURCES.length);
 
     // The next day pulls only this year and keeps the earlier years' file.

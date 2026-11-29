@@ -242,7 +242,7 @@ function Ask({
           list={names.length ? list : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder={kind === "building" ? "475 Tompkins Ave, Brooklyn" : "Bushwick"}
+          placeholder={kind === "building" ? "350 5th Ave, Manhattan" : "Bushwick"}
           {...stylex.props(s.input)}
         />
       </label>

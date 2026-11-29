@@ -5,7 +5,7 @@ test("addresses read as people write them (QA-104)", () => {
   expect(addressWords("338 5 AVENUE")).toBe("338 5th Avenue");
   expect(addressWords("350 5th ave")).toBe("350 5th Avenue");
   expect(addressWords("e 14 st")).toBe("East 14th Street");
-  expect(addressWords("475 TOMPKINS AVENUE")).toBe("475 Tompkins Avenue");
+  expect(addressWords("1 STUYVESANT OVAL")).toBe("1 Stuyvesant Oval");
   expect(addressWords("1 City Point")).toBe("1 City Point");
   expect(addressWords("12-34 31 ST")).toBe("12-34 31st Street");
   expect(addressWords("100 W 112 St")).toBe("100 West 112th Street");
