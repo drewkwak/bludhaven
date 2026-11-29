@@ -174,6 +174,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   const withRent = / (rent|rents|rental) /.test(s);
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
+  // "Bedbugs" means units reported with bedbugs: the filing count mostly counts buildings saying none (QA-122).
+  if (patch.layers?.includes("bedbugs")) patch.cat = "infested_units";
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";

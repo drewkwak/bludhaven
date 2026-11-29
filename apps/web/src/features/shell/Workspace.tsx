@@ -333,6 +333,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
   const caption = !r ? undefined
+    // Side by side, the small maps carry the measures; the big map behind is only for finding the place (QA-123).
+    : several
+      ? `Each small map shows one measure${focus ? ` in ${focus.name}` : ""}, tract by tract: lighter is more. The map behind them is only for finding your way.`
     : camOnly
       ? "License-plate readers as volunteers have mapped them on OpenStreetMap, one dot each, colored by who runs it. Zoom in for the way each faces; click one to check or fix it."
     : paint
@@ -369,8 +372,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
-  if (!neutralView && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
-  if (!neutralView && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
+  if (!neutralView && !several && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !several && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
   const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);

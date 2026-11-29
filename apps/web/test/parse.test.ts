@@ -111,3 +111,9 @@ test("plain topic words open their datasets, and a named dataset still wins", ()
   expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
   expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
 });
+
+test('"bedbugs" maps units reported with bedbugs, not the yearly filings (QA-122)', () => {
+  const p = parseQuestion("bedbugs in bed-stuy", places).patch;
+  expect(p.layers?.[0]).toBe("bedbugs");
+  expect(p.cat).toBe("infested_units");
+});
