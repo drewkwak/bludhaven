@@ -7,7 +7,7 @@ import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
-import { MIN_DENOMINATOR, type Per } from "./per";
+import { MIN_DENOMINATOR, shrunkRates, type Per } from "./per";
 import { isResidentialNta } from "./view";
 export { isResidentialNta } from "./view";
 export { MIN_DENOMINATOR, perFor, type Per } from "./per";
@@ -15,7 +15,13 @@ export { MIN_DENOMINATOR, perFor, type Per } from "./per";
 /** Fewest residents a ZIP code needs to rank per resident (ZIP 11430 is JFK Airport, with about 600). */
 export const MIN_ZIP_RESIDENTS = 2000;
 
-export interface RateRow { id: string; v: number; n: number; den: number }
+/**
+ * `v` is the place's own rate per 1,000. `score` is the rate it ranks by: the count and the residents
+ * each pulled toward the city's rate by a typical place's worth of residents (empirical Bayes), so a
+ * tract of 1,900 people with one busy depot can't outrank a full neighborhood on a few thousand
+ * records. A place the size of the typical one moves halfway to the city's rate; a large one barely.
+ */
+export interface RateRow { id: string; v: number; n: number; den: number; score: number }
 
 /**
  * Each area's count as a rate per 1,000, for the areas big enough to carry one. Neighborhoods coded
@@ -30,8 +36,9 @@ export function ratesPer(acs: AcsSet, level: "tract" | "nta" | "zip", per: Per, 
     if (level === "nta" && !isResidentialNta(r.id)) continue;
     const den = acsValue(acs, acs[level][r.id], field).e;
     if (den == null || den < min) continue;
-    out.push({ id: r.id, v: Math.round((r.v * 10000) / den) / 10, n: r.v, den });
+    out.push({ id: r.id, v: Math.round((r.v * 10000) / den) / 10, n: r.v, den, score: 0 });
   }
+  shrunkRates(out).forEach((x, i) => (out[i]!.score = x));
   return out;
 }
 

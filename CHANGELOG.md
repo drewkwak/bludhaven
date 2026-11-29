@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 13:38 — Per-resident ranks don't crown near-empty tracts; the bike-lane answer draws its map
+
+- "Illegal parking hotspots", "which precincts have the most complaints" and every other per-resident
+  rank now order places by their rate weighed toward the city's by a typical place's residents, so a
+  tract of 1,900 people with one busy depot can't lead on that alone. Each row still shows its own rate.
+- "Does a new bike lane reduce crashes?" colors each neighborhood that got a lane by how its cyclist
+  injuries compared, instead of leaving rent on the map.
+
 ## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
 
 - "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
