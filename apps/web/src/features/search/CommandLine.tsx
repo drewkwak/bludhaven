@@ -214,7 +214,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder="Type an address, a neighborhood, a ZIP, or a question" {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder="Type an address to see its owner, violations, sunlight and what's being built nearby" {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>

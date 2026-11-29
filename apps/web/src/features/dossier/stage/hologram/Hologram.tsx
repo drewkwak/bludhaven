@@ -14,10 +14,10 @@ import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../../../lib/pub";
 import { buildScene, cellsAround, restOpen, ring, type LitFloor } from "./scene";
 import { clock, floorsText, hoursWords, nyInstant, sideOf, stepAt, SUN_STEP, sunAt } from "./sun";
-import type { DaySummary } from "./sunwork";
+import type { DaySummary, SunBrief } from "./sunwork";
 import type { Anchors, Palette } from "./draw";
 import type { In } from "./loop";
-import type { Init, SunMsg } from "./worker";
+import type { BriefMsg, Init, SunMsg } from "./worker";
 import type { PlanNear } from "../../types";
 
 export interface HologramProps {
@@ -38,6 +38,9 @@ export interface HologramProps {
   planned?: PlanNear[];
   /** Each day the sun view works out, for the lanes and the table under the stage. */
   onSunDay?: (d: DaySummary) => void;
+  /** The page's sunlight brief: this day is worked out once the model is up, without opening the sun view. */
+  brief?: string;
+  onBrief?: (b: SunBrief) => void;
 }
 
 const PAL: Palette = {
@@ -61,7 +64,7 @@ export default function Hologram(p: HologramProps) {
   const lines = useRef<SVGPolylineElement[]>([]);
   const dots = useRef<SVGCircleElement[]>([]);
   const send = useRef<((m: In) => void) | null>(null);
-  const sunSend = useRef<((m: SunMsg) => void) | null>(null);
+  const sunSend = useRef<((m: SunMsg | BriefMsg) => void) | null>(null);
   const width = useRef(0);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
@@ -69,8 +72,10 @@ export default function Hologram(p: HologramProps) {
   const [day, setDay] = useState<DaySummary | null>(null);
   const { onState } = p;
   const daySink = useRef(p.onSunDay);
+  const briefSink = useRef(p.onBrief);
   useEffect(() => {
     daySink.current = p.onSunDay;
+    briefSink.current = p.onBrief;
   });
 
   // Leader lines from each callout to its point on the model; a callout with no point has none.
@@ -122,6 +127,9 @@ export default function Hologram(p: HologramProps) {
       setDay(d);
       daySink.current?.(d);
     };
+    const gotBrief = (b: SunBrief) => {
+      if (!dead) briefSink.current?.(b);
+    };
     (async () => {
       const cells = await loadCells(p.cells, cellsAround(p.lon, p.lat));
       if (dead) return;
@@ -139,12 +147,15 @@ export default function Hologram(p: HologramProps) {
         const wk = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
         const off = canvas.transferControlToOffscreen();
         wk.onmessage = (
-          e: MessageEvent<{ t: "anchors"; a: Anchors } | ({ t: "ready" } & Info) | { t: "none" } | { t: "sunday"; d: DaySummary }>,
+          e: MessageEvent<
+            { t: "anchors"; a: Anchors } | ({ t: "ready" } & Info) | { t: "none" } | { t: "sunday"; d: DaySummary } | { t: "brief"; b: SunBrief }
+          >,
         ) => {
           const m = e.data;
           if (m.t === "anchors") anchorsTo(m.a);
           else if (m.t === "ready") ready({ top: m.top, floors: m.floors, lit: m.lit });
           else if (m.t === "sunday") gotDay(m.d);
+          else if (m.t === "brief") gotBrief(m.b);
           else ready(null);
         };
         wk.onerror = () => ready(null);
@@ -188,6 +199,12 @@ export default function Hologram(p: HologramProps) {
         const work = sunWork(scene, cells, lot);
         let shown = "";
         sunSend.current = (m) => {
+          if (m.t === "brief") {
+            if (m.outer) work.more(m.outer);
+            const b = work.brief(m.day);
+            if (b) gotBrief(b);
+            return;
+          }
           if ("off" in m) {
             shown = "";
             loop?.({ t: "layer", layer: null });
@@ -262,6 +279,23 @@ export default function Hologram(p: HologramProps) {
       dead = true;
     };
   }, [info, sunDay, sunMin, sunPlans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The brief: once the model is up, the same wider ring, and one day worked out for the page.
+  const briefDay = p.brief;
+  useEffect(() => {
+    if (!info || !briefDay) return;
+    let dead = false;
+    outer.current ??= loadCells(p.cells, ring(p.lon, p.lat, 2, 2));
+    void outer.current.then((cells) => {
+      if (dead) return;
+      const m = { t: "brief", day: briefDay } as const;
+      sunSend.current?.(sent.current ? m : { ...m, outer: cells });
+      sent.current = true;
+    });
+    return () => {
+      dead = true;
+    };
+  }, [info, briefDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Drag to turn: a full stage width is half a turn.
   const drag = useRef<{ x: number } | null>(null);

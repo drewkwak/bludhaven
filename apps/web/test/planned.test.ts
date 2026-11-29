@@ -67,4 +67,39 @@ test("the sun work reports kept sun only with plans on, and marks lost cells in 
   const layers = on.minutes.map((m) => work.layer(m)!);
   expect(layers.some((l) => l.lit.includes(2))).toBe(true);
   expect(layers[0]!.plans).toHaveLength(1);
+  // The page's brief: hours per floor, bottom first, and fewer with the planned building standing;
+  // working it out leaves the view's own layer as it was.
+  const before = work.layer(12 * 60)!.lit.join();
+  const b = work.brief("2026-12-21")!;
+  expect(b.hours).toHaveLength(on.floors.length);
+  expect(b.kept!.every((h, i) => h <= b.hours[i]!)).toBe(true);
+  expect(b.kept!.some((h, i) => h < b.hours[i]!)).toBe(true);
+  expect(work.layer(12 * 60)!.lit.join()).toBe(before);
+});
+
+test("sunlight and new-building questions about a building open its Sunlight section", async () => {
+  const { sunQuestion, plannedQuestion, sunHref } = await import("../src/lib/askLocal");
+  for (const q of [
+    "how much sun does 406 Monroe St get",
+    "is this apartment sunny",
+    "does 406 Monroe get natural light",
+    "is 406 monroe st dark",
+  ])
+    expect([q, sunQuestion(q)]).toEqual([q, true]);
+  for (const q of ["who owns 406 Monroe St", "rats in Sunset Park", "is 406 Monroe a good building"])
+    expect([q, sunQuestion(q)]).toEqual([q, false]);
+  for (const q of [
+    "is anything being built near 406 Monroe St?",
+    "is a tower going up next to me",
+    "new buildings near 406 Monroe St",
+  ])
+    expect([q, plannedQuestion(q)]).toEqual([q, true]);
+  // The block's DOB filings answer these, as before; and a rising count is not a building.
+  for (const q of [
+    "is there construction planned next door",
+    "is crime going up near 406 Monroe St",
+    "is rent going up on this block",
+  ])
+    expect([q, plannedQuestion(q)]).toEqual([q, false]);
+  expect(sunHref("3018520001", "475 Tompkins Ave")).toBe("/b/3018520001?a=475+Tompkins+Ave#sunlight");
 });

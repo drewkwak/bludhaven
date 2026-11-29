@@ -8,7 +8,7 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  await expect(list.getByRole("option")).toHaveCount(7);
+  await expect(list.getByRole("option")).toHaveCount(9);
   await expect(page.getByRole("link", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
@@ -45,6 +45,15 @@ test("an address inside a question opens its building", async ({ page }) => {
   await expect(verdict.getByRole("heading", { level: 2 })).not.toContainText(/NaN|undefined|HPD/);
   await verdict.getByRole("link", { name: /Every record for/ }).click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
+});
+
+test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
+  await open(page, "/");
+  await commandLine(page).fill("how much sun does 475 Tompkins Ave get?");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Enter on an address before the suggestions arrive still opens it", async ({ page }) => {

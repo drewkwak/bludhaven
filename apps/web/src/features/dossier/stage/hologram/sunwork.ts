@@ -7,6 +7,7 @@ import { prismsIn, type Scene } from "./scene";
 import {
   blockers,
   stepAt,
+  SUN_STEP,
   sunAt,
   nyInstant,
   sunDay,
@@ -22,6 +23,21 @@ import {
  * planned buildings standing (ADR 0025), `kept` is each floor's samples that keep their sun.
  */
 export type DaySummary = Omit<SunDay, "lit" | "suns" | "floors"> & { floors: number[][]; kept: number[][] | null };
+
+/**
+ * The page's one-line answer (no toggling): hours of direct sun on each floor on one day, bottom
+ * first, and the same with the planned buildings standing (null when there are none).
+ */
+export interface SunBrief {
+  day: string;
+  hours: number[];
+  kept: number[] | null;
+}
+const hoursOf = (row: ArrayLike<number>) => {
+  let n = 0;
+  for (let i = 0; i < row.length; i++) n += row[i]!;
+  return (n * SUN_STEP) / 60;
+};
 
 export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: number; lon: number }) {
   let B: Blockers | null = null,
@@ -61,6 +77,13 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
         floors: day.floors.map((f) => [...f]),
         kept: w ? w.floors.map((f) => [...f]) : null,
       };
+    },
+    /** The brief for a day, worked out apart from the view's own day so the view is left as it was. */
+    brief(d: string): SunBrief | null {
+      if (!B) return null;
+      const base = day?.day === d ? day : sunDay(d, at.lat, at.lon, cells, scene.floors, B);
+      const w = P ? withPlanned(base, cells, scene.floors, P) : null;
+      return { day: d, hours: base.floors.map(hoursOf), kept: w ? w.floors.map(hoursOf) : null };
     },
     /** The drawing's layer at a clock minute of the current day. */
     layer(minute: number): SunLayer | null {

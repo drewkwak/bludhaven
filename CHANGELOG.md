@@ -23,6 +23,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 ## 2026-11-29 11:40 — Planned buildings in the Sun view
+## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
+
+- A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
+  direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
+  says "Sunlight" instead of "Sun".
+- Ask "how much sun does 406 Monroe St get?", "is this apartment sunny" or "is anything being
+  built near 406 Monroe St?" and the building opens on its sunlight. Both are among the examples
+  under the search box, which now says it finds owners, violations, sunlight and what's being built.
 
 - A building page now lists approved new buildings nearby that are not up yet ("Planned
   nearby": stories, height, how far away and on which side, and whether a permit is out). They

@@ -28,12 +28,21 @@ export type Init = {
 };
 /** The sun view: the wider ring of cells once, then a day, a clock minute and whether planned buildings stand; off leaves the view. */
 export type SunMsg = { t: "sun"; outer?: FootCell[]; day: string; minute: number; plans: boolean } | { t: "sun"; off: true };
+/** The page's sunlight brief for one day; the wider ring goes with whichever sun message is first. */
+export type BriefMsg = { t: "brief"; outer?: FootCell[]; day: string };
 
 let send: ((m: In) => void) | null = null;
 let work: ReturnType<typeof sunWork> | null = null;
 let shown = "";
-self.onmessage = (e: MessageEvent<Init | In | SunMsg>) => {
+self.onmessage = (e: MessageEvent<Init | In | SunMsg | BriefMsg>) => {
   const m = e.data;
+  if (m.t === "brief") {
+    if (!work) return;
+    if (m.outer) work.more(m.outer);
+    const b = work.brief(m.day);
+    if (b) self.postMessage({ t: "brief", b });
+    return;
+  }
   if (m.t === "sun") {
     if (!work) return;
     if ("off" in m) {
