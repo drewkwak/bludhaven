@@ -5,7 +5,7 @@ test("the landing view draws rent change by tract, with its legend and the city 
   const errors = await open(page, "/");
   await mapReady(page);
   await expect(page.getByText("Rent change after inflation").first()).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Dossier" }).getByText("New York City")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Dossier" }).getByRole("heading", { name: "New York City", exact: true })).toBeVisible();
   await expect(page.getByText(/2,325 tracts/)).toBeVisible();
   expect(errors).toEqual([]);
   await expect(page).toHaveScreenshot("landing.png");
