@@ -51,11 +51,33 @@ export const COOP = /\b(OWNERS? (CORP|INC|CORPORATION)|TENANTS? (CORP|INC|CORPOR
 export const PUBLIC = /\b(TRANSPORTATION AUTH|NYC HEALTH|HEALTH AND HOSPITALS|NYC HOUSING AUTH|NEW YORK CITY HOUSING AUTH|NYCHA|HOUSING AUTHORITY|CITY OF NEW YORK|NYC DCAS|DEPT OF|DEPARTMENT OF|HOUSING PRESERVATION|UNITED STATES|US GOVT|U S GOVT|STATE OF NEW YORK|PEOPLE OF THE STATE|DORMITORY AUTH|URBAN DEV|BATTERY PARK CITY|SCHOOL CONSTRUCTION|TRANSIT AUTH|PORT AUTHORITY|ECONOMIC DEVELOPMENT CORP|CITY HOUSING DEVELOPMENT CORP)/
 /** Banks and trustees: they hold lots for many unrelated trusts and borrowers. */
 export const TRUSTEE = /\b(BANK|BANCORP|NATIONAL ASSOC|NATIONAL ASSN|SAVINGS|MORTGAGE|AS TRUSTEE|TRUST CO|TRUST COMPANY|FANNIE MAE|FREDDIE MAC|FEDERAL HOME LOAN|SECRETARY OF HOUSING)/
+/** Court-appointed receivers: a person named for a court, who runs many unrelated buildings. */
+export const RECEIVER = /\b(RECEIVER|RECVR)\b/;
 const NO_OWNER = /^(UNAVAILABLE OWNER|NOT ON FILE|UNKNOWN|OWNER UNKNOWN|UNKNOWN OWNER)$/;
 /** Legal-form and filler words: what is left after dropping them must still name something. */
 const FORM = /\b(LLC|INC|CORP|CO|LP|LLP|LTD|ASSOC|PLLC|PC|THE|OF|AND|OWNER|OWNERS|NA|N A|NONE|SAME|AS|ABOVE|SEE|UNKNOWN|TBD)\b/g;
 /** An organization key that names a legal entity, not a filler like "LLC" or "SAME AS ABOVE". */
 export const namesSomething = (key: string) => key.replace(FORM, "").replace(/[^A-Z0-9]/g, "").length >= 3;
+
+/**
+ * Words that fixed-width source files split across a wrap ("CO MPANY", "DE VELOPMENT", "FUN D").
+ * Two neighbors are joined when together they make one of these and are not both words already.
+ */
+const WORDS = new Set("LLC INC CORP CORPORATION COMPANY ASSOCIATES ASSOCIATION AUTHORITY REALTY PROPERTIES PROPERTY HOLDINGS PARTNERS PARTNERSHIP FUND MANAGEMENT DEVELOPMENT VENTURES GROUP ENTERPRISES INVESTORS EQUITIES CAPITAL HOUSING LIMITED LIABILITY INCORPORATED ASSOCIATE REAL ESTATE APARTMENTS OWNERS OWNER TRUST INVESTMENT INVESTMENTS ACQUISITION ACQUISITIONS PRESERVATION RESIDENTIAL MANHATTAN BROOKLYN QUEENS BRONX STATEN ISLAND AVENUE STREET BOULEVARD PARKWAY PLACE NEIGHBORHOOD COMMUNITY".split(" "));
+export function mend(name: string) {
+  const t = name.trim().split(/\s+/);
+  for (let i = 0; i + 1 < t.length; i++) {
+    const a = t[i]!, b = t[i + 1]!, ab = (a + b).toUpperCase().replace(/[^A-Z]/g, "");
+    if (WORDS.has(ab) && !(WORDS.has(a.toUpperCase()) && WORDS.has(b.toUpperCase())) && /^[A-Za-z]+$/.test(a + b)) {
+      t.splice(i, 2, a + b);
+      i--;
+    }
+  }
+  return t.join(" ");
+}
+
+/** A name that may be shown: an organization's, never a person's or a receiver's. */
+export const showable = (name: string) => ORG.test(orgKey(up(name))) && !RECEIVER.test(up(name));
 
 export const RULES = {
   /**
@@ -125,7 +147,7 @@ export function eligible(l: LotFact) {
   if (l.u === 1 || l.u === 2 || l.lu === "1") return false;
   const c = up(l.c);
   if (/^[ABR]/.test(c) || ["C6", "C8", "D0", "D4"].includes(c)) return false;
-  const o = up(l.o);
+  const o = mend(up(l.o));
   if (COOP.test(orgKey(o)) || PUBLIC.test(o) || TRUSTEE.test(o)) return false;
   return true;
 }
@@ -217,21 +239,31 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
   const skipReg = new Set<string>();
   for (const c of contacts) {
     if (c.type !== "CorporateOwner") continue;
-    const k = orgKey(up(c.corp));
-    if (COOP.test(k) || PUBLIC.test(up(c.corp)) || TRUSTEE.test(up(c.corp))) skipReg.add(c.reg);
+    const corp = mend(up(c.corp));
+    const k = orgKey(corp);
+    if (COOP.test(k) || PUBLIC.test(corp) || TRUSTEE.test(corp)) skipReg.add(c.reg);
   }
 
   const orgOf = new Map<string, string>();
   for (const c of contacts) {
     if (!OWNER_TYPES.has(c.type) || skipReg.has(c.reg) || !isOk(c.bbl)) continue;
+    const ak = addressKey(c.house, c.street, c.zip);
     if (c.type === "CorporateOwner" && c.corp && up(c.corp)) {
-      const k = orgKey(c.corp);
-      if (namesSomething(k)) {
-        add(`org:${k}`, "org", c.bbl, up(c.corp).replace(/\s+/g, " "));
+      const corp = mend(up(c.corp));
+      const k = orgKey(corp);
+      if (showable(corp) && namesSomething(k)) {
+        add(`org:${k}`, "org", c.bbl, corp);
         orgOf.set(c.bbl, `org:${k}`);
+      } else if (ak && !RECEIVER.test(corp) && namesSomething(k)) {
+        // A person filed as the corporate owner: linked like any person, by a hash, and never shown.
+        const pk = `person:${hash(`${k}|${ak}`)}`;
+        add(pk, "person", c.bbl);
+        keys.get(pk)!.at = `addr:${ak}`;
+        let p = regPeople.get(c.reg);
+        if (!p) regPeople.set(c.reg, (p = new Set()));
+        p.add(pk);
       }
     }
-    const ak = addressKey(c.house, c.street, c.zip);
     if (!ak) continue;
     add(`addr:${ak}`, "addr", c.bbl, `${up(c.house)} ${up(c.street).replace(/\s+/g, " ")}`);
     let s = regAddrs.get(c.reg);
@@ -253,9 +285,9 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
   // PLUTO's owner of record, when it reads as an organization, links lots HPD does not register.
   for (const f of facts.values()) {
     if (!f.o || !isOk(f.bbl)) continue;
-    const o = up(f.o);
+    const o = mend(up(f.o));
     const k = orgKey(o);
-    if (NO_OWNER.test(o) || !ORG.test(k) || TRUSTEE.test(o)) continue;
+    if (NO_OWNER.test(o) || !showable(o) || TRUSTEE.test(o)) continue;
     if (!namesSomething(k)) continue;
     add(`org:${k}`, "org", f.bbl, o);
     if (!orgOf.has(f.bbl)) orgOf.set(f.bbl, `org:${k}`);
@@ -264,14 +296,16 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
   // Only lots that may carry keys count, and a deed between two spellings of one name adds nothing.
   for (const d of deeds) {
     if (!isOk(d.bbl)) continue;
-    const a = orgKey(d.grantor), b = orgKey(d.grantee);
+    const from = mend(up(d.grantor)), into = mend(up(d.grantee));
+    if (!showable(from) || !showable(into)) continue;
+    const a = orgKey(from), b = orgKey(into);
     if (a === b || !namesSomething(a) || !namesSomething(b)) continue;
     const key = `deed:${a}>${b}`;
     let k = keys.get(key);
     if (!k) keys.set(key, (k = { kind: "deed", lots: new Set(), spell: new Map(), deedLots: new Set(), to: new Map() }));
     k.deedLots!.add(d.bbl);
-    k.spell.set(d.grantor, (k.spell.get(d.grantor) ?? 0) + 1);
-    k.to!.set(d.grantee, (k.to!.get(d.grantee) ?? 0) + 1);
+    k.spell.set(from, (k.spell.get(from) ?? 0) + 1);
+    k.to!.set(into, (k.to!.get(into) ?? 0) + 1);
   }
   for (const [key, k] of keys) {
     if (k.kind !== "deed") continue;
@@ -366,7 +400,7 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     const office = ks.find((k) => k.kind === "addr" && k.label);
     const byOffice = !!office && (!named || office.lots.length >= 3 * named.lots.length);
     const anchor = byOffice ? office!.key : named ? named.key : `addr:${plutoAddressKey(facts.get(lots[0]!)?.a ?? null, facts.get(lots[0]!)?.z ?? null) ?? lots[0]}`;
-    const name = byOffice ? office!.label! : named?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
+    const name = byOffice ? office!.label! : named?.label ?? office?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
     let nid = id(anchor);
     for (let i = 1; used.has(nid); i++) nid = id(`${anchor}#${i}`);
     used.add(nid);

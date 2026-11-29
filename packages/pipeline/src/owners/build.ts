@@ -68,7 +68,7 @@ export function citySvg(facts: Iterable<LotFact>, cell = 4) {
 }
 
 async function digest(files: string[]) {
-  const h = createHash("sha256").update(`format ${NETWORKS_FORMAT} city 1\n${JSON.stringify(RULES)}\n`);
+  const h = createHash("sha256").update(`format ${NETWORKS_FORMAT} city 1 names 2\n${JSON.stringify(RULES)}\n`);
   for (const f of files) {
     const side = Bun.file(`${f}.sha256`);
     h.update(f.replace(config.dataDir, "")).update((await side.exists()) ? await side.text() : String(Bun.file(f).size));
