@@ -22,6 +22,16 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   not Citi Bike trips.
 
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+
+- A building page now lists approved new buildings nearby that are not up yet ("Planned
+  nearby": stories, height, how far away and on which side, and whether a permit is out). They
+  come from the city's new-building filings, without stale, built or low ones.
+- The Sun view draws each one as a ghost tower at its permitted height, and "With planned
+  building" (on by default) shows the sun it would take: lanes read "4 h → 2 h" for a floor, and
+  the shade it would add is hatched on the ground and the walls.
+
+## 2026-11-29 11:05 — Sunrise and sunset to the minute
 
 - A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
   earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
