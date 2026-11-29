@@ -23,10 +23,14 @@ import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized
 import { Stabilized } from "./Stabilized";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
+import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
+import type { DaySummary } from "./stage/hologram/sunwork";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
 const Hologram = lazy(() => import("./stage/hologram/Hologram"));
+// The sun view's controls (ADR 0023), fetched when Sun is chosen.
+const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 
@@ -34,6 +38,7 @@ const LaneFocus = lazy(() => import("./LaneFocus"));
 
 export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) {
   const { lot, place, meta } = v;
+  const sun = useSun();
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
   const lanes = useMemo<StripLane[]>(() => BUILDING_LANES.map((l) => {
     const m = meta.lanes.find((x) => x.key === l.key);
@@ -167,7 +172,12 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
         </>
       }
       mid={
-        <MapColumn stage={<StreetStage v={v} title={title} />}>
+        <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
+          {sun.mode === "sun" ? (
+            <Suspense fallback={null}>
+              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d} />
+            </Suspense>
+          ) : null}
           <div {...stylex.props(s.strip)} id="strip">
             {focus ? <Suspense fallback={null}><LaneFocus bbl={v.bbl} lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
               openHere={focus.key === "hpdviol" && !!v.openViol?.worst.length} /></Suspense> : null}
@@ -264,8 +274,28 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   );
 }
 
+/**
+ * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
+ * and the panel under it sets the day and the clock.
+ */
+function useSun() {
+  const [mode, setMode] = useState<"3d" | "plan" | "sun">("3d");
+  const [days] = useState(() => sunDays());
+  const [key, setKey] = useState<SunKey>("today");
+  const [minute, setMinute] = useState(() => nyMinuteNow());
+  const [got, setGot] = useState<DaySummary | null>(null);
+  const day = days.find((d) => d.key === key)!.day;
+  const d = got && got.day === day ? got : null;
+  // A day that arrives with the clock outside daylight starts at its middle.
+  useEffect(() => {
+    if (d && (minute < d.sunrise || minute > d.sunset)) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
+  }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot };
+}
+type SunState = ReturnType<typeof useSun>;
+
 /** The stage: the street map, the network or owner over it, and the key. */
-function StreetStage({ v, title }: { v: BuildingView; title: string }) {
+function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: SunState }) {
   const net = v.network, own = !net && v.owner && v.owner.n > 1 ? v.owner : null;
   // A map that fails to draw leaves the stage empty with a note, never a broken image.
   const [failed, setFailed] = useState(false);
@@ -278,7 +308,7 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
   const can3d = !!v.footprints && lot.lon != null && lot.lat != null;
   const [want, setWant] = useState(false);
   const [ok3d, setOk3d] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<"3d" | "plan">("3d");
+  const { mode, setMode } = sun;
   useEffect(() => {
     if (!can3d) return;
     let id = 0;
@@ -288,8 +318,8 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
     else window.addEventListener("load", go, { once: true });
     return () => { window.removeEventListener("load", go); if (idle) cancelIdleCallback(id); else clearTimeout(id); };
   }, [can3d]);
-  const show3d = want && ok3d !== false && mode === "3d";
-  const on3d = ok3d === true && mode === "3d";
+  const show3d = want && ok3d !== false && mode !== "plan";
+  const on3d = ok3d === true && mode !== "plan";
   const intent = can3d && !want ? () => setWant(true) : undefined;
   return (
     <div {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
@@ -315,16 +345,25 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
       {show3d && lot.lon != null && lot.lat != null ? (
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
-            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)} onState={setOk3d} />
+            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)} onState={setOk3d}
+            sun={mode === "sun" ? { day: sun.day, minute: sun.minute } : null} onSunDay={sun.onDay} />
         </Suspense>
       ) : null}
       {ok3d ? (
         <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
           <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
           <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
+          <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sun</button>
         </div>
       ) : null}
-      {on3d ? (
+      {on3d && mode === "sun" ? (
+        <div {...stylex.props(s.legend)} aria-hidden="true">
+          <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
+          <span><i {...stylex.props(s.sw, s.swSun)} />Wall in direct sun</span>
+          <span>Dark ground is shadow</span>
+          <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
+        </div>
+      ) : on3d ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
           <span>Drag to turn</span>
@@ -453,6 +492,7 @@ const s = stylex.create({
     backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
+  swSun: { backgroundColor: color.sun },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
   intent: { position: "absolute", inset: 0 },
@@ -460,6 +500,7 @@ const s = stylex.create({
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },
+  viewSun: { color: color.sun },
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
