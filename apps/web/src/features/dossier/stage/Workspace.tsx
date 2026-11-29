@@ -29,7 +29,7 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   const pair = kind === "pair";
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
-      {header ?? <TopBar trail={trail ?? []} />}
+      {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
       <main {...stylex.props(s.grid, pair && s.gridPair)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>

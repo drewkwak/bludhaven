@@ -3,6 +3,7 @@ import type { LayerId } from "@bludhaven/schema";
 import { TIER1_DATASETS, type DatasetInfo } from "./tier1";
 import { EXPANSION_DATASETS } from "./expansion";
 import TIER2_INDEX from "./tier2.index.gen.json";
+import { titleOf } from "./names";
 
 export interface LayerInfo {
   name: string;
@@ -10,6 +11,8 @@ export interface LayerInfo {
   /** Overlays draw as ice density over a grayed colored layer; only one at a time. */
   overlay: boolean;
   dataset?: string;
+  /** The publisher's name when the title differs (QA-83): menus match it and the source line can show it. */
+  official?: string;
 }
 
 export type { DatasetInfo } from "./tier1";
@@ -57,12 +60,12 @@ export const indexEntry = (id: string) => BY_ID.get(id);
 /** The domain a dataset belongs to, from the small index. */
 export const domainOfId = (id: string) => BY_ID.get(id)?.domain ?? BASE_DOMAINS[id] ?? "reference";
 
-const SHORT: Record<string, { name: string; sub: string }> = {
-  hpd: { name: "HPD violations", sub: "Housing code violations by inspection year" },
-  evictions: { name: "Evictions", sub: "Executed by city marshals, residential" },
-  "311": { name: "311 requests", sub: "All service requests, by ZIP" },
-  affordable: { name: "Affordable units started", sub: "Housing New York, by project start year" },
-  dob: { name: "Building permits", sub: "DOB NOW permits issued" },
+const SUB: Record<string, string> = {
+  hpd: "Housing code violations by inspection year",
+  evictions: "Executed by city marshals, residential",
+  "311": "All service requests, by ZIP",
+  affordable: "Housing New York, by project start year",
+  dob: "DOB NOW permits issued",
 };
 
 function layerInfo(k: string): LayerInfo | undefined {
@@ -71,7 +74,8 @@ function layerInfo(k: string): LayerInfo | undefined {
   const d = BY_ID.get(k);
   if (!d || k === "geo") return undefined;
   const t1 = TIER1_DATASETS[k] ?? EXPANSION_DATASETS[k];
-  return { name: SHORT[k]?.name ?? d.name, sub: SHORT[k]?.sub ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k };
+  const name = titleOf(k, d.name);
+  return { name, sub: SUB[k] ?? (t1 ? `${t1.geography} · ${t1.cadence}` : ""), overlay: true, dataset: k, ...(name !== d.name ? { official: d.name } : {}) };
 }
 
 /** Every layer: rent, borough lines, and every dataset as an overlay. Keyed by layer id (C7). */
@@ -79,4 +83,5 @@ export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
   ["rent", "boro", ...DATASET_INDEX.map((d) => d.id).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
 );
 
+export { friendlyName, TITLES } from "./names";
 export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

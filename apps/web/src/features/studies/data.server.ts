@@ -2,8 +2,12 @@
 // numbers. Static data, no fetch. A study stays noindex and unlinked until it is approved
 // (`approved: true`), so a draft can be reviewed on staging by its link alone.
 
+import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
+
 export type Cut = { label: string; sold: number; control?: number };
-export type Study = {
+/** A study around one event (a sale): the rate by month either side of it, against a comparison group. */
+export type EventStudy = {
+  kind: "event";
   slug: string;
   approved: boolean;
   kicker: string;
@@ -22,6 +26,16 @@ export type Study = {
   /** Difference-in-differences ratio per complaint category. */
   categories: Cut[];
   cuts: { label: string; range: string; note: string }[];
+  /** Where the event leads: share of buildings with a later outcome, by how much of the pattern they showed. */
+  leads?: {
+    title: string;
+    body: string;
+    rows: { label: string; share: number; n: number }[];
+    before: string;
+    caveat: string;
+    /** Plain-language answer to "isn't stabilization permanent?": the legal and illegal ways apartments leave. */
+    routes?: { title: string; items: { name: string; body: string }[]; limits: string };
+  };
   sure: string;
   notShown: string;
   method: string[];
@@ -29,8 +43,12 @@ export type Study = {
   date: string;
 };
 
-export const STUDIES: Study[] = [
+export type Study = EventStudy | SeasonStudy;
+export type { SeasonStudy };
+
+const EVENT_STUDIES: EventStudy[] = [
   {
+    kind: "event",
     slug: "building-sales-and-construction",
     approved: false,
     kicker: "Study · Citywide · 2018 to 2022",
@@ -74,6 +92,45 @@ export const STUDIES: Study[] = [
       { label: "Work contrary to plans", sold: 2.26 },
       { label: "Illegal conversion", sold: 1.42 },
     ],
+    leads: {
+      title: "Where it leads",
+      body: "The more construction complaints a building gets in the year after it is bought, the more likely it is to lose rent-stabilized apartments within two years. The same buildings also need about 1.5 times more emergency repairs by the city's own crews.",
+      rows: [
+        { label: "Not yet sold", share: 0.092, n: 2920 },
+        { label: "Bought, no complaints", share: 0.158, n: 1272 },
+        { label: "Bought, 1 complaint", share: 0.281, n: 89 },
+        { label: "Bought, 2 or 3", share: 0.306, n: 72 },
+        { label: "Bought, 4 or more", share: 0.4, n: 45 },
+      ],
+      before:
+        "Share of buildings that lost any rent-stabilized apartments from the year before the sale to two years after. In the year before the sale there is no such pattern: 4 to 12% in every group, with no rise.",
+      caveat:
+        "Counts come from the city's tax bills for buildings listed as stabilized in every year from 2018 to 2024, sales from 2019 to 2022. The buildings stay registered; individual apartments leave the rolls. Buildings that left the rolls entirely are not counted here, and do not show the pattern. The groups with complaints are small (45 to 89 buildings).",
+      routes: {
+        title: "Isn't rent stabilization permanent?",
+        items: [
+          {
+            name: "Tax-break apartments",
+            body: "Many apartments are stabilized only because the building took a 421-a or J-51 tax break. When the break ends, they can leave.",
+          },
+          {
+            name: "Combining or gutting apartments",
+            body: "Merging two apartments, or rebuilding one from the studs, lets an owner argue it is a new apartment.",
+          },
+          {
+            name: "Condo or co-op conversion, or demolition",
+            body: "Apartments can leave when the building is converted or torn down.",
+          },
+          {
+            name: "High rents on vacancy, before June 2019",
+            body: "Until the 2019 rent law, a vacant apartment over a rent threshold could leave. Some sales here are from before that law.",
+          },
+          { name: "Breaking the rules", body: "Some owners stop registering apartments or remove them illegally." },
+        ],
+        limits:
+          "The tax bills show only that the registered count fell, not which route it took, so we matched each loss to other city records. About a quarter of the losses in bought buildings with complaints came with a permit to combine apartments or a major alteration: 9 per 100 buildings, against under 1 for buildings not yet sold. Expiring tax breaks, conversions and demolitions explain almost none. Most losses in every group leave no other trace in open data, and bought buildings with complaints still lose more than twice as often there. After the 2019 rent law, buildings not yet sold lost stabilized apartments at about half the earlier rate. Bought buildings with complaints kept losing them at the same pace, about 3 in 10 within two years.",
+      },
+    },
     cuts: [
       { label: "Each year", range: "×4.8 to ×10.7", note: "2018 through 2022" },
       { label: "Each borough", range: "×3.6 to ×9.3", note: "Highest in Brooklyn" },
@@ -106,6 +163,8 @@ export const STUDIES: Study[] = [
     date: "2026-11-29",
   },
 ];
+
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES];
 
 export const studyOf = (slug: string) => STUDIES.find((s) => s.slug === slug) ?? null;
 export const studyPath = (slug: string) => `/s/${slug}`;

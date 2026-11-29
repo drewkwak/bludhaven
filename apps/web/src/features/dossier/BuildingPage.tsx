@@ -23,8 +23,10 @@ import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized
 import { Stabilized } from "./Stabilized";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
+import { networkRecordText } from "./networkRecord";
 import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
 import type { DaySummary } from "./stage/hologram/sunwork";
+import { busiestHref } from "./links";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -236,6 +238,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           {v.network ? (
             <Panel title="Landlord network" aside={lotsText(v.network.n)} id="network"
               caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
+              {v.network.record ? <p {...stylex.props(s.more)}>{networkRecordText(v.network.record)}</p> : null}
               <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
               <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
@@ -251,7 +254,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
               caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
@@ -296,7 +299,7 @@ function useSun() {
 type SunState = ReturnType<typeof useSun>;
 
 /** The stage: the street map, the network or owner over it, and the key. */
-/** Two spellings of one owner ("NRL URF LLC" and "Nrl Urf, L.L.C."). */
+/** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."). */
 const sameOwner = (a: string, b: string) => {
   const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
   return k(a) === k(b);
@@ -352,6 +355,12 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
                   </>
                 )}
               </p>
+              {net.record ? (
+                <p {...stylex.props(s.overP)}>
+                  {networkRecordText(net.record)}{" "}
+                  <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>See its buildings</a>
+                </p>
+              ) : null}
               {net.via.length ? (
                 <div {...stylex.props(s.via)}>
                   <span>How this building is linked</span>

@@ -243,6 +243,18 @@ export interface SunDay {
   sides: { side: Side; hours: (number | null)[] }[];
 }
 
+/** Sunrise or sunset to the minute: where the sun's top edge crosses the horizon (−0.833° with refraction), between two clock minutes. */
+function edge(day: string, lat: number, lon: number, a: number, b: number, rising: boolean) {
+  const H = (-0.833 * Math.PI) / 180;
+  const up = (m: number) => sunAt(nyInstant(day, m), lat, lon).alt > H;
+  for (let i = 0; i < 14; i++) {
+    const m = (a + b) / 2;
+    if (up(m) === rising) b = m;
+    else a = m;
+  }
+  return Math.round((a + b) / 2);
+}
+
 /** One day of sun on the lot's walls, every ten minutes while the sun is up. */
 export function sunDay(
   day: string,
@@ -292,8 +304,8 @@ export function sunDay(
     day,
     minutes,
     suns,
-    sunrise: minutes[0] ?? 12 * 60,
-    sunset: (minutes.at(-1) ?? 12 * 60) + SUN_STEP,
+    sunrise: edge(day, lat, lon, (minutes[0] ?? 12 * 60) - 3 * SUN_STEP, minutes[0] ?? 12 * 60, true),
+    sunset: edge(day, lat, lon, minutes.at(-1) ?? 12 * 60, (minutes.at(-1) ?? 12 * 60) + 3 * SUN_STEP, false),
     lit,
     floors: fl,
     sides: SIDES.filter((s) => by.has(s)).map((s) => ({ side: s, hours: by.get(s)! })),

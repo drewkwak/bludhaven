@@ -24,7 +24,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
   [/ (restaurant|restaurants|food safety|pizza|pizzeria|diner|deli|cafe|bakery|eatery|takeout|health grade|letter grade) /, "restaurants"],
   [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
-  [/ (citi ?bike|bike share|bikes?) /, "citibike"],
+  [/ (citi ?bike|bike share|bikes?(?! ?(lane|lanes|route|routes) )) /, "citibike"],
   [/ (subway|ridership|metro|train) /, "subway"],
   [/ (rat|rats|rodent|rodents) /, "rodents"],
   [/ (bed ?bugs?) /, "bedbugs"],
@@ -46,6 +46,10 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (ambulance|ambulances|ems|medical emergenc(y|ies)) /, "ems"],
   [/ (noise|heat|hot water|illegal parking|blocked driveway) /, "311x"],
   [/ (311|complaint|complaints) /, "311x"],
+  // Plain words for a topic, last so a named dataset wins: "is williamsburg safe" asks about crime.
+  [/ (safe|safer|safest|unsafe|safety|dangerous|danger) /, "nypd"],
+  [/ (loud|quiet|quietest|loudest) /, "311x"],
+  [/ (eat|eating|dining) /, "restaurants"],
 ];
 
 /** What New Yorkers type, mapped to the names NTAs use. */
@@ -78,6 +82,22 @@ function ntas(p: Places) {
 /** A ZIP code alone ("11216", "zip 11216", "ZIP code 11216"), which opens its page. */
 export const zipOnly = (text: string): string | undefined => /^\s*(?:zip(?:\s*code)?\s*)?(\d{5})\s*$/i.exec(text)?.[1];
 
+/**
+ * A New York City ZIP code with a topic ("11211 rent", "rent in 11211", "crime zip 10027"): the ZIP
+ * and the question without it. A five-digit number before a street name ("11211 Bedford Ave") is an
+ * address, not a ZIP; so is anything when the ZIP list (places.zip) doesn't have the number.
+ */
+export function zipTopic(text: string, zips: Record<string, unknown> | undefined, isAddress: (t: string) => boolean): { zip: string; rest: string } | undefined {
+  const m = /(?:^|[\s,(])(?:zip(?:\s*code)?\s*)?(1[01]\d{3})(?=$|[\s,.?!)])/i.exec(text);
+  if (!m) return undefined;
+  const zip = m[1]!;
+  if (zips ? !zips[zip] : !/^1(0[0-4]|1[0-6])/.test(zip)) return undefined;
+  if (isAddress(text)) return undefined;
+  const rest = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`
+    .replace(/\b(in|for|at|around|near|of|by)\s*([,.?!]*)\s*$/i, "$2").replace(/\s+/g, " ").replace(/\s+([,.?!])/g, "$1").trim();
+  return /[a-z]/i.test(rest) ? { zip, rest } : undefined;
+}
+
 export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**
@@ -85,15 +105,25 @@ export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-
  * Only the typed address is sent; nothing about the session is.
  */
 export async function geocode(text: string): Promise<Parsed["place"] | undefined> {
+  return (await geocodeAll(text))[0]?.place;
+}
+
+export interface GeoCandidate { place: NonNullable<Parsed["place"]>; house?: string; street?: string; borough?: string }
+/** Up to ten candidates from the city's geocoder, most likely first. It always answers, so check them (lib/addressMatch). */
+export async function geocodeAll(text: string): Promise<GeoCandidate[]> {
   const u = new URL("https://geosearch.planninglabs.nyc/v2/search");
   u.searchParams.set("text", text.slice(0, 100));
-  u.searchParams.set("size", "1");
+  u.searchParams.set("size", "10");
   const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(() => undefined);
-  if (!r?.ok) return undefined;
-  const f = ((await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string; addendum?: { pad?: { bbl?: string; bin?: string } } } }[] }).features?.[0];
-  const pad = f?.properties.addendum?.pad;
-  return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates,
-    ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}), ...(pad?.bin ? { bin: pad.bin } : {}) } : undefined;
+  if (!r?.ok) return [];
+  type F = { geometry: { coordinates: [number, number] }; properties: { label: string; housenumber?: string; street?: string; borough?: string; addendum?: { pad?: { bbl?: string; bin?: string } } } };
+  const fs = ((await r.json()) as { features?: F[] }).features ?? [];
+  return fs.map((f) => {
+    const pad = f.properties.addendum?.pad;
+    return { house: f.properties.housenumber, street: f.properties.street, borough: f.properties.borough,
+      place: { kind: "address" as const, id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates,
+        ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}), ...(pad?.bin ? { bin: pad.bin } : {}) } };
+  });
 }
 
 const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));
@@ -140,7 +170,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && !/ in /.test(s)) patch.level = "nta";
+  // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
+  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 

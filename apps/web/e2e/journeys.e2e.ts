@@ -1,0 +1,302 @@
+// Real journeys through the command line: search, search again, click, Back, Forward, compare, Ask.
+// After every step the URL, the command line, the chips and the side panel must describe the same
+// question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
+import { expect, test, type Page } from "@playwright/test";
+import { commandLine, mapReady, open } from "./helpers";
+
+const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
+const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
+const params = (page: Page) => new URL(page.url()).searchParams;
+
+async function search(page: Page, text: string) {
+  const before = page.url();
+  await commandLine(page).fill(text);
+  await commandLine(page).press("Enter");
+  await expect.poll(() => page.url()).not.toBe(before);
+  await page.waitForLoadState("networkidle");
+}
+
+/** The command line shows the URL's question, and the panel never mentions a place it was told to forget. */
+async function agree(page: Page, want: { q: string; panel?: RegExp; gone?: RegExp[]; chip?: RegExp }) {
+  await expect.poll(() => params(page).get("q")).toBe(want.q);
+  await expect(commandLine(page)).toHaveValue(want.q);
+  if (want.panel) await expect(dossier(page)).toContainText(want.panel);
+  if (want.chip) await expect(chips(page)).toContainText(want.chip);
+  for (const g of want.gone ?? []) await expect(dossier(page)).not.toContainText(g);
+}
+
+test("each search replaces the view; nothing from the last one lingers", async ({ page }) => {
+  const errors = await open(page, "/");
+  await search(page, "rent in bushwick");
+  await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
+  expect(params(page).get("focus")).toMatch(/^nta:/);
+
+  await search(page, "crime in astoria");
+  await agree(page, { q: "crime in astoria", panel: /Astoria/, chip: /Astoria/, gone: [/Bushwick/] });
+  expect(params(page).get("layers")).toMatch(/^nypd/);
+
+  // A comparison: the map and panel are the compared places, not Astoria's crime layer.
+  await search(page, "Williamsburg vs Bushwick");
+  await agree(page, { q: "Williamsburg vs Bushwick", panel: /Williamsburg/, gone: [/Astoria/, /NYPD/] });
+  expect(params(page).get("layers")).toBeNull();
+  expect(params(page).get("focus")).toBeNull();
+
+  // Back and Forward walk the questions, and every part follows.
+  await page.goBack();
+  await agree(page, { q: "crime in astoria", panel: /Astoria/, chip: /Astoria/, gone: [/Williamsburg/] });
+  await page.goBack();
+  await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/, gone: [/Astoria/] });
+  await page.goForward();
+  await agree(page, { q: "crime in astoria", panel: /Astoria/, chip: /Astoria/ });
+  // The fixture leaves some cubes out (an HTTP 404 there); any other uncaught error is a bug.
+  expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
+});
+
+test("a question answered in a panel moves the map to the same places, and the next search clears it", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await search(page, "rent in astoria");
+  // A grammar question (op=…): the panel is the compare, and the map selects what it compares.
+  await search(page, "compare harlem and east harlem");
+  await expect.poll(() => params(page).get("q")).toBe("compare harlem and east harlem");
+  const p = params(page);
+  if (p.get("op")) {
+    expect(p.get("focus"), "the old focus is gone").toBeNull();
+    expect(p.get("sel") ?? "", "the compared places are selected").toMatch(/MN/);
+    await expect(dossier(page)).not.toContainText(/Astoria/);
+  }
+  await search(page, "evictions in the Bronx");
+  await agree(page, { q: "evictions in the Bronx", gone: [/Harlem/, /Astoria/] });
+  expect(params(page).get("op")).toBeNull();
+});
+
+test("a late Ask answer never replaces a newer search", async ({ page }) => {
+  await open(page, "/");
+  // The model takes its time with the first question; the person moves on meanwhile.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/v1/ask", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held;
+    await route.fallback();
+  });
+  await commandLine(page).fill("film permits in brooklyn");
+  await page.getByRole("button", { name: /^Ask/ }).click();
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  // The question owns the view at once: the old view is gone while it is asked.
+  await expect.poll(() => params(page).get("q")).toBe("film permits in brooklyn");
+
+  await search(page, "rent in astoria");
+  await agree(page, { q: "rent in astoria", panel: /Astoria/ });
+  await expect(page.getByRole("region", { name: "Answer" })).toBeHidden();
+  release();
+  // Give the answer every chance to land; it must not.
+  await page.waitForTimeout(1500);
+  await page.waitForLoadState("networkidle");
+  await agree(page, { q: "rent in astoria", panel: /Astoria/ });
+  expect(params(page).get("layers")).toBeNull();
+  await expect(page.getByRole("region", { name: "Answer" })).toBeHidden();
+});
+
+test("Back to a question Ask answered brings its card back with its view", async ({ page }) => {
+  await open(page, "/");
+  await commandLine(page).fill("film permits in brooklyn");
+  await page.getByRole("button", { name: /^Ask/ }).click();
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  await expect(page).toHaveURL(/layers=dob/);
+  await search(page, "rent in astoria");
+  await expect(page.getByRole("region", { name: "Answer" })).toBeHidden();
+  await page.goBack();
+  await expect.poll(() => params(page).get("q")).toBe("film permits in brooklyn");
+  await expect(page).toHaveURL(/layers=dob/);
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  await expect(commandLine(page)).toHaveValue("film permits in brooklyn");
+});
+
+test("a Brief card's view, then a search: the ranking does not carry over", async ({ page }) => {
+  await open(page, "/");
+  await dossier(page)
+    .getByRole("button", { name: /Where did it rise fastest/ })
+    .click();
+  await expect.poll(() => params(page).get("rank")).toBe("top");
+  await search(page, "rent in astoria");
+  await agree(page, { q: "rent in astoria", panel: /Astoria/, chip: /Astoria/ });
+  expect(params(page).get("rank")).toBeNull();
+  await page.goBack();
+  await expect.poll(() => params(page).get("rank")).toBe("top");
+  await expect(commandLine(page)).toHaveValue(/rise fastest/);
+});
+
+test("an address opens its building, and Back returns to the question before it", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "rent in bushwick");
+  await commandLine(page).fill("475 Tompkins Ave");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001/);
+  await page.goBack();
+  await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
+});
+
+test("a neighborhood clicked in the city dossier, then Back: the city view returns without a crash", async ({
+  page,
+}) => {
+  const errors = await open(page, "/");
+  // Back to "/" puts the home page's JSON-LD back in the head through innerHTML; under Trusted Types
+  // that once broke the whole view ("requires 'TrustedHTML' assignment").
+  const row = dossier(page).getByRole("table").first().getByRole("row").first();
+  const name = (await row.getByRole("cell").nth(1).innerText()).split("·")[0]!.trim();
+  await row.click();
+  await expect.poll(() => params(page).get("focus")).toMatch(/^nta:/);
+  await expect(dossier(page).getByRole("heading", { level: 2 }).first()).toContainText(name);
+  await page.goBack();
+  await expect.poll(() => params(page).get("focus")).toBeNull();
+  await expect(page.getByText("Something broke")).toBeHidden();
+  await expect(dossier(page)).toContainText("New York City");
+  await page.goForward();
+  await expect.poll(() => params(page).get("focus")).toMatch(/^nta:/);
+  expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
+});
+
+test("a panel answer about a place selects it on the map, and the city dossier is not left under it", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await search(page, "How has Bushwick changed since 2010?");
+  await expect.poll(() => params(page).get("op")).toBe("trend");
+  expect(params(page).get("sel") ?? "").toMatch(/nta:BK04/);
+  await expect(chips(page)).toContainText(/Bushwick/);
+  await expect(dossier(page)).not.toContainText(/New York City\s*Five boroughs/);
+});
+
+for (const [away, back] of [
+  ["Table", "Map"],
+  ["3D", "Flat"],
+] as const) {
+  test(`${away}, then ${back}: the view switches back without a crash`, async ({ page }) => {
+    const errors = await open(page, "/");
+    await mapReady(page);
+    // Each switch re-renders the page head (its JSON-LD) through innerHTML under Trusted Types.
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole("button", { name: away, exact: true }).click();
+      await expect(page.getByRole("button", { name: away, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("button", { name: back, exact: true }).click();
+      await expect(page.getByRole("button", { name: back, exact: true })).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.goBack();
+    await expect(page.getByText("Something broke")).toBeHidden();
+    await expect(dossier(page)).toContainText("New York City");
+    expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
+  });
+}
+
+test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
+  page,
+}) => {
+  await open(page, "/");
+  const card = dossier(page)
+    .getByRole("button", { name: /Where (are there|did it)/ })
+    .first();
+  const asked = (await card.innerText()).trim();
+  await card.click();
+  await expect(commandLine(page)).toHaveValue(asked);
+  // Pick any other dataset from the Measure chip, the way a first-time visitor pokes around.
+  await chips(page)
+    .getByRole("button", { name: /▾|rent|evictions|violations/i })
+    .first()
+    .click();
+  const menu = page.getByRole("menu");
+  const other = menu.getByRole("menuitemradio", { checked: false }).nth(2);
+  const picked = (await other.innerText()).split("\n")[0]!.trim();
+  await other.click();
+  await expect.poll(() => params(page).get("q")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  await expect(chips(page)).toContainText(picked.toLowerCase().slice(0, 10), { ignoreCase: true });
+  // Back returns the Brief question with its own view, line and chips together.
+  await page.goBack();
+  await expect(commandLine(page)).toHaveValue(asked);
+});
+
+test("removing the place chip under a question clears the question line too", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "rent in bushwick");
+  await page.getByRole("button", { name: "Reset where" }).click();
+  await expect.poll(() => params(page).get("focus")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  // The panel no longer describes Bushwick (the New here examples still offer "rats in Bushwick").
+  await expect(dossier(page).getByRole("heading", { name: /Bushwick/ })).toHaveCount(0);
+});
+
+test("a dataset question: the table lists its counts and the rent dossier waits closed", async ({ page }) => {
+  // Building permits: a dataset the fixture draws (open the view the way a chip or a link does).
+  await open(page, "/?layers=dob,boro&q=building+permits");
+  await expect(page.getByText(/Building permits|DOB NOW/).first()).toBeVisible();
+  await expect(dossier(page).locator("details summary", { hasText: /^Rent in/ })).toBeVisible();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  const table = page.getByRole("table").first();
+  await expect(
+    table
+      .getByRole("columnheader")
+      .filter({ hasText: /^Count|, 20\d\d/ })
+      .first(),
+  ).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: /^Rent,/ })).toHaveCount(0);
+});
+
+test("a year before a dataset begins draws nothing and says so; play starts at its first year", async ({ page }) => {
+  await open(page, "/?layers=dob,boro&year=2016");
+  const note = page.getByText(/No records for 2016: this dataset starts in (\d{4})/);
+  await expect(note).toBeVisible();
+  const first = Number(/starts in (\d{4})/.exec(await note.innerText())![1]);
+  await page.getByRole("button", { name: "Play years" }).click();
+  await expect.poll(() => Number(params(page).get("year") ?? 0)).toBeGreaterThanOrEqual(first);
+  await page.getByRole("button", { name: "Pause" }).click();
+  // Every year the slider offers is a year with records.
+  expect(Number(await page.getByRole("slider", { name: "Year" }).getAttribute("aria-valuemin"))).toBeGreaterThanOrEqual(
+    first,
+  );
+});
+
+test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
+  await open(page, "/");
+  await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
+  await commandLine(page).press("Enter");
+  const mean = page.getByRole("group", { name: "Did you mean" });
+  await expect(mean).toBeVisible();
+  await expect(mean.getByRole("button", { name: /475 Tompkins Ave/i }).first()).toBeVisible();
+  // She typed the borough, so she isn't asked to add it.
+  await expect(page.getByText(/add the borough/)).toHaveCount(0);
+  await mean
+    .getByRole("button", { name: /475 Tompkins Ave/i })
+    .first()
+    .click();
+  // The question is asked again about the real building (a judgment question answers with its verdict).
+  await expect.poll(() => params(page).get("e")).toBe("lot:3018520001");
+  await expect(commandLine(page)).toHaveValue("is 475 Tompkins Ave, Brooklyn 11216 a good building to rent in");
+  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
+  await expect(verdict).toContainText(/475 Tompkins/i);
+  await expect(verdict.getByRole("link", { name: /Every record for/ })).toHaveAttribute("href", "/b/3018520001");
+});
+
+test("rent asked with another dataset: the panel answers both", async ({ page }) => {
+  await open(page, "/?layers=rent,dob,boro&q=rent+and+building+permits");
+  await expect(dossier(page).getByText(/Building permits, citywide/)).toBeVisible();
+  await expect(dossier(page)).toContainText(/rent/i);
+});
+
+test("a panel answer over several measures: the chips name them, not rent", async ({ page }) => {
+  await open(page, "/?q=safest+neighborhood&op=rank&m=nypd.felony,collisions.pedestrians_injured&norm=per.residents");
+  await expect(chips(page)).not.toContainText(/rent change|median gross rent/i);
+  await expect(chips(page)).toContainText(/\+/);
+});
+for (const text of ["11211 rent", "rent in 11211"]) {
+  test(`"${text}" opens ZIP 11211 with rent, not a building`, async ({ page }) => {
+    await open(page, "/");
+    await search(page, text);
+    expect(new URL(page.url()).pathname).toBe("/");
+    expect(params(page).get("sel")).toBe("zip:11211");
+    expect(params(page).get("level")).toBe("zip");
+    // The fixture has no rent cubes by ZIP, so the panel's numbers are checked on staging.
+    await agree(page, { q: text });
+  });
+}

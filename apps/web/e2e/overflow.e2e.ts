@@ -13,7 +13,8 @@ const SIZES = [
   { width: 1512, height: 982 },
 ];
 const PAGES: [string, string][] = [
-  ["the landing view", "/"],
+  ["the first-timer guide", "/"],
+  ["the landing view", "/?explore=1"],
   ["a selected tract", "/?sel=tract:36047023300"],
   ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
   ["a focused neighborhood", "/?focus=nta:BK0302"],

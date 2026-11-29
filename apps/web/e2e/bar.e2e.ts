@@ -50,7 +50,7 @@ const KNOWN = new Set<number>();
 for (const u of USEFUL) {
   test(`Q${u.n}: ${u.q}`, async ({ page }) => {
     test.fail(KNOWN.has(u.n), "known gap");
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     await commandLine(page).fill(u.q);
     await commandLine(page).press("Enter");
@@ -81,7 +81,7 @@ for (const u of USEFUL) {
 }
 
 test("a building picked from the 'which building' panel answers the same question there", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("Is this block in a flood zone?");
   await commandLine(page).press("Enter");
@@ -93,7 +93,7 @@ test("a building picked from the 'which building' panel answers the same questio
 });
 
 test("a neighborhood picked from the 'which neighborhood' panel answers for it", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("Is crime going up in my neighborhood?");
   await commandLine(page).press("Enter");
@@ -116,10 +116,48 @@ test("a neighborhood picked from the 'which neighborhood' panel answers for it",
 });
 
 test("a name that covers several neighborhoods reads all of them, by name", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await mapReady(page);
   await commandLine(page).fill("Which restaurants in Bushwick are failing inspections?");
   await commandLine(page).press("Enter");
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
   await readsClean(page, "restaurants in Bushwick");
+});
+
+test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("cheapest neighborhood in manhattan");
+  await commandLine(page).press("Enter");
+  // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  // Manhattan becomes the focus, and the question's level survives it.
+  await expect(page).toHaveURL(/[?&]focus=borough%3A36061/);
+  await expect(page).toHaveURL(/[?&]level=nta/);
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side).toContainText("Lowest rent");
+});
+
+test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("bike lanes");
+  await commandLine(page).press("Enter");
+  // The fixture has no bike-lane set, so the answer here is the bike-lane panel's "not published yet";
+  // staging, which has the set, opens the panel itself.
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side.getByRole("region", { name: /Bike lanes and crashes|Not published yet/ })).toContainText(/bike lane/i, { timeout: 30_000 });
+  await expect(side).not.toContainText("Citi Bike");
+  await readsClean(page, "bike lanes");
+});
+
+test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("is bushwick safe");
+  await commandLine(page).press("Enter");
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
+  await expect(v).toBeVisible({ timeout: 30_000 });
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
+  await readsClean(page, "is bushwick safe");
 });

@@ -174,6 +174,10 @@ jobs:
           # The owners job's lot-to-network list, for the network findings. The lot warehouse
           # (warehouse/lots) rides in the sync above once buildings:build has saved it.
           aws s3 cp --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/warehouse/owners/networks.json" "$DATA_DIR/warehouse/owners/networks.json" || echo "no owner networks saved yet"
+      - name: Businesses by name
+        # ADR 0024: restaurants and DCWP businesses, for ⌘K and /biz pages. Whole pulls, small.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:businesses
       - name: Indexes
         # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
         # how each landlord network's record ranks.
@@ -189,6 +193,15 @@ jobs:
         # so published ones ride along.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
+      - name: App releases
+        # CHANGELOG.md as pub/releases.json for /changelog, so a reworded entry reaches the site
+        # the next morning (the root rebuild merges it with the data log).
+        if: ${{ !cancelled() }}
+        run: bun pipeline releases
+      - name: License-plate readers
+        # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:alpr
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |

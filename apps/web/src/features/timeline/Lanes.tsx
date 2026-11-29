@@ -29,8 +29,13 @@ interface RentLane {
   note: string;
 }
 
-export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEvents = 3 }: {
+export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEvents = 3, clock }: {
   r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean; maxEvents?: number;
+  /**
+   * When a dataset colors the map, the clock is that dataset's: its own years with data (play never
+   * passes a year before its records begin) and the year actually drawn. Rent's years otherwise.
+   */
+  clock?: { years: number[]; year: number; label: (y: number) => string };
   focus?: { name: string; trend: Trend; inside: Set<string> };
   /** A selected neighborhood or ZIP code: its own median and margin, and (neighborhoods) counts over its tracts. */
   area?: { id: string; kind: "nta" | "zip"; inside?: Set<string> };
@@ -58,15 +63,20 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   }, [selId, prof, h, r.basis, focus, area, own]);
 
   const inside = focus?.inside ?? area?.inside;
-  const events = useEventLanes(search, selId, inside);
+  // The timeline shows what the map shows: rent's lane only when rent colors the map, and no
+  // stand-in datasets (the pinned lanes) under a rent map with nothing else on it.
+  const rentOn = search.layers.includes("rent");
+  const overlayOn = search.layers.some((l) => l !== "rent" && l !== "boro");
+  const events = useEventLanes(search, selId, inside, rentOn && !overlayOn ? [] : undefined);
   // A ZIP code has no tract crosswalk, so its counts aren't drawn rather than showing the city's under it.
   const lanes = oneLane || (area && !area.inside) ? [] : events.filter((e) => (selId ? e.scope === "this tract" : inside ? e.scope === "here" : true)).slice(0, maxEvents);
-  const years = r.info.years;
-  const validYears = r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;
+  const years = clock?.years ?? r.info.years;
+  const cur = clock?.year ?? r.year;
+  const validYears = !clock && r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;
 
   const setYear = (y: number) => {
     const ok = validYears.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a), validYears[validYears.length - 1]!);
-    if (ok !== r.year) nav({ year: ok });
+    if (ok !== cur) nav({ year: ok });
   };
   // Brush (interaction model v4, Timeline): drag across years to compare their two ends. For rent
   // that is the change from the first year to the last; a dataset jumps to the last year.
@@ -77,14 +87,14 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   };
   const nearest = (ys: number[], y: number) => ys.reduce((p, q) => (Math.abs(q - y) < Math.abs(p - y) ? q : p), ys[0]!);
   const brushRange = (a: number, b: number) => {
-    if (!search.layers.includes("rent")) return nav({ year: b }, { push: true });
+    if (!search.layers.includes("rent")) return nav({ year: nearest(validYears, b) }, { push: true });
     const from = nearest(r.info.baselines, a);
     const to = nearest(years.filter((y) => y - from >= 5), b);
     if (from === undefined || to === undefined) return;
     nav({ lens: "change", from, year: to }, { push: true });
   };
   const step = (d: number) => {
-    const i = validYears.indexOf(r.year);
+    const i = validYears.indexOf(cur);
     const n = validYears[Math.max(0, Math.min(validYears.length - 1, i + d))];
     if (n !== undefined) nav({ year: n });
   };
@@ -92,7 +102,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   // Play: one step every 700 ms, skipping years with no data.
   useEffect(() => {
     if (!playing) return;
-    let i = validYears.indexOf(r.year);
+    let i = validYears.indexOf(cur);
     if (i < 0 || i === validYears.length - 1) i = -1;
     const tick = () => {
       i++;
@@ -118,7 +128,8 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       const g = c.getContext("2d")!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
-      const N = 1 + lanes.length;
+      const off = rentOn ? 1 : 0;
+      const N = Math.max(1, off + lanes.length);
       const axis = innerWidth < 900 ? 26 : 40, lh = (H - axis) / N, px = 14; // matches the axis row (40 px; phones keep 26)
       const X = (y: number) => px + ((y - AXIS0) * (W - 2 * px)) / (NOW - AXIS0);
       const font = getComputedStyle(c).fontFamily;
@@ -146,12 +157,12 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         g.restore();
       };
       // Change: shade the compared span.
-      if (r.lens === "change") {
+      if (!clock && r.lens === "change") {
         g.fillStyle = CH.span;
-        g.fillRect(X(r.from), 0, X(r.year) - X(r.from), N * lh);
+        g.fillRect(X(r.from), 0, X(cur) - X(r.from), N * lh);
       }
       // Rent lane: a line, a margin band when one place is selected, hatched gaps.
-      if (lane && lane.years.length) {
+      if (rentOn && lane && lane.years.length) {
         const pts = lane.years.map((y, i) => [y, lane.value[i]] as const).filter(([, v]) => v != null) as [number, number][];
         const ms = lane.moe ?? [];
         const hi = Math.max(...pts.map(([y, v]) => v + (ms[lane.years.indexOf(y)] ?? 0)));
@@ -188,8 +199,8 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         g.lineJoin = "round";
         g.stroke();
         for (const [y, v] of pts) {
-          g.fillStyle = y === r.year ? FG : CH.point;
-          const sz = y === r.year ? 5 : 2;
+          g.fillStyle = y === cur ? FG : CH.point;
+          const sz = y === cur ? 5 : 2;
           g.fillRect(X(y) - sz / 2, Y(v) - sz / 2, sz, sz);
         }
         g.font = `13px ${font}`;
@@ -205,7 +216,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       }
       // Event lanes: neutral bars, the current partial year hatched.
       lanes.forEach((ev, li) => {
-        const top = (li + 1) * lh;
+        const top = (li + off) * lh;
         const mx = Math.max(1, ...ev.values.filter((v): v is number => v != null));
         const bw = Math.max(2, Math.min(6, ((W - 2 * px) / (NOW - AXIS0)) * 0.22));
         const hh = lh - 10;
@@ -213,7 +224,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           const v = ev.values[i];
           if (v == null) return;
           const bh = Math.max(1, (v / mx) * hh);
-          g.globalAlpha = y === r.year ? 1 : y < r.year ? 0.6 : 0.35;
+          g.globalAlpha = y === cur ? 1 : y < cur ? 0.6 : 0.35;
           g.fillStyle = LANE;
           g.fillRect(Math.round(X(y) - bw / 2), top + lh - 4 - bh, bw, bh);
         });
@@ -227,19 +238,19 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       const narrow = W < 700;
       for (let y = AXIS0; y <= NOW; y++) {
         const isData = years.includes(y);
-        if (y % (narrow ? 5 : 2) && y !== r.year) continue;
-        g.fillStyle = y === r.year ? FG : isData ? CH.fg2 : CH.fg3;
+        if (y % (narrow ? 5 : 2) && y !== cur) continue;
+        g.fillStyle = y === cur ? FG : isData ? CH.fg2 : CH.fg3;
         g.fillText(narrow ? `'${String(y).slice(2)}` : String(y), X(y), H - axis / 2);
         g.fillStyle = CH.rule2;
         g.fillRect(Math.round(X(y)), N * lh, 1, 4);
       }
-      const xc = Math.round(X(r.year)) + 0.5;
+      const xc = Math.round(X(cur)) + 0.5;
       g.strokeStyle = CH.point;
       g.beginPath();
       g.moveTo(xc, 0);
       g.lineTo(xc, N * lh);
       g.stroke();
-      if (r.lens === "change") {
+      if (!clock && r.lens === "change") {
         const x0 = Math.round(X(r.from)) + 0.5;
         g.strokeStyle = CH.baseline;
         g.setLineDash([2, 3]);
@@ -267,14 +278,14 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
     return () => (cancelAnimationFrame(raf), ro.disconnect());
   }, []);
 
-  const yi = lane ? lane.years.indexOf(r.year) : -1;
-  const per = (y: number) => r.info.entry.periods[y] ?? span(y);
-  const v = lane && yi >= 0 ? lane.value[yi] : lane ? lane.value[lane.years.indexOf(Math.min(r.year, lane.years[lane.years.length - 1]!))] : null;
+  const yi = lane ? lane.years.indexOf(cur) : -1;
+  const per = (y: number) => (clock ? clock.label(y) : r.info.entry.periods[y] ?? span(y));
+  const v = lane && yi >= 0 ? lane.value[yi] : lane ? lane.value[lane.years.indexOf(Math.min(cur, lane.years[lane.years.length - 1]!))] : null;
 
   return (
     <div {...stylex.props(s.tl)}>
       <div {...stylex.props(s.names)}>
-        <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? "Median rent"}</div>
+        {rentOn ? <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? "Median rent"}</div> : null}
         {lanes.map((l) => (
           <div key={l.id} {...stylex.props(s.name, s.hideOnPhone)}>{l.name}</div>
         ))}
@@ -290,11 +301,11 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           <button type="button" aria-label="Next year" title="Next year (→)" onClick={() => step(1)} {...stylex.props(s.play, s.yb)}>
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           </button>
-          <span {...stylex.props(s.yrl)}>{per(r.year)}</span>
+          <span {...stylex.props(s.yrl)}>{per(cur)}</span>
         </div>
       </div>
       <div {...stylex.props(s.plot)} tabIndex={0} role="slider" title="Click a year, drag across years to compare them, or use the arrow keys" aria-label="Year" aria-valuemin={validYears[0]} aria-valuemax={validYears[validYears.length - 1]}
-        aria-valuenow={r.year} aria-valuetext={`${per(r.year)} estimate`}
+        aria-valuenow={cur} aria-valuetext={`${per(cur)} estimate`}
         onKeyDown={(e) => {
           const k = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 } as Record<string, number>)[e.key];
           if (k) { e.preventDefault(); step(k); }
@@ -329,13 +340,13 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         ) : null}
       </div>
       <div {...stylex.props(s.vals)}>
-        <div {...stylex.props(s.val)}>{v != null ? usd(v) : "–"}</div>
+        {rentOn ? <div {...stylex.props(s.val)}>{v != null ? usd(v) : "–"}</div> : null}
         {lanes.map((l) => {
-          const i = l.years.indexOf(r.year);
+          const i = l.years.indexOf(cur);
           const x = i >= 0 ? l.values[i] : null;
           return <div key={l.id} {...stylex.props(s.val, s.hideOnPhone)}>{x != null ? count(x, true) : "–"}</div>;
         })}
-        <div {...stylex.props(s.val, s.axv)}>{per(r.year)}</div>
+        <div {...stylex.props(s.val, s.axv)}>{per(cur)}</div>
       </div>
     </div>
   );

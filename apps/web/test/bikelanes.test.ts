@@ -29,7 +29,19 @@ import { bikeLaneQuery } from "../src/lib/askLocal";
 test("bike lane questions", () => {
   expect(bikeLaneQuery("Does a new bike lane reduce crashes?")?.op).toBe("relate");
   expect(bikeLaneQuery("are protected lanes safer")).toBeDefined();
-  expect(bikeLaneQuery("where are the bike lanes")).toBeUndefined();
+  // QA-26: "bike lanes" alone is about bike lanes (where they went), never Citi Bike trips.
+  expect(bikeLaneQuery("bike lanes")?.measures[0]?.dataset).toBe("bikelanes");
+  expect(bikeLaneQuery("where are the bike lanes")).toBeDefined();
+  expect(bikeLaneQuery("bike lanes and rent")).toBeUndefined();
+});
+
+test("bike lanes are not Citi Bike", async () => {
+  const { DATASET_WORDS } = await import("../src/lib/parse");
+  const ds = (q: string) => DATASET_WORDS.find(([re]) => re.test(` ${q} `))?.[1];
+  expect(ds("bike lanes")).toBeUndefined();
+  expect(ds("bike lane in astoria")).toBeUndefined();
+  expect(ds("citi bike trips")).toBe("citibike");
+  expect(ds("where can i rent bikes")).toBe("citibike");
 });
 
 test("with no comparison group there are no rows, never NaN", () => {

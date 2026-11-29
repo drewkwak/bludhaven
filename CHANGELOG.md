@@ -13,6 +13,82 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   values and years, and the play buttons.
 - On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
   rent chart's key wraps, and the records table hides its total column.
+## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
+
+- "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain
+  words ("Less safe than most of the city: Bushwick has about 1.6 times the city's rate of shootings
+  per resident"), then serious crimes, shootings and pedestrians hurt, each per 1,000 residents here
+  and citywide, with where the neighborhood falls among all of them. The map shows the first measure.
+- "Is Astoria noisy" answers the same way from noise complaints.
+
+## 2026-11-29 13:38 — Per-resident ranks don't crown near-empty tracts; the bike-lane answer draws its map
+
+- "Illegal parking hotspots", "which precincts have the most complaints" and every other per-resident
+  rank now order places by their rate weighed toward the city's by a typical place's residents, so a
+  tract of 1,900 people with one busy depot can't lead on that alone. Each row still shows its own rate.
+- "Does a new bike lane reduce crashes?" colors each neighborhood that got a lane by how its cyclist
+  injuries compared, instead of leaving rent on the map.
+
+## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
+
+- "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
+  more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
+  counts by place then move with the geocoding, and point to the citywide total instead.
+- The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
+  building makes. An address our index knows in one borough also checks the city's geocoder for the
+  same address in another, and asks which.
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
+## 2026-11-29 13:30 — Busy buildings open on their records
+
+- On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active
+  nearby") now opens that building on its HPD violations, listed and lit up, instead of the top of
+  the page. A building with no HPD violations opens on its full record strip.
+
+## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
+
+- Asking whether a building is good to rent in (or "should I rent at …", "any red flags at …") now
+  answers first with a verdict: Mostly yes, Mixed, Think twice, or Hard to say when there's too little
+  to go on. Reasons come in one sentence, then each record (violations, complaints, housing court,
+  bedbugs, evictions) over the last three years against the rest of its block per home, in words
+  ("about 3 times its block per home"), its owner, and a link to the building's page.
+
+## 2026-11-29 12:36 — An address that's in two boroughs asks which, and "bike lanes" means bike lanes
+
+- Typing a bare address the city doesn't have ("123 Main St") says it couldn't find it, instead of
+  opening the geocoder's nearest guess (a Main Street building on Roosevelt Island). An address that
+  exists in several boroughs ("1 Main St") lists each one and asks which.
+- "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
+  not Citi Bike trips.
+
+
+## 2026-11-29 10:05 — Ask from any page
+
+- Building, ZIP code, tract and neighborhood pages now have the command line at the top (⌘K focuses
+  it). A question about "this building", "this block", "the landlord" or "here" typed there is
+  answered about the page's own place: "Are there rats on this block?" on a building page opens the
+  rodent inspections on that block. Anything else searches the city as usual.
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
 ## 2026-11-29 11:00 — "Couldn't find that home"
 
 - A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
@@ -77,8 +153,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 10:55 — Who owns a building, in plain words
 
 - When a building's owner of record isn't the name its landlord network goes by, the page now says
-  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
-  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  how they relate: "This building's owner, Example Owner LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Example Network LLC…".
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
@@ -196,13 +272,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
   neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
-- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+- An address inside any sentence ("is 475 Tompkins Ave a good building to rent in?") now opens that
   building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
 
 ## 2026-11-29 08:30 — Two addresses open the comparison
 
-- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
-  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+- Typing two addresses in the command line ("compare 475 Tompkins Ave with 1200 Bedford Ave", or just
+  "475 Tompkins Ave or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
   rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
   opens that building's answer; a bare address still finds it on the map.
 

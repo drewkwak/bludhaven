@@ -8,7 +8,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { airRank, heatGroups, type EnvSet } from "../../lib/environment";
+import { airRank, envPaint, heatGroups, type EnvSet } from "../../lib/environment";
+import { useAnswerMap } from "../../lib/answerPaint";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
@@ -22,6 +23,7 @@ export function EnvironmentRank({ cat, boot, places, nav, ask }: { cat: string; 
     const m = await loadManifest(boot.root, boot.datasets, "environment");
     return m?.files?.set ? pubJson<EnvSet>(m.files.set) : null;
   }, []).data;
+  useAnswerMap(set ? envPaint(set, cat) : null, [set, cat]);
   const pick = (sel: string[], level: "nta" | "zip") => nav({ sel, level, rank: undefined, steps: [], query: undefined }, { push: true });
   const next = (skip: string) => (ask ? [["pm25", "Fine particles", "where is pm2.5 worst"], ["no2", "Nitrogen dioxide", "where is no2 worst"], ["hvi", "Heat risk", "hottest neighborhoods in summer"]]
     .filter(([k]) => k !== skip).map(([, label, q]) => ({ label: label!, go: () => ask(q!) })) : undefined);

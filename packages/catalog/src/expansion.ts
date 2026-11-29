@@ -89,11 +89,23 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "Each building's worst open violations, class C first, in HPD's words.",
   },
+  alpr: {
+    id: "alpr", name: "License-plate readers (community-mapped)", source: "OpenStreetMap contributors (much of it by DeFlock)",
+    sourceUrl: "https://wiki.openstreetmap.org/wiki/Tag:surveillance:type%3DALPR", geography: "Points; boroughs, tracts, NTAs, ZIPs", cadence: "Daily", licence: "ODbL 1.0, © OpenStreetMap contributors",
+    domain: "safety",
+    notes: "Automated license-plate readers (Flock Safety, Ekin, Genetec, Motorola and others) as volunteers have mapped them on OpenStreetMap, with who runs each (NYC DOT, NYPD, MTA, Port Authority, private) and the way it faces. The city publishes no list of its readers, so this is incomplete: a place with none may have readers nobody has mapped yet.",
+  },
   lotrecords: {
     id: "lotrecords", name: "Building records, named", source: "NYC HPD, DOB, ECB/OATH, DOF, DOHMH and the Department of Investigation (marshals)",
     sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
     domain: "housing",
     notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
+  },
+  businesses: {
+    id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
+    sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
+    domain: "business",
+    notes: "Restaurant grades and violations, and DCWP licenses, inspections and complaints, by business name. No individuals.",
   },
   transit: {
     id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",

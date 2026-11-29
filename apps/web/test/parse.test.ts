@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseQuestion } from "../src/lib/parse";
+import { parseQuestion, zipTopic } from "../src/lib/parse";
+import { addressesIn } from "../src/lib/addresses";
 import { canopyQuestion, nightNoiseQuestion, trendQuestion } from "../src/lib/questions";
 import type { Places } from "../src/lib/data";
 
@@ -65,4 +66,39 @@ test("a rank of a move ranks the change, falls first when falling", () => {
   expect([down.lens, down.rank]).toEqual(["change", "bottom"]);
   expect(parseQuestion("highest rent in Queens", places).patch.lens).toBe("amount");
   expect(parseQuestion("flood risk in Queens", places).patch.lens).not.toBe("change");
+});
+
+describe("the level a ranking names (QA-57)", () => {
+  test("'neighborhood(s) in X' ranks neighborhoods; 'in my neighborhood' doesn't", () => {
+    expect(parseQuestion("cheapest neighborhood in manhattan", undefined).patch.level).toBe("nta");
+    expect(parseQuestion("most expensive neighborhoods in brooklyn", undefined).patch.level).toBe("nta");
+    expect(parseQuestion("rents in my neighborhood", undefined).patch.level).toBeUndefined();
+    expect(parseQuestion("cheapest tracts in queens", undefined).patch.level).toBe("tract");
+  });
+});
+
+describe("a ZIP code with a topic", () => {
+  const zips = { "11211": [0, 0], "10027": [0, 0] };
+  const isAddress = (t: string) => addressesIn(t).length > 0;
+  test("before or after the topic, with or without 'zip'", () => {
+    expect(zipTopic("11211 rent", zips, isAddress)).toEqual({ zip: "11211", rest: "rent" });
+    expect(zipTopic("rent in 11211", zips, isAddress)).toEqual({ zip: "11211", rest: "rent" });
+    expect(zipTopic("10027 crime", zips, isAddress)).toEqual({ zip: "10027", rest: "crime" });
+    expect(zipTopic("crime in zip code 10027?", zips, isAddress)).toEqual({ zip: "10027", rest: "crime?" });
+  });
+  test("a house number before a street is still an address", () => {
+    expect(zipTopic("11211 Bedford Ave", zips, isAddress)).toBeUndefined();
+  });
+  test("a number that isn't a city ZIP, or a ZIP alone, is not a ZIP topic", () => {
+    expect(zipTopic("12345 rent", zips, isAddress)).toBeUndefined();
+    expect(zipTopic("11211", zips, isAddress)).toBeUndefined();
+  });
+});
+
+test("plain topic words open their datasets, and a named dataset still wins", () => {
+  expect(parseQuestion("is bushwick safe", places).patch.layers).toEqual(["nypd", "boro"]);
+  expect(parseQuestion("is bushwick safe", places).place?.kind).toBe("nta");
+  expect(parseQuestion("how loud is astoria", places).patch.layers).toEqual(["311x", "boro"]);
+  expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
+  expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
 });

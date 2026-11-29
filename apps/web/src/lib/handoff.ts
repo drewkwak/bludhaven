@@ -1,0 +1,53 @@
+// A question typed on a page outside the workspace (/b, /z, /t, /n) is answered in the workspace,
+// about the page it was typed on: the page hands over `/#ask=<question>&on=<bbl:…|zip:…>&label=<name>`
+// and the workspace reads it once on load. A hash, so nothing about it reaches the server or the logs.
+
+export interface Here {
+  ref: string;
+  label: string;
+}
+export interface Handoff {
+  q: string;
+  here?: Here;
+}
+
+const PAGE_RE: [RegExp, string][] = [
+  [/^\/b\/(\d{10})\b/, "bbl"],
+  [/^\/z\/(\d{5})\b/, "zip"],
+  [/^\/t\/(\d{11})\b/, "tract"],
+  [/^\/n\/([A-Z]{2}\d{2,4})\b/, "nta"],
+];
+const REF_RE = /^(bbl|zip|tract|nta):[A-Za-z0-9]{1,12}$/;
+
+/** The place a page is about, from its path: "bbl:3018520001" for /b/3018520001. */
+export function hereOf(path: string): string | undefined {
+  for (const [re, kind] of PAGE_RE) {
+    const m = re.exec(path);
+    if (m) return `${kind}:${m[1]}`;
+  }
+  return undefined;
+}
+
+export function handoffHref(q: string, here?: Here): string {
+  const p = new URLSearchParams({ ask: q.trim() });
+  if (here && REF_RE.test(here.ref)) {
+    p.set("on", here.ref);
+    p.set("label", here.label.slice(0, 80));
+  }
+  return `/#${p}`;
+}
+
+export function readHandoff(hash: string): Handoff | undefined {
+  if (!hash.startsWith("#ask=")) return undefined;
+  const p = new URLSearchParams(hash.slice(1));
+  const q = p.get("ask")?.trim().slice(0, 300);
+  if (!q) return undefined;
+  const on = p.get("on");
+  return on && REF_RE.test(on) ? { q, here: { ref: on, label: (p.get("label") ?? "").slice(0, 80) } } : { q };
+}
+
+/** A question about the place it was asked from: "this building", "my block", "here", "who owns it". */
+export const asksHere = (q: string) =>
+  /\b(this|that|my|our|the) (building|address|apartment|apt|block|street|landlord|owner|place|zip(?: code)?|neighbou?rhood|area|tract)\b|\bnext door\b|\bhere\b|\bnearby\b|\bwho owns (it|this)\b|\bnearest (subway|train|station|school)\b/i.test(
+    q,
+  );

@@ -102,6 +102,9 @@ describe("intersectionQuery", () => {
     expect(intersectionQuery("Where are pedestrians hit most?")?.measures).toEqual([{ dataset: "intersections", cat: "ped" }]);
     expect(intersectionQuery("Where can I park my bike?")).toBeUndefined();
     expect(intersectionQuery("Does a new bike lane reduce crashes?")).toBeUndefined();
+    // A named borough is the answer's place (the map frames it; the Where chip names it).
+    expect(intersectionQuery("Most dangerous intersections in Queens")?.entities).toEqual([{ kind: "borough", id: "36081" }]);
+    expect(intersectionQuery("Where do cyclists get hit most?")?.entities).toEqual([]);
   });
 });
 

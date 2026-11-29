@@ -17,6 +17,7 @@ import { Standing } from "./Standing";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
+import { busiestHref } from "./links";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -82,9 +83,13 @@ export function PlacePage({ v }: { v: PlaceView }) {
   if (ch && base) glance.push({ q: `Since ${base.period}`, a: pct(ch.pct), dim: !ch.clear,
     sub: !ch.clear ? "Within the margin of error" : cm ? `Faster than ${Math.round(cm.pct)}% of ${OFS[v.kind]}, after inflation` : "After inflation" });
   if (v.lots) glance.push({ q: "Homes", a: count(v.lots.units), sub: `On ${count(v.lots.lots)} tax lots` });
+  // The drill-down rule: a count opens the records behind it. A place's records are on the map, that
+  // dataset drawn and this place selected, where the panel names the buildings behind the count.
+  const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
+  const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
   for (const l of above.slice().sort((a, b) => b.recent! / b.total! - a.recent! / a.total!).slice(0, 3))
-    glance.push({ q: l.label, a: `${(l.recent! / l.total!).toFixed(1)}× typical`, bad: true, sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
-  const mapHref = v.kind === "tract" ? `/?sel=tract:${v.id}` : v.kind === "nta" ? `/?focus=nta:${v.id}` : `/?focus=zip:${v.id}`;
+    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: true, sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
+  const mapHref = `/?${placeParam}`;
   return (
     <Workspace
       trail={trail} rightLabel="Connected places and buildings"
@@ -107,7 +112,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <div {...stylex.props(s.strip)} id="strip">
               <EventStrip
                 lanes={lanes} start={start} end={end} label={`Records in this ${OF[v.kind]} by year`}
-                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio
+                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio laneHref={laneHref}
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
                   One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
@@ -150,7 +155,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <Panel title="Most active buildings" aside="36 months" id="buildings"
               caption={`Lots in this ${OF[v.kind]} with the most HPD violations, then the most records of any kind, in the last 36 months.`}>
               {v.lots.top.length ? (
-                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
+                <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
               ) : <Empty>No records in the last 36 months.</Empty>}
             </Panel>
           ) : null}
@@ -184,6 +189,7 @@ function PlaceStage({ v, title }: { v: PlaceView; title: string }) {
 }
 
 const s = stylex.create({
+  glanceA: { color: "inherit", textDecorationLine: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: "currentColor" } },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },

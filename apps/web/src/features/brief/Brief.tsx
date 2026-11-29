@@ -33,8 +33,8 @@ const EMPTY: string[] = [];
 export const RUN_EVENT = "bh-run";
 const INTRO_KEY = "bh-intro-hidden";
 const TRY: [string, string][] = [
-  ["406 Monroe St, Brooklyn", "that building's records"],
-  ["is 406 Monroe St a good building to rent in?", "a report card"],
+  ["475 Tompkins Ave, Brooklyn", "that building's records"],
+  ["is 475 Tompkins Ave a good building to rent in?", "a report card"],
   ["rats in Bushwick", "a map, ranked"],
   ["Williamsburg vs Bushwick", "side by side"],
 ];
@@ -97,7 +97,7 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
       <ul {...stylex.props(s.list)}>
         {shown.map((c) => (
           <li key={c.id} {...stylex.props(s.card)}>
-            <button type="button" onClick={() => nav({ steps: [], ...c.go, q: c.q }, { push: true })} {...stylex.props(s.q)}>{c.q}</button>
+            <button type="button" onClick={() => nav({ ...c.go, q: c.q }, { push: true, fresh: true })} {...stylex.props(s.q)}>{c.q}</button>
             <div {...stylex.props(s.meta)}>
               {c.values.length ? <Spark values={c.values} w={56} h={14} /> : null}
               <span {...stylex.props(s.why)}>{c.why}</span>
@@ -114,7 +114,7 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
-                <button type="button" onClick={() => nav({ steps: [], layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, year: undefined, sel: [], rank: undefined, q: undefined }, { push: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, q: f.text }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)}>{f.caveat}</span>

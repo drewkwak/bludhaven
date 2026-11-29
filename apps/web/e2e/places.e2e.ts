@@ -41,7 +41,7 @@ test("Sun shows which floors get direct sun through a day, and the clock moves i
   const errors = await open(page, "/b/3018520001");
   await page.getByRole("button", { name: "Sun" }).click();
   await page.getByRole("button", { name: "Dec 21" }).click();
-  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sun up about/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sunrise 7:1\d AM, sunset 4:3\d PM/ })).toBeVisible();
   const clock = page.getByRole("slider", { name: "Time of day" });
   await clock.fill("720");
   await expect(page.getByRole("img", { name: /^Sun on 475 Tompkins Avenue: 475 Tompkins Avenue, 12:00 PM · sun 2\d° up in the south/ })).toBeVisible();
@@ -66,7 +66,7 @@ test("a lot that doesn't exist says so, and isn't indexed", async ({ page }) => 
 });
 
 test("an address picked in the command line opens its building page", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   const box = page.getByRole("combobox", { name: "Ask about any place or dataset" });
   await box.fill("475 tompkins");
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
@@ -131,4 +131,32 @@ test("on a narrower window the building page's columns stack instead of drawing 
   expect(mid && right).toBeTruthy();
   expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
   expect(right!.height).toBeGreaterThan(100);
+});
+
+test("a record type on a tract page opens those records on the map, the tract selected", async ({ page }) => {
+  await open(page, "/t/36047026900");
+  const link = page.getByRole("link", { name: /: show the records$/ }).first();
+  // The fixture has no lot-level files, so the named buildings are checked on staging; here the
+  // link must land on the map with that dataset drawn and the tract selected.
+  const name = (await link.textContent())!;
+  await link.click();
+  await expect(page).toHaveURL(/[?&]layers=[^&]+&sel=tract:36047026900/);
+  await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText(name);
+});
+
+test("a question typed on a building page is about that building", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  await page.keyboard.press("ControlOrMeta+k");
+  const box = page.getByRole("searchbox", { name: /^Ask about 475 Tompkins Avenue/ });
+  await expect(box).toBeFocused();
+  await box.fill("Are there rats on this block?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/e=lot(?::|%3A)3018520001/);
+  expect(page.url()).not.toContain("#ask=");
+  await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
+});
+
+test("a ZIP page has the command line too", async ({ page }) => {
+  await open(page, "/z/11216");
+  await expect(page.getByRole("searchbox", { name: /^Ask about ZIP 11216/ })).toBeVisible();
 });
