@@ -53,7 +53,7 @@ export interface QualityIssue {
   level?: QualityLevel;
   year?: number;
   /** Area IDs it concerns, at most 20. */
-  areas?: string[];
+  areas?: readonly string[];
   /** One plain sentence a reader can act on. */
   summary: string;
 }
@@ -67,18 +67,18 @@ export interface QualityBreak {
 
 export interface MeasureQuality {
   /** The source caps the measure: values at `at` (source units, before inflation) mean "at least". */
-  topcoded?: { at: number; share: number; years?: number[]; /** A dataset with the same measure uncapped. */ uncapped?: string };
-  bottomcoded?: { at: number; share: number; years?: number[] };
+  topcoded?: { at: number; share: number; years?: readonly number[]; /** A dataset with the same measure uncapped. */ uncapped?: string };
+  bottomcoded?: { at: number; share: number; years?: readonly number[] };
   /** Source values that meant "missing" and were dropped. */
-  sentinels?: number[];
+  sentinels?: readonly number[];
   /** A rate of this measure needs at least this many residents or homes under it to be ranked. */
   min_denominator?: { per: "residents" | "homes"; n: number };
   /** Survey margins: areas over cv_max are flagged unreliable; share is of areas with a value. */
   reliability?: { cv_max: number; share_unreliable: number };
   /** Reporting changes: a trend or change across one of these years compares two different things. */
-  breaks?: QualityBreak[];
+  breaks?: readonly QualityBreak[];
   /** The levels fine enough to rank at. Absent means every level the cubes publish. */
-  rank_levels?: QualityLevel[];
+  rank_levels?: readonly QualityLevel[];
   /** Areas flagged held or unreliable, by level, in the latest year. */
   held?: Partial<Record<QualityLevel, number>>;
 }
@@ -91,15 +91,15 @@ export interface DatasetQuality {
   /** The newest data is older than the source's cadence allows. */
   stale?: boolean;
   /** Keyed by measure as cube entries name it. */
-  measures: Record<string, MeasureQuality>;
-  issues: QualityIssue[];
+  measures: Readonly<Record<string, MeasureQuality>>;
+  issues: readonly QualityIssue[];
 }
 
 /** pub/quality.json: every dataset's issues in one file, for the report and the ops page. */
 export interface QualityReport {
   version: number;
   generated_at: string;
-  datasets: Record<string, { issues: QualityIssue[]; held: number; stale?: boolean }>;
+  datasets: Record<string, { issues: readonly QualityIssue[]; held: number; stale?: boolean }>;
   totals: Partial<Record<QualityCheck, number>>;
 }
 
