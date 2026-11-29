@@ -126,7 +126,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         <div {...stylex.props(s.colHead, s.names)} />
         <div {...stylex.props(s.colHead)} />
         <div {...stylex.props(s.num, s.colHead)}>{recentLabel}</div>
-        <div {...stylex.props(s.num, s.colHead)}>{totalLabel}</div>
+        <div {...stylex.props(s.num, s.colHead, s.totalCol)}>{totalLabel}</div>
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
@@ -149,7 +149,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
             {l.note ? <div {...stylex.props(s.num, s.dim, ratio ? s.span3 : s.span2)}>{l.note}</div> : (
               <>
                 <div {...stylex.props(s.num, !!focus && focus !== l.key && s.faded, focus === l.key && s.numOn)}>{laneHref && l.recent ? <a href={laneHref(l.key)} tabIndex={-1} {...stylex.props(s.laneA)}>{count(l.recent)}</a> : l.recent != null ? count(l.recent) : "–"}</div>
-                <div {...stylex.props(s.num, s.dim)}>{l.total != null ? count(l.total) : "–"}</div>
+                <div {...stylex.props(s.num, s.dim, s.totalCol)}>{l.total != null ? count(l.total) : "–"}</div>
                 {ratio ? <Ratio v={l.recent} typical={l.total} /> : null}
               </>
             )}
@@ -271,6 +271,8 @@ const s = stylex.create({
   hatch: { fill: data.noDataHatch },
   num: { textAlign: "right", fontSize: t.md, color: color.fg, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   dim: { color: color.fg3 },
+  // On a phone the total column is 0 wide; its text is hidden rather than spilling past the page.
+  totalCol: { overflow: { default: null, [media.phone]: "hidden" }, visibility: { default: null, [media.phone]: "hidden" } },
   span2: { gridColumn: "span 2", fontSize: t.sm },
   span3: { gridColumn: "span 3", fontSize: t.sm },
   axis: { position: "relative", height: "22px", borderTop: `1px solid ${color.rule2}`, marginTop: "4px" },

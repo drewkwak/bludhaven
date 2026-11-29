@@ -14,6 +14,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
   are too close, only the later one is labeled (the line for each stays).
 
+## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
+
+- The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
+  play buttons are never cut off at the bottom of the window.
+- Its text is larger: the legend title, notes and keys, the scale labels, the timeline's names,
+  values and years, and the play buttons.
+- On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
+  rent chart's key wraps, and the records table hides its total column.
 ## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
 
 - Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does

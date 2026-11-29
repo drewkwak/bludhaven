@@ -3,8 +3,11 @@ import { open } from "./helpers";
 
 // No page and no panel scrolls sideways. A grid list with an auto column once grew to the width of a
 // one-line note, and the home dossier could be scrolled 750 px to the right. Every page is checked at
-// the three laptop widths; the window and every box that scrolls must be no wider than they show.
+// a phone width and the three laptop widths; the window and every box that scrolls must be no wider
+// than they show.
+const PHONE = { width: 390, height: 844 };
 const SIZES = [
+  PHONE,
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
   { width: 1512, height: 982 },
@@ -19,12 +22,13 @@ const PAGES: [string, string][] = [
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
-  ["a building", "/b/3018520099"],
+  ["a building", "/b/3018520001"],
   ["the catalog", "/catalog"],
   ["the changelog", "/changelog"],
   ["the places list", "/places"],
   ["a neighborhood page", "/n/BK0302"],
 ];
+
 
 /** The window and each scrolling box whose content is wider than the box. */
 function sideways(page: Page) {
@@ -51,5 +55,29 @@ for (const size of SIZES)
         await open(page, path);
         await page.waitForLoadState("networkidle");
         expect(await sideways(page)).toEqual([]);
+      });
+  });
+
+// The legend and timeline under the map sit in a row of their own. When the legend took a second
+// line, the year axis and the play buttons ran off the bottom of the window (1440 × 900). The
+// first-timer guide at "/" has no timeline, so it is left out.
+const WORKSPACE = PAGES.filter(([, path]) => path.startsWith("/?"));
+for (const size of SIZES.filter((x) => x.width >= 1280))
+  test.describe(`${size.width}×${size.height}`, () => {
+    test.use({ viewport: size });
+    for (const [name, path] of WORKSPACE)
+      test(`${name}: the timeline fits above the window's bottom`, async ({ page }) => {
+        await open(page, path);
+        await page.waitForLoadState("networkidle");
+        const cut = await page.getByRole("region", { name: "Legend and timeline" }).evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const out: string[] = [];
+          if (box.bottom > innerHeight + 1) out.push(`the row ends at ${Math.round(box.bottom)} px in ${innerHeight}`);
+          for (const c of el.querySelectorAll<HTMLElement>("button, canvas"))
+            if (c.getBoundingClientRect().bottom > Math.min(box.bottom, innerHeight) + 1)
+              out.push(`${c.getAttribute("aria-label") ?? c.tagName.toLowerCase()} ends at ${Math.round(c.getBoundingClientRect().bottom)} px`);
+          return out;
+        });
+        expect(cut).toEqual([]);
       });
   });
