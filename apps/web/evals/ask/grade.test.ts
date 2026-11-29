@@ -162,6 +162,21 @@ describe("Ask-3 grading", () => {
     const failing: RunAI = async () => { throw new Error("3030: Dictionary should have at most 255 items"); };
     expect((await decide(failing, big, "evictions in the Bronx")).unsure).toContain("decision model failed");
   });
+  test("a day and night split is only asked about when the question says when", async () => {
+    const n311 = { ...ds("noise311", "count", [{ key: "day", label: "Day" }, { key: "night", label: "Night" }, { key: "unknown", label: "Unknown" }]), levels: ["tract", "nta", "zip"] };
+    const both: AskCatalog = { ...cat, datasets: [...datasets, n311], byId: new Map([...datasets, n311].map((d) => [d.id, d])) };
+    let calls = 0;
+    const run: RunAI = async (_m, input) => {
+      calls++;
+      const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
+      const all: Record<string, unknown> = { kind: { choice: "data", probabilities: { data: 0.9 } }, dataset: { choice: "noise311", probabilities: { noise311: 0.9 } }, cat: { choice: "night", probabilities: { night: 0.9 } } };
+      return { answers: Object.fromEntries(qs.map((k) => [k, all[k] ?? { choice: "none", probabilities: { none: 0.9 } }])), usage: {} };
+    };
+    expect((await decide(run, both, "noise complaints in Bushwick")).spec?.cat).toBeUndefined();
+    expect(calls).toBe(1);
+    expect((await decide(run, both, "noise complaints at night in Bushwick")).spec?.cat).toBe("night");
+    expect(calls).toBe(3);
+  });
   test("a stray ranking is dropped when the question has no ranking word", async () => {
     const run: RunAI = async (_m, input) => {
       const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
