@@ -33,3 +33,4 @@ export function mapHref(f: Pick<Finding, "go">) {
   const s = serializeSearch({ ...DEFAULT_SEARCH, layers: f.go.layers as LayerId[], ...(f.go.focus ? { focus: f.go.focus } : {}), ...(f.go.cat ? { cat: f.go.cat } : {}) });
   return `/?${new URLSearchParams(Object.entries(s).map(([k, v]) => [k, String(v)]))}`;
 }
+

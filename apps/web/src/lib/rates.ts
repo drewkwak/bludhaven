@@ -7,12 +7,8 @@ import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
-export type Per = "residents" | "homes";
-/** Below this, a rate per 1,000 swings on a handful of records. */
-export const MIN_DENOMINATOR: Record<Per, number> = { residents: 500, homes: 200 };
-
-/** Housing records are counted per home; everything else per resident. */
-export const perFor = (domain: string): Per => (domain === "housing" || domain === "buildings" ? "homes" : "residents");
+import { MIN_DENOMINATOR, type Per } from "./per";
+export { MIN_DENOMINATOR, perFor, type Per } from "./per";
 
 export interface RateRow { id: string; v: number; n: number; den: number }
 
