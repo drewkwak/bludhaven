@@ -61,10 +61,14 @@ async function warehouseFacts(d: Duck, ids: Record<Level, string[]>, nowYear: nu
     WHERE value IN (${CENSUS_SENTINELS.join(",")}) GROUP BY ALL ORDER BY ALL`);
   const years = await d.all<{ ds: string; years: number[]; n: number }>(`SELECT ds, list(DISTINCT yr ORDER BY yr) "years", count(*)::INT n FROM o WHERE yr < 1902 OR yr > ${nowYear + 1} GROUP BY ds`);
   const neg = await d.all<{ ds: string; measure: string }>(`SELECT DISTINCT ds, measure FROM o WHERE value < 0 AND geo_type IN ('tract','nta','zip') ORDER BY ALL`);
-  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`SELECT o.ds, o.measure, o.geo_type lv, o.yr,
-      sum(greatest(o.value, 0))::DOUBLE pos, count(*) FILTER (WHERE o.value < 0)::INT neg FROM o
-      JOIN ids ON ids.lv = o.geo_type AND ids.id = o.geo_id
-      WHERE o.geo_vintage = 2020 AND o.month IS NULL AND o.yr IS NOT NULL AND o.value IS NOT NULL GROUP BY ALL`);
+  // Only the newest build's observations: an older build's files (a year counted while it was still
+  // "to date") can sit beside the current ones and would double that year.
+  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`
+    WITH cur AS (SELECT * FROM o QUALIFY coalesce(source_version, '') = max(coalesce(source_version, '')) OVER (PARTITION BY ds))
+    SELECT cur.ds, cur.measure, cur.geo_type lv, cur.yr,
+      sum(greatest(cur.value, 0))::DOUBLE pos, count(*) FILTER (WHERE cur.value < 0)::INT neg FROM cur
+      JOIN ids ON ids.lv = cur.geo_type AND ids.id = cur.geo_id
+      WHERE cur.geo_vintage = 2020 AND cur.month IS NULL AND cur.yr IS NOT NULL AND cur.value IS NOT NULL GROUP BY ALL`);
   const shared = await d.all<{ source: string; dss: string[] }>(`SELECT src AS source, list(DISTINCT ds ORDER BY ds) dss FROM o WHERE src NOT LIKE 'acs%' GROUP BY src HAVING count(DISTINCT ds) > 1 ORDER BY src`);
   const sharedBy = new Map<string, { source: string; with: string[] }[]>();
   for (const s of shared) for (const ds of s.dss) (sharedBy.get(ds) ?? sharedBy.set(ds, []).get(ds)!).push({ source: s.source, with: s.dss.filter((x) => x !== ds) });
@@ -161,8 +165,8 @@ export function judgeCube(entry: Pick<CubeEntry, "unit" | "measure" | "periods" 
  * net loss read as 65,534) or were cut at the cell's limit. Places below zero have no value in the
  * cube, so the source's total leaves them out too. Dollar cubes (medians) don't add up and are skipped.
  */
-export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale">, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
-  if (!source || entry.unit === "usd") return null;
+export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale"> & { measure?: string }, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
+  if (!source || entry.unit === "usd" || /\b(median|mean|average|avg|rate|share|pct|eui)/i.test(entry.measure ?? "")) return null;
   const y = cube.years.find((x) => x.year === year);
   if (!y) return null;
   const scale = entry.scale ?? 1;
@@ -244,7 +248,7 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
         areas: areas.slice(0, MAX_AREAS),
         summary: `${areas.length === 1 ? `One ${ID_LEVEL[level]} ${what}` : `${plural(areas.length, ID_LEVEL[level])}: each ${what}`} (${ys.length === 1 ? ys[0] : `${ys[0]}–${ys.at(-1)}`}); kept on the map, left out of ranks.` });
     }
-    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`));
+    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`), v.latest);
     if (off) issues.push({ check: "scale", severity: "warn", measure: meas, level, year: v.latest,
       summary: `The published ${ID_LEVEL[level]} cells add up to ${Math.round(off.cube).toLocaleString("en-US")}, but the source's ${ID_LEVEL[level]} values add up to ${Math.round(off.source).toLocaleString("en-US")}: the cube misreports this measure (cells wrapped or cut), so don't use it until it is rebuilt.` });
     if (v.coarse) (coarseAt.get(meas) ?? coarseAt.set(meas, new Set()).get(meas)!).add(level);

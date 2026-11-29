@@ -28,6 +28,7 @@ import { readTile, TILE_PATH } from "../../../tiles/src/handler";
 import { SCHEMA, ftsText } from "../../../../packages/pipeline/src/indexes/addresses";
 import { PMTiles, type Source } from "pmtiles";
 import { writePmtiles } from "./pmtiles";
+import { inventFootprints } from "./footprints";
 
 const { values: args } = parseArgs({ options: { from: { type: "string" }, paths: { type: "string" }, out: { type: "string" } } });
 if (!args.from || !args.paths) throw new Error("usage: build.ts --from <bucket>/pub --paths <recorded paths> [--out <tar.gz>]");
@@ -80,7 +81,7 @@ for (const p of recorded) {
     basemapTiles.set(name!, list);
     continue;
   }
-  if (p.startsWith("buildings/") || p === "manifest.json" || p.startsWith("manifests/buildings/")) continue;
+  if (p.startsWith("buildings/") || p.startsWith("footprints/") || p === "manifest.json" || p.startsWith("manifests/buildings/") || p.startsWith("manifests/footprints/")) continue;
   if (await Bun.file(join(FROM, p)).exists()) await copy(p);
 }
 for (const name of tileNames) {
@@ -129,7 +130,11 @@ const buildings: DatasetManifest = {
   changes: { kind: "publish", summary: "Test fixture: three invented lots" },
 };
 await put("manifests/buildings/fixture.json", buildings);
-await put("manifest.json", { ...root, datasets: { ...root.datasets, buildings: { version: "fixture", manifest: "manifests/buildings/fixture.json", refreshed_at: at } } });
+// Invented outlines around the same block, for the 3D view (footprints.ts).
+await put("manifests/footprints/fixture.json", await inventFootprints(put, at));
+await put("manifest.json", { ...root, datasets: { ...root.datasets,
+  buildings: { version: "fixture", manifest: "manifests/buildings/fixture.json", refreshed_at: at },
+  footprints: { version: "fixture", manifest: "manifests/footprints/fixture.json", refreshed_at: at } } });
 
 // A tiny address index: real address points (no names), enough for the search box.
 await mkdir(join(stage, "work"), { recursive: true });

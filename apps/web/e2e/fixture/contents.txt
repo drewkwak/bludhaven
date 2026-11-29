@@ -43,6 +43,15 @@ cubes/restaurants/restaurants.tract.2020.series.645c9be2.bin
 cubes/sales/sales.nta.2020.series.00761f89.bin
 cubes/sales/sales.tract.2020.series.d9aec24e.bin
 cubes/sales/sales.zip.2020.series.8e4940ba.bin
+footprints/fixture/cells/119_101.json
+footprints/fixture/cells/119_102.json
+footprints/fixture/cells/119_103.json
+footprints/fixture/cells/120_101.json
+footprints/fixture/cells/120_102.json
+footprints/fixture/cells/120_103.json
+footprints/fixture/cells/121_101.json
+footprints/fixture/cells/121_102.json
+footprints/fixture/cells/121_103.json
 geo/borough.ids.32427718.json
 geo/labels.5d23ee11.json
 geo/nta-2020.ids.6692cd84.json
@@ -266,6 +275,7 @@ manifests/food-scrap-drop-off-locations-in/2026-11-29T0026Z-457fce.json
 manifests/food-service-establishment-2/2026-11-28T2337Z-df80f1.json
 manifests/food-service-establishment-last/2026-11-29T0011Z-8d95f3.json
 manifests/food-service-establishment/2026-11-28T2330Z-33069c.json
+manifests/footprints/fixture.json
 manifests/forestry-planting-spaces/2026-11-28T2313Z-12a4d4.json
 manifests/forestry-service-requests/2026-11-28T2323Z-87cfab.json
 manifests/forestry-work-orders/2026-11-28T2327Z-5ff758.json

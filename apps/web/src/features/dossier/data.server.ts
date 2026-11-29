@@ -250,7 +250,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const [pl, geo] = await Promise.all([places(), manifest("geo")]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth, worthLot, openViol] = await Promise.all([
+  const [rent, owner, around, network, worth, worthLot, openViol, foot] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
@@ -258,6 +258,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
     (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
     openViolationsAt(bbl).catch(() => null),
+    manifest("footprints").catch(() => undefined),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -275,6 +276,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     worth,
     worthLot,
     openViol,
+    footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -287,7 +289,9 @@ async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> 
   if (!p) return null;
   const path = `${p}${bbl.slice(0, 4)}.json`;
   const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
-  return f ? { open: f.open ?? {}, worst: openViolationsOf(f) } : null;
+  if (!f) return null;
+  const onFloors = openViolationsOf(f, 10).flatMap((x) => (x.story != null ? [{ cls: x.cls, story: x.story }] : []));
+  return { open: f.open ?? {}, worst: openViolationsOf(f), onFloors };
 }
 
 async function ownerOf(name: string | undefined, prefix: string | undefined) {
