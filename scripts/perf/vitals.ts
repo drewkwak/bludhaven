@@ -24,7 +24,7 @@ if (!/^https?:\/\//.test(origin)) {
 type Budget = { fcp: number; lcp: number; cls: number; tbt: number };
 const { vitals } = (await Bun.file("scripts/gates/budgets.json").json()) as { vitals: { runs: number; pages: Record<string, Budget> } };
 
-type Metrics = Budget & { score: number; bytes: number };
+type Metrics = Budget & { score: number; bytes: number; shifts: string[]; lcpNode: string };
 const dir = mkdtempSync(join(tmpdir(), "vitals-"));
 
 /** One Lighthouse run, tried up to three times: a trace can fail to record (NO_NAVSTART). */
@@ -47,9 +47,19 @@ function runOnce(url: string, i: number): Metrics {
     { stdout: "pipe", stderr: "pipe" },
   );
   if (p.exitCode !== 0) throw new Error(`lighthouse failed on ${url}: ${p.stderr.toString().slice(-500)}`);
-  const r = JSON.parse(readFileSync(out, "utf8")) as { audits: Record<string, { numericValue?: number }>; categories: { performance: { score: number } } };
+  type Node = { selector?: string; nodeLabel?: string };
+  const r = JSON.parse(readFileSync(out, "utf8")) as {
+    audits: Record<string, { numericValue?: number; details?: { items?: { type?: string; score?: number; node?: Node }[] } }>;
+    categories: { performance: { score: number } };
+  };
   const a = (k: string) => r.audits[k]?.numericValue ?? NaN;
+  const label = (n?: Node) => `${n?.selector ?? "?"} "${(n?.nodeLabel ?? "").slice(0, 50)}"`;
+  // What moved and what painted last, so a failing run says where to look.
+  const shifts = (r.audits["layout-shifts"]?.details?.items ?? []).filter((x) => (x.score ?? 0) > 0.001).slice(0, 4).map((x) => `${(x.score ?? 0).toFixed(3)} ${label(x.node)}`);
+  // Lighthouse 13 lists the LCP element as the node entry of its LCP breakdown.
+  const lcpNode = label(r.audits["lcp-breakdown-insight"]?.details?.items?.find((x) => x.type === "node") as Node | undefined);
   return {
+    shifts, lcpNode,
     fcp: a("first-contentful-paint"), lcp: a("largest-contentful-paint"), cls: a("cumulative-layout-shift"), tbt: a("total-blocking-time"),
     score: Math.round(r.categories.performance.score * 100), bytes: a("total-byte-weight"),
   };
@@ -88,7 +98,9 @@ for (const [path, b] of Object.entries(vitals.pages)) {
     console.log(rows.at(-1));
     continue;
   }
-  const m = Object.fromEntries((["fcp", "lcp", "cls", "tbt", "score", "bytes"] as const).map((k) => [k, median(runs.map((x) => x[k]))])) as Metrics;
+  const m = Object.fromEntries((["fcp", "lcp", "cls", "tbt", "score", "bytes"] as const).map((k) => [k, median(runs.map((x) => x[k]))])) as unknown as Metrics;
+  const worst = runs.reduce((w, x) => (x.cls > w.cls ? x : w));
+  console.log(`  ${path}: LCP element ${worst.lcpNode}${worst.shifts.length ? `; shifts ${worst.shifts.join(" · ")}` : ""}`);
   const over = reportOnly ? [] : KEYS.filter((k) => m[k] > b[k]);
   if (over.length) failed++;
   const cell = (k: (typeof KEYS)[number]) => `${k === "cls" ? m.cls.toFixed(3) : Math.round(m[k])} / ${b[k]}${over.includes(k) ? " ✗" : ""}`;
