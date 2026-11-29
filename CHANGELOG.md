@@ -14,6 +14,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
+
+## 2026-11-29 10:30 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+
 ## 2026-11-29 10:20 — The right distance between three homes
 
 - With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
