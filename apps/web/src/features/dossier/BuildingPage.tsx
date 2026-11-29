@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "./Page";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
+import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
@@ -117,8 +118,9 @@ export function BuildingPage({ v }: { v: BuildingView }) {
             <Section title="Rent in this tract" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
               caption={<>
                 Median gross rent in {place.tractName?.replace("Census tract", "tract") ?? "this tract"}, all renter households, not this building.
-                The band is the 90% margin of error. Each point is a five-year ACS estimate, so neighboring points share years. Hollow points are top-coded.
-                Source: {v.rent.source}.
+                The band is the 90% margin of error; the dashed line is the neighborhood and the dotted line the typical tract in the city. Each point is a
+                five-year ACS estimate, so neighboring points share years. Hollow points are top-coded. Below, the tract against all {v.rent.stand?.amount?.of.toLocaleString("en-US") ?? ""} tracts,
+                on the map's color key. Source: {v.rent.source}.
               </>}>
               <p {...stylex.props(s.rentLede)}>
                 <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month{latest.m != null ? ` (${moeUsd(latest.m, latest.v!)})` : ""} in {latest.period}
@@ -126,7 +128,8 @@ export function BuildingPage({ v }: { v: BuildingView }) {
                   ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation.</>
                   : <>, {pct(ch.pct)} since {base!.period} after inflation, which is within the margin of error, so not a clear change.</>) : "."}
               </p>
-              <RentBand rent={v.rent} />
+              <RentBand rent={v.rent} label="This tract" />
+              {v.rent.stand ? <div {...stylex.props(s.stand)}><Standing stand={v.rent.stand} period={latest.period} of="tracts" name="This tract" /></div> : null}
             </Section>
           ) : null}
         </>
@@ -170,6 +173,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
 
 
 const s = stylex.create({
+  stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "16px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
   more: { marginTop: "6px", marginBottom: 0, fontSize: "0.75rem", opacity: 0.7 },
 });

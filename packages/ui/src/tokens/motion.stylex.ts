@@ -12,6 +12,8 @@ export const motion = stylex.defineVars({
   sheet: { default: "240ms", [REDUCED]: "0ms" },
   relief: "240ms",
   tooltipDelay: "400ms",
+  /** Between the parts of an answer as they enter, one after another (kept short: 3 parts ≈ 100 ms). */
+  stagger: { default: "35ms", [REDUCED]: "0ms" },
   /** One sweep of an indeterminate progress line. */
   working: { default: "1100ms", [REDUCED]: "0ms" },
   pressScale: { default: "0.97", [REDUCED]: "1" },

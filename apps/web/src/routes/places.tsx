@@ -1,9 +1,11 @@
-// /places: the directory of every neighborhood and ZIP page. The page is a lazy chunk.
-import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+// /places: the directory of every neighborhood and ZIP page. The page is split into its own
+// chunk by the router: preloaded when the page is served, fetched on demand on a client navigation.
+import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { directoryOf } from "../features/seo/directory";
 import { loadPlacesIndex } from "../features/seo/directory.server";
 import { graph, seoHead, siteOf } from "../features/seo/head";
+import { PlacesRoute } from "../features/seo/PlacesPage";
 
 const getDirectory = createServerFn({ method: "GET" }).handler(async () => {
   try {
@@ -31,5 +33,5 @@ export const Route = createFileRoute("/places")({
       ] }]),
     });
   },
-  component: lazyRouteComponent(() => import("../features/seo/PlacesPage"), "PlacesRoute"),
+  component: PlacesRoute,
 });

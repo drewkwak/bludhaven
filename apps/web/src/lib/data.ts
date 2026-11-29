@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { decodeDataset, type Cube, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import type { Cube, DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { pubCube, pubJson } from "./pub";
 
 /** A promise's value as state; keeps the last value while the next one loads (no flash). */
@@ -59,10 +59,21 @@ export function loadManifest(root: RootManifest, inline: Record<string, DatasetM
   if (!entry) return Promise.resolve(undefined);
   let p = manifests.get(id);
   if (!p) {
-    p = pubJson<unknown>(entry.manifest).then((j) => decodeDataset(j)).catch(() => undefined);
+    p = pubJson<unknown>(entry.manifest).then(asDataset).catch(() => undefined);
     manifests.set(id, p);
   }
   return p;
+}
+
+/**
+ * A dataset manifest fetched in the browser. The pipeline validates every manifest against C4
+ * before it publishes, and the server decodes the ones it inlines; here a shape check is enough,
+ * which keeps Effect's schema runtime (about 25 KB gzip) out of the client bundle.
+ */
+export function asDataset(j: unknown): DatasetManifest {
+  const m = j as Partial<DatasetManifest> | null;
+  if (!m || typeof m !== "object" || typeof m.dataset !== "string" || typeof m.cubes !== "object" || m.cubes === null) throw new Error("not a dataset manifest");
+  return m as DatasetManifest;
 }
 
 /** The headline cube of an event dataset at the finest level it has (tract, then NTA, then ZIP). */
@@ -74,7 +85,10 @@ export function headlineCube(m: DatasetManifest) {
   return Object.values(m.cubes)[0];
 }
 
-/** Dataset details (source, link, notes, licence): a separate chunk, loaded once when first needed. */
-export function useDetails() {
-  return useAsync(() => import("@bludhaven/catalog").then((m) => m.loadDatasetDetails()), []).data;
+/**
+ * Dataset details (source, link, notes, licence): a separate chunk (about 25 KB), loaded once and
+ * only when something on screen needs it, never for the first view.
+ */
+export function useDetails(when = true) {
+  return useAsync(when ? () => import("@bludhaven/catalog").then((m) => m.loadDatasetDetails()) : null, [when]).data;
 }

@@ -24,12 +24,13 @@ import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
-import { AnswerCard, type AskState } from "../ask/AnswerCard";
+import { AnswerCard, type AskState, type Next } from "../ask/AnswerCard";
 import { ReportView } from "../ask/Report";
 import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import { bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { bblForBin, type Building } from "../../lib/building";
 
@@ -119,8 +120,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat) : undefined; } : null,
-    [primaryDs, search.year, search.cat],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined) : undefined; } : null,
+    [primaryDs, search.year, search.cat, search.lens, search.from],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Brushing and list hover in the dossier light areas on the map.
@@ -159,7 +160,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const caption = !r ? undefined
     : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : search.steps.some((x) => x.kind === "set")
@@ -178,8 +179,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const neutralView = search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure");
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.top)) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap" });
-  if (!neutralView && !evFrame && fr?.areas.some((a) => a.k === -1)) keys.push({ kind: "hatch", label: "Hatched: no estimate published" });
+  // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
+  // legend does not jump when they appear (CLS).
+  const pending = !fr;
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws.
@@ -189,16 +193,25 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const runAsk = useCallback((q: string, deep = false) => {
     askCtl.current?.abort();
     const ctl = (askCtl.current = new AbortController());
-    setAsk({ status: "asking", q, deep });
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep)
+    setAsk({ status: "asking", q, deep, steps: [] });
+    const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
+    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep)
       .then((a) => {
         if (ctl.signal.aborted) return;
         askedRef.current = { q, how: a.how };
-        if (Object.keys(a.search).length) nav({ ...parseSearch(a.search), q }, { push: true });
+        if (Object.keys(a.search).length) {
+          const next = parseSearch(a.search);
+          nav({ ...next, q }, { push: true });
+          // The map frames what the answer is about: the focused place, or the asked tract.
+          const f = parseFocus(next.focus, places);
+          const tr = next.sel[0]?.startsWith("tract:") ? places?.tract[next.sel[0].slice(6)] : undefined;
+          if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
+          else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
+        }
         setAsk({ status: "done", answer: a });
       })
       .catch((e: unknown) => { if (!ctl.signal.aborted) setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" }); });
-  }, [nav, search]);
+  }, [nav, search, places]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
@@ -206,6 +219,28 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank]);
+  // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
+  const answer = ask?.status === "done" ? ask.answer : undefined;
+  const askLayout = answer ? layoutOf(answer) : undefined;
+  const nychaGroups = useMemo(() => {
+    if (!measure || !setFile || !fr) return undefined;
+    if (measure.rel === "compare") return [{ label: "Near NYCHA", ids: tractsFor(setFile, "around", fr.ids) }, { label: "Away from NYCHA", ids: tractsFor(setFile, "outside", fr.ids) }];
+    if (!stepTracts) return undefined;
+    const rest = new Set(fr.ids.filter((id) => !stepTracts.has(id)));
+    const lit = measure.rel === "inside" ? "Inside NYCHA" : measure.rel === "outside" ? "Away from NYCHA" : "Near NYCHA";
+    return [{ label: lit, ids: stepTracts }, { label: "Every other tract", ids: rest }];
+  }, [measure?.rel, setFile, fr, stepTracts]);
+  const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
+  const askBody = useMemo(() => (answer && askLayout && r
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough })
+    : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough]);
+  const askNext = useMemo((): Next[] => {
+    if (!answer) return [];
+    if (askLayout === "closest")
+      return answer.followups.map((f) => { const id = suggestedLayer(f, LAYER_INFO); return id ? { kind: "view" as const, label: f, patch: { layers: [id, "boro"], cat: undefined, rank: undefined, steps: [] } } : { kind: "ask" as const, label: f }; });
+    const views = nextViews(search, { placeName: focus?.name, focus, ev: evFrame }).map((v) => ({ kind: "view" as const, ...v }));
+    return [...views, ...modelFollowups(answer).map((f) => ({ kind: "ask" as const, label: f }))].slice(0, 4);
+  }, [answer, askLayout, search, focus?.name, evFrame]);
 
   // Every change of the question is a step in the Casefile (camera moves are not).
   const serial = serializeSearch(search);
@@ -292,7 +327,14 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
+        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
+          onView={(v) => {
+            if (!answer) return;
+            const a = localAnswer(answer, v.label, { ...search, ...v.patch });
+            askedRef.current = { q: a.q, how: a.how };
+            nav({ ...v.patch, q: a.q }, { push: true });
+            setAsk({ status: "done", answer: a });
+          }} onHover={setListHover} onPick={(id) => select(id, "list")}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} /> : null}
         {building ? (
@@ -304,7 +346,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
-          <Dossier boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
+          <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />
         </div>

@@ -58,6 +58,8 @@ export interface PointSource {
   topK?: number;
   /** Categories that always get their own cube (matched case-insensitively, by substring). */
   keep?: string[];
+  /** Raw values that start with `match` (case-insensitively) join one category with this label. */
+  catGroups?: { match: string; label: string }[];
   where?: string;
   /** measure -> aggregation. The first is the headline measure. */
   measures: Record<string, Agg>;
@@ -107,6 +109,8 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
     cat: "complaint_type", topK: 15, measures: { requests: "count" }, from: 2020, grain: "year",
+    // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
+    catGroups: [{ match: "noise", label: "Noise" }],
   },
   {
     dataset: "collisions", name: "Motor vehicle collisions",

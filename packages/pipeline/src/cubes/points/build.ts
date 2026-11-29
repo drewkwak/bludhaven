@@ -20,6 +20,7 @@ import { openStore, publishDataset, putHashed, PUB } from "../../publish/publish
 import { rawDir, type PartMeta } from "../../sources/points/pull";
 import { refPath } from "../../sources/points/refs";
 import { judgeCategories, sentenceCase } from "../../sources/points/quality";
+import TIER2 from "../../sources/points/tier2.points.gen.json";
 import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/sources";
 
 const LEVELS = [
@@ -41,6 +42,21 @@ const nice = (v: number) => {
 };
 export const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unknown";
 const title = sentenceCase;
+const GENERATED = new Set((TIER2 as { dataset: string }[]).map((t) => t.dataset));
+/** Raw category value → its cube key and label: the largest topK, kept ones and groups get their own; the rest "Other". */
+export function catMapping(s: Pick<PointSource, "cat" | "topK" | "keep" | "catGroups" | "labelStyle" | "catLabels">, ranked: string[]) {
+  const topK = s.topK ?? 8;
+  const keepRx = (s.keep ?? []).map((k) => k.toLowerCase());
+  const mapping = new Map<string, { key: string; label: string }>();
+  ranked.forEach((c, i) => {
+    const group = s.catGroups?.find((g) => c.toLowerCase().startsWith(g.match.toLowerCase()))?.label;
+    const own = !s.cat ? false : !!group || i < topK || keepRx.some((k) => c.toLowerCase().includes(k));
+    const label = group ?? (own ? cleanLabel(c, s.labelStyle, s.catLabels) : "Other");
+    mapping.set(c, { key: own ? slug(label) : "other", label });
+  });
+  return mapping;
+}
+
 export function cleanLabel(raw: string, style?: PointSource["labelStyle"], labels?: Record<string, string>) {
   // DOB pads its type code and appends a second field after a run of spaces.
   let v = (style === "afterDash" ? raw.trim().split(/\s{2,}/)[0]! : raw).replace(/\s+/g, " ").trim();
@@ -131,18 +147,13 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
   const topK = s.topK ?? 8;
-  // A category column whose values are dates, numbers or one-off identifiers is dropped: the
-  // dataset is then mapped as one count rather than as hundreds of meaningless slices.
-  const judged = s.cat ? judgeCategories(cats, topK) : { ok: false };
+  // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
+  // dropped: the dataset is then mapped as one count rather than as hundreds of meaningless slices.
+  // Hand-configured sources chose their column on purpose (DOB's numeric codes have labels).
+  const judged = s.cat && GENERATED.has(s.dataset) ? judgeCategories(cats, topK) : { ok: Boolean(s.cat) };
   if (s.cat && !judged.ok) log(`${s.dataset}: category ${s.cat} dropped (${judged.why})`);
   const byCat = Boolean(s.cat) && judged.ok;
-  const keepRx = (s.keep ?? []).map((k) => k.toLowerCase());
-  const mapping = new Map<string, { key: string; label: string }>();
-  cats.forEach((r, i) => {
-    const own = !byCat ? false : i < topK || keepRx.some((k) => r.c.toLowerCase().includes(k));
-    const label = own ? cleanLabel(r.c, s.labelStyle, s.catLabels) : byCat ? "Other" : "All";
-    mapping.set(r.c, { key: own ? slug(label) : byCat ? "other" : "all", label });
-  });
+  const mapping = catMapping({ ...s, cat: byCat ? s.cat : undefined }, cats.map((r) => r.c));
   await d.run(`CREATE OR REPLACE TEMP TABLE catmap AS SELECT * FROM (VALUES ${[...mapping].map(([c, m]) => `(${q(c)}, ${q(m.key)}, ${q(m.label)})`).join(",")}) v(c, k, label)`);
   const catList = byCat
     ? [...new Map([...mapping.values()].map((m) => [m.key, m.label])).entries()].map(([key, label]) => ({
