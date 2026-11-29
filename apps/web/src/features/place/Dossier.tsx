@@ -7,7 +7,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
+import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { CompareDossier } from "./Compare";
 import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -17,11 +17,12 @@ import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
 import { useMemo, useState } from "react";
-import type { Frame, Resolved } from "../../lib/view";
+import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
+import { AreaDetail } from "./AreaDetail";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
@@ -80,7 +81,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   }
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
-  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
+  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!] }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
@@ -496,7 +497,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
   );
 }
 
-function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav }) {
+function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry }) {
   const a = fr.areas[selIndex]!;
   const n = places?.nta[id];
   const kind = r.info.level === "nta" ? "Neighborhood (NTA 2020)" : "ZIP code (ZCTA 2020)";
@@ -514,6 +515,7 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
+      <AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} />
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );

@@ -13,6 +13,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   for small counts) spread across the ranks they share.
 - Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
   the picked areas against every other area.
+## 2026-11-28 20:27 — The timeline follows a selected neighborhood
+
+- With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
+  with its margin band, not the city's. A neighborhood's count lanes are summed over its tracts; a
+  ZIP code shows rent only, since counts aren't mapped to ZIP codes yet.
+
+## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
+
+- Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
+  shows where it stands among every place of its kind on the map's own key (with its margin),
+  its rent over time with the 90% band against the city's typical place, and for neighborhoods
+  its counts across datasets summed over its tracts, each against the median neighborhood with
+  a sparkline. Neighborhood medians start with 2016–20, so the chart adds the neighborhood's
+  typical tract and the city's back to 2005–09 for the long view.
+- Year labels on trend charts no longer collide at the ends.
 
 ## 2026-11-28 20:19 — Sparklines show the typical tract
 
