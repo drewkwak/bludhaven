@@ -27,7 +27,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
+import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 
@@ -333,7 +333,8 @@ function aboutHours(h: number) {
   const whole = Math.floor(r);
   return `about ${r % 1 ? `${whole || ""}½` : whole} ${r <= 1 ? "hour" : "hours"}`;
 }
-const floorName = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+/** "About 8½" without the unit, for a second figure in the same sentence. */
+const bare = (h: number) => aboutHours(h).replace(/ hours?$/, "");
 
 /**
  * Sunlight and what is coming, answered on the page with no toggling (ADR 0025): the top and ground
@@ -346,12 +347,8 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
   const b = sun.brief;
   if (!q && (!can || b === null)) return null;
   const n = b?.hours.length ?? 0;
-  // The floors the planned building takes sun from (a half hour or more, as the lanes round), and the
-  // lowest of those that loses about the most: within ten minutes of the most, the lower floor is named.
-  const losing = b?.kept ? b.hours.map((h, i) => ({ f: i + 1, from: h, to: b.kept![i]! })).filter((x) => Math.round(x.from * 2) > Math.round(x.to * 2)) : [];
-  const most = Math.max(0, ...losing.map((x) => x.from - x.to));
-  const worst = losing.find((x) => x.from - x.to >= most - 1 / 6) ?? null;
-  const every = n > 1 && losing.length === n;
+  // One answer with the 3D view's label (QA-115): the same floor and the same words for what it takes.
+  const loss = b?.kept ? planLoss(b.hours, b.kept) : null;
   return (
     <section id="sunlight" aria-labelledby="sunlight-h" {...stylex.props(s.plan)}>
       <div {...stylex.props(s.planHd)}>
@@ -363,8 +360,14 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
           <span aria-hidden="true" {...stylex.props(s.planMark)}>☀</span>
           <p {...stylex.props(s.planP)}>
             {b === undefined ? "Working out the sun on each floor…"
-              : n <= 1 ? <><b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun.</>
-              : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b>{b.hours[n - 1]! > 0 ? " of direct sun" : ""}. Ground floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0]!)}</b>.</>}
+              : <>
+                  <b {...stylex.props(ps.b)}>{sunVerdict(b.hours[n - 1] ?? 0, b.hours[0] ?? 0, b.up)}</b>{" "}
+                  {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
+                    : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
+                  {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
+                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
+                </>}
             {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
           </p>
         </div>
@@ -374,7 +377,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
           <span aria-hidden="true" {...stylex.props(s.planMark)}>▲</span>
           <p {...stylex.props(s.planP)}>
             <b {...stylex.props(ps.b)}>A {count(q.stories)}-story building {q.status === "permitted" ? "has its permit" : "has approved plans"}, {count(q.distM)} m to the {q.side}.</b>
-            {b?.kept ? (worst ? <> Once it&apos;s up, {every ? `every floor would lose direct sun: ${floorName(worst.f)}` : floorName(worst.f)} would get <b {...stylex.props(ps.b)}>{aboutHours(worst.to)}</b> instead of {aboutHours(worst.from).replace(/^about /, "")}.</>
+            {b?.kept ? (loss ? <> Once it&apos;s up, it would cost {n > 1 ? floorWords(loss.floor) : "the building"} <b {...stylex.props(ps.b)}>{lossWords(loss.lost)}</b> of direct sun on the shortest day{aboutHours(loss.to) !== aboutHours(loss.from) ? ` (${aboutHours(loss.to)} instead of ${aboutHours(loss.from).replace(/^about /, "")})` : ""}{loss.every ? ", and every floor would lose some" : ""}.</>
               : " In winter it wouldn't cut the direct sun here.") : null}{" "}
             <span {...stylex.props(s.planWhen)}>
               {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`} · DOB job {q.job}
@@ -402,17 +405,26 @@ function useSun() {
   // The page's sunlight brief: undefined while it is worked out, null when there is no 3D view to work it out in.
   const [brief, setBrief] = useState<SunBrief | null | undefined>(undefined);
   const briefDay = days.find((d) => d.key === "dec")!.day;
+  const summerDay = days.find((d) => d.key === "jun")!.day;
   const day = days.find((d) => d.key === key)!.day;
   const d = got && got.day === day ? got : null;
+  // Opened from the Sunlight box or a sunlight question: the clock goes to the moment that shows the point
+  // (the most floors in sun, or the most sun the planned building would take), not to the time it is now.
+  const [aim, setAim] = useState<"sun" | "loss" | null>(null);
   // A day that arrives with the clock outside daylight starts at its middle.
   useEffect(() => {
-    if (d && (minute < d.sunrise || minute > d.sunset)) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
+    if (!d) return;
+    if (aim && d.day === briefDay && (aim === "sun" || d.kept)) {
+      setMinute(telling(d, aim));
+      setAim(null);
+    } else if (minute < d.sunrise || minute > d.sunset) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   // Open the sun view on the shortest day, with or without the planned buildings, and bring the stage into view.
   const open = (withPlans: boolean) => {
     setMode("sun");
     setKey("dec");
     setPlans(withPlans);
+    setAim(withPlans ? "loss" : "sun");
     document.getElementById("stage")?.scrollIntoView({ block: "nearest" });
   };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
@@ -420,9 +432,10 @@ function useSun() {
     if (location.hash === "#sunlight") {
       setMode("sun");
       setKey("dec");
+      setAim("sun");
     }
   }, []);
-  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, open };
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open };
 }
 type SunState = ReturnType<typeof useSun>;
 
@@ -464,7 +477,8 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       {map ? (
         <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
-      {net || own ? (
+      {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
+      {(net || own) && mode !== "sun" ? (
         <div {...stylex.props(s.over)}>
           <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span><span>{lotsText((net ?? own)!.n)}</span></div>
           {net ? (
@@ -505,7 +519,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
-            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} onBrief={sun.setBrief}
+            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>

@@ -13,7 +13,8 @@ import { count } from "@bludhaven/schema/format";
 import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../../../lib/pub";
 import { buildScene, cellsAround, restOpen, ring, type LitFloor } from "./scene";
-import { clock, floorsText, hoursWords, nyInstant, sideOf, stepAt, SUN_STEP, sunAt } from "./sun";
+import { clock, floorsText, nyInstant, sideOf, stepAt, SUN_STEP, sunAt } from "./sun";
+import { floorWords, lossWords, planLoss } from "./days";
 import type { DaySummary, SunBrief } from "./sunwork";
 import type { Anchors, Palette } from "./draw";
 import type { In } from "./loop";
@@ -40,6 +41,8 @@ export interface HologramProps {
   onSunDay?: (d: DaySummary) => void;
   /** The page's sunlight brief: this day is worked out once the model is up, without opening the sun view. */
   brief?: string;
+  /** A summer day worked out with it, for the page's June figure. */
+  briefSummer?: string;
   onBrief?: (b: SunBrief) => void;
 }
 
@@ -201,7 +204,7 @@ export default function Hologram(p: HologramProps) {
         sunSend.current = (m) => {
           if (m.t === "brief") {
             if (m.outer) work.more(m.outer);
-            const b = work.brief(m.day);
+            const b = work.brief(m.day, m.summer);
             if (b) gotBrief(b);
             return;
           }
@@ -288,7 +291,7 @@ export default function Hologram(p: HologramProps) {
     outer.current ??= loadCells(p.cells, ring(p.lon, p.lat, 2, 2));
     void outer.current.then((cells) => {
       if (dead) return;
-      const m = { t: "brief", day: briefDay } as const;
+      const m = { t: "brief", day: briefDay, ...(p.briefSummer ? { summer: p.briefSummer } : {}) } as const;
       sunSend.current?.(sent.current ? m : { ...m, outer: cells });
       sent.current = true;
     });
@@ -441,19 +444,11 @@ function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
     },
   ];
   if (!d?.kept) return out;
-  let worst = 0,
-    at = 0;
-  d.floors.forEach((f, i) => {
-    const lost = f.reduce((a, v, k) => a + (v && !d.kept![i]![k] ? 1 : 0), 0);
-    if (lost > worst) {
-      worst = lost;
-      at = i + 1;
-    }
-  });
-  const h = (worst * SUN_STEP) / 60;
+  const rows = (fl: readonly (readonly number[])[]) => fl.map((f) => (f.reduce((a, v) => a + v, 0) * SUN_STEP) / 60);
+  const loss = planLoss(rows(d.floors), rows(d.kept));
   out.push(
-    worst
-      ? { key: "plan-loss", at: null, head: `Would cost floor ${at} ${hoursWords(h)} of sun`, sub: "on this day; hatched is the sun it takes", hot: "sun" }
+    loss
+      ? { key: "plan-loss", at: null, head: `Would cost ${floorWords(loss.floor)} ${lossWords(loss.lost)} of sun`, sub: "on this day; hatched is the sun it takes", hot: "sun" }
       : { key: "plan-loss", at: null, head: "It takes no direct sun from these walls", sub: "on this day" },
   );
   return out;

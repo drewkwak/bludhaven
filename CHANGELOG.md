@@ -165,6 +165,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 11:40 — Planned buildings in the Sun view
 ## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
 
+- The Sun view opens at the moment that makes the point: the middle of the sunniest stretch, or, from
+  "See what it would take", when the planned building takes the most sun. The owner card steps
+  off the 3D view while the sun is shown, so it no longer covers a planned building to the west.
+- When a planned building takes less than half an hour, the Sunlight box says the minutes ("would
+  cost the ground floor only about 10 minutes") instead of saying it wouldn't cut the sun, so it
+  agrees with the 3D view (QA-115).
+- The Sunlight box opens with a plain call ("Sunny, even in winter.", "Fair winter sun.", "Little
+  direct sun in winter.") and gives the hours out of the hours the sun is up, then June's (QA-117).
 - A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
   direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
   says "Sunlight" instead of "Sun".

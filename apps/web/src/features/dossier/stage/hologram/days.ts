@@ -39,3 +39,49 @@ export function sunDays(now = new Date()): SunDayChoice[] {
     { key: "jun", label: "Jun 21", note: "longest day", day: `${y}-06-21` },
   ];
 }
+
+/**
+ * The clock minute that tells a day's story: with "loss", the middle of the stretch where the planned
+ * buildings take sun from the most floors; with "sun" (or when they take none), the middle of the stretch
+ * with the most floors in sun.
+ */
+export function telling(d: { minutes: readonly number[]; floors: readonly (readonly number[])[]; kept: readonly (readonly number[])[] | null }, aim: "sun" | "loss"): number {
+  const at = (k: number) => d.floors.reduce((n, f, i) => n + (aim === "loss" && d.kept ? (f[k] ?? 0) - (d.kept[i]?.[k] ?? 0) : (f[k] ?? 0)), 0);
+  const score = d.minutes.map((_, k) => at(k));
+  const best = Math.max(0, ...score);
+  if (best === 0) return aim === "loss" ? telling(d, "sun") : Math.round((d.minutes[0]! + d.minutes[d.minutes.length - 1]!) / 20) * 10;
+  const ks = score.flatMap((v, k) => (v === best ? [k] : []));
+  return d.minutes[ks[Math.floor(ks.length / 2)]!]!;
+}
+
+/**
+ * A plain call on the winter sun (QA-117, "is 8 hours good?"): the share of the hours the sun is up that
+ * the top and ground floors get, on average.
+ */
+export function sunVerdict(top: number, ground: number, up: number): string {
+  const share = up > 0 ? (top + ground) / 2 / up : 0;
+  return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
+}
+
+/**
+ * What the planned buildings take, the one answer the page's Sunlight box and the 3D view's label both
+ * say (QA-115): hours of direct sun on each floor without and with them, and the floor that loses the
+ * most (the lowest within ten minutes of the most). Null when they take none.
+ */
+export function planLoss(hours: readonly number[], kept: readonly number[]): { floor: number; from: number; to: number; lost: number; every: boolean } | null {
+  const lost = hours.map((h, i) => Math.max(0, h - (kept[i] ?? h)));
+  const most = Math.max(0, ...lost);
+  if (most < 1 / 120) return null;
+  const i = lost.findIndex((x) => x >= most - 1 / 6 + 1e-9);
+  return { floor: i + 1, from: hours[i]!, to: kept[i]!, lost: lost[i]!, every: hours.length > 1 && lost.every((x) => x > 0) };
+}
+
+/** "the ground floor" or "floor 4", the same on the page and in the 3D view. */
+export const floorWords = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+
+/** Sun lost, said the same on the page and in the 3D view: "about 20 minutes", "about 1½ hours". */
+export function lossWords(h: number): string {
+  if (h < 0.75) return `about ${Math.max(10, Math.round((h * 60) / 10) * 10)} minutes`;
+  const r = Math.round(h * 2) / 2;
+  return `about ${r % 1 ? `${Math.floor(r)}½` : r} ${r === 1 ? "hour" : "hours"}`;
+}

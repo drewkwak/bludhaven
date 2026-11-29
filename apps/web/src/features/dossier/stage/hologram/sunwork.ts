@@ -32,6 +32,10 @@ export interface SunBrief {
   day: string;
   hours: number[];
   kept: number[] | null;
+  /** Hours the sun is up that day, so the page can say how much of it a floor gets. */
+  up: number;
+  /** The same for a summer day, when asked for (QA-117: "I'm moving in June"). */
+  summer: { day: string; hours: number[]; up: number } | null;
 }
 const hoursOf = (row: ArrayLike<number>) => {
   let n = 0;
@@ -79,11 +83,19 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
       };
     },
     /** The brief for a day, worked out apart from the view's own day so the view is left as it was. */
-    brief(d: string): SunBrief | null {
+    brief(d: string, summer?: string): SunBrief | null {
       if (!B) return null;
-      const base = day?.day === d ? day : sunDay(d, at.lat, at.lon, cells, scene.floors, B);
+      const of = (x: string) => (day?.day === x ? day : sunDay(x, at.lat, at.lon, cells, scene.floors, B!));
+      const base = of(d);
       const w = P ? withPlanned(base, cells, scene.floors, P) : null;
-      return { day: d, hours: base.floors.map(hoursOf), kept: w ? w.floors.map(hoursOf) : null };
+      const s = summer ? of(summer) : null;
+      return {
+        day: d,
+        hours: base.floors.map(hoursOf),
+        kept: w ? w.floors.map(hoursOf) : null,
+        up: (base.sunset - base.sunrise) / 60,
+        summer: s ? { day: s.day, hours: s.floors.map(hoursOf), up: (s.sunset - s.sunrise) / 60 } : null,
+      };
     },
     /** The drawing's layer at a clock minute of the current day. */
     layer(minute: number): SunLayer | null {
