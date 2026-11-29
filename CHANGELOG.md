@@ -13,6 +13,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
   numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
   census counts there, its tracts. When a number rests on too few homes, it says so first.
+- Rent rankings leave out estimates the Census Bureau would call unreliable (a margin of error
+  more than about half the number), so a tract that "rose 365%" on a handful of homes no longer
+  leads "where is rent rising fastest". Neighborhood rankings show names, not codes.
+- "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
+- "What changed this month" compares the last month that is really over, not the one under way.
 
 ## 2026-11-29 09:35 — A building goes by the address you searched
 

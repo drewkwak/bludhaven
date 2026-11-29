@@ -106,6 +106,10 @@ export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cu
   return classify(r.lens, breaksOf(rent, r.info.level, r.lens, r.basis), ids, cur, base);
 }
 
+/** Census reliability: a 90% margin under about half the estimate (CV = MOE / 1.645 / value <= 30%). */
+export const RELIABLE_CV = 0.3;
+export const reliable = (v: number | null, moe: number | null) => v == null || moe == null || v <= 0 || moe / 1.645 / v <= RELIABLE_CV;
+
 /** The per-area values, changes and classes. Also run on the server, for the map picture. */
 export function classify(lens: "amount" | "change", breaks: readonly number[], ids: string[], cur: Cube, base: Cube | undefined): Frame {
   const y = cur.years[0]!;
@@ -121,6 +125,9 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
     let change: number | null = null;
     let changeMoe: number | null = null;
     let clear = false;
+    // A survey estimate with a coefficient of variation over 30% is one the Census Bureau calls
+    // unreliable: drawn and in the dossier, but never at the top or bottom of a ranking.
+    let sure = reliable(value, moe);
     if (b && value != null) {
       const v0 = b.value[i]!;
       const f0 = b.flags[i]!;
@@ -129,12 +136,13 @@ export function classify(lens: "amount" | "change", breaks: readonly number[], i
         const m0 = b.moe[i]! === NO_VALUE ? 0 : b.moe[i]!;
         changeMoe = (Math.sqrt(m0 * m0 + (moe ?? 0) ** 2) / v0) * 100;
         clear = Math.abs(change) > changeMoe;
+        sure &&= reliable(v0, b.moe[i]! === NO_VALUE ? null : b.moe[i]!);
       }
     }
     let k = -1;
     if (lens === "amount" && value != null) k = classOf(value, breaks);
     if (lens === "change" && change != null) k = classOf(change, breaks);
-    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) };
+    areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(f) && sure };
   }
   return { ids, areas, breaks };
 }

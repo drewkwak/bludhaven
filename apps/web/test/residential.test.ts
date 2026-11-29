@@ -13,3 +13,10 @@ test("rankings keep tracts and ZIPs, and drop non-residential neighborhoods", as
   expect(rankablePlace("nta", "QN0201")).toBe(true);
   expect(["QN0161", "QN0261", "QN8081", "BK0261"].some((id) => rankablePlace("nta", id))).toBe(false);
 });
+
+test("a survey estimate the Census Bureau would call unreliable never ranks", async () => {
+  const { reliable } = await import("../src/lib/view");
+  expect(reliable(2000, 300)).toBe(true);
+  expect(reliable(4984, 4000)).toBe(false);
+  expect(reliable(1500, null)).toBe(true);
+});

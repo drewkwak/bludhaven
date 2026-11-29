@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
-import { measureKey, yearToDate, type Boro, type MonthlyFile } from "../../lib/monthly";
+import { fullMonth, measureKey, yearToDate, type Boro, type MonthlyFile } from "../../lib/monthly";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
@@ -26,7 +26,7 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
     const meas = key ? f.measures[key] : undefined;
     const series = meas && (boro ? meas.borough?.[boro] : meas.city);
     if (!f || !meas || !series) return null;
-    const y = yearToDate(f.months, series, f.last_full);
+    const y = yearToDate(f.months, series, fullMonth(f.last_full, f.watermark));
     return y ? { ...y, name: f.name, label: key === f.primary ? "" : meas.label, scale: railScale(y.years.map((x) => x.n)) } : null;
   }, [dataset, cat, boro]).data;
   const what = d ? `${d.label ? `${d.label} ` : ""}${d.name}`.toLowerCase() : "";
