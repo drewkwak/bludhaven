@@ -8,12 +8,14 @@ import { useMemo } from "react";
 import { DossierPage, Empty, LinkList, Section, pageStyles as ps } from "./Page";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
+import { Standing } from "./Standing";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
+const OFS = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
 const GROUP: Record<string, string> = {
   hpd: "Housing code", hpdcomplaints: "Housing code", litigations: "Housing code", evictions: "Housing code",
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
@@ -26,11 +28,15 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const end = Math.max(...years, start + 1);
   const lanes = useMemo<StripLane[]>(() => v.events.map((e) => {
     const cells = new Map<number, number>();
-    e.years.forEach((y, i) => e.values[i] != null && cells.set(y, e.values[i]!));
+    const ref = new Map<number, number>();
+    e.years.forEach((y, i) => {
+      if (e.values[i] != null) cells.set(y, e.values[i]!);
+      if (e.typical[i] != null && y !== e.partialYear) ref.set(y, e.typical[i]!);
+    });
     const last = e.partialYear != null && e.years.includes(e.partialYear) ? e.partialYear - 1 : e.years[e.years.length - 1]!;
     const li = e.years.indexOf(last);
     return {
-      key: e.ds, label: e.label, group: GROUP[e.ds] ?? "Other", cells, from: e.years[0] ?? null,
+      key: e.ds, label: e.label, group: GROUP[e.ds] ?? "Other", cells, ref, from: e.years[0] ?? null,
       recent: li >= 0 ? e.values[li] ?? 0 : null,
       total: li >= 0 ? (e.typical[li] ?? null) : null,
     };
@@ -60,7 +66,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
     { label: placeTitle(v) },
   ];
   const ticks: [number, string][] = [];
-  for (let y = start; y <= end; y += 2) ticks.push([y, String(y)]);
+  for (let y = start; y <= end; y += 4) ticks.push([y, String(y)]);
   return (
     <DossierPage
       trail={trail} kind={KIND[v.kind]} id={v.id} title={placeTitle(v)}
@@ -69,15 +75,23 @@ export function PlacePage({ v }: { v: PlaceView }) {
       actions={<a href={v.kind === "tract" ? `/?sel=tract:${v.id}` : v.kind === "nta" ? `/?focus=nta:${v.id}` : `/?focus=zip:${v.id}`} {...stylex.props(ps.action)}>Open on the map</a>}
       main={
         <>
+          {v.rent?.stand && latest ? (
+            <Section title="Where it stands" aside={`among ${count(v.rent.stand.amount?.of ?? 0)} ${OFS[v.kind]}`} id="stand"
+              caption={<>Each tick above the color bar is one percentile of every {OF[v.kind]} in the city, so ticks crowd where most places are. The bracket is
+                this {OF[v.kind]}'s 90% margin of error; the short gray tick is the typical {OF[v.kind]}. The colors are the map's.
+                {v.rent.stand.change ? ` Change compares ${v.rent.stand.basePeriod} with ${latest.period} in ${v.rent.baseYear ?? ""} dollars; top-coded places are left out.` : ""}</>}>
+              <Standing stand={v.rent.stand} period={latest.period} of={OFS[v.kind]} name={`This ${OF[v.kind]}`} />
+            </Section>
+          ) : null}
           {lanes.length ? (
             <Section title="Records, year by year" aside={`${start} to ${end}`} id="strip">
               <EventStrip
                 lanes={lanes} start={start} end={end} label={`Records in this ${OF[v.kind]} by year`}
-                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year"
+                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
-                  One mark per year; taller means more, on a square-root scale. The right-hand columns compare {lastFull}, the last full year,
-                  with the median {OF[v.kind]} in the city. Hatching is before a source starts; {end} is the year to date.
+                  One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
+                  with the median {OF[v.kind]} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
                 </>}
@@ -86,9 +100,9 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Section title="Rent" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>Median gross rent, all renter households. The band is the 90% margin of error. Each point is a five-year ACS estimate, so neighboring points share years.
+              caption={<>Median gross rent, all renter households. The band is the 90% margin of error.{v.kind === "tract" ? " The dashed line is the neighborhood; the dotted line is" : " The dotted line is"} the typical {OF[v.kind]} in the city. Each point is a five-year ACS estimate, so neighboring points share years.
                 {v.kind === "tract" ? " Tracts have no estimates from 2001 to 2008." : ""} Hollow points are top-coded. Source: {v.rent.source}.</>}>
-              <RentBand rent={v.rent} />
+              <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
             </Section>
           ) : null}
           {v.children.length ? (
@@ -116,6 +130,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: "neighborhood" }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}
           </Section> : null}
+          {v.nearby?.length ? (
+            <Section title="Nearby" id="nearby">
+              <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: x.name, sub: x.sub }))} />
+            </Section>
+          ) : null}
         </>
       }
     />

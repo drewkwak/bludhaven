@@ -1,17 +1,22 @@
-// /b/{BBL}: the building page, server-rendered from one block file (C4 buildings). The page itself
-// is a lazy chunk; this file keeps only the loader and the head tags.
-import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+// /b/{BBL}: the building page, server-rendered from one block file (C4 buildings).
+// The router splits the page into its own chunk: preloaded when the page is served, fetched on
+// demand on a client navigation. This file keeps the loader and the head tags.
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parseBbl } from "@bludhaven/schema/building";
-import { buildingDescription, buildingTitle } from "../features/dossier/meta";
 import { loadBuilding } from "../features/dossier/data.server";
 import type { BuildingResult } from "../features/dossier/routes";
+import { seoHead, siteOf } from "../features/seo/head";
+import { buildingSeo } from "../features/seo/pages";
+import { currentSite } from "../features/seo/site.server";
+import { BuildingRoute } from "../features/dossier/routes";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((bbl: string) => bbl)
   .handler(async ({ data: bbl }): Promise<BuildingResult> => {
     try {
-      return { ok: true, v: await loadBuilding(bbl) };
+      const v = await loadBuilding(bbl);
+      return { ok: true, v, ...("missing" in v ? {} : { seo: buildingSeo(currentSite(), v) }) };
     } catch (e) {
       return { ok: false, error: String(e) };
     }
@@ -20,16 +25,15 @@ const getBuilding = createServerFn({ method: "GET" })
 export const Route = createFileRoute("/b/$bbl")({
   loader: ({ params }): Promise<BuildingResult> | BuildingResult => {
     const bbl = parseBbl(params.bbl);
+    // One URL per lot: 1-00835-0041 and 1/835/41 redirect to /b/1008350041.
+    if (bbl && bbl !== params.bbl) throw redirect({ to: "/b/$bbl", params: { bbl }, statusCode: 301 });
     return bbl ? getBuilding({ data: bbl }) : { ok: true, v: { missing: "bad" } };
   },
   staleTime: 300_000,
-  head: ({ loaderData }) => {
-    const v = loaderData?.ok && !("missing" in loaderData.v) ? loaderData.v : undefined;
-    return {
-      meta: v
-        ? [{ title: `${buildingTitle(v)}, ${v.place.borough} · bludhaven` }, { name: "description", content: buildingDescription(v) }]
-        : [{ title: "Building · bludhaven" }],
-    };
+  head: ({ loaderData, matches, params }) => {
+    const site = siteOf(matches);
+    if (loaderData?.ok && loaderData.seo) return seoHead(site, loaderData.seo);
+    return seoHead(site, { title: "No such tax lot", description: "There is no New York City tax lot with this number.", path: `/b/${params.bbl}`, noindex: true });
   },
-  component: lazyRouteComponent(() => import("../features/dossier/routes"), "BuildingRoute"),
+  component: BuildingRoute,
 });

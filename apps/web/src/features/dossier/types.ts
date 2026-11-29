@@ -1,5 +1,7 @@
 // What the building and place pages receive from the server: plain, serializable, already trimmed.
 import type { LaneKey, Lot } from "@bludhaven/schema/building";
+import type { NetworkFile, NetworkKey } from "@bludhaven/schema/owners";
+import type { Stand } from "./stand";
 
 export type PlaceKind = "tract" | "nta" | "zip";
 
@@ -10,6 +12,10 @@ export interface RentSeries {
   points: { year: number; period: string; v: number | null; m: number | null; top: boolean }[];
   source: string;
   refreshed: string | null;
+  /** Reference lines on the same years as points: the typical place of this kind, and the neighborhood. */
+  compare?: { key: "typical" | "parent"; label: string; values: (number | null)[] }[];
+  /** Where the latest estimate, and the change since basePeriod, stand among every place of this kind. */
+  stand?: { amount: Stand | null; change: Stand | null; basePeriod: string | null };
 }
 
 export interface LaneMeta {
@@ -28,6 +34,10 @@ export interface BuildingView {
   rent: RentSeries | null;
   owner: { name: string; n: number; units: number; lots: [string, string | null, number | null][] } | null;
   around: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  /** Other lots on the same tax block, for links: [bbl, address, homes]. */
+  block?: [bbl: string, address: string | null, units: number | null][];
+  /** The owner network the lot is in (ADR 0013), if any. */
+  network?: NetworkSummary | null;
   meta: { set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string };
 }
 
@@ -56,4 +66,31 @@ export interface PlaceView {
   events: PlaceEvents[];
   lots: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
   buildingsRefreshed: string | null;
+  /** [lon, lat] of a point inside the place. */
+  at?: [number, number] | null;
+  /** The borough, also for a ZIP (from its nearest tract). */
+  borough?: string | null;
+  /** Places to link to: tracts in the same neighborhood, neighborhoods nearby, nearby ZIPs. */
+  nearby?: { kind: PlaceKind; id: string; name: string; sub?: string }[];
+}
+
+/** A building page's view of its owner network: who, how big, and what links this lot. */
+export interface NetworkSummary {
+  id: string;
+  name: string;
+  office: boolean;
+  n: number;
+  units: number;
+  orgs: number;
+  /** The keys that link this lot. */
+  via: NetworkKey[];
+  /** The network's largest other lots: [bbl, address, homes]. */
+  lots: [bbl: string, address: string | null, units: number | null][];
+}
+
+export interface NetworkView {
+  file: NetworkFile;
+  refreshed: string;
+  /** How many networks the build found, for scale. */
+  networks: number | null;
 }

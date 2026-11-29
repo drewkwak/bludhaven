@@ -5,6 +5,205 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:54 — The buildings behind a count
+
+- When the map shows records filed against buildings (HPD violations and complaints, housing court
+  cases, evictions, DOB violations, complaints and filings, ECB, sales), a selected tract or ZIP
+  code's panel now names the buildings behind the count: the ones with the most HPD violations, or
+  the busiest by every record, in the last 36 months, each linking to its building page. Owners
+  are not named here.
+
+## 2026-11-28 20:50 — Landlord networks
+
+- Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
+  registrations: owners that share a name, an owner's own business office, or a head officer.
+  About 11,800 networks cover some 55,000 lots and 1.1 million homes. People's names are used
+  only as hidden, salted keys inside the build and never shown or published; a business address
+  that may be a home is withheld. One- and two-family homes, co-ops, condominiums, public owners
+  and trustee banks are never included, and a firm's address that serves many owners links nothing.
+- Building pages show the lot's network: what links this lot, and the network's largest lots.
+- A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
+  its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
+  Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
+## 2026-11-28 20:49 — Letter grades beside restaurant violations
+
+- A place's restaurant inspection panel now also shows the letter grades posted there: the share
+  of graded inspections that got an A against the city's, and A, B, C and pending as one bar for
+  here and one for the city. Fewer than ten graded inspections give counts, not a share.
+## 2026-11-28 20:47 — Places side by side
+
+- Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
+  the Bronx") lays them out side by side, the same as shift-clicking them, with the gap between the
+  highest and the lowest. A rent gap within the combined margin of error is called no clear
+  difference; counts are called totals, not rates. Hover a row to find the place on the map.
+
+## 2026-11-28 20:42 — Answers over time
+
+- A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
+  its own layout: the count every full year as a line, the city's shape dashed beside it, and the
+  change from the start year with whether it beats chance. A lasting change in level is marked
+  only when it stands well clear of the usual swings; a dip that came back is called that, and a
+  shift the whole city shares is flagged as possibly citywide or a change in recording.
+- A dataset question that asks about change but names no start year now reads the last five
+  full years, and says so in the assumptions. Count answers offer "How it changed since" as a
+  follow-up view.
+- A rent change answer about a place draws the typical tract every survey year, here and in the
+  city, with the asked years on a faint band.
+
+## 2026-11-28 20:36 — The panel leads with what you asked about
+
+- Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
+  lead with rent. The panel now leads with that dataset: the count here this year against the
+  typical place, the change on the year before tested against chance, where the place stands
+  among every place of its kind, the count over time against the typical place nearby and
+  citywide, and the categories behind it (critical and not critical violations, for
+  restaurants) against the city's mix. Rent follows lower down, as context. It works for a
+  tract, a neighborhood or a ZIP code.
+
+
+## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
+
+- "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
+  ranking only knew tract-level datasets. A dataset drawn by neighborhood or ZIP code is now ranked,
+  outlined, framed and counted at that level, and a focused borough becomes its ZIP codes.
+- Ask's streamed steps could arrive all at once with the answer, held back by a compressing
+  proxy. The stream now opts out of transforms and sends its first line at once.
+
+## 2026-11-28 20:28 — Two measures, area by area
+
+- An Ask answer that compares two datasets ("do evictions track rent increases") gets its own
+  layout: one dot per area, placed by rank on both measures, with the rank correlation in words.
+  Hover a dot to read both values and find the area on the map; click to select it. Ties (common
+  for small counts) spread across the ranks they share.
+- Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
+  the picked areas against every other area.
+
+## 2026-11-28 20:30 — Compare over time
+
+- Compare now draws every compared place's median rent over time on one chart, each line with its
+  90% margin as a faint band. Where the bands overlap, the survey can't tell the places apart that
+  year. Top-coded years are hollow dots with a "+". A pointer or the arrow keys read every line at
+  a year, and a click moves the map there.
+
+## 2026-11-28 20:27 — The timeline follows a selected neighborhood
+
+- With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
+  with its margin band, not the city's. A neighborhood's count lanes are summed over its tracts; a
+  ZIP code shows rent only, since counts aren't mapped to ZIP codes yet.
+
+## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
+
+- Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
+  shows where it stands among every place of its kind on the map's own key (with its margin),
+  its rent over time with the 90% band against the city's typical place, and for neighborhoods
+  its counts across datasets summed over its tracts, each against the median neighborhood with
+  a sparkline. Neighborhood medians start with 2016–20, so the chart adds the neighborhood's
+  typical tract and the city's back to 2005–09 for the long view.
+- Year labels on trend charts no longer collide at the ends.
+
+## 2026-11-28 20:19 — Sparklines show the typical tract
+
+- In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
+  faint dotted line on the same scale, and a short tick at the map's year, so the "×" beside it
+  reads as a history: a restaurant block that was ordinary until 2021 and has run far above since.
+
+## 2026-11-28 21:05 — The table draws its margins
+
+- The Table view starts each row with its map color (dotted when the change is within its margin,
+  hatched with no estimate), and ends it with the value as a dot and its 90% margin as a whisker on
+  one axis from the 1st to the 99th percentile. A change within its margin is a hollow dot with a
+  dashed whisker; a value past either edge is an arrow. Sorting by the biggest rises now shows at a
+  glance which ones the survey can't tell apart from small ones.
+
+## 2026-11-28 20:50 — Where records rose or fell
+
+- A dataset on the map (HPD violations, crime complaints, 311 and the rest) can show change as
+  well as counts: "Change since 2019" in its legend colors each area by the percent change in the
+  same diverging colors as rent. A change is dotted when it is within what chance alone would give
+  at 90% (for counts a and b, a gap under 1.645 √(a + b)), so a quiet tract going from 4 to 8 does
+  not read as a surge.
+- The default baseline is five years back, moved to 2019 when that would land on 2020 or 2021,
+  whose counts the pandemic pushed down.
+
+## 2026-11-28 20:35 — The typical place over time
+
+- Each lane of the records strip on place pages carries a thin line for the typical place of the
+  same kind, year by year, on the same scale as the bars, so a place running above or below
+  typical shows across the whole history, not just last year. The readout gives it after a slash.
+- "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
+- The ranked list under an Ask answer can start after the rows the answer already shows.
+- On the map, a tract's "Across datasets" list gives each count against the median tract the same
+  year ("1.7×").
+
+## 2026-11-28 20:06 — Ask answers take the shape of the question
+
+- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
+  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+  unchanged for the eval runner.
+- Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
+  place against its borough and the city, and where its middle half of tracts sits on the city's
+  range), **Ranking** (the top three with bars; hover a row to find it on the map, click to select),
+  **Change** (then and now, a slope against the city, and how many tracts changed beyond their
+  margin), **Comparison** (near and away from NYCHA side by side) and **Nearest data** for refusals.
+  Every number is computed in the browser from the data the map draws.
+- Follow-ups are views: "Where it's highest", "How rent changed since 2010", "All of Brooklyn" open
+  at once with no model and no cost, and get their own answer. Questions a model wrote still ask.
+- The map frames the answer's place when it arrives. Parts enter one after another (35 ms apart,
+  fade only under reduced motion).
+
+## 2026-11-28 20:25 — Compare shows the margins
+
+- Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
+  of error as a whisker on one shared axis, then says in a sentence whether the gap is clear of the
+  combined margin. Rent change gets the same plot around zero; a change within its margin is a
+  hollow dot with a dashed whisker.
+- Record counts in Compare read as rows: the dataset's name across, then each area's count with a
+  bar against the largest in the row. The Difference column is gone, so three or four areas fit.
+- Compare leaves out lists of places and infrastructure (tax lots, subway stations, bike docks,
+  trees) and keeps the twelve record types with the most activity.
+
+## 2026-11-28 20:10 — Records against the typical place
+
+- On tract, neighborhood and ZIP pages, the records strip has an "Against typical" column: the
+  last full year's count as a multiple of the typical place of the same kind ("6.2×"), with a bar
+  on a doubling scale centered on 1×. Twice or half typical and beyond is drawn bright.
+- The rent chart's readout keeps "ZIP" upper case.
+
+## 2026-11-28 19:58 — Where a place stands, and rent against its neighborhood
+
+- Tract, neighborhood and ZIP pages open with "Where it stands": the place's median rent and its
+  change after inflation, each placed among every place of its kind on the map's own color key. A
+  rug of the city's percentiles shows where places crowd, a bracket shows the 90% margin of error,
+  and the sentence beside it says how far that margin lets the percentile move ("anywhere from the
+  24th to the 59th"). Top-coded estimates are open above; changes within their margin are dashed.
+- The rent chart now draws the neighborhood (dashed) and the typical place of the same kind
+  (dotted) behind the place's own line. Point at it, or focus it and use the arrow keys, to read
+  every line at one estimate, with how much higher or lower the place is.
+- Building pages show the same comparison lines and standing for the building's tract.
+- The map legend doubles as a histogram: a short bar over each color class says how many areas are
+  in it, so an empty class reads as empty.
+
+## 2026-11-28 19:21 — Every page ready for search engines and link previews
+
+- Every building, tract, neighborhood and ZIP page has its own title and description written from
+  its data (address, building type, homes, violations since 2010, the tract's median rent), a
+  canonical URL, and Open Graph and Twitter cards. The owner is named only where the page names it:
+  never for one- and two-family homes.
+- Pages describe themselves to search engines with schema.org data: the building as an apartment
+  complex or home with its address and coordinates, places with their parent neighborhood, rent as
+  a Dataset with its years and source, and a breadcrumb trail.
+- Each page gets its own share image, drawn at the edge by a separate Worker (apps/og) and cached:
+  the address or place, three figures and a small chart in the map's colors.
+- /sitemap.xml indexes every page: static pages, all tracts, neighborhoods and ZIPs, and building
+  pages in shards of 45,000 that `bun pipeline buildings:build` now writes. /robots.txt points at it.
+- New /places page lists every neighborhood and ZIP code by borough. Building pages list the other
+  lots on their block, and place pages list nearby tracts, neighborhoods and ZIPs.
+- A shared map link names what it shows ("Median rent in 2020 by neighborhood") and its canonical
+  URL drops the camera, so panning never makes a new page. Typed questions are not indexed.
+- 1-00835-0041 style lot numbers redirect to /b/1008350041.
+- Staging stays out of search: nothing is indexable until SITE_ORIGIN and INDEXING=on are set.
+
 ## 2026-11-28 18:58 — Building and place pages from the map
 
 - A searched address now shows its building at the top of the right panel, with its tax lot. Click

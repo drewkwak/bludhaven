@@ -24,13 +24,14 @@ const grey = (h: string) => {
 };
 const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='1' y='1' width='1' height='1' fill='%23a3afbc'/%3E%3C/svg%3E")`;
 
-export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string };
+/** pending: keeps the key's line while its data loads, unseen. */
+export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
 export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
 }) {
   const [open, setOpen] = useState(false);
-  const details = useDetails();
+  const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
   const cols = (amount ? palettes.dark.amount : palettes.dark.change).map((c) => (dim ? grey(c) : c));
@@ -45,8 +46,14 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   if (search.relief) sub += ". Height, same value";
 
   if (eventFrame) {
-    const cols = palettes.dark.count;
+    const ch = eventFrame.change;
+    const cols = ch ? palettes.dark.change : palettes.dark.count;
     const info = details?.[eventFrame.dataset];
+    const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
+    // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
+    const back = eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021 ? 2019 : eventFrame.year - 5;
+    const base = ch?.from ?? (full.includes(back) ? back : full[0]);
+    const per = eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract";
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
@@ -58,18 +65,28 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
                 {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             ) : null}
+            {base != null ? (
+              <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
+                <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
+                <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
+              </span>
+            ) : null}
           </span>
-          <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
+          <span {...stylex.props(s.sub)}>
+            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+              : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
+          </span>
         </div>
         <div {...stylex.props(s.ramp)}>
+          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
-            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />)}
+            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />
-            <span {...stylex.props(s.cell, s.none)} title="None" />
+            <span {...stylex.props(s.cell, s.none)} title={ch ? "None in either year" : "None"} />
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
           {eventFrame.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{count(b, true)}</span>
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === eventFrame.frame.breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
         </div>
         <div {...stylex.props(s.src)}>
@@ -78,7 +95,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         {keys.length ? (
           <div {...stylex.props(s.keys)}>
             {keys.map((k) => (
-              <span key={k.label} {...stylex.props(s.nc)}>
+              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
                 {k.label}
               </span>
@@ -99,7 +116,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
-            <span key={k.label} {...stylex.props(s.nc)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
               {k.label}
             </span>
@@ -115,6 +132,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <span {...stylex.props(s.sub)}>{sub}</span>
       </div>
       <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
+        {fr ? <Bars areas={fr.areas} n={cols.length} word={WORD[r.info.level as keyof typeof WORD] ?? "areas"} /> : null}
         <div {...stylex.props(s.sw)}>
           {cols.map((c, i) => (
             <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
@@ -137,7 +155,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
       {keys.length ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
           {keys.map((k) => (
-            <span key={k.label} {...stylex.props(s.nc)}>
+            <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
               {k.label}
             </span>
@@ -165,6 +183,30 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   );
 }
 
+const WORD = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+
+/**
+ * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
+ * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.
+ */
+function Bars({ areas, n, word }: { areas: readonly { k: number }[]; n: number; word: string }) {
+  const c = Array.from({ length: n + 1 }, () => 0);
+  for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
+  const top = Math.max(1, ...c);
+  const bar = (i: number) => (
+    <span key={i} {...stylex.props(s.cell, s.barCell)} title={`${c[i]!.toLocaleString("en-US")} ${word}`}>
+      <i {...stylex.props(s.bar, i === n && s.barNone)} style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }} />
+    </span>
+  );
+  return (
+    <div {...stylex.props(s.bars)} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => bar(i))}
+      <span {...stylex.props(s.gapCell)} />
+      {bar(n)}
+    </div>
+  );
+}
+
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
@@ -183,13 +225,17 @@ const s = stylex.create({
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg },
   sub: { color: color.fg3, fontSize: t.sm, display: { default: "block", [media.phone]: "none" } },
-  ramp: { position: "relative", height: "26px" },
-  sw: { display: "flex", height: "8px", marginTop: "2px" },
+  ramp: { position: "relative", height: "38px" },
+  bars: { display: "flex", height: "10px", alignItems: "flex-end" },
+  barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },
+  bar: { display: "block", width: "100%", backgroundColor: color.fg3, opacity: 0.55 },
+  barNone: { opacity: 0.3 },
+  sw: { display: "flex", height: "8px", marginTop: "3px" },
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
   none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "13px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  tk: { position: "absolute", top: "25px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
@@ -197,6 +243,7 @@ const s = stylex.create({
   nc: { display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  pending: { visibility: "hidden" },
   keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
   kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
@@ -210,6 +257,13 @@ const s = stylex.create({
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
   q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
+  seg: { display: "inline-flex", border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  segBtn: {
+    borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", whiteSpace: "nowrap",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
   titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
   select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

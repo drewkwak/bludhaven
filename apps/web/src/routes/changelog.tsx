@@ -9,6 +9,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { indexEntry } from "@bludhaven/catalog";
 import { NotPublished, serverPubJson } from "../lib/pub.server";
+import { seoHead, siteOf } from "../features/seo/head";
 
 const getChangelog = createServerFn({ method: "GET" }).handler(async () => {
   try {
@@ -26,7 +27,13 @@ export const Route = createFileRoute("/changelog")({
     ...(typeof s.ds === "string" && /^[a-z0-9-]{1,20}$/.test(s.ds) ? { ds: s.ds } : {}),
   }),
   loader: () => getChangelog(),
-  head: () => ({ meta: [{ title: "What changed · bludhaven" }] }),
+  head: ({ matches, match }) => seoHead(siteOf(matches), {
+    title: "What changed",
+    description: "Every data refresh, correction, rollback and app release, newest first: which New York City datasets were updated, when, and how many rows changed.",
+    path: "/changelog",
+    // A filtered list is a view of this page, not a page of its own.
+    noindex: Object.keys(match.search ?? {}).length > 0,
+  }),
   component: Changelog,
 });
 

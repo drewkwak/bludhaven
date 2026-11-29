@@ -8,10 +8,21 @@ import { indexEntry } from "@bludhaven/catalog";
 import { useDetails } from "../lib/data";
 import { getBoot } from "../lib/boot";
 import { BootError } from "../lib/BootError";
+import { graph, seoHead, siteOf } from "../features/seo/head";
 
 export const Route = createFileRoute("/catalog")({
   loader: () => getBoot(),
-  head: () => ({ meta: [{ title: "Catalog · bludhaven" }] }),
+  head: ({ matches, loaderData }) => {
+    const site = siteOf(matches);
+    const o = site?.origin ?? "";
+    const n = loaderData?.ok ? Object.keys(loaderData.boot.root.datasets).filter((d) => d !== "geo" && d !== "around").length : 0;
+    return seoHead(site, {
+      title: "Catalog of New York City datasets",
+      description: `${n ? `${n} live datasets` : "Every live dataset"}: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.`,
+      path: "/catalog",
+      ld: graph([{ "@type": "DataCatalog", "@id": `${o}/catalog`, name: "bludhaven catalog", url: `${o}/catalog`, description: "New York City public datasets with their coverage by year, source, refresh cadence and licence." }]),
+    });
+  },
   component: Catalog,
 });
 

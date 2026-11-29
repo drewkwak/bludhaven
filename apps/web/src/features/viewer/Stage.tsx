@@ -2,7 +2,7 @@
 // 500 ms), into a box already sized for it, so nothing shifts. Instruments sit in a strip docked
 // under the map; nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -17,11 +17,15 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
-import { Table } from "../table/Table";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
+
+// The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
+// Table button starts the download, so the switch is instant.
+const loadTable = () => import("../table/Table");
+const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
   fly: (center: [number, number], zoom: number, kind: "place" | "city") => void;
@@ -154,22 +158,36 @@ export const Stage = forwardRef<StageApi, {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
-    m.setRamp(eventFrame ? palettes.dark.count : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    m.setRamp(eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm = !eventFrame && r.lens === "change" && a.change != null && !a.clear;
+      const wm = (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
       next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a) });
     });
     m.setStates(next);
-  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
+
+  // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
+  const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!search.net || !boot.root.datasets.owners) return setNet(null);
+    let live = true;
+    const id = search.net;
+    void import("../owners/onMap").then(({ showNetwork }) => showNetwork(boot, id, m, () => live)).then((n) => { if (live && n) setNet(n); });
+    return () => {
+      live = false;
+    };
+  }, [search.net, ready]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
   const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
-    if (!m || !ready) return;
+    if (!m || !ready || search.net) return;
     if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
     void (async () => {
@@ -195,7 +213,7 @@ export const Stage = forwardRef<StageApi, {
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready, !!eventFrame]);
+  }, [ovLayer, r.year, ready, !!eventFrame, search.net]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -203,14 +221,19 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready || !fr) return;
     if (!inside) return m.setFocus(null, null);
     const lvl = r.info.level;
+    // A joined view's lit set is already in the drawn level's ids (tracts, NTAs or ZIP codes).
+    if (search.steps.some((st) => st.kind === "where"))
+      return m.setFocus(inside, focus ? { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] } : null);
     if (!focus) return m.setFocus(lvl === "tract" ? inside : null, null);
     const ins = lvl === "tract" ? inside : lvl === "nta" ? new Set(focus.kind === "nta" ? focus.ids : fr.ids.filter((id) => BORO_NTA[focus.boroughId] === id.slice(0, 2))) : null;
     m.setFocus(ins, { source: focus.kind === "nta" ? "nta-2020" : "borough", ids: focus.kind === "nta" ? focus.ids : [focus.boroughId] });
-  }, [focus?.id, inside, ready, fr, r.info.level]);
+  }, [focus?.id, inside, ready, fr, r.info.level, search.steps.length]);
 
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
-  const neutral = search.steps.length > 0 && !search.steps.some((st) => st.kind === "measure");
+  // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
+  // An owner network on the map is the question, so the rent colors step back too.
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -249,14 +272,23 @@ export const Stage = forwardRef<StageApi, {
   for (const st of steps) if (st / mpp <= 110) sc = st;
   const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
 
+  const netCaption = net && search.net === net.id ? net.caption : undefined;
+  const cap = netCaption ?? caption;
   return (
     <main {...stylex.props(s.stage)}>
-      {caption ? <p {...stylex.props(s.caption)} aria-live="polite" title={caption}>{caption}</p> : null}
-      <div ref={box} {...stylex.props(s.map, caption ? s.mapUnderCaption : null)} role="application"
+      {cap ? (
+        <p {...stylex.props(s.caption)} aria-live="polite" title={cap}>
+          {cap}
+          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
+        </p>
+      ) : null}
+      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null)} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
-        <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        <Suspense fallback={null}>
+          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+        </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
@@ -289,6 +321,7 @@ export const Stage = forwardRef<StageApi, {
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
+              onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
               onClick={() => nav({ view: v }, { push: true })} {...stylex.props(s.modeBtn, (search.view === v) && s.modeOn)}>
               {v === "map" ? "Map" : "Table"}
             </button>
@@ -336,6 +369,9 @@ const s = stylex.create({
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
   },
   mapUnderCaption: { top: "30px" },
+  capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
+    textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",

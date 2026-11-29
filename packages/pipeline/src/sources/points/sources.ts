@@ -1,4 +1,5 @@
 import DOB_COMPLAINT_CATEGORIES from "./dob-complaint-categories.json";
+import { EXPANSION_SOURCES, TIER2_OVERRIDES } from "./expansion";
 import TIER2 from "./tier2.points.gen.json";
 
 // Tier 1 datasets that are lists of things at places: complaints, crashes, licenses, inspections.
@@ -25,17 +26,20 @@ export interface DateCol {
   kind: "date" | "ymd" | "mdy";
 }
 
-export type Agg = "count" | `sum:${string}` | `median:${string}`;
+/** count(*), sum of a column, median of a column, or a count of distinct values (graded restaurants). */
+export type Agg = "count" | `sum:${string}` | `median:${string}` | `distinct:${string}`;
 
 export interface Part {
   id: string;
-  /** Which portal (config.socrata): NYC Open Data by default, or the state's. */
-  portal?: "nyc" | "nys" | "nyshealth";
+  /** Which portal (config.socrata): NYC Open Data by default, the state's, or the CDC's. */
+  portal?: "nyc" | "nys" | "nyshealth" | "cdc";
   from?: number;
   to?: number;
   /** Overrides for this part (sales: the rolling file has no coordinates). */
   loc?: Loc;
   where?: string;
+  /** Raw folder name when another dataset pulls the same table with a different query (default: id). */
+  raw?: string;
   /** Not on Socrata: pulled by its own module into the same raw folder (Citi Bike). */
   external?: boolean;
 }
@@ -57,6 +61,8 @@ export interface PointSource {
   topK?: number;
   /** Categories that always get their own cube (matched case-insensitively, by substring). */
   keep?: string[];
+  /** Raw values that start with `match` (case-insensitively) join one category with this label. */
+  catGroups?: { match: string; label: string }[];
   where?: string;
   /** measure -> aggregation. The first is the headline measure. */
   measures: Record<string, Agg>;
@@ -106,6 +112,8 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "created_date", kind: "date" },
     loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
     cat: "complaint_type", topK: 15, measures: { requests: "count" }, from: 2020, grain: "year",
+    // 311 splits noise into five types (residential, street, vehicle, commercial, helicopter); people ask for "noise".
+    catGroups: [{ match: "noise", label: "Noise" }],
   },
   {
     dataset: "collisions", name: "Motor vehicle collisions",
@@ -312,6 +320,10 @@ export const TIER1_SOURCES: PointSource[] = [
 ];
 
 /** Tier 2 is generated from the inventory (`bun pipeline points:tier2 <inventory.csv>`). */
-export const POINT_SOURCES: PointSource[] = [...TIER1_SOURCES, ...(TIER2 as PointSource[])];
+export const POINT_SOURCES: PointSource[] = [
+  ...TIER1_SOURCES,
+  ...EXPANSION_SOURCES,
+  ...(TIER2 as PointSource[]).map((s) => ({ ...s, ...TIER2_OVERRIDES[s.dataset] })),
+];
 
 export const pointSource = (dataset: string) => POINT_SOURCES.find((s) => s.dataset === dataset);

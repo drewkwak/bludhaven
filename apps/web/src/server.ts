@@ -7,11 +7,13 @@ import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk } from "./ask/handler";
+import { crawlResponse } from "./features/seo/crawl.server";
+import { siteFor } from "./features/seo/site.server";
 
 export { AskLedger } from "./ask/ledger";
 
 const start = createStartHandler(defaultStreamHandler);
-const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database };
+const bindings = env as { PUB?: R2Bucket; TILES?: Fetcher; DB?: D1Database; OG?: Fetcher };
 const bucket = () => bindings.PUB;
 const d1 = (): Db => ({
   all: async <T,>(sql: string, params: unknown[]) => ((await bindings.DB!.prepare(sql).bind(...params).all<T>()).results ?? []) as T[],
@@ -46,6 +48,19 @@ export default createServerEntry({
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;
     }
-    return start(req);
+    const site = siteFor(req.url);
+    const crawl = await crawlResponse(url.pathname, site);
+    if (crawl) return crawl;
+    // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
+    if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
+      if (bindings.OG) return bindings.OG.fetch(req);
+      return Response.redirect(new URL("/og/default.png", url).href, 302);
+    }
+    const res = await start(req);
+    if (site.index) return res;
+    // Staging and previews: nothing here is for search engines, whatever a page's tags say.
+    const out = new Response(res.body, res);
+    out.headers.set("x-robots-tag", "noindex");
+    return out;
   },
 });

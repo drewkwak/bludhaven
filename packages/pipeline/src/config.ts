@@ -17,6 +17,8 @@ export const config = {
     nysDomain: env("SOCRATA_NYS_DOMAIN", "https://data.ny.gov")!,
     /** The state health department's portal (tier 2 health datasets). */
     nysHealthDomain: env("SOCRATA_NYS_HEALTH_DOMAIN", "https://health.data.ny.gov")!,
+    /** The CDC's portal (PLACES health estimates by tract). */
+    cdcDomain: env("SOCRATA_CDC_DOMAIN", "https://data.cdc.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
   },
   /** Set all three to publish to R2 instead of the local folder. */

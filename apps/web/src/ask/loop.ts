@@ -1,21 +1,28 @@
 // Tier two: the small model (Muse Ember through AI Gateway) for what the decision model was unsure
 // about. It only looks things up and fills in the answer form; the compiler checks the form and the
-// browser fills the numbers. At most four model calls, 1,500 output tokens each, low reasoning.
-import { checkHeadline, REFUSALS, type Refusal } from "@bludhaven/schema";
+// browser fills the numbers. At most five model calls (a join can take a lookup for each dataset), 1,500 output tokens each, low reasoning.
+import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/schema";
+import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
-import type { RunAI } from "./decide";
+import { ONE_UNIT, type RunAI } from "./decide";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
 export const SMALL_MODEL = "meta/muse-ember-1.0";
-const MAX_CALLS = 4;
+const MAX_CALLS = 5;
+
+/** The datasets listed in the prompt; the rest are found with find_datasets, so the prompt stays small. */
+const core = (cat: AskCatalog) => cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
 
 const SYSTEM = (cat: AskCatalog) => `You turn questions about New York City into a view on a public-data map. You never state numbers: the app computes them.
 Datasets (id: what it counts, years):
-${cat.datasets.map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}`).join("\n")}
+${core(cat).map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}${d.note ? `. ${d.note}` : ""}`).join("\n")}
+${cat.datasets.length > core(cat).length ? `Plus ${cat.datasets.length - core(cat).length} more datasets of city records (inspections, permits, programs, facilities): call find_datasets to search them.` : ""}
 Rent is median gross rent from the census; other datasets are yearly counts per area.
+A question can relate two datasets ("X near Y", "X where Y is highest", "X in buildings with Y", "X vs Y"). Then dataset is X, the thing counted or measured, and join is Y: {dataset, cat or lens, cmp}. cmp is top (where Y is highest, most, rose most), bottom (lowest, least), any (near, with, has Y), none (without Y, away from Y) or vs (X compared with or correlated to Y). Joins work by census tract, so "near" means in the same tract. Public housing uses nycha, never join.
 Call find_datasets, describe_dataset or resolve_place when unsure, then call answer exactly once.
+When a current view is given, the question edits it: keep its dataset, place, category and years unless the question changes them.
 A headline is a short sentence with slots the app fills: {value} {measure} {place} {period} {top} {topValue} {bottom} {bottomValue}. Never write a number or number word.
 When the exact thing is not in the data but a close dataset is (owners → violations by area), answer with the close dataset and say the substitution in message, without numbers.
 Refuse (answer with refusal) when no dataset comes close, it is about a private person, it asks for advice, predictions or opinions, it is outside NYC, or it is not a data question. A refusal message is one sentence naming the nearest data we have, with no numbers.
@@ -25,16 +32,28 @@ const fn = (name: string, description: string, properties: Record<string, unknow
   type: "function", function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } },
 });
 
+const JOIN = {
+  type: "object",
+  description: "A second dataset that picks the areas, for questions relating two datasets",
+  properties: {
+    dataset: { type: "string" }, cat: { type: "string" }, lens: { type: "string", enum: ["amount", "change"], description: "only when the second dataset is rent" },
+    cmp: { type: "string", enum: [...WHERE_CMPS] },
+  },
+  required: ["dataset", "cmp"],
+  additionalProperties: false,
+};
+
 const TOOLS = [
   fn("find_datasets", "Datasets whose names or common words match.", { words: { type: "string" } }, ["words"]),
   fn("describe_dataset", "A dataset's categories, years and levels.", { id: { type: "string" } }, ["id"]),
   fn("resolve_place", "Match a place phrase to an NYC neighborhood, borough or tract.", { phrase: { type: "string" } }, ["phrase"]),
   fn("answer", "The final view. Ends the turn.", {
     dataset: { type: "string" }, cat: { type: "string" }, place: { type: "string", description: "place phrase as resolved" },
+    places: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 4, description: "two to four neighborhoods or boroughs to compare side by side, instead of place" },
     lens: { type: "string", enum: ["amount", "change"] }, rank: { type: "string", enum: ["top", "bottom"] },
     year: { type: "integer" }, from: { type: "integer" }, level: { type: "string", enum: ["tract", "nta", "zip"] },
     nycha: { type: "string", enum: ["only", "around", "inside", "outside", "compare"] }, view: { type: "string", enum: ["map", "chart", "table"] },
-    headline: { type: "string" }, followups: { type: "array", items: { type: "string" }, maxItems: 3 },
+    join: JOIN, headline: { type: "string" }, followups: { type: "array", items: { type: "string" }, maxItems: 3 },
     refusal: { type: "string", enum: [...REFUSALS] }, message: { type: "string" },
   }),
 ];
@@ -59,10 +78,10 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
   const trace: string[] = [];
   let retried = false;
   for (let i = 0; i < MAX_CALLS; i++) {
-    const last = i === MAX_CALLS - 1;
+    // Muse Ember rejects every forced tool_choice (error 7003), so the last call asks in words instead.
+    if (i === MAX_CALLS - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
     const r = (await run(model, {
-      messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low",
-      ...(last ? { tool_choice: { type: "function", function: { name: "answer" } } } : {}),
+      messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
     calls.push({ in: r.usage?.prompt_tokens ?? 0, cached: r.usage?.prompt_tokens_details?.cached_tokens ?? 0, out: r.usage?.completion_tokens ?? 0 });
     const msg = r.choices?.[0]?.message;
@@ -102,7 +121,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           if (c.ok) {
             const ups = Array.isArray(args.followups) ? args.followups.filter((x): x is string => typeof x === "string" && x.length < 90 && !/\d{3,}/.test(x)) : [];
             const message = typeof args.message === "string" && !checkHeadline(args.message) ? args.message.slice(0, 240) : undefined;
-            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
+            const j = (args.join ?? undefined) as AskSpec["join"] | undefined;
+            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${j?.dataset ? `, joined to ${cat.byId.get(j.dataset)?.name ?? j.dataset}` : ""}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
             return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };
           }
           if (retried) return { error: c.error, calls };
@@ -129,7 +149,7 @@ const SECTION = {
     title: { type: "string" }, dataset: { type: "string" }, cat: { type: "string" }, place: { type: "string" },
     lens: { type: "string", enum: ["amount", "change"] }, rank: { type: "string", enum: ["top", "bottom"] },
     year: { type: "integer" }, from: { type: "integer" }, nycha: { type: "string", enum: ["only", "around", "inside", "outside", "compare"] },
-    headline: { type: "string" },
+    join: JOIN, headline: { type: "string" },
   },
   required: ["title", "dataset", "headline"],
 };
@@ -145,6 +165,7 @@ export interface DeepResult {
 
 /** Deep analysis: the same tools, ending in a report of several checked views. */
 export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = SMALL_MODEL): Promise<DeepResult> {
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", calls: [], trace: ["It asks about one apartment, and no public data is per apartment"] };
   const tools = [...TOOLS.slice(0, 3), fn("report", "The finished analysis. Ends the turn.", {
     title: { type: "string" }, sections: { type: "array", items: SECTION, minItems: 1, maxItems: 5 },
     refusal: { type: "string", enum: [...REFUSALS] }, message: { type: "string" },
@@ -154,10 +175,10 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
   const trace: string[] = [];
   let retried = false;
   for (let i = 0; i < 6; i++) {
-    const last = i === 5;
+    // As in modelLoop: Muse Ember rejects a forced tool_choice, so the last call asks in words.
+    if (i === 5) messages.push({ role: "user", content: "This is the last step. Call the report tool now." });
     const r = (await run(model, {
-      messages, tools, max_completion_tokens: 2500, reasoning_effort: "low",
-      ...(last ? { tool_choice: { type: "function", function: { name: "report" } } } : {}),
+      messages, tools, max_completion_tokens: 2500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
     calls.push({ in: r.usage?.prompt_tokens ?? 0, cached: r.usage?.prompt_tokens_details?.cached_tokens ?? 0, out: r.usage?.completion_tokens ?? 0 });
     const msg = r.choices?.[0]?.message;

@@ -3,10 +3,13 @@
 // and series cubes. Hashed files never change, so they are kept in the isolate between requests.
 import { CubeFlag, decodeCube, decodeDataset, decodeRoot, NO_VALUE, type Cube, type DatasetManifest } from "@bludhaven/schema";
 import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
+import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
-import type { BuildingView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import { blockNeighbors, placeLinks } from "./links";
+import { median, stand } from "./stand";
 
 const LIVE_MS = 60_000;
 const KEEP = 48;
@@ -73,7 +76,7 @@ function seriesAt(c: Cube, i: number, scale = 1) {
   });
 }
 
-async function rentFor(level: "tract" | "nta" | "zip", id: string): Promise<RentSeries | null> {
+async function rentFor(level: "tract" | "nta" | "zip", id: string, parent?: { id: string; name: string }): Promise<RentSeries | null> {
   const rent = await manifest("rent");
   if (!rent) return null;
   const entry = Object.values(rent.cubes).find((c) => c.level === level);
@@ -81,13 +84,63 @@ async function rentFor(level: "tract" | "nta" | "zip", id: string): Promise<Rent
   if (!entry || !path) return null;
   const i = (await ids(entry.ids)).indexOf(id);
   if (i < 0) return null;
-  const s = seriesAt(await cube(path), i, entry.scale ?? 1);
+  const c = await cube(path);
+  const scale = entry.scale ?? 1;
+  const s = seriesAt(c, i, scale);
+  const points = s.map((p) => ({ year: p.year, period: entry.periods[p.year] ?? String(p.year), v: p.v, m: p.m, top: (p.flags & CubeFlag.topCoded) !== 0 }));
+  // Every place of this kind, each year: the typical one is the median, not a pooled city figure.
+  const col = (y: Cube["years"][number]) => {
+    const xs: (number | null)[] = [];
+    for (let j = 0; j < y.value.length; j++) xs.push(y.value[j] === NO_VALUE ? null : y.value[j]! * scale);
+    return xs;
+  };
+  const compare: NonNullable<RentSeries["compare"]> = [
+    { key: "typical", label: `Typical ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}`, values: c.years.map((y) => median(col(y))) },
+  ];
+  if (parent && level === "tract") {
+    const ntaEntry = Object.values(rent.cubes).find((x) => x.level === "nta");
+    const ntaPath = ntaEntry?.series["real-all"];
+    const j = ntaEntry ? (await ids(ntaEntry.ids)).indexOf(parent.id) : -1;
+    if (ntaEntry && ntaPath && j >= 0) {
+      const ns = seriesAt(await cube(ntaPath), j, ntaEntry.scale ?? 1);
+      const by = new Map(ns.map((p) => [p.year, p.v]));
+      compare.unshift({ key: "parent", label: parent.name, values: points.map((p) => by.get(p.year) ?? null) });
+    }
+  }
   return {
-    level, baseYear: rent.base_year ?? null,
-    points: s.map((p) => ({ year: p.year, period: entry.periods[p.year] ?? String(p.year), v: p.v, m: p.m, top: (p.flags & CubeFlag.topCoded) !== 0 })),
+    level, baseYear: rent.base_year ?? null, points,
     source: "ACS 5-year, median gross rent",
     refreshed: (await root()).datasets.rent?.refreshed_at ?? null,
+    compare,
+    stand: standing(c, i, scale, points, rent.breaks[level]),
   };
+}
+
+/** The latest estimate and the change since 2010–14 (or the first estimate after it), among all places. */
+function standing(c: Cube, i: number, scale: number, points: RentSeries["points"], bk: DatasetManifest["breaks"][string] | undefined): RentSeries["stand"] {
+  const have = points.filter((p) => p.v != null && p.year >= 2009);
+  const last = have[have.length - 1];
+  if (!last) return undefined;
+  const yl = c.years.find((y) => y.year === last.year)!;
+  const vals = (y: Cube["years"][number]) => Array.from(y.value, (v) => (v === NO_VALUE ? null : v * scale));
+  const cur = vals(yl);
+  const amount = stand("amount", cur.filter((v): v is number => v != null), last.v!, last.m, bk?.amount?.["real-all"] ?? [], last.top);
+  const base = have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
+  let change = null;
+  if (base && base !== last && !base.top && !last.top) {
+    const yb = c.years.find((y) => y.year === base.year)!;
+    const prev = vals(yb);
+    const all: number[] = [];
+    for (let j = 0; j < cur.length; j++) {
+      const a = prev[j], b = cur[j];
+      const capped = ((yb.flags[j]! | yl.flags[j]!) & CubeFlag.topCoded) !== 0;
+      if (a != null && b != null && a > 0 && !capped) all.push((b / a - 1) * 100);
+    }
+    const pct = (last.v! / base.v! - 1) * 100;
+    const moe = (Math.sqrt((base.m ?? 0) ** 2 + (last.m ?? 0) ** 2) / base.v!) * 100;
+    change = stand("change", all, pct, moe, bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30], false, base.m != null && last.m != null && Math.abs(pct) > moe);
+  }
+  return { amount, change, basePeriod: base?.period ?? null };
 }
 
 /** Yearly counts for a place from the event datasets that have its level, with the city total. */
@@ -141,11 +194,13 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const block = await immutable(`${b.lots}${blockOf(bbl)}.json`, () => json<BlockFile>(`${b.lots}${blockOf(bbl)}.json`));
   const lot = block?.lots[bbl];
   if (!lot) return { missing: "lot" };
-  const [pl, rent, owner, around] = await Promise.all([
-    places(),
-    lot.t ? rentFor("tract", lot.t) : Promise.resolve(null),
+  const pl = await places();
+  const t0 = lot.t ? pl?.tract[lot.t] : undefined;
+  const [rent, owner, around, network] = await Promise.all([
+    lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
+    networkOf(bbl).catch(() => null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -158,6 +213,8 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     rent,
     owner: owner ? { name: owner.name, n: owner.n, units: owner.units, lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40) } : null,
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
+    block: blockNeighbors(block!, bbl),
+    network,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
 }
@@ -166,6 +223,40 @@ async function ownerOf(name: string | undefined, prefix: string | undefined) {
   if (!name || !prefix) return undefined;
   const k = ownerKey(name);
   return (await json<OwnerFile>(`${prefix}${ownerShard(k)}.json`))?.[k];
+}
+
+async function ownersFiles() {
+  const m = await manifest("owners");
+  const networks = m?.files?.networks, lots = m?.files?.lots;
+  return m && networks && lots ? { m, networks, lots } : undefined;
+}
+const networkFile = (prefix: string, id: string) => immutable(`${prefix}${id}.json`, () => json<NetworkFile>(`${prefix}${id}.json`));
+
+/** The lot's network, with this lot's own links and the network's largest other lots. */
+async function networkOf(bbl: string): Promise<NetworkSummary | null> {
+  const o = await ownersFiles();
+  if (!o) return null;
+  const idx = await immutable(`${o.lots}${networkShard(bbl)}.json`, () => json<NetworkIndex>(`${o.lots}${networkShard(bbl)}.json`));
+  const hit = idx?.[bbl];
+  if (!hit) return null;
+  const f = await networkFile(o.networks, hit[0]);
+  if (!f) return null;
+  const mine = f.lots.find((l) => l[0] === bbl);
+  return {
+    id: f.id, name: f.name, office: !!f.office, n: f.n, units: f.units, orgs: f.orgs.length,
+    via: (mine?.[3] ?? []).map((i) => f.keys[i]!).filter(Boolean),
+    lots: f.lots.filter((l) => l[0] !== bbl).slice(0, 10).map(([b, a, u]) => [b, a, u]),
+  };
+}
+
+export async function loadNetwork(id: string): Promise<NetworkView | { missing: "data" | "network" }> {
+  const o = await ownersFiles();
+  if (!o) return { missing: "data" };
+  if (!isNetworkId(id)) return { missing: "network" };
+  const f = await networkFile(o.networks, id);
+  if (!f) return { missing: "network" };
+  const h = o.m.headline as { networks?: number } | undefined;
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null };
 }
 
 export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
@@ -190,7 +281,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
   }
   const b = await buildingsFiles();
   const [rent, events, lots, childRent] = await Promise.all([
-    rentFor(kind, id),
+    rentFor(kind, id, kind === "tract" ? parents.find((p) => p.kind === "nta") : undefined),
     eventsFor(kind, id),
     b?.places && kind !== "nta" ? json<PlaceLots>(`${b.places}${kind}/${id}.json`) : Promise.resolve(undefined),
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
@@ -202,6 +293,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
     rent, events,
     lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
+    ...placeLinks(pl, kind, id),
   };
 }
 

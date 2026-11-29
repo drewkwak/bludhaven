@@ -17,6 +17,24 @@ export interface EventFrame {
   /** Every year the cube has, oldest first, and which one is partial (to date). */
   years: number[];
   partial?: number;
+  /** Set when the map shows change since a baseline year instead of counts. */
+  change?: { from: number; fromPeriod: string; breaks: readonly number[] };
+  /** Full years a baseline can be. */
+  fullYears: number[];
+  /** Where every year of the drawn cube lives, for a trend over the years. */
+  src: { ids: string; series: string; scale: number };
+}
+
+/** Percent-change classes for counts: counts swing more than rent, so the bands are wider. */
+export const COUNT_CHANGE_BREAKS = [-50, -20, -5, 5, 20, 50] as const;
+
+/**
+ * A change in a count is clear when it is larger than chance alone would give at 90%: for two
+ * Poisson counts a and b, |b − a| > 1.645 √(a + b). Small counts need a large swing to count.
+ */
+export function countChange(a: number, b: number) {
+  const noise = 1.645 * Math.sqrt(a + b);
+  return { pct: a > 0 ? (b / a - 1) * 100 : b > 0 ? Infinity : 0, clear: Math.abs(b - a) > noise, noise: a > 0 ? (noise / a) * 100 : null };
 }
 
 const classOf = (v: number, breaks: readonly number[]) => {
@@ -27,8 +45,9 @@ const classOf = (v: number, breaks: readonly number[]) => {
 
 export interface Category { key: string; label: string; total: number }
 
-export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string): Promise<EventFrame | undefined> {
-  const head = headlineCube(m);
+/** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
+export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
+  const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
   const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
@@ -44,21 +63,39 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   // Headline cubes have per-year slices; category cubes are series only.
   const slice = c.slices[year];
   const path = slice ? (slice.nominal ?? Object.values(slice)[0]!) : (c.series.nominal ?? Object.values(c.series)[0]!);
-  const [ids, cube] = await Promise.all([loadIds(c.ids), loadCube(path)]);
+  // Change: from a full year before the shown one; a baseline the dataset lacks gives counts.
+  const base = from != null && from < year && pool.includes(from) ? from : undefined;
+  const bslice = base != null ? c.slices[base] : undefined;
+  const bpath = base == null ? undefined : bslice ? (bslice.nominal ?? Object.values(bslice)[0]!) : path;
+  const [ids, cube, bcube] = await Promise.all([loadIds(c.ids), loadCube(path), bpath ? loadCube(bpath) : Promise.resolve(undefined)]);
   const y = cube.years.find((x) => x.year === year) ?? cube.years[0]!;
+  const yb = base != null ? bcube?.years.find((x) => x.year === base) : undefined;
   const unitKey = c.unit;
   const bk = m.breaks[c.level]?.amount ?? {};
   const cubeBreaks = (m.headline as { cubeBreaks?: Record<string, number[]> } | undefined)?.cubeBreaks;
-  const breaks = ((catName && cubeBreaks?.[catName]) || bk[unitKey] || Object.values(bk)[0] || []) as readonly number[];
+  const countBreaks = ((catName && cubeBreaks?.[catName]) || bk[unitKey] || Object.values(bk)[0] || []) as readonly number[];
+  const breaks = yb ? COUNT_CHANGE_BREAKS : countBreaks;
   const scale = c.scale ?? 1;
   const areas: Area[] = ids.map((_, i) => {
     const raw = y.value[i]!;
     const value = raw === NO_VALUE ? null : raw * scale;
-    return {
-      value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change: null, changeMoe: null, clear: false,
-      k: value == null || value === 0 ? -1 : classOf(value, breaks),
-    };
+    let change: number | null = null, changeMoe: number | null = null, clear = false, k = value == null || value === 0 ? -1 : classOf(value, countBreaks);
+    if (yb) {
+      const r0 = yb.value[i]!;
+      const v0 = r0 === NO_VALUE ? null : r0 * scale;
+      k = -1;
+      if (value != null && v0 != null) {
+        const cc = countChange(v0, value);
+        clear = cc.clear;
+        change = Number.isFinite(cc.pct) ? cc.pct : null;
+        changeMoe = cc.noise;
+        // Nothing then and nothing now is no change; something from nothing is the top class.
+        k = v0 === 0 && value === 0 ? -1 : !Number.isFinite(cc.pct) ? breaks.length : classOf(cc.pct, breaks);
+      }
+    }
+    return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k };
   });
   return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
-    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")) };
+    categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
+    fullYears: pool, src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }

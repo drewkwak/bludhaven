@@ -18,6 +18,7 @@ const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047
 /** Lots shown per owner, and per tract or ZIP. */
 const OWNER_CAP = 300;
 const PLACE_TOP = 25;
+const SITEMAP_SHARD = 45_000;
 
 /** Owners that read as an organization. Words like TRUST and ESTATE are left out: on a small home they are usually a person. */
 export const ORG_RE = String.raw`\b(LLC|L L C|INC|CORP|CORPORATION|COMPANY|CO|LP|L P|LLP|LTD|ASSOC|ASSOCIATES|ASSOCIATION|AUTHORITY|CITY OF|NYC|DEPT|DEPARTMENT|HOUSING|REALTY|PROPERTIES|PROPERTY|HOLDINGS|PARTNERS|PARTNERSHIP|FUND|BANK|CHURCH|SCHOOL|UNIVERSITY|COLLEGE|HOSPITAL|COOP|CO-OP|CONDO|CONDOMINIUM|OWNERS|MANAGEMENT|MGMT|DEVELOPMENT|STATE OF|UNITED STATES|AMERICA|FEDERAL|COUNTY|CONGREGATION|TEMPLE|SOCIETY|FOUNDATION|INSTITUTE|CENTER|COUNCIL|DISTRICT|TRANSIT|RAILROAD|UTILITY|EDISON|VENTURES|GROUP|ENTERPRISES|INVESTORS|EQUITIES|CAPITAL)\b`;
@@ -224,6 +225,21 @@ export async function buildBuildings() {
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
 
+  // Sitemap shards for the building pages: every lot with an address, 45,000 to a file (a sitemap
+  // holds at most 50,000 URLs). The web Worker turns each list into /sitemaps/buildings-N.xml.
+  const sitemap = `${base}sitemap/`;
+  if (!(await store.exists(`${PUB}${sitemap}index.json`))) {
+    const rows = await d.all<{ bbl: string }>(`SELECT bbl FROM lots WHERE a IS NOT NULL ORDER BY bbl`);
+    const shards: string[] = [];
+    for (let i = 0; i < rows.length; i += SITEMAP_SHARD) {
+      const name = `${shards.length + 1}.txt`;
+      await store.put(`${PUB}${sitemap}${name}`, rows.slice(i, i + SITEMAP_SHARD).map((r) => r.bbl).join("\n") + "\n", "text/plain");
+      shards.push(name);
+    }
+    await store.put(`${PUB}${sitemap}index.json`, JSON.stringify({ v: 1, shards, lots: rows.length }), "application/json");
+    log(`buildings: ${rows.length.toLocaleString()} lots in ${shards.length} sitemap shards`);
+  }
+
   // What each lane covers, for captions: first and last month with any count.
   const span = await d.all<{ lane: string; first: number; last: number; lots: number }>(`SELECT lane, min(m) first, max(m) last, count(DISTINCT bbl)::INT lots FROM ev GROUP BY lane`);
   const counts = await d.one<{ lots: number; withEvents: number; owners: number }>(`SELECT count(*)::INT lots,
@@ -244,7 +260,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/` },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,

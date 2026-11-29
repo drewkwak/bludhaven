@@ -30,7 +30,7 @@ const resource = (id: string, params: Record<string, string>) => {
 };
 
 /** Pages of one query into one CSV with one header, kept with its .sha256. */
-async function pullCsv(id: string, queries: Record<string, string>[], file: string) {
+export async function pullCsv(id: string, queries: Record<string, string>[], file: string) {
   const chunks: Uint8Array[] = [];
   let rows = 0;
   for (const q of queries)
@@ -49,7 +49,7 @@ async function pullCsv(id: string, queries: Record<string, string>[], file: stri
   return rows;
 }
 
-async function rowsUpdatedAt(id: string) {
+export async function rowsUpdatedAt(id: string) {
   const r = await get(new URL(`${config.socrata.domain}/api/views/${id}.json`));
   return (JSON.parse(new TextDecoder().decode(r)) as { rowsUpdatedAt: number }).rowsUpdatedAt;
 }

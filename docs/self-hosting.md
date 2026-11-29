@@ -10,22 +10,39 @@ A fork runs on its own Cloudflare account and never touches anyone else's bucket
 
 ## Deploying
 
-Two Workers: the app (`apps/web`, which also runs the API on D1 and Ask) and the tile Worker
-(`apps/tiles`, PMTiles on R2 behind Workers Cache). The app reaches the tile Worker through a
-service binding, so tiles stay same-origin at `/pub/tiles/...`. Deploy the tile Worker first, and
-only when its code changes, because its cache is kept per version.
+Three Workers: the app (`apps/web`, which also runs the API on D1 and Ask), the tile Worker
+(`apps/tiles`, PMTiles on R2 behind Workers Cache) and the share-image Worker (`apps/og`, which
+draws each page's Open Graph card). The app reaches the other two through service bindings, so
+tiles stay same-origin at `/pub/tiles/...` and cards at `/og/...`. Deploy those two first (the app
+binds to them), and only when their code changes, because their caches are kept per version.
 
 ```bash
 bun run setup                                   # writes apps/*/wrangler.local.jsonc from .env
 (cd apps/tiles && bunx wrangler deploy -c wrangler.local.jsonc)
+(cd apps/og && bunx wrangler deploy -c wrangler.local.jsonc)   # or OG_WORKER=off in .env
 WRANGLER_CONFIG=wrangler.local.jsonc bun run build
 (cd apps/web && bunx wrangler deploy -c dist/server/wrangler.json)
 ```
 
-In GitHub Actions, `.github/workflows/deploy.yml` does the same on every push to main. Set the
-secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variables `R2_BUCKET`,
-`D1_DATABASE_ID`, `D1_DATABASE_NAME` and `AI_GATEWAY` (`WORKER_SUFFIX` defaults to `-staging`).
-With no `R2_BUCKET` variable the workflow is skipped, which is what a fork gets.
+In GitHub Actions, `.github/workflows/deploy.yml` deploys staging on every push to main, and
+`.github/workflows/deploy-production.yml` deploys production by hand or on a `v*` tag; both run
+`deploy-workers.yml`. Set the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
+variables `R2_BUCKET`, `D1_DATABASE_ID`, `D1_DATABASE_NAME` and `AI_GATEWAY` (`WORKER_SUFFIX`
+defaults to `-staging`). With no `R2_BUCKET` variable both are skipped, which is what a fork gets.
+Production, custom domains and the indexing switch are in [production.md](production.md).
+
+## Search engines
+
+Every page has its own title, description, canonical URL, Open Graph and Twitter card, and
+schema.org JSON-LD, built from the page's data on the server. `/robots.txt`, `/sitemap.xml` (an
+index) and `/sitemaps/*.xml` are served by the app: static pages, every tract, neighborhood and
+ZIP from the place index, and building pages from shard lists `bun pipeline buildings:build` writes
+(45,000 lots to a file). `/places` lists every neighborhood and ZIP for readers and crawlers.
+
+A deployment is indexable only when both `SITE_ORIGIN` (its public origin) and `INDEXING=on` are
+set. Without them, which is what staging and forks get, every response carries
+`X-Robots-Tag: noindex`, pages say `noindex`, and robots.txt disallows everything. One- and
+two-family homes never have an owner name in a title, description, card or JSON-LD (ADR 0011).
 
 ## Daily refresh
 

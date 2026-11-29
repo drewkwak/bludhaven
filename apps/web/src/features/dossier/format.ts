@@ -54,3 +54,19 @@ export function rentChange(a: { v: number | null; m: number | null }, b: { v: nu
   const moe = Math.sqrt((a.m ?? 0) ** 2 + (b.m ?? 0) ** 2);
   return { pct: (b.v / a.v - 1) * 100, diff: b.v - a.v, moe, clear: a.m != null && b.m != null && Math.abs(b.v - a.v) > moe };
 }
+
+/** A count against the typical place: "2.3×", "0.4×", "12×"; "same" within 5%; null with no typical. */
+export function ratioText(v: number | null, typical: number | null) {
+  if (v == null || typical == null || typical <= 0) return null;
+  const r = v / typical;
+  if (Math.abs(r - 1) < 0.05) return "same";
+  if (r === 0) return "none";
+  return `${r >= 10 ? Math.round(r) : r < 0.1 ? r.toFixed(2).replace(/0$/, "") : r.toFixed(1)}×`;
+}
+
+/** A round grid step at least x: 1, 2, 2.5 or 5 times a power of ten. */
+export function niceStep(x: number) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(1, x)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= x) return m * p;
+  return 10 * p;
+}

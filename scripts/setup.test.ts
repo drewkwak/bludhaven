@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { hostname, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -27,4 +27,28 @@ test("the tile Worker keeps Workers Cache on", () => {
   const c = tilesConfig(tiles, d) as Record<string, any>;
   expect(c.cache).toEqual({ enabled: true });
   expect(c.r2_buckets[0].bucket_name).toBe("a-bucket");
+});
+
+test("the app binds the share-image Worker and passes the search-engine switches", () => {
+  const c = webConfig(web, tiles, { ...d, og: true, siteOrigin: "https://example.org", indexing: "on" }) as Record<string, any>;
+  expect(c.services).toContainEqual({ binding: "OG", service: "bludhaven-og-x" });
+  expect(c.vars).toMatchObject({ SITE_ORIGIN: "https://example.org", INDEXING: "on" });
+  expect((webConfig(web, tiles, d) as Record<string, any>).vars.INDEXING).toBe("");
+});
+
+test("a custom domain attaches the app and turns its workers.dev address off", () => {
+  const c = webConfig(web, tiles, { ...d, customDomain: "example.org" }) as Record<string, any>;
+  expect(c.routes).toEqual([{ pattern: "example.org", custom_domain: true }]);
+  expect(c.workers_dev).toBe(false);
+  const plain = webConfig(web, tiles, d) as Record<string, any>;
+  expect(plain.routes).toBeUndefined();
+  expect(plain.workers_dev).toBe(true);
+});
+
+test("CUSTOM_DOMAIN takes a hostname or an origin and refuses anything else", () => {
+  expect(hostname("https://Example.org/")).toBe("example.org");
+  expect(hostname("www.example.org")).toBe("www.example.org");
+  expect(hostname(undefined)).toBeUndefined();
+  expect(() => hostname("example.org/path")).toThrow();
+  expect(() => hostname("localhost")).toThrow();
 });

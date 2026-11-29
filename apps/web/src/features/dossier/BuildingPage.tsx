@@ -8,9 +8,11 @@ import { useMemo } from "react";
 import { DossierPage, Empty, Facts, LinkList, Section, pageStyles as ps } from "./Page";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
+import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
+import { keyText, networkTitle } from "../owners/words";
 
 const START = monthIndex(2010, 1);
 
@@ -50,7 +52,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           {lot.y ? `Built in ${lot.y}, a` : "A"}{" "}{kind ?? "building"}
           {lot.u != null ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
           {lot.f ? ` on ${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : ""}
-          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
+          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${count(v.network.n)} lots` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
         </>
       ) : null}
       {recent.length ? (
@@ -117,8 +119,9 @@ export function BuildingPage({ v }: { v: BuildingView }) {
             <Section title="Rent in this tract" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
               caption={<>
                 Median gross rent in {place.tractName?.replace("Census tract", "tract") ?? "this tract"}, all renter households, not this building.
-                The band is the 90% margin of error. Each point is a five-year ACS estimate, so neighboring points share years. Hollow points are top-coded.
-                Source: {v.rent.source}.
+                The band is the 90% margin of error; the dashed line is the neighborhood and the dotted line the typical tract in the city. Each point is a
+                five-year ACS estimate, so neighboring points share years. Hollow points are top-coded. Below, the tract against all {v.rent.stand?.amount?.of.toLocaleString("en-US") ?? ""} tracts,
+                on the map's color key. Source: {v.rent.source}.
               </>}>
               <p {...stylex.props(s.rentLede)}>
                 <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month{latest.m != null ? ` (${moeUsd(latest.m, latest.v!)})` : ""} in {latest.period}
@@ -126,15 +129,32 @@ export function BuildingPage({ v }: { v: BuildingView }) {
                   ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation.</>
                   : <>, {pct(ch.pct)} since {base!.period} after inflation, which is within the margin of error, so not a clear change.</>) : "."}
               </p>
-              <RentBand rent={v.rent} />
+              <RentBand rent={v.rent} label="This tract" />
+              {v.rent.stand ? <div {...stylex.props(s.stand)}><Standing stand={v.rent.stand} period={latest.period} of="tracts" name="This tract" /></div> : null}
             </Section>
           ) : null}
         </>
       }
       side={
         <>
+          {v.network ? (
+            <Section title="Landlord network" aside={`${count(v.network.n)} lots`} id="network"
+              caption={<>Grouped from HPD registrations: owners that share a name, a business address or a head officer. People's names are used only as hidden keys, never shown. One- and two-family homes are never included. A link can be wrong; the network page shows the evidence for each lot.</>}>
+              <p {...stylex.props(s.net)}>
+                <a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>{networkTitle(v.network.name, v.network.office)}</a>
+                <span {...stylex.props(ps.dim)}> · {count(v.network.n)} lots, {count(v.network.units)} homes{v.network.orgs > 1 ? `, ${count(v.network.orgs)} owner names` : ""}</span>
+              </p>
+              {v.network.via.length ? (
+                <ul {...stylex.props(s.via)} aria-label="What links this lot">
+                  {v.network.via.slice(0, 4).map((k, i) => <li key={i} {...stylex.props(s.viaI)}>{keyText(k)}<span {...stylex.props(ps.dim)}>{k.n > 1 ? ` · ${count(k.n)} lots` : ""}</span></li>)}
+                </ul>
+              ) : null}
+              <LinkList rows={v.network.lots.slice(0, 8).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+              <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
+            </Section>
+          ) : null}
           <Section title="Same owner" aside={v.owner ? `${count(v.owner.n)} lots` : undefined} id="owner"
-            caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. Owners behind different LLC names are not joined.</>
+            caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network above also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
               : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
             {v.owner && v.owner.lots.length ? (
               <LinkList rows={v.owner.lots.slice(0, 12).map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
@@ -154,6 +174,11 @@ export function BuildingPage({ v }: { v: BuildingView }) {
               ...(lot.z ? [{ href: `/z/${lot.z}`, label: `ZIP ${lot.z}` }] : []),
             ]} />
           </Section>
+          {v.block?.length ? (
+            <Section title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
+              <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+            </Section>
+          ) : null}
           <Section title="Data" id="data" caption={<>Building files rebuilt {NY_DATE(meta.refreshed)}. Every number here is a count of public records; nothing is estimated except rent. <a href="/changelog" {...stylex.props(ps.a)}>What changed</a></>}>
             <Facts single rows={[["Lots in the city", count(meta.lots)], ["Record types loaded", `${meta.lanes.length} of ${BUILDING_LANES.length}`]]} />
           </Section>
@@ -165,6 +190,10 @@ export function BuildingPage({ v }: { v: BuildingView }) {
 
 
 const s = stylex.create({
+  stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "16px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
   more: { marginTop: "6px", marginBottom: 0, fontSize: "0.75rem", opacity: 0.7 },
+  net: { marginTop: 0, marginBottom: "10px", lineHeight: 1.5 },
+  via: { listStyle: "none", margin: 0, marginBottom: "10px", padding: 0, fontSize: "0.8125rem", lineHeight: 1.5 },
+  viaI: { paddingBlock: "2px" },
 });

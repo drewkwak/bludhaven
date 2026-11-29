@@ -4,7 +4,8 @@
 // from the local parser, which already knows every NYC neighborhood. When every answer is confident,
 // the spec is built here and no language model runs.
 import { parseQuestion } from "../lib/parse";
-import type { AskCatalog } from "./catalog";
+import { DATASETS } from "@bludhaven/catalog";
+import { datasetScore, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -39,7 +40,7 @@ const pick = (a: unknown): { choice?: string; p: number; ranked: [string, number
 };
 
 const describe = (d: AskCatalog["datasets"][number], rich = false) =>
-  `${d.name}: counts ${d.noun}${d.words.length ? `; people say ${d.words.slice(0, 8).join(", ")}` : ""}` +
+  `${d.name}: counts ${d.noun}${d.note ? `. ${d.note}` : ""}${d.words.length ? `; people say ${d.words.slice(0, 8).join(", ")}` : ""}` +
   (rich && d.categories.length ? `. Kinds: ${d.categories.slice(0, 24).map((c) => c.label.toLowerCase()).join(", ")}` : "");
 
 const usageOf = (r: unknown) => {
@@ -49,10 +50,91 @@ const usageOf = (r: unknown) => {
 
 export const CONFIDENT = 0.6;
 
+/** Superlatives and ranking words ("most", "cheapest", "top", "worst"). */
+const RANK_WORDS = /\b(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est)\b/i;
+
+/** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
+const EXTRA = 6;
+const EXTRA_MIN_SCORE = 2;
+
+/** The datasets the decision model chooses among: every tier 1 dataset, then a few narrower ones that
+ * match at least two of the question's words. Tier 2 holds 400 city record sets, more than one choice
+ * question can take (255), and loosely matched ones crowd out the right answer ("rent" pulled in
+ * condo comparables), so only close matches join, marked as narrower. */
+export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datasets"]; narrow: Set<string> } {
+  const core = cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
+  const seen = new Set(core.map((d) => d.id));
+  // Words a tier 1 dataset already answers ("rents", "smoke shops") don't count toward a narrower match.
+  let rest = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  for (const w of core.flatMap((d) => d.words).sort((x, y) => y.length - x.length)) rest = rest.replaceAll(` ${w} `, " ").replaceAll(` ${w}s `, " ");
+  const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
+    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
+  return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
+}
+
+/** Chinese, Japanese or Korean script: the local place parser only knows English names. */
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+/** Words that relate one dataset to another ("near", "where", "vs"), and public housing, which is not a join. */
+const RELATE = /\b(near|nearby|next to|close to|around|where|with|vs\.?|versus|compared? (to|with)|correlat\w*)\b/i;
+const HOUSING = /\b(nycha|public housing|housing projects?)\b/i;
+
+/** How a question relates to public housing, from its words alone. */
+export function nychaWords(q: string): AskSpec["nycha"] | undefined {
+  if (/\b(compar\w*|vs\.?|versus)\b/i.test(q)) return "compare";
+  if (/\b(away from|far from|outside|not near|without)\b/i.test(q)) return "outside";
+  if (/\b(inside|within|on)\b/i.test(q)) return "inside";
+  if (/\b(near|nearby|around|close to|next to|by)\b/i.test(q)) return "around";
+  if (/^\s*(where|show|map)\b/i.test(q)) return "only";
+  return undefined;
+}
+
+/** Datasets the question names by their own words ("smoke shops", "evictions"), at most a few. */
+export function namedDatasets(cat: AskCatalog, q: string): string[] {
+  const t = ` ${q.toLowerCase().replace(/[^a-z0-9' ]+/g, " ")} `;
+  const hits: { id: string; at: number; len: number }[] = [];
+  for (const d of cat.datasets) for (const w of d.words) {
+    const at = w.length > 2 ? t.indexOf(` ${w}`) : -1;
+    if (at >= 0) hits.push({ id: d.id, at, len: w.length });
+  }
+  // "afford" inside "affordable housing" is the longer word's dataset, not rent.
+  const kept = hits.filter((h) => !hits.some((o) => o.id !== h.id && o.at === h.at && o.len > h.len));
+  return [...new Set(kept.map((h) => h.id))].slice(0, 4);
+}
+
+/** Two named datasets and a word relating them: a join, which only the small model fills in. */
+export const looksJoined = (cat: AskCatalog, q: string) => RELATE.test(q) && !HOUSING.test(q) && namedDatasets(cat, q).length >= 2;
+
+/** One apartment or unit ("apartment 4B", "unit 12", "apt #3F"): no public data is per apartment, ever. */
+export const ONE_UNIT = /\b(?:apt\.?|apartment|unit|suite|flat)\s*#?\s*(?=[a-z]?\d)[a-z0-9-]{1,6}\b/i;
+
+const COMPARE_WORDS = /\b(compare|compared|vs|versus)\b/i;
+
+/**
+ * Places named with a compare word, side by side: the parser's neighborhoods ("astoria vs long
+ * island city"), else two or more boroughs ("queens vs brooklyn"). Names are exact, so compile
+ * resolves each one to the same place.
+ */
+export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestion>, places: AskCatalog["places"]): string[] | undefined {
+  if (!COMPARE_WORDS.test(q) || HOUSING.test(q)) return undefined;
+  if (parsed.compare && parsed.compare.length >= 2) return parsed.compare.map((c) => c.name);
+  const lower = ` ${q.toLowerCase().replace(/[^a-z ]+/g, " ")} `;
+  const boros = Object.values(places.borough).map((b) => b[0]).filter((name) => lower.includes(` ${name.toLowerCase()} `))
+    .sort((a, b) => lower.indexOf(` ${a.toLowerCase()} `) - lower.indexOf(` ${b.toLowerCase()} `));
+  return boros.length >= 2 ? boros.slice(0, 4) : undefined;
+}
+
 export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
+  // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
+  // the new words, so it would drop the place. The small model sees the view and edits it.
+  if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: ["A follow-up, so Muse Ember edits the current view"] };
+  if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so the question went to Muse Ember"] };
+  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Muse Ember fills in the join`] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
-  for (const d of cat.datasets) datasets[d.id] = describe(d);
+  const sl = shortlist(cat, q);
+  for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it only when the question names exactly this" : ""}`;
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {
     kind: {
@@ -70,10 +152,24 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     lens: { type: "choice", instructions: "If the question is about rent, does it ask about the rent level or about how rent changed over time?", criteria: { amount: "The level: how much, expensive, cheap", change: "Change over time: rose, fell, grew, since a year" } },
     rank: { type: "choice", instructions: "Does it ask where something is highest or lowest?", criteria: { none: "No ranking", top: "Where it is highest, most, worst, priciest", bottom: "Where it is lowest, least, cheapest" } },
     nycha: { type: "choice", instructions: "How does the question involve NYCHA public housing?", criteria: { none: "Not about public housing", only: "Where public housing developments are", around: "Near or around public housing", inside: "Inside or on public housing", outside: "Away from public housing", compare: "Comparing near and away from public housing" } },
+    join: {
+      type: "choice",
+      instructions: "Does the question relate two different kinds of city data to each other (not counting public housing)?",
+      criteria: {
+        one: "Asks about one kind of data, maybe in a place, a year or a ranking",
+        two: "Relates two kinds of data: one near, in, with or where another is (complaints near shops, evictions where rent rose), or one versus another",
+      },
+    },
     view: { type: "choice", instructions: "How is the answer best shown?", criteria: { map: "On a map", chart: "As a trend over time", table: "As a list" } },
   };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
-  const r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
+  let r: unknown;
+  try {
+    r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
+  } catch (err) {
+    // A decision-model failure is never the answer: the small model still gets the question.
+    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: ["Clef-flash failed, so the question went to Muse Ember"] };
+  }
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
   const kind = pick(a.kind);
@@ -81,7 +177,12 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   const P = (p: number) => `${Math.round(p * 100)}%`;
   const KIND: Record<string, string> = { data: "a data question", private_person: "about a private person", advice: "a request for advice or a prediction", outside_nyc: "about somewhere outside NYC", not_data: "not a data question" };
   trace.push(`Clef-flash read it as ${KIND[kind.choice ?? ""] ?? kind.choice} (${P(kind.p)} sure)`);
+  // The parser already found an NYC place ("Jamaica" is in Queens), so "outside NYC" is a misread.
+  if (kind.choice === "outside_nyc" && parsed.place) return { unsure: "outside_nyc but an NYC place was found", usage, raw: r, trace: [...trace, `${parsed.place.name} is in NYC, so the question went to Muse Ember`] };
   if (kind.choice && kind.choice !== "data" && kind.p >= CONFIDENT) return { refusal: kind.choice as Refusal, usage, raw: r, trace };
+  // Two datasets at once: the small model fills the join (ADR 0012); Clef picks only one dataset.
+  const join = pick(a.join);
+  if (join.choice === "two" && join.p >= 0.5) return { unsure: `join at ${join.p.toFixed(2)}`, usage, raw: r, trace: [...trace, `It relates two datasets (${P(join.p)}), so Muse Ember fills in the join`] };
   let ds = pick(a.dataset);
   // A data question also has to name a confident dataset below, so its own gate is looser.
   if (kind.choice !== "data" || kind.p < 0.45) return { unsure: `kind ${kind.choice} at ${kind.p.toFixed(2)}`, usage, raw: r, trace: [...trace, "Not sure enough, so the question went to Muse Ember"] };
@@ -104,12 +205,20 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (parsed.place) trace.push(`The place, ${parsed.place.name}, came from our own list of NYC places`);
   const spec: AskSpec = { dataset: d.id };
   if (parsed.place) spec.place = parsed.place.name;
+  const side = comparedPlaces(q, parsed, cat.places);
+  if (side) { spec.places = side; delete spec.place; trace.push(`It compares ${side.join(", ")} side by side`); }
   if (parsed.patch.year) spec.year = parsed.patch.year;
   if (parsed.patch.from) spec.from = parsed.patch.from;
   const rank = pick(a.rank);
-  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
+  // A ranking needs a ranking word in the question; Clef sometimes adds one to "crime in FiDi".
+  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT && RANK_WORDS.test(q)) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
   const ny = pick(a.nycha);
   if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(`NYCHA: ${spec.nycha} (${P(ny.p)})`); }
+  else if (HOUSING.test(q)) {
+    // The question says public housing but Clef was unsure how: read the relation off the words.
+    const rel = nychaWords(q);
+    if (rel) { spec.nycha = rel; trace.push(`NYCHA: ${rel}, from the question's own words`); }
+  }
   const view = pick(a.view);
   if (view.choice && view.choice !== "map" && view.p >= CONFIDENT) spec.view = view.choice as AskSpec["view"];
   if (d.kind === "rent") {
