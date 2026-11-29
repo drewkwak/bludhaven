@@ -144,11 +144,87 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
         </>
       ) : <div {...stylex.props(s.sk)} />}
       {details?.[ev.dataset]?.notes ? <p {...stylex.props(s.mth)}>{details[ev.dataset]!.notes}</p> : null}
+      {GRADED[ev.dataset] ? <Grades dataset={GRADED[ev.dataset]!} id={id} level={lvl} year={ev.year} /> : null}
     </div>
   );
 }
 
+/** Datasets whose question is about food safety: their panel also shows the posted letter grades. */
+const GRADED: Record<string, string> = { restaurants: "grades" };
+
+/**
+ * Letter grades posted here against the city's: the share graded A (the plain food safety rating),
+ * then A, B, C and pending as one bar for here and one for the city. Grades start in 2024, so a
+ * year before that reads the first year with grades.
+ */
+function Grades({ dataset, id, level, year }: { dataset: string; id: string; level: "tract" | "nta" | "zip"; year: number }) {
+  const boot = useContext(BootContext);
+  const st = useAsync(boot && boot.root.datasets[dataset] ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, dataset);
+    const h = m?.headline as unknown as (EventHeadline & { categories?: { key: string; label: string }[]; cityByCategory?: Record<string, number[]> }) | undefined;
+    const head = m?.cubes[`${dataset}.${level}.2020`];
+    if (!m || !h?.categories?.length || !head) return null;
+    const full = h.city.years.filter((y) => y !== h.partialYear);
+    const yr = full.includes(year) ? year : full.find((y) => y >= year) ?? full[full.length - 1];
+    if (yr == null) return null;
+    const hy = h.city.years.indexOf(yr);
+    const ids = await loadIds(head.ids);
+    const i = ids.indexOf(id);
+    if (i < 0) return null;
+    const rows = await Promise.all(h.categories.map(async (c) => {
+      const ce = m.cubes[`${dataset}.${level}.2020.${c.key}`];
+      const cube = ce ? await loadCube(ce.series.nominal!) : undefined;
+      const y = cube?.years.find((x) => x.year === yr);
+      const here = y && y.value[i] !== NO_VALUE ? y.value[i]! * (ce!.scale ?? 1) : 0;
+      return { key: c.key, label: c.label, here, city: h.cityByCategory?.[c.key]?.[hy] ?? 0 };
+    }));
+    return { year: yr, rows };
+  } : null, [dataset, id, level, year]).data;
+  if (!st) return null;
+  const total = st.rows.reduce((a, r) => a + r.here, 0);
+  const cityTotal = st.rows.reduce((a, r) => a + r.city, 0);
+  const isA = (r: { key: string; label: string }) => r.label === "A" || r.key.toLowerCase() === "a";
+  const a = st.rows.find(isA);
+  const shareA = a && total ? (a.here / total) * 100 : null;
+  const cityA = a && cityTotal ? (a.city / cityTotal) * 100 : null;
+  // Fewer than this many graded inspections and a share says little: give the counts instead.
+  const thin = total < 10;
+  const bar = (vals: number[], sum: number) => (
+    <i aria-hidden="true" {...stylex.props(s.stack)}>
+      {vals.map((v, k) => (sum ? <i key={k} {...stylex.props(s.seg)} style={{ width: `${(v / sum) * 100}%`, opacity: SEG_OPACITY[Math.min(k, SEG_OPACITY.length - 1)] }} /> : null))}
+    </i>
+  );
+  return (
+    <div {...stylex.props(s.grades)}>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.title)}>Letter grades</span><span>{st.year}</span></h3>
+      <p {...stylex.props(s.gradeLede)}>
+        {total === 0 ? <>No grades were posted here in {st.year}.</>
+          : thin ? <>{st.rows.filter((r) => r.here).map((r) => `${count(r.here)} ${r.label}`).join(", ")}: too few graded inspections in {st.year} for a share to mean much.</>
+          : <><b {...stylex.props(s.b)}>{Math.round(shareA ?? 0)}%</b> of {count(total)} graded inspections here got an A{cityA != null ? <>, against <b {...stylex.props(s.b)}>{Math.round(cityA)}%</b> citywide</> : null}.</>}
+      </p>
+      {total ? (
+        <div {...stylex.props(s.gradeBars)}>
+          <span {...stylex.props(s.gk)}>Here</span>{bar(st.rows.map((r) => r.here), total)}
+          <span {...stylex.props(s.gk)}>City</span>{bar(st.rows.map((r) => r.city), cityTotal)}
+        </div>
+      ) : null}
+      <p {...stylex.props(s.mth)}>{st.rows.map((r, k) => <span key={r.key} {...stylex.props(s.legendItem)}><i {...stylex.props(s.legendSw)} style={{ opacity: SEG_OPACITY[Math.min(k, SEG_OPACITY.length - 1)] }} />{r.label}</span>)}</p>
+    </div>
+  );
+}
+
+/** One ink at falling strengths, so the grade bar reads A to pending without a new color. */
+const SEG_OPACITY = [0.95, 0.6, 0.38, 0.22, 0.14];
+
 const s = stylex.create({
+  grades: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
+  gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
+  gradeBars: { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", alignItems: "center", rowGap: "6px" },
+  gk: { fontSize: t.sm, color: color.fg3 },
+  stack: { display: "flex", height: "8px", backgroundColor: color.rule, gap: "1px" },
+  seg: { display: "block", height: "100%", backgroundColor: color.fg },
+  legendItem: { display: "inline-flex", alignItems: "center", gap: "5px", marginRight: "12px" },
+  legendSw: { display: "inline-block", width: "8px", height: "8px", backgroundColor: color.fg },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
   lead: { backgroundColor: color.raise },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
