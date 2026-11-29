@@ -26,7 +26,7 @@ function fresh<T>(path: string, f: () => Promise<T>): Promise<T> {
   return v;
 }
 /** An immutable file: kept, least recently used dropped first. */
-function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
+export function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
   const hit = kept.get(path);
   if (hit) {
     kept.delete(path);
@@ -40,26 +40,26 @@ function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
   return v;
 }
 
-async function json<T>(path: string): Promise<T | undefined> {
+export async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
   if (r.status === 404) return undefined;
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return (await r.json()) as T;
 }
 
-const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
-async function manifest(id: string): Promise<DatasetManifest | undefined> {
+export const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
+export async function manifest(id: string): Promise<DatasetManifest | undefined> {
   const e = (await root()).datasets[id];
   return e ? immutable(e.manifest, async () => decodeDataset(await json(e.manifest))) : undefined;
 }
-const cube = (path: string) =>
+export const cube = (path: string) =>
   immutable(path, async () => {
     const r = await serverPubFetch(path);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return decodeCube(await r.arrayBuffer());
   });
-const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
-async function places() {
+export const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
+export async function places() {
   const geo = await manifest("geo");
   const p = geo?.files?.places;
   return p ? immutable(p, async () => (await json<Places>(p))!) : undefined;
@@ -76,7 +76,7 @@ function seriesAt(c: Cube, i: number, scale = 1) {
   });
 }
 
-async function rentFor(level: "tract" | "nta" | "zip", id: string, parent?: { id: string; name: string }): Promise<RentSeries | null> {
+export async function rentFor(level: "tract" | "nta" | "zip", id: string, parent?: { id: string; name: string }): Promise<RentSeries | null> {
   const rent = await manifest("rent");
   if (!rent) return null;
   const entry = Object.values(rent.cubes).find((c) => c.level === level);
@@ -182,7 +182,7 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
   return out.filter((x): x is PlaceEvents => !!x && x.values.some((v) => v));
 }
 
-async function buildingsFiles() {
+export async function buildingsFiles() {
   const m = await manifest("buildings");
   if (!m?.files?.lots) return undefined;
   return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
