@@ -40,7 +40,7 @@ export function Skyline({
   const scene = useRef<HTMLDivElement>(null);
   const max = data?.columns[0]?.count ?? 1;
   const view = useRef({ ...HOME });
-  const [hot, setHot] = useState<{ zip: string; x: number; y: number } | null>(null);
+  const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const draw = useCallback(() => {
     for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
   }, []);
@@ -124,7 +124,9 @@ export function Skyline({
   };
   const point = (zip: string) => (e: React.PointerEvent) => {
     const r = scene.current?.getBoundingClientRect();
-    if (r && scene.current?.dataset.drag === undefined) setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top });
+    // Past the middle the card opens to the left of the pointer, so it never runs off the edge.
+    if (r && scene.current?.dataset.drag === undefined)
+      setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width / 2 });
   };
   const hotCol = hot ? data?.columns.find((c) => c.zip === hot.zip) : undefined;
   const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
@@ -172,7 +174,7 @@ export function Skyline({
       <i aria-hidden="true" {...stylex.props(s.br, s.brr)} />
 
       {hot && hotCol ? (
-        <p role="status" {...stylex.props(s.tip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
+        <p role="status" {...stylex.props(s.tip, hot.flip && s.tipFlip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
           <b {...stylex.props(s.tipH)}>
             {hotCol.zip} · {hotCol.near}
           </b>
@@ -259,11 +261,15 @@ const s = stylex.create({
   ground: {
     position: "absolute",
     inset: 0,
-    // The neutral picture, recolored toward ice. No edge fade: the lighten blend (floor) drops its
-    // water, so there is no border to hide.
+    // The neutral picture, recolored toward ice. The lighten blend (floor) drops its water.
     // Lighten keeps only what is brighter than the water around it: the picture's own water,
     // darkened by the recolor, used to show as a dark halo under the city (Andrew, Nov 29).
     filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
+    // The picture ends at the stage's edges; on a narrow stage the tilt shows that edge cutting
+    // through Staten Island, so the last stretch fades out instead.
+    maskImage:
+      "linear-gradient(to right, transparent, black 12%, black 88%, transparent), linear-gradient(to bottom, transparent, black 12%, black 88%, transparent)",
+    maskComposite: "intersect",
   },
   floor: { transformStyle: "flat", mixBlendMode: "lighten", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
@@ -316,6 +322,7 @@ const s = stylex.create({
     borderColor: color.rule2,
     whiteSpace: "nowrap",
   },
+  tipFlip: { transform: `translate(calc(-100% - ${space.s3}), -50%)` },
   tipH: { fontSize: t.sm, fontWeight: t.w600, color: color.fg },
   tipV: { fontSize: t.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
   tipS: { fontSize: t.sm, color: color.fg3 },
