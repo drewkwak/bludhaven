@@ -109,7 +109,7 @@ export function RentVerdict({
     nav(
       {
         layers: ["rent" as LayerId, "boro"],
-        sel: ids.map((x) => `nta:${x}`),
+        ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
         level: "nta",
         query: undefined,
         steps: [],

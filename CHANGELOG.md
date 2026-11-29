@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
+
+- "Is Bushwick safe" now focuses the map on Bushwick as one place, instead of comparing its western and
+  eastern halves: the Where chip reads "Bushwick", no comparison follows the verdict, and the map draws on phones.
+- The safety verdict counts pedestrians hurt by cars again; the crash set publishes them as their own
+  count, which the map and the per-resident ranks now read instead of falling back to all crashes.
+
 ## 2026-11-29 14:27 — "Is Bushwick expensive?" and "does Bed-Stuy have rats?" get plain answers too
 
 - "Is Bushwick expensive" or "how affordable is Astoria" opens with a call on the neighborhood's median

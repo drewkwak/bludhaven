@@ -95,7 +95,7 @@ export function PlaceVerdict({
     nav(
       {
         layers: [first.read.key.split(".")[0] as LayerId, "boro"],
-        sel: ids.map((x) => `nta:${x}`),
+        ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
         level: "nta",
         cat: first.read.key.split(".")[1],
         query: undefined,
