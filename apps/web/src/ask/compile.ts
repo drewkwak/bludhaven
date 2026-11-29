@@ -178,7 +178,11 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     const unit = s.level === "nta" ? "neighborhoods" : s.level === "zip" ? "ZIP codes" : "tracts";
     const lead = ds.kind === "rent" ? `{inValue} ${measure}` : `{inValue} ${measure} per ${unit.replace(/s$/, "").replace("ZIP code", "ZIP")}`;
     headline = `${lead} in ${unit} ${joinPhrase(jb, spec.join!, jCatLabel)}, vs {outValue} elsewhere in {place} ({period}).`;
-  } else if (compared.length) headline = `${measure[0]!.toUpperCase()}${measure.slice(1)}, side by side ({period}).`;
+  } else if (compared.length) {
+    // Neighborhoods are read whole (each one's own median), not as a typical tract.
+    const m = s.level === "nta" ? measure.replace("typical tract median rent", "median rent").replace("change in typical rent", "rent change") : measure;
+    headline = `${m[0]!.toUpperCase()}${m.slice(1)}, side by side ({period}).`;
+  }
   else if (spec.nycha === "only") headline = "NYCHA developments in {place}.";
   else if (spec.nycha) headline = `{value} ${measure} in tracts ${spec.nycha === "compare" ? "near and away from" : spec.nycha} NYCHA developments, {period}.`;
   else if (spec.rank) headline = `${spec.rank === "top" ? "Most" : "Least"} ${measure} in {place}: {${spec.rank}}, at {${spec.rank}Value} ({period}).`;

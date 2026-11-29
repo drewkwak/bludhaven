@@ -106,6 +106,10 @@ describe("places side by side", () => {
     expect(d.gap?.clear).toBeNull();
     expect(d.rows.map((x) => x.n)).toEqual([2, 2]);
   });
+  test("a ranking follow-up leaves the compare", () => {
+    const v = nextViews(s({ sel: ["nta:A", "nta:B"] }), {});
+    expect(v[0]!.patch).toMatchObject({ rank: "top", sel: [] });
+  });
   test("counts: totals with counting noise, and said to be totals", () => {
     const ev = { dataset: "evictions", level: "tract", frame: fr, unit: "evictions", categories: [], fullYears: [] } as unknown as EventFrame;
     const d = bodyData("compare", { search: s(), r: r("amount"), ev, compare: [{ id: "x", name: "X", ids: new Set(["a", "b"]) }, { id: "y", name: "Y", ids: new Set(["c", "d"]) }] });

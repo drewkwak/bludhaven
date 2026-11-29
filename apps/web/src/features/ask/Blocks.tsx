@@ -265,11 +265,10 @@ function Compare({ d, onHover, onPick }: { d: CompareData; onHover: (id: string 
         {d.rows.map((x) => (
           <li key={x.id}>
             <button type="button" onPointerEnter={() => onHover(x.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(x.id)} onBlur={() => onHover(null)}
-              onClick={() => onPick(x.id)} {...stylex.props(s.row)}>
-              <span {...stylex.props(s.n)} />
+              onClick={() => onPick(x.id)} {...stylex.props(s.row, s.rowFlush)}>
               <span {...stylex.props(s.who)}><span {...stylex.props(s.name, x.value === top && s.first)}>{x.name}</span>{x.n > 1 ? <span {...stylex.props(s.whoSub)}>{count(x.n)} {d.areaWord}</span> : null}</span>
               <span {...stylex.props(s.val, x.value === top && s.first)}>{fmt(d.unit, x.value)}</span>
-              <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, x.value === top && s.barFirst)} style={{ inlineSize: `${(Math.abs(x.value) / max) * 100}%` }} /></span>
+              <span {...stylex.props(s.track, s.trackFlush)} aria-hidden="true"><i {...stylex.props(s.bar, x.value === top && s.barFirst)} style={{ inlineSize: `${(Math.abs(x.value) / max) * 100}%` }} /></span>
             </button>
           </li>
         ))}
@@ -374,6 +373,8 @@ const s = stylex.create({
     paddingBlock: "7px 6px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
     transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
+  rowFlush: { gridTemplateColumns: "minmax(0,1fr) auto" },
+  trackFlush: { gridColumn: "1 / 3" },
   rowStatic: { cursor: "default", backgroundColor: "transparent" },
   n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   who: { display: "flex", alignItems: "baseline", gap: "6px", minWidth: 0 },

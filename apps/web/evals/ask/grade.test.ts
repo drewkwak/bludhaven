@@ -178,7 +178,7 @@ describe("places side by side", () => {
     expect(v.sel).toEqual(["nta:BK0301", "nta:BK0401"]);
     expect(v.level).toBe("nta");
     expect(v.focus).toBeUndefined();
-    expect(r.headline).toBe("Typical tract median rent, side by side ({period}).");
+    expect(r.headline).toBe("Median rent, side by side ({period}).");
     expect(compile(cat, { dataset: "rent", places: ["brooklyn", "bushwick (west)"] }, "q").ok).toBe(false);
     expect(compile(cat, { dataset: "rent", places: ["brooklyn", "bronx"], rank: "top" }, "q").ok).toBe(false);
   });

@@ -458,6 +458,10 @@ export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { ki
   if (ctx.focus?.kind === "nta") out.push({ label: `All of ${ctx.focus.borough}`, patch: { focus: `borough:${ctx.focus.boroughId}`, rank: undefined } });
   else if (ctx.focus?.kind === "borough") out.push({ label: "The whole city", patch: { focus: undefined, rank: undefined } });
   if (!rent && ctx.placeName) out.push({ label: `Rent${where}`, patch: { layers: ["rent", "boro"], cat: undefined, rank: undefined, lens: "amount" } });
+  // Places side by side: a ranking opens the whole map (it leaves the compare), and a count's change
+  // since a year has no side-by-side form yet, so it is not offered.
+  if (s.sel.filter((x) => !x.startsWith("nycha:")).length >= 2)
+    return out.filter((v) => !("from" in v.patch && v.patch.from != null)).map((v) => (v.patch.rank ? { ...v, patch: { ...v.patch, sel: [] } } : v)).slice(0, 3);
   return out.slice(0, 3);
 }
 
