@@ -14,7 +14,7 @@ import { refPath } from "../sources/points/refs";
 import { LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
 import { publishRentstab, stabLost, type StabLot } from "./rentstab";
-import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
+import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
 /** Lots shown per owner, and per tract or ZIP. */
@@ -70,7 +70,8 @@ async function csvs(dir: string) {
 }
 
 async function digest(files: string[]) {
-  const h = createHash("sha256").update(`format ${BUILDINGS_FORMAT}\n`);
+  // The kept DOB categories change the output without changing any input file.
+  const h = createHash("sha256").update(`format ${BUILDINGS_FORMAT}\n`).update(`dobcomp ${DOB_CONSTRUCTION.join(",")}\n`);
   for (const f of files) {
     const side = Bun.file(`${f}.sha256`);
     h.update(f.replace(config.dataDir, "")).update((await side.exists()) ? await side.text() : String(Bun.file(f).size));
