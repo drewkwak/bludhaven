@@ -114,7 +114,7 @@ export function CompareMost({
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
     return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
-  }, [ids.join()]).data;
+  }, [ids.join(), !!places]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
   const go = (ds: string, cat?: string) =>
