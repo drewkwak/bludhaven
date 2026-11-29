@@ -96,8 +96,10 @@ const s = stylex.create({
   brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
   h: { margin: "0 0 8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   sub: { color: color.fg3 },
-  list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gap: "6px", minWidth: 0 },
+  // One column that never grows past the panel: a long caveat (kept on one line) once made
+  // the column, and so the whole dossier, wider than the window.
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
+  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
   q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
     color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   meta: { display: "flex", alignItems: "center", gap: "10px" },

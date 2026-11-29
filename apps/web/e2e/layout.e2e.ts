@@ -111,6 +111,25 @@ for (const size of SIZES) {
         // No screenshot here: the dossier's words change with the data, and the place pages already
         // compare them. The checks above are what keep the panel inside the window.
       });
+
+      test("no side panel scrolls sideways", async ({ page }) => {
+        await open(page, state.path);
+        const side = page.getByRole("complementary", { name: "Dossier" });
+        await expect(side).toContainText(state.path === "/" ? "New York City" : "Census tract 265");
+        // A finding's caveat stays on one line and ends in an ellipsis. A long one once made the Brief,
+        // and so the whole dossier, wider than the window. The fixture has no findings, so the test
+        // makes the Brief's one-line notes long instead.
+        await page.evaluate(() => {
+          for (const n of document.querySelectorAll<HTMLElement>('[aria-label="Brief"] li span[title], [aria-label="Brief"] li div > span'))
+            n.textContent = "Inspections follow complaints and city programs such as rat mitigation zones, not a survey of rats. ".repeat(3);
+        });
+        for (const panel of [side, page.getByRole("navigation", { name: "Casefile" })]) {
+          if (!(await panel.isVisible())) continue;
+          // scrollWidth counts content past the edge even where the panel hides it.
+          const [sw, cw] = await panel.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+          expect(sw, "content wider than the panel").toBeLessThanOrEqual(cw + 1);
+        }
+      });
     });
   }
 }
