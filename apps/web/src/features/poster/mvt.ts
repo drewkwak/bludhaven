@@ -114,7 +114,7 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
         if (w >= 0) (got ??= {})[props[w]!] = values[tags[i + 1]!];
       }
       if (id == null) continue;
-      features.push(got ? { id: String(id), rings: rings(geom), props: got } : { id: String(id), rings: rings(geom) });
+      features.push(got ? { id: String(id as string | number), rings: rings(geom), props: got } : { id: String(id as string | number), rings: rings(geom) });
     }
     return { name, extent, features };
   }

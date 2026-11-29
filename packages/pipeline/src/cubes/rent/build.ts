@@ -277,6 +277,6 @@ export async function buildRent() {
       rows: { added: tRows.length + nRows.length + zRows.length, changed: 0, deleted: 0 },
     },
   });
-  log(`rent: tract years ${t.years.join(",")}; change breaks ${breaks.tract.change!.pct}; median change ${headline.medianChange}% ; published ${published}`);
+  log(`rent: tract years ${t.years.join(",")}; change breaks ${breaks.tract.change!.pct.join(",")}; median change ${headline.medianChange}% ; published ${published}`);
   d.close();
 }

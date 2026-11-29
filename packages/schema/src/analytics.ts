@@ -64,6 +64,8 @@ export const EVENT_KINDS = [
   "how",
   /** A deep analysis started. */
   "deep",
+  /** Worth knowing (ADR 0018): a standout shown or opened (detail: "shown:<measure>" or "open:<measure>"), never the place. */
+  "worth",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

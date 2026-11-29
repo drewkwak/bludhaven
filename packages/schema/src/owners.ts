@@ -14,8 +14,10 @@ export const NETWORKS_FORMAT = 1;
  * - `org`: an organization's name, normalized (HPD corporate owner or PLUTO owner of record).
  * - `addr`: a business address on HPD registrations of owners and head officers.
  * - `person`: a person on HPD registrations (head officer, individual or joint owner), as a hash.
+ * - `deed`: an ACRIS deed for $100 or less from one organization to another, which joins the lots
+ *   of both. `label` is the grantor, `to` the grantee.
  */
-export type KeyKind = "org" | "addr" | "person";
+export type KeyKind = "org" | "addr" | "person" | "deed";
 
 /** One link key in a network. `label` is null when it is never shown (every person, some addresses). */
 export interface NetworkKey {
@@ -23,8 +25,10 @@ export interface NetworkKey {
   label: string | null;
   /** Why a label is withheld: a person, or an address that may be a home. */
   hidden?: "person" | "home";
-  /** Lots in this network that carry the key. */
+  /** Lots in this network that carry the key. For a deed, the lots the deeds were recorded on. */
   n: number;
+  /** A deed's grantee. */
+  to?: string;
 }
 
 /** One lot: [bbl, address, homes, indexes into `keys` that link it, its organization's index in `orgs` or -1]. */
@@ -49,8 +53,8 @@ export interface NetworkFile {
   lots: NetworkLot[];
   /** [lon, lat, homes] per lot, for the map; same order as `lots`, every lot (not capped). [0, 0, homes] when a lot has no point. */
   at: [lon: number, lat: number, units: number][];
-  /** HPD registrations' newest date and PLUTO's release, ISO dates. */
-  asOf: { hpd: string | null; pluto: string | null };
+  /** HPD registrations' newest date, PLUTO's release and the newest ACRIS deed read, ISO dates. */
+  asOf: { hpd: string | null; pluto: string | null; acris?: string | null };
 }
 
 /** The lot index: BBL -> [network id, name, lots, homes]. */

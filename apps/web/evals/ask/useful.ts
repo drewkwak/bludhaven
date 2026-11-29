@@ -253,7 +253,7 @@ export const USEFUL: UsefulCase[] = [
   C(48, "civic", "Where do 311 complaints go unanswered longest?", "none",
     { op: "rank", entity: "nta", measures: ["311x.response"], shows: "Median days to close by neighborhood and by agency, the slowest complaint types named." },
     ["311 resolution time as a measure"],
-    e(1, "Counts complaints, not time to close.")),
+    e(4, "Neighborhoods ranked by average days to close for the latest full year, the city average and the closed count beside, for all requests or the type named; agencies and slowest types not named.")),
   C(49, "civic", "Does a new bike lane reduce crashes?", "none",
     { op: "relate", entity: "scope", measures: ["collisions", "bike-lanes"], shows: "Before and after crash counts on streets that got a lane, against similar streets that didn't, with the caveat that it isn't a controlled study." },
     ["data: bike lane install dates", "before/after with a comparison group"],

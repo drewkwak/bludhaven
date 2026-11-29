@@ -31,6 +31,8 @@ export interface Cell {
   pctile: number | null;
   /** Where the named records behind the count are. */
   href: string | null;
+  /** A building's monthly counts over the window, oldest first. */
+  months?: number[];
 }
 
 /** Rate per 1,000, or null without a denominator. */

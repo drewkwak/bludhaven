@@ -5,7 +5,7 @@ import { buildReport, clusterIndex, reportHtml, reportMarkdown, terms, type Ques
 
 // The server module reads its bindings from cloudflare:workers; here they are recorders.
 const written: { q: AnalyticsEngineDataPoint[]; e: AnalyticsEngineDataPoint[] } = { q: [], e: [] };
-mock.module("cloudflare:workers", () => ({
+void mock.module("cloudflare:workers", () => ({
   env: { QUESTIONS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.q.push(p) }, EVENTS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.e.push(p) } },
 }));
 let log: typeof import("../src/features/analytics/log.server");

@@ -23,6 +23,9 @@ import { judgeCategories, sentenceCase } from "../../sources/points/quality";
 import TIER2 from "../../sources/points/tier2.points.gen.json";
 import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/sources";
 
+/** ISO dates and watermarks sort as text; the last one is the latest. */
+const latest = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const LEVELS = [
   { level: "tract", tiles: "tract-2020", col: "tract" },
   { level: "nta", tiles: "nta-2020", col: "nta" },
@@ -209,7 +212,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   const cubes: Record<string, Parameters<typeof publishDataset>[1]["cubes"][string]> = {};
   const breaks: Record<string, Record<string, Record<string, number[]>>> = {};
   const cubeBreaks: Record<string, number[]> = {};
-  const through = Object.values(metas).map((m) => m.through).filter(Boolean).sort().pop() ?? null;
+  const through = Object.values(metas).map((m) => m.through).filter((x): x is string => !!x).sort(latest).pop() ?? null;
   const snapshot = !s.date;
   const periods = Object.fromEntries(years.map((y) => [y, snapshot ? (s.snapshotLabel ?? `as of ${version}`) : y === thisYear ? `${y} to date` : String(y)]));
   for (const L of levels) {
@@ -266,7 +269,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     dataset: s.dataset,
     refreshed_at: new Date().toISOString(),
     source_updated_at: Object.fromEntries(Object.entries(metas).map(([id, m]) => [id, new Date(m.rowsUpdatedAt * 1000).toISOString()])),
-    watermark: Object.values(metas).map((m) => m.watermark).filter(Boolean).sort().pop() ?? null,
+    watermark: Object.values(metas).map((m) => m.watermark).filter((x): x is string => !!x).sort(latest).pop() ?? null,
     inputs: Object.fromEntries(Object.keys(metas).map((id) => [id, rawDir(s.parts.find((p) => p.id === id)!).replace(paths.raw(), "raw")])),
     years: Object.fromEntries(levels.map((L) => [L.level, years])),
     breaks,
