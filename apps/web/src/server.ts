@@ -11,6 +11,7 @@ import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
 import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
+import { groundResponse } from "./features/owners/ground.server";
 import { blockFile } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
@@ -93,6 +94,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
     if (url.pathname === "/poster.svg") return posterResponse(req);
     if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile);
     if (url.pathname === "/placemap.svg") return placeMapResponse(req);
+    if (url.pathname === "/ground.svg") return groundResponse(req);
     const site = siteFor(req.url);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;

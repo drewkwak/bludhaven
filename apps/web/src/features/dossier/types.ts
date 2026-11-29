@@ -117,4 +117,6 @@ export interface NetworkView {
   networks: number | null;
   /** Every tax lot in the city frame (CITY_FRAME), the ground the footprint is drawn on. */
   city: string | null;
+  /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
+  ground: string | null;
 }

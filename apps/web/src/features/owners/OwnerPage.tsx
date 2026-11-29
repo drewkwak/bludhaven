@@ -169,6 +169,7 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
   return (
     <Section title="Where" aside={`${count(geom.placed)} lots placed`} id="where" caption="Each ring is a lot, its area by homes; the grey is every tax lot in the city. North is up.">
       <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={`Map of the network's ${geom.placed} lots`} {...stylex.props(s.fp)}>
+        {v.ground ? <image href={v.ground} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
         {v.city ? <image href={v.city} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
         {geom.dots.map((d, i) => (d ? (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} vectorEffect="non-scaling-stroke" {...stylex.props(s.dot, lit && (lit.has(i) ? s.dotLit : s.dotDim))} />

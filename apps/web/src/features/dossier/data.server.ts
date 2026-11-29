@@ -12,6 +12,7 @@ import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
+import { groundSrc } from "../owners/ground.server";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
@@ -326,7 +327,8 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}` : null };
+  const geo = await manifest("geo");
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}` : null, ground: groundSrc(geo?.tiles?.borough) };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to
