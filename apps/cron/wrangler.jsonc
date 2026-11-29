@@ -4,14 +4,14 @@
   // (.github/workflows/refresh.yml), so the refresh never waits on GitHub's own scheduler, which
   // delays and drops scheduled runs at busy times and had never once started this one.
   //
-  // Two slots, two hours apart: the second starts a run only when the first didn't (a failed
-  // dispatch, a cancelled or failed run). The token is a Worker secret, REFRESH_DISPATCH_TOKEN: a
+  // Three slots, two hours apart: a later one starts a run only when no run today is queued,
+  // running or green (a failed dispatch, a cancelled or failed run). The token is a Worker secret, REFRESH_DISPATCH_TOKEN: a
   // fine-grained GitHub token for this one repository with Actions read and write, nothing else.
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "bludhaven-cron",
   "compatibility_date": "2026-11-01",
   "main": "./src/worker.ts",
   "workers_dev": false,
-  "triggers": { "crons": ["17 11 * * *", "17 13 * * *"] },
+  "triggers": { "crons": ["17 11 * * *", "17 13 * * *", "17 15 * * *"] },
   "vars": { "REFRESH_REPO": "", "REFRESH_WORKFLOW": "refresh.yml", "REFRESH_REF": "main" }
 }
