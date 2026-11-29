@@ -15,6 +15,7 @@ import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsyn
 import { eventFrame } from "../../lib/eventFrame";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
+import { rankTop } from "../../lib/rank";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
@@ -166,19 +167,17 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     return acs ? { acs, m } : null;
   } : null, [!!search.rank && !!evFrame]).data;
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
-  const ranked = useMemo((): { id: string; v: number | null; n?: number }[] | undefined => {
+  const ranked = useMemo((): { id: string; v: number | null; n?: number; capped?: boolean }[] | undefined => {
     if (search.rank && evFrame) {
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
       const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
-      rs.sort((a, b) => (search.rank === "top" ? b.v - a.v : a.v - b.v));
-      return rs.slice(0, 10);
+      return rankTop(rs, search.rank).rows;
     }
     if (!search.rank || !fr || !r) return undefined;
-    const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
-      .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
-    xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
-    return xs.slice(0, 10);
+    // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
+    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
+    return rankTop(xs, search.rank).rows;
   }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
