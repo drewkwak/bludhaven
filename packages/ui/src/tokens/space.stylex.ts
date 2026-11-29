@@ -15,8 +15,10 @@ export const space = stylex.defineVars({
 /** Named layout sizes from the UI plan. */
 export const layout = stylex.defineVars({
   cmd: "62px",
-  rail: "232px",
-  railNarrow: "200px",
+  rail: "256px",
+  railNarrow: "232px",
+  /** The rail when hidden: a strip just wide enough for its show button. */
+  railShut: "44px",
   dossier: "368px",
   dossierNarrow: "332px",
   strip: "30px",
