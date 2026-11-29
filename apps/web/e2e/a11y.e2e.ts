@@ -48,6 +48,8 @@ test.describe("axe", () => {
       await open(page, path);
       // The workspace's map starts on intent; the table view covers it, so wait for the table instead.
       if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
+      // Beside the guide the map is the Skyline picture, which starts no live map.
+      else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
       else if (!path.startsWith("/no/") && !/^\/(catalog|changelog|places|n\/)/.test(path)) await mapReady(page);
       expect(await axe(page)).toEqual([]);
     });
@@ -108,7 +110,7 @@ test.describe("security", () => {
   test("pages carry a nonce CSP with Trusted Types, and the map runs under it", async ({ page }) => {
     const violations: string[] = [];
     page.on("console", (m) => { if (/Content Security Policy|Trusted ?Type/i.test(m.text())) violations.push(m.text()); });
-    const res = await page.goto("/");
+    const res = await page.goto("/?explore=1");
     const h = res!.headers();
     const csp = h["content-security-policy"] ?? "";
     const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];

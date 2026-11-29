@@ -22,6 +22,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { Skyline } from "../guide/Skyline";
 import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
@@ -128,12 +129,13 @@ export const Stage = forwardRef<StageApi, {
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
     const el = stageEl.current;
-    if (want || !el) return;
+    // Beside the guide the picture is the Skyline, so nothing there starts the live map.
+    if (want || !el || quiet) return;
     const go = () => setWant(true);
     const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => el.removeEventListener(e, go));
-  }, [want]);
+  }, [want, quiet]);
   useEffect(() => {
     if (!want && poster?.src !== firstSrc.current) setWant(true);
   }, [poster?.src, want]);
@@ -382,10 +384,16 @@ export const Stage = forwardRef<StageApi, {
           {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
       ) : null}
-      {posterOn && poster ? <Poster p={poster} under={!!cap} /> : null}
+      {quiet && poster ? (
+        <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
+          <Poster p={poster} under={false} />
+        </Skyline>
+      ) : posterOn && poster ? (
+        <Poster p={poster} under={!!cap} />
+      ) : null}
       <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
-        inert={search.view === "table" ? true : undefined} />
+        inert={search.view === "table" || quiet ? true : undefined} />
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
