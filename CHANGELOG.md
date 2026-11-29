@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:20 — Counts as a rate
+
+- A place's panel for a dataset now gives the count per 1,000 residents (or per 1,000 homes for
+  housing records) beside the citywide rate, from the Census ACS 5-year estimates. A raw count
+  mostly maps where people live; the rate is the fair comparison. Places too small to carry a
+  rate, such as parks and airports, show none. It appears once the ACS set is published.
+
 ## 2026-11-29 11:30 — Dangerous intersections
 
 - Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
