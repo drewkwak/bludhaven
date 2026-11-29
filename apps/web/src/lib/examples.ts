@@ -7,8 +7,8 @@ export interface Example {
 
 /** Every example must land somewhere useful on a server with only the core datasets (test/firstRun). */
 export const EXAMPLES: Example[] = [
-  { group: "Addresses", q: "406 Monroe St, Brooklyn", opens: "The building: owner, violations, permits, sales" },
-  { group: "", q: "is 406 Monroe St a good building to rent in?", opens: "The building, read against its block" },
+  { group: "Addresses", q: "475 Tompkins Ave, Brooklyn", opens: "The building: owner, violations, permits, sales" },
+  { group: "", q: "is 475 Tompkins Ave a good building to rent in?", opens: "The building, read against its block" },
   { group: "Places", q: "Astoria", opens: "The neighborhood: rent, change, every dataset" },
   { group: "", q: "11216", opens: "The ZIP code page" },
   { group: "Questions", q: "rats in Bushwick", opens: "Mapped by tract, ranked, with the records behind it" },

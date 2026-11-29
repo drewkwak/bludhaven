@@ -55,6 +55,7 @@ const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default:
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
 import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
+import { Guide } from "../guide/Guide";
 import { asksHere, readHandoff, type Here } from "../../lib/handoff";
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
@@ -364,7 +365,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
   };
-  // A sentence with one address in it ("is 406 Monroe St a good building?") that nothing local
+  // A sentence with one address in it ("is 475 Tompkins Ave a good building?") that nothing local
   // answers still lands on the address, rather than on a model guess about the whole city.
   const addressFallback = useCallback(async (q: string, signal: AbortSignal) => {
     const { addressesIn } = await import("../../lib/askLocal");
@@ -576,10 +577,17 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
   const shut = railShut && hasRail && !search.rail;
 
+  // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
+  // Moving the quiet map (z, pitch, bearing) keeps the guide.
+  const guide = !ask && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
+
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, guide ? s.guided : null)}>
+      {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length}
+        updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
+      <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
@@ -603,9 +611,12 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       ) : (
         <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />
       )}
+      </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint}
-        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} />
+        onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} />
+      <div {...stylex.props(guide ? s.gone : s.contents)}>
+
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
@@ -670,6 +681,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} />
         </div>}
       </Sheet>
+      </div>
     </div>
   );
 }
@@ -677,6 +689,16 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
+  contents: { display: "contents" },
+  gone: { display: "none" },
+  // The guide beside a quiet map; on a phone, a strip of map above it.
+  guided: {
+    gridTemplateColumns: { default: "minmax(0, 30rem) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
+    // On a phone the question comes first and the map waits for an answer.
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "minmax(0,1fr) 0" },
+    gridTemplateAreas: { default: '"guide stage"', [media.phone]: '"guide" "stage"' },
+    paddingBottom: 0,
+  },
   building: {
     display: "grid", gap: "2px", paddingBlock: "14px", paddingInline: "20px", textDecoration: "none", color: color.fg,
     borderBottom: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", ":hover": color.raise },

@@ -1,5 +1,5 @@
 // Addresses inside a question, kept small so the command line can tell an address question from a
-// map question before it loads Ask (lib/askLocal): "compare 406 Monroe St with 1200 Bedford Ave",
+// map question before it loads Ask (lib/askLocal): "compare 475 Tompkins Ave with 1200 Bedford Ave",
 // "who owns 1 Broadway", "650 W 42nd St heat complaints".
 
 const SUFFIX =
