@@ -55,6 +55,9 @@ test("an address picked in the command line opens its building page", async ({ p
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
   await expect(option).toBeVisible();
   await option.click();
-  await expect(page).toHaveURL(/\/b\/3018520001$/);
+  // The picked address goes along, so the page can name the building by it.
+  await expect(page).toHaveURL(/\/b\/3018520001\?a=475(%20|\+)Tompkins/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
+  // Same address as the lot's, so no "Tax lot listed as" line.
+  await expect(page.getByText(/Tax lot listed as/)).toHaveCount(0);
 });

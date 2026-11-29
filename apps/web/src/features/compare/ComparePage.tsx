@@ -6,6 +6,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Workspace } from "../dossier/stage/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { askedNames, namesParam } from "../../lib/asked";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -26,6 +27,11 @@ const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
 
 const rate = (v: number) => (v >= 100 ? count(v) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v === 0 ? "0" : v.toFixed(2));
+/** A compare link: the entities, the addresses asked for (lib/asked), and the preset when not the default. */
+const compareHref = (es: EntityRef[], names: (string | undefined)[], m: string) => {
+  const n = namesParam(names);
+  return `/compare?${new URLSearchParams({ e: es.map(entityStr).join(","), ...(n ? { n } : {}), ...(m && m !== "home" ? { m } : {}) })}`;
+};
 const lowerFirst = (x: string) => (/^[A-Z0-9]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
 const andList = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const KIND = { lot: "Building", tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
@@ -107,8 +113,8 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const p = v && entities.length ? pairOf(v, vs) : null;
   const two = !!p && p.es.length === 2;
   const letters = two ? [LETTERS[0]!, LETTERS[vs]!] : ["A"];
-  const href = (es: EntityRef[]) => `/compare?e=${es.map(entityStr).join(",")}${m !== "home" ? `&m=@${m}` : ""}`;
-  const remove = (i: number) => href(refs.filter((_, j) => j !== i));
+  const names = askedNames(entities);
+  const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
   const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? `${entities[0]!.title}, and another home` : "Compare two homes";
 
   return (
@@ -131,7 +137,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       leftLabel={p?.es[0]?.title ?? "First home"}
       left={<>
           {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
+            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>{e ? "That address isn't in the data." : "Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away."}</p></div>}
       </>}
       midLabel="Map and verdict"
       mid={<>
@@ -150,8 +156,8 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             </div>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
-          {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} m={m} compact /></div> : null}
+            : <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address. Each home gets a dossier like the one beside it, and the map says which reads better, measure by measure.</p></div>}
+          {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} names={names} m={m} compact /></div> : null}
       </>}
     />
   );
@@ -181,6 +187,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
           <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
         </div>
         <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
+        {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
         <div {...stylex.props(s.where)}>{x.where}</div>
         {x.missing ? <div {...stylex.props(s.warn)}>{x.missing}</div> : null}
       </div>
@@ -502,10 +509,12 @@ interface Hit {
 /** Address typeahead from our own index; a pick becomes a lot through the BIN, or the tract when there is no BIN. */
 function AddHome({
   refs,
+  names,
   m,
   compact = false,
 }: {
   refs: EntityRef[];
+  names: (string | undefined)[];
   m: string;
   compact?: boolean;
 }) {
@@ -547,13 +556,11 @@ function AddHome({
     if (!ref) return;
     setQ("");
     setHits([]);
-    const es = [
-      ...refs.filter((x) => entityStr(x) !== entityStr(ref)),
-      ref,
-    ].slice(0, MAX_ENTITIES);
+    const keep = refs.map((x, i) => [x, names[i]] as const).filter(([x]) => entityStr(x) !== entityStr(ref));
+    const es = [...keep, [ref, h.label] as const].slice(0, MAX_ENTITIES);
     // A full load, not a client route change: /compare is server-rendered, and swapping it in on the
     // client trips the Trusted Types policy (lib/pageLoad).
-    pageLoad(`/compare?${new URLSearchParams({ e: es.map(entityStr).join(","), ...(m ? { m } : {}) })}`);
+    pageLoad(compareHref(es.map(([x]) => x), es.map(([, n]) => n), m));
   };
   return (
     <div {...stylex.props(s.add, compact && s.addCompact)}>
