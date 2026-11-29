@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 02:23 — Failing restaurants near you, by distance
+
+- "Restaurants that failed inspection near me" now measures from the place on screen: failing
+  restaurants within 800 m (1.6 km when none are that close), across neighborhood lines, nearest
+  first, each with its distance, grade or closure, and address.
+- Restaurant questions typed with Enter now open the list instead of a count map.
+
 ## 2026-11-29 02:17 — What moved in a neighborhood this year
 
 - "What's unusual about my neighborhood right now?" now also lists the counts that moved most in the

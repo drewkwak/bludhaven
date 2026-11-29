@@ -175,7 +175,7 @@ export const USEFUL: UsefulCase[] = [
   C(30, "daily", "Restaurants that failed inspection near me", "tract",
     { op: "records", entity: "rec", measures: ["restaurants"], shows: "Failing restaurants nearest the selection, worst first: grade, score, closures, the violations cited, with distance." },
     ["Ask context: the place on screen", "near me: radius from a point"],
-    e(4, "Failing restaurants in the selected place, closed first, then C, then most points, each with the critical violation cited; by place, not by distance.")),
+    e(5, "Failing restaurants within 800 m of the selection (widened to 1.6 km when none), across neighborhood lines, nearest first, each with its distance, grade or closure, score, address and the critical violation on hover.")),
   C(31, "daily", "Which restaurants have been closed by the health department?", "none",
     { op: "records", entity: "rec", measures: ["restaurants.closed"], shows: "Recent closures by date with the reason cited and whether they reopened." },
     ["records op in Ask for a set"],
