@@ -4,13 +4,14 @@
 // immutable and a rebuild from the same inputs writes nothing.
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rm } from "node:fs/promises";
 import { BUILDINGS_FORMAT, BUILDING_LANES, LANE_MEASURES, monthIndex, ownerKey, ownerShard, type OwnerFile } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
+import { LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
 import { publishRentstab, stabLost, type StabLot } from "./rentstab";
 import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
@@ -153,6 +154,21 @@ async function loadFacts(d: Duck) {
   return { file: lab, asOf: null, owners: false };
 }
 
+/**
+ * The lots the standouts and network scans compare (ADR 0020), for the local warehouse: facts for
+ * every lot with three homes or more, and its problem lanes' monthly counts for the last four years.
+ * Lot-level, so it never leaves the pipeline; the published files are the block files and standouts.
+ */
+async function writeLotWarehouse(d: Duck) {
+  await mkdir(paths.warehouse("lots"), { recursive: true });
+  const last = (await d.one<{ m: number | null }>(`SELECT max(m) m FROM ev`))?.m ?? 0;
+  await d.run(`COPY (SELECT bbl, substr(bbl, 1, 1) boro, u, y FROM lots WHERE coalesce(u, 0) >= 3) TO ${q(paths.warehouse("lots", "facts.parquet"))} (FORMAT parquet)`);
+  await d.run(`COPY (SELECT e.lane, e.bbl, e.m, e.c, sum(e.n)::BIGINT n FROM ev e JOIN lots l USING (bbl)
+      WHERE coalesce(l.u, 0) >= 3 AND e.m >= ${last - 47} AND e.lane IN (${LOT_SCAN_LANES.map(q).join(",")}) GROUP BY ALL)
+    TO ${q(paths.warehouse("lots", "events.parquet"))} (FORMAT parquet)`);
+  log(`buildings: lot warehouse written for the standouts and network scans`);
+}
+
 /** Address points on each lot (from the address index, through BIN -> BBL), for addresses PLUTO lacks and "also known as". */
 async function loadAddresses(d: Duck) {
   const db = paths.work("addresses.sqlite");
@@ -227,6 +243,8 @@ export async function buildBuildings() {
       'u', l.u, 'ut', l.ut, 'y', l.y, 'f', l.f, 'c', l.c, 'lu', l.lu, 'lon', round(l.lon, 6), 'lat', round(l.lat, 6),
       'e', coalesce(e.e, '{}'::JSON), 'rs', r.rs) j
     FROM lots l LEFT JOIN e USING (bbl) LEFT JOIN r USING (bbl)`);
+
+  await writeLotWarehouse(d);
 
   const done = `${base}done.json`;
   if (await store.exists(PUB + done)) log(`buildings: set ${set} already written`);

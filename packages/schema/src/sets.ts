@@ -64,7 +64,7 @@ export interface RestaurantsIndex {
 // ── acs: denominators from the American Community Survey 5-year estimates ─────────────────────────
 // files.set -> AcsSet.
 
-export const ACS_FIELD_NAMES = ["population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied"] as const;
+export const ACS_FIELD_NAMES = ["population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied", "households", "median_household_income"] as const;
 export type AcsFieldName = (typeof ACS_FIELD_NAMES)[number];
 
 /** [estimate, margin, estimate, margin, ...] in AcsSet.fields order; a margin is the 90% half-width; null where unpublished. */
@@ -83,6 +83,40 @@ export interface AcsSet {
   /** By county FIPS (36005 Bronx, 36047 Brooklyn, 36061 Manhattan, 36081 Queens, 36085 Staten Island). */
   borough: Record<string, AcsRow>;
   city: { nyc: AcsRow };
+  /** How median household income was made and where it is capped (ADR 0021). Absent in sets before it. */
+  income?: AcsIncome;
+}
+
+/**
+ * Median household income (B19013) is a median, so it cannot be summed: tracts, ZIPs and boroughs carry
+ * the Bureau's published value; NTAs and the city carry a median interpolated from summed household
+ * counts in B19001's 16 brackets, with a null margin. Both are capped.
+ */
+export interface AcsIncome {
+  /** Lower bound of each B19001 bracket, in dollars of the vintage; the last bracket is open-ended. */
+  brackets: number[];
+  /** Levels whose median is interpolated from brackets rather than published. */
+  derived: ("nta" | "city")[];
+  /** A published median at this value means "this or more" (the Bureau's top code). */
+  topcoded_at: number;
+  /** An interpolated median at this value fell in the open top bracket: "this or more". */
+  derived_top: number;
+  /**
+   * An earlier 5-year vintage that shares no years with this one, for change: its median household
+   * income in this set's dollars, on this set's places. Tracts and NTAs are carried from the older
+   * tracts by land-area share of each tract's bracket counts, then interpolated, so every level is
+   * derived there; boroughs and the city likewise. A value is null where the place had no households
+   * then or its median fell in the open top bracket. Absent when the older vintage could not be read.
+   */
+  earlier?: {
+    vintage: string;
+    /** CPI-U annual average of this set's last year over the older set's last year. */
+    cpi_factor: number;
+    tract: Record<string, number | null>;
+    nta: Record<string, number | null>;
+    borough: Record<string, number | null>;
+    city: { nyc: number | null };
+  };
 }
 
 /** Read one field's estimate and margin from an AcsRow. */

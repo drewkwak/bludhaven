@@ -29,13 +29,29 @@ const BIAS: Record<string, string> = {
   dobbisjobs: "Filings reflect paperwork filed, not work done.",
   dobfilings: "Filings reflect paperwork filed, not work done.",
 };
+/** What a building lane's records cannot tell (network findings, ADR 0020). */
+const LANE_BIAS: Record<string, string> = {
+  hpdviol: "Violations follow complaints and inspections as well as conditions.",
+  hpdcomp: "Complaints depend on who calls, not only on conditions.",
+  litig: "Cases depend on tenants and HPD bringing them.",
+  bedbug: "Owners report bedbugs themselves, so honest reporting can look worse.",
+  rodent: "Inspections follow complaints and city programs.",
+  dobviol: "Violations reflect where inspectors went as well as conditions.",
+  ecb: "Violations reflect where inspectors went as well as conditions.",
+  dobcomp: "Complaints depend on who calls, not only on conditions.",
+  evict: "Evictions follow court cases, which depend on rents and tenants as well as the owner.",
+  "311": "311 requests depend on who calls, not only on conditions.",
+};
 export const caveatFor = (dataset: string, kind: Finding["kind"]) =>
   kind === "data_change"
     ? "A jump this sudden is often a change in how records are kept. Place findings that start this month are held back."
-    : `It shows a change in recorded numbers, not why it happened. ${BIAS[dataset] ?? "Records depend on how and where they are collected."}`;
+    : kind === "network"
+      ? `Buildings like them means the same borough, number of homes and age. It shows recorded numbers, not why. ${LANE_BIAS[dataset] ?? "Records depend on how and where they are collected."}`
+      : `It shows a change in recorded numbers, not why it happened. ${BIAS[dataset] ?? "Records depend on how and where they are collected."}`;
 
 export function sentence(f: Pick<Finding, "kind" | "label" | "place" | "ratio" | "since" | "from" | "to">) {
   const up = f.ratio >= 1;
+  if (f.kind === "network") return `In ${f.from.slice(0, 4)}, buildings in ${f.place} had ${ratioWords(f.ratio)} the ${f.label} per home of buildings like them.`;
   if (f.kind === "data_change")
     return `Citywide, ${f.label} ${up ? "jumped" : "dropped"} to ${ratioWords(f.ratio)} ${up ? "their earlier level" : "of their earlier level"} in ${monthWords(f.since!)}.`;
   if (f.kind === "changepoint")
@@ -50,7 +66,7 @@ export function sentence(f: Pick<Finding, "kind" | "label" | "place" | "ratio" |
 export type Fresh = Omit<Finding, "id" | "status" | "first_seen" | "last_seen" | "text" | "caveat">;
 
 /** Tonight's passing findings, given last night's file: statuses, first-seen dates and retirements. */
-export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { approved: Set<string>; autopublish: boolean; today: string }): Finding[] {
+export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { approved: Set<string>; autopublish: boolean; today: string; /** Kinds whose scan did not run: kept as they were, not retired. */ skipped?: ReadonlySet<string> }): Finding[] {
   const before = new Map((prev?.findings ?? []).map((f) => [f.id, f]));
   const out: Finding[] = [];
   const seen = new Set<string>();
@@ -60,13 +76,16 @@ export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { ap
     seen.add(id);
     const p = before.get(id);
     const live = p && p.status !== "retired";
-    const status = live && p.status === "published" ? "published" : opts.approved.has(id) || opts.autopublish ? "published" : "review";
+    // A network finding names a landlord: only a person's approval publishes it (ADR 0020).
+    const status = live && p.status === "published" ? "published" : opts.approved.has(id) || (opts.autopublish && x.kind !== "network") ? "published" : "review";
     out.push({ ...x, id, status, text: sentence(x), caveat: caveatFor(x.dataset, x.kind), first_seen: live ? p.first_seen : opts.today, last_seen: opts.today });
   }
   // A published finding that no longer passes is retired with the reason; one still in review just drops.
   for (const p of prev?.findings ?? []) {
     if (seen.has(p.id)) continue;
-    if (p.status === "published") out.push({ ...p, status: "retired", retired_reason: `Did not hold on the data of ${opts.today}.` });
+    // A scan that could not run (no lot warehouse on this machine) says nothing about its findings.
+    if (opts.skipped?.has(p.kind) && p.status !== "retired") out.push({ ...p, status: p.status === "published" || opts.approved.has(p.id) ? "published" : "review" });
+    else if (p.status === "published") out.push({ ...p, status: "retired", retired_reason: `Did not hold on the data of ${opts.today}.` });
     else if (p.status === "retired") out.push(p);
   }
   const retired = out.filter((f) => f.status === "retired").sort((a, b) => b.last_seen.localeCompare(a.last_seen)).slice(200);

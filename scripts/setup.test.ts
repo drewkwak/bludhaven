@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { cronConfig, hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -73,4 +73,13 @@ test("staging traces every request with query strings dropped; other deploys are
   }
   expect((webConfig(web, tiles, d) as Record<string, unknown>).observability).toBeUndefined();
   expect((webConfig(web, tiles, { ...d, suffix: "" }) as Record<string, unknown>).observability).toBeUndefined();
+});
+
+test("the refresh scheduler names its deployment and the repository it starts the refresh in", async () => {
+  const cron = parseJsonc(await Bun.file(new URL("../apps/cron/wrangler.jsonc", import.meta.url)).text());
+  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo" }) as Record<string, any>;
+  expect(c.name).toBe("bludhaven-cron-staging");
+  expect(c.workers_dev).toBe(false);
+  expect(c.vars).toEqual({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main" });
+  expect(c.triggers.crons).toHaveLength(2);
 });

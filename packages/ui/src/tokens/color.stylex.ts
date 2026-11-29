@@ -1,16 +1,17 @@
-// C6: neutral ramp, text, surface, border, focus ring. Values from the UI plan's dark theme.
+// C6: neutral ramp, text, surface, border, focus ring. Graphite surfaces (Nov 29): the stage is lifted
+// off black so panels, water, land and the darkest data class sit at distinct, visible steps.
 import * as stylex from "@stylexjs/stylex";
 
 export const color = stylex.defineVars({
-  void: "#05080c", // water, the space around the city
-  panel: "#090d12", // docked panels
-  raise: "#0e141b", // hover, inputs
-  rule: "#1a232e", // hairlines
-  rule2: "#263240",
-  fg: "#eef1f4", // 17:1 on panel
-  fg2: "#c4ccd5", // 12:1 on panel
-  fg3: "#9ba6b2", // 7.9:1 on panel: the faintest text, never thinner than 400
+  void: "#13181e", // water, the space around the city
+  panel: "#181d24", // docked panels, one step above the water
+  raise: "#222830", // hover, inputs
+  rule: "#2c343e", // hairlines: visible where a panel meets the map
+  rule2: "#3a4450",
+  fg: "#f3f5f7", // 16:1 on panel
+  fg2: "#d4dae0", // 12:1 on panel
+  fg3: "#aeb7c1", // 8:1 on panel: the faintest text, never thinner than 400
   ice: "#a9dcff", // overlays and the focus ring, nothing else
-  instrument: "rgba(5,8,12,0.78)",
+  instrument: "rgba(19,24,30,0.85)",
   danger: "#f2a29a",
 });

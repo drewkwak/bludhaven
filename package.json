@@ -12,6 +12,7 @@
     "dev": "bun --filter @bludhaven/web dev",
     "build": "bun --filter @bludhaven/web build",
     "lint": "oxlint --type-aware --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",
+    "fmt": "bun scripts/gates/format.ts --write",
     "test": "bun test",
     "e2e": "playwright test -c apps/web",
     "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/og/tsconfig.json --noEmit",

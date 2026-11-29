@@ -1,13 +1,7 @@
-// Reads the place index for the /places directory.
-import { decodeDataset, decodeRoot } from "@bludhaven/schema";
-import { serverPubJson } from "../../lib/pub.server";
+// Reads the place index for the /places directory: through the place pages' isolate cache, so a
+// second visit reads nothing (the index is a hashed file; only the root manifest is re-read, once
+// a minute).
+import { places } from "../dossier/data.server";
 import type { Places } from "../../lib/data";
 
-export async function loadPlacesIndex(): Promise<Places | undefined> {
-  const root = decodeRoot(await serverPubJson("manifest.json"));
-  const geo = root.datasets.geo;
-  if (!geo) return undefined;
-  const m = decodeDataset(await serverPubJson(geo.manifest));
-  const p = m.files?.places;
-  return p ? ((await serverPubJson(p)) as Places) : undefined;
-}
+export const loadPlacesIndex = (): Promise<Places | undefined> => places();

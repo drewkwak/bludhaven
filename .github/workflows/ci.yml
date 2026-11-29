@@ -16,7 +16,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
       - run: bun install --frozen-lockfile
-      # G1 format: bun 1.3.8 has no built-in formatter on this machine; pick one in a dependency PR.
       - name: G2 lint and tokens, G3 types, G4 tests, G12 palettes, G13 secrets, G14 licences
         run: bun run gates
       - name: G5 build
@@ -26,6 +25,17 @@ jobs:
       - name: G13 gitleaks
         uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+  # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
+  # Its own job, so the other gates stay on the Bun they were tested with.
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - name: G1 format
+        run: bun scripts/gates/format.ts
   # G7 end-to-end and visual tests: the production build on workerd, against the fixture bucket
   # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
   # drawn with the same browser and fonts every run. No secrets and no network.

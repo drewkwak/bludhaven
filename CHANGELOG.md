@@ -20,11 +20,50 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
   profile.
 
+## 2026-11-29 08:35 — The search bar shows what it understands
+
+- Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
+  neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
+- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+  building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
+
+## 2026-11-29 08:30 — Two addresses open the comparison
+
+- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
+  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+  rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
+  opens that building's answer; a bare address still finds it on the map.
+
+## 2026-11-29 07:20 — Compare says when the winner has something against it
+
+- "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings
+  of its size and age, beside its tract's, strongest first. The strongest one that counts against
+  the home always shows. When the home that wins on what you asked has one, the verdict over the
+  map says so too.
+
+## 2026-11-29 07:10 — The daily refresh, on time
+
+- Data now refreshes every morning at 6:17 New York time, started by a Cloudflare cron instead of
+  GitHub's scheduler, with a second try two hours later if the first didn't go through.
+
 ## 2026-11-29 06:40 — What isn't fixed, by name
 
 - A building's page now lists its worst open HPD violations under the report card, immediately
   hazardous first, each in plain words with the apartment and the month HPD issued it. Ask's "is
   this a good building to rent in?" opens there.
+
+## 2026-11-29 06:30 — Worth knowing for buildings, and landlords against buildings like theirs
+
+- A building page now says what stands out about the building itself, against buildings in the same
+  borough with about as many homes and built in the same era: "The second highest rate of class C,
+  immediately hazardous HPD violations of 1,840 Brooklyn buildings with 20 to 49 homes, built
+  before 1940, 10 times theirs." Only buildings with six homes or more are compared, and a
+  standout needs two years running, at least 20 records and twice its peers' rate.
+- The nightly scan now tests every owner network with five lots and 100 homes or more against
+  buildings like its own. A landlord finding needs twice the rate, the year before too, several of
+  its buildings above their own expected count, and a high rate with its worst building left out.
+  These name a landlord, so each one waits for a person's review and is never published
+  automatically.
 
 ## 2026-11-29 06:30 — School zones, answered first
 
@@ -50,7 +89,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   lines, every station within a 10-minute walk, and how many stations a half-hour trip reaches.
 - These read the projects and transit data from the next data build; until it lands, each answer
   shows what it showed before.
-
 ## 2026-11-28 22:20 — Owner networks: the proof sheet
 
 - A landlord network's page now answers "why are these lots one landlord?" with a proof sheet: a

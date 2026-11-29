@@ -72,6 +72,11 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 
+/** Categories that only split a count by time of day ("day", "night", "unknown"). */
+export const timeSplit = (cats: { key: string }[]) => cats.length > 0 && cats.every((c) => /^(day|night|unknown)$/.test(c.key));
+/** Words that ask for a time of day. */
+export const WHEN_WORDS = /\b(day|daytime|night|nights|nighttime|overnight|evening|evenings|late|morning|after dark|\d{1,2} ?(am|pm))\b/i;
+
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
@@ -225,11 +230,12 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     const lens = pick(a.lens);
     spec.lens = lens.p >= CONFIDENT ? (lens.choice as "amount" | "change") : spec.from ? "change" : "amount";
   }
-  // A category is a second, tiny call, only for datasets that have them.
-  if (d.categories.length) {
-    const criteria: Record<string, string> = { all: `All ${d.noun}` };
+  // A category is a second, tiny call, only for datasets that have them. A day and night split
+  // (noise311) is asked only when the question says when: Clef picked Night for plain "noise".
+  if (d.categories.length && !(timeSplit(d.categories) && !WHEN_WORDS.test(q))) {
+    const criteria: Record<string, string> = { all: `All ${d.noun}, when the question names no kind` };
     for (const c of d.categories.slice(0, 40)) criteria[c.key] = c.label;
-    const r2 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { cat: { type: "choice", instructions: `Which kind of ${d.noun} does the question ask about?`, criteria } } });
+    const r2 = await run(DECISION_MODEL, { model: "clef-flash", state: { question: q }, questions: { cat: { type: "choice", instructions: `Which kind of ${d.noun} does the question ask about?${d.note ? ` ${d.note}.` : ""}`, criteria } } });
     const u2 = usageOf(r2);
     usage.in += u2.in;
     usage.out += u2.out;

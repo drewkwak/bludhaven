@@ -122,6 +122,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
+          <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}

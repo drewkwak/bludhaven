@@ -1,6 +1,7 @@
 // The local gates, in order. CI runs the same plus Lighthouse, Playwright, react-doctor and gitleaks.
 const steps: [string, string[]][] = [
-  ["G2 lint", ["bunx", "oxlint", "--deny-warnings", "apps", "packages", "scripts"]],
+  ["G1 format", ["bun", "scripts/gates/format.ts"]],
+  ["G2 lint", ["bunx", "oxlint", "--type-aware", "--deny-warnings", "apps", "packages", "scripts"]],
   ["G2 tokens", ["bun", "scripts/gates/tokens.ts"]],
   ["G3 types", ["bun", "run", "typecheck"]],
   ["G4 tests", ["bun", "test"]],

@@ -4,6 +4,7 @@
 //   apps/web/wrangler.local.jsonc    the app Worker: R2 (PUB), D1 (DB), the tile Worker (TILES), Ask
 //   apps/tiles/wrangler.local.jsonc  the tile Worker: R2 (PUB) behind Workers Cache
 //   apps/og/wrangler.local.jsonc     the share-image Worker: R2 (PUB) behind Workers Cache
+//   apps/cron/wrangler.local.jsonc   the refresh scheduler (staging only): REFRESH_REPO from GITHUB_REPOSITORY
 //
 // WORKER_SUFFIX names a deployment ("-staging" gives bludhaven-web-staging and
 // bludhaven-tiles-staging). With no R2_BUCKET it writes nothing and says so: local work needs none.
@@ -59,6 +60,8 @@ export interface Deployment {
   /** Cloudflare Access in front of /ops (ADR 0017): the team domain and the application's AUD tag. */
   accessTeam?: string;
   accessAud?: string;
+  /** owner/name of the repository the refresh scheduler starts refresh.yml in (GITHUB_REPOSITORY in CI). */
+  repo?: string;
 }
 
 /**
@@ -88,6 +91,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     monthCap: env("ASK_MONTH_CAP"),
     accessTeam: env("ACCESS_TEAM_DOMAIN"),
     accessAud: env("ACCESS_AUD"),
+    repo: env("REFRESH_REPO") ?? env("GITHUB_REPOSITORY"),
   };
 }
 
@@ -171,6 +175,17 @@ export function tilesConfig(base: Record<string, unknown>, d: Deployment) {
   };
 }
 
+/** The refresh scheduler (apps/cron): its Cron Triggers start refresh.yml in `repo`. Staging only. */
+export function cronConfig(base: Record<string, unknown>, d: Deployment) {
+  return {
+    ...base,
+    name: `${nameOf(base)}${d.suffix}`,
+    ...(d.accountId ? { account_id: d.accountId } : {}),
+    workers_dev: false,
+    vars: { ...(base.vars as object), REFRESH_REPO: d.repo ?? "" },
+  };
+}
+
 const HEADER = "// Written by `bun run setup` from your environment. Gitignored: do not commit (C9).\n";
 
 if (import.meta.main) {
@@ -191,5 +206,10 @@ if (import.meta.main) {
   const og = parseJsonc(await Bun.file(resolve(root, "apps/og/wrangler.jsonc")).text());
   og.$schema = web.$schema;
   await Bun.write(resolve(root, "apps/og/wrangler.local.jsonc"), HEADER + JSON.stringify(ogConfig(og, d), null, 2) + "\n");
+  if (d.suffix === "-staging") {
+    const cron = parseJsonc(await Bun.file(resolve(root, "apps/cron/wrangler.jsonc")).text());
+    cron.$schema = web.$schema;
+    await Bun.write(resolve(root, "apps/cron/wrangler.local.jsonc"), HEADER + JSON.stringify(cronConfig(cron, d), null, 2) + "\n");
+  }
   console.log(`setup: wrote wrangler.local.jsonc for ${nameOf(web)}${d.suffix} and ${nameOf(tiles)}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
 }

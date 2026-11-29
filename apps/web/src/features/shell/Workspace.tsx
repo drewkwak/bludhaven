@@ -26,9 +26,8 @@ import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
 import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
-import { AnswerCard, type AskState, type Next } from "../ask/AnswerCard";
-import { ReportView } from "../ask/Report";
-import { AroundMenu, type AroundAt } from "../around/Around";
+import type { AskState, Next } from "../ask/AnswerCard";
+import type { AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
@@ -37,11 +36,19 @@ import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { profileQuery } from "../../lib/profileRef";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
+import { pageLoad } from "../../lib/pageLoad";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
+// Shown only after a question or a right-click, so they stay out of the first view: the chunk loads
+// beside the question's own request.
+const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
+const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
+const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
+
+interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
 
@@ -249,9 +256,44 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
   // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
   const [building, setBuilding] = useState<Building | null>(null);
-  const navigate = useNavigate();
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
+  // An address lands on its building: the building page when building records are published and the
+  // address has a tax lot; otherwise an address card over the tract it sits in, never a bare tract.
+  const landAddress = (p: { id: string; name: string; center: [number, number]; bin?: string; bbl?: string }, q?: string) => {
+    setBuilding({ label: p.name, ...(q ? { q } : {}) });
+    const toTract = () => {
+      // From our index the tract is known; from GeoSearch, read it off the map under the pin.
+      if (/^\d{11}$/.test(p.id)) {
+        nav({ level: "tract", focus: undefined, sel: [`tract:${p.id}`] }, { push: true });
+        void stage.current?.areaAt(p.center[0], p.center[1]);
+      } else {
+        nav({ level: "tract", focus: undefined }, { push: true });
+        void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
+      }
+    };
+    // Only when building pages are published, so the page never says "not built yet".
+    if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}`) : toTract());
+    if (p.bbl) return open(p.bbl);
+    if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
+    toTract();
+  };
+  // A sentence with one address in it ("is 406 Monroe St a good building?") that nothing local
+  // answers still lands on the address, rather than on a model guess about the whole city.
+  const addressFallback = useCallback(async (q: string, signal: AbortSignal) => {
+    const { addressesIn } = await import("../../lib/askLocal");
+    const [a, more] = addressesIn(q);
+    if (!a || more) return false;
+    const hit = await fetch(`/api/v1/search?q=${encodeURIComponent(a)}`, { signal })
+      .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
+      .then((j) => j.data?.[0], () => undefined);
+    if (!hit || signal.aborted) return false;
+    trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined);
+    landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
+    return true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boot, routes, nav]);
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
@@ -296,16 +338,20 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     void import("../../lib/askLocal")
       .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
-      .then((r) => {
+      .then(async (r) => {
         if (ctl.signal.aborted) return;
-        if (!r) return askModel(q, deep, turnstile, via);
+        if (!r) {
+          if (await addressFallback(q, ctl.signal).catch(() => false)) { nav({ q, rank: undefined, steps: [] }, { push: false }); return setAsk(null); }
+          if (ctl.signal.aborted) return;
+          return askModel(q, deep, turnstile, via);
+        }
         // Answered here with no model: it still goes in the question log (ADR 0017).
         trackQuestion("parse", q);
         setAsk(null);
         if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
-        else void navigate({ href: r.href });
+        else pageLoad(r.href);
       });
-  }, [nav, navigate, search, building, askModel, routes]);
+  }, [nav, search, building, askModel, routes, addressFallback]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
@@ -397,14 +443,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [stepKey, where]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
-  useEffect(() => { if (building && search.q !== building.label) setBuilding(null); }, [search.q]);
-  const openBuilding = (p: { name: string; bin?: string; bbl?: string }) => {
-    setBuilding(null);
-    // Only when building pages are published, so the link never leads to an empty page.
-    if (!boot.root.datasets.buildings) return;
-    if (p.bbl) return setBuilding({ label: p.name, bbl: p.bbl });
-    if (p.bin) void bblForBin(boot, p.bin).then((bbl) => bbl && setBuilding({ label: p.name, bbl }));
-  };
+  useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -417,17 +456,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
-          else if (p.kind === "address") {
-            openBuilding(p);
-            // From our index the tract is known; from GeoSearch, read it off the map under the pin.
-            if (/^\d{11}$/.test(p.id)) {
-              nav({ level: "tract", focus: undefined, sel: [`tract:${p.id}`] }, { push: true });
-              void stage.current?.areaAt(p.center[0], p.center[1]);
-            } else {
-              nav({ level: "tract", focus: undefined }, { push: true });
-              void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && nav({ sel: [`tract:${id}`] }, { push: false }));
-            }
-          } else setFocus(`${p.kind}:${p.id}`);
+          else if (p.kind === "address") landAddress(p);
+          else setFocus(`${p.kind}:${p.id}`);
         }}
         onCompare={(pts) => {
           const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -439,7 +469,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} />
       <PresentBar nav={nav} />
-      {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}
+      {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={neutralView} />
@@ -448,7 +478,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
+        {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
           onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
@@ -462,14 +492,16 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             nav({ ...v.patch, q: a.q }, { push: true });
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
-          report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
+          report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} /> : null}
-        {building ? (
-          <a href={`/b/${building.bbl}`} onClick={() => track("building")} {...stylex.props(s.building)}>
-            <span {...stylex.props(s.bKick)}>Building · tax lot {building.bbl}</span>
+        {building && !ask ? (
+          <div {...stylex.props(s.building)}>
+            <span {...stylex.props(s.bKick)}>Address</span>
             <span {...stylex.props(s.bName)}>{building.label}</span>
-            <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
-          </a>
+            <span {...stylex.props(s.bGo)}>{boot.root.datasets.buildings
+              ? "No tax lot was found for this address, so the census tract around it is below."
+              : "Building records (owner, violations, permits, sales) aren't published here yet. Below is the census tract it sits in."}</span>
+          </div>
         ) : null}
         {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}

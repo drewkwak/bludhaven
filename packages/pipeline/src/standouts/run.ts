@@ -4,9 +4,12 @@
 import { acsValue, decodeCube, decodeDataset, decodeRoot, LAYER_RE, NO_VALUE, STANDOUT_BAR, STANDOUTS_SCHEMA_VERSION, type AcsSet, type Standout, type DatasetManifest, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import { readFindings } from "../discover/run";
+import { Duck } from "../duck";
+import { hasLotWarehouse } from "../lots/peers";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { polarityOf, relevanceOf } from "./relevance";
+import { lotStandouts } from "./lots";
 import { scanLevel, type MeasureIn, type Place } from "./scan";
 
 const LEVELS: StandoutLevel[] = ["tract", "nta", "zip"];
@@ -94,7 +97,7 @@ export async function buildStandouts() {
   // Published findings ride along as trend breaks; review ones never leave the server (ADR 0014).
   const breaks = new Map<string, { id: string; text: string }[]>();
   for (const f of (await readFindings(store)).file?.findings ?? [])
-    if (f.status === "published" && f.level !== "city") (breaks.get(`${f.level}:${f.geo_id}`) ?? breaks.set(`${f.level}:${f.geo_id}`, []).get(`${f.level}:${f.geo_id}`)!).push({ id: f.id, text: f.text });
+    if (f.status === "published" && (f.level === "nta" || f.level === "zip")) (breaks.get(`${f.level}:${f.geo_id}`) ?? breaks.set(`${f.level}:${f.geo_id}`, []).get(`${f.level}:${f.geo_id}`)!).push({ id: f.id, text: f.text });
 
   const version = `v-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}`;
   const dir = `profiles/standouts/${version}`;
@@ -117,6 +120,20 @@ export async function buildStandouts() {
     }
     log(`standouts: ${level}: ${measures[level].length} measures × ${ps.length} places → ${counts[level]} standouts in ${out.size} places`);
   }
+  // Lots against buildings like them (ADR 0020), when buildings:build has written the lot warehouse.
+  if (hasLotWarehouse()) {
+    const d = await Duck.open();
+    try {
+      const r = await lotStandouts(d, nowYear);
+      if (r) {
+        for (const b of r.blocks) await store.put(`${PUB}${dir}/lot/${b.id}.json`, JSON.stringify(b), "application/json");
+        counts.lot = r.blocks.reduce((a, b) => a + Object.values(b.lots).reduce((x, s) => x + s.length, 0), 0);
+        log(`standouts: lot: ${r.measures} measures × ${r.lots.toLocaleString()} lots → ${counts.lot} standouts on ${r.blocks.reduce((a, b) => a + Object.keys(b.lots).length, 0)} lots in ${r.blocks.length} blocks`);
+      }
+    } finally {
+      d.close();
+    }
+  } else log("standouts: no lot warehouse (run buildings:build), so no lot standouts");
   await publishDataset(store, {
     dataset: "standouts",
     refreshed_at: new Date().toISOString(),
@@ -127,7 +144,7 @@ export async function buildStandouts() {
     breaks: {},
     cubes: {},
     profiles: dir + "/",
-    headline: { schema_version: STANDOUTS_SCHEMA_VERSION, levels: LEVELS, counts, top },
+    headline: { schema_version: STANDOUTS_SCHEMA_VERSION, levels: LEVELS, lots: counts.lot != null, counts, top },
     changes: { kind: "publish", summary: `Standouts: ${Object.values(counts).reduce((a, b) => a + b, 0)} across ${LEVELS.join(", ")}` },
   } as never);
 }

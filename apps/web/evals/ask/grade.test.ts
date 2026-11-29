@@ -1,7 +1,7 @@
 import { parseSearch } from "@bludhaven/schema";
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
-import { compile } from "../../src/ask/compile";
+import { compile, rentGuard, yearOutside } from "../../src/ask/compile";
 import { comparedPlaces, decide, nychaWords, shortlist, type RunAI } from "../../src/ask/decide";
 import { parseQuestion } from "../../src/lib/parse";
 import { CASES, type Case } from "./cases";
@@ -26,8 +26,18 @@ const view = (spec: Parameters<typeof compile>[1], q: string) => {
 const byQ = (q: string) => CASES.find((c) => c.q === q)!;
 
 describe("Ask-3 grading", () => {
-  test("there are 170 cases with unique ids", () => {
-    expect(new Set(CASES.map((c) => c.id)).size).toBe(170);
+  test("noise311 counts for noise, but only for all hours", () => {
+    const n311 = { ...ds("noise311", "count", [{ key: "day", label: "Day" }, { key: "night", label: "Night" }]), levels: ["tract", "nta", "zip"] };
+    const both: AskCatalog = { ...cat, datasets: [...datasets, n311], byId: new Map([...datasets, n311].map((d) => [d.id, d])) };
+    const c = byQ("noise complaints in Bushwick, Brooklyn");
+    const q = (spec: Parameters<typeof compile>[1]) => { const r = compile(both, spec, c.q); if (!r.ok) throw new Error(r.error); return { search: r.search, headline: r.headline }; };
+    expect(grade(both, c, q({ dataset: "noise311", place: "bushwick" })).ok).toBe(true);
+    expect(grade(both, c, q({ dataset: "noise311", cat: "night", place: "bushwick" })).ok).toBe(false);
+    expect(grade(both, c, q({ dataset: "311x", cat: "noise", place: "bushwick" })).ok).toBe(true);
+  });
+
+  test("there are 192 cases with unique ids (170 from the Ask plan, 22 narrower record sets)", () => {
+    expect(new Set(CASES.map((c) => c.id)).size).toBe(192);
   });
   test("a right view passes, a wrong field fails with a reason", () => {
     const c = byQ("smoke shops in Bed-Stuy");
@@ -152,6 +162,21 @@ describe("Ask-3 grading", () => {
     const failing: RunAI = async () => { throw new Error("3030: Dictionary should have at most 255 items"); };
     expect((await decide(failing, big, "evictions in the Bronx")).unsure).toContain("decision model failed");
   });
+  test("a day and night split is only asked about when the question says when", async () => {
+    const n311 = { ...ds("noise311", "count", [{ key: "day", label: "Day" }, { key: "night", label: "Night" }, { key: "unknown", label: "Unknown" }]), levels: ["tract", "nta", "zip"] };
+    const both: AskCatalog = { ...cat, datasets: [...datasets, n311], byId: new Map([...datasets, n311].map((d) => [d.id, d])) };
+    let calls = 0;
+    const run: RunAI = async (_m, input) => {
+      calls++;
+      const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
+      const all: Record<string, unknown> = { kind: { choice: "data", probabilities: { data: 0.9 } }, dataset: { choice: "noise311", probabilities: { noise311: 0.9 } }, cat: { choice: "night", probabilities: { night: 0.9 } } };
+      return { answers: Object.fromEntries(qs.map((k) => [k, all[k] ?? { choice: "none", probabilities: { none: 0.9 } }])), usage: {} };
+    };
+    expect((await decide(run, both, "noise complaints in Bushwick")).spec?.cat).toBeUndefined();
+    expect(calls).toBe(1);
+    expect((await decide(run, both, "noise complaints at night in Bushwick")).spec?.cat).toBe("night");
+    expect(calls).toBe(3);
+  });
   test("a stray ranking is dropped when the question has no ranking word", async () => {
     const run: RunAI = async (_m, input) => {
       const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
@@ -160,6 +185,24 @@ describe("Ask-3 grading", () => {
     };
     expect((await decide(run, cat, "evictions in the Bronx")).spec?.rank).toBeUndefined();
     expect((await decide(run, cat, "where are the most evictions")).spec?.rank).toBe("top");
+  });
+});
+
+describe("context the models dropped", () => {
+  test("a start year with change words is a change, even when the view it edits was an amount", () => {
+    const r = compile(cat, { dataset: "rent", place: "bushwick", from: 2010, lens: "amount" }, "what about since 2010");
+    expect(r.ok && parseSearch(r.search).lens).toBe("change");
+    const plain = compile(cat, { dataset: "rent", place: "bushwick", from: 2010, lens: "amount" }, "rent in bushwick from 2010 to 2020");
+    expect(plain.ok && parseSearch(plain.search).lens).toBe("amount");
+  });
+  test("rent is rent, not affordable housing, unless the question says so", () => {
+    expect(rentGuard({ dataset: "affordable", nycha: "inside" }, "rent inside NYCHA developments").dataset).toBe("rent");
+    expect(rentGuard({ dataset: "affordable" }, "affordable rent lotteries in the Bronx").dataset).toBe("affordable");
+  });
+  test("a year the dataset doesn't cover is caught, unless it may be a joined dataset's", () => {
+    expect(yearOutside(cat, { dataset: "evictions" }, "evictions in 2026")).toBe(2026);
+    expect(yearOutside(cat, { dataset: "evictions" }, "evictions in 2022")).toBeUndefined();
+    expect(yearOutside(cat, { dataset: "evictions", join: { dataset: "rent", cmp: "vs" } }, "evictions vs rent in 2026")).toBeUndefined();
   });
 });
 
@@ -195,5 +238,29 @@ describe("places side by side", () => {
     expect(boros).toEqual(["Brooklyn", "Bronx"]);
     expect(comparedPlaces("evictions in brooklyn and the bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
     expect(comparedPlaces("compare nycha in brooklyn vs bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
+  });
+});
+
+describe("the small model's loop", () => {
+  test("a rejected answer on the last step still gets its repair call", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    let n = 0;
+    const call = (name: string, args: unknown) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${n}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }], usage: {} });
+    const run: RunAI = async () => {
+      n++;
+      if (n < 5) return call("find_datasets", { words: "rats" });
+      if (n === 5) return call("answer", { dataset: "evictions", cat: "made-up" });
+      return call("answer", { dataset: "evictions", place: "bushwick" });
+    };
+    const r = await modelLoop(run, cat, "evictions in bushwick");
+    expect(r.compiled?.ok).toBe(true);
+    expect(n).toBe(6);
+  });
+
+  test("a headline about {top} is a ranking even when rank was left out", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    const run: RunAI = async () => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "a", type: "function", function: { name: "answer", arguments: JSON.stringify({ dataset: "evictions", headline: "Evictions are highest in {top}" }) } }] } }], usage: {} });
+    const r = await modelLoop(run, cat, "where are the most evictions");
+    expect(r.compiled?.ok && parseSearch(r.compiled.search).rank).toBe("top");
   });
 });

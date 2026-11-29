@@ -1,0 +1,2 @@
+{ "name": "@bludhaven/cron", "private": true, "type": "module", "exports": { "./dispatch": "./src/dispatch.ts" },
+  "devDependencies": { "wrangler": "^4.169.0" } }

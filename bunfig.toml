@@ -1,0 +1,4 @@
+# Bun's built-in formatter (Bun 1.4+), Prettier-compatible. G1 checks only files a branch adds:
+# formatting the whole tree at once would conflict with every open pull request.
+[fmt]
+printWidth = 120
