@@ -30,8 +30,10 @@ test("the latest month against the same month in earlier years", () => {
 });
 
 test("a category finds its measure; else the primary", () => {
-  const f = { primary: "count", measures: { count: { label: "All", city: [] }, "count.Felony": { label: "Felony", city: [] } } } as unknown as MonthlyFile;
-  expect(measureKey(f, "felony")).toBe("count.Felony");
+  const f = { primary: "count", measures: { count: { label: "All", city: [] }, "count.felony": { label: "Felony", city: [] }, "count.felony-assault": { label: "Felony Assault", city: [] } } } as unknown as MonthlyFile;
+  expect(measureKey(f, "felony")).toBe("count.felony");
+  expect(measureKey(f, "Felony Assault")).toBe("count.felony-assault");
+  expect(measureKey(f, "felony-assault")).toBe("count.felony-assault");
   expect(measureKey(f, "nope")).toBe("count");
   expect(measureKey(f)).toBe("count");
 });

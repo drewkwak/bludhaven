@@ -12,12 +12,15 @@ export interface MonthlyFile { v: number; dataset: string; name: string; primary
 /** County FIPS (the places file's borough ids) to the set's borough codes. */
 export const BORO_OF_FIPS: Record<string, Boro> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
 
-/** The measure key for a dataset and an optional category ("felony" meets "count.Felony"), else the primary. */
+/** The pipeline's category slug ("Felony Assault" → "felony-assault"); keys are "<measure>.<slug>". */
+const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** The measure key for a dataset and an optional category ("felony" meets "complaints.felony"), else the primary. */
 export function measureKey(f: MonthlyFile, cat?: string): string | undefined {
   const keys = Object.keys(f.measures);
   if (cat) {
-    const c = cat.toLowerCase();
-    const hit = keys.find((k) => k.split(".").slice(1).join(".").toLowerCase() === c) ?? keys.find((k) => k.toLowerCase().endsWith(`.${c}`) || f.measures[k]!.label.toLowerCase() === c);
+    const c = slug(cat);
+    const hit = keys.find((k) => k.includes(".") && slug(k.slice(k.indexOf(".") + 1)) === c) ?? keys.find((k) => slug(f.measures[k]!.label) === c);
     if (hit) return hit;
   }
   return f.measures[f.primary] ? f.primary : keys[0];
