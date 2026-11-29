@@ -79,14 +79,17 @@ async function digest(files: string[]) {
 }
 
 /** One raw folder's rows as (lane, bbl, m, c, n); each of `sums` (measure -> column) as (lane.measure, ...). */
-async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean, sums: Record<string, string> = {}) {
+async function loadLane(d: Duck, lane: string, files: string[], keepCat: boolean | readonly string[], sums: Record<string, string> = {}) {
   if (!files.length) return 0;
   const src = `read_csv([${files.map(q).join(",")}], header=true, all_varchar=true, union_by_name=true)`;
   const cols = (await d.all<{ column_name: string }>(`DESCRIBE SELECT * FROM ${src}`)).map((r) => r.column_name);
   const sumCols = new Set(Object.values(sums));
   const nCol = cols.includes("n_events") ? "n_events" : cols.find((c) => c.startsWith("n_") && !sumCols.has(c));
   const n = nCol ? `TRY_CAST(${nCol} AS BIGINT)` : "1";
-  const c = keepCat && cols.includes("c") ? "upper(trim(c))" : "NULL";
+  // A list keeps only those categories; the rest still count toward the lane.
+  const c = !keepCat || !cols.includes("c") ? "NULL"
+    : keepCat === true ? "upper(trim(c))"
+    : `CASE WHEN upper(trim(c)) IN (${keepCat.map(q).join(",")}) THEN upper(trim(c)) END`;
   let bbl: string;
   let from = src;
   if (cols.includes("bbl")) bbl = sqlBbl10("bbl");
@@ -192,7 +195,7 @@ export async function buildBuildings() {
   const inputs: Record<string, string> = {};
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
-  const add = async (lane: string, id: string, dir: string, keepCat: boolean, sums?: Record<string, string>) => {
+  const add = async (lane: string, id: string, dir: string, keepCat: boolean | readonly string[], sums?: Record<string, string>) => {
     const files = await csvs(dir);
     const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
@@ -204,7 +207,7 @@ export async function buildBuildings() {
     log(`buildings: ${lane} from ${id}: ${files.length ? `${rows.toLocaleString()} lot-months` : "not pulled, skipped"}`);
   };
   for (const s of LOT_PULLS) await add(s.key ?? s.lane, s.dir ?? s.id, lotRaw(s.dir ?? s.id), !!s.cat, Object.fromEntries(Object.keys(s.sums ?? {}).map((k) => [k, `n_${k}`])));
-  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), false, s.sums);
+  for (const s of LOT_REUSE) await add(s.lane, s.id, paths.raw("points", s.id), s.cats ?? false, s.sums);
   const rsFiles = await loadRentstab(d);
   used.push(...rsFiles);
   const rsSpan = await d.one<{ first: number | null; last: number | null; lots: number }>(`SELECT min(y) first, max(y) last, count(DISTINCT bbl)::INT lots FROM rs WHERE u > 0`);
