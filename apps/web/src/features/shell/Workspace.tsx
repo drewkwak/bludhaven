@@ -347,7 +347,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
   };
-  // A sentence with one address in it ("is 406 Monroe St a good building?") that nothing local
+  // A sentence with one address in it ("is 475 Tompkins Ave a good building?") that nothing local
   // answers still lands on the address, rather than on a model guess about the whole city.
   const addressFallback = useCallback(async (q: string, signal: AbortSignal) => {
     const { addressesIn } = await import("../../lib/askLocal");
