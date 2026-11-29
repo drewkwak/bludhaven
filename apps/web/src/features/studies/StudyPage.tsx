@@ -7,7 +7,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { Share } from "../findings/Share";
-import type { Cut, Study } from "./data";
+import type { Cut, Study } from "./data.server";
 
 const W = 1100,
   H = 300,

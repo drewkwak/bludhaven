@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { STUDIES, studyOf, studyPath } from "../src/features/studies/data";
+import { STUDIES, studyOf, studyPath } from "../src/features/studies/data.server";
 
 describe("studies", () => {
   test("each study has a year either side of the event for both groups", () => {
