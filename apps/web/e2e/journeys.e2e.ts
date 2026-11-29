@@ -225,3 +225,18 @@ test("removing the place chip under a question clears the question line too", as
   await expect(commandLine(page)).toHaveValue("");
   await expect(dossier(page)).not.toContainText(/Bushwick/);
 });
+
+test("a dataset question: the table lists its counts and the rent dossier waits closed", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "evictions in the Bronx");
+  await expect(dossier(page).locator("details summary", { hasText: /^Rent in/ })).toBeVisible();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  const table = page.getByRole("table").first();
+  await expect(
+    table
+      .getByRole("columnheader")
+      .filter({ hasText: /^Count|, 20\d\d/ })
+      .first(),
+  ).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: /^Rent,/ })).toHaveCount(0);
+});

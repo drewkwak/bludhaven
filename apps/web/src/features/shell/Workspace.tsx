@@ -34,6 +34,7 @@ import type { Parsed } from "../../lib/parse";
 type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
+import { findingPath } from "@bludhaven/schema/finding";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
@@ -296,6 +297,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
   if (!neutralView && !evFrame && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
 
+  const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   // The shared question pool, read after each answer (never on the first view).
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
@@ -597,11 +599,28 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
               : "Building records (owner, violations, permits, sales) aren't published here yet. Below is the census tract it sits in."}</span>
           </div>
         ) : null}
+        {found && !ask ? (
+          // A finding opened from the Brief: its claim, what it does not show, and its own page, above the data behind it.
+          <a href={findingPath(found.id)} {...stylex.props(s.building)}>
+            <span {...stylex.props(s.bKick)}>Finding</span>
+            <span {...stylex.props(s.bName)}>{found.text}</span>
+            <span {...stylex.props(s.bGo)}>{found.caveat} The evidence and the test it passed →</span>
+          </a>
+        ) : null}
         {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
-        {search.query && !sel && !search.focus ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {search.net && !sel ? (
+          // An owner network's lots: the map draws them as rings, so the panel says so instead of
+          // describing the city's rent under them.
+          <a href={`/o/${search.net}`} {...stylex.props(s.building)}>
+            <span {...stylex.props(s.bKick)}>Owner network</span>
+            <span {...stylex.props(s.bName)}>{search.q ?? "One landlord's lots"}</span>
+            <span {...stylex.props(s.bGo)}>Each ring is one of its tax lots, sized by homes. Click a lot's tract on the map to open it, or see every lot with its owner of record →</span>
+          </a>
+        ) : null}
+        {(search.query || search.net) && !sel && !search.focus ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} />

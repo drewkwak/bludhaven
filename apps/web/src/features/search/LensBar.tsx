@@ -129,7 +129,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return [{ title: "Year", items: [...r.info.years].reverse().map((y) => ({ key: String(y), label: per(y), on: r.year === y, run: () => go({ year: y }) })) }];
   };
 
-  const measureLabel = primary
+  const measureLabel = search.net ? "a landlord's lots" : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
   const whenLabel = primary ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
