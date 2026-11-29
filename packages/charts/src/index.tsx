@@ -182,11 +182,11 @@ export function Histogram({
           if (e.key === "Escape") onBrush(null);
         }}>
         {breaks.map((b) => (b > lo && b < hi ? <line key={b} x1={x(b)} x2={x(b)} y1={0} y2={height - 16} style={{ stroke: color.rule }} /> : null))}
-        {city.map((v, i) => <rect key={`c${i}`} x={i * bw + 1} width={bw - 2} y={y(v)} height={height - 16 - y(v)} style={{ fill: "none", stroke: color.rule2 }} />)}
+        {city.map((v, i) => <rect key={`c${i}`} x={i * bw + 1} width={Math.max(0, bw - 2)} y={y(v)} height={height - 16 - y(v)} style={{ fill: "none", stroke: color.rule2 }} />)}
         {mine.map((v, i) => {
           const b0 = lo + i * step;
           const inBrush = brush ? b0 + step > brush[0] && b0 < brush[1] : true;
-          return v > 0 ? <rect key={`m${i}`} x={i * bw + 1.5} width={bw - 3} y={y(v)} height={height - 16 - y(v)} style={{ fill: inBrush ? color.fg : color.fg3 }} /> : null;
+          return v > 0 ? <rect key={`m${i}`} x={i * bw + 1.5} width={Math.max(0, bw - 3)} y={y(v)} height={height - 16 - y(v)} style={{ fill: inBrush ? color.fg : color.fg3 }} /> : null;
         })}
         {brush ? <rect x={x(brush[0])} width={Math.max(1, x(brush[1]) - x(brush[0]))} y={0} height={height - 16} style={{ fill: color.ice, opacity: 0.12, stroke: color.ice }} strokeWidth="1" /> : null}
         <text x={0} y={height - 3} {...stylex.props(s.tick)}>{format(lo)}</text>

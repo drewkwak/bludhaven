@@ -22,6 +22,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { Skyline } from "../guide/Skyline";
 import { offsetOf, POSTER_ZOOM, posterBox, posterSrc, tileSet, worldX, worldY } from "../poster/geometry";
 import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
@@ -80,12 +81,14 @@ export const Stage = forwardRef<StageApi, {
   paint?: AnswerPaint | null;
   /** Right-click on an area, in page coordinates: the Around menu. */
   onAround?: (a: { id: string; x: number; y: number }) => void;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround }, ref) {
+  /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
+  quiet?: boolean;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, quiet = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
-  const poster = usePoster(boot, r, search, eventFrame);
+  const poster = usePoster(boot, r, search, eventFrame, quiet);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
@@ -126,12 +129,13 @@ export const Stage = forwardRef<StageApi, {
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
     const el = stageEl.current;
-    if (want || !el) return;
+    // Beside the guide the picture is the Skyline, so nothing there starts the live map.
+    if (want || !el || quiet) return;
     const go = () => setWant(true);
     const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => el.removeEventListener(e, go));
-  }, [want]);
+  }, [want, quiet]);
   useEffect(() => {
     if (!want && poster?.src !== firstSrc.current) setWant(true);
   }, [poster?.src, want]);
@@ -331,7 +335,7 @@ export const Stage = forwardRef<StageApi, {
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
   // An owner network on the map is the question, so the rent colors step back too.
-  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || quiet;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -380,10 +384,16 @@ export const Stage = forwardRef<StageApi, {
           {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
         </p>
       ) : null}
-      {posterOn && poster ? <Poster p={poster} under={!!cap} /> : null}
+      {quiet && poster ? (
+        <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
+          <Poster p={poster} under={false} />
+        </Skyline>
+      ) : posterOn && poster ? (
+        <Poster p={poster} under={!!cap} />
+      ) : null}
       <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
         aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
-        inert={search.view === "table" ? true : undefined} />
+        inert={search.view === "table" || quiet ? true : undefined} />
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
@@ -419,7 +429,7 @@ export const Stage = forwardRef<StageApi, {
           </div>
         </div>
       ) : null}
-      <div {...stylex.props(s.strip)}>
+      <div {...stylex.props(s.strip, quiet && s.gone)}>
         <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
@@ -468,6 +478,7 @@ const STRIP_NO_BEARING = "@container strip (max-width: 679.98px)";
 const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
 
 const s = stylex.create({
+  gone: { display: "none" },
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
@@ -548,7 +559,7 @@ interface PosterView {
 }
 
 /** The map picture for this view, or undefined when the picture can't show it as the map would. */
-function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined): PosterView | undefined {
+function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: EventFrame | undefined, quiet: boolean): PosterView | undefined {
   const geo = boot.datasets.geo!;
   const rent = boot.datasets.rent!;
   const tk = TILE_KEY[r.info.level];
@@ -566,7 +577,7 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const center: [number, number] = z ? [z.lon, z.lat] : LANDING.center;
   const at = (zoom: number) => ({
     src: posterSrc({ z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
-      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro") }),
+      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro"), ...(quiet ? { neutral: true } : {}) }),
     box: posterBox(bb, zoom),
     zoom,
   });

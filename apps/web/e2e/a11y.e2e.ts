@@ -28,7 +28,8 @@ test.describe("axe", () => {
   test.use({ bypassCSP: true });
 
   const PAGES: [string, string][] = [
-    ["the landing view", "/"],
+    ["the first-timer guide", "/"],
+    ["the landing workspace", "/?explore=1"],
     ["a selected tract", "/?sel=tract:36047023300"],
     ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
     ["a focused neighborhood", "/?focus=nta:BK0302"],
@@ -47,12 +48,14 @@ test.describe("axe", () => {
       await open(page, path);
       // The workspace's map starts on intent; the table view covers it, so wait for the table instead.
       if (path.includes("view=table")) await expect(page.getByRole("table", { name: /areas$/ })).toBeVisible();
+      // Beside the guide the map is the Skyline picture, which starts no live map.
+      else if (path === "/") await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
       else if (!path.startsWith("/no/") && !/^\/(catalog|changelog|places|n\/)/.test(path)) await mapReady(page);
       expect(await axe(page)).toEqual([]);
     });
 
   test("an Ask answer has no violations", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     // Not a question ask.e2e.ts asks: Ask caches answers, and that test expects a fresh one.
     await commandLine(page).fill("restaurant inspections in queens");
@@ -65,7 +68,7 @@ test.describe("axe", () => {
 
 test.describe("keyboard", () => {
   test("Tab starts at the skip link, and every stop shows where focus is", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to the dossier" })).toBeFocused();
@@ -85,14 +88,14 @@ test.describe("keyboard", () => {
   });
 
   test("the skip link moves focus to the dossier", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("complementary", { name: "Dossier" })).toBeFocused();
   });
 
   test("[ and ] rotate the map only while it has focus", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     const bearing = () => page.getByText(/^N \d+° · tilt/).textContent();
     await page.keyboard.press("]");
@@ -107,7 +110,7 @@ test.describe("security", () => {
   test("pages carry a nonce CSP with Trusted Types, and the map runs under it", async ({ page }) => {
     const violations: string[] = [];
     page.on("console", (m) => { if (/Content Security Policy|Trusted ?Type/i.test(m.text())) violations.push(m.text()); });
-    const res = await page.goto("/");
+    const res = await page.goto("/?explore=1");
     const h = res!.headers();
     const csp = h["content-security-policy"] ?? "";
     const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
