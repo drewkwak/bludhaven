@@ -60,4 +60,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("mzxg-pwib"), geography: "Census tracts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "transit",
     notes: "Kilometres of current bike route by DOT facility class (protected lanes and paths, painted lanes, shared lanes and signed routes) and by the year each segment was installed. Segments are placed by their midpoint; retired routes are left out.",
   },
+  intersections: {
+    id: "intersections", name: "Collisions by intersection", source: "New York City Police Department",
+    sourceUrl: NYC("h9gi-nx95"), geography: "Intersections, NTAs", cadence: "Daily", licence: OPEN, domain: "transit",
+    notes: "Crashes, people injured and killed, and pedestrians and cyclists injured, by year since 2013, for every street pair NYPD recorded on a crash report. Street names are normalized so different spellings of one corner meet; crashes without a cross street are left out. An intersection is placed at the mean of its geocoded crashes.",
+  },
 };
