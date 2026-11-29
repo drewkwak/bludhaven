@@ -314,7 +314,7 @@ export class RentMap {
       features: (points ?? []).filter((p) => p[2] > 0).map(([x, y, v]) => ({ type: "Feature" as const, properties: { v }, geometry: { type: "Point" as const, coordinates: [x, y] } })),
     };
     const src = m.getSource("ov") as maplibregl.GeoJSONSource | undefined;
-    if (src) src.setData(data);
+    if (src) void src.setData(data);
     else {
       m.addSource("ov", { type: "geojson", data });
       const max = Math.max(1, ...data.features.map((f) => f.properties.v));

@@ -153,7 +153,6 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       // Rent lane: a line, a margin band when one place is selected, hatched gaps.
       if (lane && lane.years.length) {
         const pts = lane.years.map((y, i) => [y, lane.value[i]] as const).filter(([, v]) => v != null) as [number, number][];
-        const vals = pts.map(([, v]) => v);
         const ms = lane.moe ?? [];
         const hi = Math.max(...pts.map(([y, v]) => v + (ms[lane.years.indexOf(y)] ?? 0)));
         const lo = Math.min(...pts.map(([y, v]) => v - (ms[lane.years.indexOf(y)] ?? 0))) * 0.98;
@@ -193,7 +192,6 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
           const sz = y === r.year ? 5 : 2;
           g.fillRect(X(y) - sz / 2, Y(v) - sz / 2, sz, sz);
         }
-        void vals;
         g.font = `12px ${font}`;
         g.textAlign = "left";
         g.textBaseline = "middle";

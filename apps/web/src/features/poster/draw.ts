@@ -32,8 +32,7 @@ const hex = (c: number[]) => "#" + c.map((v) => Math.round(Math.min(1, Math.max(
  * (fill_extrusion.vertex.glsl) with RentMap's light, at the layer's opacity over the land.
  */
 export function litColor(color: string) {
-  const [r0, el, polar] = P.relief.position as [number, number, number];
-  void el;
+  const [r0, , polar] = P.relief.position as [number, number, number];
   const lightZ = r0 * Math.cos((polar * Math.PI) / 180);
   const c = rgb(color);
   const lc = rgb(P.relief.color);

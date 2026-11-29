@@ -32,7 +32,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
       const m = await loadManifest(boot.root, boot.datasets, "around");
       const rows = await Promise.all(ids.map((x) => (m?.profiles && ((m.headline as { levels?: string[] } | undefined)?.levels ?? ["tract"]).includes(x.kind) ? pubJson<Around>(`${m.profiles}${x.kind}/${x.id}.json`).catch(() => null) : Promise.resolve(null))));
       if (!dead) setAround(rows);
-    })();
+    })().catch(() => { if (!dead) setAround(ids.map(() => null)); });
     return () => { dead = true; };
   }, [key]);
 
