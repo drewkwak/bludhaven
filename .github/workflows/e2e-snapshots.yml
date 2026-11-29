@@ -1,15 +1,18 @@
 # Re-takes the end-to-end screenshots in the same image CI compares them in, and commits the ones
-# that changed to the branch it runs on. Run it from the Actions tab (or the API) after a change
-# that is meant to look different, then review the new images in the PR's diff.
-# A push made with GITHUB_TOKEN does not start CI again; the branch's next push does.
+# that changed to the branch it runs on. Start it from the Actions tab, or push a commit whose
+# message contains [update-snapshots], after a change that is meant to look different; then review
+# the new images in the PR's diff. A push made with GITHUB_TOKEN does not start CI again; the
+# branch's next push does.
 name: e2e-snapshots
 on:
   workflow_dispatch:
+  push:
+    branches-ignore: [main]
 concurrency: { group: "e2e-snapshots-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   update:
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-snapshots]'))
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }

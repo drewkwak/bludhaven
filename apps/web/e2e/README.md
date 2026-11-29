@@ -50,6 +50,6 @@ what the real models reject: more than 255 options in a Clef-flash choice, and a
 ## Updating screenshots
 
 After a change that is meant to look different, run the **e2e-snapshots** workflow on your branch
-(Actions tab, "Run workflow"). It re-takes the screenshots in CI's image and commits the changed
+(Actions tab, "Run workflow"), or put `[update-snapshots]` in a commit message. It re-takes the screenshots in CI's image and commits the changed
 ones; review them in the PR's diff. CI keeps the report and the image diffs of a failed run as the
 `playwright-report` artifact.
