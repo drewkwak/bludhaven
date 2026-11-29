@@ -89,3 +89,13 @@ test("a count clicked elsewhere opens the building page on that lane, named and 
   await box.getByRole("link", { name: "Show every record type" }).click();
   await expect(box).toBeHidden();
 });
+
+test("on a narrower window the building page's columns stack instead of drawing over each other", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/b/3018520001");
+  const mid = await page.getByRole("region", { name: "Map" }).boundingBox();
+  const right = await page.getByRole("complementary", { name: "Connected records" }).boundingBox();
+  expect(mid && right).toBeTruthy();
+  expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
+  expect(right!.height).toBeGreaterThan(100);
+});
