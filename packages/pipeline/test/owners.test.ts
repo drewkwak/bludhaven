@@ -178,6 +178,7 @@ describe("ACRIS deeds", () => {
     expect(asOrg("SMITH, JOHN")).toBeNull();
     expect(asOrg("WELLS FARGO BANK NA AS TRUSTEE")).toBeNull();
     expect(asOrg("CITY OF NEW YORK")).toBeNull();
+    expect(asOrg("NEW YORK CITY ECONOMIC DEVELOPMENT CORPORATION")).toBeNull();
     expect(asOrg("100 MAIN OWNERS CORP")).toBeNull();
     expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }, { type: "2", name: "ACME 2 LLC" }])).toEqual([["ACME 1 LLC", "ACME 2 LLC"]]);
     expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }, { type: "1", name: "DOE, JANE" }, { type: "2", name: "ACME 2 LLC" }])).toBeNull();
