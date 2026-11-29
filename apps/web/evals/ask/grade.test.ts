@@ -253,7 +253,7 @@ describe("the small model's loop", () => {
       return call("answer", { dataset: "evictions", place: "bushwick" });
     };
     const r = await modelLoop(run, cat, "evictions in bushwick");
-    expect("compiled" in r && r.compiled.ok).toBe(true);
+    expect(r.compiled?.ok).toBe(true);
     expect(n).toBe(6);
   });
 });
