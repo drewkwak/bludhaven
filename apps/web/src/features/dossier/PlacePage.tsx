@@ -62,7 +62,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
     { label: placeTitle(v) },
   ];
   const ticks: [number, string][] = [];
-  for (let y = start; y <= end; y += 2) ticks.push([y, String(y)]);
+  for (let y = start; y <= end; y += 4) ticks.push([y, String(y)]);
   return (
     <DossierPage
       trail={trail} kind={KIND[v.kind]} id={v.id} title={placeTitle(v)}
@@ -83,11 +83,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <Section title="Records, year by year" aside={`${start} to ${end}`} id="strip">
               <EventStrip
                 lanes={lanes} start={start} end={end} label={`Records in this ${OF[v.kind]} by year`}
-                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year"
+                recentLabel={String(lastFull)} totalLabel="Typical" unitWord="year" ratio
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
                   One mark per year; taller means more, on a square-root scale. The right-hand columns compare {lastFull}, the last full year,
-                  with the median {OF[v.kind]} in the city. Hatching is before a source starts; {end} is the year to date.
+                  with the median {OF[v.kind]} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
                 </>}

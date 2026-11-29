@@ -95,7 +95,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
             <span key={r.key} {...stylex.props(s.item)}>
               <Swatch dash={DASH[r.key]} />{r.label}
               <b {...stylex.props(s.val, s.valRef)}>{v != null ? usd(v) : "–"}</b>
-              {v != null && diff(v) ? <span {...stylex.props(s.dim)}>{label.toLowerCase()} {diff(v)}</span> : null}
+              {v != null && diff(v) ? <span {...stylex.props(s.dim)}>{label.charAt(0).toLowerCase() + label.slice(1)} {diff(v)}</span> : null}
             </span>
           );
         })}
