@@ -13,7 +13,7 @@
     "build": "bun --filter @bludhaven/web build",
     "lint": "oxlint --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",
     "test": "bun test",
-    "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/og/tsconfig.json --noEmit",
     "gates": "bun scripts/gates/run.ts",
     "setup": "bun scripts/setup.ts",
     "pipeline": "bun packages/pipeline/src/cli.ts",

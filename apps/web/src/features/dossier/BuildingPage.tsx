@@ -154,6 +154,11 @@ export function BuildingPage({ v }: { v: BuildingView }) {
               ...(lot.z ? [{ href: `/z/${lot.z}`, label: `ZIP ${lot.z}` }] : []),
             ]} />
           </Section>
+          {v.block?.length ? (
+            <Section title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
+              <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+            </Section>
+          ) : null}
           <Section title="Data" id="data" caption={<>Building files rebuilt {NY_DATE(meta.refreshed)}. Every number here is a count of public records; nothing is estimated except rent. <a href="/changelog" {...stylex.props(ps.a)}>What changed</a></>}>
             <Facts single rows={[["Lots in the city", count(meta.lots)], ["Record types loaded", `${meta.lanes.length} of ${BUILDING_LANES.length}`]]} />
           </Section>

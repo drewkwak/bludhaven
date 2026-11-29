@@ -7,6 +7,7 @@ import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
+import { blockNeighbors, placeLinks } from "./links";
 
 const LIVE_MS = 60_000;
 const KEEP = 48;
@@ -158,6 +159,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     rent,
     owner: owner ? { name: owner.name, n: owner.n, units: owner.units, lots: owner.lots.filter((l) => l[0] !== bbl).slice(0, 40) } : null,
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
+    block: blockNeighbors(block!, bbl),
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
 }
@@ -202,6 +204,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
     rent, events,
     lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
+    ...placeLinks(pl, kind, id),
   };
 }
 

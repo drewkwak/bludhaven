@@ -116,6 +116,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: "neighborhood" }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}
           </Section> : null}
+          {v.nearby?.length ? (
+            <Section title="Nearby" id="nearby">
+              <LinkList rows={v.nearby.map((x) => ({ href: `/${x.kind === "tract" ? "t" : x.kind === "nta" ? "n" : "z"}/${x.id}`, label: x.name, sub: x.sub }))} />
+            </Section>
+          ) : null}
         </>
       }
     />

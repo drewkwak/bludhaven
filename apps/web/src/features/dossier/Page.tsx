@@ -26,6 +26,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
             </span>
           ))}
         </nav>
+        <a href="/places" {...stylex.props(s.search)}>All places</a>
         <a href="/" {...stylex.props(s.search)}>Search the city</a>
       </header>
       <main {...stylex.props(s.main)}>
