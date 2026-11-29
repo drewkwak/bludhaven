@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 03:10 — Rent rising fastest, and who owns the worst buildings
+## 2026-11-29 03:25 — Rent rising fastest, who owns the worst buildings, and the findings
 
 - "Where is rent rising fastest?" now ranks the change in rent, not the rent itself: the largest
   clear rises after inflation, leaving out changes inside their margin of error. "Falling fastest"
@@ -15,6 +15,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   of the buildings, the list says so and links to it.
 - A landlord's standing now ends with its five worst buildings on the same measure and months, per
   100 homes, each opening its report card.
+- "What's the weirdest pattern in the data?" now ends with the top published findings, each with
+  its sentence, what it doesn't show and its last two years as a line, opening its own page.
 - The changelog's entries from earlier tonight now carry the times they were made.
 
 ## 2026-11-29 02:54 — How sure a link is, and who breaks it

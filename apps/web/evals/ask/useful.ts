@@ -260,7 +260,7 @@ export const USEFUL: UsefulCase[] = [
   C(50, "civic", "What's the weirdest pattern in the data?", "none",
     { op: "records", entity: "city", measures: ["findings"], shows: "The strongest published findings, each as its figure card with the caveat, and a link to all." },
     ["a find_findings tool in Ask"],
-    e(4, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map; published findings are on their own page.")),
+    e(5, "The city's strongest standouts from the nightly scan, each a place against its borough with the ratio and count, selectable on the map, then the top published findings as cards with their sentence, caveat and 24-month line, each opening its finding page, and a link to all findings.")),
 ];
 
 export const usefulTotal = (cases = USEFUL) => cases.reduce((a, c) => a + c.today.score, 0);

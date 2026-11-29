@@ -9,11 +9,13 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, StandoutLevel } from "@bludhaven/schema";
+import { findingPath } from "@bludhaven/schema/finding";
 import type { Boot } from "../../lib/boot";
 import { useAsync } from "../../lib/data";
 import { loadStandouts, loadTopStandouts, measureWords, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Places } from "../../lib/data";
 import { Answer, s as a } from "./Answer";
+import { Spark } from "./Spark";
 import { track } from "../analytics/lazy";
 import type { Nav } from "../shell/Workspace";
 
@@ -58,6 +60,8 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
  */
 export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const top = useAsync(() => loadTopStandouts(boot.root, boot.datasets), []).data;
+  // The published findings (C10): the top few the findings manifest carries (boot.found), each opening its page.
+  const found = boot.found.slice(0, FINDINGS_SHOWN);
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const first = top?.[0];
   const open = (m: string, id: string) => {
@@ -91,13 +95,37 @@ export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: P
           ))}
         </ol>
       ) : null}
+      {found.length ? (
+        <>
+          <p {...stylex.props(a.kick, s.gap)}>Published findings, strongest first</p>
+          <ol {...stylex.props(a.rows)}>
+            {found.map((f) => (
+              <li key={f.id}>
+                <a href={findingPath(f.id)} {...stylex.props(a.row, a.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr) 64px" }}>
+                  <span {...stylex.props(a.who)}>
+                    <span {...stylex.props(a.name, a.strong)}>{f.place}</span>
+                    <span {...stylex.props(s.text)}>{f.text}</span>
+                    <span {...stylex.props(s.caveat)}>{f.caveat}</span>
+                  </span>
+                  <Spark values={f.values} typical={f.typical} />
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p {...stylex.props(a.note)}><a href="/findings" {...stylex.props(a.link)}>All findings</a>, each with its evidence and what it does not show.</p>
+        </>
+      ) : null}
     </Answer>
   );
 }
 
+/** Published findings shown under the standouts. */
+const FINDINGS_SHOWN = 3;
+
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
+  gap: { marginTop: "14px", marginBottom: "4px" },
   box: {
     marginTop: "12px", paddingBlock: "10px", paddingInline: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, borderRadius: "4px",
     display: "grid", rowGap: "6px", animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
@@ -112,6 +140,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   text: { fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },
+  caveat: { fontSize: t.sm, color: color.fg3, lineHeight: t.lh, textWrap: "pretty" },
   facts: { margin: 0, fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   note: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });
