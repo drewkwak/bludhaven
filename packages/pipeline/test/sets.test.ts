@@ -1,0 +1,46 @@
+import { expect, test } from "bun:test";
+import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
+import { FAIL, failFlags, worstFirst } from "../src/sets/restaurants";
+
+const B25002 = [
+  "GEO_ID|B25002_E001|B25002_M001|B25002_E002|B25002_M002|B25002_E003|B25002_M003",
+  "0100000US|143775355|10234|129227496|209365|14547859|200366",
+  "0500000US36061|920000|1200|850000|2000|70000|1500",
+  "0500000US36001|1|1|1|1|1|1",
+  "1400000US36061000100|10|5|0|-222222222|10|5",
+  "1400000US36061000201|900|120|850|110|50|30",
+  "1400000US36001000100|5|5|5|5|5|5",
+  "860Z200US10001|15000|400|13000|380|2000|250",
+  "860Z200US12203|1|1|1|1|1|1",
+].join("\n");
+
+test("ACS rows keep NYC tracts, chosen ZCTAs and counties; annotations become null", () => {
+  const m = parseAcsTable(B25002, "B25002", [1, 3], (z) => z === "10001");
+  expect([...m.keys()].sort()).toEqual(["county:36061", "tract:36061000100", "tract:36061000201", "zip:10001"]);
+  expect(m.get("tract:36061000201")).toEqual([[900, 120], [50, 30]]);
+  const two = parseAcsTable(B25002, "B25002", [2], () => false);
+  expect(two.get("tract:36061000100")).toEqual([[0, null]]);
+});
+
+test("sums add estimates and root-sum-square the margins", () => {
+  expect(sumEst([[300, 30], [400, 40]])).toEqual([700, 50]);
+  expect(sumEst([[300, 30], [null, null]])).toEqual([null, null]);
+  expect(sumEst([[300, 30], [400, null]])).toEqual([700, null]);
+  const up = rollUp(new Map([["a", [[300, 30]]], ["b", [[400, 40]]], ["c", [[9, 9]]]]), (k) => (k === "c" ? null : "n1"));
+  expect(up.get("n1")).toEqual([[700, 50]]);
+  expect(up.size).toBe(1);
+});
+
+test("a restaurant fails on a closure, a C, or a score of 28 or more", () => {
+  expect(failFlags({ score: 12, grade: "A", closed: false })).toBe(0);
+  expect(failFlags({ score: 27, grade: "B", closed: false })).toBe(0);
+  expect(failFlags({ score: 28, grade: null, closed: false })).toBe(FAIL.score);
+  expect(failFlags({ score: 20, grade: "C", closed: false })).toBe(FAIL.grade_c);
+  expect(failFlags({ score: 45, grade: "C", closed: true })).toBe(FAIL.closed | FAIL.grade_c | FAIL.score);
+});
+
+test("worst first: closed, then failing, then score, then most recent", () => {
+  const r = (camis: string, failed: number, score: number | null, inspected: string) => ({ camis, failed, score, inspected });
+  const list = [r("a", 0, 40, "2026-01-01"), r("b", FAIL.score, 30, "2026-01-01"), r("c", FAIL.closed, 20, "2025-01-01"), r("d", FAIL.score, 30, "2026-05-01")];
+  expect(list.sort(worstFirst).map((x) => x.camis)).toEqual(["c", "d", "b", "a"]);
+});

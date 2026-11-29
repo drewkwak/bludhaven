@@ -45,3 +45,13 @@ describe("building sources", () => {
     d.close();
   });
 });
+
+describe("block files", () => {
+  test("nulls are dropped wherever they sit in an object", async () => {
+    const { dropNulls } = await import("../src/buildings/build");
+    const o = { a: "1 W 33 ST", aka: null, z: "10118", o: null, e: { hpdviol: [1, 2] }, lat: null };
+    const out = dropNulls(JSON.stringify(o));
+    expect(JSON.parse(out)).toEqual({ a: "1 W 33 ST", z: "10118", e: { hpdviol: [1, 2] } });
+    expect(dropNulls('{"a":null}')).toBe("{}");
+  });
+});
