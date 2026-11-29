@@ -4,18 +4,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
-import { indexEntry } from "@bludhaven/catalog";
-import { useDetails } from "../lib/data";
-import { getBoot } from "../lib/boot";
+import { LAYER_INFO } from "@bludhaven/catalog";
+import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
 import { graph, seoHead, siteOf } from "../features/seo/head";
 
 export const Route = createFileRoute("/catalog")({
-  loader: () => getBoot(),
+  loader: () => getCatalog(),
   head: ({ matches, loaderData }) => {
     const site = siteOf(matches);
     const o = site?.origin ?? "";
-    const n = loaderData?.ok ? Object.keys(loaderData.boot.root.datasets).filter((d) => d !== "geo" && d !== "around").length : 0;
+    const n = loaderData?.ok ? loaderData.rows.length : 0;
     return seoHead(site, {
       title: "Catalog of New York City datasets",
       description: `${n ? `${n} live datasets` : "Every live dataset"}: rent, housing code violations, building permits, sales, evictions, 311 and crime, with coverage, source, cadence and licence.`,
@@ -32,8 +31,9 @@ const NOW = 2026;
 function Catalog() {
   const res = Route.useLoaderData();
   if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
-  const details = useDetails();
-  const ds = Object.values(res.boot.datasets).filter((d) => d.dataset !== "geo" && d.dataset !== "around");
+  // Rent first, then the datasets people ask about most, then the rest by name.
+  const rank = (id: string) => (id === "rent" ? -1 : PINNED.includes(id) ? PINNED.indexOf(id) : PINNED.length);
+  const ds = [...res.rows].sort((a, b) => rank(a.dataset) - rank(b.dataset) || a.name.localeCompare(b.name));
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
@@ -52,14 +52,13 @@ function Catalog() {
           </div>
         </div>
         {ds.map((d) => {
-          const info = details?.[d.dataset];
-          const name = indexEntry(d.dataset)?.name;
-          const years = [...new Set(Object.values(d.years).flat())].sort((a, b) => a - b);
+          const years = d.years;
+          const href = d.dataset === "rent" ? "/" : LAYER_INFO[d.dataset as keyof typeof LAYER_INFO] ? `/?rail=1&layers=rent,${d.dataset},boro` : null;
           return (
             <section key={d.dataset} id={d.dataset} {...stylex.props(s.row)}>
               <div>
-                <h2 {...stylex.props(s.h2)}><a href={d.dataset === "rent" ? "/" : `/?rail=1&layers=rent,${d.dataset},boro`} {...stylex.props(s.a)}>{name ?? info?.name ?? d.dataset}</a></h2>
-                <div {...stylex.props(s.sub)}>{info?.geography} · {info?.cadence}</div>
+                <h2 {...stylex.props(s.h2)}>{href ? <a href={href} {...stylex.props(s.a)}>{d.name}</a> : d.name}</h2>
+                <div {...stylex.props(s.sub)}>{d.geography} · {d.cadence}</div>
               </div>
               <div {...stylex.props(s.bar)} aria-label={`Years: ${years.join(", ")}`}>
                 {years.map((y) => (
@@ -67,13 +66,12 @@ function Catalog() {
                 ))}
               </div>
               <div {...stylex.props(s.src)}>
-                <a href={info?.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{info?.source}</a>
-                <div {...stylex.props(s.sub)}>{info?.licence} · refreshed {new Date(d.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
+                <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>{d.source}</a>
+                <div {...stylex.props(s.sub)}>{d.licence} · refreshed {new Date(d.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
               </div>
             </section>
           );
         })}
-        <p {...stylex.props(s.lede, s.later)}>Next from the city's inventory: DOB permits and violations, PLUTO lots, ACRIS sales, NYPD complaints, business licenses and subway ridership.</p>
       </main>
     </div>
   );
@@ -88,7 +86,6 @@ const s = stylex.create({
   main: { maxWidth: "1040px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },
   lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 20px" },
-  later: { marginTop: "28px", fontSize: t.md, color: color.fg3 },
   axis: { display: { default: "grid", [media.phone]: "none" }, gridTemplateColumns: "260px minmax(0,1fr) 300px", gap: "24px", height: "20px" },
   ticks: { position: "relative", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   tick: { position: "absolute", transform: "translateX(-50%)" },

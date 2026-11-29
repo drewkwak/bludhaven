@@ -58,5 +58,4 @@ ones; review them in the PR's diff. CI keeps the report and the image diffs of a
 ## Known bugs
 
 A test for a bug that is known but not fixed yet is marked `test.fail`, so it passes while the bug
-is there and fails, as a reminder to remove the mark, once it is fixed. Today: `/catalog` counts only
-the core datasets.
+is there and fails, as a reminder to remove the mark, once it is fixed. None today.

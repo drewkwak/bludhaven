@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:24 — The catalog lists every dataset
+
+- /catalog said "2 live datasets" because it read only the two manifests the map inlines. It now
+  reads every published manifest on the server (once per publish) and lists all of them: rent first,
+  then the datasets people ask about most, then the rest by name.
+- Each row's source, cadence and licence come with the page, so nothing shifts as it loads, and the
+  page no longer downloads the dataset details in the browser. The stale "next from the city's
+  inventory" line is gone, since those datasets are live.
+
 ## 2026-11-28 22:44 — End-to-end and visual tests
 
 - Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
