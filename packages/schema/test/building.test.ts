@@ -34,3 +34,17 @@ describe("building files", () => {
     expect(ownerShard("NYC HOUSING AUTHORITY")).toBe(ownerShard(ownerKey("nyc housing authority")));
   });
 });
+
+describe("report card keys", () => {
+  test("measures hang off a lane that exists, and unpack round-trips", async () => {
+    const { BUILDING_LANES, LANE_MEASURES, RODENT_ACTIVE, unpack } = await import("../src/building");
+    const lanes = new Set<string>(BUILDING_LANES.map((l) => l.key));
+    for (const m of LANE_MEASURES) {
+      expect(lanes.has(m.lane)).toBe(true);
+      expect(m.key.startsWith(`${m.lane}.`)).toBe(true);
+    }
+    for (const k of RODENT_ACTIVE) expect(k.startsWith("rodent:")).toBe(true);
+    expect([...unpack([3, 1, 7, 2])]).toEqual([[3, 1], [7, 2]]);
+    expect(unpack(undefined).size).toBe(0);
+  });
+});
