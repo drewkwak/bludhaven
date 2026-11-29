@@ -3,6 +3,7 @@
 import { lazy, Suspense } from "react";
 import type { MeasureRef, Query } from "@bludhaven/schema";
 import type { Need } from "../../lib/askLocal";
+import { placeVerdictOf } from "../../lib/placeVerdict";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
@@ -37,6 +38,7 @@ const NearestSubway = lazy(() => import("./NearestSubway").then((m) => ({ defaul
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
+const PlaceVerdict = lazy(() => import("./PlaceVerdict").then((m) => ({ default: m.PlaceVerdict })));
 const BuildingVerdict = lazy(() => import("./BuildingVerdict").then((m) => ({ default: m.BuildingVerdict })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
@@ -57,6 +59,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   const multi = share || afford || gentrify ? undefined : multiRanked(query, q);
   const net = query.op === "profile" && query.entities[0]?.kind === "network" ? query.entities[0].id : undefined;
   const cmp = query.op === "compare" && query.entities.length >= 2 && query.entities.every((e) => e.kind === "nta") ? query.entities.map((e) => e.id) : undefined;
+  const pv = placeVerdictOf(query);
   let el = null;
   const since = query.op === "trend" && query.entities.every((e) => e.kind === "nta") && query.measures.some((m) => "preset" in m && m.preset === "all") ? query.entities.map((e) => e.id).join("+") : undefined;
   const one = query.entities[0];
@@ -69,6 +72,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (monthAll) el = <MonthChanged boot={boot} nav={nav} ask={ask} />;
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && query.time.kind === "series" && ds && one && (one.kind === "tract" || one.kind === "nta" || one.kind === "zip") && query.entities.every((e) => e.kind === one.kind)) el = <PlaceTrend key={`${ds.dataset}.${ds.cat}:${query.entities.map((e) => e.id).join()}`} level={one.kind} ids={query.entities.map((e) => e.id)} dataset={ds.dataset} cat={ds.cat} boot={boot} places={places} nav={nav} ask={ask} />;
