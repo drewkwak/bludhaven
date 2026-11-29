@@ -266,6 +266,11 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
   const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hot) return { kind: "query", query: hot };
+  // "Where are the fewest trees?" asks about cover, which the Health Department measures as canopy;
+  // street-tree counts by condition or species stay with the trees set.
+  const canopy = c.boot.root.datasets.ehdp && /\b(trees?|canopy|shade|leafy|greenest)\b/i.test(q) && /\b(fewest|least|most|where|which|lowest|highest|greenest|leafy)\b/i.test(q) && !/\b(street trees?|poor|dead|dying|condition|health|species|planted|pruning|census|this|my|our)\b/i.test(q)
+    ? await healthQuery(q.replace(/\b(trees?|shade|leafy|greenest)\b/gi, "tree canopy cover").replace(/\bgreenest\b/gi, "most"), c.boot).catch(() => undefined) : undefined;
+  if (canopy) return { kind: "query", query: canopy };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
   const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;

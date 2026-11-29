@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 01:24 — Tree cover, and narrower datasets found by name
+
+- Ask where the fewest trees are and the answer ranks neighborhoods by tree canopy, the share of
+  land shaded by trees, from the Health Department, against the city. Street-tree counts by
+  condition or species still open the tree census. "Fewest" now ranks lowest first on the map too.
+- Health answers measured as a percent read as one ("7.1%"), not as a rate.
+- Ask finds a narrower city dataset by the thing it names, in plural or singular
+  ("defibrillators"), and no longer matches datasets on a borough's name alone.
+- Asking where a hazard is (cooling towers, for example) is answered as a data question.
+- Compare and change answers mark rent the census caps.
+
 ## 2026-11-28 23:56 — How a neighborhood has changed
 
 - Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its

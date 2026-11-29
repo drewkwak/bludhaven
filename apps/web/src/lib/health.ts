@@ -39,7 +39,8 @@ const later = (a: number[], b: number[]) => { const k = a.findIndex((v, j) => v 
  * only citywide picks nothing, so the question goes on to the models instead of a weaker indicator.
  */
 export function pickIndicator(q: string, inds: readonly EhdpIndicator[]): EhdpIndicator | undefined {
-  if (OWNED.test(q)) return undefined;
+  // "Tree canopy" is the portal's; "trees" alone is the street-tree census's.
+  if (OWNED.test(q.replace(/\btrees? canopy\b/gi, "canopy"))) return undefined;
   const qs = [...new Set(words(q).map(stem))];
   if (!qs.length) return undefined;
   const kidsAsked = CHILD.test(q);

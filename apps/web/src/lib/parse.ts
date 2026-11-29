@@ -121,7 +121,7 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
   // so it counts as understood only alongside a measure or dataset word (checked below).
   if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
-  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
+  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
   if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
