@@ -63,7 +63,7 @@ export function Table({ r, fr, places, inside, selected, onSelect, onHover }: {
   return (
     <div {...stylex.props(s.wrap)} role="table" aria-label={`${rows.length} areas`} aria-rowcount={rows.length}>
       <div {...stylex.props(s.row, s.headRow)} role="row">
-        <span role="columnheader" aria-label="Map color" />
+        <span role="columnheader"><span {...stylex.props(s.sr)}>Map color</span></span>
         {head("name", r.info.level === "tract" ? "Tract" : "Area")}
         {head("nta", r.info.level === "tract" ? "Neighborhood" : "Borough")}
         {head("value", `Rent, ${per(r.year)}`, true)}
@@ -158,6 +158,7 @@ const s = stylex.create({
     color: color.fg2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   sel: { color: color.fg, backgroundColor: color.raise },
+  sr: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   thCell: { display: "grid", minWidth: 0 },
   th: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, textAlign: "left", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg2 }, whiteSpace: "nowrap",
     overflow: "hidden", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
