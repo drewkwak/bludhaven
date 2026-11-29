@@ -11,7 +11,13 @@ import { SALE_ODDS, type SaleWatch as W } from "./afterSale";
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : `${n} months ago`);
 const group = (k: number) =>
-  k === 0 ? "no such complaints" : k === 1 ? "one such complaint" : k <= 3 ? "two or three such complaints" : "four or more";
+  k === 0
+    ? "no such complaints"
+    : k === 1
+      ? "one such complaint"
+      : k <= 3
+        ? "two or three such complaints"
+        : "four or more";
 
 const STEPS = [
   {
