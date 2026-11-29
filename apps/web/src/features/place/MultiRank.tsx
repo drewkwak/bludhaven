@@ -12,6 +12,7 @@ import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { WorthKnowing } from "./WorthKnowing";
 
 const LABEL: Record<string, string> = {
   "nypd.felony": "Felonies", nypd: "Crime complaints", shootings: "Shootings", collisions: "Crashes",
@@ -91,6 +92,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
               </li>
             ))}
           </ol>
+          {top ? <WorthKnowing level={level} id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set(measures.map(keyOf))} lead={`${name(top.id)} ranks first on what you asked. Also true of it:`} /> : null}
         </>
       ) : null}
     </Answer>
