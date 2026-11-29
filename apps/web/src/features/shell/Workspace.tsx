@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -31,6 +31,7 @@ import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
@@ -252,12 +253,13 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // The model path: the Ask Worker decides, compiles and streams its steps.
-  const askModel = useCallback((q: string, deep = false, turnstile?: string) => {
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
+    if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile)
+    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
@@ -281,9 +283,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [nav, search, places]);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string) => {
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
-    if (deep) return askModel(q, deep, turnstile);
+    if (deep || turnstile) return askModel(q, deep, turnstile, via);
     // "Everything about this tract", a building by its address, two to compare, or "this
     // building": answered from the screen and the address index, with no model call
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
@@ -294,7 +296,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       .catch(() => undefined)
       .then((r) => {
         if (ctl.signal.aborted) return;
-        if (!r) return askModel(q, deep, turnstile);
+        if (!r) return askModel(q, deep, turnstile, via);
+        // Answered here with no model: it still goes in the question log (ADR 0017).
+        trackQuestion("parse", q);
         setAsk(null);
         if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
         else void navigate({ href: r.href });
@@ -443,19 +447,24 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} pool={pool}
+        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
+          onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
+          onHow={() => track("how", answer?.how.route, answer?.how.qid)}
           onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
           onView={(v) => {
             if (!answer) return;
-            const a = localAnswer(answer, v.label, { ...search, ...v.patch });
+            track("followup", "view", answer.how.qid);
+            const local = localAnswer(answer, v.label, { ...search, ...v.patch });
+            // Clicks on the opened view still count toward the question that led to it.
+            const a = { ...local, how: { ...local.how, ...(answer.how.qid ? { qid: answer.how.qid } : {}) } };
             askedRef.current = { q: a.q, how: a.how };
             nav({ ...v.patch, q: a.q }, { push: true });
             setAsk({ status: "done", answer: a });
-          }} onHover={setListHover} onPick={(id) => select(id, "list")}
+          }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} /> : null}
         {building ? (
-          <a href={`/b/${building.bbl}`} {...stylex.props(s.building)}>
+          <a href={`/b/${building.bbl}`} onClick={() => track("building")} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Building · tax lot {building.bbl}</span>
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
