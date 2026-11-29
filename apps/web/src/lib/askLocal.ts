@@ -401,6 +401,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["acs", "nypd"], safetyQuery],
   [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
+  [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],

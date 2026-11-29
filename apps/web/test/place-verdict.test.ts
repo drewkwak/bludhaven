@@ -21,6 +21,10 @@ test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-4
   expect(placeTopicOf("is mott haven dangerous")?.key).toBe("safety");
   expect(placeTopicOf("is it safe to walk in bed-stuy at night")?.key).toBe("safety");
   expect(placeTopicOf("is astoria noisy")?.key).toBe("noise");
+  expect(placeTopicOf("is bushwick loud at night")).toBeUndefined();
+  expect(placeTopicOf("does bed-stuy have rats")?.key).toBe("rats");
+  expect(placeTopicOf("are there rats in astoria")?.key).toBe("rats");
+  expect(placeTopicOf("restaurants with rats in bushwick")).toBeUndefined();
   expect(placeTopicOf("safest neighborhoods for families")).toBeUndefined();
   expect(placeTopicOf("is 1 city point a safe building")).toBeUndefined();
   expect(placeTopicOf("restaurants in bushwick")).toBeUndefined();

@@ -58,13 +58,29 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
       ["Where is noise worst?", "where are noise complaints highest"],
     ],
   },
+  rats: {
+    key: "rats",
+    label: "Does it have rats",
+    measures: [{ dataset: "rodents", cat: "failed-for-rat-activity", words: "inspections that found rats" }],
+    calls: {
+      yes: "Fewer rats than most of the city",
+      typical: "About as many rats as the city overall",
+      mixed: "Mixed",
+      no: "More rats than most of the city",
+    },
+    sources:
+      "Source: the city's rat inspections, which go where people complain, so a neighborhood that calls less can look cleaner.",
+    more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
+  },
 };
 
-/** "Is Bushwick safe", "how safe is Astoria", "is Mott Haven dangerous": one place's judgment, not a rank. */
+/** "Is Bushwick safe", "is Astoria noisy", "does Bed-Stuy have rats": one place's judgment, not a rank. */
 export function placeTopicOf(q: string): PlaceTopic | undefined {
   const s = q.toLowerCase();
   // Ranks ("safest neighborhoods", "where is it loudest") are for lib/askLocal's rank routes.
-  if (/\b(safest|most dangerous|least safe|loudest|noisiest|quietest|which|where|rank\w*|top)\b/.test(s))
+  if (
+    /\b(safest|most dangerous|least safe|loudest|noisiest|quietest|most rats|worst|which|where|rank\w*|top)\b/.test(s)
+  )
     return undefined;
   if (/\b(neighbou?rhoods|areas|places|tracts|zip codes|zips)\b/.test(s)) return undefined;
   // A building's or a block's question is lib/buildingVerdict's or the dossier's.
@@ -76,8 +92,19 @@ export function placeTopicOf(q: string): PlaceTopic | undefined {
     )
   )
     return PLACE_TOPICS.safety;
-  if (/\b(noisy|noise|loud|quiet)\b/.test(s) && /^\s*(is|are|how|would|will|does|do)\b/.test(s))
+  // "Loud at night" is the night-noise answer's (lib/askLocal nightNoisePlace).
+  if (
+    /\b(noisy|noise|loud|quiet)\b/.test(s) &&
+    !/\b(night|nights|late|evening|weekends?|sleep)\b/.test(s) &&
+    /^\s*(is|are|how|would|will|does|do)\b/.test(s)
+  )
     return PLACE_TOPICS.noise;
+  if (
+    /\b(rats?|rodents?|mice|vermin|ratty)\b/.test(s) &&
+    !/\b(restaurants?|eater(y|ies)|food)\b/.test(s) &&
+    /^\s*(is|are|how|would|will|does|do|any)\b/.test(s)
+  )
+    return PLACE_TOPICS.rats;
   return undefined;
 }
 
