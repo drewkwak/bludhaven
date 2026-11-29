@@ -10,15 +10,6 @@ import { SALE_ODDS, type SaleWatch as W } from "./afterSale";
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : `${n} months ago`);
-const group = (k: number) =>
-  k === 0
-    ? "no such complaints"
-    : k === 1
-      ? "one such complaint"
-      : k <= 3
-        ? "two or three such complaints"
-        : "four or more";
-
 const STEPS: { t: string; d: string; href?: string; link?: string }[] = [
   {
     t: "Get your apartment's rent history",
@@ -64,14 +55,15 @@ export function SaleWatch({ w }: { w: W }) {
       <p {...stylex.props(s.p)}>
         {k == null ? (
           <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.none)} to {share(SALE_ODDS.many)}{" "}
-            lost some stabilized apartments within two years: the more construction complaints followed the sale, the
-            higher the share. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
+            Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.some)} of those with construction
+            complaints after the sale lost some stabilized apartments within two years, and {share(SALE_ODDS.none)} of
+            those without. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
           </>
         ) : (
           <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(w.odds)} of those with {group(k)} lost some
-            stabilized apartments within two years. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
+            Among rent-stabilized buildings bought from 2019 to 2022, {share(w.odds)} of those with{" "}
+            {k > 0 ? "construction complaints after the sale" : "no such complaints"} lost some stabilized apartments
+            within two years. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
           </>
         )}{" "}
         On the tax bill here: {count(w.latest.units)} stabilized in {w.latest.year}

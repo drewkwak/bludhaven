@@ -31,9 +31,10 @@ describe("studies", () => {
 });
 
 describe("where the sale study leads", () => {
-  test("stabilized loss rises with construction complaints, from the not-yet-sold baseline", () => {
-    const rows = ev("building-sales-and-construction").leads!.rows;
-    for (let i = 1; i < rows.length; i++) expect(rows[i]!.share).toBeGreaterThan(rows[i - 1]!.share);
+  test("bought buildings lose more stabilized apartments than unsold ones, and more again with any complaint", () => {
+    const [unsold, none, ...some] = ev("building-sales-and-construction").leads!.rows;
+    expect(none!.share).toBeGreaterThan(unsold!.share);
+    for (const r of some) expect(r.share).toBeGreaterThan(none!.share);
   });
 });
 
