@@ -13,11 +13,12 @@ import { count } from "@bludhaven/schema/format";
 import { footCellKey, type FootCell } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../../../lib/pub";
 import { buildScene, cellsAround, restOpen, ring, type LitFloor } from "./scene";
-import { clock, floorsText, nyInstant, sideOf, stepAt, sunAt } from "./sun";
-import type { DaySummary } from "./sunwork";
+import { clock, floorsText, hoursWords, nyInstant, sideOf, stepAt, SUN_STEP, sunAt } from "./sun";
+import type { DaySummary, SunBrief } from "./sunwork";
 import type { Anchors, Palette } from "./draw";
 import type { In } from "./loop";
-import type { Init, SunMsg } from "./worker";
+import type { BriefMsg, Init, SunMsg } from "./worker";
+import type { PlanNear } from "../../types";
 
 export interface HologramProps {
   bbl: string;
@@ -31,16 +32,24 @@ export interface HologramProps {
   open: number;
   /** Called once: true when the model is drawn, false when there is none to draw. */
   onState: (ok: boolean) => void;
-  /** The sun view (ADR 0023): a day (YYYY-MM-DD, New York) and a clock minute, or null for the turning model. */
-  sun?: { day: string; minute: number } | null;
+  /** The sun view (ADR 0023): a day (YYYY-MM-DD, New York), a clock minute and whether the planned buildings stand, or null for the turning model. */
+  sun?: { day: string; minute: number; plans: boolean } | null;
+  /** Planned buildings that could shade this one (ADR 0025), nearest first. */
+  planned?: PlanNear[];
   /** Each day the sun view works out, for the lanes and the table under the stage. */
   onSunDay?: (d: DaySummary) => void;
+  /** The page's sunlight brief: this day is worked out once the model is up, without opening the sun view. */
+  brief?: string;
+  onBrief?: (b: SunBrief) => void;
 }
 
-const PAL: Palette = hologram.dark;
+const PAL: Palette = {
+  ...hologram.dark,
+  marks: { dash: hologram.planDash, gap: hologram.hatchGap, width: hologram.hatchWidth },
+};
 const CLASS: Record<string, string> = { C: "immediately hazardous", B: "hazardous", A: "non-hazardous", I: "an order" };
 const TURN_KEY = Math.PI / 12;
-type At = "roof" | "f0" | "f1" | "base" | null;
+type At = "roof" | "f0" | "f1" | "base" | "plan" | null;
 type Info = { top: number; floors: number; lit: LitFloor[] };
 type Label = { key: string; head: string; sub: string; hot?: "danger" | "sun"; at: At };
 
@@ -55,7 +64,7 @@ export default function Hologram(p: HologramProps) {
   const lines = useRef<SVGPolylineElement[]>([]);
   const dots = useRef<SVGCircleElement[]>([]);
   const send = useRef<((m: In) => void) | null>(null);
-  const sunSend = useRef<((m: SunMsg) => void) | null>(null);
+  const sunSend = useRef<((m: SunMsg | BriefMsg) => void) | null>(null);
   const width = useRef(0);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
@@ -63,8 +72,10 @@ export default function Hologram(p: HologramProps) {
   const [day, setDay] = useState<DaySummary | null>(null);
   const { onState } = p;
   const daySink = useRef(p.onSunDay);
+  const briefSink = useRef(p.onBrief);
   useEffect(() => {
     daySink.current = p.onSunDay;
+    briefSink.current = p.onBrief;
   });
 
   // Leader lines from each callout to its point on the model; a callout with no point has none.
@@ -73,7 +84,18 @@ export default function Hologram(p: HologramProps) {
     if (!a) return;
     lines.current.forEach((l, i) => {
       const key = ats.current[i];
-      const q = key === "roof" ? a.roof : key === "base" ? a.base : key === "f0" ? a.floors[0] : key === "f1" ? a.floors[1] : undefined;
+      const q =
+        key === "roof"
+          ? a.roof
+          : key === "base"
+            ? a.base
+            : key === "f0"
+              ? a.floors[0]
+              : key === "f1"
+                ? a.floors[1]
+                : key === "plan"
+                  ? (a.plan ?? undefined)
+                  : undefined;
       const d = dots.current[i];
       if (!q) {
         l.setAttribute("points", "");
@@ -105,13 +127,17 @@ export default function Hologram(p: HologramProps) {
       setDay(d);
       daySink.current?.(d);
     };
+    const gotBrief = (b: SunBrief) => {
+      if (!dead) briefSink.current?.(b);
+    };
     (async () => {
       const cells = await loadCells(p.cells, cellsAround(p.lon, p.lat));
       if (dead) return;
       const { width: w, height: h } = el.getBoundingClientRect();
       width.current = w;
       const dpr = Math.min(2, devicePixelRatio || 1);
-      const lot = { bbl: p.bbl, lon: p.lon, lat: p.lat, floors: p.floors, open: p.onFloors };
+      const planned = (p.planned ?? []).map(({ heightM, stories, cell, rings }) => ({ heightM, stories, cell, rings }));
+      const lot = { bbl: p.bbl, lon: p.lon, lat: p.lat, floors: p.floors, open: p.onFloors, planned };
       const ready = (x: Info | null) => {
         if (dead) return;
         setInfo(x);
@@ -121,12 +147,15 @@ export default function Hologram(p: HologramProps) {
         const wk = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
         const off = canvas.transferControlToOffscreen();
         wk.onmessage = (
-          e: MessageEvent<{ t: "anchors"; a: Anchors } | ({ t: "ready" } & Info) | { t: "none" } | { t: "sunday"; d: DaySummary }>,
+          e: MessageEvent<
+            { t: "anchors"; a: Anchors } | ({ t: "ready" } & Info) | { t: "none" } | { t: "sunday"; d: DaySummary } | { t: "brief"; b: SunBrief }
+          >,
         ) => {
           const m = e.data;
           if (m.t === "anchors") anchorsTo(m.a);
           else if (m.t === "ready") ready({ top: m.top, floors: m.floors, lit: m.lit });
           else if (m.t === "sunday") gotDay(m.d);
+          else if (m.t === "brief") gotBrief(m.b);
           else ready(null);
         };
         wk.onerror = () => ready(null);
@@ -170,16 +199,22 @@ export default function Hologram(p: HologramProps) {
         const work = sunWork(scene, cells, lot);
         let shown = "";
         sunSend.current = (m) => {
+          if (m.t === "brief") {
+            if (m.outer) work.more(m.outer);
+            const b = work.brief(m.day);
+            if (b) gotBrief(b);
+            return;
+          }
           if ("off" in m) {
             shown = "";
             loop?.({ t: "layer", layer: null });
             return;
           }
           if (m.outer) work.more(m.outer);
-          if (m.day !== shown) {
-            const d = work.day(m.day);
+          if (`${m.day}|${m.plans}` !== shown) {
+            const d = work.day(m.day, m.plans);
             if (!d) return;
-            shown = m.day;
+            shown = `${m.day}|${m.plans}`;
             gotDay(d);
           }
           loop?.({ t: "layer", layer: work.layer(m.minute) });
@@ -224,7 +259,8 @@ export default function Hologram(p: HologramProps) {
   const outer = useRef<Promise<FootCell[]> | null>(null);
   const sent = useRef(false);
   const sunDay = p.sun?.day,
-    sunMin = p.sun?.minute;
+    sunMin = p.sun?.minute,
+    sunPlans = !!p.sun?.plans;
   useEffect(() => {
     if (!info) return;
     if (sunDay == null || sunMin == null) {
@@ -235,13 +271,31 @@ export default function Hologram(p: HologramProps) {
     outer.current ??= loadCells(p.cells, ring(p.lon, p.lat, 2, 2));
     void outer.current.then((cells) => {
       if (dead) return;
-      sunSend.current?.(sent.current ? { t: "sun", day: sunDay, minute: sunMin } : { t: "sun", outer: cells, day: sunDay, minute: sunMin });
+      const m = { t: "sun", day: sunDay, minute: sunMin, plans: sunPlans } as const;
+      sunSend.current?.(sent.current ? m : { ...m, outer: cells });
       sent.current = true;
     });
     return () => {
       dead = true;
     };
-  }, [info, sunDay, sunMin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, sunDay, sunMin, sunPlans]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The brief: once the model is up, the same wider ring, and one day worked out for the page.
+  const briefDay = p.brief;
+  useEffect(() => {
+    if (!info || !briefDay) return;
+    let dead = false;
+    outer.current ??= loadCells(p.cells, ring(p.lon, p.lat, 2, 2));
+    void outer.current.then((cells) => {
+      if (dead) return;
+      const m = { t: "brief", day: briefDay } as const;
+      sunSend.current?.(sent.current ? m : { ...m, outer: cells });
+      sent.current = true;
+    });
+    return () => {
+      dead = true;
+    };
+  }, [info, briefDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Drag to turn: a full stage width is half a turn.
   const drag = useRef<{ x: number } | null>(null);
@@ -268,7 +322,12 @@ export default function Hologram(p: HologramProps) {
   };
 
   const sunOn = !!p.sun && !!day && day.day === p.sun.day;
-  const labels: Label[] = !info ? [] : sunOn ? sunLabels(p.name, day, p.sun!.minute, p.lat, p.lon) : plainLabels(p, info);
+  const plan = p.planned?.[0];
+  const labels: Label[] = !info
+    ? []
+    : sunOn
+      ? [...sunLabels(p.name, day, p.sun!.minute, p.lat, p.lon), ...(day.kept && plan ? planLabels(plan, day) : [])]
+      : [...plainLabels(p, info), ...(plan ? planLabels(plan, null) : [])];
   ats.current = labels.map((l) => l.at);
   // New callouts take their leader lines from the last drawn frame.
   const labelKey = labels.map((l) => l.key).join();
@@ -367,6 +426,39 @@ function plainLabels(p: HologramProps, info: Info): Label[] {
       : []),
   ];
 }
+
+const FT = 0.3048;
+/** The nearest planned building (ADR 0025), and in the sun view the most sun it takes from a floor that day. */
+function planLabels(q: PlanNear, d: DaySummary | null): Label[] {
+  const out: Label[] = [
+    {
+      key: "plan",
+      at: "plan",
+      head: `Planned: ${count(q.stories)} stories, ${count(Math.round(q.heightM / FT))} ft`,
+      sub: [q.address ? titleCase(q.address) : null, q.status === "permitted" ? "permit issued" : "plans approved, no permit yet"]
+        .filter(Boolean)
+        .join(" · "),
+    },
+  ];
+  if (!d?.kept) return out;
+  let worst = 0,
+    at = 0;
+  d.floors.forEach((f, i) => {
+    const lost = f.reduce((a, v, k) => a + (v && !d.kept![i]![k] ? 1 : 0), 0);
+    if (lost > worst) {
+      worst = lost;
+      at = i + 1;
+    }
+  });
+  const h = (worst * SUN_STEP) / 60;
+  out.push(
+    worst
+      ? { key: "plan-loss", at: null, head: `Would cost floor ${at} ${hoursWords(h)} of sun`, sub: "on this day; hatched is the sun it takes", hot: "sun" }
+      : { key: "plan-loss", at: null, head: "It takes no direct sun from these walls", sub: "on this day" },
+  );
+  return out;
+}
+const titleCase = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon: number): Label[] {
   const s = sunAt(nyInstant(d.day, minute), lat, lon);

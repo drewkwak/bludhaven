@@ -184,8 +184,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
-      const id = await import("./BusinessList").then((m) => m.wholeMatch(text, bizFiles), () => null);
-      if (id) return openBiz(id);
+      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles), () => null);
+      if (biz && "id" in biz) return openBiz(biz.id);
+      if (biz) return setNote(biz.which);
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
@@ -263,7 +264,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               if (e.key === "Escape") setHits([]);
             }}
             onBlur={() => { setFocused(false); setTimeout(() => setHits([]), 120); }}
-            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood, a ZIP, or a question"} {...stylex.props(s.input)} />
+            aria-label="Ask about any place or dataset" placeholder={here ? `Ask about ${here.label}, or type a place or a question` : "Type an address, a neighborhood or a ZIP, or ask: how much sunlight does my building get?"} {...stylex.props(s.input)} />
           {q.trim() && !hits.length ? (
             <>
               <button type="button" onClick={() => void submit(q, true)} disabled={asking} {...stylex.props(s.askBtn)} title="Ask (⌘↵)">{asking ? "Asking…" : "Ask ⌘↵"}</button>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GOALS, questionFor } from "../src/features/guide/goals";
+import { GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
@@ -16,5 +16,10 @@ describe("guide goals", () => {
       // No agency or Census jargon on the first screen.
       expect(`${g.tab} ${g.short} ${g.hint} ${g.label}`).not.toMatch(/\b(HPD|DOB|ECB|NTA|BBL|tract|ACS|median)\b/i);
     }
+  });
+  test("the restaurant goal shows only where business pages can open (QA-102)", () => {
+    expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
+    expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");
+    expect(goalsFor({ rent: {} })).toHaveLength(GOALS.length - 1);
   });
 });

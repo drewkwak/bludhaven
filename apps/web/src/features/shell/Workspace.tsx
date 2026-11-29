@@ -63,6 +63,7 @@ import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
 import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
+import { goalsFor } from "../guide/goals";
 import { asksHere, readHandoff, type Here } from "../../lib/handoff";
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
@@ -639,7 +640,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length}
+      {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
