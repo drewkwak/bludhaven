@@ -19,6 +19,10 @@ export const VIEW_SOURCES = [
 /** A short hash of those files' contents. */
 export function viewCode(webDir: string): string {
   const h = createHash("sha256");
-  for (const f of VIEW_SOURCES) h.update(f).update("\0").update(readFileSync(resolve(webDir, f))).update("\0");
+  for (const f of VIEW_SOURCES)
+    h.update(f)
+      .update("\0")
+      .update(readFileSync(resolve(webDir, f)))
+      .update("\0");
   return h.digest("hex").slice(0, 12);
 }

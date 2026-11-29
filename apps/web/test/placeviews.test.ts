@@ -16,20 +16,45 @@ void mock.module("cloudflare:workers", () => ({ env: { PUB: bucket } }));
 const { precomputedPlace, PLACE_VIEW_INPUTS } = await import("../src/features/dossier/data.server");
 
 const VIEW = { kind: "tract", id: "36047019500", name: "Tract 195" };
-const versions = Object.fromEntries(PLACE_VIEW_INPUTS.map((ds, i) => [ds, `2026-11-29T0000Z-${String(i).padStart(6, "0")}`]));
-const entry = (ds: string, v: string) => ({ version: v, manifest: `manifests/${ds}/${v}.json`, refreshed_at: "2026-11-29T00:00:00.000Z" });
+const versions = Object.fromEntries(
+  PLACE_VIEW_INPUTS.map((ds, i) => [ds, `2026-11-29T0000Z-${String(i).padStart(6, "0")}`]),
+);
+const entry = (ds: string, v: string) => ({
+  version: v,
+  manifest: `manifests/${ds}/${v}.json`,
+  refreshed_at: "2026-11-29T00:00:00.000Z",
+});
 let now = Date.parse("2026-11-29T12:00:00Z");
 
 /** Publish a root and a placeviews manifest; the root is cached a minute, so time moves past it. */
 function publish(rootVersions: Record<string, string>, built: Record<string, string | null>, n: number) {
   const pv = `2026-11-29T1200Z-00000${n}`;
-  const datasets = { ...Object.fromEntries(Object.entries(rootVersions).map(([ds, v]) => [ds, entry(ds, v)])), placeviews: entry("placeviews", pv) };
-  files.set("pub/manifest.json", JSON.stringify({ schema_version: 1, generated_at: new Date(now).toISOString(), datasets }));
-  files.set(`pub/manifests/placeviews/${pv}.json`, JSON.stringify({
-    schema_version: 1, dataset: "placeviews", version: pv, refreshed_at: "2026-11-29T12:00:00.000Z", source_updated_at: {}, watermark: null,
-    inputs: {}, years: {}, breaks: {}, cubes: {}, profiles: `profiles/placeviews/v${n}/`,
-    headline: { code: "abc", inputs: built, counts: { tract: 1 } }, changes: { kind: "publish", summary: "test" },
-  }));
+  const datasets = {
+    ...Object.fromEntries(Object.entries(rootVersions).map(([ds, v]) => [ds, entry(ds, v)])),
+    placeviews: entry("placeviews", pv),
+  };
+  files.set(
+    "pub/manifest.json",
+    JSON.stringify({ schema_version: 1, generated_at: new Date(now).toISOString(), datasets }),
+  );
+  files.set(
+    `pub/manifests/placeviews/${pv}.json`,
+    JSON.stringify({
+      schema_version: 1,
+      dataset: "placeviews",
+      version: pv,
+      refreshed_at: "2026-11-29T12:00:00.000Z",
+      source_updated_at: {},
+      watermark: null,
+      inputs: {},
+      years: {},
+      breaks: {},
+      cubes: {},
+      profiles: `profiles/placeviews/v${n}/`,
+      headline: { code: "abc", inputs: built, counts: { tract: 1 } },
+      changes: { kind: "publish", summary: "test" },
+    }),
+  );
   files.set(`pub/profiles/placeviews/v${n}/tract/36047019500.json`, JSON.stringify(VIEW));
   now += 120_000;
   setSystemTime(new Date(now));
