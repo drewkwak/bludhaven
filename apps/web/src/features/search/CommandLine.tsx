@@ -122,7 +122,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     if (!text.trim()) return;
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
-    // A question about addresses ("compare 406 Monroe St with 1200 Bedford Ave", "who owns 1 Broadway")
+    // A question about addresses ("compare 475 Tompkins Ave with 1200 Bedford Ave", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
