@@ -1,6 +1,7 @@
 // Server-only reads for the building and place pages. Everything comes from published files (C4):
 // the root manifest, dataset manifests, one block file, one owner shard, the tract's rent profile
 // and series cubes. Hashed files never change, so they are kept in the isolate between requests.
+import { openViolationsOf, type OpenViolationsLot } from "./openviol";
 import { CubeFlag, decodeCube, decodeDataset, decodeRoot, NO_VALUE, type Cube, type DatasetManifest } from "@bludhaven/schema";
 import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type PlaceLots } from "@bludhaven/schema/building";
 import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
@@ -237,12 +238,13 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const [pl, geo] = await Promise.all([places(), manifest("geo")]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth] = await Promise.all([
+  const [rent, owner, around, network, worth, openViol] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
+    openViolationsAt(bbl).catch(() => null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -258,9 +260,20 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     block: blockNeighbors(block!, bbl),
     network,
     worth,
+    openViol,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
+}
+
+/** The lot's open HPD violations by name: files.lots + the BBL's first four digits (hpdopen). */
+async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
+  const m = await manifest("hpdopen").catch(() => undefined);
+  const p = m?.files?.lots;
+  if (!p) return null;
+  const path = `${p}${bbl.slice(0, 4)}.json`;
+  const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
+  return f ? { open: f.open ?? {}, worst: openViolationsOf(f) } : null;
 }
 
 async function ownerOf(name: string | undefined, prefix: string | undefined) {
