@@ -158,7 +158,9 @@ const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => <span a
 /** A sentence with its numbers set in weight: the worse ones in the warning color. */
 function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   const parts = text.split(/(\d[\d,.]*(?:%| times)?)/);
-  return <>{parts.map((x, i) => (i % 2 ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
+  // Units ("12 months", "per 1,000 homes") are not findings, so they stay plain.
+  const unit = (i: number) => /^ months?\b/.test(parts[i + 1] ?? "") || (parts[i - 1] ?? "").endsWith("per ");
+  return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
 }
 
 function Dossier({ p, i, letters, lotMonths, remove }: { p: Pair; i: number; letters: string[]; lotMonths: string[]; remove: string }) {
@@ -313,6 +315,15 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
       {map ? (
         <div {...stylex.props(s.mapFit)} style={{ ["--mw" as string]: map.w, ["--mh" as string]: map.h }}>
           <div {...stylex.props(s.mapSvg)} dangerouslySetInnerHTML={{ __html: map.svg }} />
+          {v!.entities.map((x, k) => {
+            const pin = map.pins[k];
+            if (!pin || !p || p.idx.includes(k) || v!.entities.length < 3) return null;
+            return (
+              <a key={x.key} href={x.href} {...stylex.props(s.pin, s.pinGhost)} style={{ left: `${(pin[0] / map.w) * 100}%`, top: `${(pin[1] / map.h) * 100}%` }}>
+                <span {...stylex.props(s.pinDot, s.pinDotGhost)}>{LETTERS[k]}</span>
+              </a>
+            );
+          })}
           {p?.es.map((x, i) => {
             const pin = map.pins[p.idx[i] ?? i];
             if (!pin) return null;
@@ -347,12 +358,8 @@ function MapStage({ v, p, letters, two }: { v: CompareView | null; p: Pair | nul
           </div>
         </div>
       ) : null}
-      {map ? (
-        <div {...stylex.props(s.scale)}>
-          <i aria-hidden="true" {...stylex.props(s.scaleBar)} />
-          <span>{map.per100 >= 1000 ? `${(map.per100 / 1000).toFixed(1)} km` : `${Math.round(map.per100 / 10) * 10} m`}</span>
-          {two && map.meters != null ? <span>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</span> : null}
-        </div>
+      {map && two && map.meters != null ? (
+        <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
       ) : null}
     </div>
   );
@@ -565,7 +572,7 @@ const s = stylex.create({
     borderBottom: `1px solid ${color.rule}`, color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
     backgroundColor: { default: "transparent", ":hover": color.raise }, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   rowText: { gridTemplateColumns: "92px minmax(0, 1fr) 10px", alignItems: "start", paddingBlock: "8px", backgroundColor: "transparent" },
-  rowLabel: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  rowLabel: { fontSize: t.md, color: color.fg, minWidth: 0 },
   rowVal: { fontSize: t.md, fontWeight: t.w600, fontVariantNumeric: "tabular-nums", textAlign: "right" },
   rowAux: { fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", display: "flex", justifyContent: "flex-end" },
   rowBody: { fontSize: t.md, color: color.fg, minWidth: 0 },
@@ -598,6 +605,8 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pinDot: { display: "grid", placeItems: "center", width: "28px", height: "28px", borderRadius: "999px", backgroundColor: color.fg, color: color.panel, fontWeight: t.w600, fontSize: t.md,
     boxShadow: `0 0 0 4px ${color.void}` },
+  pinGhost: { opacity: { default: 0.75, ":hover": 1 } },
+  pinDotGhost: { width: "22px", height: "22px", fontSize: t.sm, backgroundColor: color.void, color: color.fg, border: `1px solid ${color.fg2}` },
   pinLabel: { position: "absolute", top: "34px", whiteSpace: "nowrap", fontSize: t.sm, fontWeight: t.w500, color: color.fg, backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
   verdict: { position: "absolute", left: "50%", top: "20px", transform: "translateX(-50%)", width: "min(600px, calc(100% - 40px))", backgroundColor: color.instrument,
     border: `1px solid ${color.rule2}`, padding: "16px 20px 14px", backdropFilter: "blur(6px)" },
@@ -609,12 +618,11 @@ const s = stylex.create({
   tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
   scale: { position: "absolute", left: "16px", bottom: "12px", display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2 },
-  scaleBar: { display: "block", width: "100px", height: "6px", borderLeft: `1px solid ${color.fg2}`, borderRight: `1px solid ${color.fg2}`, borderBottom: `1px solid ${color.fg2}` },
 
   strip: { borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, paddingBlock: "10px 8px" },
   stripHead: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "20px", paddingBottom: "6px", fontSize: t.sm, color: color.fg2 },
-  lane: { display: "grid", gridTemplateColumns: "180px minmax(0, 1fr) 64px", alignItems: "center", columnGap: "12px", paddingInline: "20px", height: "24px", textDecoration: "none", color: color.fg },
-  laneName: { fontSize: t.sm, color: color.fg2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  lane: { display: "grid", gridTemplateColumns: "180px minmax(0, 1fr) 64px", alignItems: "center", columnGap: "12px", paddingInline: "20px", minHeight: "24px", textDecoration: "none", color: color.fg },
+  laneName: { fontSize: t.sm, color: color.fg2, lineHeight: t.lhTight },
   cells: { display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: "3px", height: "14px" },
   cell: { display: "block", backgroundColor: color.rule },
   cellOn: { backgroundColor: color.danger },

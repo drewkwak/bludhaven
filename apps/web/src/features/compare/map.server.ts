@@ -31,7 +31,8 @@ export interface CompareMap {
 interface Tile { x: number; y: number; layer: MvtLayer }
 
 async function tiles(set: { url: string; minzoom: number; maxzoom: number }, zoom: number, x0: number, y0: number, w: number, h: number) {
-  const tz = Math.min(set.maxzoom, Math.max(set.minzoom, Math.floor(zoom)));
+  // A zoom below the view's: its tiles are already generalized, and at this size no one can tell.
+  const tz = Math.min(set.maxzoom, Math.max(set.minzoom, Math.floor(zoom) - 1));
   const size = 512 * 2 ** (zoom - tz);
   const path = set.url.replace(/\/\{z\}\/\{x\}\/\{y\}\.mvt$/, "");
   const jobs: Promise<Tile | undefined>[] = [];
@@ -54,8 +55,10 @@ function paths(t: Tile, size: number, x0: number, y0: number, w: number, h: numb
       let pts = "", n = 0, px = NaN, py = NaN, minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
       for (let i = 0; i < ring.length; i += 2) {
         const x = Math.round(ring[i]! * k + ox), y = Math.round(ring[i + 1]! * k + oy);
-        if (x === px && y === py) continue;
-        pts += `${n ? "L" : "M"}${x} ${y}`;
+        // Points closer than 2 px to the last one add bytes and nothing visible.
+        if (n && Math.abs(x - px) < 2 && Math.abs(y - py) < 2 && i < ring.length - 2) continue;
+        // Relative steps after the first point: about half the bytes of absolute ones.
+        pts += n ? `${x - px < 0 ? "" : " "}${x - px}${y - py < 0 ? "" : " "}${y - py}` : `M${x} ${y}l`;
         px = x; py = y; n++;
         minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y);
       }
