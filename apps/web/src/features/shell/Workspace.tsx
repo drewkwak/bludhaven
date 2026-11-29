@@ -572,8 +572,10 @@ const s = stylex.create({
       [media.narrow]: `${layout.railNarrow} minmax(0,1fr) ${layout.dossierNarrow}`,
       [media.phone]: "minmax(0,1fr)",
     },
+    // The legend and timeline row grows past its usual height when the legend needs a second line,
+    // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
-      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes}`,
+      default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       [media.phone]: "auto minmax(0,1fr) auto",
     },
     gridTemplateAreas: {
@@ -601,7 +603,7 @@ const s = stylex.create({
   },
   onelane: {
     gridTemplateRows: {
-      default: `${layout.cmd} minmax(0,1fr) ${layout.lanes0}`,
+      default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
       [media.phone]: "auto minmax(0,1fr) auto",
     },
   },

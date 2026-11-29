@@ -41,7 +41,7 @@ export function TopBar({ trail }: { trail: Crumb[] }) {
         <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 1 && s.crumbUp)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
@@ -126,9 +126,12 @@ const s = stylex.create({
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
-  crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
-  sep: { color: color.rule2, paddingInline: "8px" },
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg } },
+  // Each crumb shrinks to an ellipsis rather than running under the next. On a phone only the page's
+  // own name stays, and the logo leads back to the city.
+  crumb: { display: "inline-flex", alignItems: "center", minWidth: 0, overflow: "hidden" },
+  crumbUp: { display: { default: "inline-flex", [media.phone]: "none" }, flexShrink: 2 },
+  sep: { color: color.rule2, paddingInline: "8px", display: { default: "inline", [media.phone]: "none" } },
+  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, overflow: "hidden", textOverflow: "ellipsis" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },

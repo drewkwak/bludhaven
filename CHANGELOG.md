@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:15 — The legend and timeline under the map, readable and never cut off
+
+- The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
+  play buttons are never cut off at the bottom of the window.
+- Its text is larger: the legend title, notes and keys, the scale labels, the timeline's names,
+  values and years, and the play buttons.
+- On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
+  rent chart's key wraps, and the records table hides its total column.
+
 ## 2026-11-29 10:35 — Every home's pin in view
 
 - With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
