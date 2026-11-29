@@ -127,7 +127,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
-            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneA)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{l.label}</a> : l.label}</div>
+            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneA, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{l.label}</a> : l.label}</div>
             <div {...stylex.props(s.track, !!focus && focus !== l.key && s.faded)}>
               <svg viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" width="100%" height={ROW} aria-hidden="true" {...stylex.props(s.svg)}>
                 <defs>
@@ -247,12 +247,14 @@ const s = stylex.create({
   group: { gridColumn: "1 / -1", fontSize: t.xs, color: color.fg3, letterSpacing: "0.06em", textTransform: "uppercase", paddingBottom: "2px", paddingTop: "2px" },
   groupGap: { paddingTop: "12px" },
   // A long name ("Permits issued (DOB NOW)") wraps onto a second line rather than ending in an ellipsis.
-  name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "3px", display: "flex", alignItems: "center" },
+  name: { position: "relative", fontSize: t.md, color: color.fg2, overflowWrap: "anywhere", minHeight: "22px", lineHeight: t.lhTight, paddingBlock: "2px", display: "flex", alignItems: "center" },
   // The lane someone came for: its name bright with an ice tick before it; the others step back.
   nameOn: { color: color.fg, fontWeight: t.w500, paddingLeft: "10px" },
   flag: { position: "absolute", left: 0, top: "5px", bottom: "5px", width: "2px", backgroundColor: color.ice },
   numOn: { fontWeight: t.w600 },
   faded: { opacity: 0.38 },
+  // A touch target at least 24 px tall (WCAG 2.5.8), however short the name.
+  laneName: { display: "inline-flex", alignItems: "center", minHeight: "24px" },
   laneA: { color: "inherit", textDecoration: { default: "none", ":hover": "underline" }, textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "2px" },
   track: { height: "22px", minWidth: 0 },
