@@ -14,6 +14,7 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { buildProfile, STANDOUT_PCT, standingWords, typicalWords, type AroundRow, type ProfileItem, type ProfileLevel, type RankFile } from "../../lib/profile";
+import { modeYear, yearCandidates, yearMoves } from "../../lib/yearMoves";
 import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
 import { WorthKnowing } from "./WorthKnowing";
@@ -47,6 +48,21 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     domains: CATALOG,
     weight: (ds) => { const x = indexEntry(ds); return x?.archived ? 0 : (x?.tier ?? 1) === 1 ? 2 : 1; },
   }) : undefined;
+  // The latest year's clearest moves, against the city's move in the same dataset (manifest headline).
+  // "Latest" is the year most datasets end on: a few snapshot sets carry this calendar year.
+  const latest = p ? modeYear([...p.standouts, ...p.groups.flatMap((g) => g.items)].map((x) => x.year)) : 0;
+  const cands = p ? yearCandidates([...p.standouts, ...p.groups.flatMap((g) => g.items)].filter((x) => (indexEntry(x.ds)?.tier ?? 1) === 1 && !indexEntry(x.ds)?.archived), latest).slice(0, 12) : [];
+  const moves = useAsync(cands.length ? async () => {
+    const city = new Map<string, number | null>();
+    await Promise.all(cands.map(async (x) => {
+      const h = (await loadManifest(boot.root, boot.datasets, x.ds).catch(() => undefined))?.headline as { city?: { years: number[]; values: number[] } } | undefined;
+      const ys = h?.city?.years ?? [], vs = h?.city?.values ?? [];
+      const a = vs[ys.indexOf(x.year! - 1)], b = vs[ys.indexOf(x.year!)];
+      city.set(x.ds, a && b != null && ys.includes(x.year! - 1) && ys.includes(x.year!) ? (b / a - 1) * 100 : null);
+    }));
+    return yearMoves(cands, (ds) => city.get(ds) ?? null);
+  } : null, [level, id, cands.map((x) => x.ds).join()]).data ?? [];
+  const pcs = (v: number) => `${v >= 0 ? "+" : MINUS}${Math.abs(Math.round(v))}%`;
   const here = `${level}:${id}`;
   const show = (ds: string) => (level === "tract"
     ? nav({ layers: [ds as LayerId, "boro"], sel: [here], level: "tract", rank: undefined, steps: [], cat: undefined, query: undefined }, { push: true })
@@ -68,6 +84,23 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
         <ul {...stylex.props(s.rows)} aria-label="Stands out">
           {p.standouts.map((x) => <Standout key={x.ds} x={x} level={level} onPick={() => show(x.ds)} />)}
         </ul>
+      ) : null}
+
+      {moves.length ? (
+        <>
+          <h3 {...stylex.props(s.h)}>Moved most in {moves[0]!.year}, against the city</h3>
+          <ul {...stylex.props(s.rows)} aria-label={`Moved most in ${moves[0]!.year}`}>
+            {moves.map((x) => (
+              <li key={x.ds}>
+                <button type="button" onClick={() => show(x.ds)} {...stylex.props(s.row)}>
+                  <span {...stylex.props(s.name, s.strong)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
+                  <span {...stylex.props(s.val, s.strong)}>{pcs(x.pct)}</span>
+                  <span {...stylex.props(s.sub, s.wide)}>{count(x.prev)} in {x.year - 1} → {count(x.n)} in {x.year}{x.city != null ? ` · the city ${pcs(x.city)}` : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
 
       {p ? <WorthKnowing level={level} id={id} name={name} boot={boot} nav={nav} skip={new Set(p.standouts.map((x) => x.ds))} /> : null}
@@ -103,7 +136,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
         </details>
       ))}
       {p?.groups.some((g) => g.items.some((x) => x.approx)) ? <p {...stylex.props(s.note)}>* Summed from the tracts whose center is in this ZIP.</p> : null}
-      {p ? <p {...stylex.props(s.note)}>Counts are each dataset's latest full year. A standout is in the top or bottom 5% and further from the typical {WORD[level]} than chance allows (90%). Where a place has homes, it is compared per home.</p> : null}
+      {p ? <p {...stylex.props(s.note)}>Counts are each dataset's latest full year. A standout is in the top or bottom 5% and further from the typical {WORD[level]} than chance allows (90%). Where a place has homes, it is compared per home. A move is a change on the year before larger than chance and at least a quarter more (or less) than the city's.</p> : null}
     </section>
   );
 }

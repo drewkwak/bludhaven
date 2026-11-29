@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 02:17 — What moved in a neighborhood this year
+
+- "What's unusual about my neighborhood right now?" now also lists the counts that moved most in the
+  latest year, each against the city's move in the same dataset, so a citywide change in reporting
+  doesn't read as news about the place.
+
 ## 2026-11-29 02:01 — Construction next door, noise at night, heat in winter, trends, walkability
 
 - Ask "is there construction planned next door?" with a building on screen, and the answer lists
