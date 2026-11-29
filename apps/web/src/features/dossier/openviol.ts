@@ -5,7 +5,11 @@
 export type OpenViolationRow = [string, string, string | null, string | null, string | null, string | null, string | null, boolean | null];
 export interface OpenViolationsLot { open: Partial<Record<"C" | "B" | "A" | "I", number>>; worst: OpenViolationRow[] }
 
-export interface OpenViolation { id: string; cls: string; text: string; where: string | null; issued: string | null; status: string | null; rentImpairing: boolean }
+export interface OpenViolation {
+  id: string; cls: string; text: string; where: string | null; issued: string | null; status: string | null; rentImpairing: boolean;
+  /** The floor HPD recorded, when it is a whole number above zero ("0" and blanks mean none). */
+  story: number | null;
+}
 
 const CLASS_WORDS: Record<string, string> = { C: "Immediately hazardous", B: "Hazardous", A: "Non-hazardous", I: "Order" };
 export const classWords = (c: string) => CLASS_WORDS[c] ?? `Class ${c}`;
@@ -27,11 +31,19 @@ export function plainViolation(desc: string | null): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** HPD's story as a floor number: "3" is 3; "0", blanks and words ("BSMT", "ROOF") are none. */
+export function storyOf(s: string | null | undefined): number | null {
+  const t = (s ?? "").trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 ? n : null;
+}
+
 /** The rows in order, worded; `n` at most. */
 export function openViolationsOf(f: OpenViolationsLot | undefined, n = 5): OpenViolation[] {
   return (f?.worst ?? []).slice(0, n).map(([id, cls, desc, apt, story, issued, status, ri]) => ({
     id, cls, text: plainViolation(desc),
     where: apt && apt.trim() ? `Apartment ${apt.trim()}` : story && story.trim() ? `Floor ${story.trim()}` : null,
-    issued, status, rentImpairing: ri === true,
+    issued, status, rentImpairing: ri === true, story: storyOf(story),
   }));
 }

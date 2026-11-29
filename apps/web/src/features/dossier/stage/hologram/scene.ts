@@ -1,0 +1,119 @@
+// The 3D view's scene (ADR 0022): the lot's building and its neighbors as prisms in metres around
+// the building, from the footprint cells. Pure, so the worker, the main-thread fallback and the
+// tests share it.
+import { decodeRing, footCellOf, footXY, type FootCell } from "@bludhaven/schema/footprints";
+
+export type XY = [number, number];
+export interface Prism {
+  rings: XY[][];
+  /** Base and roof, metres above the lot's ground. */
+  z0: number;
+  z1: number;
+  target: boolean;
+  /** Distance from the building's centre to the prism's first vertex, metres. */
+  d: number;
+}
+export interface LitFloor {
+  floor: number;
+  worst: string;
+  n: number;
+}
+export interface Scene {
+  prisms: Prism[];
+  /** The tallest of the lot's buildings: its roof, floors and the floor height. */
+  top: number;
+  floors: number;
+  floorM: number;
+  /** Half the width of ground the view frames, metres. */
+  view: number;
+  lit: LitFloor[];
+}
+
+/** The 3 × 3 cells around a point: always at least one cell's width of ground in every direction. */
+export function cellsAround(lon: number, lat: number): [number, number][] {
+  const [ix, iy] = footCellOf(...footXY(lon, lat));
+  const out: [number, number][] = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) out.push([ix + dx, iy + dy]);
+  return out;
+}
+
+const inside = (p: XY, r: XY[]) => {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const a = r[i]!,
+      b = r[j]!;
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+};
+
+/** Floors HPD recorded on open violations: a story from 1 to the building's floors, worst class per floor. */
+export function litFloors(rows: readonly { cls: string; story: number | null }[], floors: number): LitFloor[] {
+  const rank: Record<string, number> = { C: 0, B: 1, A: 2, I: 3 };
+  const by = new Map<number, LitFloor>();
+  for (const r of rows) {
+    if (r.story == null || !Number.isInteger(r.story) || r.story < 1 || r.story > floors) continue;
+    const f = by.get(r.story);
+    if (!f) by.set(r.story, { floor: r.story, worst: r.cls, n: 1 });
+    else {
+      f.n++;
+      if ((rank[r.cls] ?? 9) < (rank[f.worst] ?? 9)) f.worst = r.cls;
+    }
+  }
+  return [...by.values()].sort((a, b) => a.floor - b.floor);
+}
+
+/**
+ * The scene around a lot, or null when no footprint is the lot's (vacant land, or a lot the
+ * footprints have not caught up with). The lot's buildings are found by BBL; failing that, the one
+ * whose outline holds the lot's point.
+ */
+export function buildScene(
+  cells: readonly FootCell[],
+  o: {
+    bbl: string;
+    lon: number;
+    lat: number;
+    floors: number | null;
+    open: readonly { cls: string; story: number | null }[];
+  },
+): Scene | null {
+  const pt = footXY(o.lon, o.lat);
+  const all = cells.flatMap((c) =>
+    c.b.map((b) => ({ bbl: b[0], h: b[1] / 10, g: b[2] / 10, rings: b[3].map((r) => decodeRing(r, c.c)) })),
+  );
+  let mine = all.filter((b) => b.bbl === o.bbl);
+  if (!mine.length) mine = all.filter((b) => b.rings[0] && inside(pt, b.rings[0]));
+  if (!mine.length) return null;
+  const tall = mine.reduce((a, b) => (b.h > a.h ? b : a));
+  // The centre: the middle of the lot's buildings' outlines.
+  let sx = 0,
+    sy = 0,
+    n = 0;
+  for (const b of mine)
+    for (const p of b.rings[0]!) {
+      sx += p[0];
+      sy += p[1];
+      n++;
+    }
+  const cx = sx / n,
+    cy = sy / n;
+  let reach = 0;
+  for (const b of mine) for (const p of b.rings[0]!) reach = Math.max(reach, Math.hypot(p[0] - cx, p[1] - cy));
+  const top = tall.h;
+  const view = Math.max(60, top * 1.1, reach * 3);
+  const keep = view * 1.4;
+  const ground = tall.g;
+  const prisms: Prism[] = [];
+  for (const b of all) {
+    const rings = b.rings.map((r) => r.map(([x, y]) => [x - cx, y - cy] as XY));
+    const d = Math.hypot(rings[0]![0]![0], rings[0]![0]![1]);
+    const target = mine.includes(b);
+    if (!target && d > keep) continue;
+    // A neighbor on a slope sits on its own ground; a few metres either way at most.
+    const z0 = target ? 0 : Math.max(-6, Math.min(6, b.g - ground));
+    prisms.push({ rings, z0, z1: z0 + b.h, target, d });
+  }
+  const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
+  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors) };
+}
