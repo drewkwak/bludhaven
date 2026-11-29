@@ -36,9 +36,9 @@ import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
 import { compareMap, type CompareMap } from "./map.server";
 import { perThousand, type Cell, type Denom } from "./resolve";
 import { districtRent, type PumsRentSet } from "../place/pumsRent";
-import { districtOf, metersApart, nearestSchools, worthSkip, type District, type SchoolRow } from "./extras";
-import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
-import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSkip, type District, type SchoolRow, type WorthPick, type WorthScope } from "./extras";
+import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
+import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -80,7 +80,12 @@ export interface CompareEntity {
    */
   district?: District | null;
   /** Worth knowing about the place's tract (ADR 0018), measures the preset already shows left out. */
-  worth?: { level: "tract" | "nta"; id: string; name: string; items: { m: string; text: string; facts: string; href: string }[]; also: string | null } | null;
+  worth?: {
+    level: "tract" | "nta"; id: string; name: string;
+    /** Strongest first; `bad` when it counts against the home; `scope` says whose record it is. */
+    items: { m: string; text: string; facts: string; href: string; bad: boolean; scope: WorthScope }[];
+    also: string | null;
+  } | null;
 }
 
 /** A zoned school with DOE's School Quality Report headline measures: [value, similar schools' average]. */
@@ -661,7 +666,9 @@ async function districts(entities: CompareEntity[]) {
 async function worthOf(entities: CompareEntity[], preset: Preset) {
   const m = await manifest("standouts").catch(() => undefined);
   if (!m?.profiles) return;
+  const lots = !!(m.headline as { lots?: boolean } | undefined)?.lots;
   const skip = worthSkip(preset);
+  const read = (path: string) => immutable(path, () => json<unknown>(path)).catch(() => undefined);
   await Promise.all(
     entities.map(async (e) => {
       const at: { level: StandoutLevel & ("tract" | "nta"); id: string; name: string } | null = e.tract
@@ -669,15 +676,23 @@ async function worthOf(entities: CompareEntity[], preset: Preset) {
         : e.nta
           ? { level: "nta", id: e.nta.id, name: e.nta.name }
           : null;
-      if (!at) return;
-      const path = `${m.profiles}${at.level}/${at.id}.json`;
-      const f = await immutable(path, () => json<unknown>(path)).catch(() => undefined);
-      if (!isStandoutArea(f)) return;
-      const items = shownOf(f, skip).map((x) => {
-        const [ds, cat] = x.m.split(".");
-        return { m: x.m, text: standoutSentence(x, at.level), facts: standoutFacts(x), href: mapHref(ds!, cat, at.level, at.id) };
+      const lot = e.ref.kind === "lot" && lots && (e.lot?.homes ?? 0) >= STANDOUT_MIN_HOMES ? e.ref.id : null;
+      const [area, block] = await Promise.all([
+        at ? read(`${m.profiles}${at.level}/${at.id}.json`) : undefined,
+        lot ? read(`${m.profiles}lot/${blockOf(lot)}.json`) : undefined,
+      ]);
+      const cands: WorthPick[] = [
+        ...(lot && isStandoutBlock(block) ? (block.lots[lot] ?? []).map((s) => ({ s, scope: "building" as const })) : []),
+        ...(at && isStandoutArea(area) ? area.items.map((s) => ({ s, scope: at.level })) : []),
+      ];
+      const items = pickWorth(cands, skip).map(({ s, scope }) => {
+        const [ds, cat] = s.m.split(".");
+        return scope === "building"
+          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: `/b/${lot}#strip`, bad: isNegative(s), scope }
+          : { m: s.m, text: standoutSentence(s, at!.level), facts: standoutFacts(s), href: mapHref(ds!, cat, at!.level, at!.id), bad: isNegative(s), scope };
       });
-      if (items.length) e.worth = { ...at, items, also: f.breaks[0]?.text ?? null };
+      const also = isStandoutArea(area) ? (area.breaks[0]?.text ?? null) : null;
+      if (items.length || also) e.worth = { ...(at ?? { level: "tract" as const, id: "", name: e.title }), items, also };
     }),
   );
 }
