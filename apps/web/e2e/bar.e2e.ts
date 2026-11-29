@@ -123,3 +123,29 @@ test("a name that covers several neighborhoods reads all of them, by name", asyn
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Bushwick (West) and Bushwick (East)", { timeout: 30_000 });
   await readsClean(page, "restaurants in Bushwick");
 });
+
+test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-57)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("cheapest neighborhood in manhattan");
+  await commandLine(page).press("Enter");
+  // The fixture's rent has tracts only, so the neighborhood names are checked on staging.
+  // Manhattan becomes the focus, and the question's level survives it.
+  await expect(page).toHaveURL(/[?&]focus=borough%3A36061/);
+  await expect(page).toHaveURL(/[?&]level=nta/);
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side).toContainText("Lowest rent");
+});
+
+test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("bike lanes");
+  await commandLine(page).press("Enter");
+  // The fixture has no bike-lane set, so the answer here is the bike-lane panel's "not published yet";
+  // staging, which has the set, opens the panel itself.
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side.getByRole("region", { name: /Bike lanes and crashes|Not published yet/ })).toContainText(/bike lane/i, { timeout: 30_000 });
+  await expect(side).not.toContainText("Citi Bike");
+  await readsClean(page, "bike lanes");
+});

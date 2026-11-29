@@ -39,6 +39,11 @@ test("an address inside a question opens its building", async ({ page }) => {
   await open(page, "/");
   await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
   await commandLine(page).press("Enter");
+  // A judgment question answers with a verdict first (QA-74), then the evidence and the building's page.
+  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
+  await expect(verdict.getByRole("heading", { level: 2 })).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
+  await expect(verdict.getByRole("heading", { level: 2 })).not.toContainText(/NaN|undefined|HPD/);
+  await verdict.getByRole("link", { name: /Every record for/ }).click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
 });
 
@@ -47,6 +52,22 @@ test("Enter on an address before the suggestions arrive still opens it", async (
   await commandLine(page).fill("475 Tompkins Ave");
   await commandLine(page).press("Enter");
   await expect(page).toHaveURL(/\/b\/3018520001/);
+});
+
+test("a first visit says what this is and runs an example from the side panel; Hide keeps it away", async ({ page }) => {
+  await open(page, "/");
+  const intro = page.getByRole("region", { name: "New here" });
+  await expect(intro).toContainText("Every public record about a New York City place");
+  await page.screenshot({ path: "test-results/home-intro.png" });
+  await intro.getByRole("button", { name: "rats in Bushwick" }).click();
+  await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("rats in Bushwick");
+  await expect(page).toHaveURL(/q=rats/);
+  await open(page, "/");
+  await page.getByRole("region", { name: "New here" }).getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByRole("region", { name: "New here" })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /What changed lately/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "New here" })).toBeHidden();
 });
 
 test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {

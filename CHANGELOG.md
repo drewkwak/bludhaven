@@ -13,7 +13,49 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
   complaints. Each page links to its building, where the 311 complaints and violations are.
 - People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
+## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
 
+- Asking whether a building is good to rent in (or "should I rent at …", "any red flags at …") now
+  answers first with a verdict: Mostly yes, Mixed, Think twice, or Hard to say when there's too little
+  to go on. Reasons come in one sentence, then each record (violations, complaints, housing court,
+  bedbugs, evictions) over the last three years against the rest of its block per home, in words
+  ("about 3 times its block per home"), its owner, and a link to the building's page.
+
+## 2026-11-29 12:36 — An address that's in two boroughs asks which, and "bike lanes" means bike lanes
+
+- Typing a bare address the city doesn't have ("123 Main St") says it couldn't find it, instead of
+  opening the geocoder's nearest guess (a Main Street building on Roosevelt Island). An address that
+  exists in several boroughs ("1 Main St") lists each one and asks which.
+- "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
+  not Citi Bike trips.
+
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+
+- A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
+  earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and
+  dossier). Now every search, example, Brief card or saved step starts the view over; only your
+  display choices (dollars, classes, the rail, 3D, the camera) carry over.
+- A question answered in the side panel now selects the places it is about on the map, and colors
+  the map by its dataset when there is one.
+- An answer that arrives late no longer overwrites a newer search, and Back and Forward bring a
+  question's answer card back with its view.
+- Clicking another place on the map moves the side panel to that place, instead of leaving an
+  answer about somewhere else above it.
+- Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
+  page's security policy now allows the inert empty script React makes for the page's structured data.
+- Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
 ## 2026-11-29 10:40 — Every count on a building page opens its records
 
 - On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales

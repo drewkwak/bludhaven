@@ -11,6 +11,7 @@ import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludha
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
+import type { AnswerPaint } from "../../lib/answerMap";
 import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
@@ -27,8 +28,10 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame, paint }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+  /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
+  paint?: AnswerPaint | null;
 }) {
   const [open, setOpen] = useState(false);
   const details = useDetails(!!eventFrame);
@@ -45,9 +48,49 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
 
+  if (paint) {
+  const pf = paint.kind === "areas" ? paint : undefined;
+  const pc = pf ? palettes.dark.count.slice(pf.shift) : [];
+  return (
+    <div {...stylex.props(s.legend)}>
+      <div {...stylex.props(s.t)}>
+        <b {...stylex.props(s.b)}>{paint.title}</b>
+        <span {...stylex.props(s.sub)}>{paint.unit}</span>
+      </div>
+      {pf ? (
+        <div {...stylex.props(s.ramp)}>
+          <Bars areas={pf.frame.areas.map((a) => ({ k: a.k - pf.shift }))} n={pc.length} word={WORD[pf.level]} />
+          <div {...stylex.props(s.sw)}>
+            {pc.map((c, i) => (
+              <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />
+            ))}
+            <span {...stylex.props(s.gapCell)} />
+            <span {...stylex.props(s.cell, s.none)} title="No value" />
+          </div>
+          <span {...stylex.props(s.tk, s.tkNone)}>none</span>
+          {pf.frame.breaks.map((b, i) => (
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}>
+              {b.toFixed(pf.digits ?? 0)}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <div {...stylex.props(s.keys)}>
+          <span {...stylex.props(s.nc)}>
+            <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
+            Sized by {paint.unit.split(",")[0]}
+          </span>
+        </div>
+      )}
+      <div />
+    </div>
+  );
+  }
   if (eventFrame) {
     const ch = eventFrame.change;
-    const cols = ch ? palettes.dark.change : palettes.dark.count;
+    // Counts use the top of the ramp only (lib/countScale), so the legend shows the colors in use.
+    const shift = (eventFrame as { shift?: number }).shift ?? 0;
+    const cols = ch ? palettes.dark.change : palettes.dark.count.slice(shift);
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
@@ -78,7 +121,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
-          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
+          <Bars areas={shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />
