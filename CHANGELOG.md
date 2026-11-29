@@ -95,6 +95,31 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   answered about the page's own place: "Are there rats on this block?" on a building page opens the
   rodent inspections on that block. Anything else searches the city as usual.
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
+
+- A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
+  direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
+  says "Sunlight" instead of "Sun".
+- Ask "how much sun does 475 Tompkins Ave get?", "is this apartment sunny" or "is anything being
+  built near 475 Tompkins Ave?" and the building opens on its sunlight. Both are among the examples
+  under the search box, which now says it finds owners, violations, sunlight and what's being built.
+
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+
+- A building page now names approved new buildings nearby that are not up yet: stories, height,
+  how far away and on which side, and whether a permit is out, with the sun each would take. They
+  come from the city's new-building filings, without stale, built or low ones.
+- The Sun view draws each one as a ghost tower at its permitted height, and "With planned
+  building" (on by default) shows the sun it would take: lanes read "4 h → 2 h" for a floor, and
+  the shade it would add is hatched on the ground and the walls.
+
+## 2026-11-29 11:05 — Sunrise and sunset to the minute
+
+- The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
+  them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 
 - A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an
   earlier answer's panel stayed behind ("harlem vs east harlem" still showed Astoria's crime map and

@@ -55,6 +55,8 @@ export interface BuildingView {
   } | null;
   /** The footprints set's cell folder (ADR 0022), when published: the 3D view reads the cells around the lot. */
   footprints?: string | null;
+  /** Approved or permitted new buildings that could shade this one (the planned set, ADR 0025), nearest first. */
+  planned?: PlanNear[] | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {
@@ -139,4 +141,21 @@ export interface NetworkView {
   city: string | null;
   /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
   ground: string | null;
+}
+
+/** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */
+export interface PlanNear {
+  job: string;
+  address: string | null;
+  stories: number;
+  /** Permitted height, metres. */
+  heightM: number;
+  status: "approved" | "permitted";
+  since: string;
+  /** From the lot's point to the nearest corner of the planned lot, metres, and the compass word for its direction. */
+  distM: number;
+  side: string;
+  /** The footprint cell its rings are stored against, and the rings (decimetres, as in the tile). */
+  cell: [number, number];
+  rings: number[][];
 }

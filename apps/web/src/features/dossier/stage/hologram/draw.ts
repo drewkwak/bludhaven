@@ -17,14 +17,27 @@ export interface Palette {
   openOther: string;
   sunWall: string;
   sunGround: string;
+  planEdge: string;
+  planFace: string;
+  planFloor: string;
+  sunLost: string;
+  marks: Marks;
+}
+/** The planned building's dash and the lost-sun hatch, CSS pixels (C6: hologram.planDash, hatchGap, hatchWidth). */
+export interface Marks {
+  dash: readonly number[];
+  gap: number;
+  width: number;
 }
 /** The sun view's layer (ADR 0023): the sun now, the lot's wall cells and which are lit, and what casts shadows. */
 export interface SunLayer {
   sun: Sun;
   cells: readonly WallCell[];
-  /** One flag per cell: in direct sun now. */
+  /** One value per cell: 1 in direct sun now, 2 in sun today but not once the planned buildings stand. */
   lit: Uint8Array;
   casters: readonly Prism[];
+  /** The planned buildings standing in this layer (ADR 0025), or null to show the street as it is. */
+  plans: readonly Prism[] | null;
 }
 export interface Camera {
   yaw: number;
@@ -32,23 +45,47 @@ export interface Camera {
   w: number;
   h: number;
 }
-/** Screen points the callouts hang from: the roof's middle, each lit floor, and the base's front corner. */
+/** Screen points the callouts hang from: the roof's middle, each lit floor, the base's front corner, and the nearest planned building's roof. */
 export interface Anchors {
   roof: XY;
   floors: XY[];
   base: XY;
+  plan: XY | null;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Diagonal lines in the sun's tone, one tile per context: the sun a planned building would take. */
+const hatches = new WeakMap<object, CanvasPattern | null>();
+function hatchOf(ctx: Ctx, pal: Palette) {
+  if (hatches.has(ctx)) return hatches.get(ctx)!;
+  const g = pal.marks.gap;
+  const tile = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(g, g) : Object.assign(document.createElement("canvas"), { width: g, height: g });
+  const t = tile.getContext("2d") as Ctx | null;
+  let pat: CanvasPattern | null = null;
+  if (t) {
+    t.strokeStyle = pal.sunLost;
+    t.lineWidth = pal.marks.width;
+    t.beginPath();
+    for (const o of [-g, 0, g]) {
+      t.moveTo(o, g);
+      t.lineTo(o + g, 0);
+    }
+    t.stroke();
+    pat = ctx.createPattern(tile, "repeat");
+  }
+  hatches.set(ctx, pat);
+  return pat;
+}
 
 /** The camera's frame for a scene: pixels per metre, and the screen offset that centres the building. */
 export function fit(scene: Scene, cam: Camera) {
   const cp = Math.cos(cam.pitch);
   const scale = Math.min(
     cam.w / (2 * scene.view),
-    (0.62 * cam.h) / Math.max(1, scene.top * cp + scene.view * 0.35 * Math.sin(cam.pitch)),
+    (0.62 * cam.h) / Math.max(1, (scene.frameTop ?? scene.top) * cp + scene.view * 0.35 * Math.sin(cam.pitch)),
   );
-  return { scale, oy: (scene.top * cp * scale) / 2 };
+  return { scale, oy: ((scene.frameTop ?? scene.top) * cp * scale) / 2 };
 }
 
 /** A pitch that shows a low building's roof and a tower's height. */
@@ -77,6 +114,7 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
   ctx.lineJoin = "round";
   // Sunlit ground: a faint plate, cut back to the water where a building's shadow falls.
   const byWall = new Map<string, number[]>();
+  const lostHatch = sun?.plans?.length ? hatchOf(ctx, pal) : null;
   if (sun) {
     sun.cells.forEach((c, i) => {
       if (sun.lit[i]) (byWall.get(c.wall) ?? byWall.set(c.wall, []).get(c.wall)!).push(i);
@@ -96,12 +134,9 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
       const k = 1 / Math.tan(sun.sun.alt),
         sx = -Math.sin(sun.sun.az) * k,
         sy = -Math.cos(sun.sun.az) * k;
-      ctx.fillStyle = pal.ghostFace;
-      for (const p of sun.casters) {
+      const shadow = (p: Prism) => {
         const L = p.z1 * rise,
           r = p.rings[0]!;
-        // Only shadows that can reach the plate.
-        if (p.d - L * k > R + 20) continue;
         const t = (q: XY) => P(q[0] + sx * L, q[1] + sy * L, 0);
         poly(r.map((q) => P(q[0], q[1], 0)));
         ctx.fill();
@@ -113,7 +148,20 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
           poly([P(a[0], a[1], 0), P(b[0], b[1], 0), t(b), t(a)]);
           ctx.fill();
         }
+      };
+      // Ground the planned buildings would shade, hatched on the plate; today's shadows cover what is already dark.
+      const hatch = sun.plans?.length ? hatchOf(ctx, pal) : null;
+      if (hatch) {
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = hatch;
+        for (const p of sun.plans!) shadow(p);
+        ctx.restore();
       }
+      ctx.fillStyle = pal.ghostFace;
+      // Only shadows that can reach the plate.
+      for (const p of sun.casters) if (p.d - p.z1 * rise * k <= R + 20) shadow(p);
     }
   }
 
@@ -151,10 +199,10 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
       ctx.fillStyle = T ? pal.face : pal.ghostFace;
       ctx.fill();
       if (T && sun) {
-        ctx.fillStyle = pal.sunWall;
         for (const i of byWall.get(key) ?? []) {
           const c = sun.cells[i]!;
           poly([P(c.a[0], c.a[1], c.z0 * rise), P(c.b[0], c.b[1], c.z0 * rise), P(c.b[0], c.b[1], c.z1 * rise), P(c.a[0], c.a[1], c.z1 * rise)]);
+          ctx.fillStyle = sun.lit[i] === 2 && lostHatch ? lostHatch : pal.sunWall;
           ctx.fill();
         }
       }
@@ -200,6 +248,60 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
   }
   ctx.globalAlpha = 1;
 
+  // Planned buildings (ADR 0025): see-through boxes with dashed edges, drawn over the street so they
+  // never hide what stands today. In the sun view only while they are switched on.
+  const plans = sun ? (sun.plans ?? []) : (scene.plans ?? []);
+  let planRoof: XY | null = null;
+  for (const p of plans) {
+    if (p.d > scene.view * 1.4) continue;
+    const r = p.rings[0]!,
+      z1 = p.z1 * rise,
+      n = (p as { stories?: number }).stories ?? 0;
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]!,
+        b = r[(i + 1) % r.length]!;
+      if (!faces(a, b)) continue;
+      poly([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
+      ctx.fillStyle = pal.planFace;
+      ctx.fill();
+      ctx.strokeStyle = pal.planFloor;
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      for (let k = 1; k < n; k++) {
+        const u = P(a[0], a[1], (z1 * k) / n),
+          v = P(b[0], b[1], (z1 * k) / n);
+        ctx.moveTo(u[0], u[1]);
+        ctx.lineTo(v[0], v[1]);
+      }
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.setLineDash(pal.marks.dash as number[]);
+    ctx.strokeStyle = pal.planEdge;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (const q of r) {
+      const u = P(q[0], q[1], 0),
+        v = P(q[0], q[1], z1);
+      ctx.moveTo(u[0], u[1]);
+      ctx.lineTo(v[0], v[1]);
+    }
+    ctx.stroke();
+    poly(r.map((q) => P(q[0], q[1], z1)));
+    ctx.stroke();
+    ctx.restore();
+    if (!planRoof) {
+      let mx = 0,
+        my = 0;
+      for (const q of r) {
+        mx += q[0];
+        my += q[1];
+      }
+      const v = P(mx / r.length, my / r.length, z1);
+      planRoof = [v[0], v[1]];
+    }
+  }
+
   // Anchors on the tallest of the lot's buildings.
   const tall = scene.prisms.filter((p) => p.target).reduce((a, b) => (b.z1 > a.z1 ? b : a));
   const r = tall.rings[0]!;
@@ -225,5 +327,6 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
     roof: xy(P(mx, my, tall.z1 * rise)),
     floors: scene.lit.map((f) => xy(P(front[0], front[1], (f.floor - 0.5) * scene.floorM * rise))),
     base: xy(P(front[0], front[1], 0)),
+    plan: planRoof,
   };
 }
