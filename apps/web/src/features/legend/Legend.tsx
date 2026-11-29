@@ -45,8 +45,14 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   if (search.relief) sub += ". Height, same value";
 
   if (eventFrame) {
-    const cols = palettes.dark.count;
+    const ch = eventFrame.change;
+    const cols = ch ? palettes.dark.change : palettes.dark.count;
     const info = details?.[eventFrame.dataset];
+    const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
+    // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
+    const back = eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021 ? 2019 : eventFrame.year - 5;
+    const base = ch?.from ?? (full.includes(back) ? back : full[0]);
+    const per = eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract";
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
@@ -58,19 +64,28 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
                 {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             ) : null}
+            {base != null ? (
+              <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
+                <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
+                <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
+              </span>
+            ) : null}
           </span>
-          <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
+          <span {...stylex.props(s.sub)}>
+            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+              : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
+          </span>
         </div>
         <div {...stylex.props(s.ramp)}>
           <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
-            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />)}
+            {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />
-            <span {...stylex.props(s.cell, s.none)} title="None" />
+            <span {...stylex.props(s.cell, s.none)} title={ch ? "None in either year" : "None"} />
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
           {eventFrame.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{count(b, true)}</span>
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === eventFrame.frame.breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
         </div>
         <div {...stylex.props(s.src)}>
@@ -240,6 +255,13 @@ const s = stylex.create({
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
   q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
+  seg: { display: "inline-flex", border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  segBtn: {
+    borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", whiteSpace: "nowrap",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
+  },
+  segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
   titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
   select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
