@@ -80,3 +80,29 @@ describe("restaurant words", () => {
     expect(inspectionWords("Cycle Inspection / Re-inspection")).toBe("Cycle inspection, re-inspection");
   });
 });
+
+describe("a question around a business name (QA-41)", () => {
+  const shops: NameEntry[] = [
+    ["j1", "JOE'S PIZZA", "7 CARMINE ST, Manhattan", "A"],
+    ["j2", "JOE'S PIZZA", "216 BEDFORD AVE, Brooklyn", "A"],
+    ["g1", "GREENBERG'S BAGELS", "123 MAIN ST, Brooklyn", "A"],
+  ];
+  test("question words and judgments around the name are not part of it", () => {
+    const one = rankBusinesses("does greenberg's bagels have rats", shops);
+    expect(one[0]!.id).toBe("g1");
+    expect(one[0]!.whole).toBe(true);
+    expect(rankBusinesses("is greenbergs bagels clean", shops)[0]!.whole).toBe(true);
+  });
+  test("a chain named in full is named, but needs a street to open", () => {
+    const chain = rankBusinesses("is joe's pizza clean", shops);
+    expect(chain[0]!.named).toBe(true);
+    expect(chain[0]!.whole).toBe(false);
+    expect(chain[0]!.branches).toBe(2);
+    expect(rankBusinesses("is joe's pizza carmine st clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
+    // The home page's restaurant goal sends its example as written, with a comma (QA-102).
+    expect(rankBusinesses("is Joe's Pizza, Carmine St clean", shops)[0]).toMatchObject({ id: "j1", whole: true });
+  });
+  test("a question about something else names no business", () => {
+    expect(rankBusinesses("is pizza clean in brooklyn", shops).some((h) => h.named)).toBe(false);
+  });
+});
