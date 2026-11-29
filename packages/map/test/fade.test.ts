@@ -1,5 +1,6 @@
-import { expect, test } from "bun:test";
-import { fadeRamp, mixHex } from "../src/fade";
+import { describe, expect, test } from "bun:test";
+import palettes from "@bludhaven/ui/palettes.json";
+import { bivariateRamp, fadeRamp, mixHex } from "../src/fade";
 
 test("mixHex blends in sRGB", () => {
   expect(mixHex("#ffffff", "#000000", 1)).toBe("#ffffff");
@@ -16,4 +17,15 @@ test("fadeRamp keeps full color at step 0 and walks toward neutral", () => {
   const d = (h: string) => Math.abs(parseInt(h.slice(1, 3), 16) - 0x2c);
   expect(d(r[1]!)).toBeLessThan(d(r[0]!));
   expect(d(r[3]!)).toBeLessThan(d(r[2]!));
+});
+
+describe("bivariateRamp", () => {
+  test("nine colors from the neutral to near white", () => {
+    const c = bivariateRamp();
+    expect(c).toHaveLength(9);
+    expect(c[0]).toBe(palettes.dark.neutral);
+    const lum = (h: string) => [1, 3, 5].reduce((s, i) => s + parseInt(h.slice(i, i + 2), 16), 0);
+    expect(lum(c[8]!)).toBeGreaterThan(lum(c[2]!));
+    expect(lum(c[8]!)).toBeGreaterThan(lum(c[6]!));
+  });
 });

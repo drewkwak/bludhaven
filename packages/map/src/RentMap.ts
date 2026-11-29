@@ -10,7 +10,7 @@ maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_ZOOM, labelStyle } from "./labels";
-import { fadeRamp, hexRamp } from "./fade";
+import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 
 const P = palettes.dark;
 type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
@@ -32,6 +32,8 @@ export interface AreaState {
   h?: number;
   /** Margin fade step 0 (sure) to 3 (rough), drawn when the fade mark is on (ADR 0019). */
   f?: number;
+  /** Two-variable class 0..8 (a third × 3 + b third), drawn when the bivariate mark is on; -1 for none. */
+  b?: number;
 }
 
 /** Hex bins to draw (ADR 0019): cells with a count `v`, the class breaks, and the cell width in metres. */
@@ -101,6 +103,7 @@ export class RentMap {
   private ramp: string[] = P.change;
   private dimmed = false;
   private fade = false;
+  private bi = false;
   private hexOn = false;
   private hexTop = 1;
   private keyboard = false;
@@ -249,7 +252,12 @@ export class RentMap {
     let expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => expr.push(i, c));
     expr.push(-2, neutral, P.noData);
-    if (this.fade && !this.dimmed) {
+    if (this.bi) {
+      // The two-variable color: the class pairs both measures' thirds; areas without both are no data.
+      expr = ["match", ["coalesce", ["feature-state", "b"], -1]];
+      bivariateRamp().forEach((c, i) => expr.push(i, c));
+      expr.push(P.noData);
+    } else if (this.fade && !this.dimmed) {
       // k × 4 + f: each class at four strengths, mixed toward neutral as the margin widens.
       expr = ["match", ["+", ["*", ["coalesce", ["feature-state", "k"], -1], 4], ["coalesce", ["feature-state", "f"], 0]]];
       fadeRamp(ramp, P.neutral).forEach((c, i) => expr.push(i, c));
@@ -324,6 +332,13 @@ export class RentMap {
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
+  }
+
+  /** The two-variable color on the areas (ADR 0019), by each area's `b`. */
+  setBivariate(on: boolean) {
+    if (on === this.bi) return;
+    this.bi = on;
+    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
   }
 
   /** The margin fade on the areas (ADR 0019): class colors at four strengths by each area's `f`. */
@@ -539,10 +554,10 @@ export class RentMap {
     const source = this.active;
     for (const [id, st] of next) {
       const prev = this.states.get(id);
-      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f) continue;
-      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, h: this.relief && !this.hexOn ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
+      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f && prev.b === st.b) continue;
+      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.hexOn ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
     }
-    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, h: 0 });
+    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, b: -1, h: 0 });
     this.states = next;
   }
 

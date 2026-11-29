@@ -16,7 +16,7 @@ import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import type { EncodingView } from "../../lib/encoding";
 import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
-import { hexRamp, mixHex } from "@bludhaven/map/fade";
+import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -51,6 +51,44 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
   if (fade) sub += ". Faded where the survey's margin is wide";
+
+  const bi = enc === "bivariate" ? encoding?.bi : undefined;
+  if (bi) {
+    const level = eventFrame?.level ?? r.info.level;
+    const word = WORD[level as keyof typeof WORD] ?? "areas";
+    const n = bi.counts.reduce((x, y) => x + y, 0);
+    const bc = bivariateRamp();
+    return (
+      <div {...stylex.props(s.legend)}>
+        <div {...stylex.props(s.t)}>
+          <b {...stylex.props(s.b)}>{bi.a[0]!.toUpperCase()}{bi.a.slice(1)} and {bi.b}</b>
+          <span {...stylex.props(s.sub)}>Each cut into thirds over the {n.toLocaleString("en-US")} {word} with both. Near white is high on both</span>
+        </div>
+        <div {...stylex.props(s.biRow)} role="img" aria-label={`Three by three key: across, ${bi.a} from low to high; up, ${bi.b} from low to high`}>
+          <div {...stylex.props(s.biGrid)}>
+            {[2, 1, 0].flatMap((j) => [0, 1, 2].map((i) => (
+              <i key={`${i}${j}`} title={`${bi.counts[i * 3 + j]!.toLocaleString("en-US")} ${word}`} {...stylex.props(s.biCell)} style={{ backgroundColor: bc[i * 3 + j] }} />
+            )))}
+          </div>
+          <span {...stylex.props(s.biAxes)}>
+            <span>↑ more {bi.b}</span>
+            <span>→ more {bi.a}</span>
+          </span>
+        </div>
+        <div {...stylex.props(s.src)} />
+        {keys.length ? (
+          <div {...stylex.props(s.keys)}>
+            {keys.map((k) => (
+              <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
+                <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
+                {k.label}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   if (eventFrame) {
     const ch = eventFrame.change;
@@ -282,6 +320,10 @@ const s = stylex.create({
   segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
   titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
   fadeKey: { display: "inline-flex", gap: "1px" },
+  biRow: { display: "flex", alignItems: "center", gap: "12px", minHeight: "38px" },
+  biGrid: { display: "grid", gridTemplateColumns: "repeat(3, 14px)", gridAutoRows: "10px", gap: "1px", flexShrink: 0 },
+  biCell: { display: "block" },
+  biAxes: { display: "grid", fontSize: t.xs, color: color.fg2, lineHeight: 1.35, minWidth: 0 },
   fadeCell: { width: "8px", height: "10px", display: "block" },
   select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

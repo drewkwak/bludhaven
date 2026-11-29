@@ -14,6 +14,7 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
 import { useEncoding } from "../../lib/encoding";
+import { bivariate } from "../../lib/bivariate";
 import { frame, inRank, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { rankTop } from "../../lib/rank";
@@ -145,8 +146,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
-  // The mark (ADR 0019): hex bins for a located count, the margin fade for rent, else plain areas.
-  const encoding = useEncoding(boot, search, r, fr, evFrame);
   // A joined question (ADR 0012): the second dataset picks the tracts, the primary colors them.
   const join = whereStep(search.steps);
   const primarySeries = useMemo<Series | undefined>(() => {
@@ -159,6 +158,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     [join?.dataset, join?.x, primarySeries?.level, search.year, !!places]).data;
   const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, withinAt(primarySeries.level, inside, places)) : undefined), [join?.cmp, primarySeries, second, inside, places]);
   const joinLit = joined && join?.cmp !== "vs" ? joined.lit : undefined;
+  // The mark (ADR 0019): hex bins for a located count, the margin fade for rent, the two-variable
+  // color for a "vs" join, else plain areas.
+  const biA = evFrame ? `${evFrame.catLabel ? `${evFrame.catLabel.toLowerCase()} ` : ""}${(primaryDs && LAYER_INFO[primaryDs]?.name.toLowerCase()) ?? evFrame.unit}` : primarySeries?.label ?? "";
+  const bi = useMemo(() => (joined && join?.cmp === "vs" && primarySeries && second ? bivariate(joined.pairs, biA, second.label) : undefined), [joined, join?.cmp, biA, second?.label]);
+  const encoding = useEncoding(boot, search, r, fr, evFrame, bi);
   const working = joinLit ?? inside ?? stepTracts;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
@@ -218,7 +222,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const primaryWord = evFrame && evName ? `${evName.toLowerCase()}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}` : measureWord;
   const caption = !r ? undefined
     : join && joined
-      ? join.cmp === "vs"
+      ? join.cmp === "vs" && encoding.bi
+        ? `Each ${areaWord(joined.level)} colored by both: amber for more ${encoding.bi.a}, ice for more ${encoding.bi.b}, near white where both are high${joined.rho != null ? `. Rank correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        : join.cmp === "vs"
         ? `Colored by ${primaryWord}, compared with ${second?.label ?? joinName.toLowerCase()} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts

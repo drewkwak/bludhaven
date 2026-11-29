@@ -32,3 +32,28 @@ export const fadeRamp = (ramp: readonly string[], neutral: string) =>
  * for areas, and on equal cells only the real clusters (the top 2%) should catch the eye.
  */
 export const hexRamp = (): string[] => [...palettes.dark.count.slice(0, -1), palettes.dark.overlay];
+
+/**
+ * The two-variable color (ADR 0019), 3 × 3 in a × 3 + b order. Light adds on the dark map: the
+ * first measure pushes the neutral toward amber, the second toward ice, so an area high on both
+ * reads near white and one low on both stays the neutral. Built from palette colors only.
+ */
+export function bivariateRamp(): string[] {
+  const n = rgb(palettes.dark.neutral),
+    a = rgb(palettes.dark.change[6]!),
+    b = rgb(palettes.dark.overlay);
+  const out: string[] = [];
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++)
+      out.push(
+        "#" +
+          n
+            .map((v, c) =>
+              Math.min(255, Math.round(v + (i / 2) * (a[c]! - v) + (j / 2) * (b[c]! - v)))
+                .toString(16)
+                .padStart(2, "0"),
+            )
+            .join(""),
+      );
+  return out;
+}

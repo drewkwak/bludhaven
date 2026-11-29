@@ -51,6 +51,7 @@ const MARK_TITLE: Record<string, string> = {
   bivariate: "Both measures in one two-variable color",
   areas: "Color each area by its class, at full strength",
 };
+const THIRD = ["Low third", "Middle third", "High third"];
 const AREA_WORD: Record<string, string> = { tract: "Tracts", nta: "Areas", zip: "ZIPs" };
 const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZoom: 9.35 };
 const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
@@ -208,21 +209,23 @@ export const Stage = forwardRef<StageApi, {
   const F = eventFrame?.frame ?? fr;
   const dim = !eventFrame && search.layers.some((l) => l !== "rent" && l !== "boro");
   const fade = encoding?.enc === "fade" && !eventFrame;
+  const bi = encoding?.enc === "bivariate" ? encoding.bi : undefined;
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? r.info.level] ?? "tract-2020");
     m.setRamp(eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
     m.setFade(fade);
+    m.setBivariate(!!bi);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm = (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}) });
+      const wm = !bi && (eventFrame ? !!eventFrame.change : r.lens === "change") && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
     });
     m.setStates(next);
-  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, fade]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, fade, bi]);
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
   const hex = encoding?.enc === "hex" ? encoding.hex : undefined;
@@ -410,6 +413,10 @@ export const Stage = forwardRef<StageApi, {
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
+          {bi && bi.classes.has(hover.id) ? (() => {
+            const k = bi.classes.get(hover.id)!;
+            return <div {...stylex.props(s.tipB)}>{THIRD[Math.floor(k / 3)]} for {bi.a}, {THIRD[k % 3]!.toLowerCase()} for {bi.b}</div>;
+          })() : null}
         </div>
       ) : null}
       <div {...stylex.props(s.strip)}>

@@ -16,6 +16,7 @@ import { headlineCube, loadManifest, useAsync } from "./data";
 import type { Boot } from "./boot";
 import type { EventFrame } from "./eventFrame";
 import type { Frame, Resolved } from "./view";
+import type { BiView } from "./bivariate";
 
 export interface HexView {
   key: string;
@@ -33,6 +34,8 @@ export interface EncodingView {
   /** Every mark this measure can take, best first ("areas" last). */
   options: Encoding[];
   hex?: HexView;
+  /** The two-variable classes, when the mark is bivariate. */
+  bi?: BiView;
 }
 
 /** The manifest key of the hex file for a dataset view, if the dataset publishes one. */
@@ -53,8 +56,10 @@ export function useEncoding(
   r: Resolved | undefined,
   fr: Frame | undefined,
   ef: EventFrame | undefined,
+  bi?: BiView,
 ): EncodingView {
-  const joined = false; // The two-variable renderer is not drawn yet; joins keep their split view.
+  // Only a "vs" join colors by both measures; the other joins light the areas the second one picks.
+  const joined = !!bi;
   const dsId = ef?.dataset;
   const m = useAsync(dsId ? () => loadManifest(boot.root, boot.datasets, dsId) : null, [dsId]).data;
   const dm = m?.dataset === dsId ? m : undefined;
@@ -85,6 +90,7 @@ export function useEncoding(
       : null,
     [path, year, period],
   ).data;
+  if (enc === "bivariate") return bi ? { enc, options, bi } : { enc: "areas", options };
   if (enc !== "hex") return { enc, options };
   return hex && hex.key === key ? { enc, options, hex } : { enc: "areas", options };
 }
