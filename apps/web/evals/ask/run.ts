@@ -6,6 +6,9 @@
 //   bun apps/web/evals/ask/run.ts --pairs A --group join      one group's cases only
 //   bun apps/web/evals/ask/run.ts --regrade out/<run>-A.json  grade a saved run against today's cases
 //   bun apps/web/evals/ask/run.ts --pairs all --budget 3      the full spike, stops before $3
+//   bun apps/web/evals/ask/run.ts --pairs A --no-embed        the decision model without the embedding shortlist
+//   bun apps/web/evals/ask/run.ts --retrieval                 embeddings only (no language model): does each
+//                                                             narrower dataset reach the shortlist, by words and by meaning
 //
 // Wrangler refuses remote bindings under Bun, so run the bundle under Node:
 //   bun build apps/web/evals/ask/run.ts --target=node --external wrangler --outfile apps/web/evals/ask/out/run.mjs
@@ -19,7 +22,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askCatalog, type AskCatalog } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
-import { decide, DECISION_MODEL, type Decision, type RunAI } from "../../src/ask/decide";
+import { decide, DECISION_MODEL, shortlist, SIM_BAND, SIM_MIN, type Decision, type RunAI } from "../../src/ask/decide";
+import { cardVectors, EMBED_MODEL, queryText, rank, truncate, type Embed } from "../../src/ask/vectors";
 import { modelLoop } from "../../src/ask/loop";
 import { PRICES } from "../../src/ask/budget";
 import { CASES, type Case } from "./cases";
@@ -164,6 +168,43 @@ async function probe(ai: Ai) {
   return out;
 }
 
+/** The embedding shortlist through the same gateway, uncached, so a run measures real latency. */
+const embedder = (ai: Ai): Embed => async (texts) => {
+  const out = (await ai.run(EMBED_MODEL as never, { text: texts } as never, { gateway: { id: GATEWAY, skipCache: true, metadata: { eval: "ask-3" } } } as never)) as { data?: number[][] };
+  if (!Array.isArray(out?.data)) throw new Error("embedding: unexpected response");
+  return out.data;
+};
+
+/** --retrieval: for each case, whether its expected dataset reaches the decision model's list by
+ * words alone and with meaning, and how many narrower datasets meaning adds to tier 1 questions.
+ * One embedding call per batch of questions: a fraction of a cent. */
+async function retrieval(ai: Ai, cat: AskCatalog, cases: Case[]) {
+  const embed = embedder(ai);
+  const t0 = performance.now();
+  const cards = await cardVectors(cat, embed);
+  console.log(`card vectors: ${cards.ids.length} in ${Math.round(performance.now() - t0)} ms`);
+  const qs: Float32Array[] = [];
+  for (let i = 0; i < cases.length; i += 96) qs.push(...(await embed(cases.slice(i, i + 96).map((c) => queryText(c.q)))).map(truncate));
+  const t1 = performance.now();
+  await embed([queryText("rats in Bushwick")]);
+  console.log(`one query embedding: ${Math.round(performance.now() - t1)} ms`);
+  const ids = (e: Case["expect"]) => (e?.dataset === undefined ? [] : [e.dataset].flat());
+  const rows = cases.map((c, i) => {
+    const sims = rank(cards, qs[i]!);
+    const want = ids(c.expect);
+    const words = shortlist(cat, c.q).list.map((d) => d.id);
+    const meaning = shortlist(cat, c.q, sims);
+    const top = sims.filter(([id]) => meaning.list.some((d) => d.id === id) || !words.includes(id)).slice(0, 3).map(([id, s]) => `${id} ${s.toFixed(3)}`);
+    return { id: c.id, group: c.group, q: c.q, want, words: want.some((w) => words.includes(w)), meaning: want.some((w) => meaning.list.some((d) => d.id === w)), added: meaning.narrow.size, top };
+  });
+  const narrowRows = rows.filter((r) => r.group === "narrow");
+  const tier1 = rows.filter((r) => r.group !== "narrow");
+  console.log(JSON.stringify({ SIM_MIN, SIM_BAND, narrow: { n: narrowRows.length, byWords: narrowRows.filter((r) => r.words).length, byMeaning: narrowRows.filter((r) => r.meaning).length },
+    others: { n: tier1.length, lostByMeaning: tier1.filter((r) => r.words && !r.meaning).length, withExtras: tier1.filter((r) => r.added > 0).length, extras: tier1.reduce((s, r) => s + r.added, 0) } }, null, 1));
+  for (const r of rows) if (r.group === "narrow" || r.added > 0) console.log(`${r.group === "narrow" ? (r.meaning ? "✓" : "✗") : "+" + r.added} ${r.q} → ${r.top.join(", ")}`);
+  writeFileSync(join(OUT, `${new Date().toISOString().replace(/[:.]/g, "-")}-retrieval.json`), JSON.stringify(rows, null, 1));
+}
+
 interface Row { id: string; group: string; q: string; route: string; outcome: Outcome; grade: Grade; ms: number; cost: number; calls: Call[]; unsure?: string }
 
 async function one(ai: Ai, cat: AskCatalog, p: Pairing, c: Case, decisions: Map<string, { d: Decision; calls: Call[] }>): Promise<Row> {
@@ -181,7 +222,7 @@ async function one(ai: Ai, cat: AskCatalog, p: Pairing, c: Case, decisions: Map<
       if (!hit) {
         const dc: Call[] = [];
         const swap: Record<string, string> = p.decision === DECISION_MODEL ? {} : { [DECISION_MODEL]: p.decision };
-        hit = { d: await decide(runner(ai, dc, swap), cat, c.q, c.ctx), calls: dc };
+        hit = { d: await decide(runner(ai, dc, swap), cat, c.q, c.ctx, flag("no-embed") ? undefined : embedder(ai)), calls: dc };
         decisions.set(key, hit);
       }
       d = hit.d;
@@ -265,6 +306,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   try {
+    if (flag("retrieval")) return await retrieval(ai, cat, valid);
     const probed = await probe(ai);
     if (flag("probe")) return;
     const reach = (m?: string) => !m || probed[m]?.startsWith("ok");

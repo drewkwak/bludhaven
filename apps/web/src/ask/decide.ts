@@ -6,6 +6,7 @@
 import { parseQuestion } from "../lib/parse";
 import { DATASETS } from "@bludhaven/catalog";
 import { datasetScore, type AskCatalog } from "./catalog";
+import { similar, type Embed } from "./vectors";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -56,19 +57,28 @@ const RANK_WORDS = /\b(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est
 /** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
 const EXTRA = 6;
 const EXTRA_MIN_SCORE = 2;
+/** Meaning match for a narrower dataset: its cosine similarity to the question must reach SIM_MIN
+ * and sit within SIM_BAND of the best narrower match, so a question about rent adds nothing. */
+export const SIM_MIN = 0.5;
+export const SIM_BAND = 0.06;
 
 /** The datasets the decision model chooses among: every tier 1 dataset, then a few narrower ones that
  * match at least two of the question's words. Tier 2 holds 400 city record sets, more than one choice
  * question can take (255), and loosely matched ones crowd out the right answer ("rent" pulled in
  * condo comparables), so only close matches join, marked as narrower. */
-export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datasets"]; narrow: Set<string> } {
+export function shortlist(cat: AskCatalog, q: string, sims?: [string, number][]): { list: AskCatalog["datasets"]; narrow: Set<string> } {
   const core = cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
   const seen = new Set(core.map((d) => d.id));
   // Words a tier 1 dataset already answers ("rents", "smoke shops") don't count toward a narrower match.
   let rest = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
   for (const w of core.flatMap((d) => d.words).sort((x, y) => y.length - x.length)) rest = rest.replaceAll(` ${w} `, " ").replaceAll(` ${w}s `, " ");
-  const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
-    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
+  const byWords = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
+    .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).map(([d]) => d);
+  // By meaning: close narrower matches first, then the word matches, up to EXTRA in all.
+  const narrowSims = (sims ?? []).filter(([id]) => !seen.has(id) && cat.byId.has(id));
+  const best = narrowSims[0]?.[1] ?? 0;
+  const byMeaning = narrowSims.filter(([, s]) => s >= SIM_MIN && s >= best - SIM_BAND).map(([id]) => cat.byId.get(id)!);
+  const extra = [...new Set([...byMeaning, ...byWords])].slice(0, EXTRA);
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
 
@@ -124,7 +134,7 @@ export function comparedPlaces(q: string, parsed: ReturnType<typeof parseQuestio
   return boros.length >= 2 ? boros.slice(0, 4) : undefined;
 }
 
-export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string, embed?: Embed): Promise<Decision> {
   if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
@@ -133,7 +143,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Muse Ember fills in the join`] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
-  const sl = shortlist(cat, q);
+  const sl = shortlist(cat, q, await similar(cat, embed, q));
   for (const d of sl.list) datasets[d.id] = `${describe(d)}${sl.narrow.has(d.id) ? ". A narrower city record set: choose it only when the question names exactly this" : ""}`;
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {

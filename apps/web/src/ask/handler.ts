@@ -11,6 +11,7 @@ import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import type { AskLedger } from "./ledger";
+import { embedderFor } from "./vectors";
 import type { PoolStatus } from "../lib/pool";
 import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
 
@@ -43,7 +44,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "10";
+const LOGIC = "11";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -223,7 +224,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return { answer, headers, why: failed, version };
   }
   try {
-    const d = await decide(run, cat, q, previous);
+    const d = await decide(run, cat, q, previous, embedderFor(e.AI!, e.AI_GATEWAY));
     for (const x of d.trace) step(x);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);

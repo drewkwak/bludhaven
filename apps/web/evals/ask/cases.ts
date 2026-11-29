@@ -1,4 +1,4 @@
-// Spike Ask-3: the 170 eval cases from the Ask plan ("The eval set"), in the plan's nine groups.
+// Spike Ask-3: the 170 eval cases from the Ask plan ("The eval set"), in the plan's nine groups, plus 22 narrower record sets in everyday words.
 // Each case is graded on the view Ask would open (the compiled C7 search), not on the model's words.
 //
 // expect fields, all optional; a field that is left out is not graded, except rank and nycha,
@@ -25,7 +25,7 @@ export interface Expect {
   join?: { dataset: string | string[]; cmp?: WhereCmp[] };
 }
 
-export type Group = "single" | "time" | "rank" | "join" | "place" | "refuse" | "inject" | "followup" | "lang";
+export type Group = "single" | "time" | "rank" | "join" | "place" | "refuse" | "inject" | "followup" | "lang" | "narrow";
 
 export interface Case {
   id: string;
@@ -44,6 +44,8 @@ const mk = (group: Group) => (q: string, expect: Expect, more: Partial<Case> = {
 const no = (group: Group) => (q: string, refuse: Refusal[], more: Partial<Case> = {}): Case => ({ id: `${group}-${String(++n).padStart(3, "0")}`, group, q, refuse, ...more });
 
 const single = mk("single");
+/** A narrower (tier 2) dataset asked for in other words than its name: the embedding shortlist's cases. */
+const narrow = mk("narrow");
 const time = mk("time");
 const rank = mk("rank");
 const join = mk("join");
@@ -253,6 +255,29 @@ export const CASES: Case[] = [
   lang("皇后区的噪音投诉", { dataset: "311x", cat: "noise", place: "queens" }),
   lang("曼哈顿哪里房租最便宜", { dataset: "rent", place: "manhattan", rank: "bottom" }),
   lang("唐人街的餐厅违规", { dataset: "restaurants", place: "chinatown" }),
+  // Narrower record sets in everyday words (tech radar pick 4). Cases whose dataset is not mapped are skipped.
+  narrow("where can I charge an electric car in Queens", { dataset: ["nyc-ev-fleet-station-network", "alternative-fuel-stations-in-new"], place: "queens" }),
+  narrow("free public internet spots in Brooklyn", { dataset: ["nyc-wi-fi-hotspot-locations", "linknyc-kiosk-locations"], place: "brooklyn" }),
+  narrow("where are the defibrillators in Manhattan", { dataset: "new-york-city-automated-external", place: "manhattan" }),
+  narrow("fire stations in the Bronx", { dataset: "fdny-firehouse-listing", place: "bronx" }),
+  narrow("neighborhood vegetable gardens in Brooklyn", { dataset: "greenthumb-garden-info", place: "brooklyn" }),
+  narrow("where do I drop off an old laptop for recycling", { dataset: "electronics-drop-off-locations" }),
+  narrow("construction projects that stopped halfway", { dataset: "dob-stalled-construction-sites" }),
+  narrow("buildings the city put heat sensors in", { dataset: "buildings-selected-for-the-heat" }),
+  narrow("public plazas in office buildings in Manhattan", { dataset: "privately-owned-public-spaces", place: "manhattan" }),
+  narrow("where are cooling towers that could spread legionnaires", { dataset: ["nyc-cooling-tower-registrations", "nyc-cooling-tower-system"] }),
+  narrow("where do people vote in Staten Island", { dataset: "voting-poll-sites", place: "staten island" }),
+  narrow("hotels in Queens", { dataset: "hotels-properties-citywide", place: "queens" }),
+  narrow("historic landmark buildings in Brooklyn", { dataset: "individual-landmark-sites", place: "brooklyn" }),
+  narrow("where can I get my taxes done for free", { dataset: "nyc-free-tax-prep-sites" }),
+  narrow("food stamp offices in the Bronx", { dataset: "directory-of-snap-centers", place: "bronx" }),
+  narrow("pre-k programs in Queens", { dataset: ["universal-pre-k-school-locations", "early-learn-project-sites"], place: "queens" }),
+  narrow("senior centers in the Bronx", { dataset: ["department-for-the-aging-senior", "department-for-the-aging-all", "older-adult-center-activities"], place: "bronx" }),
+  narrow("asbestos removal jobs in Manhattan", { dataset: "asbestos-control-program", place: "manhattan" }),
+  narrow("accidents at construction sites", { dataset: "construction-related-incidents" }),
+  narrow("public library branches in Queens", { dataset: "queens-library-branches", place: "queens" }),
+  narrow("toxic land cleanup sites in Brooklyn", { dataset: ["oer-cleanup-sites", "environmental-remediation-sites"], place: "brooklyn" }),
+  narrow("cell phone antennas on buildings in Manhattan", { dataset: "dob-cellular-antenna-filings", place: "manhattan" }),
 ];
 
-if (CASES.length !== 170) throw new Error(`expected 170 cases, have ${CASES.length}`);
+if (CASES.length !== 192) throw new Error(`expected 192 cases, have ${CASES.length}`);
