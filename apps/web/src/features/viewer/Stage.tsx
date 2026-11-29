@@ -175,9 +175,10 @@ export const Stage = forwardRef<StageApi, {
       else if (!z && focusRef.current?.bbox) m.fitBox(focusRef.current.bbox);
     };
     const stop = pictureFirst ? (void start(), () => {}) : whenQuiet(start);
+    // [ and ] rotate only while the map has focus, so single-key shortcuts never fire from
+    // elsewhere on the page (WCAG 2.1.4).
     const onKey = (e: KeyboardEvent) => {
-      const tag = (document.activeElement?.tagName ?? "").toLowerCase();
-      if (tag === "input" || tag === "textarea") return;
+      if (!box.current?.contains(document.activeElement)) return;
       if (e.key === "[" || e.key === "]") mapRef.current?.rotateBy(e.key === "]" ? 15 : -15);
     };
     addEventListener("keydown", onKey);
@@ -350,7 +351,8 @@ export const Stage = forwardRef<StageApi, {
       ) : null}
       {posterOn && poster ? <Poster p={poster} under={!!cap} /> : null}
       <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null, pictureFirst && (shown ? s.mapIn : s.mapWait))} role="application"
-        aria-label="Map of New York City. The dossier and the table give the same values." />
+        aria-label="Map of New York City. Arrow keys pan, plus and minus zoom, [ and ] rotate. The dossier and the table give the same values."
+        inert={search.view === "table" ? true : undefined} />
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
@@ -405,7 +407,7 @@ export const Stage = forwardRef<StageApi, {
         {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
         <div {...stylex.props(s.compass)}>
           <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
-          <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
+          <button type="button" aria-label="Compass. Click to face north. With the map focused, [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
               <circle cx="8" cy="8" r="7.5" fill="none" stroke={palettes.dark.noDataHatch} />

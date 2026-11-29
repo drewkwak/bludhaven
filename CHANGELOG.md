@@ -5,13 +5,48 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 23:23 — How a neighborhood has changed
+## 2026-11-28 23:56 — How a neighborhood has changed
 
 - Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its
   typical tract against the city's after inflation, then every yearly record count the neighborhood
   has enough of, in order of how far its change strayed from the city's. A citywide rise doesn't read
   as the neighborhood's own, and a row maps that dataset. Typed into the command line, both this and
   "Astoria vs Long Island City" now open these answers; naming rent still opens the rent map.
+
+## 2026-11-28 23:23 — Accessibility and security pass
+
+- Every page and state passes axe (WCAG 2.2 AA and best practices) with no violations, and Lighthouse
+  scores 100 for accessibility, best practices and SEO on the production build.
+- Buttons now show their designed colors and sizes. The CSS reset was unlayered, so it overrode
+  every StyleX rule on buttons and inputs; it now sits in the lowest cascade layer.
+- Keyboard: a "Skip to the dossier" link comes first; the map and the query show a focus ring;
+  every clickable row answers Enter and Space; [ and ] rotate only while the map has focus, and the
+  single-key "/" shortcut is gone (⌘K stays), so speech input can't trigger them by accident.
+- Screen readers: one h1 per page, a main landmark on error and empty pages, real column headers in
+  the table, the map hidden behind the table view, and the Casefile's small buttons at 24 px.
+- Pages are served with a nonce-based Content Security Policy that also enforces Trusted Types,
+  plus HSTS, nosniff, a strict referrer policy, a permissions policy (location only) and
+  framing denied. Turnstile is the one outside script allowed, for Ask's visitor check.
+
+## 2026-11-28 23:24 — The catalog lists every dataset
+
+- /catalog said "2 live datasets" because it read only the two manifests the map inlines. It now
+  reads every published manifest on the server (once per publish) and lists all of them: rent first,
+  then the datasets people ask about most, then the rest by name.
+- Each row's source, cadence and licence come with the page, so nothing shifts as it loads, and the
+  page no longer downloads the dataset details in the browser. The stale "next from the city's
+  inventory" line is gone, since those datasets are live.
+
+## 2026-11-28 22:44 — End-to-end and visual tests
+
+- Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
+  tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
+- They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
+  manifests, so Ask is tested against the real catalog size, plus invented building lots.
+- A fake model service stands in for Workers AI and rejects what the real models reject (more
+  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
+  without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
 
 ## 2026-11-28 23:16 — Two neighborhoods, side by side
 
@@ -90,6 +125,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
   Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
   how many share the cap. This applies to every ranked measure, not just rent.
+
 
 ## 2026-11-28 22:50 — Building and place pages stand on the map
 

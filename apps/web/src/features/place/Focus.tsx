@@ -14,6 +14,7 @@ import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
 import { useEventLanes } from "../timeline/events";
+import { onActivate } from "../../lib/activate";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
@@ -174,7 +175,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
             <tbody>
               {rank.rows.slice(Math.max(0, rank.rank - 3), rank.rank + 2).map((x, i) => (
                 <tr key={x.id} {...stylex.props(d.go, i > 0 && d.ruled, x.id === focus.id && d.me)} tabIndex={0}
-                  onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${x.id}`)}>
+                  onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={onActivate(() => onFocus(`nta:${x.id}`))}>
                   <td {...stylex.props(d.td, d.n)}>{rank.rows.indexOf(x) + 1}</td>
                   <td {...stylex.props(d.td)}>{x.name}</td>
                   <td {...stylex.props(d.td, d.v)}>{fmt(x.v)}</td>
@@ -193,7 +194,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
               <tr key={x.id} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled, lit?.has(x.id) && d.me)}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}
                 onFocus={() => linked.setListHover(x.id)} onBlur={() => linked.setListHover(null)}
-                onClick={() => onSelect(x.id)} onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}>
+                onClick={() => onSelect(x.id)} onKeyDown={onActivate(() => onSelect(x.id))}>
                 <td {...stylex.props(d.td)}>{places.tract[x.id]?.[0].replace("Census tract", "Tract") ?? x.id}</td>
                 <td {...stylex.props(d.td, d.v)}>
                   {x.v == null ? "–" : fmt(x.v)}
