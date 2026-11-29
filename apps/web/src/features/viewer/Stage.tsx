@@ -7,7 +7,7 @@
 // nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -97,11 +97,13 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
-  /** Draw the areas uncolored (cameras asked about alone). */
+  /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
   neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false }, ref) {
+  /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
+  simple?: boolean;
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -269,14 +271,28 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null);
+    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
-  }, [cameras, ready]);
+  }, [cameras, ready, plain]);
+  // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
+  const camFocus = useMemo(
+    () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
+    [cameras, search.q],
+  );
+  useEffect(() => {
+    if (ready && cameras) mapRef.current?.setCameraFocus(camFocus);
+  }, [camFocus, cameras, ready, plain]);
   useEffect(() => {
     if (!cam) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCam(null);
-    addEventListener("keydown", esc);
-    return () => removeEventListener("keydown", esc);
+    // Escape closes the card only; caught first and marked handled, so the command line doesn't
+    // also clear the question behind it.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setCam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
   }, [cam]);
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
@@ -437,7 +453,7 @@ export const Stage = forwardRef<StageApi, {
       ) : null}
       {quiet && poster ? (
         <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
-          <Poster p={poster} under={false} />
+          <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
         <Poster p={poster} under={!!cap} />
@@ -486,9 +502,9 @@ export const Stage = forwardRef<StageApi, {
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} onClose={() => setCam(null)} /></Suspense> : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
-        <div {...stylex.props(s.mode)} role="group" aria-label="View as">
+        {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
             <button key={v} type="button" title={v === "map" ? "Show the map" : "Show every area as a sortable table"} aria-pressed={search.view === v || (v === "map" && search.view === "chart")}
               onPointerEnter={v === "table" ? () => void loadTable() : undefined} onFocus={v === "table" ? () => void loadTable() : undefined}
@@ -496,16 +512,17 @@ export const Stage = forwardRef<StageApi, {
               {v === "map" ? "Map" : "Table"}
             </button>
           ))}
-        </div>
+        </div>}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
-        <div {...stylex.props(s.ro, markBest && s.roM)}>
+        {simple ? null : <div {...stylex.props(s.ro, markBest && s.roM)}>
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
-        </div>
+        </div>}
         <span {...stylex.props(s.sp)} />
         {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong, markBest && s.attrLongM)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort, markBest && s.attrShortM)}>OSM</span></a> : null}
+        {simple ? null : <>
         <div {...stylex.props(s.compass)}>
           <span {...stylex.props(s.brg, markBest && s.brgM)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. With the map focused, [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
@@ -518,6 +535,8 @@ export const Stage = forwardRef<StageApi, {
           </button>
         </div>
         {markBest ? (
+          <>
+          <span {...stylex.props(s.modeLab)} aria-hidden="true">Draw as</span>
           <div {...stylex.props(s.mode)} role="group" aria-label="Draw as">
             {([markBest, "areas"] as const).map((e) => {
               const on = (e === "areas") === (search.enc === "areas");
@@ -529,6 +548,7 @@ export const Stage = forwardRef<StageApi, {
               );
             })}
           </div>
+          </>
         ) : null}
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
@@ -538,6 +558,7 @@ export const Stage = forwardRef<StageApi, {
             </button>
           ))}
         </div>
+        </>}
       </div>
     </main>
   );
@@ -557,6 +578,7 @@ const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
@@ -619,6 +641,7 @@ const s = stylex.create({
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
@@ -680,9 +703,10 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
 const BOROUGH_LABEL = labelStyle(true);
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
-function Poster({ p, under }: { p: PosterView; under: boolean }) {
+/** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
+function Poster({ p, under, free = false }: { p: PosterView; under: boolean; free?: boolean }) {
   return (
-    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null)} aria-hidden="true">
+    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
         <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />

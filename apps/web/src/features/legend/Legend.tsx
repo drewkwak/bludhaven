@@ -31,13 +31,15 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
   paint?: AnswerPaint | null;
   encoding?: EncodingView;
   /** What an uncolored map shows instead, when it isn't NYCHA developments. */
   neutralText?: { title: string; sub: string };
+  /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
+  simple?: boolean;
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
@@ -151,13 +153,13 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
             <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
-            {eventFrame.categories.length > 1 ? (
+            {eventFrame.categories.length > 1 && !simple ? (
               <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
                 <option value="">All</option>
                 {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             ) : null}
-            {base != null ? (
+            {base != null && !simple ? (
               <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
                 <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
                 <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
@@ -167,7 +169,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
-              : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
+              : `Count per ${per}, ${eventFrame.period}${simple ? ". Lighter is more" : '. Add "rent" to your question to see rent with it'}`}
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
@@ -313,7 +315,7 @@ const s = stylex.create({
   legend: {
     position: "relative",
     display: "grid",
-    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(250px,320px) max-content", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateColumns: { default: "minmax(200px,1.4fr) minmax(290px,360px) max-content", [media.phone]: "minmax(0,1fr)" },
     alignItems: "center",
     gap: { default: "20px", [media.phone]: "4px" },
     paddingInline: "16px",
@@ -323,19 +325,19 @@ const s = stylex.create({
     minWidth: 0,
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
-  b: { fontWeight: t.w500, color: color.fg },
-  sub: { color: color.fg3, fontSize: t.sm, display: { default: "block", [media.phone]: "none" } },
-  ramp: { position: "relative", height: "38px" },
-  bars: { display: "flex", height: "10px", alignItems: "flex-end" },
+  b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg },
+  sub: { color: color.fg2, fontSize: t.md, display: { default: "block", [media.phone]: "none" } },
+  ramp: { position: "relative", height: "44px" },
+  bars: { display: "flex", height: "12px", alignItems: "flex-end" },
   barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },
   bar: { display: "block", width: "100%", backgroundColor: color.fg3, opacity: 0.55 },
   barNone: { opacity: 0.3 },
-  sw: { display: "flex", height: "8px", marginTop: "3px" },
+  sw: { display: "flex", height: "10px", marginTop: "3px" },
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
   none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "25px", fontSize: t.xs, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  tk: { position: "absolute", top: "29px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",
@@ -346,7 +348,7 @@ const s = stylex.create({
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   pending: { visibility: "hidden" },
-  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.sm, color: color.fg2, paddingBottom: "2px" },
+  keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.md, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
   kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },

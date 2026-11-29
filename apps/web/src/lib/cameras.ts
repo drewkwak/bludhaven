@@ -74,7 +74,7 @@ export interface CameraView {
     features: {
       type: "Feature";
       id: number;
-      properties: { op: number };
+      properties: { op: number; mk: number };
       geometry: { type: "Point"; coordinates: [number, number] };
     }[];
   };
@@ -82,7 +82,7 @@ export interface CameraView {
     type: "FeatureCollection";
     features: {
       type: "Feature";
-      properties: { op: number };
+      properties: { op: number; mk: number };
       geometry: { type: "Polygon"; coordinates: [number, number][][] };
     }[];
   };
@@ -97,13 +97,13 @@ export function cameraView(set: CameraSet): CameraView {
     points.push({
       type: "Feature",
       id: i,
-      properties: { op: c[3] },
+      properties: { op: c[3], mk: c[4] },
       geometry: { type: "Point", coordinates: [c[0], c[1]] },
     });
     if (c[2] != null)
       wedges.push({
         type: "Feature",
-        properties: { op: c[3] },
+        properties: { op: c[3], mk: c[4] },
         geometry: { type: "Polygon", coordinates: [wedge(c[0], c[1], c[2])] },
       });
   });
@@ -153,3 +153,23 @@ export function topNtas(by: Record<string, number[]>, places: Pick<Places, "nta"
     .sort((a, b) => b.n - a.n)
     .slice(0, k);
 }
+
+/** Cameras per maker over rows, most first; "Not recorded" and "unknown" fold into one line, last. */
+export function makersOf(set: CameraSet, rows: readonly CameraRow[]): { name: string; n: number }[] {
+  const by = new Map<string, number>();
+  for (const r of rows) {
+    const raw = set.makers[r[4]];
+    const name = !raw || /^(not recorded|unknown)$/i.test(raw) ? "Not recorded" : raw;
+    by.set(name, (by.get(name) ?? 0) + 1);
+  }
+  return [...by].map(([name, n]) => ({ name, n })).sort((a, b) => (a.name === "Not recorded" ? 1 : b.name === "Not recorded" ? -1 : b.n - a.n));
+}
+
+/** The makers a question names, as indexes into the set's makers: Flock's for "flock cameras". */
+export const makersAsked = (set: Pick<CameraSet, "makers">, q: string) =>
+  asksFlock(q) ? set.makers.flatMap((m, i) => (/flock/i.test(m) ? [i] : [])) : [];
+
+/** "Flock cameras", "deflock": the question names Flock Safety's readers. */
+export const asksFlock = (q: string) => /\b(de)?flock\b/i.test(q);
+/** "Surveillance cameras", "security cameras", "CCTV": wider than what the set maps. */
+export const asksAllCameras = (q: string) => /\b(surveillance|security|cctv)\b/i.test(q);

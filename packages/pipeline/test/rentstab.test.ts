@@ -1,8 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { decodeCube, encodeCube } from "@bludhaven/schema";
-import { cubeYears, stabLost } from "../src/buildings/rentstab";
+import { cubeYears, doubledYears, stabLost } from "../src/buildings/rentstab";
 
 describe("rent-stabilized units", () => {
+  test("a single bill year read twice comes back to the count around it (QA-109)", () => {
+    const r = (bbl: string, y: number, u: number) => ({ bbl, y, u });
+    expect(doubledYears([r("a", 2016, 70), r("a", 2017, 140), r("a", 2018, 70), r("a", 2019, 70)])).toEqual([r("a", 2017, 70)]);
+    // A doubling that lasts, a missing year beside it, a lot boundary, and zero units are all left alone.
+    expect(doubledYears([r("b", 2016, 10), r("b", 2017, 20), r("b", 2018, 20)])).toEqual([]);
+    expect(doubledYears([r("c", 2015, 10), r("c", 2017, 20), r("c", 2018, 10)])).toEqual([]);
+    expect(doubledYears([r("d", 2016, 10), r("e", 2017, 20), r("e", 2018, 10)])).toEqual([]);
+    expect(doubledYears([r("f", 2016, 0), r("f", 2017, 0), r("f", 2018, 0)])).toEqual([]);
+  });
+
   test("lost list ranks by units lost and keeps only lots that lost some", () => {
     const rows = stabLost([
       { bbl: "1", a: "1 A ST", first: 40, last: 10 },

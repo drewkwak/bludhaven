@@ -38,8 +38,8 @@ export interface AreaState {
 
 /** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
 export interface CameraLayer {
-  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
-  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number; mk?: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number; mk?: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
   colors: readonly string[];
 }
 
@@ -208,6 +208,9 @@ export class RentMap {
     this.syncLabels();
     this.bindPointer();
     this.booted = true;
+    // A map opened at a URL's view hasn't moved yet: report where it is, so the scale and center
+    // readouts don't keep the landing view's (QA-110: "5 km" at street zoom).
+    this.emitMove();
   }
 
   private addAreaLayers() {
@@ -306,7 +309,7 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      const cam = this.camAt(e.point);
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
@@ -341,9 +344,10 @@ export class RentMap {
     });
     m.on("click", (e) => {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
-      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
+      const cam = this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y } : null);
-      if (cam) return;
+      if (cam || this.camOnly) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
@@ -352,15 +356,38 @@ export class RentMap {
   }
 
   private camOn = false;
+  /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
+  private camOnly = false;
+
+  /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
+  private camAt(pt: maplibregl.Point, touch = false) {
+    if (!this.camOn) return undefined;
+    const r = touch ? 22 : 14;
+    const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["camp"] });
+    let best: (typeof hits)[number] | undefined;
+    let bd = Infinity;
+    for (const h of hits) {
+      const g = h.geometry as { type: string; coordinates: [number, number] };
+      if (g.type !== "Point") continue;
+      const p = this.map.project(g.coordinates);
+      const d = Math.hypot(p.x - pt.x, p.y - pt.y);
+      if (d <= r && d < bd) {
+        best = h;
+        bd = d;
+      }
+    }
+    return best;
+  }
 
   /**
    * Cameras over everything: wedges (from street zoom, faint) under 1 px-ringed pins, colored by
    * who runs each. null removes them.
    */
-  setCameras(c: CameraLayer | null) {
+  setCameras(c: CameraLayer | null, only = false) {
     if (!this.booted) return;
     const m = this.map;
     this.camOn = !!c;
+    this.camOnly = !!c && only;
     const empty = { type: "FeatureCollection" as const, features: [] };
     const color: unknown[] = ["match", ["get", "op"]];
     (c?.colors ?? []).forEach((x, i) => color.push(i, x));
@@ -383,12 +410,28 @@ export class RentMap {
         id: "camp", type: "circle", source: "camp",
         paint: {
           "circle-color": colorExpr,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 3, 16, 5],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
           "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
         },
       });
     }
     for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
+  }
+
+  /**
+   * Cameras by the makers a question names stay bright and the rest dim, so "flock cameras" shows
+   * which dots are Flock (QA-121). An empty list shows every camera at full strength.
+   */
+  setCameraFocus(makers: readonly number[]) {
+    const m = this.map;
+    if (!m.getLayer("camp")) return;
+    const on = makers.length ? (["in", ["get", "mk"], ["literal", [...makers]]] as maplibregl.ExpressionSpecification) : true;
+    const pick = (a: number, b: number) => (makers.length ? (["case", on, a, b] as maplibregl.ExpressionSpecification) : a);
+    m.setPaintProperty("camp", "circle-opacity", pick(1, 0.22));
+    m.setPaintProperty("camp", "circle-stroke-opacity", pick(1, 0.22));
+    m.setPaintProperty("camw", "fill-opacity", makers.length
+      ? (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, ["case", on, 0.32, 0.06]] as maplibregl.ExpressionSpecification)
+      : (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] as maplibregl.ExpressionSpecification));
   }
 
   /** The two-variable color on the areas (ADR 0019), by each area's `b`. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_SEARCH, parseSearch, type ViewSearch } from "@bludhaven/schema";
-import { changesQuestion, freshBase, nextSearch } from "../src/lib/viewState";
+import { changesQuestion, freshBase, nextSearch, withSimple } from "../src/lib/viewState";
 import { viewOfQuery } from "../src/lib/queryView";
 
 // A view with every question field set, as after a few questions in a row.
@@ -147,6 +147,23 @@ describe("the map shows what a query answers", () => {
     );
     expect(v).toEqual({ sel: ["nta:MN1001", "nta:MN1101"], level: "nta" });
   });
+  test("a verdict on a place in parts focuses the whole place, not a comparison (QA-92, QA-93)", () => {
+    const v = viewOfQuery(
+      {
+        op: "compare",
+        entities: [
+          { kind: "nta", id: "BK0401" },
+          { kind: "nta", id: "BK0402" },
+          { kind: "city", id: "nyc" },
+        ],
+        measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }],
+        time: { kind: "latest" },
+        norm: { kind: "per", denominator: "residents" },
+      },
+      published,
+    );
+    expect(v).toEqual({ focus: "nta:BK0401+BK0402", level: "nta" });
+  });
   test("a borough scope focuses it", () => {
     expect(
       viewOfQuery(
@@ -215,5 +232,15 @@ describe("the map shows what a query answers", () => {
         {},
       ),
     ).toEqual({});
+  });
+});
+
+describe("withSimple", () => {
+  test("keeps workspace answers and a building's sunlight simple; other pages open as they are", () => {
+    expect(withSimple("/?q=x")).toBe("/?q=x&simple=1");
+    expect(withSimple("/b/3018520001?a=475+Tompkins+Ave#sunlight")).toBe("/b/3018520001?a=475+Tompkins+Ave&simple=1#sunlight");
+    expect(withSimple("/b/3018520001#sunlight")).toBe("/b/3018520001?simple=1#sunlight");
+    expect(withSimple("/b/3018520001")).toBe("/b/3018520001");
+    expect(withSimple("/biz/123")).toBe("/biz/123");
   });
 });

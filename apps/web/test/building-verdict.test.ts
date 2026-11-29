@@ -46,7 +46,9 @@ test("clearly worse on two records reads 'Think twice', naming them", () => {
 
 test("one or two records are noise, not a verdict", () => {
   const lots = { "3000000001": lot("2 OK ST", 10, { "bedbug.units": [[2025, 2]] }), ...neighbors({}) };
-  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug.units")!.side).not.toBe("worse");
+  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug.units")!.side).not.toBe(
+    "worse",
+  );
 });
 
 test("too few neighbors, or no homes on record, says so instead of guessing", () => {
@@ -64,7 +66,7 @@ test("each row says its comparison in words, with no agency names", async () => 
     ...neighbors({ hpdviol: [[2025, 1]] }),
   };
   const v = verdictOf(lots, "3000000001", 2024, 2026)!;
-  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!)).toBe("about 15 times its block per home");
+  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!)).toBe("about 15 times its block, per home");
   expect(versusWords(v.lanes.find((l) => l.lane === "evict")!)).toBe("none here or on its block");
   for (const w of Object.values(LANE_WORDS)) expect(w).not.toMatch(/\bHPD\b|class [ABC]/);
 });
@@ -76,4 +78,12 @@ test("a judgment about a building is a verdict question; a count or a neighborho
   expect(verdictQuestion("any red flags at 1200 Bedford Ave")).toBe(true);
   expect(verdictQuestion("is 475 Tompkins Ave in a safe neighborhood")).toBe(false);
   expect(verdictQuestion("how many evictions at 475 Tompkins Ave")).toBe(false);
+});
+
+test('asked from a building\'s page, "is this a good building" is about that building (QA-94)', async () => {
+  const { lotPlan } = await import("../src/lib/askLocal");
+  expect(lotPlan("is this a good building to rent in?", "3018520001")).toEqual({ bbls: ["3018520001"] });
+  expect(lotPlan("should I rent here?", "3018520001")).toEqual({ bbls: ["3018520001"] });
+  expect(lotPlan("is it a well run building", "3018520001")).toEqual({ bbls: ["3018520001"] });
+  expect(lotPlan("is this neighborhood safe", "3018520001")).toBeUndefined();
 });

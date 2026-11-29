@@ -5,8 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { loadManifest, useAsync, type Places } from "../../lib/data";
-import { eventFrame } from "../../lib/eventFrame";
+import { useAsync, type Places } from "../../lib/data";
+import { ntaRates } from "../../lib/placeFacts";
 import {
   placeCall,
   placeReasons,
@@ -16,7 +16,7 @@ import {
   versusCity,
   type MeasureRead,
 } from "../../lib/placeVerdict";
-import { loadAcs, ratesPer } from "../../lib/rates";
+import { loadAcs } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 
@@ -47,24 +47,11 @@ export function PlaceVerdict({
     if (!acs) return null;
     const reads = await Promise.all(
       t.measures.map(async (m) => {
-        const man = await loadManifest(boot.root, boot.datasets, m.dataset);
-        if (!man) return null;
-        // The latest whole year, so a few months of this year don't read as a quiet place.
-        let ef = await eventFrame(man, 9999, m.cat, undefined, "nta");
-        if (ef && ef.partial === ef.year && ef.years.includes(ef.year - 1))
-          ef = await eventFrame(man, ef.year - 1, m.cat, undefined, "nta");
-        if (!ef || ef.level !== "nta" || (m.cat && ef.cat !== m.cat)) return null;
-        const rows = ratesPer(
-          acs,
-          "nta",
-          "residents",
-          ef.frame.ids.flatMap((id, i) => {
-            const v = ef.frame.areas[i]!.value;
-            return v == null ? [] : [{ id, v }];
-          }),
-        );
+        const r = await ntaRates(boot, acs, places, { ...m, per: "residents" }).catch(() => null);
+        if (!r) return null;
+        const rows = r.rows;
         const read = readMeasure(m.cat ? `${m.dataset}.${m.cat}` : m.dataset, m.words, rows, ids);
-        return read ? { read, period: ef.period, rows } : null;
+        return read ? { read, period: r.period, rows } : null;
       }),
     );
     const ok = reads.filter((x): x is NonNullable<typeof x> => !!x);
@@ -95,7 +82,7 @@ export function PlaceVerdict({
     nav(
       {
         layers: [first.read.key.split(".")[0] as LayerId, "boro"],
-        sel: ids.map((x) => `nta:${x}`),
+        ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
         level: "nta",
         cat: first.read.key.split(".")[1],
         query: undefined,
@@ -106,7 +93,7 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`Verdict · ${name} · per resident against the city${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with all of NYC, per person${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>
@@ -123,7 +110,7 @@ export function PlaceVerdict({
             ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
             : !d.ms.length
               ? `There aren't records for ${name} to compare with the city.`
-              : `Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
+              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
       }
       note={
         d?.ms.length

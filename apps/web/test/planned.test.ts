@@ -1,0 +1,141 @@
+import { expect, test } from "bun:test";
+import { encodeRing, footCellOf, type FootCell } from "@bludhaven/schema/footprints";
+import { blockers, sunDay, wallCells, withPlanned } from "../src/features/dossier/stage/hologram/sun";
+import { buildScene, PLAN_FRAME_M } from "../src/features/dossier/stage/hologram/scene";
+import { sunWork } from "../src/features/dossier/stage/hologram/sunwork";
+
+// A three-story building on an open street, and a 17-story building planned 40 m to its south.
+const LON = -73.9517,
+  LAT = 40.6504;
+const M = { x: 84_421, y: 111_035 };
+const at = (dx: number, dy: number): [number, number] => {
+  const x = (LON + 74.3) * M.x + dx,
+    y = (LAT - 40.45) * M.y + dy;
+  return [x, y];
+};
+const box = (dx: number, dy: number, w: number, d: number) => [
+  at(dx, dy),
+  at(dx + w, dy),
+  at(dx + w, dy + d),
+  at(dx, dy + d),
+];
+const [x0, y0] = at(-6, -8);
+const c = footCellOf(x0, y0);
+const cells: FootCell[] = [{ v: 1, c, b: [["3051050014", 110, 0, [encodeRing(box(-6, -8, 12, 16), c)]]] }];
+const lotRing = box(-15, -75, 30, 30);
+const pc = footCellOf(lotRing[0]![0], lotRing[0]![1]);
+const planned = [{ heightM: 54.6, stories: 17, cell: pc, rings: [encodeRing(lotRing, pc)] }];
+const lot = { bbl: "3051050014", lon: LON, lat: LAT, floors: 3, open: [] };
+
+test("a planned building becomes a box at its permitted height, and the camera frames it", () => {
+  const plain = buildScene(cells, lot)!;
+  const s = buildScene(cells, { ...lot, planned })!;
+  expect(s.plans).toHaveLength(1);
+  expect(s.plans![0]!.z1).toBeCloseTo(54.6, 5);
+  expect(s.plans![0]!.d).toBeLessThan(PLAN_FRAME_M);
+  expect(s.frameTop).toBeCloseTo(54.6, 5);
+  expect(s.view).toBeGreaterThan(plain.view);
+  // The street as it stands is the same with or without plans.
+  expect(s.prisms).toHaveLength(plain.prisms.length);
+});
+
+test("with the planned building standing, the south wall loses winter sun and never gains any", () => {
+  const s = buildScene(cells, { ...lot, planned })!;
+  const B = blockers(s.prisms);
+  const walls = wallCells(s, B);
+  const d = sunDay("2026-12-21", LAT, LON, walls, s.floors, B);
+  const w = withPlanned(d, walls, s.floors, blockers(s.plans!));
+  const sum = (rows: readonly Uint8Array[]) => rows.reduce((a, r) => a + r.reduce((x, v) => x + v, 0), 0);
+  expect(sum(w.lit)).toBeLessThan(sum(d.lit));
+  w.lit.forEach((row, i) => row.forEach((v, k) => v && expect(d.lit[i]![k]).toBe(1)));
+  // June's high sun clears it.
+  const j = sunDay("2026-06-21", LAT, LON, walls, s.floors, B);
+  expect(sum(withPlanned(j, walls, s.floors, blockers(s.plans!)).floors)).toBe(sum(j.floors));
+});
+
+test("the sun work reports kept sun only with plans on, and marks lost cells in the layer", () => {
+  const s = buildScene(cells, { ...lot, planned })!;
+  const work = sunWork(s, cells, { lat: LAT, lon: LON });
+  work.more([]);
+  const off = work.day("2026-12-21")!;
+  expect(off.kept).toBeNull();
+  expect(work.layer(12 * 60)!.plans).toBeNull();
+  const on = work.day("2026-12-21", true)!;
+  expect(on.kept).toHaveLength(on.floors.length);
+  const lost = on.floors.some((f, i) => f.some((v, k) => v && !on.kept![i]![k]));
+  expect(lost).toBe(true);
+  const layers = on.minutes.map((m) => work.layer(m)!);
+  expect(layers.some((l) => l.lit.includes(2))).toBe(true);
+  expect(layers[0]!.plans).toHaveLength(1);
+  // The page's brief: hours per floor, bottom first, and fewer with the planned building standing;
+  // working it out leaves the view's own layer as it was.
+  const before = work.layer(12 * 60)!.lit.join();
+  const b = work.brief("2026-12-21")!;
+  expect(b.hours).toHaveLength(on.floors.length);
+  expect(b.kept!.every((h, i) => h <= b.hours[i]!)).toBe(true);
+  expect(b.kept!.some((h, i) => h < b.hours[i]!)).toBe(true);
+  expect(work.layer(12 * 60)!.lit.join()).toBe(before);
+});
+
+test("sunlight and new-building questions about a building open its Sunlight section", async () => {
+  const { sunQuestion, plannedQuestion, sunHref } = await import("../src/lib/askLocal");
+  for (const q of [
+    "how much sun does 475 Tompkins Ave get",
+    "is this apartment sunny",
+    "does 475 Tompkins get natural light",
+    "is 475 tompkins ave dark",
+  ])
+    expect([q, sunQuestion(q)]).toEqual([q, true]);
+  for (const q of ["who owns 475 Tompkins Ave", "rats in Sunset Park", "is 475 Tompkins a good building"])
+    expect([q, sunQuestion(q)]).toEqual([q, false]);
+  for (const q of [
+    "is anything being built near 475 Tompkins Ave?",
+    "is a tower going up next to me",
+    "new buildings near 475 Tompkins Ave",
+  ])
+    expect([q, plannedQuestion(q)]).toEqual([q, true]);
+  // The block's DOB filings answer these, as before; and a rising count is not a building.
+  for (const q of [
+    "is there construction planned next door",
+    "is crime going up near 475 Tompkins Ave",
+    "is rent going up on this block",
+  ])
+    expect([q, plannedQuestion(q)]).toEqual([q, false]);
+  expect(sunHref("3018520001", "475 Tompkins Ave")).toBe("/b/3018520001?a=475+Tompkins+Ave#sunlight");
+});
+
+test("the sun view opens on the moment that shows the point", async () => {
+  const { telling } = await import("../src/features/dossier/stage/hologram/days");
+  const minutes = [600, 610, 620, 630, 640, 650];
+  // Floor 1 is in sun 600-640, floor 2 all day; the planned building takes floor 1's sun at 620-630 and floor 2's at 630.
+  const floors = [[1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]];
+  const kept = [[1, 1, 0, 0, 1, 0], [1, 1, 1, 0, 1, 1]];
+  expect(telling({ minutes, floors, kept }, "loss")).toBe(630);
+  // Most floors in sun from 600 to 640: the middle of that stretch.
+  expect(telling({ minutes, floors, kept: null }, "sun")).toBe(620);
+  // A planned building that takes nothing falls back to the sunniest moment.
+  expect(telling({ minutes, floors, kept: floors }, "loss")).toBe(620);
+});
+
+test("a plain call on the winter sun", async () => {
+  const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
+  expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
+  expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
+  expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
+});
+
+test("the Sunlight box and the 3D label share one answer for what a planned building takes (QA-115)", async () => {
+  const { floorWords, lossWords, planLoss } = await import("../src/features/dossier/stage/hologram/days");
+  expect(planLoss([2, 3, 4], [2, 3, 4])).toBeNull();
+  // 20 minutes off floor 3 only: named, in minutes, not rounded away to nothing
+  const small = planLoss([2, 3, 4], [2, 3, 4 - 1 / 3])!;
+  expect(small).toMatchObject({ floor: 3, every: false });
+  expect(lossWords(small.lost)).toBe("about 20 minutes");
+  // within ten minutes of the most, the lower floor is named
+  expect(planLoss([4, 4, 4], [2.5, 2.4, 3])!).toMatchObject({ floor: 1, every: true });
+  expect(lossWords(1.5)).toBe("about 1½ hours");
+  expect(lossWords(1)).toBe("about 1 hour");
+  expect(floorWords(1)).toBe("the ground floor");
+  expect(floorWords(4)).toBe("floor 4");
+});

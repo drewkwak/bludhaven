@@ -57,7 +57,8 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
   const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
-  const catOk = cat && cats.some((x) => x.key === cat) ? cat : undefined;
+  // A category, or a measure the dataset publishes as its own cube (collisions' pedestrians_injured).
+  const catOk = cat && (cats.some((x) => x.key === cat) || m.cubes[`${headName}.${cat}`]) ? cat : undefined;
   const catName = catOk ? `${headName}.${catOk}` : undefined;
   const c = (catName && m.cubes[catName]) || head;
   const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);

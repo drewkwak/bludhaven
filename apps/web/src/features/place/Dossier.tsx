@@ -543,7 +543,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
 function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, ev }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry; ev?: EventFrame }) {
   const a = fr.areas[selIndex]!;
   const n = places?.nta[id];
-  const kind = r.info.level === "nta" ? "Neighborhood (NTA 2020)" : "ZIP code (ZCTA 2020)";
+  const kind = r.info.level === "nta" ? "Neighborhood" : "ZIP code";
   return (
     <div>
       <div {...stylex.props(s.dh)}>

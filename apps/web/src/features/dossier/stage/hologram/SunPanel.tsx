@@ -6,6 +6,8 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { clock, floorsShown, hoursText, SUN_STEP } from "./sun";
+import { hologram } from "@bludhaven/ui/tokens/hologram";
+import type { PlanNear } from "../../types";
 import type { DaySummary } from "./sunwork";
 import type { SunDayChoice, SunKey } from "./days";
 
@@ -20,6 +22,9 @@ export default function SunPanel({
   minute,
   onMinute,
   d,
+  planned = [],
+  plans = false,
+  onPlans,
 }: {
   days: SunDayChoice[];
   chosen: SunKey;
@@ -28,6 +33,10 @@ export default function SunPanel({
   onMinute: (m: number) => void;
   /** The chosen day worked out; null while it is being worked out. */
   d: DaySummary | null;
+  /** Planned buildings nearby (ADR 0025), whether they stand in the view, and the switch. */
+  planned?: PlanNear[];
+  plans?: boolean;
+  onPlans?: (on: boolean) => void;
 }) {
   const [playing, setPlaying] = useState(false);
   const [still] = useState(
@@ -60,17 +69,21 @@ export default function SunPanel({
   const span = d ? d.sunset - d.sunrise : 1;
   const x = (m: number) => `${(((m - (d?.sunrise ?? 0)) / span) * 100).toFixed(3)}%`;
   const shown = d ? floorsShown(d.floors.length) : [];
+  // Each run of sun on a floor; with planned buildings standing, the runs they take are marked lost.
   const lane = (f: number) => {
     const row = d!.floors[f - 1] ?? [];
-    const segs: [number, number][] = [];
+    const keep = d!.kept?.[f - 1];
+    const segs: [number, number, boolean][] = [];
     row.forEach((v, k) => {
       if (!v) return;
       const m = d!.minutes[k]!;
+      const lost = !!keep && !keep[k];
       const last = segs.at(-1);
-      if (last && last[1] === m) last[1] = m + SUN_STEP;
-      else segs.push([m, m + SUN_STEP]);
+      if (last && last[1] === m && last[2] === lost) last[1] = m + SUN_STEP;
+      else segs.push([m, m + SUN_STEP, lost]);
     });
-    return { segs, hours: (row.reduce((a, v) => a + v, 0) * SUN_STEP) / 60 };
+    const hrs = (r: readonly number[]) => (r.reduce((a, v) => a + v, 0) * SUN_STEP) / 60;
+    return { segs, hours: hrs(row), kept: keep ? hrs(keep) : null };
   };
   const ticks = d
     ? [
@@ -105,6 +118,16 @@ export default function SunPanel({
             </button>
           ))}
         </div>
+        {planned.length && onPlans ? (
+          <button
+            type="button"
+            aria-pressed={plans}
+            onClick={() => onPlans(!plans)}
+            {...stylex.props(s.chip, s.planChip, plans && s.chipOn)}
+          >
+            With planned building
+          </button>
+        ) : null}
         {d && !still ? (
           <button
             type="button"
@@ -144,15 +167,28 @@ export default function SunPanel({
                   <span {...stylex.props(s.fl)}>Floor {f}</span>
                   <div
                     {...stylex.props(s.track)}
-                    aria-label={`Floor ${f}: ${hoursText(l.hours)} of direct sun`}
+                    aria-label={`Floor ${f}: ${hoursText(l.hours)} of direct sun${l.kept != null ? `, ${hoursText(l.kept)} with the planned building` : ""}`}
                     role="img"
                   >
-                    {l.segs.map(([a, b]) => (
-                      <i key={a} {...stylex.props(s.seg, s.at(x(a), x(b)))} />
-                    ))}
+                    {l.segs.map(([a, b, lost]) =>
+                      lost ? (
+                        <i key={a} style={{ backgroundImage: hologram.sunLostFill }} {...stylex.props(s.lost, s.at(x(a), x(b)))} />
+                      ) : (
+                        <i key={a} {...stylex.props(s.seg, s.at(x(a), x(b)))} />
+                      ),
+                    )}
                     <i {...stylex.props(s.now, s.left(x(Math.min(d.sunset, Math.max(d.sunrise, minute)))))} />
                   </div>
-                  <span {...stylex.props(s.hrs)}>{hoursText(l.hours)}</span>
+                  <span {...stylex.props(s.hrs)}>
+                    {l.kept != null ? (
+                      <>
+                        {hoursText(l.hours)} →{" "}
+                        <span {...stylex.props(l.kept < l.hours && s.less)}>{hoursText(l.kept)}</span>
+                      </>
+                    ) : (
+                      hoursText(l.hours)
+                    )}
+                  </span>
                 </div>
               );
             })}
@@ -170,6 +206,7 @@ export default function SunPanel({
             <table {...stylex.props(s.table)}>
               <caption {...stylex.props(s.tcap)}>
                 Hours of direct sun on {choice.label}, on the sunniest part of each side
+                {d.kept ? ", as the street stands today" : ""}
               </caption>
               <thead>
                 <tr>
@@ -207,6 +244,9 @@ export default function SunPanel({
             every {SUN_STEP} minutes. City records don't say which way an apartment faces, so each side is shown on its
             own. Roofs are flat in the data, and trees, awnings and window recesses are not in it, so real direct light
             is a little less than shown, never more.
+            {d.kept
+              ? " The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take. Plans change, and some approved and permitted buildings are never built."
+              : ""}
           </p>
         </>
       ) : null}
@@ -247,7 +287,7 @@ const s = stylex.create({
   chipOn: { backgroundColor: color.raise, color: color.fg, borderColor: color.fg3 },
   grid: {
     display: "grid",
-    gridTemplateColumns: "72px minmax(0, 1fr) 56px",
+    gridTemplateColumns: "72px minmax(0, 1fr) auto",
     columnGap: "12px",
     rowGap: "4px",
     alignItems: "center",
@@ -258,10 +298,13 @@ const s = stylex.create({
   fl: { fontSize: t.sm, color: color.fg2 },
   track: { position: "relative", height: "10px", backgroundColor: color.raise },
   seg: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.sun, opacity: 0.85 },
+  lost: { position: "absolute", top: 0, bottom: 0, outline: `1px solid ${color.sun}`, outlineOffset: "-1px", opacity: 0.8 },
+  less: { color: color.sun, fontWeight: t.w600 },
+  planChip: { borderStyle: "dashed" },
   at: (l: string, r: string) => ({ left: l, right: `calc(100% - ${r})` }),
   left: (l: string) => ({ left: l }),
   now: { position: "absolute", top: "-3px", bottom: "-3px", width: "1px", backgroundColor: color.fg },
-  hrs: { fontSize: t.sm, color: color.fg, textAlign: "right", fontVariantNumeric: "tabular-nums" },
+  hrs: { fontSize: t.sm, color: color.fg, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", minWidth: "56px" },
   axis: { position: "relative", height: "18px", fontSize: t.xs, color: color.fg3 },
   tick: { position: "absolute", transform: "translateX(-50%)", whiteSpace: "nowrap" },
   table: {

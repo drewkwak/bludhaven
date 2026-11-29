@@ -8,7 +8,7 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  await expect(list.getByRole("option")).toHaveCount(7);
+  await expect(list.getByRole("option")).toHaveCount(9);
   await expect(page.getByRole("link", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
@@ -21,8 +21,8 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "11216" is the fourth example.
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  // "11216" is the sixth example.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/z\/11216$/);
 });
@@ -46,11 +46,22 @@ test("an address inside a question opens its building", async ({ page }) => {
   // The chips and the legend are about the building, not citywide rent (QA-86).
   const chips = page.getByRole("group", { name: "The question, as chips" });
   await expect(chips).toContainText("building records");
-  await expect(chips).toContainText("475 Tompkins Ave, Brooklyn");
+  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
+});
+
+test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
+  await open(page, "/?explore=1");
+  // The search box says it can answer this before anyone asks.
+  await expect(commandLine(page)).toHaveAttribute("placeholder", /sunlight/);
+  await commandLine(page).fill("how much sun does 475 Tompkins Ave get?");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Enter on an address before the suggestions arrive still opens it", async ({ page }) => {
@@ -98,6 +109,31 @@ test("a question from the guide opens as the answer on its own; Explore the data
   await expect(page).toHaveURL(/explore=1/);
   await expect(page).not.toHaveURL(/simple=1/);
   await expect(page.getByRole("group", { name: "The question, as chips" })).toBeVisible();
+});
+
+test("Enter on the empty blank asks for an address instead of answering the example (QA-107)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByLabel("Address").press("Enter");
+  await expect(guide).toContainText("Type one first");
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(guide.getByLabel("Address")).toBeFocused();
+});
+
+test("the Sunlight goal opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByRole("radio", { name: /Sunlight/ }).check();
+  await guide.getByLabel("Address").fill("475 Tompkins Ave");
+  await guide.getByLabel("Address").press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001\?.*simple=1.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#sunlight")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
+  await expect(page.locator("#card")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
+  await expect(page).not.toHaveURL(/simple=1/);
+  await expect(page.locator("#card")).toBeVisible();
 });
 
 test("an address in the building blank asks for that building's verdict", async ({ page }) => {

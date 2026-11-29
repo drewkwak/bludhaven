@@ -13,6 +13,7 @@ import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { Spark } from "./Spark";
 import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
 
 const SEASONS = 7;
 const COLS = "minmax(0,1fr) 72px";
@@ -41,6 +42,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
     return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length };
   }, [bbl]).data;
   const here = d?.address ? titleCase(d.address) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Heat and hot water: ${here}` : undefined);
   const cur = d?.open ? d.seasons[d.seasons.length - 1] : undefined;
   const total = d?.seasons.reduce((a, x) => a + x.n, 0) ?? 0;
   const worst = d?.seasons.reduce((a, x) => (x.n > a.n ? x : a), d.seasons[0]!);

@@ -1,6 +1,7 @@
 // The Lens bar (interaction model v4): the question as chips that read like a sentence,
 // Measure · Where · When, plus the stacked steps. Every chip is a menu that edits URL state directly,
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
+import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +19,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 import { addressesIn } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 import { measuresOf } from "../../lib/profileRef";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
@@ -30,9 +32,13 @@ const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brookly
 export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
 export interface Section { title?: string; items: Item[] }
 
-export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
+export function LensBar({ search, r, nav, places, live, ev, inputRef, here, drawn }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** The page a question was handed from (lib/handoff): its building's name, when the query is about it. */
+  here?: { ref: string; label: string };
+  /** The title of what a panel answer drew on the map: the Measure chip says it, not the dataset's name (QA-89). */
+  drawn?: string;
 }) {
   const go = (p: Partial<ViewSearch>) => nav(p, { push: true });
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
@@ -85,7 +91,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     return places?.nta[id]?.[0] ?? (kind === "zip" ? `ZIP ${id}` : id);
   };
   const focusName = (() => {
-    if (search.sel.length > 1) return search.sel.map(nameOf).join(" vs ");
+    if (search.sel.length > 1) return placeList(search.sel.map(nameOf));
     if (sel) {
       const [kind, id] = sel.split(":") as [string, string];
       const tr = places?.tract[id];
@@ -139,16 +145,20 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // A panel answer whose measures aren't the map's layer ("safest neighborhood": felonies, shootings,
   // pedestrians hurt) names its own measures, so the chips never claim rent under it.
   const asked = search.query && !primary ? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))] : [];
-  const askedLabel = asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
+  const askedLabel = drawn && asked.length ? lowerName(drawn) : asked.some((d) => d !== "rent") ? asked.slice(0, 3).map((d) => lowerName(LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? NOT_LAYER[d] ?? d)).join(" + ") : undefined;
   // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
   const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
-  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  // Named as typed, else as the building page it was asked from, else plainly.
+  const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
+  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
   const measureLabel = several
-    ? several.map((m) => lowerName(LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset)).join(", ")
+    ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
+      // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
+      `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";

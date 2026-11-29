@@ -60,3 +60,21 @@ test("an unknown business id is a clear miss", async ({ page }) => {
   await open(page, "/biz/12345678");
   await expect(page.getByText("No business with this id")).toBeVisible();
 });
+
+test("a question around a business name in the main bar opens the business (QA-41)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("is tompkins fixture bagels clean");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+});
+
+test("the home page's restaurant goal opens the business, not a citywide map (QA-102)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByRole("radio", { name: /A restaurant/ }).check();
+  await guide.getByLabel("Restaurant name and street").fill("Tompkins Fixture Bagels");
+  await guide.getByRole("button", { name: /Get the answer/ }).click();
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+});

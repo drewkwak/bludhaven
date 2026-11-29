@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import palettes from "@bludhaven/ui/palettes.json";
 import {
+  asksAllCameras,
+  asksFlock,
+  makersAsked,
+  makersOf,
   cameraView,
   camerasNear,
   compass,
@@ -86,6 +90,25 @@ describe("cameras", () => {
     expect(compass(355)).toBe("north");
   });
 
+  test("makers, most first, unrecorded last; Flock and wider camera words", () => {
+    const rows = [...set.cameras, [-73.9, 40.7, null, 0, 0, "n9", null] as (typeof set.cameras)[number]];
+    expect(makersOf(set, rows)).toEqual([
+      { name: "Flock Safety", n: 3 },
+      { name: "Ekin", n: 1 },
+    ]);
+    expect(asksFlock("any flock cameras near me")).toBe(true);
+    expect(asksFlock("deflock map")).toBe(true);
+    expect(asksFlock("flockton ave")).toBe(false);
+    expect(asksAllCameras("surveillance cameras in Bushwick")).toBe(true);
+    expect(asksAllCameras("license plate readers")).toBe(false);
+  });
+
+  test("a Flock question picks Flock's cameras out on the map", () => {
+    expect(makersAsked(set, "flock cameras")).toEqual([0]);
+    expect(makersAsked(set, "license plate readers")).toEqual([]);
+    expect(cameraView(set).points.features.map((f) => f.properties.mk)).toEqual([0, 1, 0]);
+  });
+
   test("the neighborhoods with the most", () => {
     const places = {
       nta: { BK0401: ["Bushwick (West)", "Brooklyn", 0, 0], BK0402: ["Bushwick (East)", "Brooklyn", 0, 0] },
@@ -113,11 +136,11 @@ describe("asking about cameras", () => {
     expect(parseQuestion("nypd license plate readers", places).patch.layers?.[0]).toBe("alpr");
   });
 
-  test("a count or a place makes it a question for the count panel", () => {
+  test("camera words make it a question for the count panel", () => {
     const none = { sel: [], focus: undefined };
     expect(cameraQuery("how many flock cameras are in Bushwick", none)?.measures).toEqual([{ dataset: "alpr" }]);
     expect(cameraQuery("surveillance cameras near 350 5th Ave", none)?.op).toBe("records");
-    expect(cameraQuery("flock cameras", none)).toBeUndefined();
+    expect(cameraQuery("flock cameras", none)?.entities[0]).toEqual({ kind: "city", id: "nyc" });
     expect(cameraQuery("how many restaurants", none)).toBeUndefined();
   });
 

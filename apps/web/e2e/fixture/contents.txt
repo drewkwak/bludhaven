@@ -435,6 +435,7 @@ manifests/parks-closure-status-due-to/2026-11-28T2339Z-102f25.json
 manifests/participatory-budgeting-projects/2026-11-28T2333Z-3a7db5.json
 manifests/permitted-nonpotable-wells/2026-11-28T2345Z-7445bf.json
 manifests/pharmaceutical-and-syringe-drop/2026-11-29T0013Z-a6dea1.json
+manifests/planned/fixture.json
 manifests/pluto/2026-11-28T2252Z-77f35d.json
 manifests/pre-application-meetings/2026-11-28T2335Z-fe0bdf.json
 manifests/prevention-agenda-2019-2024/2026-11-29T0035Z-6ea5d1.json
@@ -518,6 +519,7 @@ manifests/wirednyc-certified-buildings/2026-11-28T2339Z-ac100d.json
 manifests/worker-coops/2026-11-28T2335Z-2053bc.json
 manifests/workplace-safety-and-loss/2026-11-29T0012Z-7ea336.json
 manifests/zoning-application-portal-bbl/2026-11-29T0030Z-5f4d25.json
+planned/fixture/tiles/15_12.json
 profiles/binbbl/v-2026-11-28-mx12jw22/3053.json
 profiles/rent/v-2026-11-28-mx0wquqy/tract/36047026900.json
 releases.json

@@ -5,10 +5,85 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 17:56 — When to rent, and whether a place is loud at night
+
+- "When's the cheapest time to rent in Astoria?" answers with the month and the gap ("February … about
+  5% under July and August"), with advice to start looking in October or November, for the 44 busiest
+  rental neighborhoods. Elsewhere it gives the borough's season and says so. Source: StreetEasy.
+- "Is Bushwick loud at night" now opens with a plain call ("Noisier at night than most of the city").
+
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
+
+## 2026-11-29 15:45 — Side-by-side measures say what they mean
+
+- "Bedbugs" lines up as units reported with bedbugs. The owners' yearly filings mostly say "none" and
+  count buildings, not infestations, so the same question gave opposite answers depending on which
+  one you started from. The add list no longer offers a second bedbugs.
+- Pair cards say "often in the same tracts" instead of "link", drop the bare coefficients, and say in
+  every sentence that turning up together is not one causing the other.
+- Each small map leads with how the place compares with the city ("6.6× the city"), because the
+  measures count per home or per resident and their raw rates don't compare with each other.
+- A line that more than doubles in one year is circled and flagged as more likely a change in how
+  records are kept.
+- The Measures chip gives a count, so it never names a measure differently from the panel.
+## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
+
+- Comparing places now leads with median rent, then serious crime, shootings, housing-code violations
+  and rats, each per 1,000 residents or homes beside the city's rate, and says in words where they
+  differ most ("Bushwick has about 2 times Williamsburg's rate of …"). Other records follow.
+- A place the city splits in parts, like Bushwick (West) and (East), is one column, and the Where
+  chip reads "Williamsburg vs Bushwick".
+- A building's verdict shows one number per record, the building's own count, with "about 2 times its
+  block" in words beside it. The rates per 100 homes fold away under the list, and nothing is cut off on a phone.
+
+## 2026-11-29 14:50 — A verdict on Bushwick is about Bushwick, not its two halves
+
+- "Is Bushwick safe" now focuses the map on Bushwick as one place, instead of comparing its western and
+  eastern halves: the Where chip reads "Bushwick", no comparison follows the verdict, and the map draws on phones.
+- On a building's page, "is this a good building to rent in?" or "should I rent here?" answers with
+  that building's verdict, instead of the citywide rent map.
+- "Illegal parking hotspots" ranks places by how many reports were made there, with the rate per
+  resident beside each, so a tract of offices no longer reads as 49 times its neighbors. "Worst for
+  residents" keeps the order per resident.
+- The safety verdict counts pedestrians hurt by cars again; the crash set publishes them as their own
+  count, which the map and the per-resident ranks now read instead of falling back to all crashes.
+
+## 2026-11-29 14:27 — "Is Bushwick expensive?" and "does Bed-Stuy have rats?" get plain answers too
+
+- "Is Bushwick expensive" or "how affordable is Astoria" opens with a call on the neighborhood's median
+  rent against the typical neighborhood's, with how fast it rose against the city's typical rise.
+- "Does Bed-Stuy have rats" answers from the city's rat inspections per resident against the city.
+- "Is Bushwick loud at night" keeps its night-noise answer.
+## 2026-11-29 16:45 — Building pages: stabilized counts that don't double, sale prices that don't overlap
+
+- A building's rent-stabilized units no longer jump to twice the count for one year. The tax bill
+  scrapes sometimes read a building's units twice (599 Baltic St read 70, then 140 in 2017, then 70
+  again), so the page said it lost 70. About 500 such bill years now read as the years around them.
+- Sale prices on a building's month-by-month strip no longer run into each other or into the
+  "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
+  are too close, only the later one is labeled (the line for each stays).
+
+## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
+
+- The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
+  play buttons are never cut off at the bottom of the window.
+- Its text is larger: the legend title, notes and keys, the scale labels, the timeline's names,
+  values and years, and the play buttons.
+- On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
+  rent chart's key wraps, and the records table hides its total column.
+## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
+
+- Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
+  greenberg's bagels have rats") now opens its page, with its grade and inspections. Before, only a
+  bare name did, so a question fell through to a citywide map. When the name is a chain, the bar
+  says how many locations it has and lists them, and adding a street picks one.
+- The home page's "A restaurant" goal opens the same page ("Joe's Pizza, Carmine St"). Until the
+  businesses list is published on a site, that goal is hidden rather than leading to a citywide map.
 ## 2026-11-29 15:00 — Rank leaders you can believe
 
-- "Where is rent rising fastest?" now ranks neighborhoods, so one tract with a few new buildings
-  (+234%) no longer leads. Ask for tracts to rank them.
 - Ranking by resident, a ZIP code needs 10,000 residents. Business districts like the Garment
   District, with few residents and many workers, no longer top "most ambulance calls".
 - A landlord filed under a street address reads "Owner at 1200 Grand Concourse", and big rates read
@@ -86,6 +161,39 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   it). A question about "this building", "this block", "the landlord" or "here" typed there is
   answered about the page's own place: "Are there rats on this block?" on a building page opens the
   rodent inspections on that block. Anything else searches the city as usual.
+## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
+
+- The Sun view opens at the moment that makes the point: the middle of the sunniest stretch, or, from
+  "See what it would take", when the planned building takes the most sun. The owner card steps
+  off the 3D view while the sun is shown, so it no longer covers a planned building to the west.
+- When a planned building takes less than half an hour, the Sunlight box says the minutes ("would
+  cost the ground floor only about 10 minutes") instead of saying it wouldn't cut the sun, so it
+  agrees with the 3D view (QA-115).
+- The Sunlight box opens with a plain call ("Sunny, even in winter.", "Fair winter sun.", "Little
+  direct sun in winter.") and gives the hours out of the hours the sun is up, then June's (QA-117).
+- A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
+  direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
+  says "Sunlight" instead of "Sun".
+- Ask "how much sun does 475 Tompkins Ave get?", "is this apartment sunny" or "is anything being
+  built near 475 Tompkins Ave?" and the building opens on its sunlight. Both are among the examples
+  under the search box, which now says it finds owners, violations, sunlight and what's being built.
+
+## 2026-11-29 11:40 — Planned buildings in the Sun view
+
+- A building page now names approved new buildings nearby that are not up yet: stories, height,
+  how far away and on which side, and whether a permit is out, with the sun each would take. They
+  come from the city's new-building filings, without stale, built or low ones.
+- The Sun view draws each one as a ghost tower at its permitted height, and "With planned
+  building" (on by default) shows the sun it would take: lanes read "4 h → 2 h" for a floor, and
+  the shade it would add is hatched on the ground and the walls.
+
+## 2026-11-29 11:05 — Sunrise and sunset to the minute
+
+- The Sun view gave sunrise and sunset rounded to ten minutes (7:30 AM on Dec 21). It now gives
+  them to the minute, as almanacs do (7:16 AM and 4:32 PM).
+
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 
 - A new search used to patch the view before it, so a neighborhood, a dataset, a ranking or an

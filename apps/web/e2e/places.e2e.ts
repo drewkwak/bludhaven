@@ -37,9 +37,9 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
 });
 
 // The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
-test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
+test("Sunlight shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
   const errors = await open(page, "/b/3018520001");
-  await page.getByRole("button", { name: "Sun" }).click();
+  await page.getByRole("button", { name: "Sunlight", exact: true }).click();
   await page.getByRole("button", { name: "Dec 21" }).click();
   await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sunrise 7:1\d AM, sunset 4:3\d PM/ })).toBeVisible();
   const clock = page.getByRole("slider", { name: "Time of day" });
@@ -50,6 +50,30 @@ test("Sun shows which floors get direct sun through a day, and the clock moves i
   await expect(page.getByRole("table")).toContainText("South side");
   await page.getByRole("button", { name: "3D" }).click();
   await expect(page.getByRole("heading", { name: /Direct sun/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the page answers sunlight and the planned building in words, and opens the sun view on the shortest day", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  // No clicks: the top and ground floors' winter sun, worked out once the page is idle.
+  const box = page.getByRole("region", { name: "Sunlight" });
+  await expect(box).toContainText(/^Sunlight.*(Sunny, even in winter|Fair winter sun|Little direct sun in winter|Almost no direct sun in winter)\. Top floor: about \d+½? hours of direct sun, ground floor about \d+½?, of the \d+½? hours the sun is up\./);
+  // And June, for someone moving in summer (QA-117).
+  await expect(box).toContainText(/On Jun 21, the longest day: about \d+½? hours at the top and \d+½? on the ground floor, of \d+½?\./);
+  await expect(box).toContainText("A 16-story building has its permit, 40 m to the south.");
+  await expect(box).toContainText(/Once it's up, it would cost (the ground floor|floor \d+|the building) about \d+(½)? (minutes|hours?) of direct sun on the shortest day/);
+  await box.getByRole("button", { name: "See what it would take" }).click();
+  await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
+  const plans = page.getByRole("button", { name: "With planned building" });
+  await expect(plans).toHaveAttribute("aria-pressed", "true");
+  // A floor's lane gives its hours today and with the planned building, and the building takes some.
+  const lane = page.getByRole("img", { name: /^Floor 1: .* of direct sun, .* with the planned building$/ });
+  await expect(lane).toBeVisible();
+  const name = (await lane.getAttribute("aria-label"))!;
+  const [now, kept] = [...name.matchAll(/(\d+(?:\.\d)?) h|(\d+) min|none/g)].map((m) => (m[1] ? Number(m[1]) : m[2] ? Number(m[2]) / 60 : 0));
+  expect(kept!).toBeLessThan(now!);
+  await plans.click();
+  await expect(page.getByRole("img", { name: /^Floor 1: [^,]* of direct sun$/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

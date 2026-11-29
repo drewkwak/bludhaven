@@ -10,20 +10,29 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
-import { GOALS, questionFor, type GoalId } from "./goals";
+import { questionFor, type Goal, type GoalId } from "./goals";
 
-export function Guide({ onExplore, datasets, updated }: { onExplore: () => void; datasets: number; updated?: string }) {
+export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
   const [goal, setGoal] = useState<GoalId>("building");
   const [text, setText] = useState("");
+  // Enter on an empty blank asks for something to type, not the example's answer (QA-107).
+  const [nudge, setNudge] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const g = GOALS.find((x) => x.id === goal)!;
-  const q = questionFor(goal, text || g.example);
+  const g = goals.find((x) => x.id === goal) ?? goals[0]!;
+  const q = questionFor(g.id, text || g.example);
   const pick = (next: GoalId) => {
     setGoal(next);
     input.current?.focus();
   };
-  const run = () => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+  const run = () => {
+    if (!text.trim()) {
+      setNudge(true);
+      input.current?.focus();
+      return;
+    }
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
+  };
   return (
     <section aria-label="Start here" {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
@@ -44,7 +53,7 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
         <fieldset {...stylex.props(s.set)}>
           <legend {...stylex.props(s.label)}>What do you want to know?</legend>
           <div {...stylex.props(s.goals)}>
-            {GOALS.map((x) => (
+            {goals.map((x) => (
               <label key={x.id} {...stylex.props(s.goal, x.id === goal && s.goalOn)}>
                 <input
                   type="radio"
@@ -76,7 +85,11 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
             id={id}
             ref={input}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setNudge(false);
+            }}
+            aria-invalid={nudge || undefined}
             placeholder={`e.g. ${g.example}`}
             autoComplete="off"
             spellCheck={false}
@@ -84,7 +97,7 @@ export function Guide({ onExplore, datasets, updated }: { onExplore: () => void;
           />
           <p {...stylex.props(s.preview)} aria-live="polite">
             {/* Until something is typed, the question is only an example of what will be asked. */}
-            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : "For example"}</span>
+            <span {...stylex.props(s.previewK)}>{text.trim() ? "Asking" : nudge ? "Type one first, like" : "For example"}</span>
             {q.charAt(0).toUpperCase() + q.slice(1)}
             {/[?]$/.test(q) ? "" : "?"}
           </p>
