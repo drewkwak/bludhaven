@@ -142,7 +142,8 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
               {lot.aka && lot.aka.length > 1 ? <div {...stylex.props(s.aka)}>Also {lot.aka.filter((a) => a !== lot.a).slice(0, 3).map((a) => prettyAddress(a)).join(", ")}</div> : null}
             </div>
-            {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b></div>
+            {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
+              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -265,6 +266,12 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
 }
 
 /** The stage: the street map, the network or owner over it, and the key. */
+/** Two spellings of one owner ("NRL URF LLC" and "Nrl Urf, L.L.C."). */
+const sameOwner = (a: string, b: string) => {
+  const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
+  return k(a) === k(b);
+};
+
 function StreetStage({ v, title }: { v: BuildingView; title: string }) {
   const net = v.network, own = !net && v.owner && v.owner.n > 1 ? v.owner : null;
   // A map that fails to draw leaves the stage empty with a note, never a broken image.
@@ -302,10 +309,25 @@ function StreetStage({ v, title }: { v: BuildingView; title: string }) {
           {net ? (
             <>
               <p {...stylex.props(s.overP)}>
-                <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a> owns {count(net.units)} homes
-                {net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.
+                {/* The owner of record and the network's name differ more often than not: say how they relate (QA-33). */}
+                {v.lot.o && !sameOwner(v.lot.o, net.name) ? (
+                  <>
+                    This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.
+                    The network is named after {net.office ? "the office they share" : "the owner on most of its lots"}, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.
+                  </>
+                ) : (
+                  <>
+                    <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a> owns {count(net.units)} homes
+                    {net.orgs > 1 ? ` under ${count(net.orgs)} owner names` : ""}.
+                  </>
+                )}
               </p>
-              {net.via.length ? <ul {...stylex.props(s.via)} aria-label="What links this lot">{net.via.slice(0, 3).map((k, i) => <li key={i}>{keyText(k)}{k.n > 1 ? ` · ${lotsText(k.n)}` : ""}</li>)}</ul> : null}
+              {net.via.length ? (
+                <div {...stylex.props(s.via)}>
+                  <span>How this building is linked</span>
+                  <ul aria-label="How this building is linked" {...stylex.props(s.viaList)}>{net.via.slice(0, 3).map((k, i) => <li key={i}>{keyText(k)}{k.n > 1 ? ` · ${lotsText(k.n)}` : ""}</li>)}</ul>
+                </div>
+              ) : null}
             </>
           ) : (
             <p {...stylex.props(s.overP)}><b {...stylex.props(ps.b)}>{prettyOwner(own!.name)}</b> owns {count(own!.units)} {own!.units === 1 ? "home" : "homes"} on {lotsText(own!.n)} in the city.</p>
@@ -443,10 +465,12 @@ const s = stylex.create({
   map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
   over: { position: "absolute", left: "16px", top: "16px", width: "300px", maxWidth: "calc(100% - 32px)", paddingBlock: "12px", paddingInline: "14px",
-    backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
+    zIndex: 2, backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
+  ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   overK: { display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg3 },
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
+  viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
   via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
   legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2,
