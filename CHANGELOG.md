@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so
@@ -13,11 +19,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   field. The same button or key brings it back.
 - The side panel no longer scrolls sideways when a finding's note is long; the note wraps onto
   more lines instead.
-## 2026-11-29 09:35 — A building goes by the address you searched
-
-- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
-  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
-  gives the lot. An address compared by its tract says "Shown for Census tract 227".
 
 ## 2026-11-29 09:10 — Adding a third home no longer breaks the comparison
 
