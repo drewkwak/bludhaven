@@ -20,6 +20,7 @@ describe("answer layouts", () => {
     expect(layoutOf(answer({ layers: "rent,boro", lens: "change" }))).toBe("delta");
     expect(layoutOf(answer({ layers: "rent,boro", lens: "amount", steps: "s.nycha~m.rent.around.0" }))).toBe("split");
     expect(layoutOf(answer({ layers: "hpd,boro", focus: "nta:BK0302" }))).toBe("figure");
+    expect(layoutOf(answer({ layers: "evictions,boro", steps: "w.rent.top.change" }))).toBe("split");
   });
 });
 

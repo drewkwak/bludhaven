@@ -21,7 +21,7 @@ export type Layout = (typeof LAYOUTS)[number];
 export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   if (a.refusal || !Object.keys(a.search).length) return "closest";
   const s = parseSearch(a.search);
-  if (s.steps.some((x) => x.kind === "measure")) return "split";
+  if (s.steps.some((x) => x.kind === "measure" || (x.kind === "where" && x.cmp !== "vs"))) return "split";
   if (s.rank) return "podium";
   if (s.layers.includes("rent") && s.lens === "change") return "delta";
   return "figure";

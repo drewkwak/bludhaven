@@ -70,9 +70,11 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
   if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
-  if (search.steps.length && !sel && !focus) {
+  // A NYCHA set; a measure of another dataset around it falls through to that dataset's dossier.
+  const nycha = activeMeasure(search.steps);
+  if (search.steps.some((x) => x.kind === "set") && !sel && !focus && nycha.measure?.measure !== "layer") {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;
-    const { measure } = activeMeasure(search.steps);
+    const { measure } = nycha;
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }

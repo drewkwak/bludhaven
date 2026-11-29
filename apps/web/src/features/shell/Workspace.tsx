@@ -9,13 +9,14 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { parseSearch, parseSel, serializeSearch, type ViewSearch } from "@bludhaven/schema";
+import { parseSearch, parseSel, serializeSearch, whereStep, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
-import { activeMeasure, loadSet, tractsFor } from "../../lib/sets";
+import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
+import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
@@ -33,6 +34,8 @@ import { askQuestion, slotValues } from "../../lib/ask";
 import { bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { bblForBin, type Building } from "../../lib/building";
+
+const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
 
 export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
 
@@ -105,7 +108,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const setManifest = boot.datasets.nycha;
   const setFile = useAsync(setId && setManifest ? () => loadSet(setManifest) : null, [setId, setManifest?.version]).data;
   const stepTracts = useMemo(() => (measure && setFile && fr ? tractsFor(setFile, measure.rel, fr.ids) : undefined), [measure?.rel, setFile, fr]);
-  const working = inside ?? stepTracts;
 
   const focusTrend = useAsync(
     r && focus && inside
@@ -117,13 +119,28 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     [focus?.id, r?.basis, inside],
   ).data;
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
+  // A joined view can be drawn at a coarser level (ZIP codes) than the primary's finest.
+  const joinView = search.steps.some((x) => x.kind === "where");
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined) : undefined; } : null,
-    [primaryDs, search.year, search.cat, search.lens, search.from],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
+    [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
   const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  // A joined question (ADR 0012): the second dataset picks the tracts, the primary colors them.
+  const join = whereStep(search.steps);
+  const primarySeries = useMemo<Series | undefined>(() => {
+    if (!join) return undefined;
+    if (evFrame) return { level: evFrame.level, ids: evFrame.frame.ids, values: evFrame.frame.areas.map((a) => a.value), kind: "count", label: evFrame.unit, period: evFrame.period };
+    if (primaryDs || !fr || !r) return undefined;
+    return { level: r.info.level as Series["level"], ids: fr.ids, values: fr.ids.map((_, i) => metricOf(r, fr, i)), kind: "rent", label: r.lens === "change" ? "rent change" : "median rent" };
+  }, [!!join, evFrame, fr, r?.lens, primaryDs]);
+  const second = useAsync(join && primarySeries ? () => loadSecond(boot, search, join, primarySeries.level, places) : null,
+    [join?.dataset, join?.x, primarySeries?.level, search.year, !!places]).data;
+  const joined = useMemo(() => (join && primarySeries && second ? joinStats(primarySeries, second, join.cmp, withinAt(primarySeries.level, inside, places)) : undefined), [join?.cmp, primarySeries, second, inside, places]);
+  const joinLit = joined && join?.cmp !== "vs" ? joined.lit : undefined;
+  const working = joinLit ?? inside ?? stepTracts;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
@@ -158,11 +175,17 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
+  const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
+  const primaryWord = evFrame && evName ? `${evName.toLowerCase()}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}` : measureWord;
   const caption = !r ? undefined
-    : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
+    : join && joined
+      ? join.cmp === "vs"
+        ? `Colored by ${primaryWord}, compared with ${second?.label ?? joinName.toLowerCase()} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
-      ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${measureWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      : evFrame && evName
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
@@ -178,7 +201,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
-  const neutralView = search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure");
+  const neutralView = search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure");
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
@@ -217,19 +240,25 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
-  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places }) : {}),
-    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank]);
+  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, join: joined }) : {}),
+    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
   // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
   const answer = ask?.status === "done" ? ask.answer : undefined;
   const askLayout = answer ? layoutOf(answer) : undefined;
   const nychaGroups = useMemo(() => {
+    // A joined question splits into the areas the second dataset picks and every other area.
+    if (join && joined && join.cmp !== "vs") {
+      const ids = (primarySeries?.ids ?? []).filter((id) => !joined.lit.has(id) && (!inside || joined.level !== "tract" || inside.has(id)));
+      const l = whereLabel(join, second?.label ?? joinName);
+      return [{ label: `${areaWord(joined.level, true)[0]!.toUpperCase()}${areaWord(joined.level, true).slice(1)} ${l}`, ids: joined.lit }, { label: `Every other ${areaWord(joined.level)}`, ids: new Set(ids) }];
+    }
     if (!measure || !setFile || !fr) return undefined;
     if (measure.rel === "compare") return [{ label: "Near NYCHA", ids: tractsFor(setFile, "around", fr.ids) }, { label: "Away from NYCHA", ids: tractsFor(setFile, "outside", fr.ids) }];
     if (!stepTracts) return undefined;
     const rest = new Set(fr.ids.filter((id) => !stepTracts.has(id)));
     const lit = measure.rel === "inside" ? "Inside NYCHA" : measure.rel === "outside" ? "Away from NYCHA" : "Near NYCHA";
     return [{ label: lit, ids: stepTracts }, { label: "Every other tract", ids: rest }];
-  }, [measure?.rel, setFile, fr, stepTracts]);
+  }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
     ? bodyData(askLayout, { search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough })
@@ -266,8 +295,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
     if (!r || stepKey === "{}" || !where) return;
-    const what = primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
-      : search.steps.length ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent";
+    const what = (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+      : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
+      + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
     const when = primaryDs ? (search.year ? String(search.year) : "latest year") : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";
@@ -322,7 +352,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       {around ? <AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /> : null}
       <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={search.steps.length > 0 && !search.steps.some((x) => x.kind === "measure")} />
+          neutral={neutralView} />
         <Lanes r={r} rent={rent} search={search} nav={nav} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
       </section>

@@ -1,11 +1,12 @@
 // The browser side of Ask: send the question, and fill the answer's headline slots from the data
 // this view already draws. The server never sends a number to show; this is where numbers come from.
-import { ASK_STREAM, count, parseSearch, pct, usd, type AskAnswer, type AskEvent, type Slot, type ViewSearch } from "@bludhaven/schema";
+import { ASK_STREAM, count, parseSearch, pct, usd, whereStep, type AskAnswer, type AskEvent, type Slot, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
 import { frame, resolve, type Frame, type Resolved } from "./view";
+import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series } from "./join";
 
 /**
  * Send the question and read the answer as a stream: each plain-words step arrives as the models
@@ -46,10 +47,19 @@ const tractName = (places: Places | undefined, id: string) => {
 };
 
 export function slotValues(a: {
-  search: ViewSearch; r: Resolved; fr?: Frame; ev?: EventFrame; working?: Set<string>; placeName?: string; places?: Places;
+  search: ViewSearch; r: Resolved; fr?: Frame; ev?: EventFrame; working?: Set<string>; placeName?: string; places?: Places; join?: JoinStats;
 }): Partial<Record<Slot, string>> {
-  const { search, r, fr, ev, working, places } = a;
+  const { search, r, fr, ev, working, places, join } = a;
   const out: Partial<Record<Slot, string>> = { place: a.placeName ?? "the city" };
+  if (join) {
+    // Counts are an average per area, one decimal under ten ("2.4"); rent is dollars or a percent.
+    const fmt = (v: number) => (ev ? (v < 10 ? v.toFixed(1) : count(v)) : r.lens === "change" ? pct(v) : usd(v));
+    if (join.inValue != null) out.inValue = fmt(join.inValue);
+    if (join.outValue != null) out.outValue = fmt(join.outValue);
+    if (join.ratio != null) out.ratio = `${join.ratio < 10 ? join.ratio.toFixed(1) : count(join.ratio)}× the rate`;
+    else if (join.inValue != null && join.outValue != null && !ev) out.ratio = r.lens === "change" ? `${pct(join.inValue - join.outValue)} points apart` : `${usd(join.inValue - join.outValue)} apart`;
+    if (join.rho != null) out.corr = corrWords(join.rho);
+  }
   if (ev) {
     out.period = ev.period;
     out.measure = ev.unit.replace(/[._-]+/g, " ");
@@ -95,13 +105,24 @@ export async function valuesFor(boot: Boot, places: Places, raw: Record<string, 
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => l !== "boro") : undefined;
   if (primary) {
     const m = await loadManifest(boot.root, boot.datasets, primary);
-    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat) : undefined;
-    return ev ? slotValues({ search, r, ev, working: ev.level === "tract" ? working : undefined, placeName, places }) : {};
+    const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, undefined, whereStep(search.steps) ? search.level : undefined) : undefined;
+    if (!ev) return {};
+    const join = await joinFor(boot, search, places, { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: ev.unit }, working);
+    return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : ev.level === "tract" ? working : undefined, placeName, places, join });
   }
   const e = r.info.entry;
   const cur = e.slices[r.year]?.[r.basis];
   const base = r.lens === "change" ? e.slices[r.from]?.[r.basis] : undefined;
   if (!cur) return {};
   const [ids, c, b] = await Promise.all([loadIds(e.ids), loadCube(cur), base ? loadCube(base) : undefined]);
-  return slotValues({ search, r, fr: frame(r, rent, ids, c, b), working, placeName, places });
+  const fr = frame(r, rent, ids, c, b);
+  const join = await joinFor(boot, search, places, { level: r.info.level as Series["level"], ids, values: ids.map((_, i) => metricOf(r, fr, i)), kind: "rent", label: "rent" }, working);
+  return slotValues({ search, r, fr, working: join && join.cmp !== "vs" ? join.lit : working, placeName, places, join });
+}
+
+async function joinFor(boot: Boot, search: ViewSearch, places: Places, primary: Series, within?: Set<string>): Promise<JoinStats | undefined> {
+  const step = whereStep(search.steps);
+  if (!step) return undefined;
+  const second = await loadSecond(boot, search, step, primary.level, places);
+  return second ? joinStats(primary, second, step.cmp, withinAt(primary.level, within, places)) : undefined;
 }

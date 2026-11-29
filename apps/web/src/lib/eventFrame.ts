@@ -43,8 +43,9 @@ const classOf = (v: number, breaks: readonly number[]) => {
 
 export interface Category { key: string; label: string; total: number }
 
-export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number): Promise<EventFrame | undefined> {
-  const head = headlineCube(m);
+/** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
+export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
+  const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
   const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
