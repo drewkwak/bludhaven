@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
+
+- Ask for the cheapest neighborhoods near a place with low crime ("near Midtown", "within 3 miles
+  of Downtown Brooklyn") and neighborhoods rank by median rent within reach, kept to those at or
+  below the city's typical felony rate per resident, with crime on a rail beside each.
+- Ask which neighborhoods are gentrifying and the answer says what it means: neighborhoods that
+  started below the city's typical rent, ranked by how far they have outpaced the rest on real rent,
+  new building and sale prices, each part on its own rail, with what the measure leaves out.
+
 ## 2026-11-28 22:50 — Trees, restaurants and the worst buildings
 
 - Ask "where are street trees dying?" and neighborhoods rank by the share of their street trees in
