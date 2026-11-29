@@ -32,7 +32,8 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
   // "Near me" with a place on screen: by distance from the place's centre, not by its boundary.
   const centre = ((): Point | undefined => {
     if (kind !== "failing" || !at || !nearAsked(q) || !places) return undefined;
-    const xy = at.level === "nta" ? places.nta[at.id]?.slice(2) : at.level === "tract" ? places.tract[at.id]?.slice(3) : places.zip?.[at.id];
+    const id0 = at.id.split("+")[0]!;
+    const xy = at.level === "nta" ? places.nta[id0]?.slice(2) : at.level === "tract" ? places.tract[id0]?.slice(3) : places.zip?.[id0];
     return xy && typeof xy[0] === "number" && typeof xy[1] === "number" ? { lon: xy[0], lat: xy[1] } : undefined;
   })();
   const d = useAsync(async () => {
@@ -54,10 +55,13 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
       const near = failingNear(read(raw), centre);
       return { index, rows: near.rows as Row[], scope: at, near: { radius: near.radius, total: near.inRadius } };
     }
-    const shards = at.level === "zip" ? index.zip_ntas?.[at.id] ?? [] : [at.level === "tract" ? places?.tract[at.id]?.[1] : at.id].filter((x): x is string => !!x);
+    // A name can cover several neighborhoods ("Astoria" is QN0103+QN0104): read each one's shard.
+    const ids = at.id.split("+");
+    const shards = at.level === "zip" ? index.zip_ntas?.[at.id] ?? [] : (at.level === "tract" ? ids.map((t) => places?.tract[t]?.[1]) : ids).filter((x): x is string => !!x);
     const raw = (await Promise.all(shards.map((n) => pubJson<unknown[][]>(joinPath(f.nta!, `${n}.json`)).catch(() => [])))).flat();
     const key = col(at.level === "zip" ? "zip" : at.level);
-    const rows = read(raw.filter((r) => String(r[key]) === at.id));
+    const want = new Set(ids);
+    const rows = read(raw.filter((r) => want.has(String(r[key]))));
     // A place's file holds every restaurant there, so its closures are a history too.
     return { index, rows, scope: at, history: kind === "closed" };
   }, [kind, at?.level, at?.id, centre?.lon, centre?.lat]).data;
@@ -65,7 +69,8 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
   const history = !!d && "history" in d && d.history === true;
   const since = d?.index.as_of ? monthsBefore(d.index.as_of, CLOSURE_MONTHS) : "";
 
-  const placeName = (lv: At["level"], id: string) => (lv === "nta" ? places?.nta[id]?.[0] : lv === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
+  const oneName = (lv: At["level"], id: string) => (lv === "nta" ? places?.nta[id]?.[0] : lv === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
+  const placeName = (lv: At["level"], id: string) => id.split("+").map((x) => oneName(lv, x)).join(" and ");
   const where = at ? placeName(at.level, at.id) : "the city";
   // "Best Chinese food grades in Flushing": the cleanest list kept to the cuisine named.
   const cuisine = kind === "best" && d ? cuisineOf(q, [...new Set(d.rows.map((r) => r.cuisine).filter(Boolean))]) : undefined;
