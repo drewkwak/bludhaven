@@ -10,7 +10,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
-import { CATALOG, domainOfId, LAYER_INFO } from "@bludhaven/catalog";
+import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import { whereLabel } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
@@ -47,11 +47,25 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
       { key: "change", label: "Rent: how it changed", sub: "After inflation", on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
     ].filter((x) => m(x.label));
     if (rent.length) out.push({ title: "Rent", items: rent });
+    // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
+    // stale snapshot is only ever opened on purpose.
+    // Another measure is another question: its own latest year, no carried-over ranking.
+    const item = (id: string): Item => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id,
+      run: () => go({ layers: [id, "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    const old = (id: string) => !!indexEntry(id)?.archived;
+    // Unfiltered, the menu lists the curated datasets (tier 1: the ones a resident asks about);
+    // typing searches every published one, so nothing is hidden, only not pushed at people.
+    const curated = (id: string) => (indexEntry(id)?.tier ?? 1) === 1 || primary === id;
     for (const d of CATALOG) {
-      const items = datasets.filter((id) => domainOfId(id) === d.domain && m(LAYER_INFO[id]!.name))
-        .map((id) => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id, run: () => go({ layers: [id, "boro"], cat: undefined, steps: [] }) }));
+      const items = datasets.filter((id) => domainOfId(id) === d.domain && !old(id) && (f ? m(LAYER_INFO[id]!.name) : curated(id))).map(item);
       if (items.length) out.push({ title: d.name, items });
     }
+    if (!f) {
+      const more = datasets.filter((id) => !curated(id)).length;
+      if (more) out.push({ title: `Type above to search ${more.toLocaleString("en-US")} more datasets`, items: [] });
+    }
+    const stale = f ? datasets.filter((id) => old(id) && m(LAYER_INFO[id]!.name)).map((id) => ({ ...item(id), sub: "not updated" })) : [];
+    if (stale.length) out.push({ title: "No longer updated", items: stale });
     return out;
   };
 

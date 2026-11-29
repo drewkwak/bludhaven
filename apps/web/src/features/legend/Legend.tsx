@@ -47,7 +47,9 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
 
   if (eventFrame) {
     const ch = eventFrame.change;
-    const cols = ch ? palettes.dark.change : palettes.dark.count;
+    // Counts use the top of the ramp only (lib/countScale), so the legend shows the colors in use.
+    const shift = (eventFrame as { shift?: number }).shift ?? 0;
+    const cols = ch ? palettes.dark.change : palettes.dark.count.slice(shift);
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
@@ -78,7 +80,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
-          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
+          <Bars areas={shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />

@@ -189,3 +189,39 @@ for (const [away, back] of [
     expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
   });
 }
+
+test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
+  page,
+}) => {
+  await open(page, "/");
+  const card = dossier(page)
+    .getByRole("button", { name: /Where (are there|did it)/ })
+    .first();
+  const asked = (await card.innerText()).trim();
+  await card.click();
+  await expect(commandLine(page)).toHaveValue(asked);
+  // Pick any other dataset from the Measure chip, the way a first-time visitor pokes around.
+  await chips(page)
+    .getByRole("button", { name: /▾|rent|evictions|violations/i })
+    .first()
+    .click();
+  const menu = page.getByRole("menu");
+  const other = menu.getByRole("menuitemradio", { checked: false }).nth(2);
+  const picked = (await other.innerText()).split("\n")[0]!.trim();
+  await other.click();
+  await expect.poll(() => params(page).get("q")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  await expect(chips(page)).toContainText(picked.toLowerCase().slice(0, 10), { ignoreCase: true });
+  // Back returns the Brief question with its own view, line and chips together.
+  await page.goBack();
+  await expect(commandLine(page)).toHaveValue(asked);
+});
+
+test("removing the place chip under a question clears the question line too", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "rent in bushwick");
+  await page.getByRole("button", { name: "Reset where" }).click();
+  await expect.poll(() => params(page).get("focus")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  await expect(dossier(page)).not.toContainText(/Bushwick/);
+});

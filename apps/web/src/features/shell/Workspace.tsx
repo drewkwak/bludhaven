@@ -18,6 +18,7 @@ import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { rankTop } from "../../lib/rank";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
+import { anyShare, fitCounts } from "../../lib/countScale";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { PanelIcon, Rail } from "./Rail";
@@ -185,7 +186,9 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
     [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
-  const evFrame = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  const evRaw = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
+  const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
   // A joined question (ADR 0012): the second dataset picks the tracts, the primary colors them.
   const join = whereStep(search.steps);
   const primarySeries = useMemo<Series | undefined>(() => {
@@ -255,6 +258,13 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
   const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
+  // A mostly empty map says so in words: blank tracts read as missing data, not as none.
+  const share = evFrame && !evFrame.change ? anyShare(evFrame, withinAt(evFrame.level, inside, places)) : undefined;
+  const areaPl = evFrame?.level === "nta" ? "neighborhoods" : evFrame?.level === "zip" ? "ZIP codes" : "tracts";
+  const emptyWords = !share || !share.of ? undefined
+    : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
+    : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
+    : undefined;
   const caption = !r ? undefined
     : join && joined
       ? join.cmp === "vs"
@@ -263,7 +273,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus

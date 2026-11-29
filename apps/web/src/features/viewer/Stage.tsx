@@ -6,6 +6,7 @@
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
+import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -193,6 +194,23 @@ export const Stage = forwardRef<StageApi, {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want]);
 
+  // The camera follows the place in the URL, however it got there (a chip, Back, a saved case):
+  // a new focus is framed, and removing it with nothing else open returns to the city. Paths that
+  // frame something themselves (a search, a ranking, a click) still do; this only fills the gaps.
+  const placeKey = focus?.id ?? "";
+  const lastPlace = useRef(placeKey);
+  useEffect(() => {
+    const was = lastPlace.current;
+    const m = mapRef.current;
+    if (!m || !ready || was === placeKey) return;
+    lastPlace.current = placeKey;
+    if (focus?.bbox) m.fitBox(focus.bbox);
+    else if (!placeKey && !search.rank && !search.sel.length) {
+      const phone = matchMedia("(max-width: 899.98px)").matches;
+      m.fly({ center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom }, "city");
+    }
+  }, [placeKey, ready]);
+
   // Push the frame into feature-state. Instant: year scrubbing and play never animate.
   // When the question is about a dataset and not rent, that dataset colors the map instead.
   const F = eventFrame?.frame ?? fr;
@@ -357,7 +375,7 @@ export const Stage = forwardRef<StageApi, {
       {!ready && !posterOn && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
         <Suspense fallback={null}>
-          <Table r={r} fr={fr} places={places} inside={inside} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
+          <Table r={r} fr={fr} places={places} inside={eventFrame ? withinAt(eventFrame.level, inside, places) : inside} ev={eventFrame} selected={selected} onSelect={(id) => onSelect(id)} onHover={onListHover} />
         </Suspense>
       ) : null}
       {hover && hover.id.startsWith("nycha:") ? (

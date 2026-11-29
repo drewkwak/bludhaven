@@ -15,7 +15,7 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
@@ -91,9 +91,23 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<RentBelow on={!!eventFrame} where={focus.name}><FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<RentBelow on={!!eventFrame} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
+}
+
+/**
+ * Under a question about a dataset (evictions, rats, crime), the place's rent dossier is not the
+ * answer, so it waits closed under its own heading instead of reading as the answer in big type.
+ */
+function RentBelow({ on, where, children }: { on: boolean; where: string; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return (
+    <details {...stylex.props(s.rentBelow)}>
+      <summary {...stylex.props(s.rentSum)}>Rent in {where}</summary>
+      {children}
+    </details>
+  );
 }
 
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
@@ -598,6 +612,9 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  rentBelow: { borderTop: `1px solid ${color.rule}` },
+  rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },

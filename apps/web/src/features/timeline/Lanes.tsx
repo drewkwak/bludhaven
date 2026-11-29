@@ -58,7 +58,11 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   }, [selId, prof, h, r.basis, focus, area, own]);
 
   const inside = focus?.inside ?? area?.inside;
-  const events = useEventLanes(search, selId, inside);
+  // The timeline shows what the map shows: rent's lane only when rent colors the map, and no
+  // stand-in datasets (the pinned lanes) under a rent map with nothing else on it.
+  const rentOn = search.layers.includes("rent");
+  const overlayOn = search.layers.some((l) => l !== "rent" && l !== "boro");
+  const events = useEventLanes(search, selId, inside, rentOn && !overlayOn ? [] : undefined);
   // A ZIP code has no tract crosswalk, so its counts aren't drawn rather than showing the city's under it.
   const lanes = oneLane || (area && !area.inside) ? [] : events.filter((e) => (selId ? e.scope === "this tract" : inside ? e.scope === "here" : true)).slice(0, maxEvents);
   const years = r.info.years;
@@ -118,7 +122,8 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       const g = c.getContext("2d")!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
-      const N = 1 + lanes.length;
+      const off = rentOn ? 1 : 0;
+      const N = Math.max(1, off + lanes.length);
       const axis = 26, lh = (H - axis) / N, px = 14;
       const X = (y: number) => px + ((y - AXIS0) * (W - 2 * px)) / (NOW - AXIS0);
       const font = getComputedStyle(c).fontFamily;
@@ -151,7 +156,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         g.fillRect(X(r.from), 0, X(r.year) - X(r.from), N * lh);
       }
       // Rent lane: a line, a margin band when one place is selected, hatched gaps.
-      if (lane && lane.years.length) {
+      if (rentOn && lane && lane.years.length) {
         const pts = lane.years.map((y, i) => [y, lane.value[i]] as const).filter(([, v]) => v != null) as [number, number][];
         const ms = lane.moe ?? [];
         const hi = Math.max(...pts.map(([y, v]) => v + (ms[lane.years.indexOf(y)] ?? 0)));
@@ -205,7 +210,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       }
       // Event lanes: neutral bars, the current partial year hatched.
       lanes.forEach((ev, li) => {
-        const top = (li + 1) * lh;
+        const top = (li + off) * lh;
         const mx = Math.max(1, ...ev.values.filter((v): v is number => v != null));
         const bw = Math.max(2, Math.min(6, ((W - 2 * px) / (NOW - AXIS0)) * 0.22));
         const hh = lh - 10;
@@ -274,7 +279,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
   return (
     <div {...stylex.props(s.tl)}>
       <div {...stylex.props(s.names)}>
-        <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? "Median rent"}</div>
+        {rentOn ? <div {...stylex.props(s.name, s.on, oneLane && s.hideOnPhone)}>{lane?.name ?? "Median rent"}</div> : null}
         {lanes.map((l) => (
           <div key={l.id} {...stylex.props(s.name, s.hideOnPhone)}>{l.name}</div>
         ))}
@@ -329,7 +334,7 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
         ) : null}
       </div>
       <div {...stylex.props(s.vals)}>
-        <div {...stylex.props(s.val)}>{v != null ? usd(v) : "–"}</div>
+        {rentOn ? <div {...stylex.props(s.val)}>{v != null ? usd(v) : "–"}</div> : null}
         {lanes.map((l) => {
           const i = l.years.indexOf(r.year);
           const x = i >= 0 ? l.values[i] : null;
