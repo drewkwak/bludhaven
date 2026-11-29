@@ -10,10 +10,11 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
+import { useNavigate } from "@tanstack/react-router";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { geocode, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -34,6 +35,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   onAsk: (q: string, deep?: boolean) => void; asking: boolean; ev?: EventFrame;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -86,9 +88,22 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
     if (forceAsk && !looksLikeAddress(text)) { setNote(null); return onAsk(text.trim()); }
+    // A ZIP code alone ("11216", "zip 11216") opens its page.
+    const zip = zipOnly(text);
+    if (zip) {
+      if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
+      trackQuestion("parse", text, `zip:${zip}`);
+      setNote(null);
+      return void navigate({ href: `/z/${zip}` });
+    }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
       setNote("Finding the address…");
+      // Enter before the suggestions arrive: our own address index first, then the city's geocoder.
+      const own = await fetch(`/api/v1/search?q=${encodeURIComponent(text)}`)
+        .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
+        .then((j) => j.data?.[0], () => undefined);
+      if (own) return pick(own);
       const a = await geocode(text);
       trackQuestion("address", "[address]");
       if (!a) return setNote("That address wasn't found in New York City.");
@@ -96,6 +111,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       nav({ q: a.name, rank: undefined }, { push: true });
       return onPlace(a);
     }
+    // An address inside a sentence ("is 406 Monroe St a good building?") is about that building:
+    // Ask's local routes answer it, and failing those it lands on the address (Workspace).
+    if ((await import("../../lib/askLocal")).addressesIn(text).length) { setNote(null); return onAsk(text.trim()); }
     const p = parseQuestion(text, places);
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
