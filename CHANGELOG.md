@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 20:08 — End-to-end and visual tests
+## 2026-11-28 20:11 — End-to-end and visual tests
 
 - Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
   tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
@@ -13,6 +13,63 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   manifests, so Ask is tested against the real catalog size, plus invented building lots.
 - A fake model service stands in for Workers AI and rejects what the real models reject (more
   than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+## 2026-11-28 20:35 — The typical place over time
+
+- Each lane of the records strip on place pages carries a thin line for the typical place of the
+  same kind, year by year, on the same scale as the bars, so a place running above or below
+  typical shows across the whole history, not just last year. The readout gives it after a slash.
+- "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
+- The ranked list under an Ask answer can start after the rows the answer already shows.
+- On the map, a tract's "Across datasets" list gives each count against the median tract the same
+  year ("1.7×").
+
+## 2026-11-28 20:06 — Ask answers take the shape of the question
+
+- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
+  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+  unchanged for the eval runner.
+- Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
+  place against its borough and the city, and where its middle half of tracts sits on the city's
+  range), **Ranking** (the top three with bars; hover a row to find it on the map, click to select),
+  **Change** (then and now, a slope against the city, and how many tracts changed beyond their
+  margin), **Comparison** (near and away from NYCHA side by side) and **Nearest data** for refusals.
+  Every number is computed in the browser from the data the map draws.
+- Follow-ups are views: "Where it's highest", "How rent changed since 2010", "All of Brooklyn" open
+  at once with no model and no cost, and get their own answer. Questions a model wrote still ask.
+- The map frames the answer's place when it arrives. Parts enter one after another (35 ms apart,
+  fade only under reduced motion).
+
+## 2026-11-28 20:25 — Compare shows the margins
+
+- Compare (shift-click a second area) draws each area's median rent as a dot with its 90% margin
+  of error as a whisker on one shared axis, then says in a sentence whether the gap is clear of the
+  combined margin. Rent change gets the same plot around zero; a change within its margin is a
+  hollow dot with a dashed whisker.
+- Record counts in Compare read as rows: the dataset's name across, then each area's count with a
+  bar against the largest in the row. The Difference column is gone, so three or four areas fit.
+- Compare leaves out lists of places and infrastructure (tax lots, subway stations, bike docks,
+  trees) and keeps the twelve record types with the most activity.
+
+## 2026-11-28 20:10 — Records against the typical place
+
+- On tract, neighborhood and ZIP pages, the records strip has an "Against typical" column: the
+  last full year's count as a multiple of the typical place of the same kind ("6.2×"), with a bar
+  on a doubling scale centered on 1×. Twice or half typical and beyond is drawn bright.
+- The rent chart's readout keeps "ZIP" upper case.
+
+## 2026-11-28 19:58 — Where a place stands, and rent against its neighborhood
+
+- Tract, neighborhood and ZIP pages open with "Where it stands": the place's median rent and its
+  change after inflation, each placed among every place of its kind on the map's own color key. A
+  rug of the city's percentiles shows where places crowd, a bracket shows the 90% margin of error,
+  and the sentence beside it says how far that margin lets the percentile move ("anywhere from the
+  24th to the 59th"). Top-coded estimates are open above; changes within their margin are dashed.
+- The rent chart now draws the neighborhood (dashed) and the typical place of the same kind
+  (dotted) behind the place's own line. Point at it, or focus it and use the arrow keys, to read
+  every line at one estimate, with how much higher or lower the place is.
+- Building pages show the same comparison lines and standing for the building's tract.
+- The map legend doubles as a histogram: a short bar over each color class says how many areas are
+  in it, so an empty class reads as empty.
 
 ## 2026-11-28 19:21 — Every page ready for search engines and link previews
 

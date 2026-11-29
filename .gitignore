@@ -14,3 +14,4 @@ lh
 *.log
 .DS_Store
 apps/web/e2e/.fixture
+apps/web/evals/ask/out/

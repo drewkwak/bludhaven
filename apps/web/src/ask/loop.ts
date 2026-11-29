@@ -2,6 +2,7 @@
 // about. It only looks things up and fills in the answer form; the compiler checks the form and the
 // browser fills the numbers. At most four model calls, 1,500 output tokens each, low reasoning.
 import { checkHeadline, REFUSALS, type Refusal } from "@bludhaven/schema";
+import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
@@ -11,11 +12,16 @@ import type { RunAI } from "./decide";
 export const SMALL_MODEL = "meta/muse-ember-1.0";
 const MAX_CALLS = 4;
 
+/** The datasets listed in the prompt; the rest are found with find_datasets, so the prompt stays small. */
+const core = (cat: AskCatalog) => cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
+
 const SYSTEM = (cat: AskCatalog) => `You turn questions about New York City into a view on a public-data map. You never state numbers: the app computes them.
 Datasets (id: what it counts, years):
-${cat.datasets.map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}`).join("\n")}
+${core(cat).map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}${d.note ? `. ${d.note}` : ""}`).join("\n")}
+${cat.datasets.length > core(cat).length ? `Plus ${cat.datasets.length - core(cat).length} more datasets of city records (inspections, permits, programs, facilities): call find_datasets to search them.` : ""}
 Rent is median gross rent from the census; other datasets are yearly counts per area.
 Call find_datasets, describe_dataset or resolve_place when unsure, then call answer exactly once.
+When a current view is given, the question edits it: keep its dataset, place, category and years unless the question changes them.
 A headline is a short sentence with slots the app fills: {value} {measure} {place} {period} {top} {topValue} {bottom} {bottomValue}. Never write a number or number word.
 When the exact thing is not in the data but a close dataset is (owners → violations by area), answer with the close dataset and say the substitution in message, without numbers.
 Refuse (answer with refusal) when no dataset comes close, it is about a private person, it asks for advice, predictions or opinions, it is outside NYC, or it is not a data question. A refusal message is one sentence naming the nearest data we have, with no numbers.
@@ -59,10 +65,10 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
   const trace: string[] = [];
   let retried = false;
   for (let i = 0; i < MAX_CALLS; i++) {
-    const last = i === MAX_CALLS - 1;
+    // Muse Ember rejects every forced tool_choice (error 7003), so the last call asks in words instead.
+    if (i === MAX_CALLS - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
     const r = (await run(model, {
-      messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low",
-      ...(last ? { tool_choice: { type: "function", function: { name: "answer" } } } : {}),
+      messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
     calls.push({ in: r.usage?.prompt_tokens ?? 0, cached: r.usage?.prompt_tokens_details?.cached_tokens ?? 0, out: r.usage?.completion_tokens ?? 0 });
     const msg = r.choices?.[0]?.message;
@@ -154,10 +160,10 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
   const trace: string[] = [];
   let retried = false;
   for (let i = 0; i < 6; i++) {
-    const last = i === 5;
+    // As in modelLoop: Muse Ember rejects a forced tool_choice, so the last call asks in words.
+    if (i === 5) messages.push({ role: "user", content: "This is the last step. Call the report tool now." });
     const r = (await run(model, {
-      messages, tools, max_completion_tokens: 2500, reasoning_effort: "low",
-      ...(last ? { tool_choice: { type: "function", function: { name: "report" } } } : {}),
+      messages, tools, max_completion_tokens: 2500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
     calls.push({ in: r.usage?.prompt_tokens ?? 0, cached: r.usage?.prompt_tokens_details?.cached_tokens ?? 0, out: r.usage?.completion_tokens ?? 0 });
     const msg = r.choices?.[0]?.message;

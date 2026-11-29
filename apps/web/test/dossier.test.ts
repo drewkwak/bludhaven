@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildingClass, prettyAddress, prettyOwner, rentChange } from "../src/features/dossier/format";
+import { buildingClass, prettyAddress, prettyOwner, ratioText, rentChange } from "../src/features/dossier/format";
 
 describe("dossier formatting", () => {
   test("DOF addresses read as addresses", () => {
@@ -24,5 +24,17 @@ describe("dossier formatting", () => {
     expect(rentChange({ v: 2000, m: 100 }, { v: 2300, m: 100 })!.clear).toBe(true);
     expect(rentChange({ v: 2000, m: 200 }, { v: 2200, m: 200 })!.clear).toBe(false);
     expect(rentChange({ v: null, m: null }, { v: 2200, m: 200 })).toBeNull();
+  });
+});
+
+describe("counts against the typical place", () => {
+  test("ratios read as multiples", () => {
+    expect(ratioText(10898, 1771)).toBe("6.2×");
+    expect(ratioText(12, 1)).toBe("12×");
+    expect(ratioText(4, 10)).toBe("0.4×");
+    expect(ratioText(102, 100)).toBe("same");
+    expect(ratioText(0, 5)).toBe("none");
+    expect(ratioText(5, 0)).toBeNull();
+    expect(ratioText(null, 5)).toBeNull();
   });
 });

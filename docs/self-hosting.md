@@ -24,10 +24,12 @@ WRANGLER_CONFIG=wrangler.local.jsonc bun run build
 (cd apps/web && bunx wrangler deploy -c dist/server/wrangler.json)
 ```
 
-In GitHub Actions, `.github/workflows/deploy.yml` does the same on every push to main. Set the
-secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variables `R2_BUCKET`,
-`D1_DATABASE_ID`, `D1_DATABASE_NAME` and `AI_GATEWAY` (`WORKER_SUFFIX` defaults to `-staging`).
-With no `R2_BUCKET` variable the workflow is skipped, which is what a fork gets.
+In GitHub Actions, `.github/workflows/deploy.yml` deploys staging on every push to main, and
+`.github/workflows/deploy-production.yml` deploys production by hand or on a `v*` tag; both run
+`deploy-workers.yml`. Set the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the
+variables `R2_BUCKET`, `D1_DATABASE_ID`, `D1_DATABASE_NAME` and `AI_GATEWAY` (`WORKER_SUFFIX`
+defaults to `-staging`). With no `R2_BUCKET` variable both are skipped, which is what a fork gets.
+Production, custom domains and the indexing switch are in [production.md](production.md).
 
 ## Search engines
 

@@ -35,7 +35,8 @@ export interface AskAnswer {
   /** One sentence for a refusal, naming the nearest data we do have. */
   message?: string;
   how: {
-    route: "decision" | "model" | "cache" | "fallback";
+    /** local: a follow-up view the browser opened from an earlier answer, with no model. */
+    route: "decision" | "model" | "cache" | "fallback" | "local";
     /** Model ids that ran, in order. */
     models: string[];
     /** What this question cost, in US dollars. */
@@ -45,6 +46,19 @@ export interface AskAnswer {
     steps?: string[];
   };
 }
+
+/** Ask streams when the request accepts this type: one AskEvent per line, steps first, the answer last. */
+export const ASK_STREAM = "application/x-ndjson";
+
+/**
+ * One line of a streamed answer. Steps are plain words about what is running ("Clef-flash is
+ * reading the question"), never numbers from the data; the answer is the same AskAnswer the JSON
+ * route returns, and an error ends the stream the way a problem+json would.
+ */
+export type AskEvent =
+  | { type: "step"; text: string }
+  | { type: "answer"; answer: AskAnswer }
+  | { type: "error"; title: string };
 
 const NUMBER_WORDS =
   /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|dozen|half|quarter|double[ds]?|tripled?|percent|majority|most of|least of)\b/i;

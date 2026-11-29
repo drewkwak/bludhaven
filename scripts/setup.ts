@@ -45,6 +45,9 @@ export interface Deployment {
   indexing?: string;
   /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
   og?: boolean;
+  /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
+   * Worker is attached to it as a Custom Domain, and its workers.dev address is turned off. */
+  customDomain?: string;
 }
 
 export function deploymentFromEnv(): Deployment | undefined {
@@ -60,7 +63,16 @@ export function deploymentFromEnv(): Deployment | undefined {
     siteOrigin: env("SITE_ORIGIN"),
     indexing: env("INDEXING"),
     og: env("OG_WORKER") !== "off",
+    customDomain: hostname(env("CUSTOM_DOMAIN")),
   };
+}
+
+/** Accepts example.org or https://example.org/ and returns the bare hostname. */
+export function hostname(v: string | undefined): string | undefined {
+  if (!v) return undefined;
+  const h = v.replace(/^https?:\/\//, "").replace(/\/+$/, "").toLowerCase();
+  if (!/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h)) throw new Error(`setup: CUSTOM_DOMAIN "${v}" is not a hostname`);
+  return h;
 }
 
 /** The tile Worker's name for a deployment; the app Worker binds to it. */
@@ -71,7 +83,9 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     ...base,
     name: `${base.name}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
-    workers_dev: true,
+    // One public address: with a custom domain the workers.dev copy would be a second origin.
+    workers_dev: !d.customDomain,
+    ...(d.customDomain ? { routes: [{ pattern: d.customDomain, custom_domain: true }] } : {}),
     vars: {
       ...(base.vars as object),
       AI_GATEWAY: d.aiGateway ?? "",
