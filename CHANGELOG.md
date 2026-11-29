@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
 ## 2026-11-29 10:30 — No page scrolls sideways
 
 - Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
