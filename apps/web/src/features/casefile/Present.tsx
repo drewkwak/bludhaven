@@ -14,7 +14,7 @@ export function PresentBar({ nav }: { nav: Nav }) {
   const { steps, present } = useCase();
   const st = present != null ? steps[present] : undefined;
   useEffect(() => {
-    if (st) nav({ ...restoreSearch(st.search) }, { push: false });
+    if (st) nav({ ...restoreSearch(st.search) }, { push: false, fresh: true });
   }, [present]);
   useEffect(() => {
     if (present == null) return;
