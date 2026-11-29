@@ -41,6 +41,8 @@ type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
+import type { FindingCard } from "@bludhaven/schema";
+import { Spark } from "../place/Spark";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
@@ -67,6 +69,18 @@ import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { asksHere, readHandoff, type Here } from "../../lib/handoff";
+const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
+
+/** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
+function FoundMonths({ f }: { f: FindingCard }) {
+  if (f.values.length < 2) return null;
+  return (
+    <span {...stylex.props(s.bGo)}>
+      <Spark values={f.values} typical={f.typical} w={300} h={36} />
+      The last {f.values.length} months: the solid line is what was recorded, the dotted one what its earlier share of the city would predict.
+    </span>
+  );
+}
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -80,6 +94,8 @@ export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: 
 
 type Place = NonNullable<Parsed["place"]>;
 
+/** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
+const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, sized by its homes. Tracts are left uncolored: the rings are the question" };
 const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
 
 export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
@@ -366,7 +382,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // The cameras are pins with their own key on the map, never rings.
   const ov = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
-  const neutralView = search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure");
+  const netView = !!search.net && !search.query;
+  const neutralView = (search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure")) || netView;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
@@ -479,7 +496,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
@@ -679,8 +696,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
-        {paint || simple || camOnly ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+          neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
+        {paint || simple || camOnly || netView ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
@@ -723,6 +740,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           <a href={findingPath(found.id)} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Finding</span>
             <span {...stylex.props(s.bName)}>{found.text}</span>
+            <FoundMonths f={found} />
             <span {...stylex.props(s.bGo)}>{found.caveat} The evidence and the test it passed →</span>
           </a>
         ) : null}
@@ -740,10 +758,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             <span {...stylex.props(s.bGo)}>Each ring is one of its tax lots, sized by homes. Click a lot's tract on the map to open it, or see every lot with its owner of record →</span>
           </a>
         ) : null}
+        {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
         {((search.query || search.net) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
         </div>}
       </Sheet>
       </div>

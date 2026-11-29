@@ -71,6 +71,14 @@ test("Enter on an address before the suggestions arrive still opens it", async (
   await expect(page).toHaveURL(/\/b\/1009720001/);
 });
 
+test("Enter on an address after the suggestions arrive opens the highlighted one (QA-125)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await commandLine(page).fill("1 Stuyvesant Oval");
+  await expect(page.getByRole("option", { name: /1 Stuyvesant Oval/i }).first()).toBeVisible({ timeout: 15_000 });
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
+});
+
 test("a first visit opens on the guide: pick a goal, fill the blank, get the answer (ADR 0027)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });

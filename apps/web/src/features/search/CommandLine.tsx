@@ -149,8 +149,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     if (looksLikeAddress(text)) {
       const shown = hits[active];
-      // A suggestion picked from the list (a geocoder candidate, or one that isn't the typed address) opens as is.
-      if (shown && (shown.place || !sameAddress(text, shown.label.split(",")[0]!.split(" ")[0], shown.label.split(",")[0]!.split(" ").slice(1).join(" ")))) return pick(shown);
+      // Enter on the highlighted suggestion opens it, as in any typeahead (QA-125): the list names each
+      // one's borough, so it is never a silent guess. The borough question below is for an Enter that
+      // came before the list did.
+      if (shown) return pick(shown);
       setNote("Finding the address…");
       // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
       const own = shown ?? await fetch(`/api/v1/search?q=${encodeURIComponent(text)}`)
