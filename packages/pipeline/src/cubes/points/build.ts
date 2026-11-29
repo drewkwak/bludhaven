@@ -40,6 +40,20 @@ const nice = (v: number) => {
 };
 export const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unknown";
 const title = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+/** Raw category value → its cube key and label: the largest topK, kept ones and groups get their own; the rest "Other". */
+export function catMapping(s: Pick<PointSource, "cat" | "topK" | "keep" | "catGroups" | "labelStyle" | "catLabels">, ranked: string[]) {
+  const topK = s.topK ?? 8;
+  const keepRx = (s.keep ?? []).map((k) => k.toLowerCase());
+  const mapping = new Map<string, { key: string; label: string }>();
+  ranked.forEach((c, i) => {
+    const group = s.catGroups?.find((g) => c.toLowerCase().startsWith(g.match.toLowerCase()))?.label;
+    const own = !s.cat ? false : !!group || i < topK || keepRx.some((k) => c.toLowerCase().includes(k));
+    const label = group ?? (own ? cleanLabel(c, s.labelStyle, s.catLabels) : "Other");
+    mapping.set(c, { key: own ? slug(label) : "other", label });
+  });
+  return mapping;
+}
+
 export function cleanLabel(raw: string, style?: PointSource["labelStyle"], labels?: Record<string, string>) {
   // DOB pads its type code and appends a second field after a run of spaces.
   let v = (style === "afterDash" ? raw.trim().split(/\s{2,}/)[0]! : raw).replace(/\s+/g, " ").trim();
@@ -129,14 +143,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
-  const topK = s.topK ?? 8;
-  const keepRx = (s.keep ?? []).map((k) => k.toLowerCase());
-  const mapping = new Map<string, { key: string; label: string }>();
-  cats.forEach((r, i) => {
-    const own = !s.cat ? false : i < topK || keepRx.some((k) => r.c.toLowerCase().includes(k));
-    const label = own ? cleanLabel(r.c, s.labelStyle, s.catLabels) : "Other";
-    mapping.set(r.c, { key: own ? slug(label) : "other", label });
-  });
+  const mapping = catMapping(s, cats.map((r) => r.c));
   await d.run(`CREATE OR REPLACE TEMP TABLE catmap AS SELECT * FROM (VALUES ${[...mapping].map(([c, m]) => `(${q(c)}, ${q(m.key)}, ${q(m.label)})`).join(",")}) v(c, k, label)`);
   const catList = s.cat
     ? [...new Map([...mapping.values()].map((m) => [m.key, m.label])).entries()].map(([key, label]) => ({
