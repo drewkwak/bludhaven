@@ -29,7 +29,6 @@ import { Dossier } from "../place/Dossier";
 import { Sheet } from "./Sheet";
 import type { AskState, Next } from "../ask/AnswerCard";
 import type { Parsed } from "../../lib/parse";
-import { viewOfQuery } from "../../lib/viewState";
 
 type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
@@ -385,6 +384,8 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
+    // The map's reading of a panel answer loads beside the answer (lib/queryView).
+    const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
       .then(({ localRoute }) => localRoute(q, { search: from, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
@@ -400,8 +401,11 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
         askFor.current = undefined;
         setAsk(null);
         // The map shows what the panel answers: its places selected, its one dataset drawn.
-        if (r.kind === "query") navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        else pageLoad(r.href);
+        if (r.kind === "query") {
+          const { viewOfQuery } = await qv;
+          if (ctl.signal.aborted) return;
+          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+        } else pageLoad(r.href);
       });
   }, [navUrl, search, building, askModel, routes, addressFallback, boot]);
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_SEARCH, parseSearch, type ViewSearch } from "@bludhaven/schema";
-import { freshBase, nextSearch, viewOfQuery } from "../src/lib/viewState";
+import { freshBase, nextSearch } from "../src/lib/viewState";
+import { viewOfQuery } from "../src/lib/queryView";
 
 // A view with every question field set, as after a few questions in a row.
 const busy: ViewSearch = {
