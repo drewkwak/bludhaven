@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 04:12 — Slowest kinds of 311 request; a lighter command line
+
+- "Where do 311 complaints go unanswered longest?" now also lists the slowest kinds of request
+  citywide, each opening its own neighborhood rank, and any kind can be named ("how long do
+  plumbing requests take to close?"), matched on 311's own category names.
+- The checks that send a typed question to Ask instead of a map now load when the command line is
+  focused, not with the first view, which takes almost 1 KB off the home page.
+
 ## 2026-11-29 03:48 — How many evictions has this building had?
 
 - Ask how many evictions (or HPD violations, complaints, housing court cases, bedbug filings,

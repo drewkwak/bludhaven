@@ -3,7 +3,7 @@
 // Pure: the panel loads the rows, these decide which and in what order.
 import { FAIL, type Restaurant } from "../features/place/failing";
 
-export { restaurantAsk, type RestaurantAsk } from "./parse";
+export { restaurantAsk, type RestaurantAsk } from "./questions";
 
 
 const by = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? "");

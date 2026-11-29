@@ -105,8 +105,9 @@ describe("intersectionQuery", () => {
 describe("responseQuery", () => {
   test("311 time to close", () => {
     expect(responseQuery("Where do 311 complaints go unanswered longest?")?.measures).toEqual([{ dataset: "311x", cat: "days_open" }]);
-    expect(responseQuery("Which neighborhoods wait longest for noise complaints to be closed?")?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
+    expect(responseQuery("Which neighborhoods wait longest for noise complaints to be closed?", [{ key: "noise", label: "Noise", total: 1 }, { key: "street-condition", label: "Street Condition", total: 1 }])?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
     expect(responseQuery("Where are the most 311 complaints about noise?")).toBeUndefined();
+    expect(responseQuery("how long do loud music requests take to close", [{ key: "noise", label: "Noise", total: 1 }])?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
   });
 });
 
