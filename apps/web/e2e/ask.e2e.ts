@@ -22,11 +22,13 @@ const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /Clef-flash
 test("Ask, from the search bar, answers through the models over the full catalog", async ({ page }) => {
   await open(page, "/");
   await mapReady(page);
-  const answer = page.waitForResponse((r) => r.url().endsWith("/api/v1/ask") && r.request().method() === "POST");
+  // The body is read as soon as the response arrives: once the answer moves the page, the browser
+  // may already have dropped it ("No data found for resource"), which failed this test now and then.
+  const answer = page.waitForResponse((r) => r.url().endsWith("/api/v1/ask") && r.request().method() === "POST").then((r) => r.text());
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
   // The browser asks for a stream (application/x-ndjson): plain-words steps, then the answer.
-  const events = (await (await answer).text()).split("\n").filter(Boolean).map((l) => JSON.parse(l) as AskEvent);
+  const events = (await answer).split("\n").filter(Boolean).map((l) => JSON.parse(l) as AskEvent);
   const last = events.at(-1)!;
   if (last.type !== "answer") throw new Error(`Ask ended with ${JSON.stringify(last)}`);
   // "cache" when a retry or repeat asked the same question first; the cached answer kept its steps.
