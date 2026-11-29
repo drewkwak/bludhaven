@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, environmentQuery, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -79,5 +79,15 @@ describe("precinctQuery", () => {
     expect(precinctQuery("Precincts with the most shootings")?.measures).toEqual([{ dataset: "precincts", cat: "shootings" }]);
     expect(precinctQuery("Which precinct has the most felonies?")?.measures).toEqual([{ dataset: "precincts", cat: "complaints.F" }]);
     expect(precinctQuery("What precinct is my building in?")).toBeUndefined();
+  });
+});
+
+describe("environmentQuery", () => {
+  test("air and heat by place", () => {
+    expect(environmentQuery("Where is air quality worst?")?.measures).toEqual([{ dataset: "environment", cat: "pm25" }]);
+    expect(environmentQuery("Hottest neighborhoods in summer")?.measures).toEqual([{ dataset: "environment", cat: "hvi" }]);
+    expect(environmentQuery("Which areas have the most nitrogen dioxide?")?.measures).toEqual([{ dataset: "environment", cat: "no2" }]);
+    expect(environmentQuery("Is the air quality bad in my neighborhood?")).toBeUndefined();
+    expect(environmentQuery("Where is rent rising fastest?")).toBeUndefined();
   });
 });

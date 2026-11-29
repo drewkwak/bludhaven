@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:15 — Air and heat
+
+- Ask "where is air quality worst?" and the panel ranks community districts by fine particles from
+  the NYC Community Air Survey, with nitrogen dioxide beside and the city's value for scale. Each
+  district lists its neighborhoods and selects them on the map.
+- Ask "hottest neighborhoods in summer" and the panel lists the ZIP codes at the top two levels of
+  the city's Heat Vulnerability Index, by borough, each one selectable. No model call for either.
+
 ## 2026-11-29 11:00 — Precincts ranked
 
 - Ask "which precincts have the most complaints?" (or felonies, arrests, shootings) and the panel
