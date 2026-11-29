@@ -30,6 +30,7 @@ const NOTES: Record<string, string> = {
   dcwp: "Business licenses by type. Smoke shops, tobacco and vape shops are its Tobacco Retail Dealer and Electronic Cigarette Dealer types",
   cannabis: "Licensed cannabis dispensaries and businesses. Not smoke shops, tobacco or vape shops",
   childcare: "Child care center inspections. Not pre-K or 3-K school programs",
+  rodents: "The city's rat and rodent inspections, its record of where rats are. Use it for rats, rat sightings and rodents: 311 complaints have no rat type",
   noise311: "All 311 noise complaints, split into day and night. Leave the category empty unless the question says day or night",
   pluto: "Tax lots and the buildings on them. Not a list of one kind of place, such as plazas, hotels or landmarks",
   nypd: "Crimes reported to the NYPD: felonies, misdemeanors and violations. Use it for crime",

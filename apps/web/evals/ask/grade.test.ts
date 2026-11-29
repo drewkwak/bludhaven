@@ -240,3 +240,20 @@ describe("places side by side", () => {
     expect(comparedPlaces("compare nycha in brooklyn vs bronx", parseQuestion("x", cat.places), cat.places)).toBeUndefined();
   });
 });
+
+describe("the small model's loop", () => {
+  test("a rejected answer on the last step still gets its repair call", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    let n = 0;
+    const call = (name: string, args: unknown) => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: `c${n}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] } }], usage: {} });
+    const run: RunAI = async () => {
+      n++;
+      if (n < 5) return call("find_datasets", { words: "rats" });
+      if (n === 5) return call("answer", { dataset: "evictions", cat: "made-up" });
+      return call("answer", { dataset: "evictions", place: "bushwick" });
+    };
+    const r = await modelLoop(run, cat, "evictions in bushwick");
+    expect("compiled" in r && r.compiled.ok).toBe(true);
+    expect(n).toBe(6);
+  });
+});

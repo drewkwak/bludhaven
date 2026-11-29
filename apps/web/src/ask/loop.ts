@@ -82,9 +82,10 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
   const calls: LoopResult["calls"] = [];
   const trace: string[] = [];
   let retried = false;
-  for (let i = 0; i < MAX_CALLS; i++) {
+  let limit = MAX_CALLS;
+  for (let i = 0; i < limit; i++) {
     // Muse Ember rejects every forced tool_choice (error 7003), so the last call asks in words instead.
-    if (i === MAX_CALLS - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
+    if (i === limit - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
     const r = (await run(model, {
       messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
@@ -109,7 +110,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           break;
         case "describe_dataset": {
           const d = cat.byId.get(text(args.id));
-          out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
+          out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
           break;
         }
         case "resolve_place": {
@@ -138,6 +139,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           }
           if (retried) return { error: c.error, calls };
           retried = true;
+          // A first answer our checks reject on the last step still gets its one repair call.
+          if (i === limit - 1) limit++;
           trace.push(`Our checks sent its first answer back: ${c.error}`);
           out = { error: c.error };
           break;
@@ -223,7 +226,7 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
       } else if (tc.function.name === "describe_dataset") {
         const d = cat.byId.get(text(args.id));
         trace.push(`Read the details of ${d?.name ?? text(args.id)}`);
-        out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
+        out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
       } else if (tc.function.name === "resolve_place") {
         const p = resolvePlace(cat, text(args.phrase));
         trace.push(`Looked up the place "${text(args.phrase).slice(0, 40)}"`);
