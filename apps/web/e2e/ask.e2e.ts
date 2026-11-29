@@ -15,9 +15,12 @@ test("a question the parser knows opens without the model", async ({ page }) => 
   await expect(page.getByRole("complementary", { name: "Dossier" })).toContainText("Astoria");
 });
 
-/** Clef-flash failing is never the answer (Muse Ember takes over), so a broken request to it only
- * shows in the steps. The fake model rejects what the real one rejects; these steps must not say so. */
-const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /Clef-flash failed/.test(s));
+/** The decision model failing is never the answer (the small model takes over), so a broken request
+ * to it only shows in the steps. The fake model rejects what the real one rejects; these steps must not say so. */
+const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /first reading failed/.test(s));
+
+/** Which models answer is never sent to the browser or shown (guard.ts). */
+const NAMED = /\b(muse|ember|clef(-flash)?|llama|workers ai)\b|@cf\//i;
 
 test("Ask, from the search bar, answers through the models over the full catalog", async ({ page }) => {
   await open(page, "/");
@@ -42,10 +45,13 @@ test("Ask, from the search bar, answers through the models over the full catalog
   // "cache" when a retry or repeat asked the same question first; the cached answer kept its steps.
   expect(["decision", "cache"], last.answer.message).toContain(last.answer.how.route);
   expect(clefFailed(last.answer)).toBe(false);
+  expect(await answer, "the stream names no model").not.toMatch(NAMED);
   await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
   await expect(page).toHaveURL(/layers=dob/);
   await mapReady(page);
   await expect(page).toHaveScreenshot("ask-film-permits.png", { mask: volatile(page) });
+  await page.getByRole("button", { name: /how we got this/i }).click();
+  await expect(page.getByRole("region", { name: "Answer" })).not.toContainText(NAMED);
 });
 
 test("the Ask API answers over the full catalog without the decision model failing", async ({ request }) => {
@@ -56,10 +62,20 @@ test("the Ask API answers over the full catalog without the decision model faili
     const a = (await r.json()) as AskAnswer;
     expect(a.how.route, `${q}: ${a.message ?? ""}`).not.toBe("fallback");
     expect(clefFailed(a), `${q}: ${(a.how.steps ?? []).join("; ")}`).toBe(false);
+    expect(a.how.models).toEqual([]);
+    expect(JSON.stringify(a)).not.toMatch(NAMED);
   }
 });
 
 test("Ask refuses questions about a private person", async ({ request }) => {
   const a = (await (await request.post("/api/v1/ask", { data: { q: "who is my landlord" } })).json()) as AskAnswer;
   expect(a.refusal).toBe("private_person");
+});
+
+test("Ask explains why a place stands where it does from that place's own facts", async ({ request }) => {
+  const a = (await (await request.post("/api/v1/ask", { data: { q: "why is Bushwick (East) so expensive?" } })).json()) as AskAnswer;
+  expect(a.how.route).toBe("model");
+  expect(a.search.focus).toMatch(/^nta:/);
+  expect(a.message).toContain("From the facts:");
+  expect((a.how.steps ?? []).some((s) => /median rent/i.test(s)), (a.how.steps ?? []).join("; ")).toBe(true);
 });
