@@ -98,14 +98,14 @@ function localPub(): Plugin {
 export const OPTIMIZE = [
   "react", "react-dom", "react-dom/client", "react/jsx-runtime", "react/jsx-dev-runtime",
   "@tanstack/react-router", "@tanstack/react-virtual", "@stylexjs/stylex",
-  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect",
+  "maplibre-gl", "pmtiles", "d3-scale", "d3-shape", "effect", "web-vitals",
 ];
 
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
   optimizeDeps: { include: OPTIMIZE },
-  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
+  environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
     localPub(),
     // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
