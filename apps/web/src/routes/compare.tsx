@@ -4,17 +4,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { seoHead, siteOf } from "../features/seo/head";
-import { parseEntities, serializeEntities, type EntityRef } from "../features/compare/grammar";
+import { parseEntities } from "../features/compare/grammar";
 import { PRESETS } from "@bludhaven/catalog";
 import { bblOfBin, loadCompare } from "../features/compare/data.server";
 import { CompareRoute, type CompareResult } from "../features/compare/routes";
 
 const getCompare = createServerFn({ method: "GET" })
-  .validator((d: { e: EntityRef[]; m: string }) => d)
+  .validator((d: { e: string; m: string }) => d)
   .handler(async ({ data }): Promise<CompareResult> => {
     try {
+      const e = parseEntities(data.e);
+      if (!e.length) return { ok: true, v: null };
       const preset = PRESETS[data.m] ?? PRESETS.home!;
-      return { ok: true, v: await loadCompare(data.e, preset) };
+      return { ok: true, v: await loadCompare(e, preset) };
     } catch (e) {
       return { ok: false, error: String(e) };
     }
@@ -29,14 +31,13 @@ interface Search { e: string; m: string }
 
 export const Route = createFileRoute("/compare")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
-    e: serializeEntities(parseEntities(raw.e)),
-    m: typeof raw.m === "string" && PRESETS[raw.m.replace(/^@/, "")] ? raw.m.replace(/^@/, "") : "home",
+    // Entities are parsed on the server too, so the grammar stays out of the first view's bundle.
+    e: typeof raw.e === "string" ? raw.e.replace(/[^A-Za-z0-9:,]/g, "").slice(0, 200) : "",
+    // The preset is checked on the server: the catalog stays out of the first view's bundle.
+    m: typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m) ? raw.m.replace(/^@/, "") : "home",
   }),
   loaderDeps: ({ search }) => ({ e: search.e, m: search.m }),
-  loader: ({ deps }): Promise<CompareResult> | CompareResult => {
-    const e = parseEntities(deps.e);
-    return e.length ? getCompare({ data: { e, m: deps.m } }) : { ok: true, v: null };
-  },
+  loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
   staleTime: 300_000,
   head: ({ matches, loaderData }) => {
     const names = loaderData?.ok && loaderData.v ? loaderData.v.entities.map((x) => x.title) : [];
