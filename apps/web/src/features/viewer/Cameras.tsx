@@ -1,0 +1,180 @@
+// The license-plate reader layer's words on the map (alpr set): who runs the readers and where the
+// map comes from, always on screen with the pins, and the card a clicked pin opens. Loaded only
+// with the layer, so none of it is in the map's first view.
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { compass, osmUrl, type CameraView } from "../../lib/cameras";
+
+export function Cameras({
+  v,
+  cam,
+  under,
+  onClose,
+}: {
+  v: CameraView;
+  cam: { i: number; x: number; y: number } | null;
+  under: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <CameraKey v={v} />
+      {cam && v.set.cameras[cam.i] ? (
+        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} under={under} onClose={onClose} />
+      ) : null}
+    </>
+  );
+}
+
+/** Who runs the cameras on the map, and where the map comes from: always on screen with the layer (ODbL credit). */
+function CameraKey({ v }: { v: CameraView }) {
+  const total = v.set.cameras.length;
+  return (
+    <aside aria-label="License-plate readers" {...stylex.props(c.camKey)}>
+      <div {...stylex.props(c.head)}>
+        License-plate readers <span {...stylex.props(c.camN)}>{total.toLocaleString("en-US")} mapped</span>
+      </div>
+      <ul {...stylex.props(c.camOps)}>
+        {v.set.operators.map((o, i) =>
+          v.byOperator[i] ? (
+            <li key={o} {...stylex.props(c.camOp)}>
+              <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[i] }} />
+              {o}
+              <span {...stylex.props(c.camN)}>{v.byOperator[i]!.toLocaleString("en-US")}</span>
+            </li>
+          ) : null,
+        )}
+      </ul>
+      <p {...stylex.props(c.camNote)}>
+        Community-mapped, not complete: a place with none may have readers nobody has mapped.
+      </p>
+      <p {...stylex.props(c.camNote)}>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(c.a)}>
+          {v.set.attribution}
+        </a>
+        , {v.set.licence}, as of {v.set.as_of.openstreetmap}
+      </p>
+    </aside>
+  );
+}
+
+/** One camera: who runs it, its maker, the way it faces, and where to check or fix it. */
+function CameraCard({
+  v,
+  i,
+  x,
+  y,
+  under,
+  onClose,
+}: {
+  v: CameraView;
+  i: number;
+  x: number;
+  y: number;
+  under: boolean;
+  onClose: () => void;
+}) {
+  const row = v.set.cameras[i]!;
+  const maker = v.set.makers[row[4]] ?? "Not recorded";
+  return (
+    <div
+      role="dialog"
+      aria-label="License-plate reader"
+      {...stylex.props(c.card)}
+      style={{ left: x, top: under ? y + 30 : y }}
+    >
+      <div {...stylex.props(c.camHead)}>
+        <span {...stylex.props(c.head)}>License-plate reader</span>
+        <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(c.close)}>
+          Close
+        </button>
+      </div>
+      <div {...stylex.props(c.line)}>
+        <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[row[3]] }} />
+        Run by {v.set.operators[row[3]] === "Not recorded" ? "an operator not recorded" : v.set.operators[row[3]]}
+      </div>
+      <div {...stylex.props(c.line)}>
+        Made by {maker === "Not recorded" || maker === "unknown" ? "a maker not recorded" : maker}
+      </div>
+      <div {...stylex.props(c.line)}>
+        {row[2] == null ? "The way it faces isn't recorded" : `Faces ${compass(row[2])} (${row[2]}°)`}
+      </div>
+      {row[6] ? <div {...stylex.props(c.line)}>Last edited on OpenStreetMap {row[6]}</div> : null}
+      <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
+        Check or fix on OpenStreetMap
+      </a>
+      <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
+    </div>
+  );
+}
+
+const c = stylex.create({
+  head: { fontWeight: t.w500, color: color.fg },
+  line: {
+    fontSize: t.sm,
+    color: color.fg2,
+    marginTop: "2px",
+    fontVariantNumeric: "tabular-nums",
+    display: "flex",
+    alignItems: "center",
+  },
+  a: { color: color.ice, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  close: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    borderStyle: "none",
+    padding: 0,
+    color: color.fg3,
+    fontSize: t.sm,
+    cursor: "pointer",
+    textDecoration: { default: "none", ":hover": "underline" },
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  card: {
+    position: "absolute",
+    zIndex: 6,
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    paddingBlock: "8px",
+    paddingInline: "10px",
+    minWidth: "220px",
+    maxWidth: "300px",
+    transform: "translate(12px,-50%)",
+    fontSize: t.sm,
+  },
+  camHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" },
+  camLink: { display: "inline-block", marginTop: "6px", color: color.ice },
+  camKey: {
+    position: "absolute",
+    zIndex: 4,
+    left: "12px",
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 12px)` },
+    maxWidth: "290px",
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    paddingBlock: "8px",
+    paddingInline: "10px",
+    fontSize: t.sm,
+  },
+  camOps: { listStyle: "none", margin: "6px 0", padding: 0, display: "grid", rowGap: "2px", color: color.fg2 },
+  camOp: { display: "flex", alignItems: "center", gap: "6px" },
+  camDot: {
+    display: "inline-block",
+    width: "8px",
+    height: "8px",
+    borderRadius: "50%",
+    flexShrink: 0,
+    marginInlineEnd: "6px",
+  },
+  camN: {
+    marginInlineStart: "auto",
+    paddingInlineStart: "8px",
+    color: color.fg3,
+    fontWeight: t.w400,
+    fontVariantNumeric: "tabular-nums",
+  },
+  camNote: { margin: "4px 0 0", fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+});

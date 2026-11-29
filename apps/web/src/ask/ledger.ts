@@ -7,6 +7,11 @@ import { admit, LIMITS, type Limits, nyDay, POOL, split, unitsFor, type Verdict 
 
 interface Row { [k: string]: SqlStorageValue }
 
+/** Bump to empty the answer cache once on the next start, e.g. when old answers must not be kept
+ *  (2: Nov 29 2026, answers that named a private address used in examples). */
+const ANSWERS_EPOCH = 2;
+const DAY_MS = 86_400_000;
+
 export class AskLedger extends DurableObject {
   private sql: SqlStorage;
   /** The month cap mirrors the AI Gateway spend limit; ASK_MONTH_CAP raises both together. */
@@ -16,6 +21,11 @@ export class AskLedger extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS spend (id TEXT PRIMARY KEY, month TEXT, day TEXT, session TEXT, ip TEXT, cost REAL, settled INTEGER, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS answers (key TEXT PRIMARY KEY, body TEXT, at INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER)`);
+    if (Number(this.one(`SELECT v FROM meta WHERE k = 'answers_epoch'`).v ?? 0) !== ANSWERS_EPOCH) {
+      this.sql.exec(`DELETE FROM answers`);
+      this.sql.exec(`INSERT OR REPLACE INTO meta VALUES ('answers_epoch', ?)`, ANSWERS_EPOCH);
+    }
     // The pool: credits in (the starting grant, then each contribution), questions out (units on
     // each spend row). What is left is their difference, so it is never a second number to keep in step.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS credits (id TEXT PRIMARY KEY, kind TEXT, cents INTEGER, questions INTEGER, at INTEGER)`);
@@ -98,10 +108,13 @@ export class AskLedger extends DurableObject {
 
   cached(key: string): string | undefined {
     const r = this.one(`SELECT body, at FROM answers WHERE key = ?`, key);
-    return typeof r.body === "string" && Date.now() - Number(r.at) < 86_400_000 ? r.body : undefined;
+    return typeof r.body === "string" && Date.now() - Number(r.at) < DAY_MS ? r.body : undefined;
   }
 
   store(key: string, body: string) {
-    this.sql.exec(`INSERT OR REPLACE INTO answers VALUES (?, ?, ?)`, key, body, Date.now());
+    const now = Date.now();
+    // An answer past its day is never served again, so it is not kept either.
+    this.sql.exec(`DELETE FROM answers WHERE at < ?`, now - DAY_MS);
+    this.sql.exec(`INSERT OR REPLACE INTO answers VALUES (?, ?, ?)`, key, body, now);
   }
 }

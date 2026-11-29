@@ -14,7 +14,9 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import type { EncodingView } from "../../lib/encoding";
+import type { CameraView } from "../../lib/cameras";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
@@ -36,6 +38,7 @@ import { lowerName } from "../../lib/lowerName";
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
+const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -47,6 +50,15 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
+const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both" };
+const MARK_TITLE: Record<string, string> = {
+  hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
+  fade: "Fade each area by how sure its estimate is (its margin of error)",
+  bivariate: "Both measures in one two-variable color",
+  areas: "Color each area by its class, at full strength",
+};
+const THIRD = ["Low third", "Middle third", "High third"];
+const AREA_WORD: Record<string, string> = { tract: "Tracts", nta: "Areas", zip: "ZIPs" };
 const LANDING = { center: [-73.94, 40.7] as [number, number], zoom: 10.2, phoneZoom: 9.35 };
 const BORO_NTA: Record<string, string> = { "36061": "MN", "36005": "BX", "36047": "BK", "36081": "QN", "36085": "SI" };
 const TILE_KEY: Record<string, string> = { tract: "tract-2020", nta: "nta-2020", zip: "zip-2020" };
@@ -81,13 +93,17 @@ export const Stage = forwardRef<StageApi, {
   paint?: AnswerPaint | null;
   /** Right-click on an area, in page coordinates: the Around menu. */
   onAround?: (a: { id: string; x: number; y: number }) => void;
+  /** The mark (ADR 0019): hex bins, the margin fade, the two-variable color, or plain areas. */
+  encoding?: EncodingView;
+  /** License-plate readers (the alpr layer), drawn over everything with their credit. */
+  cameras?: CameraView;
+  /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
+  neutral?: boolean;
   /** Beside the first-timer guide (ADR 0027): the city drawn plain, with no data colors and no controls. */
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-  /** Draw the map neutral: an answer that paints nothing of its own over the rent map (QA-106). */
-  plain?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, quiet = false, simple = false, plain = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -100,7 +116,9 @@ export const Stage = forwardRef<StageApi, {
   const [shown, setShown] = useState(!poster);
   const firstSrc = useRef(poster?.src);
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
-  const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
+  // The camera card: a clicked pin's index in the set, where it was clicked.
+  const [cam, setCam] = useState<{ i: number; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -170,6 +188,7 @@ export const Stage = forwardRef<StageApi, {
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         onHover: setHover,
+        onCamera: setCam,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -228,20 +247,47 @@ export const Stage = forwardRef<StageApi, {
   const pLevel = pf && paint?.kind === "areas" ? paint.level : undefined;
   const F = eventFrame?.frame ?? pf ?? fr;
   const dim = !eventFrame && !pf && (paint?.kind === "points" || search.layers.some((l) => l !== "rent" && l !== "boro"));
+  // An answer's own map (paint) takes the stage; the marks of ADR 0019 apply to the view's measure.
+  const fade = encoding?.enc === "fade" && !eventFrame && !paint;
+  const bi = encoding?.enc === "bivariate" && !paint ? encoding.bi : undefined;
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setActive(TILE_KEY[eventFrame?.level ?? pLevel ?? r.info.level] ?? "tract-2020");
     m.setRamp(pf ? palettes.dark.count : eventFrame ? (eventFrame.change ? palettes.dark.change : palettes.dark.count) : r.lens === "change" ? palettes.dark.change : palettes.dark.amount, dim);
+    m.setFade(fade);
+    m.setBivariate(!!bi);
     if (!F) return;
     const next = new Map<string, AreaState>();
     F.ids.forEach((id, i) => {
       const a = F.areas[i]!;
-      const wm = (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
-      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a) });
+      const wm = !bi && (eventFrame ? !!eventFrame.change : !pf && r.lens === "change") && a.change != null && !a.clear;
+      next.set(id, { k: a.k, wm, tc: a.top, h: eventFrame ? Math.min(420, Math.sqrt(a.value ?? 0) * 12) : pf ? (a.k + 1) * 40 : heightOf(r.lens, a), ...(fade ? { f: fadeOf(a.value, a.moe) } : {}), ...(bi ? { b: bi.classes.get(id) ?? -1 } : {}) });
     });
     m.setStates(next);
-  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel]);
+  }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change, pLevel, fade, bi]);
+
+  // License-plate readers: pins and wedges over the map; a new set closes any open card.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null);
+    setCam(null);
+  }, [cameras, ready]);
+  useEffect(() => {
+    if (!cam) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCam(null);
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [cam]);
+
+  // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
+  const hex = encoding?.enc === "hex" && !paint ? encoding.hex : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
+  }, [hex, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
@@ -283,7 +329,7 @@ export const Stage = forwardRef<StageApi, {
   }, [shown, posterOn]);
 
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
-  const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
+  const ovLayer = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
@@ -339,7 +385,7 @@ export const Stage = forwardRef<StageApi, {
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
   // An owner network on the map is the question, so the rent colors step back too.
-  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || quiet || plain;
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net || !!plain || quiet;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -378,6 +424,9 @@ export const Stage = forwardRef<StageApi, {
   for (const st of steps) if (st / mpp <= 110) sc = st;
   const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
 
+  // The measure's own mark beside plain areas (ADR 0019); choosing areas writes enc=areas to the URL.
+  const best = encoding?.options[0];
+  const markBest = best && best !== "areas" && !plain && !(best === "fade" && eventFrame) ? best : undefined;
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
@@ -415,24 +464,31 @@ export const Stage = forwardRef<StageApi, {
             })()}
           </div>
         </div>
-      ) : hover && ha ? (
+      ) : hover && ha && !plain ? (
         <div {...stylex.props(s.tip)} style={{ left: hover.x, top: hover.y }} role="presentation">
           <div {...stylex.props(s.tipA)}>{hover.name}</div>
           <div {...stylex.props(s.tipB)}>
             {pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
+            ) : eventFrame && hex && hover.cell ? (
+              <>{count(hover.cell)} in this {hex.width} m cell{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame ? (
               <>{ha.value == null ? "No data" : `${count(ha.value)} ${lowerName(LAYER_INFO[eventFrame.dataset]?.name ?? "")}`}, {eventFrame.period}</>
             ) : r.lens === "amount" ? (
-              ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}</>
+              ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}{fade && fadeOf(ha.value, ha.moe) >= 2 ? ". A loose estimate" : ""}</>
             ) : ha.change == null ? (
               ha.top ? "Top-coded, so change can't be measured" : "No estimate for both years"
             ) : (
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
+          {bi && bi.classes.has(hover.id) ? (() => {
+            const k = bi.classes.get(hover.id)!;
+            return <div {...stylex.props(s.tipB)}>{THIRD[Math.floor(k / 3)]} for {bi.a}, {THIRD[k % 3]!.toLowerCase()} for {bi.b}</div>;
+          })() : null}
         </div>
       ) : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} onClose={() => setCam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
@@ -447,14 +503,14 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
-        {simple ? null : <div {...stylex.props(s.ro)}>
+        {simple ? null : <div {...stylex.props(s.ro, markBest && s.roM)}>
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
         </div>}
         <span {...stylex.props(s.sp)} />
-        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong, markBest && s.attrLongM)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort, markBest && s.attrShortM)}>OSM</span></a> : null}
         {simple ? null : <>
         <div {...stylex.props(s.compass)}>
-          <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <span {...stylex.props(s.brg, markBest && s.brgM)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. With the map focused, [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
@@ -464,6 +520,19 @@ export const Stage = forwardRef<StageApi, {
             </svg>
           </button>
         </div>
+        {markBest ? (
+          <div {...stylex.props(s.mode)} role="group" aria-label="Draw as">
+            {([markBest, "areas"] as const).map((e) => {
+              const on = (e === "areas") === (search.enc === "areas");
+              return (
+                <button key={e} type="button" aria-pressed={on} title={MARK_TITLE[e]} onClick={() => nav({ enc: e === "areas" ? "areas" : undefined }, { push: true })}
+                  {...stylex.props(s.modeBtn, on && s.modeOn)}>
+                  {e === "areas" ? AREA_WORD[eventFrame?.level ?? r.info.level] ?? "Areas" : MARK_WORD[e]}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         <div {...stylex.props(s.mode)} role="group" aria-label="View">
           {[false, true].map((rel) => (
             <button key={String(rel)} type="button" aria-pressed={search.relief === rel} title={rel ? "3D: each tract rises by its value" : "Flat map"} onClick={() => nav({ relief: rel }, { push: true })}
@@ -482,6 +551,10 @@ export const Stage = forwardRef<StageApi, {
 const STRIP_NO_CURSOR = "@container strip (max-width: 839.98px)";
 const STRIP_NO_BEARING = "@container strip (max-width: 679.98px)";
 const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
+// With the Draw as switch (ADR 0019) the strip holds about 120 px more, so the same things give way sooner.
+const STRIP_M_NO_CURSOR = "@container strip (max-width: 959.98px)";
+const STRIP_M_NO_BEARING = "@container strip (max-width: 799.98px)";
+const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 
 const s = stylex.create({
   gone: { display: "none" },
@@ -536,6 +609,10 @@ const s = stylex.create({
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
+  roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
+  brgM: { display: { default: "inline", [STRIP_M_NO_BEARING]: "none" } },
+  attrShortM: { display: { default: "none", [STRIP_M_SHORT_CREDIT]: "inline" } },
+  attrLongM: { display: { default: "inline", [STRIP_M_SHORT_CREDIT]: "none" } },
   sp: { flex: 1 },
   attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 }, flexShrink: 0 },
   attrShort: { display: { default: "none", [STRIP_SHORT_CREDIT]: "inline" } },
@@ -578,12 +655,14 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
   const plain = search.view === "map" && !search.relief && !search.net && !search.rank && !search.q && !search.sel.length && !search.focus && !search.steps.length && !eventFrame &&
     search.layers.every((l) => l === "rent" || l === "boro") && !search.bearing && !search.pitch;
   const inRange = (zoom: number) => zoom >= POSTER_ZOOM[0] && zoom <= POSTER_ZOOM[1];
+  // The same mark the live map will draw (ADR 0019), so the handoff doesn't change a color.
+  const fade = encodingOf({ unit: "usd", uncertainty: "moe", hex: false, change: r.lens !== "amount", joined: false, ...(search.enc ? { asked: search.enc } : {}) }) === "fade";
   if (!plain || !area || !land || !bounds || bounds.length !== 4 || !cur || (r.lens === "change" && !base) || (z && !inRange(z.zoom))) return undefined;
   const bb = bounds as unknown as [number, number, number, number];
   const center: [number, number] = z ? [z.lon, z.lat] : LANDING.center;
   const at = (zoom: number) => ({
     src: posterSrc({ z: zoom, bounds: bb, area: tileSet(area, zoom), land: tileSet(land, zoom), ids: r.info.entry.ids, cur, ...(base ? { base } : {}),
-      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro"), ...(quiet ? { neutral: true } : {}) }),
+      lens: r.lens, breaks: [...breaksOf(rent, r.info.level, r.lens, r.basis)], boro: search.layers.includes("boro"), ...(fade && !quiet ? { fade: true } : {}), ...(quiet ? { neutral: true } : {}) }),
     box: posterBox(bb, zoom),
     zoom,
   });
