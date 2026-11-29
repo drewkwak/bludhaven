@@ -15,6 +15,16 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   "3,036 per 100 homes, about 30 a home".
 - A building with no house number in the records names its block and lot, instead of a bare street.
 
+## 2026-11-29 14:00 — See several measures for one place side by side
+
+- After you pick a neighborhood and a dataset, "+ Add a measure" lines up a second one (up to four)
+  for the same place: bedbugs, failed rat inspections and HPD violations in Bed-Stuy, say.
+- Each measure gets a small map of the place's tracts, drawn on the same shapes, and hovering a
+  tract lights it up on every map. Under the maps, one line chart shows how each measure moved over
+  the years, indexed to its first year.
+- The side panel says, for every pair, whether the tracts with more of one also tend to have more
+  of the other, how strongly, and when the numbers are too thin or the link could be chance. It
+  never says one causes the other, and it adds how the same pair looks across the whole borough.
 ## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
 
 - "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain

@@ -1,5 +1,5 @@
 // G15 performance budget: what each route's first view downloads, compressed, against
-// scripts/gates/budgets.json. Runs after `bun run build` (CI step "G15 budgets"); no network.
+// scripts/gates/budgets.json plus the raises in scripts/gates/budget-raises/. Runs after `bun run build` (CI step "G15 budgets"); no network.
 //
 // A route's first view is the entry, the root and route preloads from TanStack Start's manifest,
 // and every chunk those import statically (dynamic import() is lazy and not counted), plus the
@@ -8,14 +8,11 @@
 import { gzipSync } from "node:zlib";
 import { Glob } from "bun";
 import { staticImports } from "./imports";
+import { loadBudgets } from "./raises";
 
 const WEB = "apps/web/dist";
 const KB = 1024;
-type Budget = { js: number; css: number; font: number; total: number };
-const budgets = (await Bun.file("scripts/gates/budgets.json").json()) as {
-  routes: Record<string, Budget>;
-  lazyChunk: number;
-};
+const budgets = await loadBudgets();
 
 const gz = new Map<string, number>();
 const size = async (asset: string) => {
@@ -96,7 +93,7 @@ if (lazy.length) console.log(`\nChunks over the ${budgets.lazyChunk} KB cap:\n${
 const summary = process.env.GITHUB_STEP_SUMMARY;
 if (summary) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### G15 first-view budgets\n\n${table}\n`);
 if (failed) {
-  console.log(`\nG15: ${failed} over budget. Cut the bytes, or raise scripts/gates/budgets.json in the same PR and say why.`);
+  console.log(`\nG15: ${failed} over budget. Cut the bytes, or add a raise in scripts/gates/budget-raises/ (its README says how) and say why.`);
   process.exit(1);
 }
 console.log("\nG15 budgets: ok");

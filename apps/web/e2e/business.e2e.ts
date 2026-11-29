@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { commandLine, open } from "./helpers";
 
 test("a business name typed in part lists it; picking it opens its page", async ({ page }) => {
-  const errors = await open(page, "/");
+  const errors = await open(page, "/?explore=1");
   const box = commandLine(page);
   await box.click();
   await box.fill("fixture bag");
@@ -27,7 +27,7 @@ test("a business name typed in part lists it; picking it opens its page", async 
 });
 
 test("Enter on a whole name, without an apostrophe, opens the business", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   const box = commandLine(page);
   await box.click();
   await box.fill("tompkins fixture bagels health grade");
