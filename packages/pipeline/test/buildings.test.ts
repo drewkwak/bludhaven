@@ -94,3 +94,14 @@ test("a changed query changes the pull's signature", async () => {
   expect(querySig(sales)).toBe(querySig({ ...sales }));
   expect(querySig({ ...sales, sums: undefined })).not.toBe(querySig(sales));
 });
+
+describe("citywide open violations", () => {
+  test("ranks by open violations, and per home among lots with six or more", async () => {
+    const { cityTop } = await import("../src/buildings/build");
+    const lot = (bbl: string, u: number | null, open: number, c = 0) => ({ bbl, a: `${bbl} ST`, u, open, c, hpd: 1 });
+    const f = cityTop([lot("1000010001", 200, 90, 3), lot("1000010002", 6, 30, 1), lot("1000010003", 2, 40), lot("1000010004", null, 90, 5)], 3);
+    expect(f.most.map((r) => r[0])).toEqual(["1000010004", "1000010001", "1000010003"]);
+    expect(f.perHome.map((r) => r[0])).toEqual(["1000010002", "1000010001"]);
+    expect(f.most[1]).toEqual(["1000010001", "1000010001 ST", 200, 90, 3, 1]);
+  });
+});
