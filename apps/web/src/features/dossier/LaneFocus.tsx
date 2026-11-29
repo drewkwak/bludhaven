@@ -1,28 +1,51 @@
 // What a clicked count was, over the building page's strip (BuildingPage, #lane-<key>).
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
-import { count } from "@bludhaven/schema/format";
+import { count, usd } from "@bludhaven/schema/format";
+import { monthIndex } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { StripLane } from "./EventStrip";
 import { monthLong, monthShort } from "./format";
+import { lowerName } from "../../lib/lowerName";
+import { laneRecords, RECORD_LANES, type LaneRecords } from "./lotRecords";
+
+const SHOWN = 8;
+/** City tables often write in capitals: "HEAT/HOT WATER" reads as "Heat/hot water", acronyms kept. */
+const tidy = (x: string | null) => {
+  if (!x || x !== x.toUpperCase() || !/[A-Z]{3}/.test(x)) return x;
+  const l = lowerName(x);
+  return l.charAt(0).toUpperCase() + l.slice(1);
+};
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /**
  * What a clicked count was: the lane's total in the last twelve months, the months it fell in, newest
- * first, and the way back. Records are counted per month in the building files, so the months are as
- * close to "which ones" as this page gets; open HPD violations are listed by name under Still open.
+ * first, the records themselves by name when the lotrecords set is published, and the way back.
  */
 export default function LaneFocus({
+  bbl,
   lane,
   c,
   end,
   openHere,
 }: {
+  bbl: string;
   lane: StripLane;
   c: Map<number, number> | null;
   end: number;
   openHere: boolean;
 }) {
+  const [recs, setRecs] = useState<LaneRecords | null | undefined>(RECORD_LANES.has(lane.key) ? undefined : null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setAll(false);
+    if (!RECORD_LANES.has(lane.key)) return setRecs(null);
+    setRecs(undefined);
+    laneRecords(bbl, c ? `${lane.key}:C` : lane.key).then((r) => live && setRecs(r ?? null), () => live && setRecs(null));
+    return () => { live = false; };
+  }, [bbl, lane.key, !!c]);
   const cells = c ?? lane.cells;
   const months: [number, number][] = [];
   for (let m = end; m > end - 12; m--) {
@@ -89,9 +112,42 @@ export default function LaneFocus({
           ))}
         </ol>
       ) : null}
+      {recs?.rows.length ? (
+        <>
+          <ol {...stylex.props(s.recs)} aria-label={`${label}, newest first`}>
+            {(all ? recs.rows : recs.rows.slice(0, SHOWN)).map((raw) => ({ ...raw, detail: tidy(raw.detail), type: tidy(raw.type), status: tidy(raw.status) })).map((r, i) => (
+              <li key={`${r.id ?? ""}-${r.date}-${i}`} {...stylex.props(s.rec)}>
+                <span {...stylex.props(s.recDate)}>{day(r.date)}</span>
+                <span {...stylex.props(s.recBody)}>
+                  {r.detail ?? r.type ?? "Record"}
+                  {r.amount != null ? <> · {usd(r.amount)}</> : null}
+                  <span {...stylex.props(s.recDim)}>
+                    {[r.detail && r.type ? (lane.key === "hpdviol" ? `Class ${r.type}` : r.type) : null, r.status, r.apt ? `Apartment ${r.apt}` : null, r.id ? `#${r.id}` : null].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p {...stylex.props(s.recFoot)}>
+            {recs.rows.length > SHOWN && !all ? (
+              <button type="button" onClick={() => setAll(true)} {...stylex.props(s.focusA)}>Show all {count(recs.rows.length)}</button>
+            ) : null}
+            <span>
+              {recs.total > recs.rows.length ? `The newest ${count(recs.rows.length)} of ${count(recs.total)}` : `All ${count(recs.total)}`} since {monthLong(monthOf(recs.from))}, from NYC Open Data.
+            </span>
+          </p>
+        </>
+      ) : recs ? (
+        <p {...stylex.props(s.recFoot)}>No named records on file since {monthLong(monthOf(recs.from))}.</p>
+      ) : recs === undefined ? (
+        <p {...stylex.props(s.recFoot)}>Reading the records…</p>
+      ) : null}
     </section>
   );
 }
+
+/** "2024-01-01" as the strip's month index. */
+const monthOf = (d: string) => monthIndex(Number(d.slice(0, 4)), Number(d.slice(5, 7)));
 
 const s = stylex.create({
   focus: {
@@ -131,4 +187,10 @@ const s = stylex.create({
     color: color.fg3,
   },
   focusMonth: { display: "inline-flex", gap: "6px", fontVariantNumeric: "tabular-nums" },
+  recs: { listStyle: "none", margin: 0, marginTop: "12px", padding: 0, borderTop: `1px solid ${color.rule}` },
+  rec: { display: "grid", gridTemplateColumns: "96px minmax(0,1fr)", gap: "12px", paddingBlock: "7px", borderBottom: `1px solid ${color.rule}`, fontSize: t.sm, lineHeight: 1.45 },
+  recDate: { color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  recBody: { color: color.fg, display: "flex", flexDirection: "column", gap: "2px", overflowWrap: "anywhere" },
+  recDim: { color: color.fg3, fontSize: t.xs },
+  recFoot: { display: "flex", gap: "16px", alignItems: "baseline", flexWrap: "wrap", marginTop: "8px", marginBottom: 0, fontSize: t.xs, color: color.fg3 },
 });

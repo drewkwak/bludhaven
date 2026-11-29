@@ -234,9 +234,12 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
-    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
+    // Ranked by neighborhood or ZIP code (QA-57: "cheapest neighborhood in Manhattan"), a focus becomes the areas at that level.
+    const lv = r.info.level;
+    const within = lv === "nta" || lv === "zip" ? withinAt(lv, inside, places) : inside;
+    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!within || within.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
     return rankTop(xs, search.rank).rows;
-  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer, places]);
+  }, [search.rank, fr, inside, r?.lens, r?.info.level, evFrame, evWorking, rates, rankPer, places]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -262,6 +265,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
   const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
+  const areaWords = r?.info.level === "nta" ? "neighborhoods" : r?.info.level === "zip" ? "ZIP codes" : "tracts";
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
   const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
   // A mostly empty map says so in words: blank tracts read as missing data, not as none.
@@ -284,9 +288,9 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
-          ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
           : ranked
-            ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
             : focus && inside
               ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
               : undefined;
@@ -595,7 +599,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} /> : null}
+        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} datasets={Object.keys(boot.root.datasets).length} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Address</span>

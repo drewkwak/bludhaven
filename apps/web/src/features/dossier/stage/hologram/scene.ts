@@ -136,3 +136,15 @@ export function buildScene(
   const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
   return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground } };
 }
+
+/**
+ * The open violations the floor callouts don't name: everything past the shown floors, so the callouts
+ * always add up to the open total (QA-52), and in words where they are.
+ */
+export function restOpen(open: number, shown: readonly { n: number }[], lit: readonly { n: number }[]) {
+  const unplaced = Math.max(0, open - shown.reduce((a, f) => a + f.n, 0));
+  const noFloor = Math.max(0, open - lit.reduce((a, f) => a + f.n, 0));
+  const sub = noFloor >= unplaced ? "no floor recorded on these"
+    : noFloor ? `${(unplaced - noFloor).toLocaleString("en-US")} on other floors, ${noFloor.toLocaleString("en-US")} with no floor recorded` : "on other floors";
+  return { unplaced, sub };
+}
