@@ -81,6 +81,40 @@ export function addYear(into: Map<string, Intersection>, year: number, rows: Raw
   return into;
 }
 
+/** Borough names as the crash file spells them, by the NTA code's prefix. */
+export const NTA_BORO: Record<string, string> = { MN: "MANHATTAN", BX: "BRONX", BK: "BROOKLYN", QN: "QUEENS", SI: "STATEN ISLAND" };
+
+/**
+ * Folds crashes that left the borough blank into the same street pair in a named borough. NYPD
+ * fills the borough in far more often from 2025 (19,600 blank in 2024, 6,800 in 2025), so keyed by
+ * that field an intersection's earlier crashes sat under "?" and its count looked like a jump.
+ * A blank pair joins the only borough with that pair, or, when several have it, the one whose
+ * crashes are nearest its own. Pairs with no named twin keep "?" until their point places them.
+ */
+export function foldBlankBoroughs(all: Map<string, Intersection>) {
+  const named = new Map<string, Intersection[]>();
+  for (const x of all.values()) if (x.boro !== "?") named.set(`${x.a}|${x.b}`, [...(named.get(`${x.a}|${x.b}`) ?? []), x]);
+  let folded = 0;
+  for (const [key, x] of all) {
+    if (x.boro !== "?") continue;
+    const twins = named.get(`${x.a}|${x.b}`) ?? [];
+    const near = (t: Intersection) =>
+      x.ngeo && t.ngeo ? Math.hypot(t.slat / t.ngeo - x.slat / x.ngeo, t.slon / t.ngeo - x.slon / x.ngeo) : Infinity;
+    const into = twins.length === 1 ? twins[0] : twins.filter((t) => near(t) < 0.01).sort((a, b) => near(a) - near(b))[0];
+    if (!into) continue;
+    for (const [y, v] of x.years) {
+      const w = into.years.get(y) ?? CRASH_MEASURES.map(() => 0);
+      into.years.set(y, w.map((n, i) => n + v[i]!));
+    }
+    into.slat += x.slat;
+    into.slon += x.slon;
+    into.ngeo += x.ngeo;
+    all.delete(key);
+    folded++;
+  }
+  return folded;
+}
+
 /** Sum of the measures over the given years. */
 export const total = (x: Intersection, from = 0) => {
   const t = CRASH_MEASURES.map(() => 0);
@@ -126,6 +160,7 @@ export async function buildIntersections() {
   const thisYear = new Date().getFullYear();
   const all = new Map<string, Intersection>();
   for (let y = FIRST_YEAR; y <= thisYear; y++) addYear(all, y, await pullYear(y));
+  log(`intersections: ${foldBlankBoroughs(all).toLocaleString("en-US")} blank-borough street pairs folded into their borough`);
 
   // Place each geocoded intersection in an NTA.
   const list = [...all.values()];
@@ -155,6 +190,8 @@ export async function buildIntersections() {
   } else log("intersections: no bike routes pulled (run sets:bikelanes first); bike facility left empty");
   d.close();
   const ntaOf = new Map(placed.map((p) => [Number(p.i), p.nta]));
+  // The rest of the blank boroughs come from where the crashes are.
+  for (const [i, nta] of ntaOf) if (list[i]!.boro === "?" && NTA_BORO[nta.slice(0, 2)]) list[i]!.boro = NTA_BORO[nta.slice(0, 2)]!;
 
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
   const recentFrom = thisYear - RECENT;
