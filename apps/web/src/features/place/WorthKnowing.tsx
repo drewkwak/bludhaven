@@ -49,7 +49,7 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
         ))}
       </ul>
       {a?.breaks.length ? <p {...stylex.props(s.facts)}>Also found here: {a.breaks[0]!.text}</p> : null}
-      <p {...stylex.props(s.note)}>Compared with every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
+      <p {...stylex.props(s.note)}>Compared with every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough, per home, using the Census Bureau's count of housing units (ACS), which runs higher than the tax lot file's count of apartments. Counts are records, not conditions: more inspections can mean more attention.</p>
     </aside>
   );
 }

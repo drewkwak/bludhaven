@@ -116,7 +116,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
 
   const rentPts = v.rent?.points.filter((p) => p.v != null) ?? [];
   const latest = rentPts[rentPts.length - 1];
-  const base = rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
+  const base = rentPts.find((p) => p.year === 2010) ?? rentPts.find((p) => p.year === 2014) ?? rentPts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
 
   const kindLine = [kind ?? (lot.lu ? LAND_USE[lot.lu] : null) ?? "Building", lot.u != null ? `${count(lot.u)} ${lot.u === 1 ? "home" : "homes"}` : null].filter(Boolean).join(", ");
