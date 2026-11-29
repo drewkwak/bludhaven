@@ -49,6 +49,7 @@ import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
 import { pageLoad } from "../../lib/pageLoad";
+import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
@@ -495,7 +496,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple && r.href.startsWith("/?") ? `${r.href}&simple=1` : r.href);
+        } else pageLoad(keepSimple ? withSimple(r.href) : r.href);
       });
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
   useEffect(() => {

@@ -13,13 +13,13 @@ const b = getRouteApi("/b/$bbl");
 export function BuildingRoute() {
   const res = b.useLoaderData() as BuildingResult;
   const { bbl } = b.useParams();
-  const { a } = b.useSearch() as { a?: string };
+  const { a, simple } = b.useSearch() as { a?: string; simple?: 1 };
   if (!res.ok) return <Missing title="This building could not be read" body={res.error} />;
   if ("missing" in res.v) {
     if (res.v.missing === "bad") return <Missing title="That is not a tax lot number" body={`A BBL is ten digits: borough, five-digit block, four-digit lot, like 1-00835-0041. "${bbl}" is not one.`} />;
     if (res.v.missing === "data") return <Missing title="Building pages are not built yet" body="This server has no building files. Run bun pipeline buildings:build, then reload." />;
     return <Missing title="No tax lot with this number" body={`Lot ${bbl} is not in the city's tax lot file or in any record we load. It may have been merged or renumbered.`} />;
   }
-  return <BuildingPage v={res.v} asked={a} />;
+  return <BuildingPage v={res.v} asked={a} simple={!!simple} />;
 }
 
