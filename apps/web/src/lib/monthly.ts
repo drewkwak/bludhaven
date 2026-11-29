@@ -69,3 +69,19 @@ export function monthShift(key: string, months: readonly string[], series: reado
   if (Math.max(typical, n) < min || typical <= 0) return undefined;
   return { key, month: lastFull, n, typical, ratio: n / typical, z: (n - typical) / Math.sqrt(typical), recent: series.slice(Math.max(0, i - 23), i + 1) as number[] };
 }
+
+/**
+ * The last month that is really over: the file's `last_full`, but never the month the data runs into
+ * (its watermark, the newest record) or the month we are in now. A month still under way would read
+ * as a collapse against full ones ("DOB violations −94%").
+ */
+export function fullMonth(lastFull: string, watermark: string | undefined, now = new Date()): string {
+  const today = now.toISOString().slice(0, 10);
+  const edge = watermark && watermark.slice(0, 10) < today ? watermark.slice(0, 10) : today;
+  const ends = new Date(Date.UTC(Number(edge.slice(0, 4)), Number(edge.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  // The edge's month counts only when the data reaches its last day and that day is past.
+  const open = edge === ends && edge < today ? null : edge.slice(0, 7);
+  if (!open || lastFull < open) return lastFull;
+  const d = new Date(Date.UTC(Number(open.slice(0, 4)), Number(open.slice(5, 7)) - 2, 1));
+  return d.toISOString().slice(0, 7);
+}
