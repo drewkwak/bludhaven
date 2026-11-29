@@ -55,6 +55,20 @@ test("an address picked in the command line opens its building page", async ({ p
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
   await expect(option).toBeVisible();
   await option.click();
-  await expect(page).toHaveURL(/\/b\/3018520001$/);
+  // The picked address goes along, so the page can name the building by it.
+  await expect(page).toHaveURL(/\/b\/3018520001\?a=475(%20|\+)Tompkins/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
+  // Same address as the lot's, so no "Tax lot listed as" line.
+  await expect(page.getByText(/Tax lot listed as/)).toHaveCount(0);
+});
+
+test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: "What you clicked: HPD complaints" });
+  await expect(box).toBeVisible();
+  await expect(box).toContainText(/HPD complaints: \d+ at this building in the twelve months/);
+  await expect(page.locator("#strip")).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
+  await box.getByRole("link", { name: "Show every record type" }).click();
+  await expect(box).toBeHidden();
 });

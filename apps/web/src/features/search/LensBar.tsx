@@ -16,6 +16,7 @@ import { whereLabel } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import { lowerName } from "../../lib/lowerName";
 
 const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neighborhoods", zip: "ZIP codes" };
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
@@ -115,7 +116,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   };
 
   const measureLabel = primary
-    ? `${(LAYER_INFO[primary]?.name ?? primary).toLowerCase()}${ev?.catLabel ? ` · ${ev.catLabel.toLowerCase()}` : ""}`
+    ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
   const whenLabel = primary ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
@@ -124,7 +125,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
     <div {...stylex.props(s.bar)} role="group" aria-label="The question, as chips">
       <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
         clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />
-      {overlay && !primary ? <Chip k="With" label={LAYER_INFO[overlay]!.name.toLowerCase()} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
+      {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       <Chip k="Where" give label={focusName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : undefined} />

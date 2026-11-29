@@ -12,6 +12,7 @@ import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "minmax(0,1fr) 112px";
@@ -46,14 +47,14 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
   }, [dataset, cat, q]).data;
   const level: Grain = d?.level ?? "nta";
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id] ? `${places.tract[id][0].replace("Census tract", "Tract")} · ${places.nta[places.tract[id][1]]?.[0] ?? ""}` : undefined) ?? id;
-  const what = d ? (d.label ? `${d.label.toLowerCase()} ${d.noun}` : d.noun) : "records";
+  const what = d ? (d.label ? `${lowerName(d.label)} ${d.noun}` : d.noun) : "records";
   const go = (id: string) => nav({ layers: [dataset as LayerId, "boro"], sel: [`${level}:${id}`], level, cat, rank: "top", steps: [], query: undefined }, { push: true });
   const share = (id: string) => (d && cat ? (d.rows.find((r) => r.id === id)?.n ?? 0) / Math.max(1, d.total.get(id) ?? 0) : undefined);
   const sub = (id: string) => {
     if (!d) return "";
     if (cat) { const v = share(id); return v != null && d.cityShare != null ? `${pc(v)} of all · city ${pc(d.cityShare)}` : ""; }
     const t = topCategory(id, d.byCat, d.total.get(id) ?? 0);
-    return t ? `most ${t.label.toLowerCase()} ${pc(t.share)}` : "";
+    return t ? `most ${lowerName(t.label)} ${pc(t.share)}` : "";
   };
   const top = d?.rows[0];
   const topShare = top ? share(top.id) : undefined;
@@ -66,7 +67,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
       ) : `Most ${what}`}
       lede={d === undefined ? "Reading the counts and the census…" : d === null ? `${cat ? "This category isn't" : "These counts aren't"} published by ${ONE[level]}, or residents per place (the ACS set) aren't yet.`
         : `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} ordered by ${what} per 1,000 residents in ${d.period}, among ${count(d.rows.length)} with 500 residents or more. Under each name, the count and ${cat ? "the share of all the place's records that are this kind, against the city's share: a high share means it stands out there, not only that the place is busy." : "the kind it has most of, as a share of all its records."} The rail is every ${ONE[level]}: the notch is the median.`}
-      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents (Midtown, parks, airports) read high. Counts are reports made, not verified events.` : undefined}
+      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 2,000 residents. Counts are reports made, not verified events.` : undefined}
       next={ask && top ? [
         { label: `Is it rising in ${name(top.id).split(" · ").pop()}?`, go: () => ask(`is ${what} going up in ${level === "tract" ? places?.nta[places.tract[top.id]?.[1] ?? ""]?.[0] ?? name(top.id) : name(top.id)}`) },
         ...(level !== "zip" ? [{ label: level === "nta" ? "By census tract" : "By neighborhood", go: () => ask(`${level === "nta" ? "hotspots of" : "neighborhoods with the most"} ${what}`) }] : []),

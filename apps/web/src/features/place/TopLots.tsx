@@ -15,6 +15,7 @@ import { boroughOfBbl, toLot, type TopLots as TopFile } from "../../lib/topLots"
 import { Answer, num, Rail, s } from "./Answer";
 import { prettyOwner } from "../dossier/format";
 import { day, titleCase } from "./failing";
+import { laneHref } from "../dossier/links";
 
 const SHOWN = 15;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -69,7 +70,7 @@ export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; 
         <ol {...stylex.props(s.rows)}>
           {shown.map((r, i) => (
             <li key={r.bbl}>
-              <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+              <a href={laneHref(r.bbl, "hpdviol")} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{addr(r)}</span>

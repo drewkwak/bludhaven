@@ -2,6 +2,7 @@
 // cached readers. A lot brings its building file (monthly lanes, owner, network) and its tract; an
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
+import { nameEntities } from "./names";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -39,11 +40,14 @@ import { districtRent, type PumsRentSet } from "../place/pumsRent";
 import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSkip, type District, type SchoolRow, type WorthPick, type WorthScope } from "./extras";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { laneHref } from "../dossier/links";
 
 export interface CompareEntity {
   ref: EntityRef;
   key: string;
   title: string;
+  /** The lot's own address, or the tract shown, when `title` is the address the person asked for (names.ts). */
+  listed?: string;
   /** Neighborhood, borough and ZIP. */
   where: string;
   href: string;
@@ -523,9 +527,11 @@ function areaFor(
 export async function loadCompare(
   refs: EntityRef[],
   preset: Preset,
+  /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
+  names?: string[],
 ): Promise<CompareView> {
   const loaded = await Promise.all(refs.map(entityOf));
-  const entities = loaded.map((x) => x.e);
+  const entities = names ? nameEntities(loaded.map((x) => x.e), refs, names) : loaded.map((x) => x.e);
   const bf = await buildingsFiles();
   const buildings = !!bf;
   const lanesMeta =
@@ -588,7 +594,7 @@ export async function loadCompare(
         window: lotWindow ?? "",
         typical: null,
         pctile: null,
-        href: `/b/${e.ref.id}#strip`,
+        href: laneHref(e.ref.id, def.lane),
         months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
       };
     }
@@ -688,7 +694,7 @@ async function worthOf(entities: CompareEntity[], preset: Preset) {
       const items = pickWorth(cands, skip).map(({ s, scope }) => {
         const [ds, cat] = s.m.split(".");
         return scope === "building"
-          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: `/b/${lot}#strip`, bad: isNegative(s), scope }
+          ? { m: s.m, text: lotStandoutSentence(s), facts: lotStandoutFacts(s), href: laneHref(lot!, s.m), bad: isNegative(s), scope }
           : { m: s.m, text: standoutSentence(s, at!.level), facts: standoutFacts(s), href: mapHref(ds!, cat, at!.level, at!.id), bad: isNegative(s), scope };
       });
       const also = isStandoutArea(area) ? (area.breaks[0]?.text ?? null) : null;

@@ -12,6 +12,7 @@ import { getSite } from "../features/seo/site";
 import { startFieldVitals } from "../features/perf/field";
 import { trackView } from "../features/analytics/lazy";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
+import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 
 export const Route = createRootRoute({
   // The deployment's origin and indexing switch, read once on the server and hydrated with the
@@ -42,13 +43,13 @@ export const Route = createRootRoute({
     </Doc>
   ),
   // A crash shows what happened and one way out, in the app's own style.
-  errorComponent: ({ error }) => (
+  errorComponent: ({ error }) => (isChunkError(error) && typeof window !== "undefined" && reloadOnce() ? null : (
     <main {...stylex.props(s.nf)}>
       <h1 {...stylex.props(s.h1)} role="alert">Something broke while drawing this view.</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
       <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
     </main>
-  ),
+  )),
   notFoundComponent: () => (
     <main {...stylex.props(s.nf)}>
       <h1 {...stylex.props(s.h1)}>Nothing lives at this address.</h1>
@@ -59,6 +60,7 @@ export const Route = createRootRoute({
 
 function Doc({ children }: { children: ReactNode }) {
   useEffect(startFieldVitals, []);
+  useEffect(watchStaleChunks, []);
   // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
   const path = useRouterState({ select: (x) => x.location.pathname });
   useEffect(() => trackView(path), [path]);

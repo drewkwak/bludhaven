@@ -23,6 +23,11 @@ const getBuilding = createServerFn({ method: "GET" })
   });
 
 export const Route = createFileRoute("/b/$bbl")({
+  // `a`: the address the person searched, shown as the title when the lot is listed under another (lib/asked).
+  validateSearch: (raw: Record<string, unknown>): { a?: string } => {
+    const a = typeof raw.a === "string" ? raw.a.replace(/[^A-Za-z0-9 .,'-]/g, "").slice(0, 60) : "";
+    return a ? { a } : {};
+  },
   loader: ({ params }): Promise<BuildingResult> | BuildingResult => {
     const bbl = parseBbl(params.bbl);
     // One URL per lot: 1-00835-0041 and 1/835/41 redirect to /b/1008350041.

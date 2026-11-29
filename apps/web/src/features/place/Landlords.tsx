@@ -15,6 +15,7 @@ import { standingOf } from "../../lib/landlords";
 import { worstLots } from "../../lib/lotLane";
 import { titleCase } from "./failing";
 import { Answer, Rail, s } from "./Answer";
+import { laneHref } from "../dossier/links";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 interface TopFile { measures: string[]; min_homes: number; window_months: number; from: number; to: number; top: Record<string, Row[]> }
@@ -146,7 +147,7 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
               <ol {...stylex.props(s.rows)}>
                 {worst.rows.slice(0, WORST_SHOWN).map((r) => (
                   <li key={r.bbl}>
-                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
+                    <a href={laneHref(r.bbl, measure)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
                       <span {...stylex.props(s.who)}>
                         <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : `Lot ${r.bbl}`}</span>
                         <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.units)} homes</span>
