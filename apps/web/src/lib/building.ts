@@ -24,7 +24,8 @@ export async function bblOfAddress(boot: Boot, address: string, signal?: AbortSi
   if (hit?.bin) return bblForBin(boot, hit.bin);
   // Not in our address index ("444 Lexington Ave, Manhattan" on a copy that holds only Brooklyn's):
   // the city's geocoder, when its answer is this very address (QA-85).
-  return (await cityHits(address))[0]?.place.bbl;
+  // Only when a borough is named (a "Which one" pick): an unknown address stays a quick "not found".
+  return boroughNamed(address) ? (await cityHits(address))[0]?.place.bbl : undefined;
 }
 
 const BORO_NAME = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
@@ -52,7 +53,7 @@ export async function boroughsOfAddress(address: string, signal?: AbortSignal): 
   const by = new Map<string, string>();
   if (first) for (const h of hits) if (h.house === first.house && h.street === first.street && !by.has(BORO_NAME[h.boro] ?? "")) by.set(BORO_NAME[h.boro] ?? "", h.label);
   // Our index may hold one borough's copy of an address the city has in two: the geocoder knows the rest.
-  if (by.size < 2) for (const c of await cityHits(address)) if (c.borough && !by.has(c.borough)) by.set(c.borough, `${c.house} ${titleCase(c.street ?? "")}, ${c.borough}`);
+  if (by.size === 1) for (const c of await cityHits(address)) if (c.borough && !by.has(c.borough)) by.set(c.borough, `${c.house} ${titleCase(c.street ?? "")}, ${c.borough}`);
   return by.size > 1 ? [...by.values()] : [];
 }
 
