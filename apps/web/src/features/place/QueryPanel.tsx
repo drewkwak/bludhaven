@@ -24,6 +24,7 @@ const HealthRank = lazy(() => import("./HealthRank").then((m) => ({ default: m.H
 const BikeLaneEffect = lazy(() => import("./BikeLaneEffect").then((m) => ({ default: m.BikeLaneEffect })));
 const StabLoss = lazy(() => import("./StabLoss").then((m) => ({ default: m.StabLoss })));
 const NewHomes = lazy(() => import("./NewHomes").then((m) => ({ default: m.NewHomes })));
+const ChangeSince = lazy(() => import("./ChangeSince").then((m) => ({ default: m.ChangeSince })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
@@ -40,7 +41,9 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   const net = query.op === "profile" && query.entities[0]?.kind === "network" ? query.entities[0].id : undefined;
   const cmp = query.op === "compare" && query.entities.length >= 2 && query.entities.every((e) => e.kind === "nta") ? query.entities.map((e) => e.id) : undefined;
   let el = null;
-  if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
+  const since = query.op === "trend" && query.entities.every((e) => e.kind === "nta") && query.measures.some((m) => "preset" in m && m.preset === "all") ? query.entities.map((e) => e.id).join("+") : undefined;
+  if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
   else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;
   else if (share?.cats.length) el = <ShareRank key={`${share.base}:${share.cats.join(",")}`} dataset={share.base} cats={share.cats} q={q} boot={boot} places={places} nav={nav} ask={ask} />;

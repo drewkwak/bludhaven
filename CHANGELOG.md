@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:23 — How a neighborhood has changed
+
+- Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its
+  typical tract against the city's after inflation, then every yearly record count the neighborhood
+  has enough of, in order of how far its change strayed from the city's. A citywide rise doesn't read
+  as the neighborhood's own, and a row maps that dataset.
+
 ## 2026-11-28 23:16 — Two neighborhoods, side by side
 
 - Ask "Astoria vs Long Island City" (two to four neighborhoods, no dataset named) and the answer

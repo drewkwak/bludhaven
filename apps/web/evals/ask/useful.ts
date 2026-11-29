@@ -127,7 +127,7 @@ export const USEFUL: UsefulCase[] = [
   C(19, "neighborhood", "How has Bushwick changed since 2010?", "none",
     { op: "trend", entity: "nta", measures: ["@all"], shows: "Rent, population and race, evictions, sales and permits since 2010, each as a small line against the city, with level shifts called out." },
     ["trend with many measures (small multiples)", "ACS demographics over time"],
-    e(3, "Rent delta with a line; one measure.")),
+    e(5, "Rent's typical tract against the city's, then every yearly count with enough records, ordered by how far its change strayed from the city's, each a small line beside the city's; population and race over time are not in it yet.")),
   C(20, "neighborhood", "Which neighborhoods are gentrifying?", "none",
     { op: "rank", entity: "nta", measures: ["rent", "sales", "dobfilings", "acs"], shows: "A transparent composite: real rent rise, sales and new building above the city, income change; each component shown, no black box." },
     ["composite rank with its parts shown", "ACS income and education"],
