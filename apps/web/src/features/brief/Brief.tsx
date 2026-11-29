@@ -6,7 +6,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useSyncExternalStore } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { pct, type DatasetManifest, type FindingCard, type LayerId, type ViewSearch } from "@bludhaven/schema";
 import { findingPath } from "@bludhaven/schema/finding";
@@ -104,7 +104,7 @@ const s = stylex.create({
   why: { flex: 1, minWidth: 0, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   follow: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, cursor: "pointer", color: { default: color.fg3, ":hover": color.fg } },
   on: { color: color.ice },
-  h2: { marginTop: "12px" },
-  all: { marginLeft: "8px", color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
+  h2: { marginTop: space.s3 },
+  all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
   more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
 });
