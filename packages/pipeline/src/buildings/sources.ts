@@ -57,12 +57,20 @@ export const LOT_PULLS: LotSource[] = [
     where: "bbl IS NOT NULL" },
 ];
 
+/**
+ * DOB complaint categories that jump after a building sale (studies/building-sales-and-construction):
+ * work without a permit in an occupied building (7J), work past a stop-work order (86), a tenant safety
+ * inspection (6V), no permit (05) and illegal after-hours work (04).
+ */
+export const DOB_CONSTRUCTION = ["7J", "86", "6V", "05", "04"] as const;
+
 /** Already pulled by lot or building for the point datasets (raw/points/<id>/<year>.csv). */
-export const LOT_REUSE: { lane: LaneKey; id: string; sums?: Record<string, string> }[] = [
+export const LOT_REUSE: { lane: LaneKey; id: string; sums?: Record<string, string>; cats?: readonly string[] }[] = [
   { lane: "dobviol", id: "3h2n-5cm9" },
   { lane: "ecb", id: "6bgk-3dad" },
   { lane: "filings", id: "w9ak-ipjd" },
-  { lane: "dobcomp", id: "eabe-havv" },
+  // The construction categories, kept as dobcomp:<code> for the after-a-sale warning on building pages.
+  { lane: "dobcomp", id: "eabe-havv", cats: DOB_CONSTRUCTION },
   // Pulled as raw rows for a median, one row a sale: its price column is summed into sales.usd.
   { lane: "sales", id: "usep-8jbt", sums: { usd: "v_median_price" } },
 ];
