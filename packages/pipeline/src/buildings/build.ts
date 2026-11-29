@@ -12,6 +12,7 @@ import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { lotRaw } from "./pull";
+import { publishRentstab, stabLost, type StabLot } from "./rentstab";
 import { LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
 const COUNTY: Record<string, string> = { "1": "36061", "2": "36005", "3": "36047", "4": "36081", "5": "36085" };
@@ -293,9 +294,13 @@ export async function buildBuildings() {
       WITH o AS (SELECT bbl, sum(n)::INT open, (sum(n) FILTER (WHERE c = 'C'))::INT c FROM ev WHERE lane = 'hpdviol.open' GROUP BY bbl),
       h AS (SELECT bbl, sum(n)::INT hpd FROM ev WHERE lane = 'hpdviol' AND m >= ${since} GROUP BY bbl)
       SELECT l.bbl, l.a, l.u, o.open, coalesce(o.c, 0) c, coalesce(h.hpd, 0) hpd FROM o JOIN lots l USING (bbl) LEFT JOIN h USING (bbl)`);
-    if (city.length) {
-      await store.put(`${PUB}${base}places/city.json`, JSON.stringify(cityTop(city)), "application/json");
-      log(`buildings: city top lists from ${city.length.toLocaleString()} lots with open violations`);
+    // And the lots that lost the most stabilized units between the first and last bill years.
+    const stab = rsSpan?.lots ? await d.all<StabLot>(`SELECT l.bbl, l.a, f.u::INT first, z.u::INT last FROM lots l
+      JOIN rs f ON f.bbl = l.bbl AND f.y = ${rsSpan.first} JOIN rs z ON z.bbl = l.bbl AND z.y = ${rsSpan.last} WHERE f.u > z.u`) : [];
+    if (city.length || stab.length) {
+      await store.put(`${PUB}${base}places/city.json`, JSON.stringify({ ...cityTop(city),
+        ...(stab.length ? { stabYears: [rsSpan!.first, rsSpan!.last], stabLost: stabLost(stab.map((r) => ({ ...r, first: Number(r.first), last: Number(r.last) }))) } : {}) }), "application/json");
+      log(`buildings: city top lists from ${city.length.toLocaleString()} lots with open violations, ${stab.length.toLocaleString()} that lost stabilized units`);
     }
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
@@ -343,7 +348,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, ...(measures.some((x) => x.key === "hpdviol.open") ? { top: `${base}places/city.json` } : {}) },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,
@@ -351,5 +356,6 @@ export async function buildBuildings() {
     },
   });
   log(`buildings: set ${set}, ${counts?.lots.toLocaleString()} lots (${counts?.withEvents.toLocaleString()} with records), ${counts?.owners.toLocaleString()} owners shown; ${v}`);
+  if (rentstab) await publishRentstab(d, store, rentstab.sources);
   d.close();
 }
