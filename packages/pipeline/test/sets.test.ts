@@ -105,3 +105,18 @@ test("environment: NTAs map to their community district", async () => {
   expect(yearOf("2022")).toBe(2022);
   expect(yearOf("2015-2017")).toBeNull();
 });
+
+test("precincts: yearly counts grouped by the recorded precinct", async () => {
+  const { precinctQuery, PRECINCT_MEASURES, LAW_CAT } = await import("../src/sets/precincts");
+  const c = precinctQuery(PRECINCT_MEASURES.complaints![0]!, 2024);
+  expect(c.$select).toBe("addr_pct_cd as p, law_cat_cd as c, count(*) as n");
+  expect(c.$where).toBe("cmplnt_fr_dt >= '2024-01-01T00:00:00' and cmplnt_fr_dt < '2025-01-01T00:00:00'");
+  expect(precinctQuery(PRECINCT_MEASURES.shootings![0]!, 2024).$group).toBe("p");
+  expect(LAW_CAT.FELONY).toBe(LAW_CAT.F);
+});
+
+test("bike lanes: km by install year and class", async () => {
+  const { byYear } = await import("../src/sets/bikelanes");
+  expect(byYear([{ y: 2010, c: "I", km: 1.234 }, { y: 2010, c: "II", km: 2 }, { y: 2008, c: "III", km: 0.5 }, { y: null, c: "I", km: 1 }, { y: 2010, c: "I", km: 1 }, { y: 2012, c: "X", km: 9 }]))
+    .toEqual([[0, 1, 0, 0, 0], [2008, 0, 0, 0.5, 0], [2010, 2.23, 2, 0, 0]]);
+});

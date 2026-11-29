@@ -41,8 +41,17 @@ const table = [
   "|---|---|---|---|---|---|---|---|",
   ...[...rows].map(([k, m]) => `| \`${k.split(" | ")[0]}\` | ${k.split(" | ")[1]} | ${Math.round(m.LCP?.n ?? m.FCP?.n ?? 0)} | ${["LCP", "INP", "CLS", "FCP", "TTFB"].map((x) => cell(x, m[x])).join(" | ")} |`),
 ].join("\n");
-console.log(rows.size ? table : `field: no beacons in ${dataset} yet`);
+// First bytes by the server's state: a cold isolate has read nothing into memory yet.
+const sql2 = `SELECT blob2 AS route, blob6 AS isolate, quantileExactWeighted(0.75)(double1, _sample_interval) AS p75, SUM(_sample_interval) AS n
+  FROM ${dataset} WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND blob1 = 'TTFB' AND blob6 != '' GROUP BY route, isolate ORDER BY route, isolate`;
+const r2 = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: sql2 });
+const split = r2.ok ? ((await r2.json()) as { data: { route: string; isolate: string; p75: number; n: number }[] }).data : [];
+const ttfb = split.length
+  ? ["", "First byte (TTFB) p75 by the server's isolate:", "", "| Route | Isolate | Views | TTFB |", "|---|---|---|---|",
+    ...split.map((d) => `| \`${d.route}\` | ${d.isolate} | ${Math.round(Number(d.n))} | ${cell("TTFB", { p75: Number(d.p75) })} |`)].join("\n")
+  : "";
+console.log(rows.size ? table + ttfb : `field: no beacons in ${dataset} yet`);
 const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}\n`);
+if (summary && rows.size) await Bun.write(summary, `${await Bun.file(summary).text().catch(() => "")}\n### Core Web Vitals from real visits\n\n${table}${ttfb}\n`);
 
 export {};

@@ -14,6 +14,6 @@ export async function vitalsResponse(req: Request): Promise<Response> {
   }
   if (!beacon) return new Response(null, { status: 400 });
   const ds = (env as { VITALS?: AnalyticsEngineDataset }).VITALS;
-  for (const m of beacon.m) ds?.writeDataPoint({ indexes: [beacon.p], blobs: [m.n, beacon.p, beacon.d, m.r, m.t], doubles: [m.v] });
+  for (const m of beacon.m) ds?.writeDataPoint({ indexes: [beacon.p], blobs: [m.n, beacon.p, beacon.d, m.r, m.t, beacon.s ?? ""], doubles: [m.v] });
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

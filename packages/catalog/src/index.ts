@@ -78,3 +78,5 @@ function layerInfo(k: string): LayerInfo | undefined {
 export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
   ["rent", "boro", ...DATASET_INDEX.map((d) => d.id).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
 );
+
+export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

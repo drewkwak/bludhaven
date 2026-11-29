@@ -6,13 +6,16 @@ import { blockOf, ownerKey, ownerShard, type BlockFile, type OwnerFile, type Pla
 import { isNetworkId, networkShard, type NetworkFile, type NetworkIndex } from "@bludhaven/schema/owners";
 import { indexEntry } from "@bludhaven/catalog";
 import { serverPubFetch } from "../../lib/pub.server";
+import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { median, stand } from "./stand";
 
 const LIVE_MS = 60_000;
-const KEEP = 48;
+// A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
+// datasets), so the isolate keeps several pages' worth.
+const KEEP = 160;
 const live = new Map<string, { at: number; v: Promise<unknown> }>();
 const kept = new Map<string, Promise<unknown>>();
 
@@ -26,9 +29,10 @@ function fresh<T>(path: string, f: () => Promise<T>): Promise<T> {
   return v;
 }
 /** An immutable file: kept, least recently used dropped first. */
-function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
+export function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
   const hit = kept.get(path);
   if (hit) {
+    keptHit();
     kept.delete(path);
     kept.set(path, hit);
     return hit as Promise<T>;
@@ -40,26 +44,26 @@ function immutable<T>(path: string, f: () => Promise<T>): Promise<T> {
   return v;
 }
 
-async function json<T>(path: string): Promise<T | undefined> {
+export async function json<T>(path: string): Promise<T | undefined> {
   const r = await serverPubFetch(path);
   if (r.status === 404) return undefined;
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return (await r.json()) as T;
 }
 
-const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
-async function manifest(id: string): Promise<DatasetManifest | undefined> {
+export const root = () => fresh("manifest.json", async () => decodeRoot(await json("manifest.json")));
+export async function manifest(id: string): Promise<DatasetManifest | undefined> {
   const e = (await root()).datasets[id];
   return e ? immutable(e.manifest, async () => decodeDataset(await json(e.manifest))) : undefined;
 }
-const cube = (path: string) =>
+export const cube = (path: string) =>
   immutable(path, async () => {
     const r = await serverPubFetch(path);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return decodeCube(await r.arrayBuffer());
   });
-const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
-async function places() {
+export const ids = (path: string) => immutable(path, async () => (await json<string[]>(path)) ?? []);
+export async function places() {
   const geo = await manifest("geo");
   const p = geo?.files?.places;
   return p ? immutable(p, async () => (await json<Places>(p))!) : undefined;
@@ -67,6 +71,26 @@ async function places() {
 
 export const BOROUGH: Record<string, string> = { "1": "Manhattan", "2": "Bronx", "3": "Brooklyn", "4": "Queens", "5": "Staten Island" };
 const COUNTY_BORO: Record<string, string> = { "36061": "1", "36005": "2", "36047": "3", "36081": "4", "36085": "5" };
+
+/**
+ * The typical area of each year of a cube, scaled: the median, or for counts the middle value
+ * (upper of the two). Worked out once per cube, not on every page: it sorts every area.
+ */
+const typicals = new WeakMap<Cube, (number | null)[]>();
+function typicalOf(c: Cube, scale: number, how: "median" | "middle" = "median") {
+  let m = typicals.get(c);
+  if (!m) {
+    m = c.years.map((y) => {
+      const xs: number[] = [];
+      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
+      if (how === "median") return median(xs);
+      xs.sort((a, b) => a - b);
+      return xs.length ? xs[Math.floor(xs.length / 2)]! : null;
+    });
+    typicals.set(c, m);
+  }
+  return m;
+}
 
 /** One area's yearly values from a series cube; null where the cube has no value. */
 function seriesAt(c: Cube, i: number, scale = 1) {
@@ -76,33 +100,37 @@ function seriesAt(c: Cube, i: number, scale = 1) {
   });
 }
 
-async function rentFor(level: "tract" | "nta" | "zip", id: string, parent?: { id: string; name: string }): Promise<RentSeries | null> {
+export async function rentFor(
+  level: "tract" | "nta" | "zip",
+  id: string,
+  parentOf?: { id: string; name: string } | Promise<{ id: string; name: string } | undefined>,
+): Promise<RentSeries | null> {
   const rent = await manifest("rent");
   if (!rent) return null;
   const entry = Object.values(rent.cubes).find((c) => c.level === level);
   const path = entry?.series["real-all"];
   if (!entry || !path) return null;
-  const i = (await ids(entry.ids)).indexOf(id);
+  // The area's and its neighborhood's files at once, not one after another.
+  const ntaEntry = level === "tract" && parentOf ? Object.values(rent.cubes).find((x) => x.level === "nta") : undefined;
+  const ntaPath = ntaEntry?.series["real-all"];
+  const ntaFiles = ntaEntry && ntaPath ? Promise.all([ids(ntaEntry.ids), cube(ntaPath)]) : undefined;
+  ntaFiles?.catch(() => undefined);
+  const [list, c] = await Promise.all([ids(entry.ids), cube(path)]);
+  const i = list.indexOf(id);
   if (i < 0) return null;
-  const c = await cube(path);
   const scale = entry.scale ?? 1;
   const s = seriesAt(c, i, scale);
   const points = s.map((p) => ({ year: p.year, period: entry.periods[p.year] ?? String(p.year), v: p.v, m: p.m, top: (p.flags & CubeFlag.topCoded) !== 0 }));
   // Every place of this kind, each year: the typical one is the median, not a pooled city figure.
-  const col = (y: Cube["years"][number]) => {
-    const xs: (number | null)[] = [];
-    for (let j = 0; j < y.value.length; j++) xs.push(y.value[j] === NO_VALUE ? null : y.value[j]! * scale);
-    return xs;
-  };
   const compare: NonNullable<RentSeries["compare"]> = [
-    { key: "typical", label: `Typical ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}`, values: c.years.map((y) => median(col(y))) },
+    { key: "typical", label: `Typical ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}`, values: typicalOf(c, scale) },
   ];
-  if (parent && level === "tract") {
-    const ntaEntry = Object.values(rent.cubes).find((x) => x.level === "nta");
-    const ntaPath = ntaEntry?.series["real-all"];
-    const j = ntaEntry ? (await ids(ntaEntry.ids)).indexOf(parent.id) : -1;
-    if (ntaEntry && ntaPath && j >= 0) {
-      const ns = seriesAt(await cube(ntaPath), j, ntaEntry.scale ?? 1);
+  const parent = await parentOf;
+  if (parent && ntaEntry && ntaFiles) {
+    const [ntaIds, ntaCube] = await ntaFiles;
+    const j = ntaIds.indexOf(parent.id);
+    if (j >= 0) {
+      const ns = seriesAt(ntaCube, j, ntaEntry.scale ?? 1);
       const by = new Map(ns.map((p) => [p.year, p.v]));
       compare.unshift({ key: "parent", label: parent.name, values: points.map((p) => by.get(p.year) ?? null) });
     }
@@ -157,20 +185,13 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const c = m?.cubes[`${ds}.${level}.2020`];
     const path = c?.series.nominal;
     if (!m || !c || !path) return null;
-    const list = await ids(c.ids);
+    const [list, cb] = await Promise.all([ids(c.ids), cube(path).catch(() => undefined)]);
     const i = list.indexOf(id);
-    if (i < 0) return null;
-    const cb = await cube(path).catch(() => undefined);
-    if (!cb) return null;
+    if (i < 0 || !cb) return null;
     const scale = c.scale ?? 1;
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
-    const typical = cb.years.map((y) => {
-      const xs: number[] = [];
-      for (let j = 0; j < y.value.length; j++) if (y.value[j] !== NO_VALUE) xs.push(y.value[j]! * scale);
-      xs.sort((a, b) => a - b);
-      return xs.length ? xs[Math.floor(xs.length / 2)]! : null;
-    });
+    const typical = typicalOf(cb, scale, "middle");
     const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
     return {
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
@@ -182,7 +203,7 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
   return out.filter((x): x is PlaceEvents => !!x && x.values.some((v) => v));
 }
 
-async function buildingsFiles() {
+export async function buildingsFiles() {
   const m = await manifest("buildings");
   if (!m?.files?.lots) return undefined;
   return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
@@ -259,8 +280,43 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null };
 }
 
+// Finished place views, by data version: a second visit to a place, or a client navigation back to
+// it, does no work.
+const views = new Map<string, PlaceView>();
+
 export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
-  const pl = await places();
+  const version = (await root()).generated_at;
+  const key = `${version} ${kind} ${id}`;
+  const done = views.get(key);
+  if (done) {
+    views.delete(key);
+    views.set(key, done);
+    return done;
+  }
+  const v = await buildPlace(kind, id);
+  if (!("missing" in v)) {
+    views.set(key, v);
+    if (views.size > 64) views.delete(views.keys().next().value!);
+  }
+  return v;
+}
+
+async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
+  // Everything that does not need the place's name starts now, beside the places file: the reads
+  // run side by side rather than one after another. The tract's neighborhood comes from places.
+  const plP = places();
+  const parentP = kind === "tract" ? plP.then((pl) => {
+    const t = pl?.tract[id];
+    return t ? { id: t[1], name: pl!.nta[t[1]]?.[0] ?? t[1] } : undefined;
+  }) : undefined;
+  const bP = buildingsFiles();
+  const early = kind === "nta" || !/^[0-9]{5,11}$/.test(id) ? undefined : {
+    rent: rentFor(kind, id, parentP),
+    events: eventsFor(kind, id),
+    lots: bP.then((b) => (b?.places ? json<PlaceLots>(`${b.places}${kind}/${id}.json`) : undefined)),
+  };
+  if (early) for (const p of Object.values(early)) p.catch(() => undefined);
+  const pl = await plP;
   if (!pl) return { missing: true };
   let name: string, parents: PlaceView["parents"], children: { kind: "tract"; id: string; name: string }[] = [];
   if (kind === "tract") {
@@ -279,11 +335,10 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
     name = `ZIP ${id}`;
     parents = [];
   }
-  const b = await buildingsFiles();
   const [rent, events, lots, childRent] = await Promise.all([
-    rentFor(kind, id, kind === "tract" ? parents.find((p) => p.kind === "nta") : undefined),
-    eventsFor(kind, id),
-    b?.places && kind !== "nta" ? json<PlaceLots>(`${b.places}${kind}/${id}.json`) : Promise.resolve(undefined),
+    early?.rent ?? rentFor(kind, id),
+    early?.events ?? eventsFor(kind, id),
+    early?.lots,
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
   ]);
   const root0 = await root();
