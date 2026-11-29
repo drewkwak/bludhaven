@@ -2,7 +2,7 @@
 // After every step the URL, the command line, the chips and the side panel must describe the same
 // question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, open } from "./helpers";
+import { commandLine, mapReady, open } from "./helpers";
 
 const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
 const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
@@ -164,3 +164,21 @@ test("a panel answer about a place selects it on the map, and the city dossier i
   await expect(chips(page)).toContainText(/Bushwick/);
   await expect(dossier(page)).not.toContainText(/New York City\s*Five boroughs/);
 });
+
+for (const [away, back] of [["Table", "Map"], ["3D", "Flat"]] as const) {
+  test(`${away}, then ${back}: the view switches back without a crash`, async ({ page }) => {
+    const errors = await open(page, "/");
+    await mapReady(page);
+    // Each switch re-renders the page head (its JSON-LD) through innerHTML under Trusted Types.
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole("button", { name: away, exact: true }).click();
+      await expect(page.getByRole("button", { name: away, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("button", { name: back, exact: true }).click();
+      await expect(page.getByRole("button", { name: back, exact: true })).toHaveAttribute("aria-pressed", "true");
+    }
+    await page.goBack();
+    await expect(page.getByText("Something broke")).toBeHidden();
+    await expect(dossier(page)).toContainText("New York City");
+    expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
+  });
+}
