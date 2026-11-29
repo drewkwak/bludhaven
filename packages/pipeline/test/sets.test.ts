@@ -325,3 +325,20 @@ test("Data API bracket rows key tracts and counties by their full GEOIDs", async
   const c = parseApiBrackets([["NAME", ...cols, "state", "county"], ["x", ...cols.map(() => "-666666666"), "36", "005"]], "county");
   expect(c.get("36005")!.every((v) => v === 0)).toBe(true);
 });
+
+test("building records: lots from a bbl or borough-block-lot, DOB's text dates, newest first", async () => {
+  const { recordRow, recordDay, yearWhere, newestFirst, RECORD_SOURCES } = await import("../src/sets/lotrecords");
+  expect(recordDay("20240307", "yyyymmdd")).toBe("2024-03-07");
+  expect(recordDay("2024-03-07T00:00:00.000", "ts")).toBe("2024-03-07");
+  expect(yearWhere({ col: "issue_date", kind: "yyyymmdd" }, 2024)).toBe("issue_date >= '20240101' AND issue_date < '20250101'");
+  const viol = recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "3018200038", date: "2025-01-02T00:00:00.000", id: 17, type: "C", detail: "  NO   HEAT ", status: "Open", apt: "4B" });
+  expect(viol).toEqual({ bbl: "3018200038", row: ["2025-01-02", "17", "C", "NO HEAT", "Open", "4B", null] });
+  const dob = recordRow({ lot: { boro: "b", block: "k", lot: "l" }, date: { col: "d", kind: "yyyymmdd" } }, { boro: "3", block: "01820", lot: "38", date: "20250102", amount: "$1,250" });
+  expect(dob?.bbl).toBe("3018200038");
+  expect(dob?.row[6]).toBe(1250);
+  expect(recordRow({ lot: { bbl: "bbl" }, date: { col: "d", kind: "ts" } }, { bbl: "", date: "2025-01-02" })).toBeNull();
+  expect([["2024-01-01", "b"], ["2025-01-01", "a"], ["2024-01-01", "a"]].sort(newestFirst)).toEqual([["2025-01-01", "a"], ["2024-01-01", "a"], ["2024-01-01", "b"]]);
+  // No source selects a person's name.
+  const cols = RECORD_SOURCES.flatMap((s) => Object.values(s.want).flat());
+  expect(cols.filter((c) => /name|respondent|marshal|owner|filer|applicant/i.test(c))).toEqual([]);
+});

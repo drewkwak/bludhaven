@@ -12,6 +12,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   row is lit and the others step back, and a box above names the months it happened in, with a way
   back.
 
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so
@@ -40,6 +46,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The cheapest rent and lowest count classes are lifted, so those tracts no longer disappear into
   the background. Areas with no estimate are a softer gray.
 - The faintest text is brighter (about 8:1 against the panels).
+
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
 
 ## 2026-11-29 08:35 — The search bar shows what it understands
 

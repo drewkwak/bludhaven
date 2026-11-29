@@ -2,6 +2,7 @@
 // cached readers. A lot brings its building file (monthly lanes, owner, network) and its tract; an
 // area brings its own counts. Each measure resolves at the finest grain it is published at, and the
 // cubes are read once per request however many entities share them.
+import { nameEntities } from "./names";
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
 import {
@@ -45,6 +46,8 @@ export interface CompareEntity {
   ref: EntityRef;
   key: string;
   title: string;
+  /** The lot's own address, or the tract shown, when `title` is the address the person asked for (names.ts). */
+  listed?: string;
   /** Neighborhood, borough and ZIP. */
   where: string;
   href: string;
@@ -524,9 +527,11 @@ function areaFor(
 export async function loadCompare(
   refs: EntityRef[],
   preset: Preset,
+  /** The addresses asked for, one per ref (?n=): each home is named by its own (names.ts). */
+  names?: string[],
 ): Promise<CompareView> {
   const loaded = await Promise.all(refs.map(entityOf));
-  const entities = loaded.map((x) => x.e);
+  const entities = names ? nameEntities(loaded.map((x) => x.e), refs, names) : loaded.map((x) => x.e);
   const bf = await buildingsFiles();
   const buildings = !!bf;
   const lanesMeta =

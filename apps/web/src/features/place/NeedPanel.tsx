@@ -1,0 +1,174 @@
+// What Ask says when it can't answer yet, instead of opening a loosely related citywide map: the
+// building or place a question is about ("this building", "my neighborhood") when none is on screen,
+// or a dataset that isn't published. A building or place typed here
+// re-asks the same question about it.
+import { useId, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { Need } from "../../lib/askLocal";
+import { withPlace } from "../../lib/askLocal";
+import type { Places } from "../../lib/data";
+import { isResidentialNta } from "../../lib/rates";
+import { Answer, s as a } from "./Answer";
+
+/** Plain names for the sets local routes read, for "isn't published yet". */
+const SET_NAME: Record<string, string> = {
+  buildings: "building records (violations, complaints, sales and evictions by building)",
+  landlords: "landlord networks",
+  owners: "building owners",
+  standouts: "standout patterns",
+  rentstab: "rent-stabilized unit counts from tax bills",
+  "housing-database-project-level": "City Planning's Housing Database",
+  bikelanes: "bike lanes",
+  collisions: "crash reports",
+  intersections: "intersection crash counts",
+  environment: "air quality",
+  trees: "the street tree census",
+  precincts: "precinct boundaries",
+  acs: "the census (residents per place)",
+  nypd: "NYPD complaints",
+  rent: "rent estimates",
+  dobbisjobs: "DOB building jobs",
+  sales: "property sales",
+  area: "parks and walkability",
+  ehdp: "the Health Department's neighborhood indicators",
+};
+
+export function NeedPanel({
+  need,
+  q,
+  places,
+  ask,
+}: {
+  need: Need;
+  q?: string;
+  places: Places | undefined;
+  ask: (q: string) => void;
+}) {
+  const question = q ?? "";
+  if (need.startsWith("missing-")) {
+    const ds = need.slice("missing-".length);
+    return (
+      <Answer
+        label="Not published yet"
+        kick="Ask · data not published"
+        headline={
+          <>
+            Ask can answer this once {SET_NAME[ds] ?? ds} {SET_NAME[ds]?.endsWith("s") ? "are" : "is"} published here.
+          </>
+        }
+        lede={
+          <>
+            The answer reads <code>{ds}</code>, which this copy of the site doesn't have yet. Rather than a map of
+            something close to it, Ask says so.
+          </>
+        }
+      />
+    );
+  }
+  if (need === "building") {
+    return (
+      <Answer
+        label="Which building?"
+        kick="Ask · needs a building"
+        headline="Which building?"
+        lede="This question is about one building, and none is on screen. Type its address and Ask answers for that building, or open a building from the map and ask again."
+      >
+        <Ask kind="building" question={question} ask={ask} />
+      </Answer>
+    );
+  }
+  return (
+    <Answer
+      label="Which neighborhood?"
+      kick="Ask · needs a place"
+      headline="Which neighborhood?"
+      lede="This question is about a place, and none is selected. Pick a neighborhood and Ask answers for it."
+    >
+      <Ask kind="place" question={question} ask={ask} places={places} />
+    </Answer>
+  );
+}
+
+function Ask({
+  kind,
+  question,
+  ask,
+  places,
+}: {
+  kind: "building" | "place";
+  question: string;
+  ask: (q: string) => void;
+  places?: Places;
+}) {
+  const [v, setV] = useState("");
+  const list = useId();
+  const names =
+    kind === "place" && places
+      ? Object.entries(places.nta)
+          .filter(([id]) => isResidentialNta(id))
+          .map(([, p]) => p[0])
+          .sort()
+      : [];
+  const label = kind === "building" ? "Address" : "Neighborhood";
+  return (
+    <form
+      {...stylex.props(s.form)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const x = v.trim();
+        if (!x) return;
+        ask(kind === "building" ? `${question.replace(/[?.!\s]+$/, "")} at ${x}` : withPlace(question, x));
+      }}
+    >
+      <label {...stylex.props(s.label)}>
+        <span>{label}</span>
+        <input
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          list={names.length ? list : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={kind === "building" ? "475 Tompkins Ave, Brooklyn" : "Bushwick"}
+          {...stylex.props(s.input)}
+        />
+      </label>
+      {names.length ? (
+        <datalist id={list}>
+          {names.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      ) : null}
+      <button type="submit" {...stylex.props(a.chip)}>
+        Ask
+      </button>
+    </form>
+  );
+}
+
+const s = stylex.create({
+  form: { display: "flex", alignItems: "flex-end", gap: space.s2, marginTop: space.s1 },
+  label: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s1,
+    flex: 1,
+    minWidth: 0,
+    fontSize: t.sm,
+    color: color.fg3,
+  },
+  input: {
+    borderWidth: 0,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule2,
+    backgroundColor: "transparent",
+    color: color.fg,
+    fontSize: t.md,
+    paddingBlock: space.s1,
+    outline: { default: "none", ":focus-visible": `1px solid ${color.fg2}` },
+  },
+});
