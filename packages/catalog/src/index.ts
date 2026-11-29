@@ -24,6 +24,8 @@ export interface DatasetIndexEntry {
   domain: string;
   /** 1: hand-configured; 2: generated from the inventory. */
   tier: number;
+  /** The source is no longer updated: marked inactive or historical, or untouched for three years. */
+  archived?: true;
 }
 
 /** Every dataset, small enough for the client bundle. Details load with loadDatasetDetails(). */
