@@ -424,13 +424,13 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
         </div>
-        <div {...stylex.props(s.ro)}>
+        <div {...stylex.props(s.ro, markBest && s.roM)}>
           {inst.cursor ? "Cursor" : "Center"} {lat.toFixed(4)}° N, {Math.abs(lon).toFixed(4)}° W
         </div>
         <span {...stylex.props(s.sp)} />
-        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort)}>OSM</span></a> : null}
+        {geo.tiles?.basemap ? <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" title="Map data © OpenStreetMap contributors" {...stylex.props(s.attr)}>© <span {...stylex.props(s.attrLong, markBest && s.attrLongM)}>OpenStreetMap</span><span aria-hidden="true" {...stylex.props(s.attrShort, markBest && s.attrShortM)}>OSM</span></a> : null}
         <div {...stylex.props(s.compass)}>
-          <span {...stylex.props(s.brg)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
+          <span {...stylex.props(s.brg, markBest && s.brgM)}>N {bearing}° · tilt {Math.round(inst.pitch)}°</span>
           <button type="button" aria-label="Compass. Click to face north. Shortcuts: [ and ] rotate." title="Click to face north · [ and ] rotate · right-drag to tilt" {...stylex.props(s.cmp)}
             onClick={() => mapRef.current?.north()}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
@@ -470,6 +470,10 @@ export const Stage = forwardRef<StageApi, {
 const STRIP_NO_CURSOR = "@container strip (max-width: 839.98px)";
 const STRIP_NO_BEARING = "@container strip (max-width: 679.98px)";
 const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
+// With the Draw as switch (ADR 0019) the strip holds about 120 px more, so the same things give way sooner.
+const STRIP_M_NO_CURSOR = "@container strip (max-width: 959.98px)";
+const STRIP_M_NO_BEARING = "@container strip (max-width: 799.98px)";
+const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 
 const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
@@ -523,6 +527,10 @@ const s = stylex.create({
   bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
+  roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
+  brgM: { display: { default: "inline", [STRIP_M_NO_BEARING]: "none" } },
+  attrShortM: { display: { default: "none", [STRIP_M_SHORT_CREDIT]: "inline" } },
+  attrLongM: { display: { default: "inline", [STRIP_M_SHORT_CREDIT]: "none" } },
   sp: { flex: 1 },
   attr: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg2 }, flexShrink: 0 },
   attrShort: { display: { default: "none", [STRIP_SHORT_CREDIT]: "inline" } },
