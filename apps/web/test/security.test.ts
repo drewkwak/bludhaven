@@ -35,7 +35,8 @@ describe("security headers", () => {
   });
 });
 
-import { scriptUrlAllowed, TURNSTILE } from "../src/lib/trusted-types";
+import { htmlAllowed, scriptUrlAllowed, TURNSTILE } from "../src/lib/trusted-types";
+import { graph } from "../src/features/seo/head";
 
 describe("Trusted Types default policy", () => {
   const o = "https://bludhaven.example";
@@ -48,5 +49,19 @@ describe("Trusted Types default policy", () => {
     expect(scriptUrlAllowed("https://evil.example/assets/x.js", o)).toBe(false);
     expect(scriptUrlAllowed("data:text/javascript,alert(1)", o)).toBe(false);
     expect(scriptUrlAllowed("https://challenges.cloudflare.com/other.js", o)).toBe(false);
+  });
+});
+
+describe("Trusted Types HTML rule", () => {
+  test("JSON-LD from graph() passes, even with markup in its values", () => {
+    expect(htmlAllowed(graph([{ "@type": "Place", name: "</script><img src=x onerror=alert(1)>" }]))).toBe(true);
+  });
+  test("React's empty script element passes; a script with a body does not", () => {
+    expect(htmlAllowed("<script></script>")).toBe(true);
+    expect(htmlAllowed("<script>alert(1)</script>")).toBe(false);
+  });
+  test("anything with markup is refused", () => {
+    expect(htmlAllowed("<img src=x onerror=alert(1)>")).toBe(false);
+    expect(htmlAllowed("text <b>bold</b>")).toBe(false);
   });
 });

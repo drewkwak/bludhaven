@@ -34,7 +34,8 @@ const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, t
 
 export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onCompare, onAsk, asking, ev }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
-  onPlace: (p: NonNullable<Parsed["place"]>) => void;
+  /** A place to land on. With `question`, it is a new question: the view starts over (lib/viewState). */
+  onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void;
   /** Named neighborhoods to compare: the map frames them all. */
   onCompare: (centers: [number, number][]) => void;
   /** Send the question to Ask (the server): used when the local parser can't read it, or on ⌘↵. */
@@ -99,8 +100,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     setHits([]);
     setQ(h.label);
     setNote(null);
-    nav({ q: h.label, rank: undefined, steps: [], focus: undefined }, { push: true });
-    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) });
+    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
   const submit = async (text: string, forceAsk = false) => {
@@ -128,8 +128,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       trackQuestion("address", "[address]");
       if (!a) return setNote("That address wasn't found in New York City.");
       setNote(null);
-      nav({ q: a.name, rank: undefined }, { push: true });
-      return onPlace(a);
+      return onPlace(a, { q: a.name });
     }
     const p = parseQuestion(text, places);
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
@@ -138,16 +137,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       trackQuestion("compare", text);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
       setNote(null);
-      nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, level: "nta", focus: undefined,
-        sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true });
+      nav({ ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true, fresh: true });
       return onCompare(p.compare.map((x) => x.center));
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
       trackQuestion("steps", text);
       setNote(null);
-      return nav({ steps, q: text, focus: undefined, sel: [], rank: undefined, layers: ["rent", "boro"], ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
-        ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true });
+      // A step builds on the questions before it, so it keeps the steps and starts the rest over.
+      return nav({ steps, q: text, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
+        ...(p.patch.dollars ? { dollars: p.patch.dollars } : {}), level: "tract" }, { push: true, fresh: true });
     }
     if (!p.understood) {
       setNote(null);
@@ -155,9 +154,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     }
     setNote(null);
     trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined);
-    // A new question starts from rent alone; layers from an earlier question don't linger unless asked for.
-    nav({ rank: undefined, steps: [], layers: ["rent", "boro"], cat: undefined, ...p.patch, q: text, ...(p.place ? {} : { sel: [], focus: undefined }) }, { push: true });
-    if (p.place) onPlace(p.place);
+    // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
+    // With a place, the question and the place are one step in history.
+    if (p.place) return onPlace(p.place, { ...p.patch, q: text });
+    nav({ ...p.patch, q: text }, { push: true, fresh: true });
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
@@ -241,7 +241,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
 }
 
 /** "Use my location": the nearest tract centroid, computed in the browser. Coordinates never leave it. */
-function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
+function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["place"]>, question?: Partial<ViewSearch>) => void, setNote: (s: string | null) => void, input: React.RefObject<HTMLInputElement | null>) {
   const off = () => {
     setNote("Location is off. Type an address or neighborhood.");
     input.current?.focus();
@@ -257,7 +257,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
     if (!best || best[1] > 0.002) return setNote("You're outside New York City, so there is no tract to show.");
     const t = places.tract[best[0]]!;
     setNote(null);
-    onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] });
+    onPlace({ kind: "tract", id: best[0], name: t[0], center: [t[3], t[4]] }, {});
   }, off, { maximumAge: 600_000, timeout: 8000 });
 }
 

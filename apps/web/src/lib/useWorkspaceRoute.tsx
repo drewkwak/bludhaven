@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { parseSearch, serializeSearch, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
+import { nextSearch } from "./viewState";
 import { Workspace } from "../features/shell/Workspace";
 import { BootContext } from "../features/timeline/events";
 
@@ -10,10 +11,11 @@ export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, u
   const navigate = useNavigate();
   const search = useMemo(() => parseSearch(raw), [raw]);
   const nav = useCallback(
-    (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => {
+    (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: boolean }) => {
       void navigate({
         to: ".",
-        search: (prev: Record<string, unknown>) => serializeSearch({ ...parseSearch(prev), ...patch }),
+        // A new question (fresh) replaces the view; anything else refines it (lib/viewState).
+        search: (prev: Record<string, unknown>) => serializeSearch(nextSearch(parseSearch(prev), patch, opts?.fresh)),
         replace: !opts?.push,
         resetScroll: false,
       } as never);
