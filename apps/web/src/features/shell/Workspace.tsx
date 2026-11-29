@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { parseSearch, parseSel, serializeSearch, whereStep, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, serializeSearch, whereStep, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -31,7 +31,7 @@ import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
-import { bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer } from "../../lib/answer";
+import { bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { bblForBin, type Building } from "../../lib/building";
 
@@ -258,6 +258,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
   const answer = ask?.status === "done" ? ask.answer : undefined;
   const askLayout = answer ? layoutOf(answer) : undefined;
+  // A trend answer reads every year of the drawn cube (one more fetch, only for that layout).
+  const evSrc = askLayout === "trend" ? evFrame?.src : undefined;
+  const evTrend = useAsync(
+    evSrc ? async () => { const [ids, cube] = await Promise.all([loadIds(evSrc.ids), loadCube(evSrc.series)]); return yearlyTotals(cube, ids, evWorking, evSrc.scale, NO_VALUE); } : null,
+    [evSrc?.series, evWorking],
+  ).data;
   const nychaGroups = useMemo(() => {
     // A joined question splits into the areas the second dataset picks and every other area.
     if (join && joined && join.cmp !== "vs") {
@@ -274,9 +280,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
-    : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second]);
+    : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend]);
   const askNext = useMemo((): Next[] => {
     if (!answer) return [];
     if (askLayout === "closest")

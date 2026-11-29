@@ -131,6 +131,8 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   }
   if (spec.year) raw.year = spec.year;
   if (spec.from) raw.from = spec.from;
+  // A dataset asked over time with no start year reads the last five full years (the trend layout).
+  else if (ds.kind !== "rent" && !spec.rank && !spec.join && !spec.nycha && CHANGE_Q.test(q)) raw.from = Math.max(ds.years[0], ds.years[1] - 6);
   if (spec.rank) raw.rank = spec.rank;
   // A focused place is drawn tract by tract, so a level only applies to citywide views.
   if (spec.level && !raw.focus && !raw.sel) raw.level = spec.level;
@@ -167,6 +169,7 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
     assumptions.push("Typical tract: the median of tract medians");
     if (s.dollars === "real") assumptions.push("In 2025 dollars");
   } else assumptions.push(`Counted per ${s.level === "tract" ? "census tract" : s.level}, latest full year unless one is named`);
+  if (s.from != null && !spec.from) assumptions.push(`Since ${s.from}, as the question names no start year`);
   if (place?.kind === "nta") assumptions.push("2020 neighborhood boundaries");
   if (jb) {
     const unitWord = s.level === "nta" ? "neighborhood" : s.level === "zip" ? "ZIP code" : "census tract";

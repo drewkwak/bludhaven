@@ -154,3 +154,17 @@ describe("Ask-3 grading", () => {
     expect((await decide(run, cat, "where are the most evictions")).spec?.rank).toBe("top");
   });
 });
+
+describe("a dataset asked over time", () => {
+  test("with no start year reads the last five full years, and says so", () => {
+    const r = compile(cat, { dataset: "evictions", place: "bushwick" }, "how have evictions changed in bushwick");
+    if (!r.ok) throw new Error(r.error);
+    expect(parseSearch(r.search).from).toBe(2018);
+    expect(r.assumptions).toContain("Since 2018, as the question names no start year");
+    const plain = compile(cat, { dataset: "evictions" }, "evictions in the bronx");
+    if (!plain.ok) throw new Error(plain.error);
+    expect(parseSearch(plain.search).from).toBeUndefined();
+    const named = compile(cat, { dataset: "evictions", from: 2015 }, "evictions since 2015");
+    if (named.ok) expect(parseSearch(named.search).from).toBe(2015);
+  });
+});

@@ -5,6 +5,19 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:42 — Answers over time
+
+- A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
+  its own layout: the count every full year as a line, the city's shape dashed beside it, and the
+  change from the start year with whether it beats chance. A lasting change in level is marked
+  only when it stands well clear of the usual swings; a dip that came back is called that, and a
+  shift the whole city shares is flagged as possibly citywide or a change in recording.
+- A dataset question that asks about change but names no start year now reads the last five
+  full years, and says so in the assumptions. Count answers offer "How it changed since" as a
+  follow-up view.
+- A rent change answer about a place draws the typical tract every survey year, here and in the
+  city, with the asked years on a faint band.
+
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 
 - "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
