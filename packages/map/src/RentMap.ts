@@ -38,8 +38,8 @@ export interface AreaState {
 
 /** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
 export interface CameraLayer {
-  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
-  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number; mk?: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number; mk?: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
   colors: readonly string[];
 }
 
@@ -359,10 +359,10 @@ export class RentMap {
   /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
   private camOnly = false;
 
-  /** The camera pin nearest a point, within a finger's reach (QA-111: 6 px dots were hard to hit). */
+  /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
   private camAt(pt: maplibregl.Point, touch = false) {
     if (!this.camOn) return undefined;
-    const r = touch ? 16 : 10;
+    const r = touch ? 22 : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["camp"] });
     let best: (typeof hits)[number] | undefined;
     let bd = Infinity;
@@ -410,12 +410,28 @@ export class RentMap {
         id: "camp", type: "circle", source: "camp",
         paint: {
           "circle-color": colorExpr,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2, 12, 3.6, 16, 6],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
           "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
         },
       });
     }
     for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
+  }
+
+  /**
+   * Cameras by the makers a question names stay bright and the rest dim, so "flock cameras" shows
+   * which dots are Flock (QA-121). An empty list shows every camera at full strength.
+   */
+  setCameraFocus(makers: readonly number[]) {
+    const m = this.map;
+    if (!m.getLayer("camp")) return;
+    const on = makers.length ? (["in", ["get", "mk"], ["literal", [...makers]]] as maplibregl.ExpressionSpecification) : true;
+    const pick = (a: number, b: number) => (makers.length ? (["case", on, a, b] as maplibregl.ExpressionSpecification) : a);
+    m.setPaintProperty("camp", "circle-opacity", pick(1, 0.22));
+    m.setPaintProperty("camp", "circle-stroke-opacity", pick(1, 0.22));
+    m.setPaintProperty("camw", "fill-opacity", makers.length
+      ? (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, ["case", on, 0.32, 0.06]] as maplibregl.ExpressionSpecification)
+      : (["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] as maplibregl.ExpressionSpecification));
   }
 
   /** The two-variable color on the areas (ADR 0019), by each area's `b`. */

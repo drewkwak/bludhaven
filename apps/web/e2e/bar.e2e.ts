@@ -249,3 +249,20 @@ test("'Williamsburg vs Bushwick' leads with what a renter weighs, Bushwick as on
   await expect(v.getByRole("listitem").first()).toContainText(/Median rent|Serious crimes reported/);
   await readsClean(page, "Williamsburg vs Bushwick");
 });
+
+test("'when's the cheapest time to rent in Astoria?' names the month, the gap and when to start looking", async ({
+  page,
+}) => {
+  await open(page, "/?explore=1");
+  await mapReady(page);
+  await commandLine(page).fill("when's the cheapest time to rent in Astoria?");
+  await commandLine(page).press("Enter");
+  const v = page.getByRole("complementary", { name: "Dossier" }).getByRole("region", { name: "Cheapest time to rent" });
+  await expect(v.getByRole("heading").first()).toHaveText(
+    /^February is the cheapest month to rent in Astoria: asking rents in January and February run about 5% under July and August\.$/,
+    { timeout: 30_000 },
+  );
+  await expect(v).toContainText("start looking in October or November");
+  await expect(v).toContainText("Source: StreetEasy");
+  await readsClean(page, "when's the cheapest time to rent in Astoria?");
+});

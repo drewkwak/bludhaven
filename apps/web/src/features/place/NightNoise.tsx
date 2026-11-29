@@ -7,7 +7,7 @@ import { acsValue, count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/s
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
-import { lastFullYear, nightShare, percentBelow } from "../../lib/nightNoise";
+import { lastFullYear, nightCall, nightShare, percentBelow } from "../../lib/nightNoise";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import { loadAcs, ratesPer } from "../../lib/rates";
@@ -78,7 +78,7 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
       label="Noise at night"
       kick={`Trend · 311 noise, 10 pm to 7 am · ${d ? (d.level === "nta" ? "neighborhood" : "census tract") : "place"}`}
       headline={d ? (
-        <>{where}: {count(d.night)} noise complaints at night in {d.year}{d.rate != null ? `, ${rateText(d.rate)} per 1,000 residents, more than in ${Math.round(d.below ?? 0)}% of ${grain}` : ""}.</>
+        <>{d.rate != null ? `${nightCall(d.rate, d.typical, d.below ?? 0)}: ` : ""}{where}{d.rate != null ? " had" : ":"} {count(d.night)} noise complaints at night in {d.year}{d.rate != null ? `, ${rateText(d.rate)} per 1,000 residents, more than in ${Math.round(d.below ?? 0)}% of ${grain}` : ""}.</>
       ) : "Noise at night"}
       lede={d === undefined ? "Reading 311 noise complaints by hour…" : d === null ? "Noise complaints by hour aren't published for this place yet."
         : [`311 noise complaints of every kind (loud music, parties, construction, cars, neighbors) made between 10 pm and 7 am in ${d.year}, in ${d.address ? `${placeName}, the census tract around the building` : placeName}${d.places && d.rate != null ? `, per 1,000 residents against all ${count(d.places)} ${grain}` : ""}.`,

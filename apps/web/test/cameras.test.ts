@@ -3,6 +3,7 @@ import palettes from "@bludhaven/ui/palettes.json";
 import {
   asksAllCameras,
   asksFlock,
+  makersAsked,
   makersOf,
   cameraView,
   camerasNear,
@@ -100,6 +101,12 @@ describe("cameras", () => {
     expect(asksFlock("flockton ave")).toBe(false);
     expect(asksAllCameras("surveillance cameras in Bushwick")).toBe(true);
     expect(asksAllCameras("license plate readers")).toBe(false);
+  });
+
+  test("a Flock question picks Flock's cameras out on the map", () => {
+    expect(makersAsked(set, "flock cameras")).toEqual([0]);
+    expect(makersAsked(set, "license plate readers")).toEqual([]);
+    expect(cameraView(set).points.features.map((f) => f.properties.mk)).toEqual([0, 1, 0]);
   });
 
   test("the neighborhoods with the most", () => {
