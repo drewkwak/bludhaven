@@ -14,6 +14,8 @@ import type { Category } from "./eventFrame";
 import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
+
+const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressesIn } from "./addresses";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -196,7 +198,9 @@ export function intersectionQuery(q: string): Query | undefined {
   const ped = /\b(pedestrians?|walkers?)\b/.test(s) && /\b(hit|struck|injur|hurt|crash|killed|dangerous)/.test(s);
   if (!/\b(intersections?|corners?|crossings?)\b/.test(s) && !cyc && !ped) return undefined;
   if (/\b(this|my|our)\b/.test(s) || !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)) return undefined;
-  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
+  // A named borough is the answer's place, so the map frames it and the Where chip names it.
+  const boro = Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`).test(s))?.[1];
+  return { op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
 }
 /**
  * "Where do 311 complaints go unanswered longest?": average days to close, by neighborhood, for every
