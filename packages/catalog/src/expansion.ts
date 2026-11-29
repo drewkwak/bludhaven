@@ -45,4 +45,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("dnpx-dfnc"), geography: "Schools", cadence: "Yearly", licence: OPEN, domain: "education",
     notes: "Every public school with a School Quality Report, by DBN, with its latest year's headline measures beside DOE's comparison group average: average student proficiency in ELA and math (DOE's 1–4.5 scale, 3 is proficient) and attendance for elementary and middle schools; 4- and 6-year graduation, college enrollment within 18 months and attendance for high schools. Locations from DOE's 2019–20 school points; schools opened since have none.",
   },
+  environment: {
+    id: "environment", name: "Air quality and heat vulnerability", source: "NYC Department of Health and Mental Hygiene (NYC Community Air Survey, Heat Vulnerability Index)",
+    sourceUrl: NYC("c3uy-2p5r"), geography: "Community districts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
+    notes: "Yearly fine particles (PM2.5) and nitrogen dioxide annual means and summer ozone from the NYC Community Air Survey, by community district since 2009; NTAs and tracts take their district's value. The Heat Vulnerability Index ranks ZIPs from 1 (least) to 5 (most vulnerable to heat-related illness and death).",
+  },
 };
