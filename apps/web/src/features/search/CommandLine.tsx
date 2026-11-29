@@ -17,7 +17,7 @@ import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
-import { addressesIn, asksAboutAddress } from "../../lib/addresses";
+import { addressesIn, asksAboutAddress, namedBuilding } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -126,7 +126,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
     // A question about addresses ("compare 475 Tompkins Ave with 1200 Bedford Ave", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
-    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
+    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
     if (zip) {

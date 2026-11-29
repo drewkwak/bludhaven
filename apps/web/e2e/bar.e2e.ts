@@ -205,3 +205,13 @@ test("'is this a good building to rent in?' on a building page gives that buildi
   await expect(page).toHaveURL(/lot(%3A|:)3018520001/, { timeout: 30_000 });
   await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
 });
+
+test("a building named by number and name ('1 City Point') is looked up, not read as citywide rent (QA-84)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await commandLine(page).fill("is 1 City Point a good building to rent in?");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/op=records/, { timeout: 30_000 });
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side.getByRole("region", { name: /Is it a good building to rent in|Address not found/ }).or(side.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ })).first()).toBeVisible({ timeout: 30_000 });
+  await expect(side).not.toContainText("Five boroughs");
+});

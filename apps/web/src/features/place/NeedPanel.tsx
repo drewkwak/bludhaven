@@ -9,6 +9,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
 import { addressesIn, withAddress, withPlace } from "../../lib/askLocal";
+import { namedBuilding } from "../../lib/addresses";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
 import { Answer, s as a } from "./Answer";
@@ -69,7 +70,7 @@ export function NeedPanel({
     );
   }
   if (need === "unfound") {
-    const typed = addressesIn(question, 1)[0] ?? "That address";
+    const typed = addressesIn(question, 1)[0] ?? namedBuilding(question) ?? "that address";
     return (
       <Answer
         label="Address not found"
