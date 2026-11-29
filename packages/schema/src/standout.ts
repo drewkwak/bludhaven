@@ -38,6 +38,11 @@ export interface Standout {
   q: number;
   /** Extremeness × reliability × relevance, 0..1; the panel shows what clears STANDOUT_BAR. */
   score: number;
+  /**
+   * A lot's peers (ADR 0020): buildings in the same borough with homes in [lo, hi] (hi null: no
+   * upper bound) and built in [from, to] (null: open). Then rank, of and peer_rate are among them.
+   */
+  peer?: { homes: [lo: number, hi: number | null]; built: [from: number | null, to: number | null] };
 }
 
 /** A published discovery finding at this place (C10), carried by id and sentence only. */
@@ -51,6 +56,23 @@ export interface StandoutArea {
   items: Standout[];
   breaks: StandoutBreak[];
 }
+
+/**
+ * One tax block's lots (ADR 0020): profiles/standouts/<version>/lot/<boro><block>.json, the same
+ * shard as the building files. Only lots with STANDOUT_MIN_HOMES homes or more are compared.
+ */
+export interface StandoutBlock {
+  level: "lot";
+  /** Borough digit and five-digit block, as in the building files. */
+  id: string;
+  /** BBL -> its standouts, strongest first, at most one per lane. */
+  lots: Record<string, Standout[]>;
+}
+/** Fewer homes than this and a lot is not compared: small homes are someone's house (ADR 0011). */
+export const STANDOUT_MIN_HOMES = 6;
+
+export const isStandoutBlock = (v: unknown): v is StandoutBlock =>
+  !!v && typeof v === "object" && (v as StandoutBlock).level === "lot" && !!(v as StandoutBlock).lots && typeof (v as StandoutBlock).lots === "object";
 
 /** The score a standout needs to be shown at all; nothing shows when nothing clears it. */
 export const STANDOUT_BAR = 0.35;
