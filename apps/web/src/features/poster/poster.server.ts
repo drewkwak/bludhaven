@@ -15,7 +15,7 @@ async function gunzipIfNeeded(b: ArrayBuffer): Promise<Uint8Array> {
   return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
 
-async function tileBytes(path: string): Promise<Uint8Array | undefined> {
+export async function tileBytes(path: string): Promise<Uint8Array | undefined> {
   const pub = (env as { PUB?: R2Bucket }).PUB;
   if (pub) {
     const t = await readTile(async (k, offset, length) => (await pub.get(k, { range: { offset, length } }))?.arrayBuffer(), "pub/", path);

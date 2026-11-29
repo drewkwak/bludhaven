@@ -1,0 +1,151 @@
+// Reads the basemap tiles a street map needs and draws it (streetmap.ts). The tiles are hashed, so
+// one picture per view never changes: kept in the isolate, least recently used dropped first.
+import { blockOf, type BlockFile } from "@bludhaven/schema/building";
+import { decodeLayer } from "../../poster/mvt";
+import { prettyAddress } from "../format";
+import { tileBytes } from "../../poster/poster.server";
+import { drawStreetMap, tileZoom, tilesFor, TILE_Z, type AreaTile, type MapPoint, type StreetTile } from "./streetmap";
+
+const KEEP = 32;
+const kept = new Map<string, Promise<string | null>>();
+
+async function streetTile(base: string, x: number, y: number, z = TILE_Z): Promise<StreetTile | null> {
+  const b = await tileBytes(`${base}/${z}/${x}/${y}.mvt`);
+  if (!b) return null;
+  const layer = (name: string, props: string[] = []) => decodeLayer(b, name, "kind", props);
+  const buildings = layer("buildings"), roads = layer("roads", ["name"]), water = layer("water"), landuse = layer("landuse");
+  const parks = (landuse?.features ?? []).filter((f) => /park|garden|cemetery|grass|playground|pitch|recreation/.test(f.id));
+  return { x, y, z, extent: buildings?.extent ?? roads?.extent ?? 4096, buildings: buildings?.features ?? [], roads: roads?.features ?? [], water: water?.features ?? [], parks };
+}
+
+/** The street map around a point, or null when the basemap is not published. `base` is the basemap's tile path (tiles/basemap.<hash>). */
+export function streetMap(base: string, center: readonly [number, number], points: MapPoint[], w = 1200, h = 800): Promise<string | null> {
+  const key = `${base}|${center[0].toFixed(5)},${center[1].toFixed(5)}|${w}x${h}|${points.map((p) => `${p.id}:${p.role}`).join(",")}`;
+  const hit = kept.get(key);
+  if (hit) {
+    kept.delete(key);
+    kept.set(key, hit);
+    return hit;
+  }
+  const v = (async () => {
+    const tiles = (await Promise.all(tilesFor(center, w, h).map(([x, y]) => streetTile(base, x, y)))).filter((t): t is StreetTile => t != null);
+    return tiles.length ? drawStreetMap({ tiles, center, w, h, points }) : null;
+  })();
+  kept.set(key, v);
+  v.catch(() => kept.delete(key));
+  if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
+  return v;
+}
+
+const svgHeaders = { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
+
+/** The query a building page puts on its map's URL. Both paths are hashed, so the picture never changes. */
+export const streetMapSrc = (bbl: string, tiles: string, lots: string) =>
+  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots })}`;
+
+/** The basemap's tile path from the geo manifest's URL template (tiles/basemap.<hash>/{z}/{x}/{y}.mvt). */
+export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$/, "") ?? null;
+
+/**
+ * /streetmap.svg?b=<bbl>&t=<basemap path>&l=<lots prefix>: the lot's footprint, filled, with the
+ * other lots on its tax block outlined, on the streets around it.
+ */
+export async function streetMapResponse(req: Request, readBlock: (path: string) => Promise<BlockFile | undefined>): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const bbl = q.get("b") ?? "", base = q.get("t") ?? "", lots = q.get("l") ?? "";
+  if (!/^[1-5]\d{9}$/.test(bbl) || !/^tiles\/basemap\.[0-9a-z]+$/.test(base) || !/^buildings\/[\w.-]+\/lots\/$/.test(lots))
+    return new Response("bad street map request", { status: 400 });
+  try {
+    const block = await readBlock(`${lots}${blockOf(bbl)}.json`);
+    const lot = block?.lots[bbl];
+    if (!lot || lot.lon == null || lot.lat == null) return new Response("no such lot", { status: 404, headers: { "cache-control": "no-store" } });
+    const points: MapPoint[] = [{ id: bbl, lon: lot.lon, lat: lot.lat, role: "this", ...(lot.a ? { label: prettyAddress(lot.a) ?? lot.a } : {}) }];
+    for (const [k, l] of Object.entries(block!.lots))
+      if (k !== bbl && l.lon != null && l.lat != null) points.push({ id: k, lon: l.lon, lat: l.lat, role: "near" });
+    const svg = await streetMap(base, [lot.lon, lot.lat], points);
+    if (!svg) throw new Error("no basemap tiles for this view");
+    return new Response(svg, { headers: svgHeaders });
+  } catch (e) {
+    return new Response(String(e), { status: 502, headers: { "cache-control": "no-store" } });
+  }
+}
+
+const PLACE_Z = { tract: 16, nta: 15, zip: 15 } as const;
+export type MapPlaceKind = keyof typeof PLACE_Z;
+
+/** The query a place page puts on its map's URL; every path in it is hashed. */
+export const placeMapSrc = (kind: MapPlaceKind, id: string, at: readonly [number, number], tiles: string, area: string, areaZ: number) =>
+  `/placemap.svg?${new URLSearchParams({ k: kind, id, c: `${at[0].toFixed(5)},${at[1].toFixed(5)}`, t: tiles, a: area, az: String(areaZ) })}`;
+
+const unX = (x: number, z: number) => (x / (512 * 2 ** z)) * 360 - 180;
+const unY = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / (512 * 2 ** z)))) * 180) / Math.PI;
+
+async function areaTiles(base: string, maxZ: number, center: readonly [number, number], w: number, h: number, z: number): Promise<AreaTile[]> {
+  const tz = tileZoom(z, maxZ);
+  const got = await Promise.all(tilesFor(center, w, h, z, tz).map(async ([x, y]) => {
+    const b = await tileBytes(`${base}/${tz}/${x}/${y}.mvt`);
+    const l = b ? decodeLayer(b, "geo") : undefined;
+    return l ? { x, y, z: tz, extent: l.extent, features: l.features } : null;
+  }));
+  return got.filter((t): t is AreaTile => t != null);
+}
+
+/** The world box (at zoom z) of one area's pieces in a set of tiles. */
+function boxOf(tiles: AreaTile[], id: string, z: number) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const t of tiles) {
+    const tw = 512 * 2 ** (z - t.z), s = tw / t.extent;
+    for (const f of t.features) if (f.id === id) for (const r of f.rings) for (let i = 0; i < r.length; i += 2) {
+      // Tile buffers reach past the tile; clamp so a clipped piece's box stays inside its tile.
+      const x = t.x * tw + Math.min(tw, Math.max(0, r[i]! * s)), y = t.y * tw + Math.min(tw, Math.max(0, r[i + 1]! * s));
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return x0 === Infinity ? null : { x0, y0, x1, y1 };
+}
+
+/**
+ * /placemap.svg?k=<kind>&id=<id>&c=<lon,lat>&t=<basemap>&a=<area tiles>&az=<their max zoom>: a place cut out
+ * of a dimmed city, its streets inside. Starts close and steps out until the whole place fits.
+ */
+export async function placeMapResponse(req: Request): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const kind = q.get("k") as MapPlaceKind, id = q.get("id") ?? "", base = q.get("t") ?? "", area = q.get("a") ?? "", az = Number(q.get("az"));
+  const c = (q.get("c") ?? "").split(",").map(Number);
+  if (!Object.hasOwn(PLACE_Z, kind) || !/^[\w-]{1,16}$/.test(id) || !/^tiles\/basemap\.[0-9a-z]+$/.test(base) || !/^tiles\/(tract|nta|zip)-2020\.[0-9a-z]+$/.test(area)
+    || !(az >= 8 && az <= 16) || c.length !== 2 || !c.every(Number.isFinite))
+    return new Response("bad place map request", { status: 400 });
+  const key = req.url;
+  const hit = kept.get(key);
+  const svg = hit ?? (async () => {
+    const w = 1200, h = 800;
+    let z = PLACE_Z[kind], center: readonly [number, number] = [c[0]!, c[1]!];
+    let tiles = await areaTiles(area, az, center, w * 2, h * 2, z);
+    // Fit: the place's box, from tiles twice the view so a place off its center point is still found.
+    for (let i = 0; i < 4; i++) {
+      const b = boxOf(tiles, id, z);
+      if (!b) return null;
+      if ((b.x1 - b.x0 > w * 0.8 || b.y1 - b.y0 > h * 0.8) && z > 11) { z -= 1; tiles = await areaTiles(area, az, center, w * 2, h * 2, z); continue; }
+      center = [unX((b.x0 + b.x1) / 2, z), unY((b.y0 + b.y1) / 2, z)];
+      break;
+    }
+    const [st, at] = await Promise.all([
+      Promise.all(tilesFor(center, w, h, z, tileZoom(z)).map(([x, y]) => streetTile(base, x, y, tileZoom(z)))),
+      areaTiles(area, az, center, w, h, z),
+    ]);
+    const streets = st.filter((t): t is StreetTile => t != null);
+    return streets.length ? drawStreetMap({ tiles: streets, center, w, h, z, points: [], area: { id, tiles: at } }) : null;
+  })();
+  if (!hit) {
+    kept.set(key, svg);
+    svg.catch(() => kept.delete(key));
+    if (kept.size > KEEP) kept.delete(kept.keys().next().value!);
+  }
+  try {
+    const out = await svg;
+    if (!out) { kept.delete(key); return new Response("no tiles for this place", { status: 404, headers: { "cache-control": "no-store" } }); }
+    return new Response(out, { headers: svgHeaders });
+  } catch (e) {
+    return new Response(String(e), { status: 502, headers: { "cache-control": "no-store" } });
+  }
+}

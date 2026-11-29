@@ -5,8 +5,10 @@
 export interface MvtFeature {
   /** The `idKey` property (geo_id), as a string. */
   id: string;
-  /** Rings in tile units (0..extent, a buffer either side), flat [x0, y0, x1, y1, ...]. */
+  /** Rings in tile units (0..extent, a buffer either side), flat [x0, y0, x1, y1, ...]. Lines are open parts. */
   rings: Int32Array[];
+  /** The properties asked for with `props`, when present. */
+  props?: Record<string, unknown>;
 }
 
 export interface MvtLayer {
@@ -18,7 +20,7 @@ export interface MvtLayer {
 const zigzag = (n: number) => (n >>> 1) ^ -(n & 1);
 
 /** Decode one layer of an uncompressed tile. Features without the id property are skipped. */
-export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"): MvtLayer | undefined {
+export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id", props: readonly string[] = []): MvtLayer | undefined {
   let p = 0;
   const varint = () => {
     let r = 0, s = 0, b: number;
@@ -101,12 +103,18 @@ export function decodeLayer(buf: Uint8Array, layerName: string, idKey = "geo_id"
     }
     if (name !== layerName) continue;
     const idIx = keys.indexOf(idKey);
+    const want = props.map((k) => keys.indexOf(k));
     const features: MvtFeature[] = [];
     for (const { tags, geom } of raw) {
       let id: unknown;
-      for (let i = 0; i < tags.length; i += 2) if (tags[i] === idIx) id = values[tags[i + 1]!];
+      let got: Record<string, unknown> | undefined;
+      for (let i = 0; i < tags.length; i += 2) {
+        if (tags[i] === idIx) id = values[tags[i + 1]!];
+        const w = want.indexOf(tags[i]!);
+        if (w >= 0) (got ??= {})[props[w]!] = values[tags[i + 1]!];
+      }
       if (id == null) continue;
-      features.push({ id: String(id), rings: rings(geom) });
+      features.push(got ? { id: String(id), rings: rings(geom), props: got } : { id: String(id), rings: rings(geom) });
     }
     return { name, extent, features };
   }

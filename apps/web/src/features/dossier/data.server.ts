@@ -10,6 +10,7 @@ import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
+import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
 import { median, stand } from "./stand";
 
 const LIVE_MS = 60_000;
@@ -209,13 +210,17 @@ export async function buildingsFiles() {
   return { m, lots: m.files.lots, owners: m.files.owners, places: m.files.places };
 }
 
+/** One block file (hashed, so kept). */
+export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
+
 export async function loadBuilding(bbl: string): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();
   if (!b) return { missing: "data" };
-  const block = await immutable(`${b.lots}${blockOf(bbl)}.json`, () => json<BlockFile>(`${b.lots}${blockOf(bbl)}.json`));
+  const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
   const lot = block?.lots[bbl];
   if (!lot) return { missing: "lot" };
-  const pl = await places();
+  const [pl, geo] = await Promise.all([places(), manifest("geo")]);
+  const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
   const [rent, owner, around, network] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
@@ -236,6 +241,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     around: around ? { lots: around.lots, units: around.units, top: around.top.filter((l) => l[0] !== bbl).slice(0, 8) } : null,
     block: blockNeighbors(block!, bbl),
     network,
+    map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
 }
@@ -341,14 +347,17 @@ async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { mi
     early?.lots,
     kind === "nta" ? childRents(children.map((c) => c.id)) : Promise.resolve({} as Record<string, { v: number | null; m: number | null; top: boolean }>),
   ]);
-  const root0 = await root();
+  const [root0, geo] = await Promise.all([root(), manifest("geo")]);
+  const links = placeLinks(pl, kind, id);
+  const set = geo?.tiles?.[`${kind}-2020`], tiles = basemapBase(geo?.tiles?.basemap?.url), areaBase = basemapBase(set?.url);
   return {
     kind, id, name, parents,
+    map: tiles && areaBase && set && links.at ? placeMapSrc(kind, id, links.at, tiles, areaBase, set.maxzoom) : null,
     children: children.map((c) => ({ ...c, rent: childRent[c.id] ?? null })),
     rent, events,
     lots: lots ? { lots: lots.lots, units: lots.units, top: lots.top.slice(0, 12) } : null,
     buildingsRefreshed: root0.datasets.buildings?.refreshed_at ?? null,
-    ...placeLinks(pl, kind, id),
+    ...links,
   };
 }
 
