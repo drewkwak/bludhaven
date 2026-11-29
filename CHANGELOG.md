@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:35 — Worth knowing
+
+- Every neighborhood, tract and ZIP is now measured each night on every count the site publishes
+  (about 1,800 measures), against the rest of its borough. Where a place stands far apart, and did
+  the year before too, the profile and Ask's ranked answers end with "Worth knowing": up to three
+  things you didn't ask about, like "the highest rate of defective boilers of the Bronx's 37
+  neighborhoods, 6.5 times the borough's". Each one opens the map of that measure with the place
+  selected. Nothing shows when nothing clears the bar. No model is involved.
+
 ## 2026-11-28 22:25 — Answers drawn against the whole city
 
 - The "safest neighborhoods" answer now opens with the answer as a sentence, and every value sits on

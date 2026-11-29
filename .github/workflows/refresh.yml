@@ -85,6 +85,11 @@ jobs:
         # packages/pipeline/src/discover/approved.json publish; the rest wait in review.
         if: env.DATASETS == ''
         run: bun pipeline discover
+      - name: Worth knowing
+        # ADR 0018: every place on every published count against its borough, after the findings
+        # so published ones ride along.
+        if: env.DATASETS == ''
+        run: bun pipeline standouts
       - name: Save the pull state
         if: always()
         run: |

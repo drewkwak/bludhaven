@@ -16,6 +16,7 @@ import { pubJson } from "../../lib/pub";
 import { buildProfile, STANDOUT_PCT, standingWords, typicalWords, type AroundRow, type ProfileItem, type ProfileLevel, type RankFile } from "../../lib/profile";
 import { getFindings } from "../findings/fns";
 import type { Nav } from "../shell/Workspace";
+import { WorthKnowing } from "./WorthKnowing";
 
 const WORD: Record<ProfileLevel, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP" };
 const MINUS = "−";
@@ -68,6 +69,8 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
           {p.standouts.map((x) => <Standout key={x.ds} x={x} level={level} onPick={() => show(x.ds)} />)}
         </ul>
       ) : null}
+
+      {p ? <WorthKnowing level={level} id={id} name={name} boot={boot} nav={nav} skip={new Set(p.standouts.map((x) => x.ds))} /> : null}
 
       {found.length ? (
         <>
