@@ -14,6 +14,7 @@ import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { geocode, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
+import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -62,7 +63,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [active, setActive] = useState(0);
   const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4) return setHits([]);
+    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
@@ -85,7 +86,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
-    if (forceAsk && !looksLikeAddress(text)) { setNote(null); return onAsk(text.trim()); }
+    // A question about addresses ("compare 406 Monroe St with 1200 Bedford Ave", "who owns 1 Broadway")
+    // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
+    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
     if (looksLikeAddress(text)) {
       if (hits[active]) return pick(hits[active]!);
       setNote("Finding the address…");
