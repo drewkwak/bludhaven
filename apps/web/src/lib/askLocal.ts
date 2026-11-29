@@ -192,6 +192,10 @@ export const bikeLaneQuery = (q: string): Query | undefined => (/\bbike ?lanes?\
 export const stabQuery = (q: string): Query | undefined => (/\b(rent[- ]?stabili[sz]ed|stabili[sz]ed|rent[- ]?regulated|stabili[sz]ation)\b/i.test(q) && /\b(disappear\w*|lost|los(e|ing|s)|declin\w*|fewer|drop\w*|vanish\w*|shrink\w*|where|which)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "rentstab", cat: "lost" }] }
   : undefined);
+/** "Where are new apartments being built?": net new apartments by neighborhood, from the Housing Database. */
+export const newHomesQuery = (q: string): Query | undefined => (/\b(new|newly built|built|building|construction of|added)\b/i.test(q) && /\b(apartments?|homes?|housing|units?|condos?|rentals?)\b/i.test(q) && /\b(where|which|most)\b/i.test(q) && /\b(built|building|going up|construct\w*|new)\b/i.test(q) && !/\b(this|my|our|afford\w*|stabili[sz]ed|violations?|next door)\b/i.test(q)
+  ? { op: "rank", entities: [], time: { kind: "span", from: new Date().getFullYear() - 5 }, norm: { kind: "raw" }, measures: [{ dataset: "housing-database-project-level", cat: "net_units" }] }
+  : undefined);
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -219,6 +223,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (lm) return { kind: "query", query: landlordQuery(lm) };
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
   if (stq) return { kind: "query", query: stq };
+  const nh = c.boot.root.datasets["housing-database-project-level"] ? newHomesQuery(q) : undefined;
+  if (nh) return { kind: "query", query: nh };
   const tl = c.boot.root.datasets.buildings ? topLotsQuery(q) : undefined;
   if (tl) return { kind: "query", query: tl };
   const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;

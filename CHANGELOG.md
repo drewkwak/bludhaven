@@ -18,6 +18,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   where almost no protected lane went in, with what such a comparison can't show.
 - Ask where rent-stabilized homes are disappearing and neighborhoods rank by the stabilized units
   their tax bills lost from the first year on file to the last, with the buildings that lost the most.
+- Ask where new apartments are being built and neighborhoods rank by net new apartments over five
+  years from City Planning's Housing Database, market-rate and affordable alike.
+- With a place selected, "my neighborhood" and "here" in a question now mean that place.
 
 ## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
 

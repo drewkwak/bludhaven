@@ -147,13 +147,13 @@ export const USEFUL: UsefulCase[] = [
   C(24, "neighborhood", "Where are new apartments being built?", "none",
     { op: "rank", entity: "nta", measures: ["affordable", "dobfilings.nb"], shows: "New-building filings and completed units by neighborhood over five years, with the largest projects named." },
     ["new-building units from DOB job filings (count today, not units)"],
-    e(3, "Affordable housing starts map; misses market-rate building.")),
+    e(4, "Neighborhoods by net new apartments over five years from City Planning's Housing Database (market-rate and affordable, demolitions counted against), per 1,000 existing homes beside; largest projects not named. Counts buildings until the net-units build lands.")),
 
   // ── Safety ────────────────────────────────────────────────────────────────────────────────────
   C(25, "safety", "Is crime going up in my neighborhood?", "nta",
     { op: "trend", entity: "nta", measures: ["nypd"], shows: "Monthly felonies over three years with the same months a year earlier, a clear-or-not verdict, and the city's trend beside it." },
     ["Ask context: the place on screen"],
-    e(3, "Trend layout works when the neighborhood is named; 'my' needs the selection.")),
+    e(3, "Trend layout works when the neighborhood is named; with a place selected, \"my\" and \"here\" now send the view to the model, not yet checked on staging.")),
   C(26, "safety", "Most dangerous intersections in Queens", "none",
     { op: "rank", entity: "intersection", measures: ["collisions"], shows: "Top intersections by people killed or injured over three years, each named by its cross streets, with a map pin and the mode (pedestrian, cyclist)." },
     ["intersection entity (collisions have coordinates and cross streets)"],

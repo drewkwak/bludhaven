@@ -14,3 +14,11 @@ test("stabilized-loss questions, not this building's", () => {
   expect(stabQuery("which neighborhoods lost the most stabilized apartments")).toBeDefined();
   expect(stabQuery("is my apartment rent stabilized")).toBeUndefined();
 });
+
+import { newHomesQuery } from "../src/lib/askLocal";
+test("new apartments, not affordable or this building", () => {
+  expect(newHomesQuery("Where are new apartments being built?")?.measures).toEqual([{ dataset: "housing-database-project-level", cat: "net_units" }]);
+  expect(newHomesQuery("which neighborhoods built the most new housing")).toBeDefined();
+  expect(newHomesQuery("where is affordable housing being built")).toBeUndefined();
+  expect(newHomesQuery("is there construction planned next door")).toBeUndefined();
+});
