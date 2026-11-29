@@ -119,7 +119,8 @@ export const STUDIES: Study[] = [
           },
           { name: "Breaking the rules", body: "Some owners stop registering apartments or remove them illegally." },
         ],
-        limits: "These records show only that the registered count fell, not which of these routes it took.",
+        limits:
+          "The tax bills show only that the registered count fell, not which route it took, so we matched each loss to other city records. About a quarter of the losses in bought buildings with complaints came with a permit to combine apartments or a major alteration: 9 per 100 buildings, against under 1 for buildings not yet sold. Expiring tax breaks, conversions and demolitions explain almost none. Most losses in every group leave no other trace in open data, and bought buildings with complaints still lose more than twice as often there. After the 2019 rent law, buildings not yet sold lost stabilized apartments at about half the earlier rate. Bought buildings with complaints kept losing them at the same pace, about 3 in 10 within two years.",
       },
     },
     cuts: [
