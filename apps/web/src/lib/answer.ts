@@ -13,15 +13,18 @@ import type { Frame, Resolved } from "./view";
  * podium: the leaders of a superlative question, linked to the outlined tracts on the map.
  * delta: a change over time, then against now, for the place and the city.
  * split: two groups of tracts side by side (near and away from NYCHA, inside and outside).
+ * scatter: two measures area by area ("evictions vs rent change"), placed by rank, with the rank
+ *   correlation in words.
  * closest: no view; the nearest data we have, as views that open at once.
  */
-export const LAYOUTS = ["figure", "podium", "delta", "split", "closest"] as const;
+export const LAYOUTS = ["figure", "podium", "delta", "split", "scatter", "closest"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export function layoutOf(a: Pick<AskAnswer, "search" | "refusal">): Layout {
   if (a.refusal || !Object.keys(a.search).length) return "closest";
   const s = parseSearch(a.search);
-  if (s.steps.some((x) => x.kind === "measure" || (x.kind === "where" && x.cmp !== "vs"))) return "split";
+  if (s.steps.some((x) => x.kind === "where" && x.cmp === "vs")) return "scatter";
+  if (s.steps.some((x) => x.kind === "measure" || x.kind === "where")) return "split";
   if (s.rank) return "podium";
   if (s.layers.includes("rent") && s.lens === "change") return "delta";
   return "figure";
@@ -71,7 +74,36 @@ export interface SplitData {
   groups: { label: string; value: number; n: number }[];
 }
 
-export type BodyData = FigureData | PodiumData | DeltaData | SplitData;
+export interface ScatterData {
+  kind: "scatter";
+  /** Each area placed by its percentile rank on both measures (0 to 1), with its raw values. */
+  points: { id: string; name: string; x: number; y: number; a: number; b: number }[];
+  /** y is the primary (it colors the map), x the second dataset. */
+  yLabel: string;
+  xLabel: string;
+  yUnit: "usd" | "pct" | "count";
+  xUnit: "usd" | "pct" | "count";
+  rho: number | null;
+  level: "tract" | "nta" | "zip";
+}
+
+export type BodyData = FigureData | PodiumData | DeltaData | SplitData | ScatterData;
+
+/**
+ * Positions for plotting ranks: areas that tie (common for small counts) are spread evenly across
+ * the ranks they share, in a fixed order by id, so a tie reads as a band of dots, not one line.
+ */
+export function spreadRanks(xs: number[], ids: string[]): number[] {
+  const idx = xs.map((v, i) => [v, i] as const).sort((p, q) => p[0] - q[0] || (ids[p[1]]! < ids[q[1]]! ? -1 : 1));
+  const out: number[] = Array.from({ length: xs.length }, () => 0);
+  const n = Math.max(1, xs.length - 1);
+  idx.forEach(([, i], k) => { out[i] = k / n; });
+  return out;
+}
+
+const words = (label: string) => label.replace(/[._-]+/g, " ");
+
+const unitOf = (s: { kind: "rent" | "count"; label: string }): "usd" | "pct" | "count" => (s.kind === "count" ? "count" : /change/.test(s.label) ? "pct" : "usd");
 
 const BORO_FIPS: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
 
@@ -108,12 +140,24 @@ export interface AnswerInput {
   groups?: { label: string; ids: Set<string> }[];
   /** For a neighborhood: its borough's tracts, for a second reference. */
   borough?: { name: string; ids: Set<string> };
+  /** For scatter: the joined pairs and the two measures' descriptions. */
+  join?: { pairs: { id: string; a: number; b: number }[]; rho: number | null; level: "tract" | "nta" | "zip"; a: { kind: "rent" | "count"; label: string }; b: { kind: "rent" | "count"; label: string } };
 }
 
 /** The numbers for a layout's body, or undefined while the data it needs is still loading. */
 export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   const { search, r, fr, ev, working, places } = a;
   if (layout === "closest") return undefined;
+  if (layout === "scatter") {
+    const j = a.join;
+    if (!j || j.pairs.length < 8) return undefined;
+    const ids = j.pairs.map((p) => p.id);
+    const ra = spreadRanks(j.pairs.map((p) => p.a), ids), rb = spreadRanks(j.pairs.map((p) => p.b), ids);
+    return {
+      kind: "scatter", points: j.pairs.map((p, i) => ({ id: p.id, name: areaName(places, p.id).name, x: rb[i]!, y: ra[i]!, a: p.a, b: p.b })),
+      yLabel: words(j.a.label), xLabel: words(j.b.label), yUnit: unitOf(j.a), xUnit: unitOf(j.b), rho: j.rho, level: j.level,
+    };
+  }
   if (layout === "podium") {
     if (!a.ranked?.length) return undefined;
     const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v! }));
@@ -189,7 +233,7 @@ export function nextViews(s: ViewSearch, ctx: { placeName?: string; focus?: { ki
   const out: NextView[] = [];
   const where = ctx.placeName ? ` in ${ctx.placeName}` : "";
   const rent = s.layers.includes("rent");
-  const measureSteps = s.steps.some((x) => x.kind === "measure");
+  const measureSteps = s.steps.some((x) => x.kind === "measure" || x.kind === "where");
   if (!s.rank && !measureSteps) out.push({ label: `Where it's highest${where}`, patch: { rank: "top" } });
   else if (s.rank === "top") out.push({ label: `Where it's lowest${where}`, patch: { rank: "bottom" } });
   else if (s.rank === "bottom") out.push({ label: `Where it's highest${where}`, patch: { rank: "top" } });

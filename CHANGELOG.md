@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:28 — Two measures, area by area
+
+- An Ask answer that compares two datasets ("do evictions track rent increases") gets its own
+  layout: one dot per area, placed by rank on both measures, with the rank correlation in words.
+  Hover a dot to read both values and find the area on the map; click to select it. Ties (common
+  for small counts) spread across the ranks they share.
+- Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
+  the picked areas against every other area.
+
 ## 2026-11-28 20:27 — The timeline follows a selected neighborhood
 
 - With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
