@@ -33,7 +33,7 @@ test("every pull has its own raw folder, even when two datasets query one table"
 });
 
 test("tier 2 overrides add measures without changing the key", () => {
-  expect(Object.keys(pointSource("housing-database-project-level")!.measures)).toEqual(["records", "net_units"]);
+  expect(Object.keys(pointSource("housing-database-project-level")!.measures)).toEqual(["records", "net_units", "units_added", "units_removed"]);
 });
 
 test("every added source has a catalog entry with details", async () => {
