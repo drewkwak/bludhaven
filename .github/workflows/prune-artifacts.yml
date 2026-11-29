@@ -1,0 +1,30 @@
+# One-off (Andrew approved on Nov 29): deletes old Actions artifacts to free the storage quota,
+# keeping the newest artifact of each workflow on main. Removed again in the next commit.
+name: prune-artifacts
+on:
+  push:
+    branches: [claude/project-thread-x7paw7]
+    paths: [.github/workflows/prune-artifacts.yml]
+permissions: { actions: write }
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Delete old artifacts
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | [.id, .size_in_bytes, .created_at, (.workflow_run.head_branch // ""), (.workflow_run.id // 0), .name] | @tsv' > all.tsv
+          echo "artifacts before: $(wc -l < all.tsv)"
+          # Each main run's workflow, looked up once.
+          awk -F'\t' '$4=="main"{print $5}' all.tsv | sort -u | while read -r run; do
+            printf '%s\t%s\n' "$run" "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .workflow_id)"; done > wf.tsv
+          # Newest first; keep the first artifact seen per (workflow, artifact name) on main.
+          sort -t$'\t' -k3,3r all.tsv | awk -F'\t' 'NR==FNR{wf[$1]=$2; next} $4=="main"{k=wf[$5]"|"$6; if(!(k in seen)){seen[k]=1; print $1}}' wf.tsv - > keep.txt
+          kept=0; deleted=0; freed=0
+          while IFS=$'\t' read -r id size created branch run name; do
+            if grep -qx "$id" keep.txt; then kept=$((kept+1)); continue; fi
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null && { deleted=$((deleted+1)); freed=$((freed+size)); }
+          done < all.tsv
+          echo "kept $kept, deleted $deleted, freed $((freed/1048576)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
