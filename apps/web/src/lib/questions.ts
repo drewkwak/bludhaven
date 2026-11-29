@@ -23,7 +23,7 @@ export function restaurantAsk(q: string): RestaurantAsk | undefined {
   const s = q.toLowerCase();
   if (!/\b(restaurants?|eater(y|ies)|food (safety|grades?|inspections?)|places to eat|delis?|bodegas?|cafes?|pizzerias?)\b/.test(s)) return undefined;
   if (/\b(closed|shut( down)?|closures?|padlocked)\b/.test(s)) return "closed";
-  if (/\b(best|cleanest|safest|top|good|highest) (food )?(safety )?(grades?|scores?|inspections?|rated)\b|\bgrade a\b|\bcleanest\b/.test(s)) return "best";
+  if (/\b(best|cleanest|safest|top|good|highest)( [a-z]+){0,3} (grades?|scores?|inspections?|rated)\b|\bgrade a\b|\bcleanest\b/.test(s)) return "best";
   if (/\b(fail\w*|worst|dirtiest|violations?|grade c|bad (grades?|inspections?)|roach\w*|mice|rats?)\b/.test(s)) return "failing";
   return undefined;
 }

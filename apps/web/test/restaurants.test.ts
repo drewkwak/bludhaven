@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Restaurant } from "../src/features/place/failing";
-import { bestFirst, closedFirst, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
+import { bestByCuisine, bestFirst, closedFirst, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
 
 const r = (camis: string, o: Partial<Restaurant>): Restaurant => ({ camis, name: camis, address: "", cuisine: "", inspected: null, score: null, grade: null, graded: null, last_closed: null, critical: 0, codes: [], failed: 0, ...o });
 
@@ -10,6 +10,7 @@ describe("restaurantAsk", () => {
     expect(restaurantAsk("Restaurants that failed inspection near me")).toBe("failing");
     expect(restaurantAsk("Best food safety grades in the East Village")).toBe("best");
     expect(restaurantAsk("cleanest restaurants in Astoria")).toBe("best");
+    expect(restaurantAsk("Best chinese food safety grades in the East Village")).toBe("best");
   });
   test("a restaurant count is not a list", () => {
     expect(restaurantAsk("restaurant inspections in Bushwick")).toBeUndefined();
@@ -72,5 +73,17 @@ describe("near", () => {
   });
   test("neighborhood shards around a point, nearest first", () => {
     expect(ntasNear({ A: ["a", "b", at.lon, at.lat + 0.02], B: ["b", "b", at.lon, at.lat], C: ["c", "b", at.lon, at.lat + 0.1] }, at, 3)).toEqual(["B", "A"]);
+  });
+});
+
+describe("cuisine", () => {
+  test("cuisineOf reads a cuisine named in the question", () => {
+    expect(cuisineOf("best chinese food grades in Flushing", ["Pizza", "Chinese", "Coffee/Tea"])).toBe("Chinese");
+    expect(cuisineOf("cleanest coffee shops", ["Pizza", "Coffee/Tea"])).toBe("Coffee/Tea");
+    expect(cuisineOf("best food safety grades in the East Village", ["Pizza", "Chinese"])).toBeUndefined();
+  });
+  test("bestByCuisine: the cleanest of each, most A grades first", () => {
+    const rs = [r("a", { grade: "A", score: 9, cuisine: "Pizza" }), r("b", { grade: "A", score: 2, cuisine: "Pizza" }), r("c", { grade: "A", score: 5, cuisine: "Thai" }), r("d", { grade: "C", score: 40, cuisine: "Thai", failed: 2 })];
+    expect(bestByCuisine(rs, 5).map((x) => [x.cuisine, x.best.camis, x.count])).toEqual([["Pizza", "b", 2], ["Thai", "c", 1]]);
   });
 });

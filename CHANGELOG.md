@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 04:31 — Cleanest restaurants by cuisine
+
+- "Best food safety grades in the East Village" now ends with the cleanest restaurant of each
+  cuisine, and naming one ("best Chinese food grades in Flushing") keeps the list to it.
+
 ## 2026-11-29 04:12 — Slowest kinds of 311 request; a lighter command line
 
 - "Where do 311 complaints go unanswered longest?" now also lists the slowest kinds of request

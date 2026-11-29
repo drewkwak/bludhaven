@@ -183,7 +183,7 @@ export const USEFUL: UsefulCase[] = [
   C(32, "daily", "Best food safety grades in the East Village", "nta",
     { op: "records", entity: "rec", measures: ["restaurants"], shows: "A-graded restaurants with the lowest scores and clean histories, by cuisine." },
     ["records op with a sort"],
-    e(4, "A grades in the named neighborhood, fewest points first, then no critical violation, then never closed; not grouped by cuisine.")),
+    e(5, "A grades in the named neighborhood, fewest points first, then no critical violation, then never closed, then the cleanest of each cuisine, each asking for that cuisine's list; a cuisine named in the question keeps the list to it.")),
   C(33, "daily", "Where are the most 311 complaints about noise?", "none",
     { op: "rank", entity: "tract", measures: ["311x.noise"], norm: "per.homes", shows: "Top places per 1,000 homes and by count, the main kinds of noise, and the hours." },
     ["per homes in rank"],
