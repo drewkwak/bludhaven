@@ -77,9 +77,9 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     lat = "p.lat";
     lon = "p.lon";
   } else if (loc.kind === "point") {
-    // "POINT (-73.98 40.75)" or "(40.75, -73.98)".
-    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 1) AS DOUBLE))`;
-    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 2) AS DOUBLE))`;
+    // "POINT (-73.98 40.75)", or a location: "5800 TILDEN AVENUE\n BROOKLYN, NY 11203\n (40.65, -73.92)".
+    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 1) AS DOUBLE))`;
+    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 2) AS DOUBLE))`;
   } else if (loc.kind === "zip") {
     lat = "NULL::DOUBLE";
     lon = "NULL::DOUBLE";
