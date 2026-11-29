@@ -16,7 +16,7 @@ import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 
-import { better, rowVerdict, timesText, type Cell, type Verdict } from "./resolve";
+import { better, gapSentence, rowVerdict, timesText, type Cell, type Verdict } from "./resolve";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -65,8 +65,10 @@ export function ComparePage({ v, e, m }: { v: CompareView | null; e: string; m: 
           {v && entities.length ? v.groups.map((g) => (
             <div role="rowgroup" key={g.title} {...stylex.props(s.group)}>
               <div role="row" {...stylex.props(s.groupRow)}>
-                <div role="rowheader" {...stylex.props(s.groupTitle)}>{g.title}</div>
-                {g.title === "The building" && v.lotWindow ? <div {...stylex.props(s.groupAside)}>A building's own records: {v.lotWindow.replace("12 months", "the 12 months")}. Area figures: the latest full year.</div> : null}
+                {g.title === "The building" && v.lotWindow ? <>
+                  <div role="rowheader" {...stylex.props(s.groupTitle)}>{g.title}</div>
+                  <div {...stylex.props(s.groupAside)}>A building's own records: {v.lotWindow.replace("12 months", "the 12 months")}. Area figures: the latest full year.</div>
+                </> : <div role="rowheader" {...stylex.props(s.groupTitle, s.groupTitleFull)}>{g.title}</div>}
               </div>
               {g.rows.map((r) => <Row key={r.def.id} r={r} cols={cols} />)}
             </div>
@@ -128,7 +130,7 @@ function Summary({ entities, rows }: { entities: CompareEntity[]; rows: { r: Com
       {even ? <>; {even} {even === 1 ? "is" : "are"} too close to call</> : null}
       {shared ? <>, and {shared} {shared === 1 ? "is" : "are"} the same area for both</> : null}.
       {top.length ? <> The widest {top.length === 1 ? "gap" : "gaps"}: {top.map((g, i) => (
-        <span key={g.r.def.id}>{i ? "; " : ""}{entities[g.vd.hi]!.title} has {timesText(g.vd.times)} {g.r.def.label.charAt(0).toLowerCase() + g.r.def.label.slice(1)}{g.r.cells[0]?.denom ? ` per ${g.r.cells[0].denom === "homes" ? "home" : "resident"}` : ""}</span>
+        <span key={g.r.def.id}>{i ? "; " : ""}{gapSentence(entities, g.r, g.vd)}</span>
       ))}.</> : null}
     </>
   );
@@ -301,8 +303,9 @@ function VerdictText({ vd, win, polarity }: { vd: Verdict | null; win: number | 
   if (vd.kind === "none") return <span {...stylex.props(s.dim)}>None at either</span>;
   if (vd.kind === "few") return <span {...stylex.props(s.dim)}>Too few to tell ({vd.n})</span>;
   if (vd.kind === "even") return <span {...stylex.props(s.dim)}>No clear difference</span>;
-  if (win == null) return <span>{LETTERS[vd.hi]} has {timesText(vd.times)}{polarity === "neutral" ? "" : ""}</span>;
-  return <span><span {...stylex.props(s.letterSm)}>{LETTERS[win]}</span> {polarity === "better" ? "has more" : "has fewer"}<span {...stylex.props(s.dim)}> · {vd.times >= 1.95 || !Number.isFinite(vd.times) ? timesText(vd.times).replace(" as many", "×").replace(" times", "") : timesText(vd.times).replace(" more", "")}</span></span>;
+  const gap = !Number.isFinite(vd.times) ? "none at the other" : vd.times >= 1.95 ? `${timesText(vd.times).replace(" times as many", "")}×` : timesText(vd.times).replace(" more", "");
+  if (win == null) return <span>{LETTERS[vd.hi]} has more<span {...stylex.props(s.dim)}> · {gap}</span></span>;
+  return <span><span {...stylex.props(s.letterSm)}>{LETTERS[win]}</span> {polarity === "better" ? "has more" : "has fewer"}<span {...stylex.props(s.dim)}> · {gap}</span></span>;
 }
 
 interface Hit { id: number; label: string; bin: string | null; tract: string | null }
@@ -402,6 +405,7 @@ const s = stylex.create({
   group: { display: "contents" },
   groupRow: { display: "contents" },
   groupTitle: { gridColumn: "1 / 2", paddingTop: "28px", paddingBottom: "10px", fontSize: t.sm, fontWeight: t.w500, color: color.fg, borderBottom: `1px solid ${color.rule}` },
+  groupTitleFull: { gridColumn: "1 / -1" },
   groupAside: { gridColumn: "2 / -1", paddingTop: "28px", paddingBottom: "10px", paddingInline: "16px", fontSize: t.sm, color: color.fg3, borderBottom: `1px solid ${color.rule}`, textAlign: "right" },
   row: { display: "contents" },
   label: { display: "grid", gap: "2px", alignContent: "start", paddingBlock: "12px", paddingRight: "12px", borderBottom: `1px solid ${color.rule}`, color: color.fg2 },

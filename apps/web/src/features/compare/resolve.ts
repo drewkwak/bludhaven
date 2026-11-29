@@ -2,6 +2,7 @@
 // per 1,000 homes, each value is placed among every area of its grain, and two values are called
 // different only when the gap is larger than chance would give.
 import type { MeasureMeta } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema/format";
 import type { AreaGrain as Grain } from "./grammar";
 
 type Polarity = MeasureMeta["polarity"];
@@ -75,13 +76,25 @@ export function rowVerdict(cells: readonly (Cell | null)[]): Verdict | null {
   const [a, b] = cells;
   if (cells.length !== 2 || !a || !b || a.v == null || b.v == null) return null;
   if (a.area.kind === b.area.kind && a.area.id === b.area.id) return { kind: "same-area" };
-  if (a.grain !== b.grain) return null;
-  return compareCounts(a.v, a.denom === b.denom ? a.base : null, b.v, a.denom === b.denom ? b.base : null);
+  if (a.grain === b.grain) return compareCounts(a.v, a.denom === b.denom ? a.base : null, b.v, a.denom === b.denom ? b.base : null);
+  // Different areas (a tract and a ZIP) compare only as rates over the same denominator, never a lot against an area.
+  if (a.grain === "lot" || b.grain === "lot" || !a.denom || a.denom !== b.denom || !a.base || !b.base) return null;
+  return compareCounts(a.v, a.base, b.v, b.base);
 }
 
 /** "2.3 times", "40% more": how far apart two rates are, in words a person reads at a glance. */
 export function timesText(times: number) {
-  if (!Number.isFinite(times)) return "only one has any";
+  if (!Number.isFinite(times)) return "some, against none";
   if (times >= 1.95) return `${times >= 10 ? Math.round(times) : times.toFixed(1).replace(/\.0$/, "")} times as many`;
   return `${Math.round((times - 1) * 100)}% more`;
 }
+
+/** "B has 3.2 times as many HPD violations per home", or "A has 14 HPD violations and B has none". */
+export function gapSentence(es: { title: string }[], r: { def: { label: string }; cells: (Cell | null)[] }, vd: Extract<Verdict, { kind: "apart" }>) {
+  const what = /^[A-Z0-9]{2,}/.test(r.def.label) ? r.def.label : r.def.label.charAt(0).toLowerCase() + r.def.label.slice(1);
+  const hi = es[vd.hi]!.title, lo = es[vd.lo]!.title;
+  if (!Number.isFinite(vd.times)) return `${hi} has ${count(r.cells[vd.hi]?.v ?? 0)} ${what} and ${lo} has none`;
+  const per = r.cells[vd.hi]?.denom ? ` per ${r.cells[vd.hi]!.denom === "homes" ? "home" : "resident"}` : "";
+  return `${hi} has ${timesText(vd.times)} ${what}${per}`;
+}
+

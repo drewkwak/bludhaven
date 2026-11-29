@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BUILDING_LANES } from "@bludhaven/schema/building";
 import { PRESETS } from "@bludhaven/catalog";
 import { parseEntities, serializeEntities } from "../src/features/compare/grammar";
-import { better, compareCounts, perThousand, rowVerdict, timesText, type Cell } from "../src/features/compare/resolve";
+import { better, compareCounts, gapSentence, perThousand, rowVerdict, timesText, type Cell } from "../src/features/compare/resolve";
 
 const cell = (v: number, homes: number | null, area: string, grain: Cell["grain"] = "tract"): Cell => ({
   v, per: perThousand(v, homes), base: homes, denom: homes ? "homes" : null, grain, via: grain !== "lot", area: { kind: grain, id: area, name: area },
@@ -57,6 +57,9 @@ describe("compare: counts", () => {
   test("rows: same area, mixed grains and missing cells get no gap", () => {
     expect(rowVerdict([cell(10, 100, "A"), cell(10, 100, "A")])).toEqual({ kind: "same-area" });
     expect(rowVerdict([cell(10, 100, "A", "lot"), cell(90, 100, "B")])).toBeNull();
+    // A tract against a ZIP: only as rates over the same denominator.
+    expect(rowVerdict([cell(10, 1000, "A", "tract"), cell(90, 1000, "B", "zip")])?.kind).toBe("apart");
+    expect(rowVerdict([cell(10, null, "A", "tract"), cell(90, null, "B", "zip")])).toBeNull();
     expect(rowVerdict([cell(10, 100, "A"), null])).toBeNull();
     expect(rowVerdict([cell(10, 100, "A"), cell(90, 100, "B"), cell(1, 1, "C")])).toBeNull();
     expect(rowVerdict([cell(10, 1000, "A"), cell(90, 1000, "B")])?.kind).toBe("apart");
@@ -67,7 +70,20 @@ describe("compare: counts", () => {
     expect(timesText(2)).toBe("2 times as many");
     expect(timesText(14.6)).toBe("15 times as many");
     expect(timesText(1.4)).toBe("40% more");
-    expect(timesText(Infinity)).toBe("only one has any");
+    expect(timesText(Infinity)).toBe("some, against none");
+  });
+});
+
+describe("compare: gap sentences", () => {
+  const row = (label: string, a: number, b: number) => ({ def: { id: "x", label, polarity: "worse" as const, denominator: "homes" as const }, cells: [cell(a, 100, "A", "lot"), cell(b, 100, "B", "lot")] });
+  const es = [{ title: "475 Tompkins Avenue" }, { title: "120 Bedford Avenue" }];
+  test("names the one with more, keeps acronyms, and says none plainly", () => {
+    const v = compareCounts(0, 100, 14, 100);
+    if (v.kind !== "apart") throw new Error("expected a gap");
+    expect(gapSentence(es, row("HPD violations", 0, 14), v)).toBe("120 Bedford Avenue has 14 HPD violations and 475 Tompkins Avenue has none");
+    const w = compareCounts(40, 100, 10, 100);
+    if (w.kind !== "apart") throw new Error("expected a gap");
+    expect(gapSentence(es, row("Evictions", 40, 10), w)).toBe("475 Tompkins Avenue has 4 times as many evictions per home");
   });
 });
 
