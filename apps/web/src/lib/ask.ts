@@ -51,6 +51,8 @@ const tractName = (places: Places | undefined, id: string) => {
 
 export function slotValues(a: {
   search: ViewSearch; r: Resolved; fr?: Frame; ev?: EventFrame; working?: Set<string>; placeName?: string; places?: Places; join?: JoinStats;
+  /** A rank already made fair (lib/rates): its leaders name the top and bottom. */
+  rate?: { per: string; rows: { id: string; v: number | null }[] };
 }): Partial<Record<Slot, string>> {
   const { search, r, fr, ev, working, places, join } = a;
   const out: Partial<Record<Slot, string>> = { place: a.placeName ?? "the city" };
@@ -73,6 +75,12 @@ export function slotValues(a: {
     if (rows[0]) { out.top = tractName(places, rows[0].id); out.topValue = count(rows[0].v!); }
     const low = rows.filter((x) => x.v! > 0).pop();
     if (low) { out.bottom = tractName(places, low.id); out.bottomValue = count(low.v!); }
+    const lead = a.rate?.rows[0];
+    if (lead?.v != null) {
+      const v = `${lead.v < 10 ? lead.v.toFixed(1) : count(Math.round(lead.v))} per 1,000 ${a.rate!.per}`;
+      if (search.rank === "bottom") { out.bottom = tractName(places, lead.id); out.bottomValue = v; }
+      else { out.top = tractName(places, lead.id); out.topValue = v; }
+    }
     return out;
   }
   if (!fr) return out;
