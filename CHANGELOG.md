@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:05 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so
