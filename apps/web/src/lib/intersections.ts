@@ -3,6 +3,8 @@
 // NTA, [[year, crashes, injured, killed, ped injured, cyclist injured], ...], [bike class, install year] | null].
 // The 8th field is the best DOT bike route within the index's bike_near_m (sets since Nov 29). Pure.
 
+import { isResidentialNta } from "./view";
+
 export type XRow = [a: string, b: string, boro: string, lon: number | null, lat: number | null, nta: string | null, years: number[][], bike?: [cls: string, year: number | null] | null];
 export interface XIndex { measures: string[]; ranked_from: number; top: XRow[]; bike_near_m?: number; bike_classes?: Record<string, string> }
 /** Indexes into a year row's counts (after the year). */
@@ -22,7 +24,8 @@ export const boroughIn = (q: string) => Object.entries(BORO).find(([k]) => new R
 export function rankIntersections(rows: readonly XRow[], from: number, by: XBy, boro?: string): XTotal[] {
   const key = by === "ped" ? [X.ped, X.killed, X.crashes] : by === "cyc" ? [X.cyc, X.killed, X.crashes] : [X.killed, X.injured, X.crashes];
   return rows
-    .filter((r) => !boro || r[2].toUpperCase() === boro)
+    // An airport's or park's roads (JFK's Rockaway Blvd ramps) are not a neighborhood's corner.
+    .filter((r) => (!boro || r[2].toUpperCase() === boro) && (!r[5] || isResidentialNta(r[5])))
     .map((row) => ({ row, t: sinceOf(row, from) }))
     .filter((x) => x.t[X.crashes]! > 0)
     .sort((p, q) => key.reduce<number>((d, k) => d || q.t[k]! - p.t[k]!, 0));
