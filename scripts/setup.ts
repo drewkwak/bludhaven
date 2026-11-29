@@ -95,8 +95,13 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
     services: [{ binding: "TILES", service: tilesName(tilesBase, d) }, ...(d.og ? [{ binding: "OG", service: `bludhaven-og${d.suffix}` }] : [])],
+    // Real-user vitals (features/perf). Analytics Engine creates the dataset on the first write.
+    analytics_engine_datasets: [{ binding: "VITALS", dataset: vitalsDataset(base, d) }],
   };
 }
+
+/** The Analytics Engine dataset real-user vitals go to, one per deployment. */
+export const vitalsDataset = (base: Record<string, unknown>, d: Deployment) => `${base.name}${d.suffix}_vitals`.replace(/[^a-z0-9_]/gi, "_");
 
 export function ogConfig(base: Record<string, unknown>, d: Deployment) {
   return {
