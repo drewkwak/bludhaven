@@ -178,7 +178,7 @@ export const USEFUL: UsefulCase[] = [
   C(31, "daily", "Which restaurants have been closed by the health department?", "none",
     { op: "records", entity: "rec", measures: ["restaurants.closed"], shows: "Recent closures by date with the reason cited and whether they reopened." },
     ["records op in Ask for a set"],
-    e(4, "Restaurants closed on their latest inspection, most recent first, with where and the violation cited; reopenings show as leaving the list, not as a history.")),
+    e(5, "Every restaurant closed in the last 12 months, most recent closure first, each marked reopened or still closed with the violation cited, and how many reopened in the headline; citywide from closures.json (written by the next restaurants refresh; until then, those closed today), in a place from its own file.")),
   C(32, "daily", "Best food safety grades in the East Village", "nta",
     { op: "records", entity: "rec", measures: ["restaurants"], shows: "A-graded restaurants with the lowest scores and clean histories, by cuisine." },
     ["records op with a sort"],

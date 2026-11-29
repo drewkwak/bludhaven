@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
-import { FAIL, failFlags, worstFirst } from "../src/sets/restaurants";
+import { FAIL, failFlags, recentClosures, worstFirst } from "../src/sets/restaurants";
 
 const B25002 = [
   "GEO_ID|B25002_E001|B25002_M001|B25002_E002|B25002_M002|B25002_E003|B25002_M003",
@@ -213,4 +213,9 @@ test("sets:area: square feet in State Plane to km², and park share capped at th
   expect(share(1, 4)).toBe(0.25);
   expect(share(5, 4)).toBe(1);
   expect(share(1, 0)).toBe(0);
+});
+
+test("closures in the last year, open again or not, most recent first", () => {
+  const rows = [{ c: "a", last_closed: "2025-10-01" }, { c: "b", last_closed: null }, { c: "c", last_closed: "2026-03-02" }, { c: "d", last_closed: "2025-11-20" }];
+  expect(recentClosures(rows, "2026-11-15").map((r) => r.c)).toEqual(["c", "d"]);
 });
