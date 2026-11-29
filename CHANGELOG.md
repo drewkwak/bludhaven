@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 19:45 — About 390 more datasets from the inventory's tier 2
+
+- Every tier 2 dataset in the inventory that has a place (coordinates, a lot, a building or a ZIP)
+  is now counted by tract, neighborhood and ZIP, by month or year and by up to six categories:
+  city and state licenses, inspections, permits, facilities, schools, health programs and more.
+  Configs are generated from the inventory, so adding the next tier is a rerun, not new code.
+- The catalog loads as a small index, with each dataset's details fetched when you open it.
+- Staging now reads all of it from R2.
+
 ## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
 
 - Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as
