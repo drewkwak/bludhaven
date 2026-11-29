@@ -10,6 +10,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
   more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
   counts by place then move with the geocoding, and point to the citywide total instead.
+- The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
+  building makes. An address our index knows in one borough also checks the city's geocoder for the
+  same address in another, and asks which.
 
 ## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
 
