@@ -1,5 +1,5 @@
 {
-  "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); / shows a server-drawn picture of the map and starts the live map on intent, so its TBT budget matches the other pages. Raise a number only in the PR that needs it, and say why. Nov 29 (#53, #58): / +4 KB (main stood at 223.3) for the grammar in URLs and the profile, landlord and building-question hooks (their panels and routing are lazy); /changelog total +1 for the shared stylesheet. Nov 29 (#57): /t, /b and /o +1 KB for the /compare route in the shared route tree (its page, the catalog and the grammar stay in lazy or server chunks). /compare 131: the page leads with plain sentences, section marks, bars and flood risk (digest.ts, flood.ts); it is a page people open on purpose, not the map's first view. Nov 29 (#68): /b +1 KB for the building report card (open violations, bedbugs, rats, sales, the stabilized-units chart); the building page now has its own route module, so /t, /n and /z dropped about 3.5 KB.",
+  "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); / shows a server-drawn picture of the map and starts the live map on intent, so its TBT budget matches the other pages. Set at about twice the staging medians after #51 (home 320/581 ms FCP/LCP, others under 300, TBT 0). Raise a number only in the PR that needs it, and say why. Nov 29 (#53, #58): / +4 KB (main stood at 223.3) for the grammar in URLs and the profile, landlord and building-question hooks (their panels and routing are lazy); /changelog total +1 for the shared stylesheet. Nov 29 (#57): /t, /b and /o +1 KB for the /compare route in the shared route tree (its page, the catalog and the grammar stay in lazy or server chunks). /compare 131: the page leads with plain sentences, section marks, bars and flood risk (digest.ts, flood.ts); it is a page people open on purpose, not the map's first view. Nov 29 (#68): /b +1 KB for the building report card (open violations, bedbugs, rats, sales, the stabilized-units chart); the building page now has its own route module, so /t, /n and /z dropped about 3.5 KB.",
   "routes": {
     "/": {"js": 225, "css": 11, "font": 20, "total": 254},
     "/t/$geoid": {"js": 136, "css": 11, "font": 20, "total": 165},
@@ -14,10 +14,10 @@
   "vitals": {
     "runs": 3,
     "pages": {
-      "/": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
-      "/t/36005015900": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
-      "/n/BK0302": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
-      "/places": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200}
+      "/": {"fcp": 600, "lcp": 900, "cls": 0.01, "tbt": 100},
+      "/t/36005015900": {"fcp": 600, "lcp": 600, "cls": 0.01, "tbt": 100},
+      "/n/BK0302": {"fcp": 600, "lcp": 600, "cls": 0.01, "tbt": 100},
+      "/places": {"fcp": 600, "lcp": 600, "cls": 0.01, "tbt": 100}
     }
   }
 }
