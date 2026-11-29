@@ -17,6 +17,8 @@ const commands: Record<string, () => Promise<unknown>> = {
   "points:tier2": async () => (await import("./sources/points/tier2")).generateTier2(args[0] ?? "../bludhaven/.data/raw/inventory-socrata.csv"),
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
+  "sets:acs": async () => (await import("./sets/acs")).buildAcs(),
+  "sets:restaurants": async () => (await import("./sets/restaurants")).buildRestaurants(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
   "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
   "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
@@ -39,7 +41,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "points:refs", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:build", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:build", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }
