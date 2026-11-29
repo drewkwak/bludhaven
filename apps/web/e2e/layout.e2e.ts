@@ -135,8 +135,9 @@ for (const size of SIZES) {
 
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("the home page doesn't scroll sideways", async ({ page }) => {
-    await open(page, "/");
+  for (const [name, path] of [["the home page", "/"], ["a building page", "/b/3018520001"]] as const)
+  test(`${name} doesn't scroll sideways`, async ({ page }) => {
+    await open(page, path);
     await page.waitForTimeout(800);
     const wide = await page.evaluate(() => {
       const W = document.documentElement.clientWidth;
@@ -154,5 +155,17 @@ test.describe("phone, 390 px", () => {
     });
     expect(wide.out, JSON.stringify(wide)).toEqual([]);
     expect(wide.sw).toBeLessThanOrEqual(wide.W);
+  });
+
+  test("a building page's column fits the phone", async ({ page }) => {
+    // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
+    // the report card's answers ran off the right edge inside a panel that hid them.
+    await open(page, "/b/3018520001");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const el of [page.getByRole("heading", { level: 1 }), page.getByRole("link", { name: "Compare with another home" })]) {
+      const r = await el.boundingBox();
+      expect(r!.x + r!.width).toBeLessThanOrEqual(W);
+    }
   });
 });
