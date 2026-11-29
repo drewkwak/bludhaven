@@ -342,3 +342,106 @@ test("building records: lots from a bbl or borough-block-lot, DOB's text dates, 
   const cols = RECORD_SOURCES.flatMap((s) => Object.values(s.want).flat());
   expect(cols.filter((c) => /name|respondent|marshal|owner|filer|applicant/i.test(c))).toEqual([]);
 });
+
+test("building records: a day re-uploads only the blocks that changed, and earlier years stay a week", async () => {
+  const { nextMaps, blockBodies, blockPath, pastIsStale, mergeLots, PER_LANE } = await import("../src/sets/lotrecords");
+  const lot = (d: string, n = 1) => ({ records: { hpdviol: [[d, "1", "C", null, null, null, null]] }, total: { hpdviol: n } });
+  const past = blockBodies(new Map([["3018200038", lot("2024-05-01")], ["3018200040", lot("2023-02-01")], ["1000010001", lot("2023-01-01")]]));
+  expect([...past.keys()]).toEqual(["100001", "301820"]);
+  const day1 = blockBodies(new Map([["3018200038", lot("2026-01-05")]]));
+  const first = nextMaps(new Map(), past, day1);
+  expect(first.upload.size).toBe(3);
+  expect(first.maps.get("3018")!["301820"]).toEqual({ past: blockPath("301820", past.get("301820")!), now: blockPath("301820", day1.get("301820")!) });
+  expect(first.maps.get("1000")!["100001"]).toEqual({ past: blockPath("100001", past.get("100001")!) });
+  // The next day: earlier years kept, one block's year changed, a new block appears.
+  const day2 = blockBodies(new Map([["3018200038", lot("2026-01-06")], ["1000010001", lot("2026-01-06")]]));
+  const second = nextMaps(first.maps, undefined, day2);
+  expect([...second.upload.keys()].sort()).toEqual([blockPath("100001", day2.get("100001")!), blockPath("301820", day2.get("301820")!)].sort());
+  expect(second.maps.get("3018")!["301820"]!.past).toBe(first.maps.get("3018")!["301820"]!.past);
+  expect(second.retired).toEqual([blockPath("301820", day1.get("301820")!)]);
+  // The same records again upload nothing.
+  expect(nextMaps(second.maps, undefined, day2).upload.size).toBe(0);
+  // Earlier years: rebuilt after a week, on a new year, when missing, or when forced.
+  const layer = { years: [2023, 2024, 2025], built: "2026-01-01T11:00:00Z", stamps: {}, counts: {}, lots: 1 };
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-05T11:00:00Z"))).toBe(false);
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-08T11:00:00Z"))).toBe(true);
+  expect(pastIsStale(layer, [2024, 2025, 2026], new Date("2026-01-02T11:00:00Z"))).toBe(true);
+  expect(pastIsStale(undefined, [2023, 2024, 2025], new Date())).toBe(true);
+  expect(pastIsStale(layer, [2023, 2024, 2025], new Date("2026-01-02T11:00:00Z"), true)).toBe(true);
+  // A reader merges a lot's layers: newest first, totals added.
+  const m = mergeLots([lot("2024-05-01", 3), lot("2026-01-06", 2), undefined])!;
+  expect(m.records.hpdviol!.map((r) => r[0])).toEqual(["2026-01-06", "2024-05-01"]);
+  expect(m.total.hpdviol).toBe(5);
+  expect(mergeLots([undefined])).toBeUndefined();
+  const many = { records: { sales: Array.from({ length: PER_LANE }, (_, i) => [`2024-01-${String((i % 28) + 1).padStart(2, "0")}`, String(i)]) }, total: { sales: PER_LANE } };
+  expect(mergeLots([many, many])!.records.sales!.length).toBe(PER_LANE);
+});
+
+test("building records: three days of builds share block files and delete the ones nothing names", async () => {
+  const { buildLotRecords, RECORD_SOURCES } = await import("../src/sets/lotrecords");
+  const { LocalStore } = await import("../src/publish/store");
+  const { readControl, PUB } = await import("../src/publish/publish");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(`${tmpdir()}/lotrecords-`);
+  const store = new LocalStore(dir);
+  let day = "2026-01-05";
+  let fail = "";
+  const pulled: string[] = [];
+  // Every source has one record a year at one lot; this year's record is dated today.
+  const pull = (async (id: string, want: Record<string, string[]>, where: (c: Record<string, string>) => string) => {
+    if (id === fail) throw new Error("timed out");
+    const y = Number(where({}).match(/(\d{4})/)![1]);
+    pulled.push(`${id}:${y}`);
+    const cols = Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v[0]!]));
+    const d = y === 2026 ? day : `${y}-06-01`;
+    const row = { id: "1", date: RECORD_SOURCES.find((s) => s.id === id)!.date.kind === "yyyymmdd" ? d.replace(/-/g, "") : d, bbl: "3018200038", boro: "3", block: "01820", lot: "38" };
+    return { rows: [row, { ...row, bbl: "1000010001", block: "00001", lot: "1", date: row.date.replace(/^2026/, "2025") }], stamp: day, cols };
+  }) as never;
+  const current = async () => {
+    const c = await readControl(store, "lotrecords");
+    const m = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}manifests/lotrecords/${c!.current}.json`)));
+    const map = JSON.parse(new TextDecoder().decode(await store.get(`${PUB}${m.files.maps}3018.json`)));
+    return { version: c!.current, entry: map["301820"] as { past: string; now: string }, files: m.files };
+  };
+  try {
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const a = await current();
+    const index = JSON.parse(new TextDecoder().decode(await store.get(PUB + a.files.index)));
+    expect(index.v).toBe(2);
+    expect(index.from).toBe("2023-01-01");
+    expect(index.layers.past.years).toEqual([2023, 2024, 2025]);
+    const block = JSON.parse(new TextDecoder().decode(await store.get(PUB + a.entry.now)));
+    expect(block["3018200038"].records.hpdviol[0][0]).toBe("2026-01-05");
+    expect(pulled.filter((p) => p.endsWith(":2024")).length).toBe(RECORD_SOURCES.length);
+
+    // The next day pulls only this year and keeps the earlier years' file.
+    pulled.length = 0;
+    day = "2026-01-06";
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const b = await current();
+    expect(pulled.every((p) => p.endsWith(":2026"))).toBe(true);
+    expect(b.entry.past).toBe(a.entry.past);
+    expect(b.entry.now).not.toBe(a.entry.now);
+    // Day one's file is still there for a reader holding day one's index.
+    expect(await store.exists(PUB + a.entry.now)).toBe(true);
+
+    // A source failing keeps the last version.
+    fail = RECORD_SOURCES[0]!.id;
+    day = "2026-01-07";
+    const err = await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) }).catch((e: Error) => e);
+    expect(String(err)).toContain("the last version stays");
+    expect((await current()).version).toBe(b.version);
+
+    // The day after, day one's file goes; day two's stays one more day.
+    fail = "";
+    await buildLotRecords({ store, pull, today: new Date(`${day}T12:00:00Z`) });
+    const c = await current();
+    expect(await store.exists(PUB + a.entry.now)).toBe(false);
+    expect(await store.exists(PUB + b.entry.now)).toBe(true);
+    expect(await store.exists(PUB + c.entry.now)).toBe(true);
+    expect(await store.exists(PUB + c.entry.past)).toBe(true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
