@@ -5,7 +5,7 @@ import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/sc
 import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
-import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
+import { compile, resolvePlace, yearOutside, type AskSpec, type Compiled } from "./compile";
 import { ONE_UNIT, type RunAI } from "./decide";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
@@ -121,6 +121,12 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           if (typeof args.refusal === "string" && (REFUSALS as readonly string[]).includes(args.refusal)) {
             const message = typeof args.message === "string" && !/\d/.test(args.message) ? args.message.slice(0, 240) : undefined;
             return { refusal: args.refusal as Refusal, message, calls, trace: [...trace, "It said our data can't answer this"] };
+          }
+          const outside = yearOutside(cat, args as unknown as AskSpec, q);
+          if (outside) {
+            const d = cat.byId.get(text(args.dataset))!;
+            const message = /\d/.test(d.name) ? undefined : `${d.name} ${outside < d.years[0] ? "starts after" : "doesn't reach"} the year you asked about.`;
+            return { refusal: "no_data", message, calls, trace: [...trace, `The question names ${outside}, which ${d.name} doesn't cover`] };
           }
           const c = compile(cat, args as unknown as AskSpec, q);
           if (c.ok) {
