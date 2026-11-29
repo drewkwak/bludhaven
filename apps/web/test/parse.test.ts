@@ -91,3 +91,11 @@ describe("a ZIP code with a topic", () => {
     expect(zipTopic("11211", zips, isAddress)).toBeUndefined();
   });
 });
+
+test("plain topic words open their datasets, and a named dataset still wins", () => {
+  expect(parseQuestion("is bushwick safe", places).patch.layers).toEqual(["nypd", "boro"]);
+  expect(parseQuestion("is bushwick safe", places).place?.kind).toBe("nta");
+  expect(parseQuestion("how loud is astoria", places).patch.layers).toEqual(["311x", "boro"]);
+  expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
+  expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
+});
