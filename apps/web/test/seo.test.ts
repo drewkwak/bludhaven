@@ -32,10 +32,10 @@ function building(over: Partial<BuildingView["lot"]> = {}): BuildingView {
   return {
     bbl: "3018500001",
     lot: { a: "350 5TH AVE", z: "11216", t: "36047025400", u: 8, ut: 9, y: 1910, f: 4, c: "C1", lu: "2", lon: -73.94, lat: 40.68,
-      e: { hpdviol: [130, 3, 200, 2], "311": [210, 5] }, o: "475 TOMPKINS LLC", ...over },
+      e: { hpdviol: [130, 3, 200, 2], "311": [210, 5] }, o: "EXAMPLE OVAL LLC", ...over },
     place: { tract: "36047025400", tractName: "Census tract 254", nta: "BK0302", ntaName: "Bedford-Stuyvesant (West)", borough: "Brooklyn" },
     rent: { level: "tract", baseYear: 2024, points: [{ year: 2014, period: "2010–14", v: 1500, m: 90, top: false }, { year: 2023, period: "2019–23", v: 1850, m: 120, top: false }], source: "ACS", refreshed: "2026-11-01T00:00:00Z" },
-    owner: { name: "475 TOMPKINS LLC", n: 3, units: 20, lots: [] },
+    owner: { name: "EXAMPLE OVAL LLC", n: 3, units: 20, lots: [] },
     around: null,
     meta: { set: "x", plutoAsOf: null, owners: true, lots: 858000, lanes: [{ key: "hpdviol", sources: [], first: 120, last: 310, lots: 1 }], refreshed: "2026-11-28T00:00:00Z" },
   };
@@ -93,7 +93,7 @@ describe("building pages", () => {
     expect(s.title).toBe("350 5th Avenue, Brooklyn NY 11216");
     expect(s.description).toContain("4-floor walk-up apartment building with 8 homes built 1910");
     expect(s.description).toContain("5 HPD violations");
-    expect(s.description).toContain("Owner: 475 Tompkins LLC");
+    expect(s.description).toContain("Owner: Example Oval LLC");
     expect(s.path).toBe("/b/3018500001");
     expect(s.image).toBe("/og/b/3018500001.png");
   });
@@ -102,7 +102,7 @@ describe("building pages", () => {
     const v = building({ o: undefined, oh: "small", u: 2, c: "B1" });
     v.owner = null;
     const s = buildingSeo(prod, v);
-    expect(JSON.stringify(s)).not.toContain("TOMPKINS LLC");
+    expect(JSON.stringify(s)).not.toContain("OVAL LLC");
     expect(JSON.stringify(s).toLowerCase()).not.toContain("owner:");
   });
 

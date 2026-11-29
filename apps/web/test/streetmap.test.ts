@@ -24,8 +24,8 @@ describe("street map", () => {
     const t = tile();
     expect(t.roads[0]!.props?.name).toBe("Avenue 0");
     const [lon, lat] = at(40 + 58 * 4 + 20, 30 + 40);
-    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "475 Tompkins Av" }] });
-    expect(svg).toContain("475 Tompkins Av");
+    const svg = drawStreetMap({ tiles: [t], center: [lon, lat], w: 800, h: 500, points: [{ id: "x", lon, lat, role: "this", label: "1 Stuyvesant Oval" }] });
+    expect(svg).toContain("1 Stuyvesant Oval");
     expect(svg.match(/fill="#ffffff"/g)?.length).toBe(1);
     expect(svg).toContain("Avenue");
     expect(svg.length).toBeLessThan(120_000);

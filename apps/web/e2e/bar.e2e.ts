@@ -88,10 +88,10 @@ test("a building picked from the 'which building' panel answers the same questio
   await commandLine(page).fill("Is this block in a flood zone?");
   await commandLine(page).press("Enter");
   await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Address" }).fill("475 Tompkins Ave");
+  await page.getByRole("textbox", { name: "Address" }).fill("1 Stuyvesant Oval");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   // The building page, or the home view for questions about its surroundings.
-  await expect(page).toHaveURL(/3018520001/);
+  await expect(page).toHaveURL(/1009720001/);
 });
 
 test("a neighborhood picked from the 'which neighborhood' panel answers for it", async ({ page }) => {
