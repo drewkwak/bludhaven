@@ -114,7 +114,7 @@ export function NeedPanel({
     <Answer
       label="Which neighborhood?"
       kick="Ask · needs a place"
-      headline={near ? "Near where?" : "Which neighborhood?"}
+      headline="Which neighborhood?"
       lede={near
         ? "Use your location (it stays in your browser) and Ask answers for the neighborhood you're in, or pick a neighborhood."
         : "This question is about a place, and none is selected. Pick a neighborhood and Ask answers for it."}
