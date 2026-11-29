@@ -359,10 +359,10 @@ export class RentMap {
   /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
   private camOnly = false;
 
-  /** The camera pin nearest a point, within a finger's reach (QA-111: 6 px dots were hard to hit). */
+  /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
   private camAt(pt: maplibregl.Point, touch = false) {
     if (!this.camOn) return undefined;
-    const r = touch ? 16 : 10;
+    const r = touch ? 22 : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["camp"] });
     let best: (typeof hits)[number] | undefined;
     let bd = Infinity;
@@ -410,7 +410,7 @@ export class RentMap {
         id: "camp", type: "circle", source: "camp",
         paint: {
           "circle-color": colorExpr,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2, 12, 3.6, 16, 6],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
           "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
         },
       });
