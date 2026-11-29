@@ -4,7 +4,8 @@
 // from the local parser, which already knows every NYC neighborhood. When every answer is confident,
 // the spec is built here and no language model runs.
 import { parseQuestion } from "../lib/parse";
-import type { AskCatalog } from "./catalog";
+import { DATASETS } from "@bludhaven/catalog";
+import { findDatasets, type AskCatalog } from "./catalog";
 import type { AskSpec } from "./compile";
 import type { Refusal } from "@bludhaven/schema";
 
@@ -49,6 +50,18 @@ const usageOf = (r: unknown) => {
 
 export const CONFIDENT = 0.6;
 
+/** Clef takes at most 255 options in one choice question; "none" takes one of them. */
+const MAX_CHOICES = 254;
+
+/** The datasets the decision model chooses among: every tier 1 dataset, then the best word matches
+ * among the rest. With tier 2 the catalog holds over 400, more than one choice question can hold. */
+export function shortlist(cat: AskCatalog, q: string): AskCatalog["datasets"] {
+  const core = cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
+  const seen = new Set(core.map((d) => d.id));
+  const extra = findDatasets(cat, q, MAX_CHOICES).filter((d) => !seen.has(d.id));
+  return [...core, ...extra].slice(0, MAX_CHOICES);
+}
+
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
@@ -59,7 +72,7 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so the question went to Muse Ember"] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
-  for (const d of cat.datasets) datasets[d.id] = describe(d);
+  for (const d of shortlist(cat, q)) datasets[d.id] = describe(d);
   datasets.none = "None of these datasets can answer it";
   const questions: Record<string, Question> = {
     kind: {
@@ -80,7 +93,13 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
     view: { type: "choice", instructions: "How is the answer best shown?", criteria: { map: "On a map", chart: "As a trend over time", table: "As a list" } },
   };
   const state = { question: q, ...(previous ? { previous_view: previous } : {}), recognized_place: parsed.place?.name ?? null, recognized_years: [parsed.patch.from, parsed.patch.year].filter(Boolean) };
-  const r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
+  let r: unknown;
+  try {
+    r = await run(DECISION_MODEL, { model: "clef-flash", state, questions });
+  } catch (err) {
+    // A decision-model failure is never the answer: the small model still gets the question.
+    return { unsure: `decision model failed: ${String(err).slice(0, 120)}`, usage: { in: 0, out: 0 }, trace: ["Clef-flash failed, so the question went to Muse Ember"] };
+  }
   const a = ((r ?? {}) as { answers?: Record<string, unknown> }).answers ?? {};
   const usage = usageOf(r);
   const kind = pick(a.kind);

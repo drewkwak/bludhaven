@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AskCatalog, AskDataset } from "../../src/ask/catalog";
 import { compile } from "../../src/ask/compile";
-import { decide, type RunAI } from "../../src/ask/decide";
+import { decide, shortlist, type RunAI } from "../../src/ask/decide";
 import { CASES, type Case } from "./cases";
 import { caseProblems, grade } from "./grade";
 
@@ -72,5 +72,14 @@ describe("Ask-3 grading", () => {
     expect((await decide(stub("data"), cat, "布鲁克林的驱逐案件")).unsure).toBe("non-Latin script");
     expect((await decide(stub("outside_nyc"), cat, "smoke shops in Bushwick")).unsure).toContain("NYC place");
     expect((await decide(stub("outside_nyc"), cat, "rent in Hoboken")).refusal).toBe("outside_nyc");
+  });
+  test("a catalog over 255 datasets still fits the decision model, and its failure falls through", async () => {
+    const many = [...datasets, ...Array.from({ length: 400 }, (_, i) => ds(`t2x${i}`, "count"))];
+    const big: AskCatalog = { ...cat, datasets: many, byId: new Map(many.map((d) => [d.id, d])) };
+    const list = shortlist(big, "evictions in the Bronx");
+    expect(list.length).toBeLessThanOrEqual(254);
+    expect(list.map((d) => d.id)).toContain("rent");
+    const failing: RunAI = async () => { throw new Error("3030: Dictionary should have at most 255 items"); };
+    expect((await decide(failing, big, "evictions in the Bronx")).unsure).toContain("decision model failed");
   });
 });

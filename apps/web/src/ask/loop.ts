@@ -2,6 +2,7 @@
 // about. It only looks things up and fills in the answer form; the compiler checks the form and the
 // browser fills the numbers. At most four model calls, 1,500 output tokens each, low reasoning.
 import { checkHeadline, REFUSALS, type Refusal } from "@bludhaven/schema";
+import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
@@ -11,9 +12,13 @@ import type { RunAI } from "./decide";
 export const SMALL_MODEL = "meta/muse-ember-1.0";
 const MAX_CALLS = 4;
 
+/** The datasets listed in the prompt; the rest are found with find_datasets, so the prompt stays small. */
+const core = (cat: AskCatalog) => cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
+
 const SYSTEM = (cat: AskCatalog) => `You turn questions about New York City into a view on a public-data map. You never state numbers: the app computes them.
 Datasets (id: what it counts, years):
-${cat.datasets.map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}${d.note ? `. ${d.note}` : ""}`).join("\n")}
+${core(cat).map((d) => `${d.id}: ${d.noun}${d.categories.length ? ` (has categories)` : ""}, ${d.years[0]}-${d.years[1]}${d.note ? `. ${d.note}` : ""}`).join("\n")}
+${cat.datasets.length > core(cat).length ? `Plus ${cat.datasets.length - core(cat).length} more datasets of city records (inspections, permits, programs, facilities): call find_datasets to search them.` : ""}
 Rent is median gross rent from the census; other datasets are yearly counts per area.
 Call find_datasets, describe_dataset or resolve_place when unsure, then call answer exactly once.
 When a current view is given, the question edits it: keep its dataset, place, category and years unless the question changes them.
