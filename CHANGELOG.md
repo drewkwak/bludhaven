@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:50 — Where records rose or fell
+
+- A dataset on the map (HPD violations, crime complaints, 311 and the rest) can show change as
+  well as counts: "Change since 2019" in its legend colors each area by the percent change in the
+  same diverging colors as rent. A change is dotted when it is within what chance alone would give
+  at 90% (for counts a and b, a gap under 1.645 √(a + b)), so a quiet tract going from 4 to 8 does
+  not read as a surge.
+- The default baseline is five years back, moved to 2019 when that would land on 2020 or 2021,
+  whose counts the pandemic pushed down.
+
 ## 2026-11-28 20:35 — The typical place over time
 
 - Each lane of the records strip on place pages carries a thin line for the typical place of the
