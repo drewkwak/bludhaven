@@ -11,6 +11,19 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   hazardous first, each in plain words with the apartment and the month HPD issued it. Ask's "is
   this a good building to rent in?" opens there.
 
+## 2026-11-29 06:30 — Worth knowing for buildings, and landlords against buildings like theirs
+
+- A building page now says what stands out about the building itself, against buildings in the same
+  borough with about as many homes and built in the same era: "The second highest rate of class C,
+  immediately hazardous HPD violations of 1,840 Brooklyn buildings with 20 to 49 homes, built
+  before 1940, 10 times theirs." Only buildings with six homes or more are compared, and a
+  standout needs two years running, at least 20 records and twice its peers' rate.
+- The nightly scan now tests every owner network with five lots and 100 homes or more against
+  buildings like its own. A landlord finding needs twice the rate, the year before too, several of
+  its buildings above their own expected count, and a high rate with its worst building left out.
+  These name a landlord, so each one waits for a person's review and is never published
+  automatically.
+
 ## 2026-11-29 06:30 — School zones, answered first
 
 - Ask "what school zone is this address in?" and the home view opens led by the answer: the zoned
@@ -35,7 +48,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   lines, every station within a 10-minute walk, and how many stations a half-hour trip reaches.
 - These read the projects and transit data from the next data build; until it lands, each answer
   shows what it showed before.
-
 ## 2026-11-28 22:20 — Owner networks: the proof sheet
 
 - A landlord network's page now answers "why are these lots one landlord?" with a proof sheet: a
