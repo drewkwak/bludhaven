@@ -3,6 +3,7 @@
 //
 //   bun apps/web/evals/ask/run.ts --probe                     check which model ids answer (a few tokens each)
 //   bun apps/web/evals/ask/run.ts --pairs A,D --limit 10      a quick look
+//   bun apps/web/evals/ask/run.ts --pairs A --group join      one group's cases only
 //   bun apps/web/evals/ask/run.ts --pairs all --budget 3      the full spike, stops before $3
 //
 // Wrangler refuses remote bindings under Bun, so run the bundle under Node:
@@ -251,7 +252,9 @@ async function main() {
     const pairs = PAIRS.filter((p) => want.includes("all") || want.includes(p.key));
     const limit = Number(arg("limit") ?? valid.length);
     const budget = Number(arg("budget") ?? 3);
-    const cases = valid.slice(0, limit);
+    // --group join: only one group's cases, for a quick look at one kind of question.
+    const groups = arg("group")?.split(",");
+    const cases = valid.filter((c) => !groups || groups.includes(c.group)).slice(0, limit);
     const decisions = new Map<string, { d: Decision; calls: Call[] }>();
     const summaries: unknown[] = [];
     for (const p of pairs) {
