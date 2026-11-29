@@ -15,5 +15,7 @@ test("the timeline and lens chips change the view through the URL", async ({ pag
   await open(page, "/?lens=amount&year=2015");
   await mapReady(page);
   await expect(page.getByRole("group", { name: "The question, as chips" })).toContainText("2011–15");
+  // A rent level is drawn faded where the survey's margin is wide (ADR 0019), and the strip says so.
+  await expect(page.getByText(/Faded where the survey's margin is wide/)).toBeVisible();
   await expect(page).toHaveScreenshot("rent-amount-2015.png");
 });
