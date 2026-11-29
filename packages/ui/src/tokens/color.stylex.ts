@@ -14,4 +14,5 @@ export const color = stylex.defineVars({
   ice: "#a9dcff", // overlays and the focus ring, nothing else
   instrument: "rgba(19,24,30,0.85)",
   danger: "#f2a29a",
+  sun: "#f1d6a0", // direct sunlight in the building 3D view, nothing else
 });
