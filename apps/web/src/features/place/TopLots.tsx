@@ -14,7 +14,7 @@ import { railScale } from "../../lib/rail";
 import { boroughOfBbl, toLot, type TopLots as TopFile } from "../../lib/topLots";
 import { Answer, num, Rail, s } from "./Answer";
 import { prettyOwner } from "../dossier/format";
-import { day, titleCase } from "./failing";
+import { day, lotName } from "./failing";
 import { laneHref } from "../dossier/links";
 
 const SHOWN = 15;
@@ -48,7 +48,7 @@ export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; 
   const repeat = owners ? [...owners.values()].reduce((m, o) => (o && "id" in o ? m.set(o.id!, { name: o.name, n: (m.get(o.id!)?.n ?? 0) + 1 }) : m), new Map<string, { name: string; n: number }>()) : undefined;
   const most = repeat ? [...repeat.entries()].sort((a, b) => b[1].n - a[1].n)[0] : undefined;
   const v = (r: (typeof shown)[number]) => (perHome ? r.perHome ?? 0 : r.open);
-  const addr = (r: (typeof shown)[number]) => (r.address ? titleCase(r.address) : `Lot ${r.bbl}`);
+  const addr = (r: (typeof shown)[number]) => lotName(r.address, r.bbl);
   return (
     <Answer
       label="Buildings with the most open violations"

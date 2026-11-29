@@ -33,7 +33,10 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const mon = (m: number) => { const x = monthOf(m); return `${MONTHS[x.month - 1]} ${x.year}`; };
 const SHOWN = 15;
 const COLS = "20px minmax(0,1fr) 112px";
-const per = (v: number) => v.toFixed(v >= 10 ? 0 : 1);
+/** A rate per 100 homes, with thousands grouped ("3,036"). */
+const per = (v: number) => (v >= 10 ? count(Math.round(v)) : v.toFixed(1));
+/** Over 100 per 100 homes reads better per home too: "3,036 per 100 homes, about 30 a home". */
+const perHome = (v: number) => (v >= 200 ? `, about ${count(Math.round(v / 100))} a home` : "");
 /** The network's largest lots read for its worst buildings: block files are fetched per lot's block. */
 const WORST_OF = 60;
 const WORST_SHOWN = 5;
@@ -55,7 +58,7 @@ export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Bo
     <Answer
       label="Landlords ranked"
       kick={`Rank · landlord networks · per 100 homes${f ? ` · ${mon(f.from)} to ${mon(f.to)}` : ""}`}
-      headline={top && f ? <>{networkTitle(top[1], top[6] === 1)} has the most {unit} per home of any large landlord: {per(top[5])} per 100 homes.</> : `${title} per 100 homes`}
+      headline={top && f ? <>{networkTitle(top[1], top[6] === 1)} has the most {unit} per home of any large landlord: {per(top[5])} per 100 homes{perHome(top[5])}.</> : `${title} per 100 homes`}
       lede={f ? `${title} per 100 homes, for owner networks with ${count(f.min_homes)} or more homes. A network is every building linked by the same owner names, business addresses or registration contacts on HPD filings. Each rail is every such network: the notch is the median.`
         : f === null ? "The landlords index isn't published yet." : "Reading the landlords index…"}
       note={f ? "Counts are public records, not findings of fault: a violation is HPD's, a case is filed, not decided. Larger networks have more buildings to be cited; the rate per home evens that out." : undefined}
