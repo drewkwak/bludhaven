@@ -17,8 +17,11 @@ const commands: Record<string, () => Promise<unknown>> = {
   "points:cubes": async () => (await import("./cubes/points/build")).buildPoints(args),
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0]),
+  "buildings:pull": async () => (await import("./buildings/pull")).pullLots(args.filter((a) => !a.startsWith("--")), { force: args.includes("--force") }),
+  "buildings:build": async () => (await import("./buildings/build")).buildBuildings(),
   "index:addresses": async () => (await import("./indexes/addresses")).buildAddresses(),
   "index:around": async () => (await import("./indexes/around")).buildAround(),
+  "index:binbbl": async () => (await import("./indexes/binbbl")).buildBinBbl(),
   releases: async () => (await import("./publish/releases")).publishReleases(),
   root: async () => {
     const p = await import("./publish/publish");
@@ -31,7 +34,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "points:refs", "points:pull", "points:cubes", "index:around", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "points:refs", "points:pull", "points:cubes", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

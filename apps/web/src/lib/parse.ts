@@ -11,7 +11,7 @@ export interface Parsed {
   /** "it", "them", "there": the question builds on the previous step. */
   refersBack?: boolean;
   patch: Partial<ViewSearch>;
-  place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number] };
+  place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string };
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
   understood: boolean;
@@ -86,8 +86,10 @@ export async function geocode(text: string): Promise<Parsed["place"] | undefined
   u.searchParams.set("size", "1");
   const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(() => undefined);
   if (!r?.ok) return undefined;
-  const f = ((await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string } }[] }).features?.[0];
-  return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates } : undefined;
+  const f = ((await r.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string; addendum?: { pad?: { bbl?: string; bin?: string } } } }[] }).features?.[0];
+  const pad = f?.properties.addendum?.pad;
+  return f ? { kind: "address", id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates,
+    ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}), ...(pad?.bin ? { bin: pad.bin } : {}) } : undefined;
 }
 
 const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));

@@ -1,0 +1,59 @@
+// What the building and place pages receive from the server: plain, serializable, already trimmed.
+import type { LaneKey, Lot } from "@bludhaven/schema/building";
+
+export type PlaceKind = "tract" | "nta" | "zip";
+
+export interface RentSeries {
+  level: "tract" | "nta" | "zip";
+  baseYear: number | null;
+  /** One point per published estimate; v and m are real dollars a month (m is the 90% margin). */
+  points: { year: number; period: string; v: number | null; m: number | null; top: boolean }[];
+  source: string;
+  refreshed: string | null;
+}
+
+export interface LaneMeta {
+  key: LaneKey;
+  sources: string[];
+  /** Months since 2000-01 of the first and last record loaded. */
+  first: number | null;
+  last: number | null;
+  lots: number;
+}
+
+export interface BuildingView {
+  bbl: string;
+  lot: Lot;
+  place: { tract: string | null; tractName: string | null; nta: string | null; ntaName: string | null; borough: string };
+  rent: RentSeries | null;
+  owner: { name: string; n: number; units: number; lots: [string, string | null, number | null][] } | null;
+  around: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  meta: { set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string };
+}
+
+export interface PlaceEvents {
+  ds: string;
+  label: string;
+  unit: string;
+  years: number[];
+  values: (number | null)[];
+  /** The median area of the same kind, each year. */
+  typical: (number | null)[];
+  partialYear: number | null;
+  through: string | null;
+  crosswalked: boolean;
+  refreshed: string;
+  source: string;
+}
+
+export interface PlaceView {
+  kind: PlaceKind;
+  id: string;
+  name: string;
+  parents: { kind: "nta" | "borough"; id: string; name: string }[];
+  children: { kind: "tract"; id: string; name: string; rent: { v: number | null; m: number | null; top: boolean } | null }[];
+  rent: RentSeries | null;
+  events: PlaceEvents[];
+  lots: { lots: number; units: number; top: [string, string | null, number | null, number, number][] } | null;
+  buildingsRefreshed: string | null;
+}

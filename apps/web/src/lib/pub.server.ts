@@ -10,3 +10,20 @@ export async function serverPubFetch(path: string): Promise<Response> {
   }
   return fetch(`${e.PUB_ORIGIN || "http://localhost:5180"}/pub/${path}`);
 }
+
+/** Thrown when a published file is not there yet (an empty bucket before the first publish). */
+export class NotPublished extends Error {
+  constructor(readonly path: string) {
+    super(`${path} is not published yet`);
+  }
+}
+
+/** A published JSON file, or NotPublished when it is missing or empty. */
+export async function serverPubJson(path: string): Promise<unknown> {
+  const r = await serverPubFetch(path);
+  if (r.status === 404) throw new NotPublished(path);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  const text = await r.text();
+  if (!text.trim()) throw new NotPublished(path);
+  return JSON.parse(text);
+}

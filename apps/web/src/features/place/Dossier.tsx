@@ -4,6 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
@@ -263,6 +264,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
         <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
+        <PageLink href={`/t/${id}`} what="tract" />
       </div>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
@@ -479,6 +481,7 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
         <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{n?.[0] ?? (r.info.level === "zip" ? `ZIP ${id}` : id)}</h2>
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
+        <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       <p {...stylex.props(s.lede)}>
         {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
@@ -489,6 +492,11 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );
+}
+
+/** The place's own page: every dataset for it on one shareable, server-rendered page. */
+function PageLink({ href, what }: { href: string; what: string }) {
+  return <a href={href} {...stylex.props(s.page)}>Open the {what} page →</a>;
 }
 
 /** Sized like the content it stands in for, so nothing jumps when it arrives. */
@@ -541,6 +549,7 @@ const s = stylex.create({
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
+  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none", transitionProperty: "color", transitionDuration: motion.fade },
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },

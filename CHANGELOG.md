@@ -5,6 +5,29 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 18:58 — Building and place pages from the map
+
+- A searched address now shows its building at the top of the right panel, with its tax lot. Click
+  it to open the building page (owner, violations, permits, sales and evictions since 2010). It
+  appears only where building pages are published.
+- A tract, neighborhood or ZIP in the right panel links to its own page ("Open the tract page").
+- New `bun pipeline index:binbbl`: building (BIN) to tax lot (BBL) for about 1.08 million
+  buildings, in 1,292 small files, so finding an address's lot costs one request of a few kilobytes.
+
+## 2026-11-28 23:59 — Building pages, and pages for every tract, neighborhood and ZIP
+
+- Every tax lot has its own page at /b/{BBL} (for example /b/1008350041). It names the building,
+  its owner of record, homes, year built and floors, then shows every HPD, DOB and ECB violation,
+  complaint, permit, filing, sale, eviction, housing court case and 311 request filed against it,
+  month by month since 2010, as one strip. Point at the strip or use the arrow keys to read a month.
+- The page sets the building in context: rent in its tract with the margin of error drawn as a
+  band, the owner's other buildings, and the most active buildings nearby.
+- Owners are shown for buildings with three or more homes and for companies and agencies. One- and
+  two-family homes, usually owned by a person, are not named or linked.
+- Tracts (/t/{GEOID}), neighborhoods (/n/{NTA}) and ZIP codes (/z/{ZIP}) get the same page: rent
+  with its margin, records year by year against the typical area, the busiest buildings, and the
+  tracts a neighborhood holds.
+- These pages are rendered on the server, so they open fast and can be linked and indexed.
 ## 2026-11-28 19:45 — About 390 more datasets from the inventory's tier 2
 
 - Every tier 2 dataset in the inventory that has a place (coordinates, a lot, a building or a ZIP)
@@ -30,7 +53,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Right-click works at every level now, not only on tracts. A neighborhood's counts are the exact
   sum of its tracts. A ZIP shows datasets published by ZIP (311 requests) exactly; tract datasets
-  are summed over the tracts whose center is in the ZIP and marked "about", and the menu says so.
+  are summed over the tracts whose center is in the ZIP and marked ≈, and the menu says so.
   Picking a dataset from a neighborhood or ZIP focuses that area and draws the dataset tract by tract
   inside it.
 - A tract's Around menu names its nearest NYCHA development and how far it is, or the development it

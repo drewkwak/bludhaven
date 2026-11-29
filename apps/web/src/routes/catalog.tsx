@@ -20,7 +20,7 @@ const NOW = 2026;
 
 function Catalog() {
   const res = Route.useLoaderData();
-  if (!res.ok) return <BootError error={res.error} />;
+  if (!res.ok) return <BootError error={res.error} missing={res.missing} />;
   const details = useDetails();
   const ds = Object.values(res.boot.datasets).filter((d) => d.dataset !== "geo" && d.dataset !== "around");
   return (
