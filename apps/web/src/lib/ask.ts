@@ -42,7 +42,7 @@ export async function askQuestion(q: string, context: Record<string, string | nu
 
 const tractName = (places: Places | undefined, id: string) => {
   const t = places?.tract[id];
-  if (!t) return places?.nta[id]?.[0] ?? id;
+  if (!t) return places?.nta[id]?.[0] ?? (/^\d{5}$/.test(id) ? `ZIP ${id}` : id);
   return `${t[0].replace("Census tract", "Tract")}, ${places?.nta[t[1]]?.[0] ?? t[2]}`;
 };
 
@@ -108,7 +108,7 @@ export async function valuesFor(boot: Boot, places: Places, raw: Record<string, 
     const ev = m ? await eventFrame(m, search.year ?? 9999, search.cat, undefined, whereStep(search.steps) ? search.level : undefined) : undefined;
     if (!ev) return {};
     const join = await joinFor(boot, search, places, { level: ev.level, ids: ev.frame.ids, values: ev.frame.areas.map((x) => x.value), kind: "count", label: ev.unit }, working);
-    return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : ev.level === "tract" ? working : undefined, placeName, places, join });
+    return slotValues({ search, r, ev, working: join && join.cmp !== "vs" ? join.lit : withinAt(ev.level, working, places), placeName, places, join });
   }
   const e = r.info.entry;
   const cur = e.slices[r.year]?.[r.basis];

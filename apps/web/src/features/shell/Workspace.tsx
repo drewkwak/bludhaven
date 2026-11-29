@@ -147,19 +147,22 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
   const [listHover, setListHover] = useState<string | null>(null);
   // Superlative questions: the ten highest or lowest tracts (inside the focus, if any) are lit.
+  // A dataset drawn by neighborhood or ZIP code is ranked at its own level; a focus becomes the
+  // areas at that level that its tracts fall in.
+  const evWorking = useMemo(() => (evFrame && !joinLit ? withinAt(evFrame.level, working, places) : working), [evFrame?.level, working, joinLit, places]);
   const ranked = useMemo(() => {
-    if (search.rank && evFrame?.level === "tract") {
+    if (search.rank && evFrame) {
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value, a: evFrame.frame.areas[i]! }))
-        .filter((x) => x.v != null && x.v > 0 && (!inside || inside.has(x.id)));
+        .filter((x) => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
       xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
       return xs.slice(0, 10);
     }
-    if (!search.rank || !fr || !r || evFrame) return undefined;
+    if (!search.rank || !fr || !r) return undefined;
     const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
       .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
     xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
     return xs.slice(0, 10);
-  }, [search.rank, fr, inside, r?.lens, evFrame]);
+  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -167,7 +170,15 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const rankedKey = ranked?.map((x) => x.id).join() ?? "";
   useEffect(() => {
     if (!ranked?.length || !places || search.sel.length) return;
-    const pts = ranked.map((x) => places.tract[x.id]).filter((t) => !!t).map((t) => [t![3], t![4]] as const);
+    const at = (id: string): readonly [number, number] | undefined => {
+      const t = places.tract[id];
+      if (t) return [t[3], t[4]];
+      const n = places.nta[id];
+      if (n) return [n[2], n[3]];
+      return places.zip?.[id];
+    };
+    const pts = ranked.map((x) => at(x.id)).filter((p): p is readonly [number, number] => !!p);
+    if (!pts.length) return;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     stage.current?.fitBox([Math.min(...xs) - 0.01, Math.min(...ys) - 0.008, Math.max(...xs) + 0.01, Math.max(...ys) + 0.008]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,7 +198,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
@@ -242,7 +253,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
-  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, join: joined }) : {}),
+  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
   // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
   const answer = ask?.status === "done" ? ask.answer : undefined;
@@ -263,7 +274,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second]);
   const askNext = useMemo((): Next[] => {

@@ -3,6 +3,7 @@ import { checkHeadline, DEFAULT_SEARCH, parseSearch, type AskAnswer, type ViewSe
 import { bodyData, layoutOf, localAnswer, modelFollowups, nextViews, spreadRanks, suggestedLayer } from "../src/lib/answer";
 import { askQuestion } from "../src/lib/ask";
 import type { Frame, Resolved } from "../src/lib/view";
+import type { EventFrame } from "../src/lib/eventFrame";
 
 const how = { route: "decision" as const, models: [], cost: 0, ms: 1 };
 const answer = (search: Record<string, string | number>, extra: Partial<AskAnswer> = {}): AskAnswer => ({ search, headline: "", assumptions: [], followups: [], how, ...extra });
@@ -66,6 +67,15 @@ describe("answer numbers come from the frame", () => {
     expect(spreadRanks([5, 5, 5, 9], ["c", "a", "b", "d"])).toEqual([2 / 3, 0, 1 / 3, 1]);
     expect([d.yUnit, d.xUnit]).toEqual(["count", "pct"]);
     expect(bodyData("scatter", { search: s(), r: r("amount"), join: { pairs: pairs.slice(0, 5), rho: null, level: "tract", a: { kind: "count", label: "x" }, b: { kind: "count", label: "y" } } })).toBeUndefined();
+  });
+  test("a count drawn by ZIP code is scoped by ZIP codes", () => {
+    const ev = { dataset: "311", level: "zip", year: 2025, period: "2025", unit: "requests", categories: [], years: [2025],
+      frame: { ids: ["10451", "10452", "11201"], areas: [area(10), area(30), area(60)], breaks: [] } } as unknown as EventFrame;
+    const d = bodyData("figure", { search: s(), r: r("amount"), ev, working: new Set(["10451", "10452"]) });
+    if (d?.kind !== "figure") throw new Error("not figure");
+    expect(d.value).toBe(40);
+    expect(d.share).toBe(0.4);
+    expect(d.areaWord).toBe("ZIPs");
   });
   test("nothing to show until the data loads", () => {
     expect(bodyData("figure", { search: s(), r: r("amount") })).toBeUndefined();
