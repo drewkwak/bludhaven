@@ -39,3 +39,17 @@ export function sunDays(now = new Date()): SunDayChoice[] {
     { key: "jun", label: "Jun 21", note: "longest day", day: `${y}-06-21` },
   ];
 }
+
+/**
+ * The clock minute that tells a day's story: with "loss", the middle of the stretch where the planned
+ * buildings take sun from the most floors; with "sun" (or when they take none), the middle of the stretch
+ * with the most floors in sun.
+ */
+export function telling(d: { minutes: readonly number[]; floors: readonly (readonly number[])[]; kept: readonly (readonly number[])[] | null }, aim: "sun" | "loss"): number {
+  const at = (k: number) => d.floors.reduce((n, f, i) => n + (aim === "loss" && d.kept ? (f[k] ?? 0) - (d.kept[i]?.[k] ?? 0) : (f[k] ?? 0)), 0);
+  const score = d.minutes.map((_, k) => at(k));
+  const best = Math.max(0, ...score);
+  if (best === 0) return aim === "loss" ? telling(d, "sun") : Math.round((d.minutes[0]! + d.minutes[d.minutes.length - 1]!) / 20) * 10;
+  const ks = score.flatMap((v, k) => (v === best ? [k] : []));
+  return d.minutes[ks[Math.floor(ks.length / 2)]!]!;
+}

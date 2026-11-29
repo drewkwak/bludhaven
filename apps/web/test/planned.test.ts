@@ -103,3 +103,16 @@ test("sunlight and new-building questions about a building open its Sunlight sec
     expect([q, plannedQuestion(q)]).toEqual([q, false]);
   expect(sunHref("3018520001", "475 Tompkins Ave")).toBe("/b/3018520001?a=475+Tompkins+Ave#sunlight");
 });
+
+test("the sun view opens on the moment that shows the point", async () => {
+  const { telling } = await import("../src/features/dossier/stage/hologram/days");
+  const minutes = [600, 610, 620, 630, 640, 650];
+  // Floor 1 is in sun 600-640, floor 2 all day; the planned building takes floor 1's sun at 620-630 and floor 2's at 630.
+  const floors = [[1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]];
+  const kept = [[1, 1, 0, 0, 1, 0], [1, 1, 1, 0, 1, 1]];
+  expect(telling({ minutes, floors, kept }, "loss")).toBe(630);
+  // Most floors in sun from 600 to 640: the middle of that stretch.
+  expect(telling({ minutes, floors, kept: null }, "sun")).toBe(620);
+  // A planned building that takes nothing falls back to the sunniest moment.
+  expect(telling({ minutes, floors, kept: floors }, "loss")).toBe(620);
+});

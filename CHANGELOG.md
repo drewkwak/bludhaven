@@ -96,6 +96,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 11:40 — Planned buildings in the Sun view
 ## 2026-11-29 12:10 — Sunlight on every building page, and what's going up next door
 
+- The Sun view opens at the moment that makes the point: the middle of the sunniest stretch, or, from
+  "See what it would take", when the planned building takes the most sun. The owner card steps
+  off the 3D view while the sun is shown, so it no longer covers a planned building to the west.
 - A building page now says how much sun it gets without any clicks: "Top floor: about 9 hours of
   direct sun. Ground floor: about 7½ hours", on Dec 21, the shortest day. The 3D view's switch
   says "Sunlight" instead of "Sun".

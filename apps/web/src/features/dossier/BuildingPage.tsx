@@ -26,7 +26,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
+import { nyMinuteNow, sunDays, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 
@@ -364,15 +364,23 @@ function useSun() {
   const briefDay = days.find((d) => d.key === "dec")!.day;
   const day = days.find((d) => d.key === key)!.day;
   const d = got && got.day === day ? got : null;
+  // Opened from the Sunlight box or a sunlight question: the clock goes to the moment that shows the point
+  // (the most floors in sun, or the most sun the planned building would take), not to the time it is now.
+  const [aim, setAim] = useState<"sun" | "loss" | null>(null);
   // A day that arrives with the clock outside daylight starts at its middle.
   useEffect(() => {
-    if (d && (minute < d.sunrise || minute > d.sunset)) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
+    if (!d) return;
+    if (aim && d.day === briefDay && (aim === "sun" || d.kept)) {
+      setMinute(telling(d, aim));
+      setAim(null);
+    } else if (minute < d.sunrise || minute > d.sunset) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   // Open the sun view on the shortest day, with or without the planned buildings, and bring the stage into view.
   const open = (withPlans: boolean) => {
     setMode("sun");
     setKey("dec");
     setPlans(withPlans);
+    setAim(withPlans ? "loss" : "sun");
     document.getElementById("stage")?.scrollIntoView({ block: "nearest" });
   };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
@@ -380,6 +388,7 @@ function useSun() {
     if (location.hash === "#sunlight") {
       setMode("sun");
       setKey("dec");
+      setAim("sun");
     }
   }, []);
   return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, open };
@@ -424,7 +433,8 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       {map ? (
         <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
-      {net || own ? (
+      {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
+      {(net || own) && mode !== "sun" ? (
         <div {...stylex.props(s.over)}>
           <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span><span>{lotsText((net ?? own)!.n)}</span></div>
           {net ? (
