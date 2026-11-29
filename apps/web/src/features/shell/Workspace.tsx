@@ -247,8 +247,12 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       if (!evFrame.rankable) return [];
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
-      const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
-      return rankTop(rs, search.rank).rows;
+      // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
+      if (rates && rankPer) {
+        const rs = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
+        return rankTop(rs.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+      }
+      return rankTop(xs, search.rank).rows;
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
