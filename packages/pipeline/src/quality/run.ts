@@ -17,7 +17,9 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB, rebuildRoot } from "../publish/publish";
 import type { Store } from "../publish/store";
-import { CENSUS_SENTINELS, detectCap, extremeMedians, gaps, isCoarse, isStale, pileups, reportingBreaks, spikes, unreliableAreas } from "./checks";
+import { rawDir, type PartMeta } from "../sources/points/pull";
+import { POINT_SOURCES } from "../sources/points/sources";
+import { CENSUS_SENTINELS, dayHeaping, detectCap, extremeMedians, gaps, isCoarse, isStale, pileups, reportingBreaks, spikes, unreliableAreas } from "./checks";
 
 const LEVELS = ["tract", "nta", "zip"] as const;
 type Level = (typeof LEVELS)[number];
@@ -40,6 +42,8 @@ interface WarehouseFacts {
   negatives: Map<string, string[]>;
   /** "<ds>|<measure>|<level>|<year>" -> the source's yearly total over the map's places, negatives left out, and how many places were below zero. */
   totals: Map<string, { pos: number; neg: number }>;
+  /** Dataset -> records by day of the month in the last full year, summed over its pulls (ADR 0022). */
+  days?: Map<string, { column: string; year: number; counts: number[] }>;
   shared: Map<string, { source: string; with: string[] }[]>;
 }
 
@@ -61,10 +65,14 @@ async function warehouseFacts(d: Duck, ids: Record<Level, string[]>, nowYear: nu
     WHERE value IN (${CENSUS_SENTINELS.join(",")}) GROUP BY ALL ORDER BY ALL`);
   const years = await d.all<{ ds: string; years: number[]; n: number }>(`SELECT ds, list(DISTINCT yr ORDER BY yr) "years", count(*)::INT n FROM o WHERE yr < 1902 OR yr > ${nowYear + 1} GROUP BY ds`);
   const neg = await d.all<{ ds: string; measure: string }>(`SELECT DISTINCT ds, measure FROM o WHERE value < 0 AND geo_type IN ('tract','nta','zip') ORDER BY ALL`);
-  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`SELECT o.ds, o.measure, o.geo_type lv, o.yr,
-      sum(greatest(o.value, 0))::DOUBLE pos, count(*) FILTER (WHERE o.value < 0)::INT neg FROM o
-      JOIN ids ON ids.lv = o.geo_type AND ids.id = o.geo_id
-      WHERE o.geo_vintage = 2020 AND o.month IS NULL AND o.yr IS NOT NULL AND o.value IS NOT NULL GROUP BY ALL`);
+  // Only the newest build's observations: an older build's files (a year counted while it was still
+  // "to date") can sit beside the current ones and would double that year.
+  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`
+    WITH cur AS (SELECT * FROM o QUALIFY coalesce(source_version, '') = max(coalesce(source_version, '')) OVER (PARTITION BY ds))
+    SELECT cur.ds, cur.measure, cur.geo_type lv, cur.yr,
+      sum(greatest(cur.value, 0))::DOUBLE pos, count(*) FILTER (WHERE cur.value < 0)::INT neg FROM cur
+      JOIN ids ON ids.lv = cur.geo_type AND ids.id = cur.geo_id
+      WHERE cur.geo_vintage = 2020 AND cur.month IS NULL AND cur.yr IS NOT NULL AND cur.value IS NOT NULL GROUP BY ALL`);
   const shared = await d.all<{ source: string; dss: string[] }>(`SELECT src AS source, list(DISTINCT ds ORDER BY ds) dss FROM o WHERE src NOT LIKE 'acs%' GROUP BY src HAVING count(DISTINCT ds) > 1 ORDER BY src`);
   const sharedBy = new Map<string, { source: string; with: string[] }[]>();
   for (const s of shared) for (const ds of s.dss) (sharedBy.get(ds) ?? sharedBy.set(ds, []).get(ds)!).push({ source: s.source, with: s.dss.filter((x) => x !== ds) });
@@ -161,8 +169,8 @@ export function judgeCube(entry: Pick<CubeEntry, "unit" | "measure" | "periods" 
  * net loss read as 65,534) or were cut at the cell's limit. Places below zero have no value in the
  * cube, so the source's total leaves them out too. Dollar cubes (medians) don't add up and are skipped.
  */
-export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale">, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
-  if (!source || entry.unit === "usd") return null;
+export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale"> & { measure?: string }, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
+  if (!source || entry.unit === "usd" || /\b(median|mean|average|avg|rate|share|pct|eui)/i.test(entry.measure ?? "")) return null;
   const y = cube.years.find((x) => x.year === year);
   if (!y) return null;
   const scale = entry.scale ?? 1;
@@ -244,7 +252,7 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
         areas: areas.slice(0, MAX_AREAS),
         summary: `${areas.length === 1 ? `One ${ID_LEVEL[level]} ${what}` : `${plural(areas.length, ID_LEVEL[level])}: each ${what}`} (${ys.length === 1 ? ys[0] : `${ys[0]}–${ys.at(-1)}`}); kept on the map, left out of ranks.` });
     }
-    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`));
+    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`), v.latest);
     if (off) issues.push({ check: "scale", severity: "warn", measure: meas, level, year: v.latest,
       summary: `The published ${ID_LEVEL[level]} cells add up to ${Math.round(off.cube).toLocaleString("en-US")}, but the source's ${ID_LEVEL[level]} values add up to ${Math.round(off.source).toLocaleString("en-US")}: the cube misreports this measure (cells wrapped or cut), so don't use it until it is rebuilt.` });
     if (v.coarse) (coarseAt.get(meas) ?? coarseAt.set(meas, new Set()).get(meas)!).add(level);
@@ -297,8 +305,28 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
   for (const meas of facts.negatives.get(ds) ?? [])
     issues.push({ check: "scale", severity: "hold", measure: meas, summary: `The source has negative values (losses), which a cube cell can't hold: those places have no value and are held out of ranks. Where the dataset publishes gains and losses as their own measures, use those.` });
 
-  const quality: DatasetQuality = { version: QUALITY_VERSION, checked_at: new Date().toISOString(), ...(latest ? { latest: String(latest) } : {}), ...(stale ? { stale } : {}), measures, issues };
+  const dd = facts.days?.get(ds);
+  const heap = dd ? dayHeaping(dd.counts, dd.year) : undefined;
+  const dates = dd && heap?.days.length ? { column: dd.column, year: dd.year, heaped_days: heap.days, excess_share: heap.excess } : undefined;
+  if (dates) issues.push({ check: "heaping", severity: "warn", year: dates.year,
+    summary: `${Math.round(dates.excess_share * 1000) / 10}% of ${dates.year}'s records sit on day${dates.heaped_days.length > 1 ? "s" : ""} ${dates.heaped_days.join(", ")} of the month beyond the calendar's share: reports with no real date get that day. Monthly and yearly counts are fine; don't read anything by day there.` });
+  const quality: DatasetQuality = { version: QUALITY_VERSION, checked_at: new Date().toISOString(), ...(latest ? { latest: String(latest) } : {}), ...(stale ? { stale } : {}), measures, issues, ...(dates ? { dates } : {}) };
   return { quality, cubes, cubesChanged };
+}
+
+/** Each dated points dataset's day-of-month counts from its pulls' meta, summed over parts of the same year. */
+async function dayFacts() {
+  const out = new Map<string, { column: string; year: number; counts: number[] }>();
+  for (const s of POINT_SOURCES) for (const p of s.parts) {
+    const f = Bun.file(`${rawDir(p)}/meta.json`);
+    if (!(await f.exists())) continue;
+    const days = ((await f.json()) as PartMeta).days;
+    if (!days) continue;
+    const cur = out.get(s.dataset);
+    if (!cur) out.set(s.dataset, { ...days, counts: [...days.counts] });
+    else if (cur.year === days.year) days.counts.forEach((n, i) => (cur.counts[i]! += n));
+  }
+  return out;
 }
 
 /** JSON with sorted keys: a decoded manifest comes back in schema order, not insertion order. */
@@ -321,6 +349,7 @@ export async function runQuality(args: string[] = []) {
   const d = await Duck.open();
   const facts = await warehouseFacts(d, ids, nowYear);
   d.close();
+  facts.days = await dayFacts();
 
   const report: QualityReport = { version: QUALITY_VERSION, generated_at: new Date().toISOString(), datasets: {}, totals: {} };
   let published = 0;

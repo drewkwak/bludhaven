@@ -22,9 +22,17 @@ const clefFailed = (a: AskAnswer) => (a.how.steps ?? []).some((s) => /Clef-flash
 test("Ask, from the search bar, answers through the models over the full catalog", async ({ page }) => {
   await open(page, "/");
   await mapReady(page);
-  // The body is read as soon as the response arrives: once the answer moves the page, the browser
+  // The body is taken in the route, not from the browser: once the answer moves the page, the browser
   // may already have dropped it ("No data found for resource"), which failed this test now and then.
-  const answer = page.waitForResponse((r) => r.url().endsWith("/api/v1/ask") && r.request().method() === "POST").then((r) => r.text());
+  let got!: (text: string) => void;
+  const answer = new Promise<string>((r) => (got = r));
+  await page.route("**/api/v1/ask", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const res = await route.fetch();
+    const body = await res.text();
+    got(body);
+    await route.fulfill({ response: res, body });
+  });
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
   // The browser asks for a stream (application/x-ndjson): plain-words steps, then the answer.
