@@ -11,6 +11,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   eastern halves: the Where chip reads "Bushwick", no comparison follows the verdict, and the map draws on phones.
 - On a building's page, "is this a good building to rent in?" or "should I rent here?" answers with
   that building's verdict, instead of the citywide rent map.
+- "Illegal parking hotspots" ranks places by how many reports were made there, with the rate per
+  resident beside each, so a tract of offices no longer reads as 49 times its neighbors. "Worst for
+  residents" keeps the order per resident.
 - The safety verdict counts pedestrians hurt by cars again; the crash set publishes them as their own
   count, which the map and the per-resident ranks now read instead of falling back to all crashes.
 

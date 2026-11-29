@@ -2,10 +2,12 @@
 // dataset's category, or the whole dataset, ranked by place per 1,000 residents. Each row keeps the
 // count beside the rate, and says what the place's calls are made of: the asked category's share of
 // all the place's records against the city's share, or, with no category asked, its largest kind.
+// "Hotspots" are where the reports are (QA-82): ranked by count, with the rate per resident beside,
+// since a tract of offices and few residents reads as many times its neighbors per resident.
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import { grainFor, topCategory, type Grain } from "../../lib/categoryRank";
+import { byCountAsked, grainFor, topCategory, type Grain } from "../../lib/categoryRank";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { eventFrame, type EventFrame } from "../../lib/eventFrame";
 import { railScale } from "../../lib/rail";
@@ -33,14 +35,20 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     const [ef, all] = await Promise.all([eventFrame(man, 9999, cat, undefined, level), cat ? eventFrame(man, 9999, undefined, undefined, level) : undefined]);
     if (!ef || ef.level !== level || (cat && ef.cat !== cat)) return null;
     const mine = counts(ef), total = all ? counts(all) : mine;
-    const rows = ratesPer(acs, level, "residents", [...mine].map(([id, v]) => ({ id, v }))).sort((a, b) => b.score - a.score);
+    const rated = ratesPer(acs, level, "residents", [...mine].map(([id, v]) => ({ id, v })));
+    const byCount = byCountAsked(q);
+    const rateOf = new Map(rated.map((r) => [r.id, r.v]));
+    const rows = byCount
+      ? [...mine].filter(([, n]) => n > 0).map(([id, n]) => ({ id, n, v: n, rate: rateOf.get(id) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id))
+      : rated.sort((a, b) => b.score - a.score).map((r) => ({ id: r.id, n: r.n, v: r.v, rate: r.v as number | undefined }));
     // With no category asked, what each listed place's records mostly are.
     const byCat = !cat && ef.categories.length
       ? (await Promise.all(ef.categories.map(async (c) => { const f = await eventFrame(man, 9999, c.key, undefined, level); return f?.cat === c.key ? { key: c.key, label: c.label, v: counts(f) } : null; }))).filter((x): x is NonNullable<typeof x> => !!x)
       : [];
     const values = rows.map((r) => r.v);
+    const rates = rated.map((r) => r.v).sort((a, b) => a - b);
     return {
-      level, rows, total, byCat, period: ef.period, label: ef.catLabel, noun: ef.unit.split(".")[0] || "records",
+      level, rows, byCount, typicalRate: rates.length ? rates[rates.length >> 1]! : 0, total, byCat, period: ef.period, label: ef.catLabel, noun: ef.unit.split(".")[0] || "records",
       cityShare: cat ? sum(mine) / Math.max(1, sum(total)) : undefined,
       typical: values.length ? values.slice().sort((a, b) => a - b)[values.length >> 1]! : 0, scale: railScale(values),
     };
@@ -61,13 +69,16 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
   return (
     <Answer
       label={`Most ${what}`}
-      kick={`Rank · ${what} · per 1,000 residents · ${WORD[level]}${d ? ` · ${d.period}` : ""}`}
-      headline={top && d ? (
+      kick={`Rank · ${what} · ${d?.byCount ? "count" : "per 1,000 residents"} · ${WORD[level]}${d ? ` · ${d.period}` : ""}`}
+      headline={top && d?.byCount ? (
+        <>{name(top.id)} has the most {what}: {count(top.n)} in {d.period}{top.rate != null && d.typicalRate ? `, ${num(top.rate)} per 1,000 residents against ${num(d.typicalRate)} for the typical ${ONE[level]}` : ""}{topShare != null && d.cityShare ? `. They are ${pc(topShare)} of its ${d.noun}, against ${pc(d.cityShare)} citywide` : ""}.</>
+      ) : top && d ? (
         <>{name(top.id)} has the most {what} per resident: {num(top.v)} per 1,000 residents in {d.period}, {count(top.n)} in all{d.typical ? `, ${num(top.v / d.typical)} times the typical ${ONE[level]}` : ""}{topShare != null && d.cityShare ? `. They are ${pc(topShare)} of its ${d.noun}, against ${pc(d.cityShare)} citywide` : ""}.</>
       ) : `Most ${what}`}
       lede={d === undefined ? "Reading the counts and the census…" : d === null ? `${cat ? "This category isn't" : "These counts aren't"} published by ${ONE[level]}, or residents per place (the ACS set) aren't yet.`
+        : d.byCount ? `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} ordered by how many ${what} were made there in ${d.period}: a hotspot is where the reports are, whoever lives there. Beside each count is the rate per 1,000 residents, which reads high where offices or traffic outnumber residents. Ask "where is it worst for residents" for the order per resident.`
         : `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} ordered by ${what} per 1,000 residents in ${d.period}, among ${count(d.rows.length)} with 500 residents or more, ranked with each place weighed toward the city's rate by a typical ${ONE[level]}'s worth of residents, so a small place needs a large count to lead. Under each name, the count and ${cat ? "the share of all the place's records that are this kind, against the city's share: a high share means it stands out there, not only that the place is busy." : "the kind it has most of, as a share of all its records."} The rail is every ${ONE[level]}: the notch is the median.`}
-      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 2,000 residents. Counts are reports made, not verified events.` : undefined}
+      note={d?.rows.length ? `${d.byCount ? "Counts follow where people are, live or work. " : ""}Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 2,000 residents. Counts are reports made, not verified events.` : undefined}
       next={ask && top ? [
         { label: `Is it rising in ${name(top.id).split(" · ").pop()}?`, go: () => ask(`is ${what} going up in ${level === "tract" ? places?.nta[places.tract[top.id]?.[1] ?? ""]?.[0] ?? name(top.id) : name(top.id)}`) },
         ...(level !== "zip" ? [{ label: level === "nta" ? "By census tract" : "By neighborhood", go: () => ask(`${level === "nta" ? "hotspots of" : "neighborhoods with the most"} ${what}`) }] : []),
@@ -76,7 +87,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
       {d?.rows.length ? (
         <>
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
-            <span /><span {...stylex.props(s.hcol)}>Per 1,000</span>
+            <span /><span {...stylex.props(s.hcol)}>{d.byCount ? "Count" : "Per 1,000"}</span>
           </div>
           <ol {...stylex.props(s.rows)}>
             {d.rows.slice(0, SHOWN).map((r, i) => (
@@ -85,10 +96,10 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{i + 1}. {name(r.id)}</span>
                   </span>
-                  <span {...stylex.props(s.sub)}>{[count(r.n), sub(r.id)].filter(Boolean).join(" · ")}</span>
+                  <span {...stylex.props(s.sub)}>{[d.byCount ? (r.rate != null ? `${num(r.rate)} per 1,000 residents` : "few residents") : count(r.n), sub(r.id)].filter(Boolean).join(" · ")}</span>
                   <span {...stylex.props(s.cell)}>
-                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{num(r.v)}</span>
-                    <Rail scale={d.scale} value={r.v} strong={i === 0} title={`${num(r.v)} per 1,000 residents; typical ${ONE[level]} ${num(d.typical)}`} />
+                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{d.byCount ? count(r.n) : num(r.v)}</span>
+                    <Rail scale={d.scale} value={r.v} strong={i === 0} title={d.byCount ? `${count(r.n)} ${what}; typical ${ONE[level]} ${count(d.typical)}` : `${num(r.v)} per 1,000 residents; typical ${ONE[level]} ${num(d.typical)}`} />
                   </span>
                 </button>
               </li>
