@@ -1,0 +1,123 @@
+// Questions Ask answers from the screen and the address index, with no model call (ADR 0015):
+// a building named by its address, "this building" when one is on screen, and two addresses to
+// compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
+// One building opens its own page at the section that answers, or the home view for its surroundings.
+import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
+import type { Boot } from "./boot";
+import { bblOfAddress, networkOfLot } from "./building";
+import { profileQuestion } from "./profile";
+
+const SUFFIX = "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
+/** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
+const ADDRESS_RE = new RegExp(String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`, "gi");
+
+/** Up to `max` addresses in a question, in the order asked. */
+export function addressesIn(q: string, max = 4): string[] {
+  const out: string[] = [];
+  for (const m of q.matchAll(ADDRESS_RE)) {
+    const a = m[1]!.replace(/\s+/g, " ").trim();
+    // "2019 to 2024 rent" or "311 complaints on 5th Ave" is not an address.
+    if (/^(19|20)\d\d\s/.test(a) || /^311\s/.test(a)) continue;
+    if (!out.some((x) => x.toLowerCase() === a.toLowerCase())) out.push(a);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
+/** The question is about the building on screen. */
+export const asksThisLot = (q: string) => THIS_LOT_RE.test(q);
+
+const COMPARE_RE = /\b(compare|vs\.?|versus|or|better|which (one|is))\b/i;
+
+export const lotQuery = (bbls: string[]): Query => ({
+  op: bbls.length > 1 ? "compare" : "profile",
+  entities: bbls.map((id): EntityRef => ({ kind: "lot", id })),
+  measures: [{ preset: "home" }],
+  time: { kind: "latest" },
+  norm: { kind: "raw" },
+});
+
+/**
+ * What a building question needs before it can open, decided without the network: the addresses
+ * to resolve, or the lot already on screen. Undefined when the question is not about a building.
+ */
+export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
+  const a = addressesIn(q);
+  if (a.length >= 2 && COMPARE_RE.test(q)) return { addresses: a.slice(0, 4) };
+  if (a.length === 1) return { addresses: a };
+  if (!a.length && onScreen && asksThisLot(q)) return { bbls: [onScreen] };
+  return undefined;
+}
+
+/**
+ * Where one building's question is answered. The home view (/compare) holds what is around the
+ * building: flood maps, schools, the nearest subway, noise and safety. The building page (/b) holds
+ * the building's own records, owner and sales; the anchor opens the section that answers.
+ */
+export function lotHref(q: string, bbl: string, homeView: string): string {
+  const s = q.toLowerCase();
+  if (/flood|storm|school|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
+    : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
+    : /stabiliz|regulated/.test(s) ? "stabilized"
+    : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
+    : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
+    : "";
+  return `/b/${bbl}${at ? `#${at}` : ""}`;
+}
+
+const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
+/** The landlords index's measures, by the words that ask for them. */
+export function landlordMeasure(q: string): string | undefined {
+  if (!LANDLORD_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  const s = q.toLowerCase();
+  return /evict/.test(s) ? "evict" : /court|litigat|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
+}
+/** "Does this landlord have a lot of violations?": a building's landlord against all landlords. */
+const THIS_LANDLORD_Q = /\b(landlord|owner|management|llc)s?\b.*\b(violation|complain|evict|court|su(e|ed|ing)|harass|bad|good|record|problem)|\b(violation|complain|evict|court|record)s?\b.*\b(landlord|owner)\b/i;
+export function thisLandlordMeasure(q: string): string | undefined {
+  if (!THIS_LANDLORD_Q.test(q) || !/\b(this|my|our|the|that)\b/i.test(q)) return undefined;
+  const s = q.toLowerCase();
+  return /evict/.test(s) ? "evict" : /court|harass|su(e|ed|ing)\b/.test(s) ? "litig" : /complain/.test(s) ? "hpdcomp" : "hpdviol";
+}
+export const networkQuery = (id: string, cat: string): Query => ({ op: "profile", entities: [{ kind: "network", id }], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+const SAFETY_Q = /\b(safest|safe|most dangerous|dangerous|least safe|unsafe)\b.*\b(neighbou?rhoods?|areas?|places?|parts? of|tracts?|zip codes?|zips?)\b/i;
+/** "Safest neighborhoods for families": felonies, shootings and pedestrians hurt, per resident. */
+export function safetyQuery(q: string): Query | undefined {
+  if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
+  return {
+    op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
+    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
+  };
+}
+export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
+
+/**
+ * The answer to a question Ask can give from the screen alone: a profile of the place on screen,
+ * or the home view for the buildings asked about. Undefined sends the question to the models,
+ * as does an address the index can't find. Loaded only when a question is asked.
+ */
+export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
+  Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  const prof = profileQuestion(q, c.search);
+  if (prof) return { kind: "query", query: prof };
+  const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
+  if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
+  if (sq0) return { kind: "query", query: sq0 };
+  const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;
+  if (tm) {
+    c.onStep("Finding the building's landlord network");
+    const net = await networkOfLot(c.boot, c.building!).catch(() => undefined);
+    if (net) return { kind: "query", query: networkQuery(net.id, tm) };
+  }
+  const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
+  if (!plan) return undefined;
+  c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
+  if (bbls.some((b) => !b)) return undefined;
+  const sq = serializeQuery(lotQuery(bbls as string[]));
+  const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
+  return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home) : home };
+}

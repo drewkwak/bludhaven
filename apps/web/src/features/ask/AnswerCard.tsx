@@ -38,10 +38,12 @@ export type AskState =
 /** A follow-up: a view that opens at once, or a question that goes back to Ask. */
 export type Next = { kind: "view"; label: string; patch: Partial<ViewSearch> } | { kind: "ask"; label: string };
 
-export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report, pool, onToken }: {
+export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report, pool, onToken, onHow }: {
   state: AskState; values: Partial<Record<Slot, string>>;
   layout?: Layout; body?: BodyData; next: Next[];
   onAsk: (q: string) => void; onView: (v: NextView) => void; onClose: () => void;
+  /** "How we got this" was opened (for the product events). */
+  onHow?: () => void;
   onHover: (id: string | null) => void; onPick: (id: string) => void;
   /** Renders a deep-analysis report in place of the single headline. */
   report?: (a: AskAnswer) => ReactNode;
@@ -72,7 +74,7 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
           <p {...stylex.props(s.msg)}>{state.error}</p>
         ) : (
           <Done a={state.answer} values={values} layout={layout ?? "figure"} body={body} next={next} onAsk={onAsk} onView={onView}
-            onHover={onHover} onPick={onPick} how={how} setHow={setHow} report={report} />
+            onHover={onHover} onPick={onPick} how={how} setHow={(v) => { if (v) onHow?.(); setHow(v); }} report={report} />
         )}
       </div>
       {pool && (state.status === "done" || state.status === "error") ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}

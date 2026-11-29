@@ -11,6 +11,7 @@ import { pubJson } from "../../lib/pub";
 import { INSIDE_SHARE, loadSet, type SetFile } from "../../lib/sets";
 import { Menu, type Item, type Section } from "../search/LensBar";
 import type { Nav } from "../shell/Workspace";
+import { profileQuery } from "../../lib/profileRef";
 
 /** dataset -> [year, count, count the year before, 1 when summed from tracts (ZIPs only)]. */
 type Row = Record<string, [year: number, n: number, prev: number | null, approx?: 1]>;
@@ -45,7 +46,7 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
     if (level === "tract" && boot.datasets.nycha && !set) void loadSet(boot.datasets.nycha).then((f) => !dead && setSet(f)).catch(() => {});
     return () => { dead = true; };
   }, [level]);
-  const go = (p: Partial<ViewSearch>) => { nav({ rank: undefined, steps: [], cat: undefined, ...p }, { push: true }); };
+  const go = (p: Partial<ViewSearch>) => { nav({ rank: undefined, steps: [], cat: undefined, query: undefined, ...p }, { push: true }); };
   const name = tract ? `${tract[0].replace("Census tract", "Tract")}, ${places?.nta[tract[1]]?.[0] ?? tract[2]}`
     : level === "nta" ? places?.nta[id]?.[0] ?? `Neighborhood ${id}` : level === "zip" ? `ZIP ${id}` : `Area ${id}`;
   const here = `${level}:${id}`;
@@ -56,7 +57,10 @@ export function AroundMenu({ at, boot, places, nav, search, onClose }: {
   const sections = (f: string): Section[] => {
     const out: Section[] = [];
     if (!f) {
-      const items: Item[] = [{ key: "open", label: `Open this ${WORD[level]}`, run: () => go({ sel: [here], level }) }];
+      const items: Item[] = [
+        { key: "open", label: `Open this ${WORD[level]}`, run: () => go({ sel: [here], level }) },
+        { key: "profile", label: "Everything here", sub: "What stands out, against every " + WORD[level], run: () => go({ sel: [here], level, query: profileQuery({ kind: level, id }) }) },
+      ];
       if (tract) items.push({ key: "nta", label: `Focus ${places?.nta[tract[1]]?.[0] ?? "its neighborhood"}`, run: () => go({ focus: `nta:${tract[1]}`, sel: [], level: "tract" }) });
       else items.push({ key: "focus", label: "Focus here", sub: "Its tracts lit, the rest dimmed", run: () => go({ focus: here, sel: [], level: "tract" }) });
       items.push({ key: "rent", label: "Rent here", sub: "Median gross rent", run: () => go({ layers: ["rent", "boro"], lens: "amount", sel: [here], level }) });

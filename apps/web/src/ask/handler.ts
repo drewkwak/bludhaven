@@ -2,7 +2,7 @@
 // model, then the small model only if needed. Every path ends in the same AskAnswer shape, and every
 // failure (cap reached, model down, nothing matched) still answers with the closest datasets.
 import { env } from "cloudflare:workers";
-import { ASK_MAX_CHARS, ASK_STREAM, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
+import { ASK_MAX_CHARS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
 import { serverPubFetch } from "../lib/pub.server";
 import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
@@ -12,6 +12,7 @@ import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL } from "./loop";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
+import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
 
 interface AskEnv {
   AI?: Ai;
@@ -81,7 +82,7 @@ export async function handleAsk(req: Request): Promise<Response> {
   const check = await humanCheck(req, sid);
   if (check) return check;
   if (!(req.headers.get("accept") ?? "").includes(ASK_STREAM)) {
-    const { answer, headers } = await answerAsk(req, body, q, () => {}, sid);
+    const { answer, headers } = await logged(body, q, sid, answerAsk(req, body, q, () => {}, sid));
     return Response.json(answer, { headers });
   }
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
@@ -92,12 +93,38 @@ export async function handleAsk(req: Request): Promise<Response> {
   // The first line goes out at once, so the browser knows the stream is live. (no-transform below
   // keeps a compressing proxy from holding the small lines back until the answer.)
   void send({ type: "step", text: "Reading the question" });
-  const work = answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid)
+  const work = logged(body, q, sid, answerAsk(req, body, q, (text) => void send({ type: "step", text }), sid))
     .then(({ answer }) => send({ type: "answer", answer }))
     .catch((err: unknown) => { console.error("ask stream failed", String(err)); return send({ type: "error", title: "Ask is unavailable right now" }); })
     .finally(() => w.close().catch(() => {}));
   void work;
   return new Response(readable, { headers: { "content-type": `${ASK_STREAM}; charset=utf-8`, "cache-control": "no-store, no-transform", ...sessionCookie(sid) } });
+}
+
+type Answered = { answer: AskAnswer; headers?: Record<string, string>; why?: string; version?: string };
+
+/**
+ * Every question goes into the question log (ADR 0017) with what became of it, and its answer
+ * carries the row's qid so follow-up and drill-down clicks join back to it. A failure is logged too.
+ */
+async function logged(body: AskRequest, q: string, sid: string, work: Promise<Answered>): Promise<Answered> {
+  const qid = newQid();
+  const via = body.via && ASK_VIAS.includes(body.via) ? body.via : "";
+  const session = await sessionHash(sid);
+  try {
+    const r = await work;
+    const a = r.answer;
+    const { outcome, reason } = outcomeOf(a, r.why);
+    logQuestion({
+      q, outcome, reason, route: a.how.route, grammar: grammarOf(a.search), place: placeOf(a.search), models: a.how.models, session, qid, via,
+      deep: body.deep === true, version: r.version ?? LOGIC, ms: a.how.ms, cost: a.how.cost, units: a.how.cost > 0 ? Math.max(1, Math.ceil(a.how.cost / POOL.question)) : 0,
+      followups: a.followups.length,
+    });
+    return { ...r, answer: { ...a, how: { ...a.how, qid } } };
+  } catch (err) {
+    logQuestion({ q, outcome: "error", reason: "down", route: "fallback", session, qid, via, deep: body.deep === true, version: LOGIC });
+    throw err;
+  }
 }
 
 /**
@@ -131,7 +158,7 @@ const ipOf = (req: Request) => req.headers.get("cf-connecting-ip")?.replace(/^([
 const sessionOf = (req: Request) => /(?:^|;\s*)bh_s=([a-f0-9-]{36})/.exec(req.headers.get("cookie") ?? "")?.[1] ?? crypto.randomUUID();
 const sessionCookie = (sid: string) => ({ "set-cookie": `bh_s=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure` });
 
-async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<{ answer: AskAnswer; headers?: Record<string, string> }> {
+async function answerAsk(req: Request, body: AskRequest, q: string, step: (text: string) => void, sidIn?: string): Promise<Answered> {
   const t0 = Date.now();
   const e = env as unknown as AskEnv;
   const previous = body.context ? new URLSearchParams(Object.entries(body.context).map(([k, v]) => [k, String(v)])).toString().slice(0, 400) : undefined;
@@ -143,22 +170,22 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
-    return { answer: { ...a, how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 } } };
+    return { answer: { ...a, how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 } }, version: `${LOGIC}|${cat.version}` };
   }
 
   const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => ({
     search: {}, headline: "", assumptions: [], followups: suggestions(cat, q), message, how: { route, models: [], cost: 0, ms: Date.now() - t0 },
   });
-  if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year.") };
+  if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };
 
   const sid = sidIn ?? sessionOf(req);
   const ip = ipOf(req);
   const headers = sessionCookie(sid);
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
-    if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers };
+    if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
     const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the pool" : "You've asked a lot today";
-    return { answer: fallback(`${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`), headers };
+    return { answer: fallback(`${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`), headers, why: seat.reason };
   }
 
   const models: string[] = [];
@@ -172,6 +199,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return out;
   };
   let answer: AskAnswer;
+  let failed: string | undefined;
+  const version = `${LOGIC}|${cat.version}`;
   if (deep) {
     try {
       const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
@@ -186,11 +215,12 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       else answer = { ...fallback("The analysis couldn't be put together from our data. These datasets come closest."), how };
     } catch (err) {
       console.error("ask deep failed", String(err));
+      failed = "down";
       answer = { ...fallback("Deep analysis is unavailable right now."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
     }
     await ledger.settle(seat.id!, cost);
     if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
-    return { answer, headers };
+    return { answer, headers, why: failed, version };
   }
   try {
     const d = await decide(run, cat, q, previous);
@@ -218,11 +248,12 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     }
   } catch (err) {
     console.error("ask failed", String(err));
+    failed = "down";
     answer = { ...fallback("Ask is unavailable right now. These datasets match your words."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
   }
   await ledger.settle(seat.id!, cost);
   if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
-  return { answer, headers };
+  return { answer, headers, why: failed, version };
 }
 
 /**

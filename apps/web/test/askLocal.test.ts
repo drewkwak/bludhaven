@@ -1,0 +1,74 @@
+import { describe, expect, test } from "bun:test";
+import { addressesIn, lotHref, lotPlan, lotQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { multiRanked } from "../src/lib/profileRef";
+
+describe("building questions without a model", () => {
+  test("addresses", () => {
+    expect(addressesIn("Is 123 Main St a good building to rent in?")).toEqual(["123 Main St"]);
+    expect(addressesIn("Compare 475 Tompkins Ave and 300 Jefferson Ave")).toEqual(["475 Tompkins Ave", "300 Jefferson Ave"]);
+    expect(addressesIn("evictions at 30-12 31st Street in Astoria")).toEqual(["30-12 31st Street"]);
+    expect(addressesIn("who owns 1 Broadway")).toEqual(["1 Broadway"]);
+    expect(addressesIn("650 W 42nd St heat complaints")).toEqual(["650 W 42nd St"]);
+    expect(addressesIn("rent from 2019 to 2024 in Harlem")).toEqual([]);
+    expect(addressesIn("Where are the most 311 complaints about noise?")).toEqual([]);
+    expect(addressesIn("311 complaints on Main St")).toEqual([]);
+  });
+  test("plans", () => {
+    expect(lotPlan("Compare 475 Tompkins Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["475 Tompkins Ave", "300 Jefferson Ave"] });
+    expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
+    expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
+    expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
+    expect(lotPlan("How far is the nearest subway?", "3018350041")).toEqual({ bbls: ["3018350041"] });
+    expect(lotQuery(["1", "2"]).op).toBe("compare");
+    expect(lotQuery(["1"])).toMatchObject({ op: "profile", entities: [{ kind: "lot", id: "1" }], measures: [{ preset: "home" }] });
+  });
+});
+
+describe("landlord questions", () => {
+  test("measure by words", async () => {
+    const { landlordMeasure } = await import("../src/lib/askLocal");
+    expect(landlordMeasure("Worst landlords in NYC")).toBe("hpdviol");
+    expect(landlordMeasure("Which landlords file the most evictions?")).toBe("evict");
+    expect(landlordMeasure("Which landlords are sued most in housing court?")).toBe("litig");
+    expect(landlordMeasure("Does this landlord have a lot of violations?")).toBeUndefined();
+    expect(landlordMeasure("Where is rent rising fastest?")).toBeUndefined();
+  });
+});
+
+describe("lotHref", () => {
+  const home = "/compare?e=lot%3A3018350041";
+  test("opens the building page at the section that answers", () => {
+    expect(lotHref("Who owns this building, and what else do they own?", "3018350041", home)).toBe("/b/3018350041#network");
+    expect(lotHref("What did this building last sell for?", "3018350041", home)).toBe("/b/3018350041#sales");
+    expect(lotHref("Are there bedbug reports at this address?", "3018350041", home)).toBe("/b/3018350041#strip");
+    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
+  });
+  test("opens the home view for what is around the building", () => {
+    expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(home);
+    expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(home);
+    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
+  });
+});
+
+describe("thisLandlordMeasure", () => {
+  test("asks about the landlord of the building on screen", () => {
+    expect(thisLandlordMeasure("Does this landlord have a lot of violations?")).toBe("hpdviol");
+    expect(thisLandlordMeasure("Does my landlord evict a lot of tenants?")).toBe("evict");
+    expect(thisLandlordMeasure("Has the owner been taken to housing court?")).toBe("litig");
+    expect(thisLandlordMeasure("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(thisLandlordMeasure("Worst landlords in NYC")).toBeUndefined();
+  });
+});
+
+describe("safety ranks", () => {
+  test("ranks places on several measures per resident", () => {
+    const q = safetyQuery("Safest neighborhoods for families")!;
+    expect(q.op).toBe("rank");
+    expect(q.measures.length).toBe(3);
+    expect(q.norm).toEqual({ kind: "per", denominator: "residents" });
+    expect(multiRanked(q, "Safest neighborhoods for families")).toMatchObject({ dir: "low", level: "nta" });
+    expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
+    expect(safetyQuery("Is my neighborhood safe?")).toBeUndefined();
+    expect(safetyQuery("Where is rent rising fastest?")).toBeUndefined();
+  });
+});

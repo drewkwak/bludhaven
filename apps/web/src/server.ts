@@ -11,6 +11,10 @@ import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { posterResponse } from "./features/poster/poster.server";
 import { vitalsResponse } from "./features/perf/field.server";
+import { withTiming } from "./lib/timing.server";
+import { eventsResponse } from "./features/analytics/log.server";
+import { opsGate } from "./features/analytics/access.server";
+import { reportHtml, type Report } from "./features/analytics/report";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -40,12 +44,28 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   });
 }
 
+/**
+ * The private question report (ADR 0017), behind Cloudflare Access. The daily questions job writes
+ * it to the bucket outside pub/, so nothing else serves it.
+ */
+async function opsResponse(req: Request, md: boolean): Promise<Response> {
+  const denied = await opsGate(req);
+  if (denied) return denied;
+  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
+  const obj = await bucket()?.get(md ? "ops/questions/latest.md" : "ops/questions/latest.json");
+  if (md) return new Response(obj ? obj.body : "No report yet.\n", { headers: { ...headers, "content-type": "text/markdown; charset=utf-8" } });
+  const report = obj ? ((await obj.json()) as Report) : undefined;
+  return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+}
+
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
+    if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
+    if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
     if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
     if (url.pathname.startsWith("/pub/")) {
@@ -61,7 +81,7 @@ export default createServerEntry({
       if (bindings.OG) return bindings.OG.fetch(req);
       return Response.redirect(new URL("/og/default.png", url).href, 302);
     }
-    const res = await start(req);
+    const res = await withTiming(() => start(req));
     if (site.index) return res;
     // Staging and previews: nothing here is for search engines, whatever a page's tags say.
     const out = new Response(res.body, res);

@@ -3,13 +3,13 @@
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
 import * as stylex from "@stylexjs/stylex";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -17,7 +17,7 @@ import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
@@ -31,9 +31,18 @@ import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
+import { multiRanked, profiled, profileQuery } from "../../lib/profileRef";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+
+// The profile loads only when asked for (ADR 0015, "Profile").
+const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
+const LandlordRank = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordRank })));
+const MultiRank = lazy(() => import("../place/MultiRank").then((m) => ({ default: m.MultiRank })));
+const LandlordStanding = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordStanding })));
 import { bblForBin, type Building } from "../../lib/building";
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
@@ -73,7 +82,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
 
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map", add = false) => {
-      if (!id) return add ? undefined : nav({ sel: [] }, { push: true });
+      if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
         const key = `${r?.info.level ?? "tract"}:${id}`;
@@ -81,7 +90,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
       if (id.startsWith("nycha:")) return nav({ sel: [id] }, { push: true });
-      nav({ sel: [`${r?.info.level ?? "tract"}:${id}`] }, { push: true });
+      const lv = r?.info.level ?? "tract";
+      // An open profile follows the selection: "this tract" is whichever tract is picked.
+      const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) } : {};
+      nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
         const n = places.nta[id];
@@ -89,7 +101,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         if (c) stage.current?.fly(c, r?.info.level === "tract" ? 13.3 : 12.2, "place");
       }
     },
-    [nav, places, r?.info.level, search.sel],
+    [nav, places, r?.info.level, search.sel, search.query],
   );
 
   // Focus: a named neighborhood or borough. Everything outside it recedes on the map.
@@ -151,19 +163,27 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // A dataset drawn by neighborhood or ZIP code is ranked at its own level; a focus becomes the
   // areas at that level that its tracts fall in.
   const evWorking = useMemo(() => (evFrame && !joinLit ? withinAt(evFrame.level, working, places) : working), [evFrame?.level, working, joinLit, places]);
-  const ranked = useMemo(() => {
+  // Ranks of counts are per 1,000 residents or homes (lib/rates, loaded with the first rank).
+  const rates = useAsync(search.rank && evFrame && boot.root.datasets.acs ? async () => {
+    const m = await import("../../lib/rates");
+    const acs = await m.loadAcs(boot);
+    return acs ? { acs, m } : null;
+  } : null, [!!search.rank && !!evFrame]).data;
+  const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
+  const ranked = useMemo((): { id: string; v: number | null; n?: number }[] | undefined => {
     if (search.rank && evFrame) {
-      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value, a: evFrame.frame.areas[i]! }))
-        .filter((x) => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
-      xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
-      return xs.slice(0, 10);
+      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value }))
+        .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
+      const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
+      rs.sort((a, b) => (search.rank === "top" ? b.v - a.v : a.v - b.v));
+      return rs.slice(0, 10);
     }
     if (!search.rank || !fr || !r) return undefined;
     const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
       .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
     xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
     return xs.slice(0, 10);
-  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking]);
+  }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -229,12 +249,19 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
   // The shared question pool, read after each answer (never on the first view).
   const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
-  const runAsk = useCallback((q: string, deep = false, turnstile?: string) => {
+  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
+  const [building, setBuilding] = useState<Building | null>(null);
+  const navigate = useNavigate();
+  // The home view (/compare) ships separately; building questions route there once it exists.
+  const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
+  // The model path: the Ask Worker decides, compiles and streams its steps.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
+    if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile)
+    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
@@ -258,13 +285,40 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [nav, search, places]);
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+    askCtl.current?.abort();
+    if (deep || turnstile) return askModel(q, deep, turnstile, via);
+    // "Everything about this tract", a building by its address, two to compare, or "this
+    // building": answered from the screen and the address index, with no model call
+    // (lib/askLocal, loaded on the first question). Anything else goes to the models.
+    const ctl = (askCtl.current = new AbortController());
+    const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
+    void import("../../lib/askLocal")
+      .then(({ localRoute }) => localRoute(q, { search, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
+      .catch(() => undefined)
+      .then((r) => {
+        if (ctl.signal.aborted) return;
+        if (!r) return askModel(q, deep, turnstile, via);
+        // Answered here with no model: it still goes in the question log (ADR 0017).
+        trackQuestion("parse", q);
+        setAsk(null);
+        if (r.kind === "query") nav({ query: r.query, q, rank: undefined, steps: [] }, { push: true });
+        else void navigate({ href: r.href });
+      });
+  }, [nav, navigate, search, building, askModel, routes]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
     if (ask?.status === "done" && search.q !== ask.answer.q) setAsk(null);
   }, [search.q]);
+  const profiledArea = profiled(search.query);
+  const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
+  const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
+  const multi = multiRanked(search.query, search.q);
+  const net = search.query?.op === "profile" && search.query.entities[0]?.kind === "network" ? search.query.entities[0].id : undefined;
+  const nm = net ? search.query!.measures[0] : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
-  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined }) : {}),
-    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined]);
+  const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
+    [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined, rankPer, ranked]);
   // The answer's layout and its numbers, from the view on screen (lib/answer.ts).
   const answer = ask?.status === "done" ? ask.answer : undefined;
   const askLayout = answer ? layoutOf(answer) : undefined;
@@ -302,7 +356,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
   const askNext = useMemo((): Next[] => {
@@ -349,8 +403,6 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [stepKey, where]);
 
   const [around, setAround] = useState<AroundAt | null>(null);
-  // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
-  const [building, setBuilding] = useState<Building | null>(null);
   useEffect(() => { if (building && search.q !== building.label) setBuilding(null); }, [search.q]);
   const openBuilding = (p: { name: string; bin?: string; bbl?: string }) => {
     setBuilding(null);
@@ -400,23 +452,48 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} pool={pool}
+        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
+          onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
+          onHow={() => track("how", answer?.how.route, answer?.how.qid)}
           onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
           onView={(v) => {
             if (!answer) return;
-            const a = localAnswer(answer, v.label, { ...search, ...v.patch });
+            track("followup", "view", answer.how.qid);
+            const local = localAnswer(answer, v.label, { ...search, ...v.patch });
+            // Clicks on the opened view still count toward the question that led to it.
+            const a = { ...local, how: { ...local.how, ...(answer.how.qid ? { qid: answer.how.qid } : {}) } };
             askedRef.current = { q: a.q, how: a.how };
             nav({ ...v.patch, q: a.q }, { push: true });
             setAsk({ status: "done", answer: a });
-          }} onHover={setListHover} onPick={(id) => select(id, "list")}
+          }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /> : null}
         {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} /> : null}
         {building ? (
-          <a href={`/b/${building.bbl}`} {...stylex.props(s.building)}>
+          <a href={`/b/${building.bbl}`} onClick={() => track("building")} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Building · tax lot {building.bbl}</span>
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
+        ) : null}
+        {landlordMeasure ? (
+          <Suspense fallback={null}>
+            <LandlordRank key={landlordMeasure} measure={landlordMeasure} boot={boot} />
+          </Suspense>
+        ) : null}
+        {multi ? (
+          <Suspense fallback={null}>
+            <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} />
+          </Suspense>
+        ) : null}
+        {net ? (
+          <Suspense fallback={null}>
+            <LandlordStanding key={net} id={net} measure={(nm && "cat" in nm && nm.cat) || "hpdviol"} boot={boot} />
+          </Suspense>
+        ) : null}
+        {profiledArea ? (
+          <Suspense fallback={null}>
+            <ProfilePanel key={`${profiledArea.level}:${profiledArea.id}`} level={profiledArea.level} id={profiledArea.id} boot={boot} places={places} nav={nav} />
+          </Suspense>
         ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
