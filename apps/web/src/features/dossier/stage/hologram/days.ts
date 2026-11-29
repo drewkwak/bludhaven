@@ -62,3 +62,26 @@ export function sunVerdict(top: number, ground: number, up: number): string {
   const share = up > 0 ? (top + ground) / 2 / up : 0;
   return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
 }
+
+/**
+ * What the planned buildings take, the one answer the page's Sunlight box and the 3D view's label both
+ * say (QA-115): hours of direct sun on each floor without and with them, and the floor that loses the
+ * most (the lowest within ten minutes of the most). Null when they take none.
+ */
+export function planLoss(hours: readonly number[], kept: readonly number[]): { floor: number; from: number; to: number; lost: number; every: boolean } | null {
+  const lost = hours.map((h, i) => Math.max(0, h - (kept[i] ?? h)));
+  const most = Math.max(0, ...lost);
+  if (most < 1 / 120) return null;
+  const i = lost.findIndex((x) => x >= most - 1 / 6 + 1e-9);
+  return { floor: i + 1, from: hours[i]!, to: kept[i]!, lost: lost[i]!, every: hours.length > 1 && lost.every((x) => x > 0) };
+}
+
+/** "the ground floor" or "floor 4", the same on the page and in the 3D view. */
+export const floorWords = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+
+/** Sun lost, said the same on the page and in the 3D view: "about 20 minutes", "about 1½ hours". */
+export function lossWords(h: number): string {
+  if (h < 0.75) return `about ${Math.max(10, Math.round((h * 60) / 10) * 10)} minutes`;
+  const r = Math.round(h * 2) / 2;
+  return `about ${r % 1 ? `${Math.floor(r)}½` : r} ${r === 1 ? "hour" : "hours"}`;
+}

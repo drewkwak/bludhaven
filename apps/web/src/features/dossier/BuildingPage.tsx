@@ -26,7 +26,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { nyMinuteNow, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 
@@ -293,7 +293,6 @@ function aboutHours(h: number) {
   const whole = Math.floor(r);
   return `about ${r % 1 ? `${whole || ""}½` : whole} ${r <= 1 ? "hour" : "hours"}`;
 }
-const floorName = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
 /** "About 8½" without the unit, for a second figure in the same sentence. */
 const bare = (h: number) => aboutHours(h).replace(/ hours?$/, "");
 
@@ -308,14 +307,8 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
   const b = sun.brief;
   if (!q && (!can || b === null)) return null;
   const n = b?.hours.length ?? 0;
-  // The floors the planned building takes sun from (a half hour or more, as the lanes round), and the
-  // lowest of those that loses about the most: within ten minutes of the most, the lower floor is named.
-  const losing = b?.kept ? b.hours.map((h, i) => ({ f: i + 1, from: h, to: b.kept![i]! })).filter((x) => Math.round(x.from * 2) > Math.round(x.to * 2)) : [];
-  const most = Math.max(0, ...losing.map((x) => x.from - x.to));
-  const worst = losing.find((x) => x.from - x.to >= most - 1 / 6) ?? null;
-  const every = n > 1 && losing.length === n;
-  // Less than the half hours above can show (QA-115): say the minutes, so the box agrees with the 3D view.
-  const trim = b?.kept && !worst ? b.hours.map((h, i) => ({ f: i + 1, min: Math.round(((h - b.kept![i]!) * 60) / 10) * 10 })).reduce((a, x) => (x.min > a.min ? x : a), { f: 0, min: 0 }) : null;
+  // One answer with the 3D view's label (QA-115): the same floor and the same words for what it takes.
+  const loss = b?.kept ? planLoss(b.hours, b.kept) : null;
   return (
     <section id="sunlight" aria-labelledby="sunlight-h" {...stylex.props(s.plan)}>
       <div {...stylex.props(s.planHd)}>
@@ -344,8 +337,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
           <span aria-hidden="true" {...stylex.props(s.planMark)}>▲</span>
           <p {...stylex.props(s.planP)}>
             <b {...stylex.props(ps.b)}>A {count(q.stories)}-story building {q.status === "permitted" ? "has its permit" : "has approved plans"}, {count(q.distM)} m to the {q.side}.</b>
-            {b?.kept ? (worst ? <> Once it&apos;s up, {every ? `every floor would lose direct sun: ${floorName(worst.f)}` : floorName(worst.f)} would get <b {...stylex.props(ps.b)}>{aboutHours(worst.to)}</b> instead of {aboutHours(worst.from).replace(/^about /, "")}.</>
-              : trim && trim.min > 0 ? ` In winter it would cost ${n > 1 ? floorName(trim.f) : "the building"} only about ${trim.min} minutes of direct sun.`
+            {b?.kept ? (loss ? <> Once it&apos;s up, it would cost {n > 1 ? floorWords(loss.floor) : "the building"} <b {...stylex.props(ps.b)}>{lossWords(loss.lost)}</b> of direct sun on the shortest day{aboutHours(loss.to) !== aboutHours(loss.from) ? ` (${aboutHours(loss.to)} instead of ${aboutHours(loss.from).replace(/^about /, "")})` : ""}{loss.every ? ", and every floor would lose some" : ""}.</>
               : " In winter it wouldn't cut the direct sun here.") : null}{" "}
             <span {...stylex.props(s.planWhen)}>
               {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`} · DOB job {q.job}

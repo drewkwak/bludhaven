@@ -124,3 +124,18 @@ test("a plain call on the winter sun", async () => {
   expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
   expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
 });
+
+test("the Sunlight box and the 3D label share one answer for what a planned building takes (QA-115)", async () => {
+  const { floorWords, lossWords, planLoss } = await import("../src/features/dossier/stage/hologram/days");
+  expect(planLoss([2, 3, 4], [2, 3, 4])).toBeNull();
+  // 20 minutes off floor 3 only: named, in minutes, not rounded away to nothing
+  const small = planLoss([2, 3, 4], [2, 3, 4 - 1 / 3])!;
+  expect(small).toMatchObject({ floor: 3, every: false });
+  expect(lossWords(small.lost)).toBe("about 20 minutes");
+  // within ten minutes of the most, the lower floor is named
+  expect(planLoss([4, 4, 4], [2.5, 2.4, 3])!).toMatchObject({ floor: 1, every: true });
+  expect(lossWords(1.5)).toBe("about 1½ hours");
+  expect(lossWords(1)).toBe("about 1 hour");
+  expect(floorWords(1)).toBe("the ground floor");
+  expect(floorWords(4)).toBe("floor 4");
+});
