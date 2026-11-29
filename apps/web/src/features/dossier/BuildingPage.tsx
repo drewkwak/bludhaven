@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
+import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
@@ -119,6 +120,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
             <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(ps.action)}>Compare with another home</a>

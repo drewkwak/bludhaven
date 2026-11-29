@@ -58,7 +58,9 @@ export interface FigureData {
 export interface PodiumData {
   kind: "podium";
   unit: "usd" | "pct" | "count" | "rate";
-  rows: { id: string; name: string; sub: string; value: number; n?: number }[];
+  rows: { id: string; name: string; sub: string; value: number; n?: number; capped?: boolean }[];
+  /** How many of the ranked areas are tied at the source's cap (a top-coded median): none outranks another. */
+  capped?: number;
   /** For a rate: per 1,000 of what, and what the count beside it counts. */
   per?: { of: "residents" | "homes"; unit: string };
   more: number;
@@ -302,7 +304,7 @@ export interface AnswerInput {
   working?: Set<string>;
   placeName?: string;
   places?: Places;
-  ranked?: { id: string; v: number | null; n?: number }[];
+  ranked?: { id: string; v: number | null; n?: number; capped?: boolean }[];
   /** Ranked counts are rates per 1,000 of these (lib/rates). */
   rankPer?: "residents" | "homes";
   /** For split: the groups' tracts, from the set the question builds on. */
@@ -335,10 +337,11 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   }
   if (layout === "podium") {
     if (!a.ranked?.length) return undefined;
-    const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v!, ...(x.n != null ? { n: x.n } : {}) }));
+    const rows = a.ranked.filter((x) => x.v != null).slice(0, 3).map((x) => ({ id: x.id, ...areaName(places, x.id), value: x.v!, ...(x.n != null ? { n: x.n } : {}), ...(x.capped ? { capped: true } : {}) }));
     const rate = !!(ev && a.rankPer);
+    const capped = a.ranked.filter((x) => x.capped).length;
     return {
-      kind: "podium", unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top",
+      kind: "podium", unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top", ...(capped > 1 ? { capped } : {}),
       ...(rate ? { per: { of: a.rankPer!, unit: ev!.unit.replace(/[._-]+/g, " ") } } : {}),
     };
   }

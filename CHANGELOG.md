@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 22:34 — End-to-end and visual tests
+## 2026-11-28 22:41 — End-to-end and visual tests
 
 - Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
   tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
@@ -15,6 +15,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
+## 2026-11-28 23:00 — Ties at the Census cap
+
+- "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
+  Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and
+  the ten shown were simply the ten with the lowest tract IDs (Brooklyn's county code sorts before
+  Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
+  Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
+  how many share the cap. This applies to every ranked measure, not just rent.
+
 
 ## 2026-11-28 22:50 — Building and place pages stand on the map
 
