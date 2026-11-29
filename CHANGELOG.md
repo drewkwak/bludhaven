@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:30 — Compare: rent without the cap, and what else is true of each tract
+
+- Each home's dossier now leads its rent with its community district's median for renters who
+  moved in within two years, uncapped, against the city's. A tract whose published median sits in
+  the survey's top bracket reads "$3,500+" instead of an inflated dollar figure.
+- After the measures you asked about, "Worth knowing" lists up to three things that stand out about
+  each home's tract against its borough, leaving out what the comparison already shows. Each opens
+  the map on that measure.
+
 ## 2026-11-28 23:15 — Rent without the cap
 
 - A tract's or neighborhood's panel now leads its rent with the community district's median from
