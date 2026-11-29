@@ -60,6 +60,8 @@ describe("compare: counts", () => {
     // A tract against a ZIP: only as rates over the same denominator.
     expect(rowVerdict([cell(10, 1000, "A", "tract"), cell(90, 1000, "B", "zip")])?.kind).toBe("apart");
     expect(rowVerdict([cell(10, null, "A", "tract"), cell(90, null, "B", "zip")])).toBeNull();
+    // Two tracts with no denominator: bare counts are not compared.
+    expect(rowVerdict([cell(10, null, "A"), cell(90, null, "B")])).toBeNull();
     expect(rowVerdict([cell(10, 100, "A"), null])).toBeNull();
     expect(rowVerdict([cell(10, 100, "A"), cell(90, 100, "B"), cell(1, 1, "C")])).toBeNull();
     expect(rowVerdict([cell(10, 1000, "A"), cell(90, 1000, "B")])?.kind).toBe("apart");

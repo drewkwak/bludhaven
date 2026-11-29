@@ -76,9 +76,9 @@ export function rowVerdict(cells: readonly (Cell | null)[]): Verdict | null {
   const [a, b] = cells;
   if (cells.length !== 2 || !a || !b || a.v == null || b.v == null) return null;
   if (a.area.kind === b.area.kind && a.area.id === b.area.id) return { kind: "same-area" };
-  if (a.grain === b.grain) return compareCounts(a.v, a.denom === b.denom ? a.base : null, b.v, a.denom === b.denom ? b.base : null);
-  // Different areas (a tract and a ZIP) compare only as rates over the same denominator, never a lot against an area.
-  if (a.grain === "lot" || b.grain === "lot" || !a.denom || a.denom !== b.denom || !a.base || !b.base) return null;
+  // Only rates over the same denominator compare, and never a lot against an area: two tracts can
+  // differ in size several times over, so bare counts say nothing about which is safer.
+  if ((a.grain === "lot") !== (b.grain === "lot") || !a.denom || a.denom !== b.denom || !a.base || !b.base) return null;
   return compareCounts(a.v, a.base, b.v, b.base);
 }
 

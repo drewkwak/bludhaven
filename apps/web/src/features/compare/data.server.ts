@@ -4,7 +4,7 @@
 // cubes are read once per request however many entities share them.
 import { NO_VALUE, type Cube } from "@bludhaven/schema";
 import { acsValue, type AcsSet } from "@bludhaven/schema/sets";
-import { blockOf, BUILDING_LANES, laneSum } from "@bludhaven/schema/building";
+import { blockOf, BUILDING_LANES, laneSum, type PlaceLots } from "@bludhaven/schema/building";
 import { BOROUGH, buildingsFiles, cube, ids, immutable, json, loadBuilding, manifest, places, rentFor } from "../dossier/data.server";
 import { buildingTitle } from "../dossier/meta";
 import { buildingClass, monthShort, prettyOwner } from "../dossier/format";
@@ -96,11 +96,20 @@ async function acs(): Promise<AcsSet | undefined> {
   const p = m?.files?.set;
   return p ? immutable(p, () => json<AcsSet>(p)).catch(() => undefined) : undefined;
 }
-/** Homes and residents in an area, or nulls when the ACS set isn't published. */
+/**
+ * Homes and residents in an area. ACS first; without it, homes fall back to the residential units on
+ * the area's tax lots (PLUTO, from the building files), and residents are unknown.
+ */
 async function areaDenoms(grain: "tract" | "nta" | "zip", id: string): Promise<Record<Denom, number | null>> {
   const set = await acs();
   const row = set?.[grain][id];
-  return { homes: set ? acsValue(set, row, "housing_units").e : null, residents: set ? acsValue(set, row, "population").e : null };
+  const homes = set ? acsValue(set, row, "housing_units").e : null;
+  const residents = set ? acsValue(set, row, "population").e : null;
+  if (homes != null) return { homes, residents };
+  const bf = grain === "nta" ? undefined : await buildingsFiles();
+  const p = bf?.places ? `${bf.places}${grain}/${id}.json` : undefined;
+  const lots = p ? await immutable(p, () => json<PlaceLots>(p)).catch(() => undefined) : undefined;
+  return { homes: lots?.units ?? null, residents };
 }
 
 type SchoolsSet = { schools: Record<string, [string, string, string | null, number, number, Record<string, [number | null, number | null, number | null]>]> };
@@ -262,9 +271,12 @@ export async function loadCompare(refs: EntityRef[], preset: Preset): Promise<Co
     if (!c) return null;
     const i = c.at.get(area.id);
     const v = i == null ? 0 : c.values[i]!;
-    const base = denom ? (await areaDenoms(r.grain, area.id))[denom] : null;
+    // Per residents when the population is known, else per homes, else a bare count.
+    const dn = denom ? await areaDenoms(r.grain, area.id) : null;
+    const use: Denom | null = !dn ? null : dn[denom!] != null ? denom : dn.homes != null ? "homes" : null;
+    const base = use ? dn![use] : null;
     return {
-      v, per: perThousand(v, base), base, denom: base ? denom : null, grain: r.grain, via: r.via, area,
+      v, per: perThousand(v, base), base, denom: use, grain: r.grain, via: r.via, area,
       window: c.period, typical: c.median, pctile: i == null ? null : percentileOf(c.sorted, v),
       href: mapHref(def.dataset!, def.cat, r.grain, area.id),
     };
