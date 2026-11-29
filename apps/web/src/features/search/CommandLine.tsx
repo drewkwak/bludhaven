@@ -13,7 +13,8 @@ import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
-import { geocode, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
+import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
@@ -27,7 +28,9 @@ import { pageLoad } from "../../lib/pageLoad";
 import { useCase } from "../../lib/casefile";
 import { openRailOn } from "../shell/railShut";
 
-interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null }
+interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
+  /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
+  place?: NonNullable<Parsed["place"]> }
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
@@ -100,7 +103,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     setHits([]);
     setQ(h.label);
     setNote(null);
-    onPlace({ kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+    onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
   const submit = async (text: string, forceAsk = false) => {
@@ -124,9 +127,21 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
         .then((j) => j.data?.[0], () => undefined);
       if (own) return pick(own);
-      const a = await geocode(text);
+      // The city's geocoder always answers, with the nearest street it knows: keep only the typed
+      // number on the typed street, in the typed borough if one is named.
+      const boro = boroughNamed(text);
+      const found = perBorough((await geocodeAll(text)).filter((c) => sameAddress(text, c.house, c.street) && (!boro || c.borough === boro)));
       trackQuestion("address", "[address]");
-      if (!a) return setNote("That address wasn't found in New York City.");
+      const typed = text.split(",")[0]!.trim();
+      if (!found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (found.length > 1) {
+        // The same address in several boroughs: ask which, with each one to pick.
+        setHits(found.map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "")}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
+          lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place })));
+        setActive(0);
+        return setNote(`There's a ${typed} in ${boroughList(found.map((c) => c.borough ?? ""))}. Which one?`);
+      }
+      const a = found[0]!.place;
       setNote(null);
       return onPlace(a, { q: a.name });
     }
