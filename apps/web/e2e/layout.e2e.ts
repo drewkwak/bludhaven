@@ -132,3 +132,40 @@ for (const size of SIZES) {
     });
   }
 }
+
+test.describe("phone, 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  for (const [name, path] of [["the home page", "/"], ["a building page", "/b/3018520001"]] as const)
+  test(`${name} doesn't scroll sideways`, async ({ page }) => {
+    await open(page, path);
+    await page.waitForTimeout(800);
+    const wide = await page.evaluate(() => {
+      const W = document.documentElement.clientWidth;
+      const out: string[] = [];
+      for (const n of document.querySelectorAll<HTMLElement>("body *")) {
+        const r = n.getBoundingClientRect();
+        if (r.width && r.right > W + 1) {
+          let hidden = false;
+          for (let p: HTMLElement | null = n; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") hidden = true;
+          for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "hidden" || o === "clip" || o === "auto" || o === "scroll") { const pr = p.getBoundingClientRect(); if (pr.right <= W + 1) { hidden = true; break; } } }
+          if (!hidden) out.push(`${n.tagName}.${(n.getAttribute("aria-label") ?? n.className.toString()).slice(0, 40)} → ${Math.round(r.right)} [${(n.textContent ?? "").slice(0, 30)}] in ${n.parentElement?.tagName}.${n.parentElement?.getAttribute("aria-label") ?? ""}`);
+        }
+      }
+      return { sw: document.documentElement.scrollWidth, W, out: out.slice(0, 12) };
+    });
+    expect(wide.out, JSON.stringify(wide)).toEqual([]);
+    expect(wide.sw).toBeLessThanOrEqual(wide.W);
+  });
+
+  test("a building page's column fits the phone", async ({ page }) => {
+    // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
+    // the report card's answers ran off the right edge inside a panel that hid them.
+    await open(page, "/b/3018520001");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const el of [page.getByRole("heading", { level: 1 }), page.getByRole("link", { name: "Compare with another home" })]) {
+      const r = await el.boundingBox();
+      expect(r!.x + r!.width).toBeLessThanOrEqual(W);
+    }
+  });
+});
