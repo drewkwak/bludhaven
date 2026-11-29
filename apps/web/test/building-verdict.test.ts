@@ -15,7 +15,7 @@ const neighbors = (lane: Record<string, [number, number][]>) =>
 
 test("a building no worse than its block on any record reads 'Mostly yes', with its reasons", () => {
   const lots = {
-    "3000000001": lot("406 MONROE STREET", 20, { hpdviol: [[2025, 1]] }),
+    "3000000001": lot("475 TOMPKINS AVENUE", 20, { hpdviol: [[2025, 1]] }),
     ...neighbors({ hpdviol: [[2025, 4]], evict: [[2024, 1]] }),
   };
   const v = verdictOf(lots, "3000000001", 2024, 2026)!;
@@ -45,8 +45,8 @@ test("clearly worse on two records reads 'Think twice', naming them", () => {
 });
 
 test("one or two records are noise, not a verdict", () => {
-  const lots = { "3000000001": lot("2 OK ST", 10, { bedbug: [[2025, 2]] }), ...neighbors({}) };
-  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug")!.side).not.toBe("worse");
+  const lots = { "3000000001": lot("2 OK ST", 10, { "bedbug.units": [[2025, 2]] }), ...neighbors({}) };
+  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug.units")!.side).not.toBe("worse");
 });
 
 test("too few neighbors, or no homes on record, says so instead of guessing", () => {
@@ -71,9 +71,9 @@ test("each row says its comparison in words, with no agency names", async () => 
 
 test("a judgment about a building is a verdict question; a count or a neighborhood question is not", async () => {
   const { verdictQuestion } = await import("../src/lib/askLocal");
-  expect(verdictQuestion("is 406 Monroe St a good building to rent in?")).toBe(true);
-  expect(verdictQuestion("should I rent at 406 Monroe St")).toBe(true);
+  expect(verdictQuestion("is 475 Tompkins Ave a good building to rent in?")).toBe(true);
+  expect(verdictQuestion("should I rent at 475 Tompkins Ave")).toBe(true);
   expect(verdictQuestion("any red flags at 1200 Bedford Ave")).toBe(true);
-  expect(verdictQuestion("is 406 Monroe St in a safe neighborhood")).toBe(false);
-  expect(verdictQuestion("how many evictions at 406 Monroe St")).toBe(false);
+  expect(verdictQuestion("is 475 Tompkins Ave in a safe neighborhood")).toBe(false);
+  expect(verdictQuestion("how many evictions at 475 Tompkins Ave")).toBe(false);
 });

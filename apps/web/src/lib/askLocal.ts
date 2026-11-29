@@ -14,6 +14,7 @@ import type { Category } from "./eventFrame";
 import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
+import { placeTopicOf } from "./placeVerdict";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressesIn } from "./addresses";
@@ -48,7 +49,7 @@ export const lotQuery = (bbls: string[]): Query => ({
  */
 export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
   const a = addressesIn(q);
-  // Two or more addresses are homes side by side, with or without a compare word ("406 Monroe St
+  // Two or more addresses are homes side by side, with or without a compare word ("475 Tompkins Ave
   // and 1200 Bedford Ave").
   if (a.length >= 2) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
@@ -91,7 +92,7 @@ export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\
 export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
 /** "How many evictions has this building had?": one lane's records at the lot by year. */
 export const laneQuery = (bbl: string, lane: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: `lane-${lane}` }] });
-/** "Is 406 Monroe St a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
+/** "Is 475 Tompkins Ave a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
 export const verdictQuestion = (q: string) =>
   !/\b(neighbou?rhood|area|block|street|school|subway|train|crime|safe|safety|flood|noise|noisy)\b/i.test(q)
   && (/\b(red flags?|should i (?:rent|live|move|sign|take)|worth renting)\b/i.test(q)
@@ -134,6 +135,27 @@ export async function placeTrendQuery(q: string, c: { search: Pick<ViewSearch, "
   return { op: "trend", entities, time: { kind: "series" }, norm: { kind: "raw" }, measures: [p.patch.cat ? { dataset: ds, cat: p.patch.cat } : { dataset: ds }] };
 }
 
+/** "Is Bushwick safe?", "is Astoria noisy?": a neighborhood judgment, not a trend ("is crime going up") or a rank. */
+export const placeVerdictQuestion = (q: string) => (trendQuestion(q) ? undefined : placeTopicOf(q));
+/**
+ * The judgment on the neighborhood named, or the one on screen for "is my neighborhood safe"
+ * (features/place/PlaceVerdict): the place against the city per resident, as a compare with the city.
+ */
+export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  const t = placeVerdictQuestion(q);
+  if (!t || !c.boot.root.datasets.acs || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  if (p.compare) return undefined;
+  const here = !p.place && /\b(my|our|this|here|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
+  const ids = p.place?.kind === "nta" ? p.place.id.split("+").slice(0, 4) : here?.kind === "nta" ? [here.id] : [];
+  if (!ids.length) return undefined;
+  return {
+    op: "compare", entities: [...ids.map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
+    time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
+  };
+}
 /** "Most walkable areas with parks": shops, subway entries and trees per km², and park land (features/place/WalkRank). */
 export const walkQuery = (q: string): Query | undefined => (/\b(walkab\w*|walk to everything|pedestrian[- ]friendly|most to walk to)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "km2" }, measures: [{ dataset: "area", cat: "walk" }] } : undefined);
@@ -390,6 +412,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["rent", "dobbisjobs", "sales"], gentrifyQuery],
   [["rent", "nypd"], affordableQuery],
   [["acs", "nypd"], safetyQuery],
+  [["acs", "nypd"], (q) => placeVerdictQuestion(q)?.key === "safety"],
+  [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
@@ -455,7 +479,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
-  // ("compare 406 Monroe St with 1200 Bedford Ave" names no measure, and isn't a rent map).
+  // ("compare 475 Tompkins Ave with 1200 Bedford Ave" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
@@ -518,6 +542,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (gq) return { kind: "query", query: gq };
   const aq = c.boot.root.datasets.rent ? affordableQuery(q) : undefined;
   if (aq) return { kind: "query", query: aq };
+  const pv = await placeVerdictQuery(q, c).catch(() => undefined);
+  if (pv) return { kind: "query", query: pv };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
   if (sq0) return { kind: "query", query: sq0 };
   const wq = c.boot.root.datasets.area ? walkQuery(q) : undefined;

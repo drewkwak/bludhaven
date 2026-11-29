@@ -5,6 +5,30 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
+
+- "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain
+  words ("Less safe than most of the city: Bushwick has about 1.6 times the city's rate of shootings
+  per resident"), then serious crimes, shootings and pedestrians hurt, each per 1,000 residents here
+  and citywide, with where the neighborhood falls among all of them. The map shows the first measure.
+- "Is Astoria noisy" answers the same way from noise complaints.
+
+## 2026-11-29 13:38 — Per-resident ranks don't crown near-empty tracts; the bike-lane answer draws its map
+
+- "Illegal parking hotspots", "which precincts have the most complaints" and every other per-resident
+  rank now order places by their rate weighed toward the city's by a typical place's residents, so a
+  tract of 1,900 people with one busy depot can't lead on that alone. Each row still shows its own rate.
+- "Does a new bike lane reduce crashes?" colors each neighborhood that got a lane by how its cyclist
+  injuries compared, instead of leaving rent on the map.
+
+## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
+
+- "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
+  more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
+  counts by place then move with the geocoding, and point to the citywide total instead.
+- The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
+  building makes. An address our index knows in one borough also checks the city's geocoder for the
+  same address in another, and asks which.
 ## 2026-11-29 11:30 — Search for a business by its name
 
 - Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
@@ -121,8 +145,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 10:55 — Who owns a building, in plain words
 
 - When a building's owner of record isn't the name its landlord network goes by, the page now says
-  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
-  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  how they relate: "This building's owner, Example Owner LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Example Network LLC…".
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
@@ -240,13 +264,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
   neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
-- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+- An address inside any sentence ("is 475 Tompkins Ave a good building to rent in?") now opens that
   building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
 
 ## 2026-11-29 08:30 — Two addresses open the comparison
 
-- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
-  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+- Typing two addresses in the command line ("compare 475 Tompkins Ave with 1200 Bedford Ave", or just
+  "475 Tompkins Ave or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
   rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
   opens that building's answer; a bare address still finds it on the map.
 

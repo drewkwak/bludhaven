@@ -26,6 +26,8 @@ export interface PosterInput {
   boro: boolean;
   /** The margin fade (ADR 0019): each class mixed toward neutral by its estimate's CV, as RentMap does. */
   fade?: boolean;
+  /** Every area in the neutral color with no textures (posterSrc's neutral). */
+  neutral?: boolean;
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -150,7 +152,8 @@ export function drawPoster(inp: PosterInput): string {
       let g: Omit<Group, "rings">;
       // As RentMap's feature-state: within margin (dots), top-coded (lines), no data (hatch). An
       // area missing from the cube gets the no-data color and no texture, as it does there.
-      if (!a) g = { fill: litNoData, patterns: [] };
+      if (inp.neutral) g = { fill: litNeutral, patterns: [] };
+      else if (!a) g = { fill: litNoData, patterns: [] };
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
         const patterns = [wm && "d", a.top && "l", a.k === -1 && "h"].filter((x): x is "d" | "l" | "h" => !!x);

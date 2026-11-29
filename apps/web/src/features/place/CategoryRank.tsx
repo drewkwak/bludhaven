@@ -33,7 +33,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     const [ef, all] = await Promise.all([eventFrame(man, 9999, cat, undefined, level), cat ? eventFrame(man, 9999, undefined, undefined, level) : undefined]);
     if (!ef || ef.level !== level || (cat && ef.cat !== cat)) return null;
     const mine = counts(ef), total = all ? counts(all) : mine;
-    const rows = ratesPer(acs, level, "residents", [...mine].map(([id, v]) => ({ id, v }))).sort((a, b) => b.v - a.v);
+    const rows = ratesPer(acs, level, "residents", [...mine].map(([id, v]) => ({ id, v }))).sort((a, b) => b.score - a.score);
     // With no category asked, what each listed place's records mostly are.
     const byCat = !cat && ef.categories.length
       ? (await Promise.all(ef.categories.map(async (c) => { const f = await eventFrame(man, 9999, c.key, undefined, level); return f?.cat === c.key ? { key: c.key, label: c.label, v: counts(f) } : null; }))).filter((x): x is NonNullable<typeof x> => !!x)
@@ -66,7 +66,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
         <>{name(top.id)} has the most {what} per resident: {num(top.v)} per 1,000 residents in {d.period}, {count(top.n)} in all{d.typical ? `, ${num(top.v / d.typical)} times the typical ${ONE[level]}` : ""}{topShare != null && d.cityShare ? `. They are ${pc(topShare)} of its ${d.noun}, against ${pc(d.cityShare)} citywide` : ""}.</>
       ) : `Most ${what}`}
       lede={d === undefined ? "Reading the counts and the census…" : d === null ? `${cat ? "This category isn't" : "These counts aren't"} published by ${ONE[level]}, or residents per place (the ACS set) aren't yet.`
-        : `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} ordered by ${what} per 1,000 residents in ${d.period}, among ${count(d.rows.length)} with 500 residents or more. Under each name, the count and ${cat ? "the share of all the place's records that are this kind, against the city's share: a high share means it stands out there, not only that the place is busy." : "the kind it has most of, as a share of all its records."} The rail is every ${ONE[level]}: the notch is the median.`}
+        : `${WORD[level][0]!.toUpperCase()}${WORD[level].slice(1)} ordered by ${what} per 1,000 residents in ${d.period}, among ${count(d.rows.length)} with 500 residents or more, ranked with each place weighed toward the city's rate by a typical ${ONE[level]}'s worth of residents, so a small place needs a large count to lead. Under each name, the count and ${cat ? "the share of all the place's records that are this kind, against the city's share: a high share means it stands out there, not only that the place is busy." : "the kind it has most of, as a share of all its records."} The rail is every ${ONE[level]}: the notch is the median.`}
       note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out, as are ZIP codes under 2,000 residents. Counts are reports made, not verified events.` : undefined}
       next={ask && top ? [
         { label: `Is it rising in ${name(top.id).split(" · ").pop()}?`, go: () => ask(`is ${what} going up in ${level === "tract" ? places?.nta[places.tract[top.id]?.[1] ?? ""]?.[0] ?? name(top.id) : name(top.id)}`) },
