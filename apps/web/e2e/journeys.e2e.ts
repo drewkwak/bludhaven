@@ -271,3 +271,9 @@ test("a misspelled address offers the real one, and picking it opens that buildi
     .click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
 });
+
+test("rent asked with another dataset: the panel answers both", async ({ page }) => {
+  await open(page, "/?layers=rent,dob,boro&q=rent+and+building+permits");
+  await expect(dossier(page).getByText(/Building permits, citywide/)).toBeVisible();
+  await expect(dossier(page)).toContainText(/rent/i);
+});
