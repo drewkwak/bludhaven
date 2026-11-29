@@ -50,9 +50,7 @@ function sideways(page: Page) {
 for (const size of SIZES)
   test.describe(`${size.width}×${size.height}`, () => {
     test.use({ viewport: size });
-    // On a phone the workspace pages wait for the legend fix that keeps the home view at 390 px
-    // (QA-35); the pages of their own (a building, a neighborhood, the lists) are checked now.
-    for (const [name, path] of size === PHONE ? PAGES.filter(([, p]) => !isWorkspace(p)) : PAGES)
+    for (const [name, path] of PAGES)
       test(`${name} does not scroll sideways`, async ({ page }) => {
         await open(page, path);
         await page.waitForLoadState("networkidle");
