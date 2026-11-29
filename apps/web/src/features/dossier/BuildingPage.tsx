@@ -19,6 +19,7 @@ import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
 import { lastBedbug, openViolations, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
+import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 
 const START = monthIndex(2010, 1);
@@ -120,6 +121,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
@@ -313,6 +315,30 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   return out;
 }
 
+/**
+ * What isn't fixed, by name: the worst still-open HPD violations (class C, immediately hazardous,
+ * first; then B), newest first, each with where in the building and when HPD issued it.
+ */
+function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; total: number }) {
+  const n = Object.values(o.open).reduce((a, b) => a + (b ?? 0), 0) || total;
+  return (
+    <section aria-labelledby="still-open" {...stylex.props(s.open)}>
+      <h2 id="still-open" {...stylex.props(s.openH)}><span {...stylex.props(s.openT)}>Still open</span><span>{n > o.worst.length ? `the worst ${o.worst.length} of ${count(n)}` : `${count(n)} open`}</span></h2>
+      <ol {...stylex.props(s.openList)}>
+        {o.worst.map((x) => (
+          <li key={x.id} {...stylex.props(s.openItem)}>
+            <span {...stylex.props(s.openCls, x.cls === "C" && s.openBad)}>{x.cls}</span>
+            <span>
+              <span {...stylex.props(s.openText)}>{x.text}</span>
+              <span {...stylex.props(s.openMeta)}>{[classWords(x.cls), x.where, x.issued && /^\d{4}-\d{2}/.test(x.issued) ? `issued ${monthShort(monthIndex(+x.issued.slice(0, 4), +x.issued.slice(5, 7)))}` : null, x.rentImpairing ? "rent impairing" : null].filter(Boolean).join(" · ")}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** $3.85M, $610k, $9,500. */
 function usdShort(v: number) {
   if (v >= 1e6) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
@@ -365,5 +391,15 @@ const s = stylex.create({
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
+  open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
+  openH: { marginTop: "10px", marginBottom: "2px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
+  openT: { color: color.fg, fontWeight: t.w500 },
+  openList: { listStyle: "none", margin: 0, padding: 0 },
+  openItem: { display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: "10px", alignItems: "baseline", paddingBlock: "8px",
+    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" } },
+  openCls: { fontSize: t.sm, fontWeight: t.w600, color: color.fg2, fontVariantNumeric: "tabular-nums" },
+  openBad: { color: color.danger },
+  openText: { display: "block", fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },
+  openMeta: { display: "block", marginTop: "2px", fontSize: t.sm, color: color.fg3 },
   more: { marginTop: "6px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
 });
