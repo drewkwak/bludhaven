@@ -9,6 +9,8 @@ import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { posterResponse } from "./features/poster/poster.server";
+import { vitalsResponse } from "./features/perf/field.server";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -43,11 +45,13 @@ export default createServerEntry({
     const url = new URL(req.url);
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
+    if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
     if (url.pathname.startsWith("/pub/")) {
       const r = await servePub(req, url.pathname.slice(5));
       if (r) return r;
     }
+    if (url.pathname === "/poster.svg") return posterResponse(req);
     const site = siteFor(req.url);
     const crawl = await crawlResponse(url.pathname, site);
     if (crawl) return crawl;

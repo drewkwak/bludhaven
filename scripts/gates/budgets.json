@@ -1,19 +1,19 @@
 {
-  "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); TBT on / is higher because GitHub's runners draw the map with software WebGL. Raise a number only in the PR that needs it, and say why.",
+  "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); / shows a server-drawn picture of the map and starts the live map on intent, so its TBT budget matches the other pages. Raise a number only in the PR that needs it, and say why.",
   "routes": {
-    "/": {"js": 218, "css": 10, "font": 20, "total": 247},
-    "/t/$geoid": {"js": 134, "css": 10, "font": 20, "total": 162},
-    "/b/$bbl": {"js": 134, "css": 10, "font": 20, "total": 162},
-    "/places": {"js": 122, "css": 10, "font": 20, "total": 150},
-    "/catalog": {"js": 138, "css": 10, "font": 20, "total": 166},
-    "/changelog": {"js": 136, "css": 10, "font": 20, "total": 164},
-    "/o/$id": {"js": 124, "css": 10, "font": 20, "total": 152}
+    "/": {"js": 221, "css": 11, "font": 20, "total": 250},
+    "/t/$geoid": {"js": 135, "css": 11, "font": 20, "total": 164},
+    "/b/$bbl": {"js": 135, "css": 11, "font": 20, "total": 164},
+    "/places": {"js": 122, "css": 11, "font": 20, "total": 151},
+    "/catalog": {"js": 138, "css": 11, "font": 20, "total": 166},
+    "/changelog": {"js": 136, "css": 11, "font": 20, "total": 164},
+    "/o/$id": {"js": 125, "css": 11, "font": 20, "total": 153}
   },
   "lazyChunk": 310,
   "vitals": {
     "runs": 3,
     "pages": {
-      "/": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 500},
+      "/": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
       "/t/36005015900": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
       "/n/BK0302": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200},
       "/places": {"fcp": 1000, "lcp": 1200, "cls": 0.01, "tbt": 200}

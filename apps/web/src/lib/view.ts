@@ -78,14 +78,20 @@ const classOf = (v: number, breaks: readonly number[]) => {
   return k;
 };
 
+/** The class breaks a view colors by: change in percent, or amount in the chosen dollars. */
+export function breaksOf(rent: DatasetManifest, level: Level, lens: "amount" | "change", basis: Basis): readonly number[] {
+  const bk = rent.breaks[level];
+  return lens === "change" ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30]) : (bk?.amount?.[basis] ?? bk?.amount?.["real-all"] ?? []);
+}
+
 export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cube, base: Cube | undefined): Frame {
+  return classify(r.lens, breaksOf(rent, r.info.level, r.lens, r.basis), ids, cur, base);
+}
+
+/** The per-area values, changes and classes. Also run on the server, for the map picture. */
+export function classify(lens: "amount" | "change", breaks: readonly number[], ids: string[], cur: Cube, base: Cube | undefined): Frame {
   const y = cur.years[0]!;
   const b = base?.years[0];
-  const bk = rent.breaks[r.info.level];
-  const breaks =
-    r.lens === "change"
-      ? (bk?.change?.pct ?? [-30, -15, -2, 2, 15, 30])
-      : (bk?.amount?.[r.basis] ?? bk?.amount?.["real-all"] ?? []);
   const areas: Area[] = [];
   for (let i = 0; i < ids.length; i++) {
     const v = y.value[i]!;
@@ -108,8 +114,8 @@ export function frame(r: Resolved, rent: DatasetManifest, ids: string[], cur: Cu
       }
     }
     let k = -1;
-    if (r.lens === "amount" && value != null) k = classOf(value, breaks);
-    if (r.lens === "change" && change != null) k = classOf(change, breaks);
+    if (lens === "amount" && value != null) k = classOf(value, breaks);
+    if (lens === "change" && change != null) k = classOf(change, breaks);
     areas[i] = { value, moe, top, xw: (f & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k };
   }
   return { ids, areas, breaks };
