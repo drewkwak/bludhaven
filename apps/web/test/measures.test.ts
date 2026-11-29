@@ -3,7 +3,10 @@ import { describe, expect, test } from "bun:test";
 import { parseQuery, serializeQuery } from "@bludhaven/schema";
 import { PRESETS } from "@bludhaven/catalog";
 import {
+  canonical,
   comparePair,
+  jumpAt,
+  vsCity,
   defOf,
   indexed,
   moved,
@@ -88,8 +91,12 @@ describe("several measures in one place (ADR 0028)", () => {
       "Here",
     );
     expect(strong.kind).toBe("link");
+    // Karen round 8 (QA-96): no "link" in the badge, no bare coefficients, and the caveat in the sentence.
+    expect(strong.tag).toBe("Often in the same tracts (very strong)");
+    expect(strong.words).toContain("not that one causes the other");
+    expect(strong.words).not.toMatch(/\d\.\d\d|positive|link/);
     expect(strong.words).toMatch(
-      /^Tracts with more failed rat inspections also tend to have more HPD violations, strongly/,
+      /^Tracts with more failed rat inspections also tend to have more HPD violations, very strongly, over 60 tracts\./,
     );
     // 12 tracts with a loose pattern: the interval crosses zero.
     const loose = [9, 1, 12, 3, 2, 8, 11, 4, 6, 5, 10, 7];
@@ -124,5 +131,20 @@ describe("several measures in one place (ADR 0028)", () => {
     expect(moved(ix.lines[0]!.values)).toBe("rose about 2 times");
     expect(moved([100, 104, 96])).toBe("stayed about level");
     expect(moved([100, 70])).toBe("fell about 30%");
+  });
+  test("bare bedbugs lines up as the units with bedbugs, so one question gets one answer (QA-95)", () => {
+    const PICKABLE = pickableOf(PRESETS);
+    expect(canonical({ dataset: "bedbugs" }, PICKABLE)).toEqual({ dataset: "bedbugs", cat: "infested_units" });
+    expect(canonical({ dataset: "hpd" }, PICKABLE)).toEqual({ dataset: "hpd" });
+    expect(canonical({ dataset: "bedbugs", cat: "filings" }, PICKABLE)).toEqual({ dataset: "bedbugs", cat: "filings" });
+  });
+  test("a one-year doubling is flagged; rates read against the city (QA-97, QA-98)", () => {
+    expect(jumpAt([100, 110, 260, 300], [2019, 2020, 2021, 2022])).toEqual({ from: 2020, to: 2021 });
+    expect(jumpAt([100, 150, 190], [2019, 2020, 2021])).toBeUndefined();
+    // Rat inspections after the 2020 pause: back to normal, not a jump.
+    expect(jumpAt([100, 70, 150], [2019, 2020, 2021])).toBeUndefined();
+    expect(vsCity(66, 32)).toBe("2.1× the city");
+    expect(vsCity(30, 32)).toBe("about the city's rate");
+    expect(vsCity(16, 32)).toBe("50% of the city's rate");
   });
 });

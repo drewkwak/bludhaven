@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type LayerId, type ViewSearch } from "@bludhaven/schema";
+import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -554,7 +554,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     const askedWhat = search.query && !primaryDs && !several
       ? paint?.title ?? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))].map((d) => LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d).join(" + ")
       : "";
-    const what = several ? `${several.map((m) => LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset).join(", ")}, side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
+    const what = several ? `${several.length} measures side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
       + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
     const when = several ? "last three full years" : primaryDs || askedWhat ? (search.year ? String(search.year) : "latest year") : per;

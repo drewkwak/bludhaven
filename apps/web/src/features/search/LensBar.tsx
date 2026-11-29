@@ -139,7 +139,9 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
   const measureLabel = several
-    ? several.map((m) => lowerName(LAYER_INFO[m.dataset as LayerId]?.name ?? m.dataset)).join(", ")
+    ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
+      // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
+      `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";

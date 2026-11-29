@@ -6,13 +6,15 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { MeasureRef } from "@bludhaven/schema";
-import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
+import { canonical, defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
 import { useAsync } from "../../lib/data";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
 
-export function AddMeasure({ current, place, nav }: { current: MeasureRef; place: string; nav: Nav }) {
+export function AddMeasure({ current: shown, place, nav }: { current: MeasureRef; place: string; nav: Nav }) {
   const pick = useAsync(loadPickable, []).data ?? [];
+  // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
+  const current = canonical(shown, pick);
   const [open, setOpen] = useState(false);
   const have = refKey(current);
   return (
@@ -33,7 +35,7 @@ export function AddMeasure({ current, place, nav }: { current: MeasureRef; place
       {open ? (
         <div role="group" aria-label="Measures to add" {...stylex.props(as.next)}>
           {pick
-            .filter((m) => refKey(m.ref) !== have)
+            .filter((m) => refKey(m.ref) !== have && m.ref.dataset !== current.dataset)
             .map((m) => (
               <button
                 key={refKey(m.ref)}
