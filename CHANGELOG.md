@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 14:55 — "Is Joe's Pizza clean?" opens the restaurant
+
+- Asking about a restaurant or shop by name in the main bar ("is joe's pizza clean", "does
+  greenberg's bagels have rats") now opens its page, with its grade and inspections. Before, only a
+  bare name did, so a question fell through to a citywide map. When the name is a chain, the bar
+  says how many locations it has and lists them, and adding a street picks one.
+
 ## 2026-11-29 14:01 — "Is Bushwick safe?" gets a plain answer against the city
 
 - "Is Bushwick safe", "how safe is Astoria" and "is Mott Haven dangerous" open with a call in plain

@@ -28,6 +28,49 @@ const ASKED = new Set([
   "licence",
   "dohmh",
   "dcwp",
+  // A question around the name (QA-41): "is joe's pizza clean", "does greenberg's bagels have rats".
+  "is",
+  "are",
+  "was",
+  "were",
+  "does",
+  "do",
+  "did",
+  "has",
+  "have",
+  "had",
+  "how",
+  "hows",
+  "what",
+  "whats",
+  "any",
+  "it",
+  "its",
+  "there",
+  "still",
+  "ever",
+  "clean",
+  "cleanliness",
+  "dirty",
+  "sanitary",
+  "unsanitary",
+  "hygiene",
+  "safe",
+  "ok",
+  "okay",
+  "gross",
+  "rats",
+  "mice",
+  "roaches",
+  "cockroaches",
+  "pests",
+  "vermin",
+  "pass",
+  "passed",
+  "fail",
+  "failed",
+  "closed",
+  "shut",
 ]);
 
 export interface BusinessHit {
@@ -40,6 +83,8 @@ export interface BusinessHit {
   whole: boolean;
   /** Matches under the same name: a chain's locations. */
   branches: number;
+  /** Every word typed is in the name, whether or not it is one location (a chain needs a street). */
+  named: boolean;
 }
 
 /** Within one edit (insert, delete, change or swap two letters). */
@@ -113,7 +158,7 @@ export function rankBusinesses(q: string, rows: readonly NameEntry[], n = 8): Bu
     if (!ok || named === 0) continue;
     // Fewer words left over is a closer name: "Greenberg's Bagels" before "Greenberg's Bagels & Deli Corp".
     score -= 0.15 * (ws.filter((w) => !NAME_STOP.has(w)).length - used.size);
-    out.push({ id, name, sub, tag, score, whole, branches: placed ? 1 : 0 });
+    out.push({ id, name, sub, tag, score, whole, named: whole, branches: placed ? 1 : 0 });
   }
   // A chain (Starbucks, Dunkin'): count the locations under the same name, and open none on Enter
   // until a street or borough says which.

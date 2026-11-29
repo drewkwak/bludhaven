@@ -60,3 +60,12 @@ test("an unknown business id is a clear miss", async ({ page }) => {
   await open(page, "/biz/12345678");
   await expect(page.getByText("No business with this id")).toBeVisible();
 });
+
+test("a question around a business name in the main bar opens the business (QA-41)", async ({ page }) => {
+  await open(page, "/");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("is tompkins fixture bagels clean");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/biz\/90000001$/);
+});
