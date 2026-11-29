@@ -15,6 +15,7 @@ import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { placeTopicOf } from "./placeVerdict";
+import { seasonQuestion } from "./rentSeasons";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressesIn, namedBuilding } from "./addresses";
@@ -169,6 +170,17 @@ export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch,
     op: "compare", entities: [...ids.map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
     time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
   };
+}
+/** "When's the cheapest time to rent in Astoria?": the cheapest-month study's figure for the place (features/place/RentSeason). */
+export async function seasonQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  if (!seasonQuestion(q)) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)) : undefined;
+  const here = !p?.place && /\b(my|our|this|here|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
+  const es: EntityRef[] = p?.place?.kind === "nta" ? p.place.id.split("+").slice(0, 4).map((id) => ({ kind: "nta", id }))
+    : p?.place?.kind === "borough" ? [{ kind: "borough", id: p.place.id }]
+      : here?.kind === "nta" ? [here] : [{ kind: "city", id: "nyc" }];
+  return { op: "records", entities: es, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rent", cat: "season" }] };
 }
 /** "Most walkable areas with parks": shops, subway entries and trees per km², and park land (features/place/WalkRank). */
 export const walkQuery = (q: string): Query | undefined => (/\b(walkab\w*|walk to everything|pedestrian[- ]friendly|most to walk to)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
@@ -433,6 +445,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["acs", "311x"], (q) => placeVerdictQuestion(q)?.key === "noise"],
   [["acs", "rodents"], (q) => placeVerdictQuestion(q)?.key === "rats"],
   [["rent"], (q) => placeVerdictQuestion(q)?.key === "rent"],
+  [[], seasonQuestion],
   [["area"], walkQuery],
   // lib/questions imports this module and this one imports it back: called late, not read at load.
   [["ehdp"], (q) => canopyQuestion(q)],
@@ -509,6 +522,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (ctx) return { kind: "query", query: needQuery(ctx) };
   // A why-question is for the explanation, not a panel of the numbers.
   if (asksWhy(q)) return undefined;
+  const season = await seasonQuery(q, c).catch(() => undefined);
+  if (season) return { kind: "query", query: season };
   const named = asksProfile(q) ? await namedProfileQuery(q, c.boot).catch(() => undefined) : undefined;
   if (named) return { kind: "query", query: named };
   const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;

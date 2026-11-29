@@ -17,3 +17,15 @@ export function lastFullYear(years: readonly number[], periods: Record<string, s
   const full = years.filter((y) => y < now && !/to date/i.test(periods?.[String(y)] ?? ""));
   return full.length ? full[full.length - 1] : undefined;
 }
+
+/**
+ * The plain call on a place's night noise against the typical place at its grain: louder only when
+ * its rate is at least a quarter above the typical one and in the upper third, quieter at a fifth
+ * below and in the lower third (the neighborhood verdicts' rule, lib/placeVerdict).
+ */
+export function nightCall(rate: number, typical: number | undefined, below: number): string {
+  const ratio = typical ? rate / typical : 1;
+  if (ratio >= 1.25 && below >= 67) return "Noisier at night than most of the city";
+  if (ratio <= 0.8 && below <= 33) return "Quieter at night than most of the city";
+  return "About typical for the city at night";
+}
