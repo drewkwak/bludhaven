@@ -16,18 +16,20 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
-import { AreaDetail } from "./AreaDetail";
-import { EventPlace } from "./EventPlace";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
+
+// Panels that only show after a selection load on demand, keeping them out of the first view.
+const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
+const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
   baseline: number; latest: number; medianChange: number; iqrChange: [number, number]; clearRise15: number; clearFall: number;
@@ -302,7 +304,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
         <PageLink href={`/t/${id}`} what="tract" />
       </div>
-      {ev ? <EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /> : rentBlock}
+      {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
@@ -520,14 +522,14 @@ function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, e
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
-      {ev ? <><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
+      {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
       <p {...stylex.props(s.lede)}>
         {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
           <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
-      <AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} />
+      <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} /></Suspense>
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );
