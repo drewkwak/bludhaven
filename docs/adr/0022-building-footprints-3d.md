@@ -16,7 +16,7 @@ NYC publishes Building Footprints (`5zhs-2jue`): about 1.08 million outlines wit
 - Heights are the City's roof heights, so every roof is flat. Ground elevation is kept so a block on a hill sits on its slope.
 - The renderer is ours, about 10 KB: extruded outlines drawn on a 2D canvas in painter's order, hidden-line, in a Web Worker on an OffscreenCanvas where the browser has one. It loads after the page is idle or on intent, never before the street map paints, so it costs nothing on Largest Contentful Paint and keeps the main thread free.
 - Floors are lit only where HPD recorded a story on an open violation. Violations without one are counted beside the model, never placed.
-- Colours are `hologram` in `packages/ui/palettes.json` (C6). The rise is `MOTION_MS.rise`; the slow turn is `TURN_MS`. Reduced motion shows the model still.
+- Colours are `packages/ui/src/tokens/hologram.ts` (C6), not palettes.json, so they ship only in the view's lazy chunk and not in every page that reads the palettes. The rise is `MOTION_MS.rise`; the slow turn is `TURN_MS`. Reduced motion shows the model still.
 
 ## Consequences
 
