@@ -27,10 +27,9 @@ const PLACE = new Set([15, 25, 30, 46]);
 
 /**
  * Known gaps, marked so they pass while broken and fail once fixed (remove the mark then).
- * 1: an address with no building data in the fixture's index lands nowhere (PR #157 fixes it).
  * 40: "do evictions track rent increases?" opens a two-layer map with no answer; there is no relate panel yet.
  */
-const KNOWN = new Set([1, 40]);
+const KNOWN = new Set([40]);
 
 for (const u of USEFUL) {
   test(`Q${u.n}: ${u.q}`, async ({ page }) => {
