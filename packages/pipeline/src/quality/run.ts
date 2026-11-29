@@ -61,10 +61,14 @@ async function warehouseFacts(d: Duck, ids: Record<Level, string[]>, nowYear: nu
     WHERE value IN (${CENSUS_SENTINELS.join(",")}) GROUP BY ALL ORDER BY ALL`);
   const years = await d.all<{ ds: string; years: number[]; n: number }>(`SELECT ds, list(DISTINCT yr ORDER BY yr) "years", count(*)::INT n FROM o WHERE yr < 1902 OR yr > ${nowYear + 1} GROUP BY ds`);
   const neg = await d.all<{ ds: string; measure: string }>(`SELECT DISTINCT ds, measure FROM o WHERE value < 0 AND geo_type IN ('tract','nta','zip') ORDER BY ALL`);
-  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`SELECT o.ds, o.measure, o.geo_type lv, o.yr,
-      sum(greatest(o.value, 0))::DOUBLE pos, count(*) FILTER (WHERE o.value < 0)::INT neg FROM o
-      JOIN ids ON ids.lv = o.geo_type AND ids.id = o.geo_id
-      WHERE o.geo_vintage = 2020 AND o.month IS NULL AND o.yr IS NOT NULL AND o.value IS NOT NULL GROUP BY ALL`);
+  // Only the newest build's observations: an older build's files (a year counted while it was still
+  // "to date") can sit beside the current ones and would double that year.
+  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`
+    WITH cur AS (SELECT * FROM o QUALIFY coalesce(source_version, '') = max(coalesce(source_version, '')) OVER (PARTITION BY ds))
+    SELECT cur.ds, cur.measure, cur.geo_type lv, cur.yr,
+      sum(greatest(cur.value, 0))::DOUBLE pos, count(*) FILTER (WHERE cur.value < 0)::INT neg FROM cur
+      JOIN ids ON ids.lv = cur.geo_type AND ids.id = cur.geo_id
+      WHERE cur.geo_vintage = 2020 AND cur.month IS NULL AND cur.yr IS NOT NULL AND cur.value IS NOT NULL GROUP BY ALL`);
   const shared = await d.all<{ source: string; dss: string[] }>(`SELECT src AS source, list(DISTINCT ds ORDER BY ds) dss FROM o WHERE src NOT LIKE 'acs%' GROUP BY src HAVING count(DISTINCT ds) > 1 ORDER BY src`);
   const sharedBy = new Map<string, { source: string; with: string[] }[]>();
   for (const s of shared) for (const ds of s.dss) (sharedBy.get(ds) ?? sharedBy.set(ds, []).get(ds)!).push({ source: s.source, with: s.dss.filter((x) => x !== ds) });
