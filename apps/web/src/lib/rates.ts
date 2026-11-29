@@ -12,8 +12,12 @@ import { isResidentialNta } from "./view";
 export { isResidentialNta } from "./view";
 export { MIN_DENOMINATOR, perFor, type Per } from "./per";
 
-/** Fewest residents a ZIP code needs to rank per resident (ZIP 11430 is JFK Airport, with about 600). */
-export const MIN_ZIP_RESIDENTS = 2000;
+/**
+ * Fewest residents a ZIP code needs to rank per resident. ZIP 11430 is JFK Airport, with about 600;
+ * business-district ZIPs (the Garment District's 10018, Wall Street's) have a few thousand residents
+ * and many times as many workers and visitors, so a rate per resident there led every rank (QA-91).
+ */
+export const MIN_ZIP_RESIDENTS = 10000;
 
 /**
  * `v` is the place's own rate per 1,000. `score` is the rate it ranks by: the count and the residents

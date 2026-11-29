@@ -34,9 +34,15 @@ export function keyHeads(keys: NetworkKey[]) {
   });
 }
 
-/** "Acme Management LLC" or "the office at 185 Madison Avenue". */
+/**
+ * "Acme Management LLC" or "Office at 185 Madison Avenue". An owner of record filed as a street
+ * address (QA-91: "1752 MONROE AVENUE") reads as an address, not a company: "Owner at 1752 Monroe Avenue".
+ */
 export function networkTitle(name: string, office: boolean) {
-  return office ? `Office at ${prettyAddress(name)}` : prettyOwner(name);
+  if (office) return `Office at ${prettyAddress(name)}`;
+  return /^\d+[A-Z]?(-\d+)?\s+\S/i.test(name.trim()) && !/\b(LLC|INC|CORP|CO|LP|LTD|ASSOC\w*|HDFC|REALTY|MGMT|MANAGEMENT|PROPERT\w*|HOLDINGS?|TRUST|PARTNERS|ASSOCIATES)\b\.?/i.test(name)
+    ? `Owner at ${prettyAddress(name)}`
+    : prettyOwner(name);
 }
 
 /** One sentence on what joins a network: "12 shared owner names, 3 business addresses and 4 people". */
