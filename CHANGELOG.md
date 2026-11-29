@@ -5,6 +5,21 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
+
 ## 2026-11-29 06:40 — What isn't fixed, by name
 
 - A building's page now lists its worst open HPD violations under the report card, immediately

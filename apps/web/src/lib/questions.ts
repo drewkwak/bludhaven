@@ -1,6 +1,7 @@
 // Which typed questions Ask answers rather than the map (CommandLine loads this on focus, so the
 // first view carries none of it), and the word tests Ask's local routes share (lib/askLocal).
 import type { Parsed } from "./parse";
+import { claimsLocal } from "./askLocal";
 
 /**
  * "Where are the fewest trees?" asks about cover, which the Health Department measures as tree canopy
@@ -42,8 +43,11 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
   // Places with no measure named ("Astoria vs Long Island City", "how has Bushwick changed since 2010") are about every dataset.
   const noMeasure = !p.patch.layers?.length && !/\b(rents?|prices?|costs?|\$)/i.test(text);
   return (
+    // "This building", "my neighborhood", and every question a local route answers: Ask says which
+    // place it needs or which data is missing, rather than a citywide map of a related dataset.
+    claimsLocal(text)
     // "Shootings in the Bronx this year vs last": a year to date, from monthly counts.
-    (/\bthis year\b/i.test(text) && /\b(last year|previous year|vs\.?|versus|compared?)\b/i.test(text))
+    || (/\bthis year\b/i.test(text) && /\b(last year|previous year|vs\.?|versus|compared?)\b/i.test(text))
     // "What changed this month?": every dataset's latest month.
     || (/\bwhat(?:'s| has| have)? (?:changed|new|shifted)\b/i.test(text) && !p.place && !p.patch.layers?.length)
     // "How noisy is Bushwick at night?": noise by hour, not the all-hours 311 map.

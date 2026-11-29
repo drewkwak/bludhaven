@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
-import { projectName, projectStage, type HousingFile, type HousingRow } from "../../lib/projects";
+import { projectName, projectStage, signed16, type HousingFile, type HousingRow } from "../../lib/projects";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
@@ -22,7 +22,7 @@ const PROJECTS_SHOWN = 8;
 const PCOLS = "minmax(0,1fr) 72px";
 const st = stylex.create({ h: { margin: "14px 0 4px" }, wrap: { whiteSpace: "normal" } });
 const homes = (n: number) => `${count(n)} ${n === 1 ? "home" : "homes"}`;
-const val = (c: Cube, year: number, i: number, scale: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : v * scale; };
+const val = (c: Cube, year: number, i: number, scale: number, signed = false) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : (signed ? signed16(v) : v) * scale; };
 
 export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
@@ -41,7 +41,7 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
     const hy = homes?.c.years[homes.c.years.length - 1]?.year;
     const rows = ids.flatMap((id, i) => {
       if (!places?.nta[id]) return [];
-      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1), 0);
+      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1, !!units), 0);
       const h = homes && hy != null ? val(homes.c, hy, homes.ids.indexOf(id), homes.scale) : 0;
       return n > 0 ? [{ id, n, per: h >= 500 ? (n * 1000) / h : null }] : [];
     }).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
