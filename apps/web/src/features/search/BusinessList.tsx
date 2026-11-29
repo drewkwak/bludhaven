@@ -21,10 +21,20 @@ export interface BusinessFiles {
   read: <T>(path: string) => Promise<T>;
 }
 
-/** The business Enter opens without a pick: the best match, when every word typed is in its name. */
+// Names files read while typing, kept so Enter doesn't read them again.
+const read = new Map<string, Promise<unknown>>();
+const cached = (files: BusinessFiles) => <T,>(path: string) => {
+  if (!read.has(path)) read.set(path, files.read<T>(path).catch(() => []));
+  return read.get(path) as Promise<T>;
+};
+
+/**
+ * The business Enter opens without a pick: the best match, when every word typed is in its name.
+ * It gets a second at most, so a slow or missing names file never holds up the question.
+ */
 export async function wholeMatch(q: string, files: BusinessFiles): Promise<string | null> {
-  const top = (await searchBusinesses(q, files.manifest, files.read, 1))[0];
-  return top?.whole ? top.id : null;
+  const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => (h[0]?.whole ? h[0].id : null));
+  return Promise.race([top, new Promise<null>((done) => setTimeout(() => done(null), 1000))]);
 }
 
 export function BusinessSuggest({
@@ -49,7 +59,7 @@ export function BusinessSuggest({
       return;
     }
     const timer = setTimeout(() => {
-      void searchBusinesses(q, files.manifest, files.read, 6).then(
+      void searchBusinesses(q, files.manifest, cached(files), 6).then(
         (h) => {
           if (!live) return;
           setHits(h);
