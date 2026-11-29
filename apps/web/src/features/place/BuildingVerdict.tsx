@@ -7,6 +7,7 @@ import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { networkOfLot } from "../../lib/building";
 import { LANE_WORDS, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead } from "../../lib/buildingVerdict";
+import { useAnswerMap } from "../../lib/answerPaint";
 import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
@@ -33,6 +34,7 @@ const rate = (v: number | null) =>
         : v < 10
           ? v.toFixed(1)
           : Math.round(v).toLocaleString("en-US");
+const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
@@ -46,18 +48,21 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
     const v = verdictOf(block.lots, bbl, to - (YEARS - 1), to);
     if (!v) return null;
     const owner = boot.root.datasets.owners ? await networkOfLot(boot, bbl).catch(() => undefined) : undefined;
-    return { v, owner };
+    const lot = block.lots[bbl];
+    return { v, owner, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as const) : undefined };
   }, [bbl]).data;
   const v = d?.v;
   const here = v?.address ? titleCase(v.address) : `lot ${formatBbl(bbl)}`;
+  // The map goes to the building (QA-86): one ring on it, rent grayed under it, the legend naming it.
+  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Verdict: ${here}`, unit: "ringed on the map" } : null, [d, here, bbl]);
   return (
     <Answer
       label="Is it a good building to rent in"
-      kick={`Verdict · ${here}${v ? ` · ${v.years[0]}–${v.years.at(-1)}` : ""}`}
+      kick={`Verdict · ${here}, ${BORO[+bbl[0]!] ?? "NYC"}${v ? ` · ${v.years[0]}–${v.years.at(-1)}` : ""}`}
       headline={
         v ? (
           <>
-            {VERDICT_WORDS[v.call]}: {here} has {reasons(v)}
+            {VERDICT_WORDS[v.call]}: {here}, {BORO[+bbl[0]!] ?? "NYC"}, has {reasons(v)}
           </>
         ) : (
           `Is ${here} a good building to rent in?`

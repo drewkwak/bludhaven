@@ -72,7 +72,7 @@ jobs:
         # The owners job keeps raw/owners and raw/buildings/pluto; this job leaves them alone.
         run: |
           for d in raw warehouse work/tiles; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
           # The owners job's lot-to-network list, for the network findings. The lot warehouse
           # (warehouse/lots) rides in the sync above once buildings:build has saved it.
@@ -87,7 +87,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
       - name: Rebuild and publish the cubes
         run: bun pipeline points:cubes $DATASETS
@@ -99,7 +99,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           for d in raw warehouse; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "$DATA_DIR/$d" "s3://$R2_BUCKET/state/$d"
           done
 
   owners:
@@ -125,8 +125,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Restore PLUTO and the ACRIS deeds
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/raw/owners" "$DATA_DIR/raw/owners"
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/raw/buildings/pluto" "$DATA_DIR/raw/buildings/pluto"
+          scripts/r2sync.sh "s3://$R2_BUCKET/state/raw/owners" "$DATA_DIR/raw/owners"
+          scripts/r2sync.sh "s3://$R2_BUCKET/state/raw/buildings/pluto" "$DATA_DIR/raw/buildings/pluto"
       - name: Pull
         # PLUTO once per release. HPD registrations and contacts whole (their CSVs are not in state,
         # so every run pulls them). ACRIS: only deeds recorded since the newest one kept.
@@ -137,8 +137,8 @@ jobs:
       - name: Save PLUTO and the ACRIS deeds
         if: ${{ !cancelled() }}
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "contacts.csv*" --exclude "registrations.csv*" "$DATA_DIR/raw/owners" "s3://$R2_BUCKET/state/raw/owners"
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
+          scripts/r2sync.sh --exclude "contacts.csv*" --exclude "registrations.csv*" "$DATA_DIR/raw/owners" "s3://$R2_BUCKET/state/raw/owners"
+          scripts/r2sync.sh "$DATA_DIR/raw/buildings/pluto" "s3://$R2_BUCKET/state/raw/buildings/pluto"
       - name: Build and publish the networks
         run: bun pipeline owners:build
       - name: Save the lot-to-network list
@@ -169,7 +169,7 @@ jobs:
       - name: Restore the warehouse
         run: |
           for d in raw warehouse work/tiles; do
-            aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
+            scripts/r2sync.sh --exclude "owners/*" --exclude "buildings/pluto/*" "s3://$R2_BUCKET/state/$d" "$DATA_DIR/$d"
           done
           # The owners job's lot-to-network list, for the network findings. The lot warehouse
           # (warehouse/lots) rides in the sync above once buildings:build has saved it.
@@ -205,7 +205,7 @@ jobs:
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |
-          aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "$DATA_DIR/warehouse" "s3://$R2_BUCKET/state/warehouse"
+          scripts/r2sync.sh "$DATA_DIR/warehouse" "s3://$R2_BUCKET/state/warehouse"
   records:
     # The named records behind each building's counts (sets/lotrecords.ts): this year every day,
     # the three years before it weekly. Nothing to restore: each run reads the last published

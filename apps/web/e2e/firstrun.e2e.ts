@@ -8,7 +8,7 @@ test("the empty command line shows working examples, each saying what it opens",
   await commandLine(page).focus();
   const list = page.getByRole("listbox", { name: "Examples" });
   await expect(list).toBeVisible();
-  await expect(list.getByRole("option")).toHaveCount(7);
+  await expect(list.getByRole("option")).toHaveCount(9);
   await expect(page.getByRole("link", { name: "Compare two homes" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("examples.png") });
   await page.keyboard.press("Escape");
@@ -21,8 +21,8 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "11216" is the fourth example.
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  // "11216" is the sixth example.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/z\/11216$/);
 });
@@ -43,8 +43,25 @@ test("an address inside a question opens its building", async ({ page }) => {
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
   await expect(verdict.getByRole("heading", { level: 2 })).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
   await expect(verdict.getByRole("heading", { level: 2 })).not.toContainText(/NaN|undefined|HPD/);
+  // The chips and the legend are about the building, not citywide rent (QA-86).
+  const chips = page.getByRole("group", { name: "The question, as chips" });
+  await expect(chips).toContainText("building records");
+  await expect(chips).toContainText("475 Tompkins Ave, Brooklyn");
+  await expect(chips).not.toContainText(/rent change|all five boroughs/);
+  await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
+});
+
+test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
+  await open(page, "/?explore=1");
+  // The search box says it can answer this before anyone asks.
+  await expect(commandLine(page)).toHaveAttribute("placeholder", /sunlight/);
+  await commandLine(page).fill("how much sun does 475 Tompkins Ave get?");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/\/b\/3018520001.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Enter on an address before the suggestions arrive still opens it", async ({ page }) => {
@@ -116,4 +133,16 @@ test("a returning visitor reaches their saved cases from the home page (QA-56)",
   await page.getByRole("button", { name: "Saved · 1" }).or(page.getByRole("link", { name: "Saved · 1" })).click();
   await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("navigation", { name: "Casefile" })).toContainText("Rats in Bushwick");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test("a building verdict opens the sheet on it, above the fold (QA-86)", async ({ page }) => {
+    await open(page, "/?explore=1");
+    await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
+    await commandLine(page).press("Enter");
+    const h = page.getByRole("region", { name: "Is it a good building to rent in" }).getByRole("heading", { level: 2 });
+    await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
+    await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
+  });
 });

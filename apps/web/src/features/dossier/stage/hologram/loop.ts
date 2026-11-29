@@ -44,7 +44,7 @@ export function start(o: {
     queued = false,
     dirty = true,
     layer: SunLayer | null = null;
-  const pitch = pitchFor(o.scene.top);
+  const pitch = pitchFor(o.scene.frameTop ?? o.scene.top);
   const size = () => {
     o.canvas.width = Math.round(w * dpr);
     o.canvas.height = Math.round(h * dpr);
