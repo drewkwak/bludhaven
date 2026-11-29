@@ -6,7 +6,8 @@ on:
   push:
     branches: [main]
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
-permissions: { contents: read }
+# pull-requests: read lets gitleaks list a pull request's commits (it got a 403 on #200 without it).
+permissions: { contents: read, pull-requests: read }
 jobs:
   gates:
     runs-on: ubuntu-24.04
