@@ -1,6 +1,6 @@
 // ADR 0014's checks: on data where nothing happens almost nothing passes, and planted shifts are found.
 import { describe, expect, test } from "bun:test";
-import { anomaly, burstiness, changepoint, cityStep, dispersion, dispersionOf, eligible, lastFullMonth, olderWindow, passes, range, sameLevel, shareTest, type Candidate } from "../src/discover/scan";
+import { anomaly, balancing, burstiness, changepoint, cityStep, dispersion, dispersionOf, eligible, lastFullMonth, olderWindow, passes, range, sameLevel, shareTest, type Candidate } from "../src/discover/scan";
 import { bh, binomLower, binomUpper, chi2Tail1, ibeta } from "../src/discover/stats";
 import { selectFamily } from "../src/discover/select";
 import { cards, caveatFor, merge, sentence, type Fresh } from "../src/discover/findings";
@@ -148,6 +148,20 @@ describe("discovery on synthetic data", () => {
     const v = world(64, 120, 96, (i, t) => (i === 4 && t >= 60 ? 0.3 : 1));
     expect(sameLevel(v.ys[4]!, v.city, range(60, 96), olderWindow(60)!, -1)).toBe(false);
     expect(olderWindow(30)).toBeNull();
+  });
+
+  test("records drifting from several places to one in a borough are held together", () => {
+    // Staten Island misdemeanor arrests, Nov 29 2026 run: one rise matched by six falls.
+    const items = [
+      { id: "SI0102", dir: 1 as const, at: 0, excess: 972 },
+      { id: "SI0304", dir: -1 as const, at: 16, excess: -210 }, { id: "SI0302", dir: -1 as const, at: 8, excess: -265 },
+      { id: "SI0301", dir: -1 as const, at: 8, excess: -150 }, { id: "SI0303", dir: -1 as const, at: 10, excess: -127 },
+      { id: "SI0204", dir: -1 as const, at: 18, excess: -266 },
+    ];
+    expect([...balancing(items)].sort()).toEqual(["SI0102", "SI0204", "SI0301", "SI0302", "SI0303", "SI0304"]);
+    // One rise beside a single small fall is not a drift; nor is a rise far larger than the falls.
+    expect(balancing([items[0]!, items[1]!]).size).toBe(0);
+    expect(balancing([{ ...items[0]!, excess: 5000 }, ...items.slice(1)]).size).toBe(0);
   });
 
   test("a place with no records before never passes: there is no earlier share to compare with", () => {
