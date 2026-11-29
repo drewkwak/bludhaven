@@ -50,6 +50,7 @@ import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
 import { pageLoad } from "../../lib/pageLoad";
+import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
@@ -496,7 +497,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple && r.href.startsWith("/?") ? `${r.href}&simple=1` : r.href);
+        } else pageLoad(keepSimple ? withSimple(r.href) : r.href);
       });
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
   useEffect(() => {
@@ -678,7 +679,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : undefined} paint={paint} encoding={encoding} />
+          neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
         {paint || simple || camOnly ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}

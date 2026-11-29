@@ -342,7 +342,7 @@ function DosRow({ r, i, lotMonths }: { r: CompareRow; i: number; lotMonths: stri
       <span {...stylex.props(s.rowVal, tone === "worse" && s.nBad)}>{val}</span>
       <span {...stylex.props(s.rowAux)}>
         {c?.months ? <Spark v={c.months} bad={tone === "worse"} label={`${r.def.label} by month, ${lotMonths[0] ?? ""} to ${lotMonths[11] ?? ""}`} />
-          : c?.pctile != null ? `${ordinal(Math.min(99, Math.max(1, c.pctile)))} pct` : ""}
+          : c?.pctile != null ? `${ordinal(Math.min(99, Math.max(1, c.pctile)))} percentile` : ""}
       </span>
       <i aria-label={tone ? (tone === "better" ? "Better" : "Worse") : undefined} {...stylex.props(s.sq, tone === "better" && s.sqGood, tone === "worse" && s.sqBad)} />
     </a>

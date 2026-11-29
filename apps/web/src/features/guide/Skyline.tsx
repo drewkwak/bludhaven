@@ -40,7 +40,13 @@ export function Skyline({
   const scene = useRef<HTMLDivElement>(null);
   const max = data?.columns[0]?.count ?? 1;
   const view = useRef({ ...HOME });
-  const [hot, setHot] = useState<{ zip: string; x: number; y: number } | null>(null);
+  // A narrow stage gets a smaller city, so the whole city fits beside the guide.
+  // There the readout covers the top of the stage, so the city also sits lower.
+  const home = useCallback((): View => {
+    const w = scene.current?.clientWidth ?? 960, h = scene.current?.clientHeight ?? 800;
+    return { ...HOME, zoom: HOME.zoom * clamp(w / 960, 0.5, 1), dy: w < 760 ? Math.round(h * 0.12) : 0 };
+  }, []);
+  const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const draw = useCallback(() => {
     for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
   }, []);
@@ -49,6 +55,8 @@ export function Skyline({
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
+    view.current = home();
+    draw();
     let from: { x: number; y: number; v: View; id: number } | null = null;
     const down = (e: PointerEvent) => {
       if (e.button !== 0 || (e.target as HTMLElement).closest("[data-ui]")) return;
@@ -76,9 +84,9 @@ export function Skyline({
       view.current = { ...view.current, zoom: clamp(view.current.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 2.4) };
       draw();
     };
-    const home = (e: MouseEvent) => {
+    const reset = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest("[data-ui]")) return;
-      view.current = { ...HOME };
+      view.current = home();
       draw();
     };
     el.addEventListener("pointerdown", down);
@@ -86,23 +94,23 @@ export function Skyline({
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("wheel", wheel, { passive: false });
-    el.addEventListener("dblclick", home);
+    el.addEventListener("dblclick", reset);
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
       el.removeEventListener("wheel", wheel);
-      el.removeEventListener("dblclick", home);
+      el.removeEventListener("dblclick", reset);
     };
-  }, [draw]);
+  }, [draw, home]);
 
   // One entrance: the city tilts back, then the columns rise, busiest first.
   useEffect(() => {
     const el = plane.current;
     if (!el || !data || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (const p of [el, floor.current])
-      p?.animate([{ transform: "rotateX(0deg) rotateZ(0deg) scale(0.9)" }, { transform: TILT }], {
+      p?.animate([{ transform: tiltOf({ ...view.current, tilt: 0, spin: 0 }) }, { transform: tiltOf(view.current) }], {
         duration: MOTION_MS.city,
         easing: "cubic-bezier(0.23, 1, 0.32, 1)",
         fill: "backwards",
@@ -124,7 +132,9 @@ export function Skyline({
   };
   const point = (zip: string) => (e: React.PointerEvent) => {
     const r = scene.current?.getBoundingClientRect();
-    if (r && scene.current?.dataset.drag === undefined) setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top });
+    // Past the middle the card opens to the left of the pointer, so it never runs off the edge.
+    if (r && scene.current?.dataset.drag === undefined)
+      setHot({ zip, x: e.clientX - r.left, y: e.clientY - r.top, flip: e.clientX - r.left > r.width / 2 });
   };
   const hotCol = hot ? data?.columns.find((c) => c.zip === hot.zip) : undefined;
   const rank = hotCol && data ? data.columns.indexOf(hotCol) + 1 : 0;
@@ -132,8 +142,8 @@ export function Skyline({
 
   return (
     <div ref={scene} {...stylex.props(s.scene)} aria-hidden={data ? undefined : true}>
-      {/* The ground and the columns are two planes turned the same way: blending the ground
-          (lighten, below) would flatten a shared 3D plane and lay the columns down. */}
+      {/* The ground and the columns are two planes turned the same way: the ground's filter would
+          flatten a shared 3D plane and lay the columns down. */}
       <div ref={floor} {...stylex.props(s.plane, s.floor)}>
         <div {...stylex.props(s.ground)}>{children}</div>
       </div>
@@ -172,7 +182,7 @@ export function Skyline({
       <i aria-hidden="true" {...stylex.props(s.br, s.brr)} />
 
       {hot && hotCol ? (
-        <p role="status" {...stylex.props(s.tip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
+        <p role="status" {...stylex.props(s.tip, hot.flip && s.tipFlip)} style={{ left: `${hot.x}px`, top: `${hot.y}px` }}>
           <b {...stylex.props(s.tipH)}>
             {hotCol.zip} · {hotCol.near}
           </b>
@@ -233,9 +243,11 @@ interface View {
   tilt: number;
   spin: number;
   zoom: number;
+  /** Down the screen, in CSS pixels, before the tilt. */
+  dy: number;
 }
-const HOME: View = { tilt: 56, spin: -24, zoom: 0.84 };
-const tiltOf = (v: View) => `rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
+const HOME: View = { tilt: 56, spin: -24, zoom: 0.84, dy: 0 };
+const tiltOf = (v: View) => `translateY(${v.dy}px) rotateX(${v.tilt}deg) rotateZ(${v.spin}deg) scale(${v.zoom})`;
 const TILT = tiltOf(HOME);
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const ordinal = (n: number) => {
@@ -259,13 +271,12 @@ const s = stylex.create({
   ground: {
     position: "absolute",
     inset: 0,
-    // The neutral picture, recolored toward ice. No edge fade: the lighten blend (floor) drops its
-    // water, so there is no border to hide.
+    // The neutral picture (drawn with clear water), recolored toward ice.
     // Lighten keeps only what is brighter than the water around it: the picture's own water,
     // darkened by the recolor, used to show as a dark halo under the city (Andrew, Nov 29).
     filter: "sepia(1) hue-rotate(165deg) saturate(1.4) brightness(0.85)",
   },
-  floor: { transformStyle: "flat", mixBlendMode: "lighten", pointerEvents: "none" },
+  floor: { transformStyle: "flat", pointerEvents: "none" },
   col: { position: "absolute", width: 0, height: 0, transformStyle: "preserve-3d" },
   hot: { filter: "brightness(1.8)" },
   dim: { filter: "brightness(0.35)" },
@@ -316,6 +327,7 @@ const s = stylex.create({
     borderColor: color.rule2,
     whiteSpace: "nowrap",
   },
+  tipFlip: { transform: `translate(calc(-100% - ${space.s3}), -50%)` },
   tipH: { fontSize: t.sm, fontWeight: t.w600, color: color.fg },
   tipV: { fontSize: t.sm, color: color.fg, fontVariantNumeric: "tabular-nums" },
   tipS: { fontSize: t.sm, color: color.fg3 },

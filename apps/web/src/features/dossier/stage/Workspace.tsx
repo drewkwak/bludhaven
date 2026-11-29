@@ -4,6 +4,7 @@
 //   "dossier" (a building or a place): the dossier left, connected records right; the middle column
 //     scrolls, map first and the strip and charts under it. Narrower, the right column moves under the
 //     stage and the page scrolls as one; on a phone everything stacks, dossier first.
+//   "simple" (an answer on its own, ADR 0029): the answer left and the stage beside it, nothing right.
 //   "pair" (compare): a dossier on each side, equal widths, and the middle fills the height (the map
 //     takes what the strip leaves). On a phone everything stacks.
 import * as stylex from "@stylexjs/stylex";
@@ -24,18 +25,19 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   midLabel?: string;
   right: ReactNode;
   rightLabel: string;
-  layout?: "dossier" | "pair";
+  layout?: "dossier" | "pair" | "simple";
 }) {
   const pair = kind === "pair";
+  const simple = kind === "simple";
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
       {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
-      <main {...stylex.props(s.grid, pair && s.gridPair)}>
+      <main {...stylex.props(s.grid, pair && s.gridPair, simple && s.gridSimple)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
         <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
-        <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>
+        {simple ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
       </main>
     </div>
   );
@@ -76,6 +78,9 @@ const s = stylex.create({
   gridPair: { minHeight: { default: 0, [media.phone]: "auto" }, gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
+  gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
   col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
   colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },

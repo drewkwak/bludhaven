@@ -1,0 +1,37 @@
+{
+  "reason": "The simple building answer (QA-116): the dossier workspace's two-column simple layout and the This answer bar add about 0.1 KB to the one shared StyleX stylesheet, which every route loads.",
+  "routes": {
+    "/": {
+      "css": 1,
+      "total": 1
+    },
+    "/t/$geoid": {
+      "css": 1,
+      "total": 1
+    },
+    "/b/$bbl": {
+      "css": 1,
+      "total": 1
+    },
+    "/places": {
+      "css": 1,
+      "total": 1
+    },
+    "/catalog": {
+      "css": 1,
+      "total": 1
+    },
+    "/changelog": {
+      "css": 1,
+      "total": 1
+    },
+    "/o/$id": {
+      "css": 1,
+      "total": 1
+    },
+    "/compare": {
+      "css": 1,
+      "total": 1
+    }
+  }
+}

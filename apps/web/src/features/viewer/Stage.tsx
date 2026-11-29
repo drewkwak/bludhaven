@@ -445,7 +445,7 @@ export const Stage = forwardRef<StageApi, {
       ) : null}
       {quiet && poster ? (
         <Skyline boot={boot} places={places} center={search.z ? [search.z.lon, search.z.lat] : LANDING.center} zoom={search.z ? search.z.zoom : LANDING.zoom}>
-          <Poster p={poster} under={false} />
+          <Poster p={poster} under={false} free />
         </Skyline>
       ) : posterOn && poster ? (
         <Poster p={poster} under={!!cap} />
@@ -570,6 +570,7 @@ const s = stylex.create({
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
   stage: { gridArea: "stage", position: "relative", minWidth: 0, minHeight: 0, backgroundColor: color.void, overflow: "hidden", contain: "paint", isolation: "isolate" },
   map: { overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: { default: layout.strip, [media.phone]: layout.stripTouch } },
+  mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
@@ -694,9 +695,10 @@ function usePoster(boot: Boot, r: Resolved, search: ViewSearch, eventFrame: Even
 const BOROUGH_LABEL = labelStyle(true);
 
 /** The picture, under the live map's box, with the borough names the map would set on it. */
-function Poster({ p, under }: { p: PosterView; under: boolean }) {
+/** `free`: the Skyline tilts the picture, so it isn't cut to the stage; its edges would show as a box. */
+function Poster({ p, under, free = false }: { p: PosterView; under: boolean; free?: boolean }) {
   return (
-    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null)} aria-hidden="true">
+    <div {...stylex.props(s.map, under ? s.mapUnderCaption : null, free && s.mapFree)} aria-hidden="true">
       <picture>
         <source media="(max-width: 899.98px)" srcSet={p.phoneSrc} />
         <img src={p.src} alt="" fetchPriority="high" decoding="async" {...stylex.props(s.posterImg)} style={p.vars as React.CSSProperties} />
