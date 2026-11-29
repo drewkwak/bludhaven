@@ -71,6 +71,7 @@ describe("Ask opens two addresses side by side", () => {
       });
       const href = r?.kind === "href" ? r.href : "";
       expect(href.startsWith("/compare?")).toBe(true);
+      expect(new URLSearchParams(href.split("?")[1]).get("n")).toBe("406 Monroe Street|1200 Bedford Ave");
       return new URLSearchParams(href.split("?")[1]).get("e");
     } finally {
       globalThis.fetch = real;

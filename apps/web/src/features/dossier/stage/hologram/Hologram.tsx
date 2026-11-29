@@ -204,7 +204,8 @@ export default function Hologram(p: HologramProps) {
           sub: `${count(f.n)} open, ${CLASS[f.worst] ?? `class ${f.worst}`}${f.n > 1 ? " at worst" : ""}`,
           hot: f.worst === "C",
         })),
-        ...(p.open
+        // Violations no floor holds; when every one sits on a floor, the floor callouts already say it.
+        ...(unplaced
           ? [
               {
                 key: "rest",
@@ -212,7 +213,7 @@ export default function Hologram(p: HologramProps) {
                   unplaced === p.open
                     ? `${count(p.open)} open ${p.open === 1 ? "violation" : "violations"}`
                     : `${count(unplaced)} more open`,
-                sub: unplaced ? "no floor recorded on these" : "every one placed on its floor",
+                sub: "no floor recorded on these",
               },
             ]
           : []),

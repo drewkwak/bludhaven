@@ -35,6 +35,10 @@ jobs:
   vitals:
     needs: staging
     runs-on: ubuntu-24.04
+    # A regression fails this job once and opens one "Core Web Vitals over budget" issue; later deploys that are still
+    # over edit that issue and stay green, and the first one back under closes it
+    # (scripts/perf/issue.ts). Before, one regression meant a red run and an email per deploy.
+    permissions: { contents: read, issues: write }
     # Docker's 64 MB /dev/shm crashes Chromium's tabs under Lighthouse; share the host's, as
     # Playwright's docs advise.
     container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
@@ -44,7 +48,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
       - name: Lighthouse against the budgets
-        env: { URL: "${{ needs.staging.outputs.url }}" }
+        env: { URL: "${{ needs.staging.outputs.url }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
           echo "Chromium: $CHROME_PATH"

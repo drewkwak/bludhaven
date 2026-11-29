@@ -80,7 +80,7 @@ export function Brief({ nav, rent, found = [] }: { nav: Nav; rent: DatasetManife
                 <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
-                  <span {...stylex.props(s.why)} title={f.caveat}>{f.caveat}</span>
+                  <span {...stylex.props(s.why)}>{f.caveat}</span>
                   <a href={findingPath(f.id)} {...stylex.props(s.follow, s.more)}>Details</a>
                 </div>
               </li>
@@ -96,12 +96,15 @@ const s = stylex.create({
   brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
   h: { margin: "0 0 8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   sub: { color: color.fg3 },
-  list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gap: "6px", minWidth: 0 },
+  // One column that never grows past the panel: a long caveat once made the column, and so the
+  // whole dossier, wider than the window.
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
+  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
   q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
     color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  meta: { display: "flex", alignItems: "center", gap: "10px" },
-  why: { flex: 1, minWidth: 0, fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  meta: { display: "flex", alignItems: "baseline", gap: "10px" },
+  // Notes wrap rather than hide behind a hover: what a finding does not show is part of it.
+  why: { flex: 1, minWidth: 0, fontSize: t.sm, lineHeight: t.lhLede, color: color.fg3, textWrap: "pretty", overflowWrap: "anywhere" },
   follow: { borderWidth: 0, backgroundColor: "transparent", padding: 0, minHeight: layout.hit, fontSize: t.sm, cursor: "pointer", color: { default: color.fg3, ":hover": color.fg } },
   on: { color: color.ice },
   h2: { marginTop: space.s3 },

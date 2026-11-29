@@ -12,6 +12,7 @@ import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 112px";
@@ -51,7 +52,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
   };
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   const top = shown[0];
-  const what = d ? d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1").toLowerCase() : "";
+  const what = d ? lowerName(d.indicator.name.replace(/\s*\(([^)]+)\)/, " among $1")) : "";
   const times = top && d?.city ? top.v / d.city : undefined;
   const tied = top && d ? d.rows.filter((r) => r.v === top.v).length : 0;
   const hi = low ? "lowest" : "highest";
@@ -60,8 +61,8 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       label={d?.indicator.name ?? "Health by neighborhood"}
       kick={`Rank · ${d ? `${d.meas.type.toLowerCase()}${unit === "%" ? "" : unit}` : "health"} · ${d ? GEO_WORD[d.geo] : "districts"}${d ? ` · ${d.period}` : ""}`}
       headline={top && d ? (
-        tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {d.indicator.name.toLowerCase()} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
-        : level ? <>{name(top.id)} ranks {hi} on {d.indicator.name.toLowerCase()}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
+        tied > 1 ? <>{tied} {GEO_WORD[d.geo]} tie for the {hi} {lowerName(d.indicator.name)} at {fmt(top.v)}{unit === "%" ? "" : unit}, {name(top.id)} among them{d.city != null ? `; across the city it is ${fmt(d.city)}` : ""}.</>
+        : level ? <>{name(top.id)} ranks {hi} on {lowerName(d.indicator.name)}: {fmt(top.v)}{d.city != null ? `, against ${fmt(d.city)} across the city` : ""}.</>
         : <>{name(top.id)} has the city's {hi} rate of {what}: {fmt(top.v)}{unit}{d.city != null ? `, against ${fmt(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
       ) : "Health by neighborhood"}
       lede={d === undefined ? "Reading the Health Department's data…" : d === null ? "This indicator isn't published by place yet."
