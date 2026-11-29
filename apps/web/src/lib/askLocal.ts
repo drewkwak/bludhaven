@@ -5,7 +5,9 @@
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, networkOfLot } from "./building";
-import { profileQuestion } from "./profile";
+import { profileEntity, profileQuestion } from "./profile";
+import { restaurantAsk } from "./restaurants";
+import { perHomeAsked, topLotsAsked } from "./topLots";
 
 const SUFFIX = "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
 /** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
@@ -125,6 +127,33 @@ export function responseQuery(q: string): Query | undefined {
   const cat = /noise|loud/.test(s) ? "noise" : /heat|hot water/.test(s) ? "heat-hot-water" : /parking|driveway/.test(s) ? "illegal-parking" : /street|pothole/.test(s) ? "street-condition" : undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" }] };
 }
+/**
+ * "Where are street trees dying?": a share of a category, ranked (lib/share.ts). The first measure
+ * names the base dataset (`share.trees`), the rest are the categories whose share is ranked.
+ */
+export function shareQuery(q: string): Query | undefined {
+  const s = q.toLowerCase();
+  if (!/\btrees?\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  const cats = /\b(dying|dead|die|unhealthy|sick|poor (health|condition|shape)|worst health|in bad shape)\b/.test(s) ? ["poor", "unknown"]
+    : /\b(healthiest|healthy|best health|thriving|good (health|condition|shape))\b/.test(s) ? ["good"] : undefined;
+  if (!cats) return undefined;
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "share", cat: "trees" }, ...cats.map((cat) => ({ dataset: "trees", cat }))] };
+}
+/**
+ * "Which restaurants have been closed?", "best grades in the East Village", "failed inspection near
+ * me": a restaurant list. "Near me" and "here" take the place on screen; a named place is read by the
+ * panel from the question.
+ */
+export function restaurantQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">): Query | undefined {
+  const cat = restaurantAsk(q);
+  if (!cat) return undefined;
+  const e = /\b(near me|nearby|around me|here|this (place|area|neighbou?rhood|tract)|my (area|neighbou?rhood|block))\b/i.test(q) ? profileEntity(s) : undefined;
+  return { op: "records", entities: [e ?? { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "restaurants", cat }] };
+}
+/** "Buildings with the most open violations": the buildings set's citywide top lots, by count or per home. */
+export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
+  ? { op: "rank", entities: [], time: { kind: "latest" }, norm: perHomeAsked(q) ? { kind: "per", denominator: "homes" } : { kind: "raw" }, measures: [{ dataset: "buildings", cat: "open" }] }
+  : undefined);
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -150,12 +179,18 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (c.boot.root.datasets.findings && "/findings" in c.routes && changedQuestion(q)) return { kind: "href", href: "/findings" };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const tl = c.boot.root.datasets.buildings ? topLotsQuery(q) : undefined;
+  if (tl) return { kind: "query", query: tl };
+  const food = c.boot.root.datasets.restaurants ? restaurantQuery(q, c.search) : undefined;
+  if (food) return { kind: "query", query: food };
   const rq = c.boot.root.datasets["311x"] ? responseQuery(q) : undefined;
   if (rq) return { kind: "query", query: rq };
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
   if (xq) return { kind: "query", query: xq };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
+  const shq = c.boot.root.datasets.trees ? shareQuery(q) : undefined;
+  if (shq) return { kind: "query", query: shq };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
   if (pq) return { kind: "query", query: pq };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;

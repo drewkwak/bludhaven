@@ -5,7 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 23:15 — The strangest patterns
+## 2026-11-28 22:50 — Trees, restaurants and the worst buildings
+
+- Ask "where are street trees dying?" and neighborhoods rank by the share of their street trees in
+  poor health or dead, each with its count, against the city's share. "Healthiest trees" ranks the
+  other way. It works for any dataset with categories, not only trees.
+- Ask which restaurants the Health Department has closed, which failed inspection near you, or the
+  best grades in a neighborhood, and the answer is the list: names, addresses, grades, points and the
+  violation cited.
+- Ask for the buildings with the most open violations, by count or per home, and each one opens
+  its report card. It fills in after tonight's building data run.
+
+## 2026-11-28 22:45 — The strangest patterns
 
 - Ask "what's the weirdest pattern in the data?" and the answer is tonight's strongest standouts
   across the city: neighborhoods that stand furthest from the rest of their borough on something,
@@ -13,7 +24,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A standout no longer counts when one place holds most of the city's records for a measure (one
   filing listing every unit of a complex is a record-keeping artifact, not a pattern).
 
-## 2026-11-28 23:00 — Ties at the Census cap
+## 2026-11-28 22:45 — Ties at the Census cap
 
 - "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
   Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and
