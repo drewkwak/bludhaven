@@ -12,6 +12,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   mostly maps where people live; the rate is the fair comparison. Places too small to carry a
   rate, such as parks and airports, show none. It appears once the ACS set is published.
 
+## 2026-11-29 11:45 — How long 311 takes
+
+- Ask "where do 311 complaints go unanswered longest?" and the panel ranks neighborhoods by the
+  average days from a request to the agency closing it, for the latest full year, with the city's
+  average beside. Name a type ("noise", "heat", "parking", "street") to rank only those. No model
+  call.
+
 ## 2026-11-29 11:30 — Dangerous intersections
 
 - Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,

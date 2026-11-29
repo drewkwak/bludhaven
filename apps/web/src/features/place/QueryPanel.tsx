@@ -13,6 +13,7 @@ const LandlordStanding = lazy(() => import("./Landlords").then((m) => ({ default
 const MultiRank = lazy(() => import("./MultiRank").then((m) => ({ default: m.MultiRank })));
 const EnvironmentRank = lazy(() => import("./Environment").then((m) => ({ default: m.EnvironmentRank })));
 const IntersectionRank = lazy(() => import("./Intersections").then((m) => ({ default: m.IntersectionRank })));
+const Response311 = lazy(() => import("./Response311").then((m) => ({ default: m.Response311 })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 export function QueryPanel({ query, q, boot, places, nav }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav }) {
@@ -28,6 +29,7 @@ export function QueryPanel({ query, q, boot, places, nav }: { query: Query; q?: 
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} />;
   else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={ds.cat} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} boot={boot} places={places} nav={nav} />;
+  else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.split(".")[1]} boot={boot} places={places} nav={nav} />;
   else if (query.op === "rank" && ds?.dataset === "precincts") {
     const [measure, cat] = (ds.cat ?? "complaints").split(".");
     el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat} q={q} boot={boot} />;
