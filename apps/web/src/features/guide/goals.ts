@@ -34,7 +34,7 @@ export const GOALS: Goal[] = [
     short: "how much sun it gets",
     before: "How much sun does",
     after: "get?",
-    example: "350 5th Ave, Manhattan",
+    example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
     hint: "Hours of direct sun on its top and ground floors, and new buildings going up next to it.",
   },
