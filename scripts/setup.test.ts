@@ -81,5 +81,5 @@ test("the refresh scheduler names its deployment and the repository it starts th
   expect(c.name).toBe("bludhaven-cron-staging");
   expect(c.workers_dev).toBe(false);
   expect(c.vars).toEqual({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main" });
-  expect(c.triggers.crons).toHaveLength(2);
+  expect(c.triggers.crons).toHaveLength(3);
 });

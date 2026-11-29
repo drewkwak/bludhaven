@@ -9,7 +9,7 @@
 // changed, so a nightly run with nothing new writes one small file.
 import {
   CubeFlag, decodeCube, encodeCube, NO_VALUE, QUALITY_CV_MAX, QUALITY_VERSION,
-  type CubeEntry, type DatasetManifest, type DatasetQuality, type MeasureQuality, type QualityIssue, type QualityLevel, type QualityReport,
+  type Cube, type CubeEntry, type DatasetManifest, type DatasetQuality, type MeasureQuality, type QualityIssue, type QualityLevel, type QualityReport,
 } from "@bludhaven/schema";
 import { domainOfId, loadDatasetDetails, type DatasetInfo } from "@bludhaven/catalog";
 import { paths } from "../config";
@@ -38,6 +38,8 @@ interface WarehouseFacts {
   sentinels: Map<string, { measure: string; values: number[]; n: number }[]>;
   badYears: Map<string, { years: number[]; n: number }>;
   negatives: Map<string, string[]>;
+  /** "<ds>|<measure>|<level>|<year>" -> the source's yearly total over the map's places, negatives left out, and how many places were below zero. */
+  totals: Map<string, { pos: number; neg: number }>;
   shared: Map<string, { source: string; with: string[] }[]>;
 }
 
@@ -59,6 +61,10 @@ async function warehouseFacts(d: Duck, ids: Record<Level, string[]>, nowYear: nu
     WHERE value IN (${CENSUS_SENTINELS.join(",")}) GROUP BY ALL ORDER BY ALL`);
   const years = await d.all<{ ds: string; years: number[]; n: number }>(`SELECT ds, list(DISTINCT yr ORDER BY yr) "years", count(*)::INT n FROM o WHERE yr < 1902 OR yr > ${nowYear + 1} GROUP BY ds`);
   const neg = await d.all<{ ds: string; measure: string }>(`SELECT DISTINCT ds, measure FROM o WHERE value < 0 AND geo_type IN ('tract','nta','zip') ORDER BY ALL`);
+  const tot = await d.all<{ ds: string; measure: string; lv: string; yr: number; pos: number; neg: number }>(`SELECT o.ds, o.measure, o.geo_type lv, o.yr,
+      sum(greatest(o.value, 0))::DOUBLE pos, count(*) FILTER (WHERE o.value < 0)::INT neg FROM o
+      JOIN ids ON ids.lv = o.geo_type AND ids.id = o.geo_id
+      WHERE o.geo_vintage = 2020 AND o.month IS NULL AND o.yr IS NOT NULL AND o.value IS NOT NULL GROUP BY ALL`);
   const shared = await d.all<{ source: string; dss: string[] }>(`SELECT src AS source, list(DISTINCT ds ORDER BY ds) dss FROM o WHERE src NOT LIKE 'acs%' GROUP BY src HAVING count(DISTINCT ds) > 1 ORDER BY src`);
   const sharedBy = new Map<string, { source: string; with: string[] }[]>();
   for (const s of shared) for (const ds of s.dss) (sharedBy.get(ds) ?? sharedBy.set(ds, []).get(ds)!).push({ source: s.source, with: s.dss.filter((x) => x !== ds) });
@@ -68,6 +74,7 @@ async function warehouseFacts(d: Duck, ids: Record<Level, string[]>, nowYear: nu
     sentinels: by(sent),
     badYears: new Map(years.map((r) => [r.ds, { years: r.years, n: r.n }])),
     negatives: new Map([...by(neg)].map(([k, v]) => [k, v.map((x) => x.measure)])),
+    totals: new Map(tot.map((r) => [`${r.ds}|${r.measure}|${r.lv}|${r.yr}`, { pos: Number(r.pos), neg: r.neg }])),
     shared: sharedBy,
   };
 }
@@ -149,6 +156,22 @@ export function judgeCube(entry: Pick<CubeEntry, "unit" | "measure" | "periods" 
   };
 }
 
+/**
+ * A count or sum cube whose latest year doesn't add up to the source's: cells wrapped below zero (a
+ * net loss read as 65,534) or were cut at the cell's limit. Places below zero have no value in the
+ * cube, so the source's total leaves them out too. Dollar cubes (medians) don't add up and are skipped.
+ */
+export function cubeMismatch(entry: Pick<CubeEntry, "unit" | "scale">, cube: Cube, source: { pos: number } | undefined, year = cube.years.at(-1)?.year) {
+  if (!source || entry.unit === "usd") return null;
+  const y = cube.years.find((x) => x.year === year);
+  if (!y) return null;
+  const scale = entry.scale ?? 1;
+  let sum = 0, cells = 0;
+  for (const v of y.value) if (v !== NO_VALUE) { sum += v * scale; if (v) cells++; }
+  const tol = 1 + (scale > 1 ? (scale / 2) * cells : 0) + source.pos * 0.001;
+  return Math.abs(sum - source.pos) > tol ? { cube: sum, source: source.pos } : null;
+}
+
 /** Re-encode every file a cube entry names with the new flags; returns the entry's new paths. */
 async function rewriteEntry(store: Store, entry: CubeEntry, flags: Map<number, Uint8Array>): Promise<CubeEntry> {
   const redo = async (path: string) => {
@@ -221,6 +244,9 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
         areas: areas.slice(0, MAX_AREAS),
         summary: `${areas.length === 1 ? `One ${ID_LEVEL[level]} ${what}` : `${plural(areas.length, ID_LEVEL[level])}: each ${what}`} (${ys.length === 1 ? ys[0] : `${ys[0]}–${ys.at(-1)}`}); kept on the map, left out of ranks.` });
     }
+    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`));
+    if (off) issues.push({ check: "scale", severity: "warn", measure: meas, level, year: v.latest,
+      summary: `The published ${ID_LEVEL[level]} cells add up to ${Math.round(off.cube).toLocaleString("en-US")}, but the source's ${ID_LEVEL[level]} values add up to ${Math.round(off.source).toLocaleString("en-US")}: the cube misreports this measure (cells wrapped or cut), so don't use it until it is rebuilt.` });
     if (v.coarse) (coarseAt.get(meas) ?? coarseAt.set(meas, new Set()).get(meas)!).add(level);
     if (head && v.city.length && (level === "zip" || !cityByMeasure.has(meas))) cityByMeasure.set(meas, v.city);
   }
@@ -269,7 +295,7 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
   const by = facts.badYears.get(ds);
   if (by) issues.push({ check: "sentinel", severity: "warn", summary: `${plural(by.n, "value")} are dated ${by.years.join(", ")}: placeholder or mistyped dates.` });
   for (const meas of facts.negatives.get(ds) ?? [])
-    issues.push({ check: "scale", severity: "hold", measure: meas, summary: `The source has negative values (losses), which the published cubes show as zero; don't rank on the low end.` });
+    issues.push({ check: "scale", severity: "hold", measure: meas, summary: `The source has negative values (losses), which a cube cell can't hold: those places have no value and are held out of ranks. Where the dataset publishes gains and losses as their own measures, use those.` });
 
   const quality: DatasetQuality = { version: QUALITY_VERSION, checked_at: new Date().toISOString(), ...(latest ? { latest: String(latest) } : {}), ...(stale ? { stale } : {}), measures, issues };
   return { quality, cubes, cubesChanged };
