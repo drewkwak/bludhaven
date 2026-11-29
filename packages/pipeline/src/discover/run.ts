@@ -108,29 +108,34 @@ async function buildPanel(d: Duck) {
   await mkdir(paths.work("duck-tmp"), { recursive: true });
   await d.run(`SET temp_directory = ${q(paths.work("duck-tmp"))}; SET preserve_insertion_order = false;`);
   const monthly = new Set(SOURCES.filter((s) => s.date && s.grain !== "year").map((s) => s.dataset));
-  await d.run(`CREATE OR REPLACE TEMP TABLE ob AS SELECT dataset, measure, geo_type, geo_id, (year * 12 + month - 1)::INT ym, value
+  // One row per key: a few sources publish a key twice, which would double a month.
+  await d.run(`CREATE OR REPLACE TEMP TABLE ob AS SELECT dataset, measure, geo_type, geo_id, (year * 12 + month - 1)::INT ym, sum(value) value
     FROM read_parquet([${obs.map(q).join(",")}], union_by_name = true)
     WHERE month IS NOT NULL AND unit = 'count' AND value IS NOT NULL AND geo_type IN ('nta', 'zip', 'city')
-      AND dataset IN (${[...monthly].map(q).join(",") || "''"})`);
+      AND dataset IN (${[...monthly].map(q).join(",") || "''"})
+    GROUP BY ALL`);
   await d.run(pluto
     ? `CREATE OR REPLACE TEMP TABLE homes AS SELECT geo_type, geo_id, arg_max(value, year) units FROM read_parquet(${q(pluto)})
         WHERE measure = 'units_res' AND geo_type IN ('nta', 'zip') GROUP BY ALL`
     : `CREATE OR REPLACE TEMP TABLE homes (geo_type VARCHAR, geo_id VARCHAR, units DOUBLE)`);
   await mkdir(paths.warehouse("panel"), { recursive: true });
   const out = paths.warehouse("panel", "month.parquet");
-  // Written straight to Parquet and read back as a view, so the zero-filled grid never sits in memory.
-  await d.run(`COPY (
+  // The grid and the city lane as tables of their own, then one pass of joins written straight to
+  // Parquet and read back as a view; joining the grid to ob twice runs out of memory.
+  await d.run(`CREATE OR REPLACE TEMP TABLE city AS SELECT dataset, measure, ym, value FROM ob WHERE geo_type = 'city'`);
+  await d.run(`CREATE OR REPLACE TEMP TABLE grid AS
     WITH span AS (SELECT dataset, min(ym) lo, max(ym) hi FROM ob GROUP BY 1),
-      places AS (SELECT DISTINCT dataset, measure, geo_type, geo_id FROM ob WHERE geo_type <> 'city'),
-      grid AS (SELECT p.*, unnest(range(s.lo, s.hi + 1)) ym FROM places p JOIN span s USING (dataset))
+      places AS (SELECT DISTINCT dataset, measure, geo_type, geo_id FROM ob WHERE geo_type <> 'city')
+    SELECT p.*, unnest(range(s.lo, s.hi + 1)) ym FROM places p JOIN span s USING (dataset)`);
+  await d.run(`COPY (
     SELECT g.dataset, g.measure, g.geo_type, g.geo_id, (g.ym // 12)::SMALLINT "year", (g.ym % 12 + 1)::TINYINT "month",
       coalesce(o.value, 0) n, coalesce(c.value, 0) city_n, h.units
     FROM grid g
-    LEFT JOIN ob o ON o.dataset = g.dataset AND o.measure = g.measure AND o.geo_type = g.geo_type AND o.geo_id = g.geo_id AND o.ym = g.ym
-    LEFT JOIN ob c ON c.dataset = g.dataset AND c.measure = g.measure AND c.geo_type = 'city' AND c.ym = g.ym
-    LEFT JOIN homes h ON h.geo_type = g.geo_type AND h.geo_id = g.geo_id
+    LEFT JOIN ob o USING (dataset, measure, geo_type, geo_id, ym)
+    LEFT JOIN city c USING (dataset, measure, ym)
+    LEFT JOIN homes h USING (geo_type, geo_id)
   ) TO ${q(out)} (FORMAT parquet, COMPRESSION zstd)`);
-  await d.run(`DROP TABLE ob; CREATE OR REPLACE TEMP VIEW panel AS SELECT *, ("year" * 12 + "month" - 1)::INT ym FROM read_parquet(${q(out)})`);
+  await d.run(`DROP TABLE ob; DROP TABLE grid; DROP TABLE city; CREATE OR REPLACE TEMP VIEW panel AS SELECT *, ("year" * 12 + "month" - 1)::INT ym FROM read_parquet(${q(out)})`);
   const n = await d.one<{ n: number; s: number }>(`SELECT count(*)::INT n, count(DISTINCT dataset)::INT s FROM panel`);
   log(`panel: ${n?.n.toLocaleString()} place-months across ${n?.s} datasets`);
   return true;
