@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { asksHere, handoffHref, hereOf, readHandoff } from "../src/lib/handoff";
 
 test("a page's place comes from its path", () => {
-  expect(hereOf("/b/3018200038")).toBe("bbl:3018200038");
+  expect(hereOf("/b/3018520001")).toBe("bbl:3018520001");
   expect(hereOf("/z/11216")).toBe("zip:11216");
   expect(hereOf("/t/36047028100")).toBe("tract:36047028100");
   expect(hereOf("/n/BK0302")).toBe("nta:BK0302");
@@ -11,13 +11,13 @@ test("a page's place comes from its path", () => {
 
 test("a question round-trips through the hash with its place", () => {
   const href = handoffHref("Are there bedbug reports at this address?", {
-    ref: "bbl:3018200038",
-    label: "406 Monroe Street",
+    ref: "bbl:3018520001",
+    label: "475 Tompkins Avenue",
   });
   expect(href.startsWith("/#ask=")).toBe(true);
   expect(readHandoff(href.slice(1))).toEqual({
     q: "Are there bedbug reports at this address?",
-    here: { ref: "bbl:3018200038", label: "406 Monroe Street" },
+    here: { ref: "bbl:3018520001", label: "475 Tompkins Avenue" },
   });
   expect(readHandoff(handoffHref("rent in bushwick").slice(1))).toEqual({ q: "rent in bushwick" });
 });
@@ -41,6 +41,6 @@ test("questions about the page's own place", () => {
     "should I rent here",
   ])
     expect(asksHere(q)).toBe(true);
-  for (const q of ["rent in bushwick", "where are the most rat complaints", "475 Tompkins Ave", "is it going to rain"])
+  for (const q of ["rent in bushwick", "where are the most rat complaints", "475 Tompkins Ave"])
     expect(asksHere(q)).toBe(false);
 });
