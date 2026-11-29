@@ -23,6 +23,9 @@ import { judgeCategories, sentenceCase } from "../../sources/points/quality";
 import TIER2 from "../../sources/points/tier2.points.gen.json";
 import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/sources";
 
+/** ISO dates and watermarks sort as text; the last one is the latest. */
+const latest = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const LEVELS = [
   { level: "tract", tiles: "tract-2020", col: "tract" },
   { level: "nta", tiles: "nta-2020", col: "nta" },
@@ -94,9 +97,9 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     lat = "p.lat";
     lon = "p.lon";
   } else if (loc.kind === "point") {
-    // "POINT (-73.98 40.75)" or "(40.75, -73.98)".
-    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 1) AS DOUBLE))`;
-    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '^\\(([-0-9.]+), ([-0-9.]+)\\)', 2) AS DOUBLE))`;
+    // "POINT (-73.98 40.75)", or a location: "5800 TILDEN AVENUE\n BROOKLYN, NY 11203\n (40.65, -73.92)".
+    lat = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 2) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 1) AS DOUBLE))`;
+    lon = `coalesce(TRY_CAST(regexp_extract(r.pt, 'POINT \\(([-0-9.]+) ([-0-9.]+)\\)', 1) AS DOUBLE), TRY_CAST(regexp_extract(r.pt, '\\(([-0-9.]+), ([-0-9.]+)\\)\\s*$', 2) AS DOUBLE))`;
   } else if (loc.kind === "zip") {
     lat = "NULL::DOUBLE";
     lon = "NULL::DOUBLE";
@@ -146,6 +149,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
+  if (!cats.length) return log(`${s.dataset}: no rows in range, skipped`);
   const topK = s.topK ?? 8;
   // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
   // dropped: the dataset is then mapped as one count rather than as hundreds of meaningless slices.
@@ -208,7 +212,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   const cubes: Record<string, Parameters<typeof publishDataset>[1]["cubes"][string]> = {};
   const breaks: Record<string, Record<string, Record<string, number[]>>> = {};
   const cubeBreaks: Record<string, number[]> = {};
-  const through = Object.values(metas).map((m) => m.through).filter(Boolean).sort().pop() ?? null;
+  const through = Object.values(metas).map((m) => m.through).filter((x): x is string => !!x).sort(latest).pop() ?? null;
   const snapshot = !s.date;
   const periods = Object.fromEntries(years.map((y) => [y, snapshot ? (s.snapshotLabel ?? `as of ${version}`) : y === thisYear ? `${y} to date` : String(y)]));
   for (const L of levels) {
@@ -265,7 +269,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     dataset: s.dataset,
     refreshed_at: new Date().toISOString(),
     source_updated_at: Object.fromEntries(Object.entries(metas).map(([id, m]) => [id, new Date(m.rowsUpdatedAt * 1000).toISOString()])),
-    watermark: Object.values(metas).map((m) => m.watermark).filter(Boolean).sort().pop() ?? null,
+    watermark: Object.values(metas).map((m) => m.watermark).filter((x): x is string => !!x).sort(latest).pop() ?? null,
     inputs: Object.fromEntries(Object.keys(metas).map((id) => [id, rawDir(s.parts.find((p) => p.id === id)!).replace(paths.raw(), "raw")])),
     years: Object.fromEntries(levels.map((L) => [L.level, years])),
     breaks,

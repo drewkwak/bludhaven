@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildingClass, prettyAddress, prettyOwner, ratioText, rentChange } from "../src/features/dossier/format";
+import { buildingClass, prettyAddress, prettyOwner, ratioText, rentChange, niceStep } from "../src/features/dossier/format";
 
 describe("dossier formatting", () => {
   test("DOF addresses read as addresses", () => {
@@ -36,5 +36,37 @@ describe("counts against the typical place", () => {
     expect(ratioText(0, 5)).toBe("none");
     expect(ratioText(5, 0)).toBeNull();
     expect(ratioText(null, 5)).toBeNull();
+  });
+});
+
+describe("grid steps", () => {
+  test("round up to 1, 2, 2.5 or 5 times a power of ten", () => {
+    expect(niceStep(370)).toBe(500);
+    expect(niceStep(1800)).toBe(2000);
+    expect(niceStep(2100)).toBe(2500);
+    expect(niceStep(0.3)).toBe(1);
+  });
+});
+
+describe("building report card", () => {
+  test("reads open violations, bedbugs, rats, sales and stabilized units from the lot", async () => {
+    const { lastBedbug, openViolations, rodents, sales, stabilized } = await import("../src/features/dossier/card");
+    const lot = {
+      a: null, z: null, t: null, u: 20, ut: 20, y: null, f: null, c: null, lu: null, lon: null, lat: null,
+      e: {
+        "hpdviol.open": [185, 4, 293, 2], "hpdviol.open:C": [185, 4],
+        bedbug: [253, 1, 264, 1], "bedbug.units": [253, 3],
+        rodent: [254, 2, 266, 1], "rodent:FAILED FOR RAT ACTIVITY": [266, 1],
+        sales: [231, 1, 312, 2], "sales.usd": [231, 4_800_000],
+      },
+      rs: [2007, 20, 2017, 18, 2024, 9],
+    };
+    expect(openViolations(lot)).toEqual({ all: 6, c: 4, b: 0, a: 0 });
+    expect(lastBedbug(lot)).toEqual({ m: 264, units: 0, filings: 2 });
+    expect(rodents(lot, 250, 270)).toEqual({ n: 3, rats: 1, lastRats: 266 });
+    expect(sales(lot)).toEqual([{ m: 312, n: 2, usd: null }, { m: 231, n: 1, usd: 4_800_000 }]);
+    const st = stabilized(lot)!;
+    expect([st.first.year, st.last.units, st.peak.year]).toEqual([2007, 9, 2007]);
+    expect(stabilized({ ...lot, rs: undefined })).toBeNull();
   });
 });

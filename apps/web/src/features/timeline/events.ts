@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 import { NO_VALUE, type ViewSearch } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { PINNED, type Boot } from "../../lib/boot";
+import { medianOfGroups } from "./groups";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 
 export interface EventLane {
@@ -14,7 +15,8 @@ export interface EventLane {
   values: (number | null)[];
   partialYear?: number;
   scope: string;
-  /** For one tract: the median tract's count each year, so a count reads against a typical place. */
+  /** The median place of the same kind each year (the median tract, or with `peers` the median
+   * group), so a count reads against a typical place. */
   typical?: (number | null)[];
 }
 
@@ -29,7 +31,11 @@ export interface EventHeadline {
 
 export { PINNED };
 
-export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<string>, only?: string[]): EventLane[] {
+/**
+ * `peers` maps each tract to the group it belongs to (a neighborhood). With `inside`, the lane is
+ * the sum over the tracts inside, and its typical is the median group's sum the same year.
+ */
+export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<string>, only?: string[], peers?: Record<string, string>): EventLane[] {
   const boot = useContext(BootContext);
   const present = (id: string) => !!boot?.root.datasets[id] && !!LAYER_INFO[id]?.overlay;
   const active = search.layers.filter(present);
@@ -69,13 +75,17 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
                   const idx = idList.map((id, i) => (inside!.has(id) ? i : -1)).filter((i) => i >= 0);
                   values = cube.years.map((y) => idx.reduce((a, i) => a + (y.value[i] === NO_VALUE ? 0 : y.value[i]!), 0) * (tract.scale ?? 1));
                   scope = "here";
+                  if (peers) {
+                    const groupOf = idList.map((id) => peers[id]);
+                    typical = cube.years.map((y) => medianOfGroups(y.value, groupOf, tract.scale ?? 1));
+                  }
                 }
               }
               return { id: ds, name: LAYER_INFO[ds]?.name ?? ds, years, values, partialYear: h.partialYear ?? undefined, scope, ...(typical ? { typical } : {}) };
             }),
           )).filter((x): x is EventLane => !!x)
       : null,
-    [ids.join(","), selId, boot?.root.generated_at, inside],
+    [ids.join(","), selId, boot?.root.generated_at, inside, peers],
   );
   if (city) {
     return ids.flatMap((id) => {
@@ -85,3 +95,4 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
   }
   return st.data ?? [];
 }
+

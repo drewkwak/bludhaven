@@ -8,8 +8,11 @@
 # the next run knows what changed (scripts/deploy/changed.sh).
 #
 # Environment variables: R2_BUCKET, D1_DATABASE_ID, D1_DATABASE_NAME, AI_GATEWAY, and optionally
-# SITE_ORIGIN, INDEXING, CUSTOM_DOMAIN, OG_WORKER and DATA_FROM_BUCKET (production: where pub/ is
-# copied from). Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# SITE_ORIGIN, INDEXING, CUSTOM_DOMAIN, OG_WORKER, DATA_FROM_BUCKET (production: where pub/ is
+# copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
+# private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
+# STRIPE_WEBHOOK_SECRET and ANALYTICS_SALT, which go up with the app's version and never touch a file in the repo.
 name: deploy-workers
 on:
   workflow_call:
@@ -42,6 +45,11 @@ jobs:
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
       OG_WORKER: ${{ vars.OG_WORKER }}
       DATA_FROM_BUCKET: ${{ vars.DATA_FROM_BUCKET }}
+      TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      ASK_SUPPORT_URL: ${{ vars.ASK_SUPPORT_URL }}
+      ASK_MONTH_CAP: ${{ vars.ASK_MONTH_CAP }}
+      ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
+      ACCESS_AUD: ${{ vars.ACCESS_AUD }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # changed.sh diffs against the commit each Worker runs
@@ -102,8 +110,17 @@ jobs:
       - name: Deploy the app Worker
         id: web
         working-directory: apps/web
+        env:
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          ANALYTICS_SALT: ${{ secrets.ANALYTICS_SALT }}
         run: |
-          bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" | tee deploy.log
+          # Ask's pool secrets ride along with the version when they are set; unset ones are left as
+          # they are on the Worker. jq builds the JSON so no value is ever echoed.
+          secrets=$(mktemp)
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" --secrets-file "$secrets" | tee deploy.log
+          shred -u "$secrets" 2>/dev/null || true
           if [ -n "$CUSTOM_DOMAIN" ]; then url="https://${CUSTOM_DOMAIN#https://}"; url=${url%/}
           else url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1); fi
           echo "url=$url" >> "$GITHUB_OUTPUT"

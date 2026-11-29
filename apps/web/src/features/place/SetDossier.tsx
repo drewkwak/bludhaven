@@ -93,7 +93,7 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
 }
 
 /** "Rent around NYCHA": the related tracts against NYCHA tracts, tracts away from NYCHA, and the city. */
-export function SetMeasure({ set, step, steps, rent, r, fr, places, nav, onSelect, linked }: {
+export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
   set: SetFile; step: Extract<Step, { kind: "measure" }>; steps: Step[]; rent: DatasetManifest; r: Resolved; fr: Frame;
   places: Places; search: ViewSearch; nav: Nav; onSelect: (id: string) => void; linked: Linked;
 }) {
@@ -222,7 +222,6 @@ export function SetMeasure({ set, step, steps, rent, r, fr, places, nav, onSelec
           </button>
         ))}
       </div>
-      {void places}{void onSelect}{void rent}
     </div>
   );
 }

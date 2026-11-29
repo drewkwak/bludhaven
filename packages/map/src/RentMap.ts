@@ -6,15 +6,10 @@ import * as maplibregl from "maplibre-gl";
 import type { Map as MLMap, MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
-const WORKER = new URL(workerUrl, location.href).href;
-// The page enforces Trusted Types (require-trusted-types-for 'script'). MapLibre's worker is the one
-// script URL the app hands to a sink, so the default policy blesses exactly that URL and nothing else:
-// any other string sent to a script, HTML or script-URL sink is refused.
-const tt = (globalThis as { trustedTypes?: { defaultPolicy: unknown; createPolicy(n: string, p: object): unknown } }).trustedTypes;
-if (tt && !tt.defaultPolicy) tt.createPolicy("default", { createScriptURL: (u: string) => (u === WORKER ? u : null) });
-maplibregl.setWorkerUrl(WORKER);
+maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
+import { LABEL_ZOOM, labelStyle } from "./labels";
 
 const P = palettes.dark;
 
@@ -168,12 +163,7 @@ export class RentMap {
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
       const el = document.createElement("span");
-      // A crisp 3 px outline in the water color (paint-order puts it under the glyphs), not a soft
-      // glow: it reads on the palest and the darkest tract alike, and never looks like a shadow.
-      const halo = `-webkit-text-stroke:3px ${P.labelHalo};paint-order:stroke fill;`;
-      el.style.cssText = isB
-        ? `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:${P.labelBoroughSolid};white-space:nowrap;pointer-events:none;${halo}`
-        : `font:600 12px/1 Inter,InterFallback,sans-serif;letter-spacing:.01em;color:${P.labelSolid};white-space:nowrap;pointer-events:none;${halo}`;
+      Object.assign(el.style, labelStyle(isB === 1));
       el.textContent = name;
       wrap.appendChild(el);
       new maplibregl.Marker({ element: wrap }).setLngLat([x, y]).addTo(m);
@@ -260,7 +250,7 @@ export class RentMap {
 
   private syncLabels = () => {
     const z = this.map.getZoom();
-    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > 12.4 ? "0" : "1") : z > 11.4 ? "1" : "0";
+    for (const l of this.labelEls) l.el.style.opacity = l.borough ? (z > LABEL_ZOOM.boroughBelow ? "0" : "1") : z > LABEL_ZOOM.placeAbove ? "1" : "0";
   };
 
   private bindPointer() {
@@ -324,7 +314,7 @@ export class RentMap {
       features: (points ?? []).filter((p) => p[2] > 0).map(([x, y, v]) => ({ type: "Feature" as const, properties: { v }, geometry: { type: "Point" as const, coordinates: [x, y] } })),
     };
     const src = m.getSource("ov") as maplibregl.GeoJSONSource | undefined;
-    if (src) src.setData(data);
+    if (src) void src.setData(data);
     else {
       m.addSource("ov", { type: "geojson", data });
       const max = Math.max(1, ...data.features.map((f) => f.properties.v));

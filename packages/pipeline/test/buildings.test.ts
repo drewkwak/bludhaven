@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Duck } from "../src/duck";
 import { ORG_RE, sqlMonth } from "../src/buildings/build";
-import { asPointSource, LOT_PULLS, PLUTO_FACTS } from "../src/buildings/sources";
+import { asPointSource, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "../src/buildings/sources";
+import { LANE_MEASURES } from "@bludhaven/schema/building";
 import { queryFor } from "../src/sources/points/pull";
 
 describe("building sources", () => {
@@ -43,5 +44,64 @@ describe("building sources", () => {
       "ESTATE OF JANE DOE": false, "JANE DOE REVOCABLE TRUST": false, "CITY OF NEW YORK": true,
     });
     d.close();
+  });
+});
+
+describe("block files", () => {
+  test("nulls are dropped wherever they sit in an object", async () => {
+    const { dropNulls } = await import("../src/buildings/build");
+    const o = { a: "1 W 33 ST", aka: null, z: "10118", o: null, e: { hpdviol: [1, 2] }, lat: null };
+    const out = dropNulls(JSON.stringify(o));
+    expect(JSON.parse(out)).toEqual({ a: "1 W 33 ST", z: "10118", e: { hpdviol: [1, 2] } });
+    expect(dropNulls('{"a":null}')).toBe("{}");
+  });
+});
+
+describe("report card sources", () => {
+  test("sums ride along as n_<measure>, and every measure has a source", () => {
+    const sales = asPointSource(LOT_PULLS.find((s) => s.id === "w2pb-icbu")!);
+    expect(queryFor(sales, sales.parts[0]!, 2024).$select).toContain("sum(sale_price) as n_usd");
+    const bed = asPointSource(LOT_PULLS.find((s) => s.lane === "bedbug")!);
+    expect(queryFor(bed, bed.parts[0]!, 2024).$select).toContain("sum(infested_dwelling_unit_count) as n_units");
+    const have = new Set([
+      ...LOT_PULLS.flatMap((s) => [s.key ?? s.lane, ...Object.keys(s.sums ?? {}).map((k) => `${s.lane}.${k}`)]),
+      ...LOT_REUSE.flatMap((s) => Object.keys(s.sums ?? {}).map((k) => `${s.lane}.${k}`)),
+    ]);
+    for (const m of LANE_MEASURES) expect(have.has(m.key)).toBe(true);
+  });
+
+  test("open violations are a snapshot in their own folder; rodent visits are inspections only", () => {
+    const open = LOT_PULLS.find((s) => s.key === "hpdviol.open")!;
+    expect(open.snapshot).toBe(true);
+    expect(open.dir).not.toBe(open.id);
+    const ps = asPointSource(open);
+    expect(queryFor(ps, ps.parts[0]!, 2024).$where).toContain("violationstatus = 'Open'");
+    const rat = asPointSource(LOT_PULLS.find((s) => s.lane === "rodent")!);
+    const q = queryFor(rat, rat.parts[0]!, 2024);
+    expect(q.$where).toContain("('INITIAL', 'COMPLIANCE')");
+    expect((q as { $group?: string }).$group).toBe("boro,block,lot,c,m");
+  });
+
+  test("stabilized-unit columns match each file's header, and only BBL and counts are read", () => {
+    expect(RENTSTAB.map((r) => r.col(r.years[0]))).toEqual(["2007uc", "uc2018"]);
+    for (const r of RENTSTAB) expect(r.col(2010)).not.toMatch(/name|owner/);
+  });
+});
+
+test("a changed query changes the pull's signature", async () => {
+  const { querySig } = await import("../src/buildings/pull");
+  const sales = LOT_PULLS.find((s) => s.id === "w2pb-icbu")!;
+  expect(querySig(sales)).toBe(querySig({ ...sales }));
+  expect(querySig({ ...sales, sums: undefined })).not.toBe(querySig(sales));
+});
+
+describe("citywide open violations", () => {
+  test("ranks by open violations, and per home among lots with six or more", async () => {
+    const { cityTop } = await import("../src/buildings/build");
+    const lot = (bbl: string, u: number | null, open: number, c = 0) => ({ bbl, a: `${bbl} ST`, u, open, c, hpd: 1 });
+    const f = cityTop([lot("1000010001", 200, 90, 3), lot("1000010002", 6, 30, 1), lot("1000010003", 2, 40), lot("1000010004", null, 90, 5)], 3);
+    expect(f.most.map((r) => r[0])).toEqual(["1000010004", "1000010001", "1000010003"]);
+    expect(f.perHome.map((r) => r[0])).toEqual(["1000010002", "1000010001"]);
+    expect(f.most[1]).toEqual(["1000010001", "1000010001 ST", 200, 90, 3, 1]);
   });
 });

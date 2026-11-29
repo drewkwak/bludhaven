@@ -11,8 +11,9 @@
   "scripts": {
     "dev": "bun --filter @bludhaven/web dev",
     "build": "bun --filter @bludhaven/web build",
-    "lint": "oxlint --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",
+    "lint": "oxlint --type-aware --deny-warnings apps packages scripts && bun scripts/gates/tokens.ts",
     "test": "bun test",
+    "e2e": "playwright test -c apps/web",
     "typecheck": "bun run --cwd apps/web routes && tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/og/tsconfig.json --noEmit",
     "gates": "bun scripts/gates/run.ts",
     "setup": "bun scripts/setup.ts",
@@ -20,13 +21,15 @@
     "tokens": "bun packages/ui/scripts/gen-tokens.ts"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261128.1",
+    "@playwright/test": "1.63.0",
     "@types/bun": "^1.4.5",
-    "oxlint": "^1.95.0",
-    "typescript": "^7.0.2",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.1.7",
-    "@cloudflare/workers-types": "5.20261128.1"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "^7.0.2"
   }
 }

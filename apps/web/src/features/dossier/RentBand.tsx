@@ -8,6 +8,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { niceStep } from "./format";
 import type { RentSeries } from "./types";
 
 const W = 600, H = 160, PAD_T = 10, PAD_B = 22, PAD_R = 4;
@@ -54,7 +55,8 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const ticks: number[] = [];
   for (let v = y0; v <= y1 + 1; v += step) ticks.push(v);
   // First and last always; every fifth year between, unless it would crowd an end label.
-  const yearTicks = pts.filter((p) => p.year === yr0 || p.year === yr1 || (p.year % 5 === 0 && p.year - yr0 >= 3 && yr1 - p.year >= 3));
+  // Five years from either end at least: at panel width a year is about 9px, and a label about 30px.
+  const yearTicks = pts.filter((p) => p.year === yr0 || p.year === yr1 || (p.year % 5 === 0 && p.year - yr0 >= 5 && yr1 - p.year >= 5));
 
   // The cursor snaps to estimates this place has; with none chosen, the key reads the latest.
   const at = cur != null ? byYear.get(cur) ?? last : last;
@@ -130,12 +132,6 @@ function Swatch({ dash }: { dash?: string }) {
       <line x1="0" x2="18" y1="4" y2="4" strokeDasharray={dash} {...stylex.props(dash ? s.swRef : s.swOwn)} />
     </svg>
   );
-}
-
-function niceStep(x: number) {
-  const p = 10 ** Math.floor(Math.log10(Math.max(1, x)));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= x) return m * p;
-  return 10 * p;
 }
 
 const s = stylex.create({

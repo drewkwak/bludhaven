@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-28 20:13 — Accessibility and security pass
+## 2026-11-28 23:23 — Accessibility and security pass
 
 - Every page and state passes axe (WCAG 2.2 AA and best practices) with no violations, and Lighthouse
   scores 100 for accessibility, best practices and SEO on the production build.
@@ -18,7 +18,413 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the table, the map hidden behind the table view, and the Casefile's small buttons at 24 px.
 - Pages are served with a nonce-based Content Security Policy that also enforces Trusted Types,
   plus HSTS, nosniff, a strict referrer policy, a permissions policy (location only) and
-  framing denied.
+  framing denied. Turnstile is the one outside script allowed, for Ask's visitor check.
+
+## 2026-11-28 22:44 — End-to-end and visual tests
+
+- Playwright tests drive the production build on workerd: the landing map, Ask, building pages,
+  tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
+- They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
+  manifests, so Ask is tested against the real catalog size, plus invented building lots.
+- A fake model service stands in for Workers AI and rejects what the real models reject (more
+  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
+  without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
+
+## 2026-11-28 23:16 — Two neighborhoods, side by side
+
+- Ask "Astoria vs Long Island City" (two to four neighborhoods, no dataset named) and the answer
+  lines them up on rent and then on every dataset, in order of where they differ most: each place's
+  count and where it falls among all neighborhoods. A row maps that dataset with the places selected.
+
+## 2026-11-28 23:15 — Health by neighborhood, and what bike lanes do
+
+- Ask about asthma, lead, obesity, smoking, park access or any of the Health Department's 264
+  portal indicators "by neighborhood" and the answer ranks community districts for the latest year,
+  against the city, with each district's change, and selects the district's neighborhoods on the
+  map. Ask for the lowest and it ranks the other way. Rates are age-adjusted where the Health
+  Department publishes them that way. "Hottest neighborhoods" now ranks by summer surface
+  temperature.
+- Ask whether new bike lanes reduce crashes and the answer is a before and after: cyclists injured
+  in the three years before and after each neighborhood got a protected lane, against the same years
+  where almost no protected lane went in, with what such a comparison can't show.
+- Ask where rent-stabilized homes are disappearing and neighborhoods rank by the stabilized units
+  their tax bills lost from the first year on file to the last, with the buildings that lost the most.
+- Ask where new apartments are being built and neighborhoods rank by net new apartments over five
+  years from City Planning's Housing Database, market-rate and affordable alike.
+- With a place selected, "my neighborhood" and "here" in a question now mean that place.
+
+## 2026-11-28 23:05 — Cheap and safe, and what gentrifying means
+
+- Ask for the cheapest neighborhoods near a place with low crime ("near Midtown", "within 3 miles
+  of Downtown Brooklyn") and neighborhoods rank by median rent within reach, kept to those at or
+  below the city's typical felony rate per resident, with crime on a rail beside each.
+- Ask which neighborhoods are gentrifying and the answer says what it means: neighborhoods that
+  started below the city's typical rent, ranked by how far they have outpaced the rest on real rent,
+  new building and sale prices, each part on its own rail, with what the measure leaves out.
+
+## 2026-11-28 22:50 — Trees, restaurants and the worst buildings
+
+- Ask "where are street trees dying?" and neighborhoods rank by the share of their street trees in
+  poor health or dead, each with its count, against the city's share. "Healthiest trees" ranks the
+  other way. It works for any dataset with categories, not only trees.
+- Ask which restaurants the Health Department has closed, which failed inspection near you, or the
+  best grades in a neighborhood, and the answer is the list: names, addresses, grades, points and the
+  violation cited.
+- Ask for the buildings with the most open violations, by count or per home, and each one opens
+  its report card. It fills in after tonight's building data run.
+
+## 2026-11-28 22:45 — The strangest patterns
+
+- Ask "what's the weirdest pattern in the data?" and the answer is tonight's strongest standouts
+  across the city: neighborhoods that stand furthest from the rest of their borough on something,
+  one per dataset, each opening the map there. "What changed this month?" opens the findings page.
+- A standout no longer counts when one place holds most of the city's records for a measure (one
+  filing listing every unit of a complex is a record-keeping artifact, not a pattern).
+
+## 2026-11-28 23:15 — Rent without the cap
+
+- A tract's or neighborhood's panel now leads its rent with the community district's median from
+  the Census Bureau's ACS microdata, which isn't cut off at $3,500: what renters who moved in within
+  the last two years pay (the nearest public measure of a new lease) against the city, all renters,
+  and studios to three bedrooms, each with its margin. It appears once that set is published.
+- A tract whose published median sits at the survey's cap now reads "$3,500+" (or "$2,000+" before
+  the 2011–15 estimates) instead of an inflated dollar figure.
+- Comparing places adds the districts' recent-mover rent, with the margin-of-error test on the gap,
+  and shows capped tract medians as "$3,500+".
+
+## 2026-11-28 22:55 — The question chips fit
+
+- On a 1280- or 1440-pixel screen the question chips above the map no longer cut off the When
+  chip mid-date. The long values (a place's name, "all five boroughs, by …") shorten with an
+  ellipsis first, the When chip always shows in full, and the "or ask in your own words" hint
+  steps aside when there's no room for it.
+
+## 2026-11-28 22:45 — Ties at the Census cap
+
+- "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census
+  Bureau's cap ($3,619+ in 2025 dollars), which says only that the median is at least that, and
+  the ten shown were simply the ten with the lowest tract IDs (Brooklyn's county code sorts before
+  Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
+  Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
+  how many share the cap. This applies to every ranked measure, not just rent.
+
+
+## 2026-11-28 22:50 — Building and place pages stand on the map
+
+- A building page is now a workspace: the dossier on the left with a report card (are the
+  violations fixed, bedbugs, rats, rent-stabilized homes, the last sale), a street map in the
+  middle with the building's footprint lit and its block outlined, the month-by-month records
+  under it with each sale marked, and the owner's other buildings, the stabilized-homes chart and
+  sales on the right.
+- Tract, neighborhood and ZIP pages use the same frame: the place cut out of a dimmed city with its
+  streets inside, an "at a glance" card, and the records under the map.
+- The maps are drawn on the server from the basemap, so they arrive as one picture with no map code
+  in the browser. The compare page now shares the same frame.
+## 2026-11-28 22:50 — Every ranked answer on one frame
+
+- Landlords, precincts, air quality, heat, dangerous intersections and 311 response times now
+  answer in the same frame as "safest neighborhoods": the answer as one sentence first, each value
+  on a rail of every place it is ranked against (the notch is the median), what the data can't
+  show, and buttons for the next question (another measure, the other end, a borough). The 311
+  answer ends with Worth knowing for the slowest neighborhood. "Landlords with the most DOB or ECB
+  violations" now ranks by those, not by HPD's.
+
+## 2026-11-28 22:35 — Worth knowing
+
+- Every neighborhood, tract and ZIP is now measured each night on every count the site publishes
+  (about 1,800 measures), against the rest of its borough. Where a place stands far apart, and did
+  the year before too, the profile and Ask's ranked answers end with "Worth knowing": up to three
+  things you didn't ask about, like "the highest rate of defective boilers of the Bronx's 37
+  neighborhoods, 6.5 times the borough's". Each one opens the map of that measure with the place
+  selected. Nothing shows when nothing clears the bar. No model is involved.
+
+## 2026-11-28 22:25 — Answers drawn against the whole city
+
+- The "safest neighborhoods" answer now opens with the answer as a sentence, and every value sits on
+  a thin rail of every neighborhood in the city: faint ticks crowd where most places are, a notch
+  marks the median and a bright mark this place. Follow-up buttons ask the next question (least
+  safe instead, by ZIP code). This is the shared frame the other local answers move onto next.
+## 2026-11-28 22:20 — Finding pages you could put on a screen
+
+- A finding's page now leads with its ratio as a large figure beside the claim, then the evidence at
+  full width with its notes written on the chart: where the shift starts, the usual level, and the
+  peak month. Under it: how sure we are, what it does not show, a map link, and a share button that
+  copies the link (or opens the share sheet on a phone). Other findings in the same place are listed.
+- /findings lists each finding with its ratio, where and since when, and a small chart of its months.
+
+## 2026-11-28 22:40 — The map's footer fits
+
+- The bar under the map no longer runs its readouts into each other on smaller screens (a 14-inch
+  laptop at full screen). As it narrows, the cursor position goes first, then the bearing, then
+  the map credit shortens to "© OSM"; Map/Table, the scale, the compass and Flat/3D always stay.
+- Chart value labels sit in their own gutter, so a line ending near a label no longer runs
+  through it, and the rent chart no longer crowds "2020" into "2024".
+
+## 2026-11-28 22:20 — Counts as a rate
+
+- A place's panel for a dataset now gives the count per 1,000 residents (or per 1,000 homes for
+  housing records) beside the citywide rate, from the Census ACS 5-year estimates. A raw count
+  mostly maps where people live; the rate is the fair comparison. Places too small to carry a
+  rate, such as parks and airports, show none. It appears once the ACS set is published.
+
+## 2026-11-29 11:45 — How long 311 takes
+
+- Ask "where do 311 complaints go unanswered longest?" and the panel ranks neighborhoods by the
+  average days from a request to the agency closing it, for the latest full year, with the city's
+  average beside. Name a type ("noise", "heat", "parking", "street") to rank only those. No model
+  call.
+
+## 2026-11-28 22:10 — Compare, redrawn around the map
+
+- Comparing two homes now looks like the rest of bludhaven: a dossier for each home on either
+  side, and between them a map of both tracts with the homes pinned.
+- Each dossier opens with what stands out in plain sentences, then the measures that clearly
+  differ, each marked better or worse; the rest fold under one line. Zoned schools, the walk to
+  the subway and parks, and flood risk sit at the end, with the owner, rent and the state's sex
+  offender registry search.
+- A verdict card over the map says which home reads better and where each is ahead, section by
+  section. Under the map, the buildings' own violations and complaints month by month.
+
+## 2026-11-29 11:30 — Dangerous intersections
+
+- Ask "most dangerous intersections in Queens" and the panel ranks intersections by people killed,
+  then injured, over the last five years, inside the borough you name. Each one shows its crashes
+  and the pedestrians and cyclists hurt there, and maps crashes in its neighborhood. "Where do
+  cyclists get hit most?" and "where are pedestrians hit most?" rank by those. No model call.
+
+## 2026-11-29 11:15 — Air and heat
+
+- Ask "where is air quality worst?" and the panel ranks community districts by fine particles from
+  the NYC Community Air Survey, with nitrogen dioxide beside and the city's value for scale. Each
+  district lists its neighborhoods and selects them on the map.
+- Ask "hottest neighborhoods in summer" and the panel lists the ZIP codes at the top two levels of
+  the city's Heat Vulnerability Index, by borough, each one selectable. No model call for either.
+
+## 2026-11-29 11:00 — Precincts ranked
+
+- Ask "which precincts have the most complaints?" (or felonies, arrests, shootings) and the panel
+  ranks NYPD precincts per 1,000 residents for the latest full year, with the count and the
+  residents beside. Counts are by the precinct NYPD records; residents are summed from the census
+  tracts inside each precinct. No model call.
+
+## 2026-11-29 10:40 — Safest neighborhoods, on more than one measure
+
+- Ask "safest neighborhoods for families" (or "most dangerous ZIP codes") and the panel ranks
+  places on felonies, shootings and pedestrians hurt together, each per 1,000 residents. The order
+  is the average of where a place falls on each, and every measure stays beside it with its own
+  bar, so a place that is calm on crime but hard on pedestrians shows both. No model call.
+
+## 2026-11-29 10:20 — How does this landlord compare?
+
+- With a building on screen, ask "does this landlord have a lot of violations?" (or evictions,
+  complaints, housing court cases) and Ask shows the building's landlord network against every
+  network with 50 or more homes: its rate per 100 homes over 36 months, where that falls among
+  all of them, the typical rate, and its place in the ranking. Networks too small to rank say so.
+  No model call.
+
+## 2026-11-29 10:05 — Building questions open the part of the page that answers
+
+- Ask a question about one building and it opens that building's page at the section that answers:
+  who owns it opens the landlord network, what it sold for opens its sales, and bedbugs, rats,
+  violations or evictions open its records month by month. Questions about what is around it
+  (flood zones, schools, the nearest subway, noise, safety) open the home view instead. With a
+  building on screen, "how far is the nearest subway?" now answers for that building.
+
+## 2026-11-29 09:40 — Ranks of counts are fair to big and small places
+
+- "Which neighborhood has the most rat complaints?" now ranks places per 1,000 residents, and
+  housing and building datasets per 1,000 homes, so a large tract no longer wins because it is
+  large. The podium names the rate and still shows the count behind it. Places with fewer than
+  500 residents (or 200 homes) are left out of a rate rank.
+
+## 2026-11-28 21:25 — Everything about a place, led by what stands out
+
+- Ask "tell me everything about this tract" or "what's unusual about my neighborhood" with a tract,
+  neighborhood or ZIP code selected, and the panel lists every dataset counted there. It leads
+  with the counts that are in the top or bottom 5% of all places of that kind and further from the
+  typical place than chance allows. Places with homes are compared per 1,000 homes. Each standout
+  shows where it falls among all those places, the typical value, and the change on the year
+  before. Published findings for the neighborhood come next, then every other dataset by theme.
+  This question needs no model call.
+- Ask a question that names a building by its address ("is 123 Main St a good building to rent
+  in?"), two addresses ("compare 475 Tompkins Ave and 300 Jefferson Ave"), or "this building" while
+  one is on screen. Ask opens the home view for those buildings straight from the city's address
+  points, with no model call. Before, Ask refused these questions or showed a citywide map.
+- Ask "worst landlords in NYC" or "which landlords file the most evictions?" and the panel ranks
+  owner networks with 50 or more homes by violations, complaints, housing court cases or
+  evictions per 100 homes over the last three years. Each row links to the network's page.
+- Right-click a place and pick "Everything here" to open the same view. It follows the selection,
+  and the link keeps it (`?op=profile&e=tract:…&m=@all`).
+
+## 2026-11-28 21:40 — Building pages answer the common questions
+
+- Building pages now say how many HPD violations are still open, and how many of those are
+  immediately hazardous.
+- Bedbug filings and the Health Department's rat inspections are two new rows on the strip.
+  Inspections that found rats show brighter.
+- The facts list the last bedbug filing and whether rats were found in the last three years.
+- A Sales list shows each recorded sale with its price.
+- A new chart shows how many homes were rent-stabilized on each year's tax bill since 2007. The
+  data comes from taxbills.nyc and JustFix.
+
+## 2026-11-28 21:30 — Bigger, brighter text
+
+- Text across the app is larger and brighter: body text is 14px (was 13), captions 13px (was 12),
+  headline sentences and values 16px (was 14). Main text is near-white, and the gray text is far
+  brighter: secondary text has 12:1 contrast (was 8.7:1), the faintest meta text 7.9:1 (was 5.4:1).
+- Text no longer renders in the thinner antialiased style on Macs, and the last hard-coded sizes
+  (chart ticks, figure labels) follow the shared sizes.
+
+## 2026-11-28 21:30 — Ask runs on a shared question pool
+
+- Ask answers no longer show what each one cost. "How we got this" still names the models, the
+  steps and the time.
+- Questions a model answers now come from one pool everyone shares, which starts at 10,000.
+  Under each answer a quiet line shows how many are left. Answers already asked, follow-ups,
+  the map, building pages and typed searches never draw from it.
+- When the pool runs out, Ask says so and offers a way to chip in, showing first where the money
+  goes: the card fee, 25% to keep the site running, and the rest as questions for everyone.
+- Someone asking a lot may be asked for a quick check that they're a person.
+
+## 2026-11-28 21:17 — Compare two homes
+
+- New page, /compare: put two addresses (up to four) side by side. Each home gets a card with when
+  it was built, its homes, its owner or landlord network, rent in its tract, and a short list of
+  what stands out, in plain sentences: "19 HPD violations in the last 12 months; the other has none".
+- Sections follow: the building, tenancy, safety, schools, getting around, flood risk and the
+  streets. Each one says which home comes out ahead, and only the measures that really differ are
+  open, drawn as bars. The rest fold into one line, such as "8 more measures: too close to call".
+- A building's own records are counts; crime, crashes, noise and the rest are rates per 1,000
+  residents for the tract. A home is called better only when the gap is bigger than chance. Every
+  number links to the records behind it.
+- Flood risk: FEMA's flood zone at the building and the city's stormwater maps, today and with
+  sea level rise.
+- The sex offender registry is linked to the state's own search rather than copied.
+- A building page has a "Compare with another home" link.
+
+## 2026-11-28 20:59 — A new question starts from its own view
+
+- An Ask answer opened after another view kept that view's place, year and baseline when the new
+  answer named none ("noise in Harlem vs East Harlem" asked after a Brooklyn question stayed
+  focused on Brooklyn). Answers now open exactly the view they describe.
+- "Counted per nta" reads "Counted per neighborhood".
+
+## 2026-11-28 21:00 — Failing restaurants by name
+
+- When the map shows restaurant inspection violations, a selected tract, neighborhood or ZIP code's
+  panel now names its failing restaurants, worst first: closed by the Health Department, a latest
+  grade of C, or a latest score of 28 or more. Each row shows the grade or a closed mark, the
+  address, cuisine and score; open one for its latest inspection and the violations cited. The
+  list appears once the restaurant records are published.
+
+## 2026-11-28 20:54 — The buildings behind a count
+
+- When the map shows records filed against buildings (HPD violations and complaints, housing court
+  cases, evictions, DOB violations, complaints and filings, ECB, sales), a selected tract or ZIP
+  code's panel now names the buildings behind the count: the ones with the most HPD violations, or
+  the busiest by every record, in the last 36 months, each linking to its building page. Owners
+  are not named here.
+
+## 2026-11-28 20:50 — Findings: patterns nobody asked about
+
+- A nightly scan (`bun pipeline discover`) compares every neighborhood's monthly records with its
+  own earlier share of the city and keeps only shifts and unusual months that hold on months they
+  were not found in, at a 5% false-discovery rate. Citywide one-month jumps are labelled as
+  changes in the records. Findings wait for review until approved.
+- The Brief shows the top published findings under "Found", each opening its data on the map.
+  Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
+  not show, a share image, and a list at /findings that keeps retired findings.
+
+## 2026-11-28 20:50 — Landlord networks
+
+- Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
+  registrations: owners that share a name, an owner's own business office, or a head officer.
+  About 11,800 networks cover some 55,000 lots and 1.1 million homes. People's names are used
+  only as hidden, salted keys inside the build and never shown or published; a business address
+  that may be a home is withheld. One- and two-family homes, co-ops, condominiums, public owners
+  and trustee banks are never included, and a firm's address that serves many owners links nothing.
+- Building pages show the lot's network: what links this lot, and the network's largest lots.
+- A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
+  its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
+  Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
+## 2026-11-28 20:49 — Letter grades beside restaurant violations
+
+- A place's restaurant inspection panel now also shows the letter grades posted there: the share
+  of graded inspections that got an A against the city's, and A, B, C and pending as one bar for
+  here and one for the city. Fewer than ten graded inspections give counts, not a share.
+## 2026-11-28 20:47 — Places side by side
+
+- Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
+  the Bronx") lays them out side by side, the same as shift-clicking them, with the gap between the
+  highest and the lowest. A rent gap within the combined margin of error is called no clear
+  difference; counts are called totals, not rates. Hover a row to find the place on the map.
+
+## 2026-11-28 20:42 — Answers over time
+
+- A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
+  its own layout: the count every full year as a line, the city's shape dashed beside it, and the
+  change from the start year with whether it beats chance. A lasting change in level is marked
+  only when it stands well clear of the usual swings; a dip that came back is called that, and a
+  shift the whole city shares is flagged as possibly citywide or a change in recording.
+- A dataset question that asks about change but names no start year now reads the last five
+  full years, and says so in the assumptions. Count answers offer "How it changed since" as a
+  follow-up view.
+- A rent change answer about a place draws the typical tract every survey year, here and in the
+  city, with the asked years on a faint band.
+
+## 2026-11-28 20:36 — The panel leads with what you asked about
+
+- Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
+  lead with rent. The panel now leads with that dataset: the count here this year against the
+  typical place, the change on the year before tested against chance, where the place stands
+  among every place of its kind, the count over time against the typical place nearby and
+  citywide, and the categories behind it (critical and not critical violations, for
+  restaurants) against the city's mix. Rent follows lower down, as context. It works for a
+  tract, a neighborhood or a ZIP code.
+
+
+## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
+
+- "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
+  ranking only knew tract-level datasets. A dataset drawn by neighborhood or ZIP code is now ranked,
+  outlined, framed and counted at that level, and a focused borough becomes its ZIP codes.
+- Ask's streamed steps could arrive all at once with the answer, held back by a compressing
+  proxy. The stream now opts out of transforms and sends its first line at once.
+
+## 2026-11-28 20:28 — Two measures, area by area
+
+- An Ask answer that compares two datasets ("do evictions track rent increases") gets its own
+  layout: one dot per area, placed by rank on both measures, with the rank correlation in words.
+  Hover a dot to read both values and find the area on the map; click to select it. Ties (common
+  for small counts) spread across the ranks they share.
+- Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
+  the picked areas against every other area.
+
+## 2026-11-28 20:30 — Compare over time
+
+- Compare now draws every compared place's median rent over time on one chart, each line with its
+  90% margin as a faint band. Where the bands overlap, the survey can't tell the places apart that
+  year. Top-coded years are hollow dots with a "+". A pointer or the arrow keys read every line at
+  a year, and a click moves the map there.
+
+## 2026-11-28 20:27 — The timeline follows a selected neighborhood
+
+- With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
+  with its margin band, not the city's. A neighborhood's count lanes are summed over its tracts; a
+  ZIP code shows rent only, since counts aren't mapped to ZIP codes yet.
+
+## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
+
+- Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
+  shows where it stands among every place of its kind on the map's own key (with its margin),
+  its rent over time with the 90% band against the city's typical place, and for neighborhoods
+  its counts across datasets summed over its tracts, each against the median neighborhood with
+  a sparkline. Neighborhood medians start with 2016–20, so the chart adds the neighborhood's
+  typical tract and the city's back to 2005–09 for the long view.
+- Year labels on trend charts no longer collide at the ends.
+
 ## 2026-11-28 20:19 — Sparklines show the typical tract
 
 - In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
@@ -144,6 +550,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   with its margin, records year by year against the typical area, the busiest buildings, and the
   tracts a neighborhood holds.
 - These pages are rendered on the server, so they open fast and can be linked and indexed.
+## 2026-11-28 19:45 — About 390 more datasets from the inventory's tier 2
+
+- Every tier 2 dataset in the inventory that has a place (coordinates, a lot, a building or a ZIP)
+  is now counted by tract, neighborhood and ZIP, by month or year and by up to six categories:
+  city and state licenses, inspections, permits, facilities, schools, health programs and more.
+  Configs are generated from the inventory, so adding the next tier is a rerun, not new code.
+- The catalog loads as a small index, with each dataset's details fetched when you open it.
+- Staging now reads all of it from R2.
+
 ## 2026-11-28 18:52 — Tier 2 datasets in links, Ask and Around; fixes
 
 - Dataset ids can now be hyphenated slugs up to 32 characters (tier 2, such as

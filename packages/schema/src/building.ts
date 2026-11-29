@@ -4,7 +4,9 @@
 // The web server reads exactly one block file to render /b/{BBL}.
 //
 // Event lanes are monthly counts, packed as [month, count, month, count, ...] where month counts
-// from January 2000 (0 = 2000-01). Only months with a count are listed.
+// from January 2000 (0 = 2000-01). Only months with a count are listed. A lane can carry measures
+// beside its count, packed the same way under "<key>.<measure>" (LANE_MEASURES), and categories
+// under "<key>:<category>" or "<key>.<measure>:<category>". See docs/adr/0017-building-report-card.md.
 
 export const BUILDINGS_FORMAT = 1;
 
@@ -34,8 +36,10 @@ export interface Lot {
   lu: string | null;
   lon: number | null;
   lat: number | null;
-  /** Lane key -> packed monthly counts. Keys are BUILDING_LANES keys, plus "<key>:<category>". */
+  /** Lane key -> packed monthly counts. Keys are BUILDING_LANES keys, "<key>:<category>" and LANE_MEASURES keys. */
   e: Record<string, number[]>;
+  /** Rent-stabilized units on the lot's tax bill, packed [year, units, year, units, ...] by tax bill year. Absent: never on a bill. */
+  rs?: number[];
 }
 
 export interface BlockFile {
@@ -65,6 +69,8 @@ export const BUILDING_LANES = [
   { key: "hpdviol", label: "HPD violations", group: "Housing code", source: "wvxf-dwi5" },
   { key: "hpdcomp", label: "HPD complaints", group: "Housing code", source: "ygpa-z7cr" },
   { key: "litig", label: "Housing court cases", group: "Housing code", source: "59kj-x8nc" },
+  { key: "bedbug", label: "Bedbug filings", group: "Pests", source: "wz6d-d3jb" },
+  { key: "rodent", label: "Rodent inspections", group: "Pests", source: "p937-wjvj" },
   { key: "dobviol", label: "DOB violations", group: "Buildings", source: "3h2n-5cm9" },
   { key: "ecb", label: "ECB violations", group: "Buildings", source: "6bgk-3dad" },
   { key: "dobcomp", label: "DOB complaints", group: "Buildings", source: "eabe-havv" },
@@ -75,6 +81,33 @@ export const BUILDING_LANES = [
   { key: "311", label: "311 requests", group: "Street", source: "erm2-nwe9" },
 ] as const;
 export type LaneKey = (typeof BUILDING_LANES)[number]["key"];
+
+/**
+ * Measures packed beside a lane's count, keyed "<lane>.<measure>".
+ * - hpdviol.open: violations issued that month that were still open when the source was pulled
+ *   (with hpdviol.open:A, :B, :C by class). A snapshot: every pull rewrites every month.
+ * - sales.usd: recorded sale prices that month, in dollars. A sale of several lots records the
+ *   whole price on each lot.
+ * - bedbug.units: units reported infested in that month's annual filings.
+ * Rodent inspections (initial and compliance; not baiting or cleanups) are categorized by their result,
+ * upper case: rodent:PASSED, rodent:FAILED FOR RAT ACTIVITY, ...
+ */
+export const LANE_MEASURES = [
+  { key: "hpdviol.open", lane: "hpdviol", label: "Open HPD violations", unit: "violations" },
+  { key: "sales.usd", lane: "sales", label: "Sale prices", unit: "usd" },
+  { key: "bedbug.units", lane: "bedbug", label: "Units with bedbugs", unit: "units" },
+] as const;
+export type MeasureKey = (typeof LANE_MEASURES)[number]["key"];
+
+/** The rodent results that mean rats were seen (drawn brighter, like HPD class C). */
+export const RODENT_ACTIVE = ["rodent:FAILED FOR RAT ACTIVITY", "rodent:FAILED FOR RAT ACTIVITY AND OTHER REASON"] as const;
+
+/** A packed lane as a Map of period -> value. */
+export function unpack(packed: number[] | undefined) {
+  const m = new Map<number, number>();
+  if (packed) for (let i = 0; i < packed.length; i += 2) m.set(packed[i]!, packed[i + 1]!);
+  return m;
+}
 
 /** 10-digit BBL: borough 1-5, block 5 digits, lot 4 digits. */
 export const isBbl = (s: string) => /^[1-5]\d{9}$/.test(s) && s.slice(1, 6) !== "00000";

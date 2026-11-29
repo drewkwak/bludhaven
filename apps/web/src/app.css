@@ -21,7 +21,7 @@
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { overflow: hidden; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01", "tnum"; }
+  body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
 }

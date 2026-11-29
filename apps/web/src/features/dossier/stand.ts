@@ -3,8 +3,8 @@
 // can check it without data. The page gets a 101-point quantile summary, not every value.
 
 export interface Stand {
-  /** "amount": dollars a month. "change": percent after inflation. */
-  kind: "amount" | "change";
+  /** "amount": dollars a month. "change": percent after inflation. "count": records in a year. */
+  kind: "amount" | "change" | "count";
   value: number;
   /** The 90% interval around the value (the same as value when there is no margin). */
   lo: number;

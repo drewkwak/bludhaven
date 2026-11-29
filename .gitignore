@@ -13,4 +13,6 @@ playwright-report
 lh
 *.log
 .DS_Store
+apps/web/e2e/.fixture
+.tmp/
 apps/web/evals/ask/out/

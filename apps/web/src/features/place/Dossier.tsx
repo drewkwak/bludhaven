@@ -6,8 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
-import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
+import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { CompareDossier } from "./Compare";
 import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -16,17 +15,23 @@ import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type RentProfile } from "../../lib/data";
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { useMemo, useState } from "react";
-import type { Frame, Resolved } from "../../lib/view";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { LEVEL_CUBES, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
+import { acsRentCap } from "./pumsRent";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
+
+// Panels that only show after a selection load on demand, keeping them out of the first view.
+const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
+const DistrictRent = lazy(() => import("./DistrictRent").then((m) => ({ default: m.DistrictRent })));
+const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
   baseline: number; latest: number; medianChange: number; iqrChange: [number, number]; clearRise15: number; clearFall: number;
@@ -71,15 +76,19 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
   if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
-  if (search.steps.length && !sel && !focus) {
+  // A NYCHA set; a measure of another dataset around it falls through to that dataset's dossier.
+  const nycha = activeMeasure(search.steps);
+  if (search.steps.some((x) => x.kind === "set") && !sel && !focus && nycha.measure?.measure !== "layer") {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;
-    const { measure } = activeMeasure(search.steps);
+    const { measure } = nycha;
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
-  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
-  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
+  // A dataset on the map leads the selected place's panel, at the place's own level.
+  const lead = sel && eventFrame && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? eventFrame : undefined;
+  if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
+  if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
@@ -129,12 +138,14 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
 function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
-  r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
+  r: Resolved; ranked: { id: string; v: number | null; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
+  const capped = ranked.filter((x) => x.capped);
   const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
@@ -142,22 +153,25 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ranked.slice(from).map((x, j) => {
+          {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
             const t0 = places?.tract[x.id];
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
-                <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
+                <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
                 <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
-                <td {...stylex.props(s.td, s.v)}>{x.v != null ? fmt(x.v) : "–"}</td>
+                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+      <p {...stylex.props(s.mth)}>
+        {capped.length > 1 ? `${count(capped.length)} tracts are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+      </p>
     </div>
   );
 }
@@ -246,9 +260,11 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
   );
 }
 
-function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav }: {
+function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, nav, ev }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; id: string; selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   onFocus: (f: string) => void;
+  /** The dataset the map shows: it leads, and rent moves down as context. */
+  ev?: EventFrame;
 }) {
   const rent = boot.datasets.rent!;
   const prof = useAsync(() => loadProfile(rent, id), [id, rent.version]).data;
@@ -264,6 +280,31 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   const top = a?.top;
   const yearsWith = p ? p.years.filter((_, j) => vals[j] != null) : [];
   if (!p || !fr || !places) return <Skeleton kind="Census tract" id={id} />;
+  const rentBlock = (
+    <>
+      <Suspense fallback={null}><DistrictRent level="tract" id={id} /></Suspense>
+      <p {...stylex.props(s.lede)}>
+        {v == null ? (
+          <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+        ) : top ? (
+          <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
+        ) : (
+          <>
+            In this tract, from the Census tables, median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}</b> a month
+            {m != null ? ` (${moeUsd(m, v)}, ${per(r, r.year)})` : ` (${per(r, r.year)})`}
+            {!top && a?.change != null ? (
+              a.clear ? (
+                <>, <b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation.</>
+              ) : (
+                <>, {pct(a.change)} since {per(r, r.from)} after inflation, which is within the margin of error ({"±"} {a.changeMoe?.toFixed(1)}%), so not a clear change.</>
+              )
+            ) : "."}
+          </>
+        )}
+      </p>
+      <TractTrend r={r} id={id} nta={t0?.[1]} ntaName={nta?.[0]} borough={t0?.[2] ?? ""} places={places} prof={p} nav={nav} baseYear={rent.base_year} />
+    </>
+  );
   return (
     <div>
       <div {...stylex.props(s.dh)}>
@@ -272,36 +313,18 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
         <PageLink href={`/t/${id}`} what="tract" />
       </div>
-      <p {...stylex.props(s.lede)}>
-        {v == null ? (
-          <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
-        ) : (
-          <>
-            Median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}{top ? " or more" : ""}</b> a month
-            {m != null ? ` (${moeUsd(m, v)}, ${per(r, r.year)})` : ` (${per(r, r.year)})`}
-            {top ? ", the survey's top code, so the true median is higher." : null}
-            {!top && a?.change != null ? (
-              a.clear ? (
-                <>, <b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation.</>
-              ) : (
-                <>, {pct(a.change)} since {per(r, r.from)} after inflation, which is within the margin of error ({"±"} {a.changeMoe?.toFixed(1)}%), so not a clear change.</>
-              )
-            ) : !top ? "." : null}
-          </>
-        )}
-      </p>
-      <TractTrend r={r} id={id} nta={t0?.[1]} ntaName={nta?.[0]} borough={t0?.[2] ?? ""} places={places} prof={p} nav={nav} baseYear={rent.base_year} />
+      {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
         <table {...stylex.props(s.table)}>
           <tbody>
             <tr {...stylex.props(s.go)}>
               <td {...stylex.props(s.td)}>Median rent</td>
-              <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v, m) : "–"}</td>
+              <td {...stylex.props(s.td, s.v)}>{v == null ? "–" : top ? `${usd(acsRentCap(r.year))}+` : usd(v, m)}</td>
               <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
-            {events.map((e) => {
+            {events.filter((e) => e.id !== ev?.dataset).map((e) => {
               const j = e.years.indexOf(r.year);
               const x = j >= 0 ? e.values[j] : null;
               const ty = j >= 0 ? e.typical?.[j] ?? null : null;
@@ -320,6 +343,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         </table>
         {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.</p> : null}
       </div>
+      {ev ? <><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3>{rentBlock}</> : null}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
         <table {...stylex.props(s.table)}>
@@ -495,7 +519,7 @@ function Similar({ id, r, places, onSelect }: { id: string; r: Resolved; places:
   );
 }
 
-function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav }) {
+function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, ev }: { r: Resolved; fr: Frame; places: Places | undefined; id: string; selIndex: number; nav: Nav; baseYear?: number; tractEntry?: CubeEntry; ev?: EventFrame }) {
   const a = fr.areas[selIndex]!;
   const n = places?.nta[id];
   const kind = r.info.level === "nta" ? "Neighborhood (NTA 2020)" : "ZIP code (ZCTA 2020)";
@@ -507,12 +531,17 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
+      {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
+      {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>
-        {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
-          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
+        {a.value == null ? <>No published median for {per(r, r.year)}.</> : a.top ? (
+          <>The median gross rent here is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): at the survey's cap, so the true median is higher.</>
+        ) : (
+          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
+      <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} /></Suspense>
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );
@@ -583,6 +612,7 @@ const s = stylex.create({
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  ctx: { paddingTop: "16px", paddingInline: "20px", marginBottom: 0 },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   summary: {
     listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg3,
@@ -613,5 +643,3 @@ const s = stylex.create({
   skShort: { width: "45%" },
   a: { color: color.fg2, textDecoration: "none", ":hover": { color: color.fg, textDecoration: "underline" } },
 });
-
-void palettes;

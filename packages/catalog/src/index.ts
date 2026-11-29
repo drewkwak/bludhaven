@@ -14,7 +14,7 @@ export interface LayerInfo {
 
 export type { DatasetInfo } from "./tier1";
 
-/** Kept while the app moves to DATASET_INDEX + loadDatasetDetails(); tier 1 only. */
+/** The hand-configured (tier 1) datasets with their details; Ask's core set is built from these. */
 export const DATASETS: Record<string, DatasetInfo> = TIER1_DATASETS;
 
 const BASE_DOMAINS: Record<string, string> = { rent: "housing", hpd: "housing", evictions: "housing", affordable: "housing", "311": "311", dob: "buildings", geo: "reference" };
@@ -66,7 +66,7 @@ const SHORT: Record<string, { name: string; sub: string }> = {
 };
 
 function layerInfo(k: string): LayerInfo | undefined {
-  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts", overlay: false, dataset: "rent" };
+  if (k === "rent") return { name: "Median gross rent", sub: "ACS 5-year, census tracts, capped at $3,500", overlay: false, dataset: "rent" };
   if (k === "boro") return { name: "Borough lines", sub: "City Planning, 2020", overlay: false };
   const d = BY_ID.get(k);
   if (!d || k === "geo") return undefined;
@@ -78,3 +78,5 @@ function layerInfo(k: string): LayerInfo | undefined {
 export const LAYER_INFO: Record<LayerId, LayerInfo> = Object.fromEntries(
   ["rent", "boro", ...DATASET_INDEX.map((d) => d.id).filter((d) => d !== "rent" && d !== "geo")].map((k) => [k, layerInfo(k)!]),
 );
+
+export { PRESETS, type Preset, type PresetGroup, type PresetMeasure } from "./presets";

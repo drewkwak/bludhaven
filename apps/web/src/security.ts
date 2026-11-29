@@ -4,6 +4,8 @@
 
 /** Hosts the browser talks to besides this origin: NYC Planning's GeoSearch (address lookups). */
 const CONNECT = ["https://geosearch.planninglabs.nyc"];
+/** Cloudflare Turnstile, loaded only when Ask's server asks to check a visitor (features/ask/Pool). */
+const TURNSTILE = "https://challenges.cloudflare.com";
 
 /** A fresh nonce per HTML response: 128 random bits, base64. */
 export function makeNonce(): string {
@@ -20,7 +22,7 @@ export function makeNonce(): string {
 export function contentSecurityPolicy(nonce: string, https: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}' ${TURNSTILE}`,
     "script-src-attr 'none'",
     `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
@@ -28,12 +30,13 @@ export function contentSecurityPolicy(nonce: string, https: boolean): string {
     "font-src 'self'",
     `connect-src 'self' ${CONNECT.join(" ")}`,
     "worker-src 'self' blob:",
+    `frame-src ${TURNSTILE}`,
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // DOM XSS sinks take only Trusted Types; the one policy is MapLibre's worker URL (packages/map).
+    // DOM XSS sinks take only Trusted Types; the default policy is lib/trusted-types.ts.
     "require-trusted-types-for 'script'",
     "trusted-types default",
     ...(https ? ["upgrade-insecure-requests"] : []),
@@ -47,7 +50,8 @@ export function applySecurityHeaders(h: Headers, { https, nonce }: { https: bool
   // Geolocation is the only powerful feature the app uses ("Near me").
   h.set("permissions-policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()");
   if (https) h.set("strict-transport-security", "max-age=63072000; includeSubDomains");
-  if (nonce) {
+  // A response that brings its own policy (the ops report) keeps it.
+  if (nonce && !h.has("content-security-policy")) {
     h.set("content-security-policy", contentSecurityPolicy(nonce, https));
     h.set("cross-origin-opener-policy", "same-origin");
     h.set("x-frame-options", "DENY");

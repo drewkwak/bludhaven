@@ -21,6 +21,22 @@ export const config = {
     cdcDomain: env("SOCRATA_CDC_DOMAIN", "https://data.cdc.gov")!,
     appToken: env("SOCRATA_APP_TOKEN") || undefined,
   },
+  fema: {
+    /** FEMA's National Flood Hazard Layer, flood hazard zones (ArcGIS feature layer). */
+    nfhlZones: env("FEMA_NFHL_ZONES", "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28")!,
+  },
+  ehdp: {
+    /** The Health Department's Environment and Health Data Portal data repository (raw files). */
+    base: env("EHDP_DATA", "https://raw.githubusercontent.com/nychealth/EHDP-data/production")!,
+  },
+  census: {
+    /** The Census Bureau's ACS summary files (keyless downloads). */
+    summaryFiles: env("CENSUS_SUMMARY_FILES", "https://www2.census.gov/programs-surveys/acs/summary_file")!,
+    /** ACS Public Use Microdata Sample files, by year (keyless downloads). */
+    pums: env("CENSUS_PUMS", "https://www2.census.gov/programs-surveys/acs/data/pums")!,
+    /** Census geography relationship files (tract to PUMA). */
+    relationships: env("CENSUS_RELATIONSHIPS", "https://www2.census.gov/geo/docs/maps-data/data")!,
+  },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:
     process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET

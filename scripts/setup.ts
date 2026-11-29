@@ -14,6 +14,9 @@ const root = resolve(import.meta.dir, "..");
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
 /** Reads a .jsonc file: drops // comments outside strings and trailing commas. */
+/** A Wrangler config's Worker name. */
+export const nameOf = (c: Record<string, unknown>): string => (typeof c.name === "string" ? c.name : "");
+
 export function parseJsonc(text: string): Record<string, unknown> {
   let out = "";
   let inStr = false;
@@ -48,7 +51,23 @@ export interface Deployment {
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
    * Worker is attached to it as a Custom Domain, and its workers.dev address is turned off. */
   customDomain?: string;
+  /** The shared question pool (ADR 0016): Turnstile's public site key, the Stripe Payment Link
+   * "Chip in" opens, and the month cap that mirrors the AI Gateway spend limit. All public. */
+  turnstileSiteKey?: string;
+  supportUrl?: string;
+  monthCap?: string;
+  /** Cloudflare Access in front of /ops (ADR 0017): the team domain and the application's AUD tag. */
+  accessTeam?: string;
+  accessAud?: string;
 }
+
+/**
+ * Request traces (Workers Observability): staging records every request, so each Ask shows where its
+ * time went (the model, D1, R2, the ledger). Query strings are dropped from the recorded URLs, since a
+ * question can ride in ?q=. Production and self-hosted deploys stay untraced until chosen.
+ */
+export const observability = (d: Deployment) =>
+  d.suffix === "-staging" ? { observability: { traces: { enabled: true, head_sampling_rate: 1, persist: true }, redact_query_string: true } } : {};
 
 export function deploymentFromEnv(): Deployment | undefined {
   const bucket = env("R2_BUCKET");
@@ -64,7 +83,19 @@ export function deploymentFromEnv(): Deployment | undefined {
     indexing: env("INDEXING"),
     og: env("OG_WORKER") !== "off",
     customDomain: hostname(env("CUSTOM_DOMAIN")),
+    turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
+    supportUrl: httpsUrl(env("ASK_SUPPORT_URL")),
+    monthCap: env("ASK_MONTH_CAP"),
+    accessTeam: env("ACCESS_TEAM_DOMAIN"),
+    accessAud: env("ACCESS_AUD"),
   };
+}
+
+/** A public https URL, or a clear error (it is shown to visitors as a link). */
+export function httpsUrl(v: string | undefined): string | undefined {
+  if (!v) return undefined;
+  if (!/^https:\/\/[^\s"<>]+$/.test(v)) throw new Error(`setup: ASK_SUPPORT_URL "${v}" is not an https URL`);
+  return v;
 }
 
 /** Accepts example.org or https://example.org/ and returns the bare hostname. */
@@ -76,32 +107,52 @@ export function hostname(v: string | undefined): string | undefined {
 }
 
 /** The tile Worker's name for a deployment; the app Worker binds to it. */
-export const tilesName = (base: Record<string, unknown>, d: Deployment) => `${base.name}${d.suffix}`;
+export const tilesName = (base: Record<string, unknown>, d: Deployment) => `${nameOf(base)}${d.suffix}`;
 
 export function webConfig(base: Record<string, unknown>, tilesBase: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
-    name: `${base.name}${d.suffix}`,
+    name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     // One public address: with a custom domain the workers.dev copy would be a second origin.
     workers_dev: !d.customDomain,
+    ...observability(d),
     ...(d.customDomain ? { routes: [{ pattern: d.customDomain, custom_domain: true }] } : {}),
     vars: {
       ...(base.vars as object),
       AI_GATEWAY: d.aiGateway ?? "",
       SITE_ORIGIN: d.siteOrigin ?? "",
       INDEXING: d.indexing ?? "",
+      TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
+      ASK_SUPPORT_URL: d.supportUrl ?? "",
+      ASK_MONTH_CAP: d.monthCap ?? "",
+      ACCESS_TEAM_DOMAIN: d.accessTeam ?? "",
+      ACCESS_AUD: d.accessAud ?? "",
     },
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
     ...(d.d1 ? { d1_databases: [{ binding: "DB", database_name: d.d1.name, database_id: d.d1.id }] } : {}),
     services: [{ binding: "TILES", service: tilesName(tilesBase, d) }, ...(d.og ? [{ binding: "OG", service: `bludhaven-og${d.suffix}` }] : [])],
+    // Real-user vitals (features/perf) and the question log and product events (ADR 0017).
+    // Analytics Engine creates each dataset on its first write.
+    analytics_engine_datasets: [
+      { binding: "VITALS", dataset: vitalsDataset(base, d) },
+      { binding: "QUESTIONS", dataset: analyticsDataset(base, d, "questions") },
+      { binding: "EVENTS", dataset: analyticsDataset(base, d, "events") },
+    ],
   };
 }
+
+/** The Analytics Engine dataset real-user vitals go to, one per deployment. */
+export const vitalsDataset = (base: Record<string, unknown>, d: Deployment) => analyticsDataset(base, d, "vitals");
+
+/** An Analytics Engine dataset of the app Worker's, one per deployment: bludhaven_web_staging_questions. */
+export const analyticsDataset = (base: Record<string, unknown>, d: Deployment, kind: "vitals" | "questions" | "events") =>
+  `${nameOf(base)}${d.suffix}_${kind}`.replace(/[^a-z0-9_]/gi, "_");
 
 export function ogConfig(base: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
-    name: `${base.name}${d.suffix}`,
+    name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: false,
     vars: { ...(base.vars as object), SITE_ORIGIN: d.siteOrigin ?? "" },
@@ -115,6 +166,7 @@ export function tilesConfig(base: Record<string, unknown>, d: Deployment) {
     name: tilesName(base, d),
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: true,
+    ...observability(d),
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
   };
 }
@@ -139,5 +191,5 @@ if (import.meta.main) {
   const og = parseJsonc(await Bun.file(resolve(root, "apps/og/wrangler.jsonc")).text());
   og.$schema = web.$schema;
   await Bun.write(resolve(root, "apps/og/wrangler.local.jsonc"), HEADER + JSON.stringify(ogConfig(og, d), null, 2) + "\n");
-  console.log(`setup: wrote wrangler.local.jsonc for ${web.name}${d.suffix} and ${tiles.name}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
+  console.log(`setup: wrote wrangler.local.jsonc for ${nameOf(web)}${d.suffix} and ${nameOf(tiles)}${d.suffix}${d.d1 ? "" : " (no D1: address search falls back to GeoSearch)"}`);
 }

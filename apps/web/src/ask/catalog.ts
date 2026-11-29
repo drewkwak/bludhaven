@@ -27,6 +27,8 @@ const NOTES: Record<string, string> = {
   "311x": "311 complaints by type (noise, heat and hot water, illegal parking, blocked driveway, rats and more). Use it for any named kind of complaint",
   rent: "The rent level or its change over time. Not property sale prices",
   sales: "Property sale prices and counts. Not rent",
+  dcwp: "Business licenses by type. Smoke shops, tobacco and vape shops are its Tobacco Retail Dealer and Electronic Cigarette Dealer types",
+  cannabis: "Licensed cannabis dispensaries and businesses. Not smoke shops, tobacco or vape shops",
 };
 
 export interface AskCatalog {

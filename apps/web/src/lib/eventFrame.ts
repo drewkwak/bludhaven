@@ -1,6 +1,6 @@
 // When a question is about a dataset and not rent ("crime in bushwick"), that dataset colors the
 // map: its yearly count per area, in the count ramp, at the finest level it has.
-import { CubeFlag, NO_VALUE, type DatasetManifest } from "@bludhaven/schema";
+import { caveats, CubeFlag, NO_VALUE, rankable, rankableAt, type DatasetManifest, type QualityIssue } from "@bludhaven/schema";
 import { headlineCube, loadCube, loadIds } from "./data";
 import type { Area, Frame } from "./view";
 
@@ -21,6 +21,12 @@ export interface EventFrame {
   change?: { from: number; fromPeriod: string; breaks: readonly number[] };
   /** Full years a baseline can be. */
   fullYears: number[];
+  /** False when the source is too coarse to rank at this level (C13 rank_levels). */
+  rankable: boolean;
+  /** What the quality step says an answer about this measure should mention (C13), most severe first. */
+  caveats: QualityIssue[];
+  /** Where every year of the drawn cube lives, for a trend over the years. */
+  src: { ids: string; series: string; scale: number };
 }
 
 /** Percent-change classes for counts: counts swing more than rent, so the bands are wider. */
@@ -43,8 +49,9 @@ const classOf = (v: number, breaks: readonly number[]) => {
 
 export interface Category { key: string; label: string; total: number }
 
-export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number): Promise<EventFrame | undefined> {
-  const head = headlineCube(m);
+/** `from` is the Change baseline; `level` asks for a coarser cube (a joined view at ZIP codes). */
+export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: string, from?: number, level?: string): Promise<EventFrame | undefined> {
+  const head = (level && m.cubes[`${m.dataset}.${level}.2020`]) || headlineCube(m);
   if (!head) return undefined;
   const headName = Object.entries(m.cubes).find(([, v]) => v === head)![0];
   const cats = ((m.headline as { categories?: Category[] } | undefined)?.categories ?? []);
@@ -90,9 +97,9 @@ export async function eventFrame(m: DatasetManifest, wantYear: number, cat?: str
         k = v0 === 0 && value === 0 ? -1 : !Number.isFinite(cc.pct) ? breaks.length : classOf(cc.pct, breaks);
       }
     }
-    return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k };
+    return { value, moe: null, top: false, xw: (y.flags[i]! & CubeFlag.crosswalked) !== 0, change, changeMoe, clear, k, rank: rankable(y.flags[i]!) && (!yb || rankable(yb.flags[i]!)) };
   });
   return { dataset: m.dataset, level: c.level as EventFrame["level"], year, period: c.periods[year] ?? String(year), frame: { ids, areas, breaks }, unit: c.measure,
     categories: cats, cat: catOk, catLabel: cats.find((x) => x.key === catOk)?.label, years: ys, partial: ys.find((y) => c.periods[y]?.includes("to date")),
-    fullYears: pool, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
+    fullYears: pool, rankable: rankableAt(m.quality, c.measure, c.level), caveats: caveats(m.quality, c.measure), src: { ids: c.ids, series: c.series.nominal ?? Object.values(c.series)[0]!, scale }, ...(yb && base != null ? { change: { from: base, fromPeriod: c.periods[base] ?? String(base), breaks } } : {}) };
 }

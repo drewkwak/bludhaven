@@ -39,7 +39,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
               </button>
               {open === i ? (
                 <div {...stylex.props(s.detail)}>
-                  {st.ask ? <p {...stylex.props(s.p)}>Read by {st.ask.models.map((m) => MODEL[m] ?? m).join(", ") || "no model"}{st.ask.cost ? ` for ${(st.ask.cost * 100).toFixed(3)}¢` : ""}.</p> : null}
+                  {st.ask ? <p {...stylex.props(s.p)}>Read by {st.ask.models.map((m) => MODEL[m] ?? m).join(", ") || "no model"}.</p> : null}
                   <code {...stylex.props(s.code)}>{new URLSearchParams(Object.entries(st.search).filter(([k]) => !["z", "q"].includes(k)).map(([k, v]) => [k, String(v)])).toString() || "the default view"}</code>
                 </div>
               ) : null}

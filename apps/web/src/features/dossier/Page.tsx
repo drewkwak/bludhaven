@@ -16,19 +16,7 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
 }) {
   return (
     <div {...stylex.props(s.page)}>
-      <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
-        <nav aria-label="Where this is" {...stylex.props(s.trail)}>
-          {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
-              {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
-              {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
-            </span>
-          ))}
-        </nav>
-        <a href="/places" {...stylex.props(s.search)}>All places</a>
-        <a href="/" {...stylex.props(s.search)}>Search the city</a>
-      </header>
+      <TopBar trail={trail} />
       <main {...stylex.props(s.main)}>
         <section {...stylex.props(s.ident)}>
           <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
@@ -43,6 +31,25 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
         </div>
       </main>
     </div>
+  );
+}
+
+/** The bar every dossier page has: the mark home, the trail back up to the city, search. */
+export function TopBar({ trail }: { trail: Crumb[] }) {
+  return (
+      <header {...stylex.props(s.top)}>
+        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <nav aria-label="Where this is" {...stylex.props(s.trail)}>
+          {trail.map((c, i) => (
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb)}>
+              {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
+              {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
+            </span>
+          ))}
+        </nav>
+        <a href="/places" {...stylex.props(s.search)}>All places</a>
+        <a href="/" {...stylex.props(s.search)}>Search the city</a>
+      </header>
   );
 }
 

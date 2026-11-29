@@ -1,6 +1,7 @@
+import "../lib/trusted-types"; // first: the page enforces Trusted Types
 import * as stylex from "@stylexjs/stylex";
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
@@ -8,6 +9,8 @@ import appCss from "../app.css?url";
 // below and the @font-face in app.css name the same URL.
 import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
+import { startFieldVitals } from "../features/perf/field";
+import { trackView } from "../features/analytics/lazy";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
 
 export const Route = createRootRoute({
@@ -55,6 +58,10 @@ export const Route = createRootRoute({
 });
 
 function Doc({ children }: { children: ReactNode }) {
+  useEffect(startFieldVitals, []);
+  // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
+  const path = useRouterState({ select: (x) => x.location.pathname });
+  useEffect(() => trackView(path), [path]);
   return (
     <html lang="en" {...stylex.props(s.html)}>
       <head>
@@ -75,6 +82,6 @@ const s = stylex.create({
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
-  code: { color: color.fg3, fontSize: "12px", maxWidth: "60ch" },
+  code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
   btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
 });

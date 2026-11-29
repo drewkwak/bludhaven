@@ -6,9 +6,17 @@ import { createServerEntry, createStartHandler, defaultStreamHandler } from "@ta
 import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
-import { askStatus, handleAsk } from "./ask/handler";
+import { askStatus, handleAsk, handleStripe } from "./ask/handler";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
+import { posterResponse } from "./features/poster/poster.server";
+import { placeMapResponse, streetMapResponse } from "./features/dossier/stage/streetmap.server";
+import { blockFile } from "./features/dossier/data.server";
+import { vitalsResponse } from "./features/perf/field.server";
+import { withTiming } from "./lib/timing.server";
+import { eventsResponse } from "./features/analytics/log.server";
+import { opsGate } from "./features/analytics/access.server";
+import { reportHtml, type Report } from "./features/analytics/report";
 import { applySecurityHeaders, makeNonce } from "./security";
 
 export { AskLedger } from "./ask/ledger";
@@ -39,6 +47,22 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   });
 }
 
+/**
+ * The private question report (ADR 0017), behind Cloudflare Access. The daily questions job writes
+ * it to the bucket outside pub/, so nothing else serves it.
+ */
+async function opsResponse(req: Request, md: boolean): Promise<Response> {
+  const denied = await opsGate(req);
+  if (denied) return denied;
+  // A static page with an inline style sheet and no script: its own policy, not the app's nonce one.
+  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
+  const obj = await bucket()?.get(md ? "ops/questions/latest.md" : "ops/questions/latest.json");
+  if (md) return new Response(obj ? obj.body : "No report yet.\n", { headers: { ...headers, "content-type": "text/markdown; charset=utf-8" } });
+  const report = obj ? ((await obj.json()) as Report) : undefined;
+  return new Response(reportHtml(report), { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+}
+
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
@@ -46,37 +70,46 @@ export default createServerEntry({
     const res = await route(req, url, nonce);
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
     if (import.meta.env.DEV) return res;
-    const html = (res.headers.get("content-type") ?? "").startsWith("text/html");
+    const page = (res.headers.get("content-type") ?? "").startsWith("text/html");
     const out = new Response(res.body, res);
-    applySecurityHeaders(out.headers, { https: url.protocol === "https:", nonce: html ? nonce : undefined });
+    applySecurityHeaders(out.headers, { https: url.protocol === "https:", ...(page ? { nonce } : {}) });
     return out;
   },
 });
 
 async function route(req: Request, url: URL, nonce: string): Promise<Response> {
-  if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
-  if (url.pathname === "/api/v1/ask/status") return askStatus();
-  if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
-  if (url.pathname.startsWith("/pub/")) {
-    const r = await servePub(req, url.pathname.slice(5));
-    if (r) return r;
+  {
+    if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
+    if (url.pathname === "/api/v1/ask/status") return askStatus();
+    if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
+    if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
+    if (url.pathname === "/ops/questions" || url.pathname === "/ops/questions.md") return opsResponse(req, url.pathname.endsWith(".md"));
+    if (url.pathname === "/api/v1/ask/pool/stripe" && req.method === "POST") return handleStripe(req);
+    if (url.pathname.startsWith("/api/v1/") && bindings.DB) return (api ??= makeApp(d1)).fetch(req);
+    if (url.pathname.startsWith("/pub/")) {
+      const r = await servePub(req, url.pathname.slice(5));
+      if (r) return r;
+    }
+    if (url.pathname === "/poster.svg") return posterResponse(req);
+    if (url.pathname === "/streetmap.svg") return streetMapResponse(req, blockFile);
+    if (url.pathname === "/placemap.svg") return placeMapResponse(req);
+    const site = siteFor(req.url);
+    const crawl = await crawlResponse(url.pathname, site);
+    if (crawl) return crawl;
+    // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
+    if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
+      if (bindings.OG) return bindings.OG.fetch(req);
+      return Response.redirect(new URL("/og/default.png", url).href, 302);
+    }
+    // The page's CSP nonce reaches the router as a request header (router.tsx). Set here, so a
+    // client-sent x-bh-nonce is always replaced.
+    const headers = new Headers(req.headers);
+    headers.set("x-bh-nonce", nonce);
+    const res = await withTiming(() => start(new Request(req, { headers })));
+    if (site.index) return res;
+    // Staging and previews: nothing here is for search engines, whatever a page's tags say.
+    const out = new Response(res.body, res);
+    out.headers.set("x-robots-tag", "noindex");
+    return out;
   }
-  const site = siteFor(req.url);
-  const crawl = await crawlResponse(url.pathname, site);
-  if (crawl) return crawl;
-  // Share images are drawn by the image Worker (OG, behind Workers Cache); without it, the default card.
-  if (url.pathname.startsWith("/og/") && url.pathname !== "/og/default.png") {
-    if (bindings.OG) return bindings.OG.fetch(req);
-    return Response.redirect(new URL("/og/default.png", url).href, 302);
-  }
-  // The page's CSP nonce reaches the router as a request header (router.tsx). Set here, so a
-  // client-sent x-bh-nonce is always replaced.
-  const headers = new Headers(req.headers);
-  headers.set("x-bh-nonce", nonce);
-  const res = await start(new Request(req, { headers }));
-  if (site.index) return res;
-  // Staging and previews: nothing here is for search engines, whatever a page's tags say.
-  const out = new Response(res.body, res);
-  out.headers.set("x-robots-tag", "noindex");
-  return out;
 }

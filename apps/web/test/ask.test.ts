@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { checkHeadline, fillHeadline } from "@bludhaven/schema";
-import { admit, costOf, dayShare, LIMITS, nyDay } from "../src/ask/budget";
+import { admit, costOf, dayShare, LIMITS, nyDay, POOL, split, unitsFor } from "../src/ask/budget";
+import { paidOf, sign, verify } from "../src/ask/stripe";
 
 describe("headline templates", () => {
   test("slots only, no numbers", () => {
@@ -32,5 +33,51 @@ describe("spend cap", () => {
   });
   test("New York days", () => {
     expect(nyDay(Date.UTC(2026, 11, 1, 3)).day).toBe("2026-11-30");
+  });
+});
+
+describe("shared question pool", () => {
+  const base = { month: 0, monthBeforeToday: 0, day: 0, session: { spent: 0, questions: 0 }, ip: { spent: 0, questions: 0 } };
+  test("an empty pool turns every model question away, before any other cap", () => {
+    expect(admit(LIMITS, { ...base, pool: 0 }, 30)).toEqual({ ok: false, reason: "empty" });
+    expect(admit(LIMITS, { ...base, month: 15, pool: 0 }, 30)).toEqual({ ok: false, reason: "empty" });
+    expect(admit(LIMITS, { ...base, pool: 1 }, 30)).toEqual({ ok: true });
+  });
+  test("free answers draw nothing; a model answer draws at least one; a long one draws its cost", () => {
+    expect(unitsFor(0)).toBe(0);
+    expect(unitsFor(0.00008)).toBe(1);
+    expect(unitsFor(POOL.question)).toBe(1);
+    expect(unitsFor(0.0026)).toBe(6);
+  });
+  test("a contribution shows its split, and the parts add up", () => {
+    const x = split(5);
+    expect(x.fee).toBe(0.45);
+    expect(x.site).toBe(1.14);
+    expect(x.questionsUsd).toBe(3.41);
+    expect(x.questions).toBe(6820);
+    expect(x.fee + x.site + x.questionsUsd).toBeCloseTo(5, 2);
+    expect(split(0.2).questions).toBe(0);
+  });
+});
+
+describe("Stripe webhook", () => {
+  const secret = "whsec_test";
+  const body = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_1", object: "checkout.session", payment_status: "paid", amount_total: 500, currency: "usd" } } });
+  test("accepts Stripe's signature and nothing else", async () => {
+    const t = 1_764_000_000;
+    const v1 = await sign(secret, t, body);
+    expect(await verify(`t=${t},v1=${v1}`, body, secret, t * 1000)).toBe(true);
+    expect(await verify(`t=${t},v0=bad,v1=${v1}`, body, secret, t * 1000)).toBe(true);
+    expect(await verify(`t=${t},v1=${v1}`, body.replace("500", "50000"), secret, t * 1000)).toBe(false);
+    expect(await verify(`t=${t},v1=${v1}`, body, "whsec_other", t * 1000)).toBe(false);
+    expect(await verify(`t=${t},v1=${v1}`, body, secret, (t + 301) * 1000)).toBe(false);
+    expect(await verify(null, body, secret)).toBe(false);
+  });
+  test("credits only paid US dollar sessions", () => {
+    expect(paidOf(JSON.parse(body))).toEqual({ id: "cs_1", cents: 500 });
+    const o = (patch: object) => ({ type: "checkout.session.completed", data: { object: { ...JSON.parse(body).data.object, ...patch } } });
+    expect(paidOf(o({ payment_status: "unpaid" }))).toBeUndefined();
+    expect(paidOf(o({ currency: "eur" }))).toBeUndefined();
+    expect(paidOf({ type: "charge.refunded", data: { object: {} } })).toBeUndefined();
   });
 });

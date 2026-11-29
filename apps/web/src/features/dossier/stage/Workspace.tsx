@@ -1,0 +1,91 @@
+// The workspace every dossier page stands in: a column on the left, the map as the stage in the
+// middle, a column on the right. Each column scrolls on its own, so the stage never moves while you
+// read. Two layouts:
+//   "dossier" (a building or a place): the dossier left, connected records right; the middle column
+//     scrolls, map first and the strip and charts under it. Narrower, the right column moves under the
+//     stage and the page scrolls as one; on a phone everything stacks, dossier first.
+//   "pair" (compare): a dossier on each side, equal widths, and the middle fills the height (the map
+//     takes what the strip leaves). On a phone everything stacks.
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { TopBar, type Crumb } from "../Page";
+
+export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier" }: {
+  /** The bar across the top; the dossier trail when absent. */
+  header?: ReactNode;
+  trail?: Crumb[];
+  left: ReactNode;
+  leftLabel?: string;
+  mid: ReactNode;
+  midLabel?: string;
+  right: ReactNode;
+  rightLabel: string;
+  layout?: "dossier" | "pair";
+}) {
+  const pair = kind === "pair";
+  return (
+    <div {...stylex.props(s.page, pair && s.pagePair)}>
+      {header ?? <TopBar trail={trail ?? []} />}
+      <main {...stylex.props(s.grid, pair && s.gridPair)}>
+        {leftLabel
+          ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
+          : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
+        <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
+        <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>
+      </main>
+    </div>
+  );
+}
+
+/** The middle column of a dossier: the map stage, then everything under it. */
+export function MapColumn({ stage, children }: { stage: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <div {...stylex.props(s.stage)}>{stage}</div>
+      <div {...stylex.props(s.below)}>{children}</div>
+    </>
+  );
+}
+
+/** A block inside a workspace column: the same header line as a page section, tighter padding. */
+export function Panel({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
+  return (
+    <section {...stylex.props(s.blk)} aria-labelledby={id}>
+      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
+      {children}
+      {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
+    </section>
+  );
+}
+
+const s = stylex.create({
+  page: { height: "100%", display: "grid", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
+    overflow: { default: "hidden", [media.narrow]: "auto" }, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflow: { default: "hidden", [media.phone]: "auto" } },
+  grid: { display: "grid", minHeight: 0,
+    gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },
+  gridPair: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
+    gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
+  col: { minWidth: 0, minHeight: 0, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
+  colPair: { overflowY: { default: "auto", [media.phone]: "visible" } },
+  left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
+  mid: { gridArea: "mid", backgroundColor: color.void },
+  midPair: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", overflowY: { default: "hidden", [media.phone]: "visible" },
+    minHeight: { default: 0, [media.phone]: "70vh" } },
+  right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
+  rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
+  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "300px" }, borderBottom: `1px solid ${color.rule}` },
+  below: { backgroundColor: color.panel },
+  blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
+  h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
+    fontVariantNumeric: "tabular-nums" },
+  h2L: { color: color.fg, fontWeight: t.w500 },
+  cap: { marginTop: "10px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
+});

@@ -1,0 +1,58 @@
+// Pure helpers for the failing-restaurants list (no data loading, so tests can import them).
+// The published row format belongs to the restaurants dataset: an array per restaurant in
+// `index.fields` order, with `failed` a bitmask of the reasons it is failing.
+
+import { RESTAURANT_FAIL, type RestaurantsIndex } from "@bludhaven/schema";
+
+/** Why a restaurant is failing on its latest inspection (bits of a row's `failed`). */
+export const FAIL = RESTAURANT_FAIL;
+export type { RestaurantsIndex };
+
+export interface Restaurant {
+  camis: string;
+  name: string;
+  address: string;
+  cuisine: string;
+  inspected: string | null;
+  score: number | null;
+  grade: string | null;
+  graded: string | null;
+  last_closed: string | null;
+  critical: number;
+  codes: string[];
+  failed: number;
+}
+
+export const failing = (rs: Restaurant[]) => rs.filter((r) => r.failed > 0);
+
+/** Closed first, then a C, then the highest score (higher is worse), then the latest inspection. */
+export const worstFirst = (a: Restaurant, b: Restaurant) =>
+  (b.failed & FAIL.closed) - (a.failed & FAIL.closed) ||
+  (b.failed & FAIL.grade_c) - (a.failed & FAIL.grade_c) ||
+  (b.score ?? -1) - (a.score ?? -1) ||
+  (b.inspected ?? "").localeCompare(a.inspected ?? "");
+
+/** A manifest folder path joined to a file name, with or without its trailing slash. */
+export const joinPath = (dir: string, file: string) => (dir.endsWith("/") ? dir + file : `${dir}/${file}`);
+
+/** One published row, in `fields` order, as a record. */
+export function toRestaurant(r: readonly unknown[], fields: readonly string[]): Restaurant {
+  const o: Record<string, unknown> = {};
+  fields.forEach((f, i) => (o[f] = r[i]));
+  return {
+    camis: String(o.camis as string | number), name: o.name == null ? "" : String(o.name as string), address: (o.address as string) ?? "", cuisine: (o.cuisine as string) ?? "",
+    inspected: o.inspected as string | null, score: (o.score as number | null) ?? null, grade: (o.grade as string | null) || null,
+    graded: (o.graded as string | null) ?? null, last_closed: (o.last_closed as string | null) ?? null, critical: Number(o.critical ?? 0),
+    codes: Array.isArray(o.codes) ? (o.codes as string[]) : typeof o.codes === "string" && o.codes ? (o.codes as string).split(/[ ,;]+/) : [],
+    failed: Number(o.failed ?? 0),
+  };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2025-03-14" → "Mar 14, 2025"; anything else as given. */
+export const day = (d: string | null | undefined) => {
+  const m = d ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null;
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d ?? "";
+};
+/** City records shout ("JOE'S PIZZA"): an all-caps name reads as title case ("Joe's Pizza"). */
+export const titleCase = (x: string) => (x === x.toUpperCase() ? x.toLowerCase().replace(/(^|[\s\-/(&])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : x);

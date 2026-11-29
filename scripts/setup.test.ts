@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { hostname, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+import { hostname, httpsUrl, nameOf, parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
 
 const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
 const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
@@ -11,12 +11,18 @@ test("parseJsonc keeps // inside strings and drops comments and trailing commas"
 
 test("the app config binds the bucket, D1, the suffixed tile Worker and the gateway", () => {
   const c = webConfig(web, tiles, d) as Record<string, any>;
-  expect(c.name).toBe(`${web.name}-x`);
+  expect(c.name).toBe(`${nameOf(web)}-x`);
   expect(c.r2_buckets).toEqual([{ binding: "PUB", bucket_name: "a-bucket" }]);
   expect(c.d1_databases[0]).toMatchObject({ binding: "DB", database_id: "db-id" });
-  expect(c.services).toEqual([{ binding: "TILES", service: `${tiles.name}-x` }]);
+  expect(c.services).toEqual([{ binding: "TILES", service: `${nameOf(tiles)}-x` }]);
   expect(c.vars.AI_GATEWAY).toBe("gw");
   expect(c.durable_objects).toEqual(web.durable_objects);
+  const ds = String(web.name).replace(/-/g, "_");
+  expect(c.analytics_engine_datasets).toEqual([
+    { binding: "VITALS", dataset: `${ds}_x_vitals` },
+    { binding: "QUESTIONS", dataset: `${ds}_x_questions` },
+    { binding: "EVENTS", dataset: `${ds}_x_events` },
+  ]);
 });
 
 test("without D1 the app config has no database binding", () => {
@@ -51,4 +57,20 @@ test("CUSTOM_DOMAIN takes a hostname or an origin and refuses anything else", ()
   expect(hostname(undefined)).toBeUndefined();
   expect(() => hostname("example.org/path")).toThrow();
   expect(() => hostname("localhost")).toThrow();
+});
+
+test("ASK_SUPPORT_URL must be an https link, since visitors open it", () => {
+  expect(httpsUrl(undefined)).toBeUndefined();
+  expect(httpsUrl("https://buy.stripe.com/abc123")).toBe("https://buy.stripe.com/abc123");
+  expect(() => httpsUrl("http://buy.stripe.com/abc")).toThrow();
+  expect(() => httpsUrl("javascript:alert(1)")).toThrow();
+});
+
+test("staging traces every request with query strings dropped; other deploys are untraced", () => {
+  const staging = { ...d, suffix: "-staging" };
+  for (const c of [webConfig(web, tiles, staging), tilesConfig(tiles, staging)] as Record<string, any>[]) {
+    expect(c.observability).toEqual({ traces: { enabled: true, head_sampling_rate: 1, persist: true }, redact_query_string: true });
+  }
+  expect((webConfig(web, tiles, d) as Record<string, unknown>).observability).toBeUndefined();
+  expect((webConfig(web, tiles, { ...d, suffix: "" }) as Record<string, unknown>).observability).toBeUndefined();
 });
