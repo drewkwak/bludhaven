@@ -63,7 +63,8 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
 }
 
 const s = stylex.create({
-  page: { height: "100%", display: "grid", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
+  // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
+  page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
     overflow: { default: "hidden", [media.narrow]: "auto" }, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
   pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflow: { default: "hidden", [media.phone]: "auto" } },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their

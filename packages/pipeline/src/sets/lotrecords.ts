@@ -5,9 +5,9 @@
 //
 // Columns are picked by name from each table's own list. Person-name columns (respondents,
 // marshals, filers, owners) are never selected.
-import { createHash } from "node:crypto";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { hash8, openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import type { Store } from "../publish/store";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 export const RECORD_YEARS = 3;
@@ -186,12 +186,43 @@ export function recordRow(s: Pick<RecordSource, "lot" | "date">, r: Record<strin
 export const newestFirst = (a: readonly unknown[], b: readonly unknown[]) =>
   str(b[0]).localeCompare(str(a[0])) || str(a[1]).localeCompare(str(b[1]));
 
-export async function buildLotRecords() {
-  const now = new Date().getUTCFullYear();
-  const years = Array.from({ length: RECORD_YEARS + 1 }, (_, i) => now - RECORD_YEARS + i);
-  // lot -> lane -> rows, trimmed to PER_LANE after each source so memory holds one source at a time.
-  const lots = new Map<string, Record<string, unknown[][]>>();
-  const totals = new Map<string, Record<string, number>>();
+type Lot = { records: Record<string, unknown[][]>; total: Record<string, number> };
+interface Layer {
+  years: number[];
+  built: string;
+  stamps: Record<string, string>;
+  counts: Record<string, number>;
+  lots: number;
+}
+/** What a published index (v2) says about its layers; the rest of the shape is in buildLotRecords. */
+interface IndexV2 {
+  v: 2;
+  layers: { past?: Layer; now?: Layer };
+}
+/** A map file: block (first 6 digits of the BBL) -> its block file in each layer that has records. */
+type MapFile = Record<string, { past?: string; now?: string }>;
+
+/** Past years are rebuilt weekly: their records change slowly, and the pull is three quarters of the time. */
+export const PAST_EVERY_DAYS = 7;
+/** Uploads run this many at a time. */
+const PUT_AT_ONCE = 16;
+
+/** The block a BBL's records live in, and the map file that names it. */
+export const blockOf = (bbl: string) => bbl.slice(0, 6);
+export const mapOf = (bbl: string) => bbl.slice(0, 4);
+/** Block files are named by content, so a day's rebuild uploads only the blocks whose records changed. */
+export const blockPath = (block: string, body: string) => `lotrecords/blocks/${block}.${hash8(body)}.json`;
+
+/** Whether the past layer must be pulled again: missing, other years, or older than a week. */
+export function pastIsStale(past: Layer | undefined, years: number[], now: Date, force = false) {
+  if (force || !past) return true;
+  if (past.years.join() !== years.join()) return true;
+  return now.getTime() - Date.parse(past.built) > (PAST_EVERY_DAYS - 0.5) * 86_400_000;
+}
+
+/** Pull one layer's years from every source: lot -> lane -> rows, newest first, PER_LANE at most. */
+async function gather(years: number[], get: typeof pull) {
+  const lots = new Map<string, Lot>();
   const stamps: Record<string, string> = {};
   const counts: Record<string, number> = {};
   for (const s of RECORD_SOURCES) {
@@ -199,81 +230,216 @@ export async function buildLotRecords() {
       "bbl" in s.lot ? { bbl: [s.lot.bbl] } : { boro: [s.lot.boro], block: [s.lot.block], lot: [s.lot.lot] };
     const want: Want = { ...s.want, ...lotWant, date: [s.date.col] };
     let n = 0;
+    // Rows land here first, so a source that fails halfway leaves the layer as it was.
+    const got = new Map<string, unknown[][]>();
     try {
       for (const y of years) {
-        const got = await pull(s.id, want, () =>
+        const p = await get(s.id, want, () =>
           [yearWhere(s.date, y), s.where]
             .filter(Boolean)
             .map((w) => `(${w})`)
             .join(" AND "),
         );
-        stamps[s.id] = got.stamp;
-        if (!got.cols.date || (!got.cols.bbl && !got.cols.block))
-          throw new Error(`no ${got.cols.date ? "lot" : "date"} column`);
-        for (const r of got.rows) {
+        stamps[s.id] = p.stamp;
+        if (!p.cols.date || (!p.cols.bbl && !p.cols.block)) throw new Error(`no ${p.cols.date ? "lot" : "date"} column`);
+        for (const r of p.rows) {
           const v = recordRow(s, r);
           if (!v) continue;
           n++;
-          const lot = lots.get(v.bbl) ?? lots.set(v.bbl, {}).get(v.bbl)!;
-          (lot[s.lane] ??= []).push([...v.row]);
-          const t = totals.get(v.bbl) ?? totals.set(v.bbl, {}).get(v.bbl)!;
-          t[s.lane] = (t[s.lane] ?? 0) + 1;
+          (got.get(v.bbl) ?? got.set(v.bbl, []).get(v.bbl)!).push([...v.row]);
         }
       }
     } catch (e) {
       log(`lotrecords: ${s.lane} (${s.id}) skipped: ${(e as Error).message}`);
+      delete stamps[s.id];
       continue;
     }
-    for (const lot of lots.values())
-      if (lot[s.lane] && lot[s.lane]!.length > PER_LANE)
-        lot[s.lane] = lot[s.lane]!.sort(newestFirst).slice(0, PER_LANE);
-    for (const lot of lots.values()) lot[s.lane]?.sort(newestFirst);
+    // Trimmed after each source, so memory holds one source's rows at a time.
+    for (const [bbl, rows] of got) {
+      const lot = lots.get(bbl) ?? lots.set(bbl, { records: {}, total: {} }).get(bbl)!;
+      lot.records[s.lane] = rows.sort(newestFirst).slice(0, PER_LANE);
+      lot.total[s.lane] = rows.length;
+    }
     counts[s.lane] = n;
-    log(`lotrecords: ${s.lane} ${n.toLocaleString("en-US")} records since ${years[0]}`);
+    log(`lotrecords: ${s.lane} ${n.toLocaleString("en-US")} records in ${years.join(", ")}`);
   }
-  // One file per tax block (the first six digits of the BBL, as the building files shard).
-  const blocks = new Map<
-    string,
-    Record<string, { records: Record<string, unknown[][]>; total: Record<string, number> }>
-  >();
-  for (const [bbl, rec] of lots) {
-    const k = bbl.slice(0, 6);
-    (blocks.get(k) ?? blocks.set(k, {}).get(k)!)[bbl] = { records: rec, total: totals.get(bbl)! };
+  return { lots, stamps, counts };
+}
+
+/** One JSON body per block: BBL -> { records: { lane: rows, newest first }, total: { lane: records } }. */
+export function blockBodies(lots: Map<string, Lot>) {
+  const blocks = new Map<string, Record<string, Lot>>();
+  for (const [bbl, lot] of [...lots].sort(([a], [b]) => a.localeCompare(b)))
+    (blocks.get(blockOf(bbl)) ?? blocks.set(blockOf(bbl), {}).get(blockOf(bbl))!)[bbl] = lot;
+  return new Map([...blocks].map(([k, b]) => [k, JSON.stringify(b)]));
+}
+
+/**
+ * The next maps from the last ones: the past layer's files kept (past undefined) or replaced, this
+ * year's always replaced. Returns the map files, the block files to upload, and the files no longer named.
+ */
+export function nextMaps(prev: Map<string, MapFile>, past: Map<string, string> | undefined, now: Map<string, string>) {
+  const named = new Set<string>();
+  const pastPaths = new Map<string, string>();
+  for (const m of prev.values())
+    for (const [k, e] of Object.entries(m)) {
+      for (const f of Object.values(e)) if (f) named.add(f);
+      if (!past && e.past) pastPaths.set(k, e.past);
+    }
+  const upload = new Map<string, string>();
+  const place = (bodies: Map<string, string>, into: Map<string, string>) => {
+    for (const [k, body] of bodies) {
+      const p = blockPath(k, body);
+      into.set(k, p);
+      if (!named.has(p)) upload.set(p, body);
+    }
+  };
+  if (past) place(past, pastPaths);
+  const nowPaths = new Map<string, string>();
+  place(now, nowPaths);
+  const maps = new Map<string, MapFile>();
+  for (const k of [...new Set([...pastPaths.keys(), ...nowPaths.keys()])].sort()) {
+    const m = maps.get(mapOf(k)) ?? maps.set(mapOf(k), {}).get(mapOf(k))!;
+    m[k] = { ...(pastPaths.has(k) ? { past: pastPaths.get(k) } : {}), ...(nowPaths.has(k) ? { now: nowPaths.get(k) } : {}) };
   }
-  const store = openStore();
-  const base = `lotrecords/${hash8(
-    createHash("sha256")
-      .update(JSON.stringify([stamps, counts, years]))
-      .digest("hex"),
-  )}/`;
-  for (const [k, b] of blocks) await store.put(`${PUB}${base}lots/${k}.json`, JSON.stringify(b), "application/json");
+  const kept = new Set([...maps.values()].flatMap((m) => Object.values(m).flatMap((e) => Object.values(e))));
+  return { maps, upload, retired: [...named].filter((f) => !kept.has(f)).sort() };
+}
+
+/** A lot's records across layers, as a reader merges them: newest first, PER_LANE a lane, totals added. */
+export function mergeLots(parts: (Lot | undefined)[], perLane = PER_LANE): Lot | undefined {
+  const have = parts.filter((p): p is Lot => !!p);
+  if (!have.length) return undefined;
+  const out: Lot = { records: {}, total: {} };
+  for (const p of have) {
+    for (const [lane, rows] of Object.entries(p.records)) (out.records[lane] ??= []).push(...rows);
+    for (const [lane, n] of Object.entries(p.total)) out.total[lane] = (out.total[lane] ?? 0) + n;
+  }
+  for (const lane of Object.keys(out.records)) out.records[lane] = out.records[lane]!.sort(newestFirst).slice(0, perLane);
+  return out;
+}
+
+const readJson = async <T>(store: Store, key: string) => {
+  const b = await store.get(key);
+  return b ? (JSON.parse(new TextDecoder().decode(b)) as T) : undefined;
+};
+
+/** Run fn over items, n at a time. */
+async function each<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) await fn(items[i++]!);
+  }));
+}
+
+/** What the last published version left: its index, maps and retired files (v2 only). */
+async function lastVersion(store: Store) {
+  const ctl = await readControl(store, "lotrecords");
+  if (!ctl) return undefined;
+  const m = await readJson<{ files?: Record<string, string> }>(store, `${PUB}manifests/lotrecords/${ctl.current}.json`);
+  if (!m?.files?.state || !m.files.index || !m.files.maps) return undefined;
+  const index = await readJson<IndexV2>(store, PUB + m.files.index);
+  const state = await readJson<{ maps: string[]; retired: string[] }>(store, PUB + m.files.state);
+  if (index?.v !== 2 || !state) return undefined;
+  const maps = new Map<string, MapFile>();
+  await each(state.maps, PUT_AT_ONCE, async (name) => {
+    const f = await readJson<MapFile>(store, `${PUB}${m.files!.maps}${name}.json`);
+    if (!f) throw new Error(`lotrecords: the last version's map ${name} is missing`);
+    maps.set(name, f);
+  });
+  return { index, maps, retired: state.retired };
+}
+
+/**
+ * The daily build. Two layers: this year, pulled every day, and the RECORD_YEARS full years
+ * before it, pulled weekly (or with --full). Block files are named by content and shared between
+ * versions, so a day uploads only the blocks that changed, plus small map files that name them.
+ * Block files the last version stopped naming are deleted one version later, so a reader holding
+ * the last index still finds its files.
+ */
+export async function buildLotRecords(opts: { full?: boolean; store?: Store; pull?: typeof pull; today?: Date } = {}) {
+  const store = opts.store ?? openStore();
+  const get = opts.pull ?? pull;
+  const today = opts.today ?? new Date();
+  const year = today.getUTCFullYear();
+  const pastYears = Array.from({ length: RECORD_YEARS }, (_, i) => year - RECORD_YEARS + i);
+  const last = opts.full ? undefined : await lastVersion(store);
+  const built = today.toISOString();
+
+  let past: Map<string, string> | undefined;
+  let pastLayer = last?.index.layers.past;
+  if (pastIsStale(pastLayer, pastYears, today, opts.full)) {
+    const g = await gather(pastYears, get);
+    const skipped = RECORD_SOURCES.filter((s) => !(s.lane in g.counts));
+    if (skipped.length && last?.index.layers.past && pastLayer?.years.join() === pastYears.join())
+      log(`lotrecords: keeping last week's earlier years; ${skipped.map((s) => s.lane).join(", ")} failed`);
+    else {
+      past = blockBodies(g.lots);
+      pastLayer = { years: pastYears, built, stamps: g.stamps, counts: g.counts, lots: g.lots.size };
+    }
+  } else log(`lotrecords: earlier years from ${pastLayer!.built.slice(0, 10)}`);
+
+  const g = await gather([year], get);
+  const skipped = RECORD_SOURCES.filter((s) => !(s.lane in g.counts)).map((s) => s.lane);
+  // A source that failed today would drop its lane until tomorrow: keep yesterday's version instead.
+  if (skipped.length && last) throw new Error(`lotrecords: ${skipped.join(", ")} failed; the last version stays`);
+  const nowLayer: Layer = { years: [year], built, stamps: g.stamps, counts: g.counts, lots: g.lots.size };
+  const now = blockBodies(g.lots);
+  g.lots.clear();
+
+  const { maps, upload, retired } = nextMaps(last?.maps ?? new Map(), past, now);
+  log(`lotrecords: ${upload.size.toLocaleString("en-US")} block files to upload, ${retired.length.toLocaleString("en-US")} no longer named`);
+  await each([...upload], PUT_AT_ONCE, ([p, body]) => store.put(PUB + p, body, "application/json"));
+
+  const mapBodies = [...maps].map(([name, m]) => [name, JSON.stringify(m)] as const);
+  const base = `lotrecords/${hash8(mapBodies.map(([n, b]) => `${n}:${b}`).join("\n"))}/`;
+  await each(mapBodies, PUT_AT_ONCE, ([name, body]) => store.put(`${PUB}${base}maps/${name}.json`, body, "application/json"));
+  const blocks = [...maps.values()].reduce((a, m) => a + Object.keys(m).length, 0);
+  const counts: Record<string, number> = {};
+  for (const l of [pastLayer, nowLayer])
+    for (const [lane, n] of Object.entries(l?.counts ?? {})) counts[lane] = (counts[lane] ?? 0) + n;
+  const layers = { ...(pastLayer ? { past: pastLayer } : {}), now: nowLayer };
+  const from = `${(pastLayer?.years[0] ?? year)}-01-01`;
   const index = {
-    v: 1,
-    from: `${years[0]}-01-01`,
+    v: 2,
+    from,
     per_lane: PER_LANE,
-    /** lots/<first 6 digits of the BBL>.json: BBL -> { records: { lane: rows, newest first }, total: { lane: records in the window } }. */
     fields: RECORD_FIELDS,
     lanes: Object.fromEntries(RECORD_SOURCES.filter((s) => s.lane in counts).map((s) => [s.lane, s.id])),
-    blocks: blocks.size,
+    blocks,
+    /**
+     * maps/<first 4 digits of the BBL>.json: block (first 6 digits) -> { past?, now? }, each a block
+     * file under pub/: BBL -> { records: { lane: rows, newest first }, total: { lane: records } }.
+     * A reader merges a lot's layers (mergeLots): rows newest first, PER_LANE a lane, totals added.
+     */
+    maps: `${base}maps/`,
+    layers,
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  await store.put(`${PUB}${base}state.json`, JSON.stringify({ maps: mapBodies.map(([n]) => n), retired }), "application/json");
+  const stamps = { ...pastLayer?.stamps, ...nowLayer.stamps };
   const v = await publishDataset(store, {
     dataset: "lotrecords",
-    refreshed_at: new Date().toISOString(),
+    refreshed_at: built,
     source_updated_at: stamps,
     watermark: null,
     inputs: Object.fromEntries(Object.keys(stamps).map((id) => [id, `raw/projects/${id}`])),
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline: { lots: lots.size, blocks: blocks.size, ...counts },
+    files: { index: `${base}index.json`, maps: `${base}maps/`, state: `${base}state.json` },
+    headline: { blocks, lots_earlier: pastLayer?.lots ?? 0, lots_this_year: nowLayer.lots, ...counts },
     changes: {
       kind: "publish",
-      summary: `The records behind each building's counts since ${years[0]}: ${Object.values(counts)
+      summary: `The records behind each building's counts since ${from.slice(0, 4)}: ${Object.values(counts)
         .reduce((a, b) => a + b, 0)
-        .toLocaleString("en-US")} on ${lots.size.toLocaleString("en-US")} buildings`,
+        .toLocaleString("en-US")}, ${upload.size.toLocaleString("en-US")} blocks changed`,
     },
   });
-  log(`lotrecords: ${lots.size} lots in ${blocks.size} blocks; ${v}`);
+  // Only now that the new version is current: the files the last version had already stopped naming.
+  const kept = new Set(upload.keys());
+  for (const m of maps.values()) for (const e of Object.values(m)) for (const f of Object.values(e)) if (f) kept.add(f);
+  const gone = (last?.retired ?? []).filter((f) => !kept.has(f));
+  await each(gone, PUT_AT_ONCE, (f) => store.delete(PUB + f));
+  log(`lotrecords: ${blocks} blocks; ${v}; deleted ${gone.length} old block files`);
 }

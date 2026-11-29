@@ -50,7 +50,9 @@ export function PlacePage({ v }: { v: PlaceView }) {
 
   const pts = v.rent?.points.filter((p) => p.v != null) ?? [];
   const latest = pts[pts.length - 1];
-  const base = pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
+  // The map's own baseline (2006–10) where the series has it, so a tract, a ZIP and the home page
+  // quote rent change over the same span (QA-51); a neighborhood's estimates start later.
+  const base = pts.find((p) => p.year === 2010) ?? pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
   const above = lanes.filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total);
 
@@ -59,7 +61,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
       {latest ? (
         <>Median gross rent is <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month
           {latest.m != null ? ` (${moeUsd(latest.m, latest.v!)}, ${latest.period})` : ` (${latest.period})`}
-          {ch ? (ch.clear ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation. </> : <>, {pct(ch.pct)} since {base!.period}, within the margin of error. </>) : ". "}</>
+          {ch ? (ch.clear ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation{v.kind === "nta" && base!.year > 2010 ? ` (estimates on the 2020 neighborhood lines start with ${base!.period}, so this span is shorter than a tract's)` : ""}. </> : <>, {pct(ch.pct)} since {base!.period}, within the margin of error. </>) : ". "}</>
       ) : <>The Census Bureau publishes no median rent for this {OF[v.kind]}. </>}
       {v.lots ? <>{count(v.lots.lots)} tax lots hold {count(v.lots.units)} homes. </> : null}
       {above.length ? <>In {lastFull}, {above.slice(0, 3).map((l, i, a) => <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}{l.label.replace(/^(?!HPD|DOB|ECB)./, (c) => c.toLowerCase())}</span>)} ran at least twice the typical {OF[v.kind]}.</> : null}

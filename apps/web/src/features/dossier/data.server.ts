@@ -159,7 +159,7 @@ function standing(c: Cube, i: number, scale: number, points: RentSeries["points"
   const vals = (y: Cube["years"][number]) => Array.from(y.value, (v) => (v === NO_VALUE ? null : v * scale));
   const cur = vals(yl);
   const amount = stand("amount", cur.filter((v): v is number => v != null), last.v!, last.m, bk?.amount?.["real-all"] ?? [], last.top);
-  const base = have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
+  const base = have.find((p) => p.year === 2010) ?? have.find((p) => p.year === 2014) ?? have.find((p) => p.year >= 2010);
   let change = null;
   if (base && base !== last && !base.top && !last.top) {
     const yb = c.years.find((y) => y.year === base.year)!;

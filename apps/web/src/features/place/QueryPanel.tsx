@@ -39,6 +39,7 @@ const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m
 const LotLane = lazy(() => import("./LotLane").then((m) => ({ default: m.LotLane })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
+const RelateRent = lazy(() => import("./RelateRent").then((m) => ({ default: m.RelateRent })));
 const NeedPanel = lazy(() => import("./NeedPanel").then((m) => ({ default: m.NeedPanel })));
 const MeasurePanel = lazy(() => import("./Measures").then((m) => ({ default: m.MeasurePanel })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
@@ -87,6 +88,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   }
   else if (query.op === "rank" && ds?.dataset === "buildings" && ds.cat === "open") el = <TopLots key={query.norm.kind} perHome={query.norm.kind === "per"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "ehdp" && ds.cat && /^\d+-\d+(-low)?$/.test(ds.cat)) el = <HealthRank key={ds.cat} ind={Number(ds.cat.split("-")[0])} measure={Number(ds.cat.split("-")[1])} low={ds.cat.endsWith("-low")} boot={boot} nav={nav} ask={ask} />;
+  else if (query.op === "relate" && ds?.dataset && m1 && "dataset" in m1 && m1.dataset === "rent") el = <RelateRent key={ds.dataset} dataset={ds.dataset} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "relate" && ds?.dataset === "bikelanes") el = <BikeLaneEffect boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "rentstab" && ds.cat === "lost") el = <StabLoss boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "housing-database-project-level" && ds.cat === "net_units") el = <NewHomes boot={boot} places={places} nav={nav} ask={ask} />;
