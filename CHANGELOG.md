@@ -11,6 +11,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   same kind, year by year, on the same scale as the bars, so a place running above or below
   typical shows across the whole history, not just last year. The readout gives it after a slash.
 - "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
+- The ranked list under an Ask answer can start after the rows the answer already shows.
 
 ## 2026-11-28 20:25 — Compare shows the margins
 

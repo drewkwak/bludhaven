@@ -57,12 +57,14 @@ export function Dossier(p: DossierProps) {
   );
 }
 
-function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame, podium = 0 }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
+  /** How many of the ranked rows an Ask answer above already shows; the list starts after them. */
+  podium?: number;
 }) {
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
   if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
@@ -73,7 +75,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
-  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} /> : null;
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
@@ -124,10 +126,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
-function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
+function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
   r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
-  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame;
+  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
+  const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
   const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
@@ -137,10 +140,11 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ranked.map((x, i) => {
+          {ranked.slice(from).map((x, j) => {
+            const i = j + from;
             const t0 = places?.tract[x.id];
             return (
-              <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)} onClick={() => onSelect(x.id)}
+              <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
                 onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
@@ -151,7 +155,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+      <p {...stylex.props(s.mth)}>{from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
     </div>
   );
 }
