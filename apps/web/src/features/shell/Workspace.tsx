@@ -454,19 +454,16 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   useEffect(() => {
     if (!hasRail) return;
     const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
-    // Phones show the rail as a sheet, never as a strip, so a hidden rail opens again there.
-    const phone = matchMedia("(max-width: 899.98px)");
-    const onPhone = () => { if (phone.matches) setRailShut(false); };
-    onPhone();
     addEventListener("keydown", onKey);
-    phone.addEventListener("change", onPhone);
-    return () => { removeEventListener("keydown", onKey); phone.removeEventListener("change", onPhone); };
+    return () => removeEventListener("keydown", onKey);
   }, [hasRail]);
+  // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
+  const shut = railShut && hasRail && !search.rail;
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, railShut && hasRail ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
@@ -480,7 +477,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {!hasRail ? null : railShut ? (
+      {!hasRail ? null : shut ? (
         <nav aria-label="Casefile" {...stylex.props(s.strip)}>
           <button type="button" aria-label="Show the sidebar" title={"Show the sidebar (\\)"} onClick={() => setRailShut(false)} {...stylex.props(s.stripBtn)}>
             <PanelIcon />
