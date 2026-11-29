@@ -2,7 +2,7 @@
 // from the published manifests, plus the plain words people use for it. The decision model chooses
 // from these lists and the model loop reads them through tools, so nothing it names can be outside
 // what the app can draw.
-import { decodeDataset, decodeRoot, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
+import { decodeDataset, decodeRoot, LAYER_RE, type DatasetManifest, type RootManifest } from "@bludhaven/schema";
 import { indexEntry } from "@bludhaven/catalog";
 import { DATASET_WORDS } from "../lib/parse";
 import { headlineCube, type Places } from "../lib/data";
@@ -36,7 +36,6 @@ export interface AskCatalog {
   places: Places;
 }
 
-const LAYER_RE = /^[a-z0-9]{1,16}$/;
 
 /** The parser's regex alternatives as plain words: "smoke shops?" → "smoke shop", "dispensar(y|ies)" → "dispensary". */
 const wordsFor = (id: string) =>
@@ -52,7 +51,7 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   const c = headlineCube(m);
   if (!c || !LAYER_RE.test(m.dataset)) return undefined;
   const h = (m.headline ?? {}) as { city?: unknown; snapshot?: boolean; categories?: { key: string; label: string }[] };
-  if (!h.city || h.snapshot) return undefined;
+  if (!h.city && !h.snapshot) return undefined;
   const ys = Object.keys(c.periods).map(Number).sort((a, b) => a - b);
   if (!ys.length) return undefined;
   const levels = [...new Set(Object.values(m.cubes).map((x) => x.level))];

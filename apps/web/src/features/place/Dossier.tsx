@@ -4,9 +4,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { boroughOfGeoid, count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
+import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type SelKind, type ViewSearch } from "@bludhaven/schema";
+import { CompareDossier } from "./Compare";
+import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
@@ -31,13 +34,38 @@ interface Headline {
   boroughs: Record<string, { years: number[] } & Record<string, number[]> & { moe: Record<string, number[]> }>;
 }
 
-export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
+type DossierProps = Parameters<typeof DossierBody>[0];
+
+/** Overview and, for a dataset with kinds, a Breakdown tab (interaction model v4). */
+export function Dossier(p: DossierProps) {
+  const [tab, setTab] = useState<"overview" | "breakdown">("overview");
+  const ev = p.eventFrame;
+  const can = !!ev?.categories.length && p.search.sel.length < 2;
+  if (!can) return <DossierBody {...p} />;
+  const place = p.focus?.name ?? "the city";
+  return (
+    <>
+      <div role="tablist" aria-label="Dossier" {...stylex.props(s.dtabs)}>
+        {(["overview", "breakdown"] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} {...stylex.props(s.dtab, tab === k && s.dtabOn)}>
+            {k === "overview" ? "Overview" : "Breakdown"}
+          </button>
+        ))}
+      </div>
+      {tab === "breakdown" ? <Breakdown boot={p.boot} ev={ev!} inside={ev!.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /> : <DossierBody {...p} />}
+    </>
+  );
+}
+
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null }[];
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
 }) {
+  const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
+  if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
   if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
   if (search.steps.length && !sel && !focus) {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;
@@ -45,18 +73,20 @@ export function Dossier({ boot, r, fr, places, sel, selIndex, search, nav, onSel
     if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
     return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
   }
-  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} /> : null;
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} /> : null;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ r, fr, places, id: sel.id, selIndex, nav }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
+  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} /> : null}<CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></>;
 }
 
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
-function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
+function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
+  /** The ranked list is already shown above: don't repeat it. */
+  ranked?: boolean;
 }) {
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
   const details = useDetails();
@@ -76,7 +106,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
         {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
       </p>
       {lane ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
-      <table {...stylex.props(s.table)}>
+      {ranked ? null : <table {...stylex.props(s.table)}>
         <tbody>
           {rows.map((x, i) => (
             <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)}
@@ -87,23 +117,24 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked }: {
             </tr>
           ))}
         </tbody>
-      </table>
-      <p {...stylex.props(s.mth)}>Most {/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
+      </table>}
+      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{/^[A-Z]{2,}/.test(name) ? name : name.toLowerCase()}{ev.catLabel ? ` (${ev.catLabel.toLowerCase()})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
-function Ranked({ r, ranked, places, rank, onSelect, linked, where }: {
+function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev }: {
   r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
-  onSelect: (id: string) => void; linked: Linked; where?: string;
+  onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame;
 }) {
-  const amount = r.lens === "amount";
-  const fmt = (v: number) => (amount ? usd(v) : pct(v));
-  const what = amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
+  const amount = r.lens === "amount" || !!ev;
+  const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
+  const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{per(r, r.year)}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
           {ranked.map((x, i) => {
@@ -233,6 +264,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <div {...stylex.props(s.ty)}><span>Census tract</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{t0?.[0] ?? `Tract ${id}`}</h2>
         <div {...stylex.props(s.where)}>{nta ? `${nta[0]}, ` : ""}{t0?.[2] ?? boroughOfGeoid(id)}</div>
+        <PageLink href={`/t/${id}`} what="tract" />
       </div>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
@@ -449,6 +481,7 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
         <div {...stylex.props(s.ty)}><span>{kind}</span><span {...stylex.props(s.id)}>{id}</span></div>
         <h2 {...stylex.props(s.h2)}>{n?.[0] ?? (r.info.level === "zip" ? `ZIP ${id}` : id)}</h2>
         <div {...stylex.props(s.where)}>{n?.[1] ?? ""}</div>
+        <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       <p {...stylex.props(s.lede)}>
         {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
@@ -459,6 +492,11 @@ function AreaDossier({ r, fr, places, id, selIndex }: { r: Resolved; fr: Frame; 
       {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
     </div>
   );
+}
+
+/** The place's own page: every dataset for it on one shareable, server-rendered page. */
+function PageLink({ href, what }: { href: string; what: string }) {
+  return <a href={href} {...stylex.props(s.page)}>Open the {what} page →</a>;
 }
 
 /** Sized like the content it stands in for, so nothing jumps when it arrives. */
@@ -502,11 +540,16 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
+  dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
+    color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dtabOn: { color: { default: color.fg, ":hover": color.fg }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
   dh: { paddingTop: "18px", paddingInline: "20px", paddingBottom: "16px" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", justifyContent: "space-between" },
   id: { fontSize: t.xs, fontVariantNumeric: "tabular-nums" },
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
+  page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none", transitionProperty: "color", transitionDuration: motion.fade },
   lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },

@@ -1,0 +1,30 @@
+import { expect, test } from "bun:test";
+import { parseJsonc, tilesConfig, webConfig, type Deployment } from "./setup";
+
+const web = parseJsonc(await Bun.file(new URL("../apps/web/wrangler.jsonc", import.meta.url)).text());
+const tiles = parseJsonc(await Bun.file(new URL("../apps/tiles/wrangler.jsonc", import.meta.url)).text());
+const d: Deployment = { bucket: "a-bucket", suffix: "-x", d1: { id: "db-id", name: "a-db" }, aiGateway: "gw" };
+
+test("parseJsonc keeps // inside strings and drops comments and trailing commas", () => {
+  expect(parseJsonc('{ "u": "https://x//y", // note\n "a": [1,], }')).toEqual({ u: "https://x//y", a: [1] });
+});
+
+test("the app config binds the bucket, D1, the suffixed tile Worker and the gateway", () => {
+  const c = webConfig(web, tiles, d) as Record<string, any>;
+  expect(c.name).toBe(`${web.name}-x`);
+  expect(c.r2_buckets).toEqual([{ binding: "PUB", bucket_name: "a-bucket" }]);
+  expect(c.d1_databases[0]).toMatchObject({ binding: "DB", database_id: "db-id" });
+  expect(c.services).toEqual([{ binding: "TILES", service: `${tiles.name}-x` }]);
+  expect(c.vars.AI_GATEWAY).toBe("gw");
+  expect(c.durable_objects).toEqual(web.durable_objects);
+});
+
+test("without D1 the app config has no database binding", () => {
+  expect((webConfig(web, tiles, { ...d, d1: undefined }) as Record<string, unknown>).d1_databases).toBeUndefined();
+});
+
+test("the tile Worker keeps Workers Cache on", () => {
+  const c = tilesConfig(tiles, d) as Record<string, any>;
+  expect(c.cache).toEqual({ enabled: true });
+  expect(c.r2_buckets[0].bucket_name).toBe("a-bucket");
+});

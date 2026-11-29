@@ -70,7 +70,7 @@ function localPub(): Plugin {
             return res.end("not found");
           }
           const ext = path.split(".").pop() ?? "";
-          const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/");
+          const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/");
           res.setHeader("content-type", MIME[ext] ?? "application/octet-stream");
           res.setHeader("cache-control", hashed ? "public, max-age=31536000, immutable" : "public, max-age=60");
           res.end(await readFile(file));
@@ -102,7 +102,9 @@ export default defineConfig({
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client") } } },
   plugins: [
     localPub(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // A deploy builds against the config `bun run setup` wrote (WRANGLER_CONFIG=wrangler.local.jsonc);
+    // development keeps the public one, so `bun run dev` needs no account.
+    cloudflare({ viteEnvironment: { name: "ssr" }, configPath: process.env.WRANGLER_CONFIG }),
     stylex.vite({ runtimeInjection: false, useCSSLayers: true, devMode: "full" }),
     tanstackStart(),
     viteReact(),

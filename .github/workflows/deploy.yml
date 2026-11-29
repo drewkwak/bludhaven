@@ -1,0 +1,89 @@
+# Deploys staging on every push to main: the tile Worker first (only when its code changed or it
+# does not exist yet, because Workers Cache is kept per version), then the app Worker.
+# Every account value comes from GitHub secrets and variables (C9). A fork has none of them, so
+# the job is skipped there and a fork's PR can never use this repo's Cloudflare token.
+#
+# Repo (or "staging" environment) variables: R2_BUCKET, D1_DATABASE_ID, D1_DATABASE_NAME,
+# AI_GATEWAY, and optionally WORKER_SUFFIX (default "-staging").
+# Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tiles:
+        description: Also deploy the tile Worker (starts its cache cold)
+        type: boolean
+        default: false
+concurrency: { group: deploy-staging, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  staging:
+    if: vars.R2_BUCKET != ''
+    runs-on: ubuntu-24.04
+    environment:
+      name: staging
+      url: ${{ steps.web.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME }}
+      AI_GATEWAY: ${{ vars.AI_GATEWAY }}
+      WORKER_SUFFIX: ${{ vars.WORKER_SUFFIX || '-staging' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Write the Wrangler configs
+        run: bun run setup
+      - name: Does the tile Worker need a deploy?
+        id: tiles
+        env:
+          BEFORE: ${{ github.event.before }}
+          FORCE: ${{ inputs.tiles }}
+        run: |
+          name="bludhaven-tiles${WORKER_SUFFIX}"
+          deploy=false
+          if [ "$FORCE" = "true" ]; then deploy=true
+          elif ! bunx wrangler deployments list --name "$name" >/dev/null 2>&1; then deploy=true
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then deploy=true
+          elif ! git diff --quiet "$BEFORE" HEAD -- apps/tiles bun.lock; then deploy=true
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "tile Worker $name: deploy=$deploy"
+      - name: Deploy the tile Worker
+        if: steps.tiles.outputs.deploy == 'true'
+        working-directory: apps/tiles
+        run: bunx wrangler deploy -c wrangler.local.jsonc
+      - name: Build the app
+        run: bun run --cwd apps/web routes && bun run build
+        env: { WRANGLER_CONFIG: wrangler.local.jsonc }
+      - name: Deploy the app Worker
+        id: web
+        working-directory: apps/web
+        run: |
+          bunx wrangler deploy -c dist/server/wrangler.json | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        env: { URL: "${{ steps.web.outputs.url }}" }
+        run: |
+          test -n "$URL"
+          # A new Worker's workers.dev route answers 404 for up to a minute or two after the first deploy.
+          for i in $(seq 1 24); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/")" = 200 ] && break
+            echo "waiting for $URL ($i)"; sleep 5
+          done
+          for p in / "/api/v1/search?q=broadway" /api/v1/ask/status; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p")
+            echo "$code $p"
+            [ "$code" = 200 ] || fail=1
+          done
+          # pub/ is published by the data pipeline; until it lands the root manifest is a 404, not a failure.
+          echo "$(curl -s -o /dev/null -w '%{http_code}' "$URL/pub/manifest.json") /pub/manifest.json"
+          exit ${fail:-0}

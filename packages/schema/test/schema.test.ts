@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_SEARCH, decodeCube, encodeCube, parseSearch, serializeSearch, pct, usd, span, moeUsd, count } from "../src";
+import { DEFAULT_SEARCH, decodeCube, encodeCube, parseSearch, restoreSearch, serializeSearch, pct, usd, span, moeUsd, count } from "../src";
 
 describe("cube", () => {
   test("round-trips a series", () => {
@@ -27,6 +27,16 @@ describe("url state", () => {
     expect(parseSearch({})).toEqual(DEFAULT_SEARCH);
     expect(parseSearch({ lens: "nope", year: "abc", classes: 99, sel: "x:1", z: "a/b" })).toEqual(DEFAULT_SEARCH);
     expect(parseSearch({ layers: "rent,Bad Id!,nypd" }).layers).toEqual(["rent", "nypd"]);
+  });
+  test("restoring a saved view clears question keys it lacks", () => {
+    const now = { ...parseSearch({ focus: "nta:QN0201", year: "2019", q: "old" }) };
+    const next = { ...now, ...restoreSearch({ level: "nta", sel: "nta:QN0101,nta:QN0201" }) };
+    expect(next.focus).toBeUndefined();
+    expect(next.year).toBeUndefined();
+    expect(next.sel).toEqual(["nta:QN0101", "nta:QN0201"]);
+  });
+  test("tier 2 layer ids: hyphenated slugs up to 32 characters", () => {
+    expect(parseSearch({ layers: "dob-safety-violations,-bad,bad-,a".concat(",", "x".repeat(33)) }).layers).toEqual(["dob-safety-violations", "a"]);
   });
   test("every control round-trips", () => {
     const s = parseSearch({

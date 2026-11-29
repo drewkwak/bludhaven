@@ -8,7 +8,7 @@ import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, PRICES } from "./budget";
-import { modelLoop, SMALL_MODEL } from "./loop";
+import { deepLoop, modelLoop, SMALL_MODEL } from "./loop";
 import type { AskLedger } from "./ledger";
 
 interface AskEnv {
@@ -30,7 +30,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "5";
+const LOGIC = "10";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -49,7 +49,8 @@ export async function handleAsk(req: Request): Promise<Response> {
 
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
-  const key = `${LOGIC}|${cat.version}|${previous ?? ""}|${norm(q)}`;
+  const deep = body.deep === true;
+  const key = `${LOGIC}|${deep ? "deep|" : ""}${cat.version}|${previous ?? ""}|${norm(q)}`;
   const hit = await ledger?.cached(key);
   if (hit) {
     const a = JSON.parse(hit) as AskAnswer;
@@ -77,12 +78,33 @@ export async function handleAsk(req: Request): Promise<Response> {
     return e.AI!.run(model as keyof AiModels, input as never, { gateway: { id: e.AI_GATEWAY || "default" } } as never);
   };
   let answer: AskAnswer;
+  if (deep) {
+    try {
+      const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
+      const l = await deepLoop(run, cat, q, small);
+      for (const u of l.calls) cost += costOf(small, u);
+      const how = { route: "model" as const, models: [...models], cost, ms: Date.now() - t0, steps: l.trace };
+      if (l.report) {
+        const first = l.report.sections[0]!.compiled;
+        answer = { search: first.search, headline: first.headline, assumptions: first.assumptions, followups: [], how,
+          report: { title: l.report.title, sections: l.report.sections.map((x) => ({ title: x.title, search: x.compiled.search, headline: x.compiled.headline })) } };
+      } else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how };
+      else answer = { ...fallback("The analysis couldn't be put together from our data. These datasets come closest."), how };
+    } catch (err) {
+      console.error("ask deep failed", String(err));
+      answer = { ...fallback("Deep analysis is unavailable right now."), how: { route: "fallback", models, cost, ms: Date.now() - t0 } };
+    }
+    await ledger.settle(seat.id!, cost);
+    if (answer.how.route !== "fallback") await ledger.store(key, JSON.stringify(answer));
+    return Response.json(answer, { headers });
+  }
   try {
     const d = await decide(run, cat, q, previous);
     cost += costOf(DECISION_MODEL, d.usage);
     if (d.unsure) console.log("ask: decision unsure,", d.unsure);
     if ((env as { ASK_DEBUG?: string }).ASK_DEBUG) console.log("ask: decision", JSON.stringify((d.raw as { answers?: unknown })?.answers));
-    const how = () => ({ models: [...models], cost, ms: Date.now() - t0 });
+    let steps = [...d.trace];
+    const how = () => ({ models: [...models], cost, ms: Date.now() - t0, steps });
     if (d.refusal) {
       answer = { ...fallback(REFUSAL_TEXT[d.refusal]!), refusal: d.refusal, how: { route: "decision", ...how() } };
     } else {
@@ -92,8 +114,9 @@ export async function handleAsk(req: Request): Promise<Response> {
         const small = e.ASK_MODEL && PRICES[e.ASK_MODEL] ? e.ASK_MODEL : SMALL_MODEL;
         const l = await modelLoop(run, cat, q, previous, small);
         if (l.error) console.log("ask: model loop,", l.error);
+        steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
-        if (l.compiled) answer = { ...l.compiled, how: { route: "model", ...how() } };
+        if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
         else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }

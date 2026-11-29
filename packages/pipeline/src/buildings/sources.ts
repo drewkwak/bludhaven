@@ -1,0 +1,59 @@
+// Lot-level sources for building pages. Each is pulled already grouped by Socrata (lot x month,
+// plus a category for some), like the point datasets, but keyed by BBL so every count lands on its
+// building. Sources the point pipeline already pulls by lot (DOB violations, ECB, DOB NOW filings,
+// DOB complaints, rolling sales) are read from those raw files instead of pulled twice.
+//
+// Person-name columns are never selected, with one reviewed exception: PLUTO's ownername, which the
+// build publishes only under the owner-display rule in docs/adr/0011-building-owners.md.
+import type { LaneKey } from "@bludhaven/schema/building";
+import type { DateCol, Loc, PointSource } from "../sources/points/sources";
+
+export interface LotSource {
+  lane: LaneKey;
+  id: string;
+  date: DateCol;
+  loc: Loc;
+  cat?: string;
+  where?: string;
+  from: number;
+  to?: number;
+  /** Pull a year one month at a time (311). */
+  chunk?: "month";
+}
+
+/** Pulled for building pages (raw/buildings/<id>/<year>.csv). */
+export const LOT_PULLS: LotSource[] = [
+  { lane: "hpdviol", id: "wvxf-dwi5", date: { col: "novissueddate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "class", from: 2010 },
+  { lane: "hpdcomp", id: "ygpa-z7cr", date: { col: "received_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2014 },
+  { lane: "litig", id: "59kj-x8nc", date: { col: "caseopendate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2010 },
+  { lane: "evict", id: "6z8x-wfk4", date: { col: "executed_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2017,
+    where: "residential_commercial_ind = 'Residential'" },
+  { lane: "permits", id: "ipu4-2q9a", date: { col: "issuance_date", kind: "mdy" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2000 },
+  { lane: "permits", id: "rbx6-tga4", date: { col: "issued_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016 },
+  { lane: "sales", id: "w2pb-icbu", date: { col: "sale_date", kind: "date" }, loc: { kind: "bbl", boro: "borough", block: "block", lot: "lot" }, from: 2016, to: 2025,
+    where: "sale_price > 10000" },
+  { lane: "311", id: "erm2-nwe9", date: { col: "created_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2020, chunk: "month",
+    where: "bbl IS NOT NULL" },
+];
+
+/** Already pulled by lot or building for the point datasets (raw/points/<id>/<year>.csv). */
+export const LOT_REUSE: { lane: LaneKey; id: string }[] = [
+  { lane: "dobviol", id: "3h2n-5cm9" },
+  { lane: "ecb", id: "6bgk-3dad" },
+  { lane: "filings", id: "w9ak-ipjd" },
+  { lane: "dobcomp", id: "eabe-havv" },
+  { lane: "sales", id: "usep-8jbt" },
+];
+
+/** PLUTO lot facts. The only pull here that selects a name column (ownername; see ADR 0011). */
+export const PLUTO_FACTS = {
+  id: "64uk-42ks",
+  select: "bbl, address, zipcode, ownername, unitsres, unitstotal, yearbuilt, numfloors, bldgclass, landuse, bct2020, latitude, longitude",
+} as const;
+
+/** The same shape the point pull builds its SoQL from, so lot pulls share queryFor and its tests. */
+export const asPointSource = (s: LotSource): PointSource => ({
+  dataset: `lots-${s.lane}`, name: s.id, parts: [{ id: s.id }], date: s.date, loc: s.loc,
+  ...(s.cat ? { cat: s.cat } : {}), ...(s.where ? { where: s.where } : {}),
+  measures: { events: "count" }, from: s.from, ...(s.chunk ? { chunk: s.chunk } : {}),
+});

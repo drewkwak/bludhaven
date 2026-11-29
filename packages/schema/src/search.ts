@@ -10,7 +10,8 @@ export type View = (typeof VIEWS)[number];
 /** Layer ids: "rent", "boro", or any dataset id in the catalog (validated by the app). */
 export const LAYERS = ["rent", "boro"] as const;
 export type LayerId = string;
-const LAYER_RE = /^[a-z0-9]{1,16}$/;
+/** Tier 1 ids are short ("hpd"); tier 2 ids are hyphenated slugs up to 32 characters ("dob-safety-violations"). */
+export const LAYER_RE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 export const SEL_KINDS = ["tract", "nta", "zip", "borough", "bbl", "nycha"] as const;
 export type SelKind = (typeof SEL_KINDS)[number];
 
@@ -121,6 +122,15 @@ export function parseSel(id: string): { kind: SelKind; id: string } | undefined 
   if (!SEL_RE.test(id)) return undefined;
   const [kind, rest] = id.split(":") as [SelKind, string];
   return { kind, id: rest };
+}
+
+/**
+ * A saved view (a Casefile step, a report section) as a patch that restores it exactly: question
+ * keys the saved view lacks are cleared, so a focus or year from the current view can't linger.
+ * The camera is left alone.
+ */
+export function restoreSearch(raw: Record<string, unknown>): Partial<ViewSearch> {
+  return { year: undefined, from: undefined, focus: undefined, rank: undefined, q: undefined, cat: undefined, ...parseSearch(raw) };
 }
 
 export function parseSearch(raw: Record<string, unknown>): ViewSearch {
