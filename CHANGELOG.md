@@ -14,6 +14,81 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The Brief shows the top published findings under "Found", each opening its data on the map.
   Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
   not show, a share image, and a list at /findings that keeps retired findings.
+## 2026-11-28 20:49 — Letter grades beside restaurant violations
+
+- A place's restaurant inspection panel now also shows the letter grades posted there: the share
+  of graded inspections that got an A against the city's, and A, B, C and pending as one bar for
+  here and one for the city. Fewer than ten graded inspections give counts, not a share.
+## 2026-11-28 20:47 — Places side by side
+
+- Asking Ask to compare places ("rent in Astoria vs Long Island City", "evictions in Brooklyn vs
+  the Bronx") lays them out side by side, the same as shift-clicking them, with the gap between the
+  highest and the lowest. A rent gap within the combined margin of error is called no clear
+  difference; counts are called totals, not rates. Hover a row to find the place on the map.
+
+## 2026-11-28 20:42 — Answers over time
+
+- A question about a dataset over time ("how have evictions in Brooklyn changed since 2018") gets
+  its own layout: the count every full year as a line, the city's shape dashed beside it, and the
+  change from the start year with whether it beats chance. A lasting change in level is marked
+  only when it stands well clear of the usual swings; a dip that came back is called that, and a
+  shift the whole city shares is flagged as possibly citywide or a change in recording.
+- A dataset question that asks about change but names no start year now reads the last five
+  full years, and says so in the assumptions. Count answers offer "How it changed since" as a
+  follow-up view.
+- A rent change answer about a place draws the typical tract every survey year, here and in the
+  city, with the asked years on a faint band.
+
+## 2026-11-28 20:36 — The panel leads with what you asked about
+
+- Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
+  lead with rent. The panel now leads with that dataset: the count here this year against the
+  typical place, the change on the year before tested against chance, where the place stands
+  among every place of its kind, the count over time against the typical place nearby and
+  citywide, and the categories behind it (critical and not critical violations, for
+  restaurants) against the city's mix. Rent follows lower down, as context. It works for a
+  tract, a neighborhood or a ZIP code.
+
+
+## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
+
+- "Which Bronx ZIP codes had the most 311 requests" ranked rent change by tract, because the
+  ranking only knew tract-level datasets. A dataset drawn by neighborhood or ZIP code is now ranked,
+  outlined, framed and counted at that level, and a focused borough becomes its ZIP codes.
+- Ask's streamed steps could arrive all at once with the answer, held back by a compressing
+  proxy. The stream now opts out of transforms and sends its first line at once.
+
+## 2026-11-28 20:28 — Two measures, area by area
+
+- An Ask answer that compares two datasets ("do evictions track rent increases") gets its own
+  layout: one dot per area, placed by rank on both measures, with the rank correlation in words.
+  Hover a dot to read both values and find the area on the map; click to select it. Ties (common
+  for small counts) spread across the ranks they share.
+- Joined questions that pick areas ("evictions where rent rose most") use the Comparison layout:
+  the picked areas against every other area.
+
+## 2026-11-28 20:30 — Compare over time
+
+- Compare now draws every compared place's median rent over time on one chart, each line with its
+  90% margin as a faint band. Where the bands overlap, the survey can't tell the places apart that
+  year. Top-coded years are hollow dots with a "+". A pointer or the arrow keys read every line at
+  a year, and a click moves the map there.
+
+## 2026-11-28 20:27 — The timeline follows a selected neighborhood
+
+- With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
+  with its margin band, not the city's. A neighborhood's count lanes are summed over its tracts; a
+  ZIP code shows rent only, since counts aren't mapped to ZIP codes yet.
+
+## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
+
+- Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
+  shows where it stands among every place of its kind on the map's own key (with its margin),
+  its rent over time with the 90% band against the city's typical place, and for neighborhoods
+  its counts across datasets summed over its tracts, each against the median neighborhood with
+  a sparkline. Neighborhood medians start with 2016–20, so the chart adds the neighborhood's
+  typical tract and the city's back to 2005–09 for the long view.
+- Year labels on trend charts no longer collide at the ends.
 
 ## 2026-11-28 20:19 — Sparklines show the typical tract
 

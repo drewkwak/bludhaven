@@ -19,6 +19,8 @@ import { log } from "../../log";
 import { openStore, publishDataset, putHashed, PUB } from "../../publish/publish";
 import { rawDir, type PartMeta } from "../../sources/points/pull";
 import { refPath } from "../../sources/points/refs";
+import { judgeCategories, sentenceCase } from "../../sources/points/quality";
+import TIER2 from "../../sources/points/tier2.points.gen.json";
 import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/sources";
 
 const LEVELS = [
@@ -39,7 +41,8 @@ const nice = (v: number) => {
   return Math.round(v / (p / 2)) * (p / 2);
 };
 export const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unknown";
-const title = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+const title = sentenceCase;
+const GENERATED = new Set((TIER2 as { dataset: string }[]).map((t) => t.dataset));
 /** Raw category value → its cube key and label: the largest topK, kept ones and groups get their own; the rest "Other". */
 export function catMapping(s: Pick<PointSource, "cat" | "topK" | "keep" | "catGroups" | "labelStyle" | "catLabels">, ranked: string[]) {
   const topK = s.topK ?? 8;
@@ -143,9 +146,16 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
   const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
-  const mapping = catMapping(s, cats.map((r) => r.c));
+  const topK = s.topK ?? 8;
+  // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
+  // dropped: the dataset is then mapped as one count rather than as hundreds of meaningless slices.
+  // Hand-configured sources chose their column on purpose (DOB's numeric codes have labels).
+  const judged = s.cat && GENERATED.has(s.dataset) ? judgeCategories(cats, topK) : { ok: Boolean(s.cat) };
+  if (s.cat && !judged.ok) log(`${s.dataset}: category ${s.cat} dropped (${judged.why})`);
+  const byCat = Boolean(s.cat) && judged.ok;
+  const mapping = catMapping({ ...s, cat: byCat ? s.cat : undefined }, cats.map((r) => r.c));
   await d.run(`CREATE OR REPLACE TEMP TABLE catmap AS SELECT * FROM (VALUES ${[...mapping].map(([c, m]) => `(${q(c)}, ${q(m.key)}, ${q(m.label)})`).join(",")}) v(c, k, label)`);
-  const catList = s.cat
+  const catList = byCat
     ? [...new Map([...mapping.values()].map((m) => [m.key, m.label])).entries()].map(([key, label]) => ({
         key, label, total: cats.filter((r) => mapping.get(r.c)!.key === key).reduce((a, r) => a + r.n, 0),
       })).sort((a, b) => (a.key === "other" ? 1 : b.key === "other" ? -1 : b.total - a.total))
@@ -172,11 +182,11 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
           CASE WHEN gm = 1 OR mo IS NULL THEN y::VARCHAR ELSE y::VARCHAR || '-' || lpad(mo::VARCHAR, 2, '0') END period, y::BIGINT "year",
           CASE WHEN gm = 1 THEN NULL ELSE mo END::TINYINT "month", ${m} value, NULL::DOUBLE moe, ${q(unitOf(m))} unit,
           ${unitOf(m) === "usd" ? "y" : "NULL"}::SMALLINT dollar_year, []::VARCHAR[] flags, ${q(version)} source_version
-        FROM agg_${L.level} WHERE ${m} IS NOT NULL AND NOT (gm = 0 AND mo IS NULL)${s.cat ? "" : " AND gk = 1"}`);
+        FROM agg_${L.level} WHERE ${m} IS NOT NULL AND NOT (gm = 0 AND mo IS NULL)${byCat ? "" : " AND gk = 1"}`);
     }
     await d.run(`CREATE OR REPLACE TEMP TABLE agg_${L.level} AS SELECT * FROM agg`);
     if (L.level !== "city") {
-      const rows = await d.all<Record<string, unknown>>(`SELECT geo_id, y, CASE WHEN gk = 1 THEN NULL ELSE k END k, ${measures.join(", ")} FROM agg WHERE gm = 1${s.cat ? "" : " AND gk = 1"}`);
+      const rows = await d.all<Record<string, unknown>>(`SELECT geo_id, y, CASE WHEN gk = 1 THEN NULL ELSE k END k, ${measures.join(", ")} FROM agg WHERE gm = 1${byCat ? "" : " AND gk = 1"}`);
       yearly.set(L.level, rows.map((r) => ({ geo_id: String(r.geo_id), y: Number(r.y), k: (r.k as string | null) ?? null, v: Object.fromEntries(measures.map((m) => [m, r[m] == null ? null : Number(r[m])])) })));
     }
   }
