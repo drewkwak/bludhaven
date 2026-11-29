@@ -12,6 +12,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
   building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
 
+## 2026-11-29 08:30 — Two addresses open the comparison
+
+- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
+  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+  rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
+  opens that building's answer; a bare address still finds it on the map.
+
 ## 2026-11-29 07:20 — Compare says when the winner has something against it
 
 - "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings

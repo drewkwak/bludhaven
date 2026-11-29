@@ -14,30 +14,14 @@ import type { Category } from "./eventFrame";
 import { parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
+import { addressesIn } from "./addresses";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
-const SUFFIX = "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
-/** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
-const ADDRESS_RE = new RegExp(String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`, "gi");
-
-/** Up to `max` addresses in a question, in the order asked. */
-export function addressesIn(q: string, max = 4): string[] {
-  const out: string[] = [];
-  for (const m of q.matchAll(ADDRESS_RE)) {
-    const a = m[1]!.replace(/\s+/g, " ").trim();
-    // "2019 to 2024 rent" or "311 complaints on 5th Ave" is not an address.
-    if (/^(19|20)\d\d\s/.test(a) || /^311\s/.test(a)) continue;
-    if (!out.some((x) => x.toLowerCase() === a.toLowerCase())) out.push(a);
-    if (out.length >= max) break;
-  }
-  return out;
-}
+export { addressesIn };
 
 const THIS_LOT_RE = /\b(this|my|our|the|that) (building|address|apartment|apt|place|block|street|landlord|owner)\b|\bnext door\b|\bnearest (subway|train|station|school)\b|\bwho owns (it|this)\b/i;
 /** The question is about the building on screen. */
 export const asksThisLot = (q: string) => THIS_LOT_RE.test(q);
-
-const COMPARE_RE = /\b(compare|vs\.?|versus|or|better|which (one|is))\b/i;
 
 export const lotQuery = (bbls: string[]): Query => ({
   op: bbls.length > 1 ? "compare" : "profile",
@@ -53,7 +37,9 @@ export const lotQuery = (bbls: string[]): Query => ({
  */
 export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
   const a = addressesIn(q);
-  if (a.length >= 2 && COMPARE_RE.test(q)) return { addresses: a.slice(0, 4) };
+  // Two or more addresses are homes side by side, with or without a compare word ("406 Monroe St
+  // and 1200 Bedford Ave").
+  if (a.length >= 2) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
   if (!a.length && onScreen && asksThisLot(q)) return { bbls: [onScreen] };
   return undefined;
@@ -335,6 +321,9 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 }
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // Two addresses are two homes to compare, before any reading of the words around them as a map
+  // ("compare 406 Monroe St with 1200 Bedford Ave" names no measure, and isn't a rent map).
+  if (addressesIn(q).length >= 2) return lotRoute(q, c);
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
   const odd = c.boot.root.datasets.standouts ? strangeQuery(q) : undefined;
@@ -401,6 +390,12 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
     const net = await networkOfLot(c.boot, c.building!).catch(() => undefined);
     if (net) return { kind: "query", query: networkQuery(net.id, tm) };
   }
+  return lotRoute(q, c);
+}
+
+type LocalCtx = Parameters<typeof localRoute>[1];
+/** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
+async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
   if (!plan) return undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");

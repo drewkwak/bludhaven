@@ -14,6 +14,7 @@ import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { geocode, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
+import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
@@ -64,7 +65,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [active, setActive] = useState(0);
   const picked = useRef<string | null>(null);
   useEffect(() => {
-    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4) return setHits([]);
+    if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
@@ -99,7 +100,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
-    if (forceAsk && !looksLikeAddress(text)) { setNote(null); return onAsk(text.trim()); }
+    // A question about addresses ("compare 406 Monroe St with 1200 Bedford Ave", "who owns 1 Broadway")
+    // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
+    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
     if (zip) {
@@ -123,9 +126,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       nav({ q: a.name, rank: undefined }, { push: true });
       return onPlace(a);
     }
-    // An address inside a sentence ("is 406 Monroe St a good building?") is about that building:
-    // Ask's local routes answer it, and failing those it lands on the address (Workspace).
-    if ((await import("../../lib/askLocal")).addressesIn(text).length) { setNote(null); return onAsk(text.trim()); }
     const p = parseQuestion(text, places);
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
