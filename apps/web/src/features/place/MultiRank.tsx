@@ -4,6 +4,7 @@
 // place that is quiet on crime but dangerous on its streets shows both. Clicking a row maps it.
 // Measures from the area set (park land) and the schools set ride beside the order, not in it: what
 // a family weighs next to safety ("safest neighborhoods for families").
+import { useAnswerMap } from "../../lib/answerPaint";
 import * as stylex from "@stylexjs/stylex";
 import type { LayerId, MeasureRef } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -58,6 +59,12 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
     const bySchool = schools?.nta ? schoolsByNta(schools) : undefined;
     return { series: ok, rows, scales: ok.map((x) => railScale(x.rows.filter((r) => kept.has(r.id)).map((r) => r.v))), park, bySchool };
   }, [measures.map(keyOf).join(","), dir, level]).data;
+  // The map: each place's combined percentile, lighter where it ranks worse on the measures together.
+  useAnswerMap(d?.rows.length ? {
+    kind: "areas", level, values: Object.fromEntries(d.rows.map((r) => [r.id, r.score])),
+    title: `Combined rank: ${list(d.series.map((x) => lowerName(x.label)))}`,
+    unit: `average percentile per resident, 0 is the lowest ${ONE[level]}, 100 the highest`, high: "less safe", low: "safer",
+  } : null, [d, level]);
   const besides = d ? [d.park ? "Park" : null, d.bySchool ? "Schools" : null].filter((x): x is string => !!x) : [];
   const name = (id: string) => (level === "nta" ? places?.nta[id]?.[0] : level === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const go = (id: string) => d?.series[0] && nav({ layers: [d.series[0].key.split(".")[0] as LayerId, "boro"], sel: [`${level}:${id}`], level, rank: undefined, steps: [], cat: d.series[0].key.split(".")[1], query: undefined }, { push: true });

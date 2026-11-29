@@ -15,6 +15,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The side panel says, for every pair, whether the tracts with more of one also tend to have more
   of the other, how strongly, and when the numbers are too thin or the link could be chance. It
   never says one causes the other, and it adds how the same pair looks across the whole borough.
+## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
+
+- Asking whether a building is good to rent in (or "should I rent at …", "any red flags at …") now
+  answers first with a verdict: Mostly yes, Mixed, Think twice, or Hard to say when there's too little
+  to go on. Reasons come in one sentence, then each record (violations, complaints, housing court,
+  bedbugs, evictions) over the last three years against the rest of its block per home, in words
+  ("about 3 times its block per home"), its owner, and a link to the building's page.
+
+## 2026-11-29 12:36 — An address that's in two boroughs asks which, and "bike lanes" means bike lanes
+
+- Typing a bare address the city doesn't have ("123 Main St") says it couldn't find it, instead of
+  opening the geocoder's nearest guess (a Main Street building on Roosevelt Island). An address that
+  exists in several boroughs ("1 Main St") lists each one and asks which.
+- "bike lanes" answers with where the protected bike lanes went and what happened to cyclist injuries,
+  not Citi Bike trips.
 
 ## 2026-11-29 10:20 — Every search replaces the view; the side panel always matches the map
 
@@ -31,6 +46,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
   page's security policy now allows the inert empty script React makes for the page's structured data.
 - Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+## 2026-11-29 11:00 — "Couldn't find that home"
+
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
 
 ## 2026-11-29 11:05 — A first visit says what this is
 

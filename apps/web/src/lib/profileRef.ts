@@ -1,6 +1,6 @@
 // The profile query's small parts that the first view needs (the rest of lib/profile loads with
 // the panel): making a profile query, reading which area one profiles, and whether a query lines up
-// several measures in one place (ADR 0025).
+// several measures in one place (ADR 0027).
 import type { EntityRef, MeasureRef, Query } from "@bludhaven/schema";
 
 export type ProfileLevel = "tract" | "nta" | "zip";

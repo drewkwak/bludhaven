@@ -11,6 +11,7 @@ import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/
 import type { NetworkIndex } from "@bludhaven/schema/owners";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
+import { pool } from "../publish/pool";
 import type { Store } from "../publish/store";
 
 /** Building lanes counted, in the order of the stats rows. */
@@ -24,15 +25,7 @@ export const TOP_N = 100;
 /** [id, name, lots, homes, count, per 100 homes, 1 when the network is named after its office] */
 export type TopRow = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 
-/** Map with at most `n` requests in flight, results in input order (R2 reads are latency-bound). */
-export async function pool<T, R>(xs: readonly T[], f: (x: T) => Promise<R>, n = 32): Promise<R[]> {
-  const out: R[] = Array.from({ length: xs.length });
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(n, xs.length) }, async () => {
-    while (next < xs.length) { const i = next++; out[i] = await f(xs[i]!); }
-  }));
-  return out;
-}
+export { pool } from "../publish/pool";
 
 export interface NetTotals { name: string; lots: number; homes: number; counts: number[] }
 

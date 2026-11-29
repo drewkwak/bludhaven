@@ -1,4 +1,4 @@
-// Several measures in one place (ADR 0025). The stage shows one small map per measure over the
+// Several measures in one place (ADR 0027). The stage shows one small map per measure over the
 // place's tracts, all in the same frame so the same block sits in the same spot in each, and below
 // them a line per measure over time, each indexed to its first year. The panel lists the measures
 // (add one, remove one) and says for every pair, in plain words, whether they show up in the same

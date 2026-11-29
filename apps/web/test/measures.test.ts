@@ -28,7 +28,7 @@ const series = (label: string, tracts: TractValue[], here: number[] = [10, 10, 1
 });
 const tracts = (rates: number[], count = 10) => rates.map((r, i) => ({ id: `t${i}`, count, rate: r }));
 
-describe("several measures in one place (ADR 0025)", () => {
+describe("several measures in one place (ADR 0027)", () => {
   test("Bed-Stuy's three measures round-trip through the URL as one relate", () => {
     const q = relateQuery([
       { dataset: "bedbugs", cat: "infested_units" },

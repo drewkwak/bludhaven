@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ftsQuery, normalizeTokens } from "../src/normalize";
+import { ftsQuery, fuzzyQuery, normalizeTokens } from "../src/normalize";
 
 test("typed addresses become the index's forms", () => {
   expect(normalizeTokens("350 5th Avenue, New York NY")).toEqual(["350", "5", "AVE"]);
@@ -9,4 +9,11 @@ test("typed addresses become the index's forms", () => {
 test("the last word is a prefix so typing works", () => {
   expect(ftsQuery("1 centre st")).toBe('"1" "CENTRE" "ST"*');
   expect(ftsQuery("   ")).toBeNull();
+});
+
+test("a forgiving query for did-you-mean: exact number, nicknames spelled out, street words by their first letters", () => {
+  expect(fuzzyQuery("406 monro st bklyn")).toBe('"406" "MON"* "BROOKLYN"');
+  expect(fuzzyQuery("475 tompkns ave")).toBe('"475" "TOMPK"*');
+  expect(fuzzyQuery("monroe street")).toBeNull();
+  expect(fuzzyQuery("406")).toBeNull();
 });

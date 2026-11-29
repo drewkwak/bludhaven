@@ -39,6 +39,11 @@ test("an address inside a question opens its building", async ({ page }) => {
   await open(page, "/");
   await commandLine(page).fill("is 475 Tompkins Ave a good building to rent in?");
   await commandLine(page).press("Enter");
+  // A judgment question answers with a verdict first (QA-74), then the evidence and the building's page.
+  const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
+  await expect(verdict.getByRole("heading", { level: 2 })).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
+  await expect(verdict.getByRole("heading", { level: 2 })).not.toContainText(/NaN|undefined|HPD/);
+  await verdict.getByRole("link", { name: /Every record for/ }).click();
   await expect(page).toHaveURL(/\/b\/3018520001/);
 });
 

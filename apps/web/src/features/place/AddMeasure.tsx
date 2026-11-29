@@ -1,5 +1,5 @@
 // "+ Add a measure" under a single measure mapped in a place: picking one keeps the place and lines
-// the two up side by side (ADR 0025). Loaded only when a place and a dataset are on the map.
+// the two up side by side (ADR 0027). Loaded only when a place and a dataset are on the map.
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";

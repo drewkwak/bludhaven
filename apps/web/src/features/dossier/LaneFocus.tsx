@@ -7,16 +7,12 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { StripLane } from "./EventStrip";
 import { monthLong, monthShort } from "./format";
-import { lowerName } from "../../lib/lowerName";
+import { sentenceCase } from "../../lib/lowerName";
 import { laneRecords, RECORD_LANES, type LaneRecords } from "./lotRecords";
 
 const SHOWN = 8;
 /** City tables often write in capitals: "HEAT/HOT WATER" reads as "Heat/hot water", acronyms kept. */
-const tidy = (x: string | null) => {
-  if (!x || x !== x.toUpperCase() || !/[A-Z]{3}/.test(x)) return x;
-  const l = lowerName(x);
-  return l.charAt(0).toUpperCase() + l.slice(1);
-};
+const tidy = sentenceCase;
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /**

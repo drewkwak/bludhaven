@@ -189,3 +189,92 @@ for (const [away, back] of [
     expect(errors.filter((e) => !/HTTP 404/.test(e))).toEqual([]);
   });
 }
+
+test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
+  page,
+}) => {
+  await open(page, "/");
+  const card = dossier(page)
+    .getByRole("button", { name: /Where (are there|did it)/ })
+    .first();
+  const asked = (await card.innerText()).trim();
+  await card.click();
+  await expect(commandLine(page)).toHaveValue(asked);
+  // Pick any other dataset from the Measure chip, the way a first-time visitor pokes around.
+  await chips(page)
+    .getByRole("button", { name: /▾|rent|evictions|violations/i })
+    .first()
+    .click();
+  const menu = page.getByRole("menu");
+  const other = menu.getByRole("menuitemradio", { checked: false }).nth(2);
+  const picked = (await other.innerText()).split("\n")[0]!.trim();
+  await other.click();
+  await expect.poll(() => params(page).get("q")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  await expect(chips(page)).toContainText(picked.toLowerCase().slice(0, 10), { ignoreCase: true });
+  // Back returns the Brief question with its own view, line and chips together.
+  await page.goBack();
+  await expect(commandLine(page)).toHaveValue(asked);
+});
+
+test("removing the place chip under a question clears the question line too", async ({ page }) => {
+  await open(page, "/");
+  await search(page, "rent in bushwick");
+  await page.getByRole("button", { name: "Reset where" }).click();
+  await expect.poll(() => params(page).get("focus")).toBeNull();
+  await expect(commandLine(page)).toHaveValue("");
+  // The panel no longer describes Bushwick (the New here examples still offer "rats in Bushwick").
+  await expect(dossier(page).getByRole("heading", { name: /Bushwick/ })).toHaveCount(0);
+});
+
+test("a dataset question: the table lists its counts and the rent dossier waits closed", async ({ page }) => {
+  // Building permits: a dataset the fixture draws (open the view the way a chip or a link does).
+  await open(page, "/?layers=dob,boro&q=building+permits");
+  await expect(page.getByText(/Building permits|DOB NOW/).first()).toBeVisible();
+  await expect(dossier(page).locator("details summary", { hasText: /^Rent in/ })).toBeVisible();
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  const table = page.getByRole("table").first();
+  await expect(
+    table
+      .getByRole("columnheader")
+      .filter({ hasText: /^Count|, 20\d\d/ })
+      .first(),
+  ).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: /^Rent,/ })).toHaveCount(0);
+});
+
+test("a year before a dataset begins draws nothing and says so; play starts at its first year", async ({ page }) => {
+  await open(page, "/?layers=dob,boro&year=2016");
+  const note = page.getByText(/No records for 2016: this dataset starts in (\d{4})/);
+  await expect(note).toBeVisible();
+  const first = Number(/starts in (\d{4})/.exec(await note.innerText())![1]);
+  await page.getByRole("button", { name: "Play years" }).click();
+  await expect.poll(() => Number(params(page).get("year") ?? 0)).toBeGreaterThanOrEqual(first);
+  await page.getByRole("button", { name: "Pause" }).click();
+  // Every year the slider offers is a year with records.
+  expect(Number(await page.getByRole("slider", { name: "Year" }).getAttribute("aria-valuemin"))).toBeGreaterThanOrEqual(
+    first,
+  );
+});
+
+test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
+  await open(page, "/");
+  await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
+  await commandLine(page).press("Enter");
+  const mean = page.getByRole("group", { name: "Did you mean" });
+  await expect(mean).toBeVisible();
+  await expect(mean.getByRole("button", { name: /475 Tompkins Ave/i }).first()).toBeVisible();
+  // She typed the borough, so she isn't asked to add it.
+  await expect(page.getByText(/add the borough/)).toHaveCount(0);
+  await mean
+    .getByRole("button", { name: /475 Tompkins Ave/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/b\/3018520001/);
+});
+
+test("rent asked with another dataset: the panel answers both", async ({ page }) => {
+  await open(page, "/?layers=rent,dob,boro&q=rent+and+building+permits");
+  await expect(dossier(page).getByText(/Building permits, citywide/)).toBeVisible();
+  await expect(dossier(page)).toContainText(/rent/i);
+});
