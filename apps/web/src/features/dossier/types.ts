@@ -38,7 +38,13 @@ export interface BuildingView {
   block?: [bbl: string, address: string | null, units: number | null][];
   /** The owner network the lot is in (ADR 0013), if any. */
   network?: NetworkSummary | null;
-  meta: { set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string };
+  meta: {
+    set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string;
+    /** Lane measures in this build (ADR 0017); hpdviol.open carries the time its snapshot was pulled. Absent in older builds. */
+    measures?: { key: string; first: number | null; last: number | null; lots: number; asOf?: string | null }[];
+    /** Rent-stabilized unit years in this build, and whom to credit. */
+    rentstab?: { first: number; last: number; lots: number; sources: string[] } | null;
+  };
 }
 
 export interface PlaceEvents {

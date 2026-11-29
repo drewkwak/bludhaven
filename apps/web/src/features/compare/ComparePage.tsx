@@ -94,12 +94,13 @@ export function ComparePage({
   const titles = entities.map((x) => x.title);
 
   const sections: Section[] = v
-    ? v.groups.map((g) => ({
+    ? v.groups.map((g, k) => ({
         title: g.title,
         rows: g.rows,
+        // Said once, on the first section with a building's own records.
         aside:
-          g.rows.some((r) => r.cells.some((c) => c?.grain === "lot")) &&
-          v.lotWindow
+          v.lotWindow &&
+          v.groups.findIndex((x) => x.rows.some((r) => r.cells.some((c) => c?.grain === "lot"))) === k
             ? `The building's own records over the ${v.lotWindow.replace("12 months", "12 months")}; area figures for the latest full year.`
             : undefined,
       }))
@@ -618,7 +619,7 @@ function foldText(rows: CompareRow[]) {
     n.close ? `${n.close} too close to call` : "",
     n.shared ? `${n.shared} the same area for both` : "",
     n.none ? `${n.none} with none at either` : "",
-    n.na ? `${n.na} that can't be weighed` : "",
+    n.na ? `${n.na} shown without a better or worse` : "",
   ].filter(Boolean);
   return `${rows.length} more ${rows.length === 1 ? "measure" : "measures"}: ${andList(parts)}`;
 }
@@ -768,10 +769,10 @@ function VerdictText({
       {polarity === "better" ? "has more" : "has fewer"}
       <span {...stylex.props(s.soft)}>
         {" "}
-        · {LETTERS[vd.hi]}{" "}
+        ·{" "}
         {gap === "none at the other"
-          ? "has some, the other none"
-          : `has ${gap}${per}`}
+          ? `${LETTERS[vd.lo]} has none`
+          : `${LETTERS[vd.hi]} has ${gap}${per}`}
       </span>
     </span>
   );
