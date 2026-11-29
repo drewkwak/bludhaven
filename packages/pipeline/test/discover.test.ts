@@ -162,6 +162,8 @@ describe("discovery on synthetic data", () => {
     // One rise beside a single small fall is not a drift; nor is a rise far larger than the falls.
     expect(balancing([items[0]!, items[1]!]).size).toBe(0);
     expect(balancing([{ ...items[0]!, excess: 5000 }, ...items.slice(1)]).size).toBe(0);
+    // Two unrelated falls that happen to balance a real rise are not a drift.
+    expect(balancing([{ id: "BK1203", dir: 1, at: 24, excess: 200 }, { id: "BK0501", dir: -1, at: 6, excess: -122 }, { id: "BK1701", dir: -1, at: 20, excess: -100 }]).size).toBe(0);
   });
 
   test("a place with no records before never passes: there is no earlier share to compare with", () => {

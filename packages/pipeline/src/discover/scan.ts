@@ -258,13 +258,15 @@ export function olderWindow(split: number): number[] | null {
  * Records drifting from several places to one (or one to several) in the same borough: one shift
  * whose extra records roughly match the records the opposite shifts lost, within two years. A
  * booking location or a precinct's practice that moved arrests from the South Shore to the North
- * Shore looks like this. Returns the ids to hold; each item's excess is observed minus expected.
+ * Shore looks like this. It takes three opposite shifts or more: a big borough over two years always
+ * has a pair of unrelated ones that happen to balance (Kensington's no-permit complaints did).
+ * Returns the ids to hold; each item's excess is observed minus expected.
  */
-export function balancing(items: { id: string; dir: 1 | -1; at: number; excess: number }[], window = 24): Set<string> {
+export function balancing(items: { id: string; dir: 1 | -1; at: number; excess: number }[], window = 24, least = 3): Set<string> {
   const held = new Set<string>();
   for (const t of items) {
     const opp = items.filter((u) => u.dir !== t.dir && Math.abs(u.at - t.at) <= window);
-    if (opp.length < 2) continue;
+    if (opp.length < least) continue;
     const lost = -opp.reduce((a, u) => a + u.excess, 0);
     const r = lost !== 0 ? t.excess / lost : 0;
     if (r >= 0.5 && r <= 2) [t, ...opp].forEach((u) => held.add(u.id));
