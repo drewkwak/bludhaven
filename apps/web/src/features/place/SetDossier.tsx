@@ -11,6 +11,7 @@ import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { d } from "./Focus";
 import type { Linked } from "./Focus";
+import { onActivate } from "../../lib/activate";
 
 const BORO: Record<string, string> = { Manhattan: "36061", Bronx: "36005", Brooklyn: "36047", Queens: "36081", "Staten Island": "36085" };
 
@@ -72,7 +73,7 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
         <table {...stylex.props(d.table)}>
           <tbody>
             {list.slice(0, 30).map(([id, it], i) => (
-              <tr key={id} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(`nycha:${id}`)} onKeyDown={(e) => e.key === "Enter" && onSelect(`nycha:${id}`)}>
+              <tr key={id} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(`nycha:${id}`)} onKeyDown={onActivate(() => onSelect(`nycha:${id}`))}>
                 <td {...stylex.props(d.td)}>{title(it[0])}<div {...stylex.props(d.muted)}>{it[1]}{it[5] ? `, built ${it[5]}` : ""}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{it[2] != null ? count(it[2]) : "–"}</td>
                 <td {...stylex.props(d.td, d.v)}>{it[4] != null ? usd(it[4]) : "–"}</td>
@@ -92,7 +93,7 @@ export function SetOnly({ set, rent, r, fr, nav, onSelect }: { set: SetFile; ren
 }
 
 /** "Rent around NYCHA": the related tracts against NYCHA tracts, tracts away from NYCHA, and the city. */
-export function SetMeasure({ set, step, steps, rent, r, fr, places, nav, onSelect, linked }: {
+export function SetMeasure({ set, step, steps, r, fr, nav, linked }: {
   set: SetFile; step: Extract<Step, { kind: "measure" }>; steps: Step[]; rent: DatasetManifest; r: Resolved; fr: Frame;
   places: Places; search: ViewSearch; nav: Nav; onSelect: (id: string) => void; linked: Linked;
 }) {
@@ -221,7 +222,6 @@ export function SetMeasure({ set, step, steps, rent, r, fr, places, nav, onSelec
           </button>
         ))}
       </div>
-      {void places}{void onSelect}{void rent}
     </div>
   );
 }
@@ -258,7 +258,7 @@ export function DevDossier({ id, set, fr, places, r, onSelect }: { id: string; s
         <table {...stylex.props(d.table)}>
           <tbody>
             {near.sort((a, b) => a.t![1] - b.t![1]).slice(0, 12).map((x, i) => (
-              <tr key={x.tid} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(x.tid)} onKeyDown={(e) => e.key === "Enter" && onSelect(x.tid)}>
+              <tr key={x.tid} tabIndex={0} {...stylex.props(d.go, i > 0 && d.ruled)} onClick={() => onSelect(x.tid)} onKeyDown={onActivate(() => onSelect(x.tid))}>
                 <td {...stylex.props(d.td)}>{places.tract[x.tid]?.[0].replace("Census tract", "Tract") ?? x.tid}
                   <div {...stylex.props(d.muted)}>{x.t![0] >= INSIDE_SHARE ? "mostly NYCHA land" : x.t![1] === 0 ? "touches it" : `${x.t![1]} m away`}</div></td>
                 <td {...stylex.props(d.td, d.v)}>{x.a.value != null ? usd(x.a.value, x.a.moe) : "–"}</td>

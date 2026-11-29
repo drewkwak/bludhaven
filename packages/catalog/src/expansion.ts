@@ -65,4 +65,28 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("h9gi-nx95"), geography: "Intersections, NTAs", cadence: "Daily", licence: OPEN, domain: "transit",
     notes: "Crashes, injuries and deaths by year since 2013 for every street pair on NYPD crash reports, with street spellings merged.",
   },
+  pumsrent: {
+    id: "pumsrent", name: "Rent without the cap", source: "U.S. Census Bureau, ACS 1-year microdata (PUMS)",
+    sourceUrl: "https://www.census.gov/programs-surveys/acs/microdata.html", geography: "Community districts (PUMAs), boroughs", cadence: "Yearly, each October", licence: "Public domain",
+    domain: "housing",
+    notes: "Median gross rent from household microdata, not capped at $3,500: all renters, recent movers, by bedrooms, since 2012.",
+  },
+  ehdp: {
+    id: "ehdp", name: "Environment and Health Data Portal", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: "https://a816-dohbesp.nyc.gov/IndicatorPublic/", geography: "Community districts, UHF42, NTAs, boroughs", cadence: "As published", licence: "Apache-2.0",
+    domain: "health",
+    notes: "Every portal indicator: asthma, heat, housing conditions, births and more.",
+  },
+  projects: {
+    id: "projects", name: "Construction jobs and housing projects", source: "NYC DOB job filings; City Planning Housing Database; HPD",
+    sourceUrl: "https://data.cityofnewyork.us/d/w9ak-ipjd", geography: "Tax blocks, NTAs", cadence: "Daily (DOB), twice a year (Housing Database)", licence: "NYC Open Data, attribution requested",
+    domain: "buildings",
+    notes: "Each DOB job filed in three years, by block, and the largest housing projects per neighborhood over five.",
+  },
+  transit: {
+    id: "transit", name: "Subway travel times", source: "MTA subway schedule (GTFS)",
+    sourceUrl: "https://new.mta.info/developers", geography: "Subway stations", cadence: "As the schedule changes", licence: "MTA data feed terms",
+    domain: "transit",
+    notes: "Scheduled weekday morning minutes between every pair of stations, waits and transfers included.",
+  },
 };

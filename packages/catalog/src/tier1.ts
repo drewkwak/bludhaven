@@ -22,6 +22,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "rent", name: "Median gross rent", source: "U.S. Census Bureau, ACS 5-year (B25064) and Census 2000 (H063)",
     sourceUrl: "https://www.census.gov/programs-surveys/acs", geography: "Census tracts, neighborhoods (NTA), ZIPs",
     cadence: "Yearly, each December", licence: "Public domain",
+    notes: "Capped at $3,500 ($2,000 before 2015), so the costliest tracts tie at the cap. Uncapped: pumsrent.",
   },
   hpd: {
     id: "hpd", name: "HPD housing code violations", source: "NYC Department of Housing Preservation and Development",
@@ -62,6 +63,11 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "311x", name: "311 service requests by type", source: "NYC 311 (Service Requests from 2020 to Present)",
     sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",
     notes: "Requests by year and complaint type (the 15 largest, plus other). Located on a 0.0005 degree grid (about 50 m) before being placed on tracts.",
+  },
+  noise311: {
+    id: "noise311", name: "311 noise complaints, day and night", source: "NYC 311 (Service Requests from 2020 to Present)",
+    sourceUrl: NYC("erm2-nwe9"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "311",
+    notes: "Noise complaints of every type by month, split into night (10 pm to 7 am) and day. Requests stamped exactly midnight have no time and count as unknown.",
   },
   collisions: {
     id: "collisions", name: "Motor vehicle collisions", source: "New York City Police Department (Motor Vehicle Collisions - Crashes)",

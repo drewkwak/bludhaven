@@ -139,7 +139,7 @@ async function buildOne(d: Duck, s: EventSource, store: ReturnType<typeof openSt
       rows: { added: rows.length, changed: 0, deleted: 0 },
     },
   });
-  log(`${s.dataset}: tract vintage ${vintage}; ${rows.length} area-years, ${(matched / Math.max(1, total) * 100).toFixed(1)}% of counts placed, scale ${scale}, breaks ${breaks}; ${v}`);
+  log(`${s.dataset}: tract vintage ${vintage}; ${rows.length} area-years, ${(matched / Math.max(1, total) * 100).toFixed(1)}% of counts placed, scale ${scale}, breaks ${breaks.join(",")}; ${v}`);
 }
 
 export async function buildEvents(only: string[] = []) {

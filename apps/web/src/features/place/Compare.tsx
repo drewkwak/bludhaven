@@ -14,6 +14,7 @@ import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import { acsRentCap, districtRent, type DistrictRent, type PumsRentSet } from "./pumsRent";
 
 // Loads on demand: Compare only shows after a second shift-click.
 const CompareTrend = lazy(() => import("./CompareTrend").then((m) => ({ default: m.CompareTrend })));
@@ -32,7 +33,20 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
       const m = await loadManifest(boot.root, boot.datasets, "around");
       const rows = await Promise.all(ids.map((x) => (m?.profiles && ((m.headline as { levels?: string[] } | undefined)?.levels ?? ["tract"]).includes(x.kind) ? pubJson<Around>(`${m.profiles}${x.kind}/${x.id}.json`).catch(() => null) : Promise.resolve(null))));
       if (!dead) setAround(rows);
-    })();
+    })().catch(() => { if (!dead) setAround(ids.map(() => null)); });
+    return () => { dead = true; };
+  }, [key]);
+
+  // Rent without the cap: each tract's or neighborhood's community district, from ACS microdata.
+  const [district, setDistrict] = useState<(DistrictRent | null)[]>([]);
+  useEffect(() => {
+    let dead = false;
+    if (!boot.root.datasets.pumsrent) return;
+    (async () => {
+      const m = await loadManifest(boot.root, boot.datasets, "pumsrent");
+      const set = m?.files?.set ? await pubJson<PumsRentSet>(m.files.set) : null;
+      if (!dead) setDistrict(ids.map((x) => (set && (x.kind === "tract" || x.kind === "nta") ? districtRent(set, x.kind, x.id) : null)));
+    })().catch(() => { if (!dead) setDistrict([]); });
     return () => { dead = true; };
   }, [key]);
 
@@ -75,9 +89,24 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
         <p {...stylex.props(s.tip)}>Shift-click another area to add it, or a compared one to take it out.</p>
       </div>
       <div {...stylex.props(s.pad)}>
+        {district.some((d) => d?.here.recent) ? (() => {
+          const rows = ids.map((x, i) => { const c = district[i]?.here.recent; return { id: x.id, name: name(x).title, v: c?.[0] ?? null, m: c?.[1] ?? null, open: false }; });
+          const [a, b] = [district[0], district[1]];
+          const same = two && a && b && a.puma === b.puma;
+          const ca = a?.here.recent, cb = b?.here.recent;
+          const gap = two && !same && ca && cb ? cb[0]! - ca[0]! : null;
+          const clearGap = gap != null && Math.abs(gap) > Math.hypot(ca![1] ?? 0, cb![1] ?? 0);
+          return (
+            <>
+              <Intervals title={`Rent for renters who moved in within two years, by community district, ${district.find((d) => d)?.year ?? ""}`} fmt={(v) => usd(v)} rows={rows} />
+              {same ? <p {...stylex.props(s.verdict, s.unclear)}>Both are in the same community district, the finest area the uncapped figures cover.</p>
+                : gap != null ? <p {...stylex.props(s.verdict, !clearGap && s.unclear)}>{clearGap ? `${name(ids[1]!).title}'s district is ${usd(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference between the two districts: the gap is within the combined margin of error."}</p> : null}
+            </>
+          );
+        })() : null}
         <Intervals title={`Median rent, ${per}`} fmt={(v) => usd(v)} rows={ids.map((x, i) => {
           const a = area(i);
-          return { id: x.id, name: name(x).title, v: a?.value ?? null, m: a?.moe ?? null, open: a?.top ?? false };
+          return { id: x.id, name: name(x).title, v: a?.value ?? null, m: a?.moe ?? null, open: a?.top ?? false, text: a?.top ? `${usd(acsRentCap(r.year))}+` : undefined };
         })} />
         {two && rentRow.diff ? <p {...stylex.props(s.verdict, !rentRow.clear && s.unclear)}>{rentRow.clear ? `${name(ids[1]!).title} is ${rentRow.diff.replace(/^[+−-]/, "")} ${rentRow.diff.startsWith("−") || rentRow.diff.startsWith("-") ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference: the gap is smaller than the two margins of error combined."}</p> : null}
         {r.lens === "change" ? (
@@ -143,7 +172,8 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
  */
 function Intervals({ title, rows, fmt, fmtM = fmt, zero = false }: {
   title: string; fmt: (v: number) => string; fmtM?: (m: number) => string; zero?: boolean;
-  rows: { id: string; name: string; v: number | null; m: number | null; open: boolean; dashed?: boolean }[];
+  /** `text` replaces the formatted value, as for a capped median ("$3,500+"). */
+  rows: { id: string; name: string; v: number | null; m: number | null; open: boolean; dashed?: boolean; text?: string }[];
 }) {
   const have = rows.filter((r) => r.v != null);
   if (!have.length) return null;
@@ -167,7 +197,7 @@ function Intervals({ title, rows, fmt, fmtM = fmt, zero = false }: {
               </>
             ) : null}
           </span>
-          <span {...stylex.props(s.ivVal)}>{r.v != null ? fmt(r.v) : "–"}{r.m ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
+          <span {...stylex.props(s.ivVal)}>{r.text ?? (r.v != null ? fmt(r.v) : "–")}{r.m && !r.text ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
         </div>
       ))}
     </figure>

@@ -43,6 +43,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (litigation|litigations|housing court) /, "litigations"],
   [/ (certificates? of occupancy|new buildings?) /, "cofo"],
   [/ (permit|permits|construction|dob) /, "dob"],
+  [/ (ambulance|ambulances|ems|medical emergenc(y|ies)) /, "ems"],
   [/ (noise|heat|hot water|illegal parking|blocked driveway) /, "311x"],
   [/ (311|complaint|complaints) /, "311x"],
 ];
@@ -105,7 +106,10 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   const patch: Partial<ViewSearch> = {};
   let understood = false;
   let lens: Lens | undefined;
-  if (/ (change|changed|since|rise|rose|grew|grow|increase|fall|fell|drop|up|down) /.test(s)) lens = "change";
+  // Every form of a move ("rising", "has grown", "declines"), so "where is rent rising fastest" ranks the change.
+  const MOVE = / (chang\w*|since|ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*|climb\w*|jump\w*|soar\w*|fall\w*|fell|drop\w*|declin\w*|decreas\w*|up|down) /;
+  const FALL = / (fall\w*|fell|drop\w*|declin\w*|decreas\w*) /;
+  if (MOVE.test(s)) lens = "change";
   else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(s)) lens = "amount";
   if (lens) { patch.lens = lens; understood = true; }
   if (/ (nominal|not adjusted|without inflation) /.test(s)) { patch.dollars = "nominal"; understood = true; }
@@ -121,8 +125,10 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
   // so it counts as understood only alongside a measure or dataset word (checked below).
   if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
-  else if (/ (least|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
-  if (/ (rise|rose|grew|increase|change|fell|drop) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
+  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
+  // "Falling fastest" ranks the largest falls first.
+  if (patch.rank === "top" && FALL.test(s) && !/ (ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*) /.test(s)) patch.rank = "bottom";
+  if (MOVE.test(s) && / (ris(?:e|es|en|ing)|rose|grew|increas\w*|chang\w*|fell|fall\w*|drop\w*|declin\w*) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
   if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
   else if (/ (flat|2d) /.test(s)) patch.relief = false;
   // Dataset words: the first match turns that dataset on as an overlay.

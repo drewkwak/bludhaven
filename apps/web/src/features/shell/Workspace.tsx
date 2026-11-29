@@ -13,8 +13,9 @@ import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereS
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
-import { frame, resolve, type Frame } from "../../lib/view";
+import { frame, inRank, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
+import { rankTop } from "../../lib/rank";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
 import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
@@ -107,11 +108,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const selNta = sel?.kind === "nta" ? sel.id : undefined;
   const selInside = useMemo(() => (selNta && places ? tractsIn({ kind: "nta", id: selNta }, places) : undefined), [selNta, places]);
   const setFocus = useCallback(
-    (f: string | undefined, how: "search" | "list" = "search") => {
+    (f: string | undefined, _how: "search" | "list" = "search") => {
       nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
       const ff = parseFocus(f, places);
       if (ff?.bbox) stage.current?.fitBox(ff.bbox);
-      void how;
     },
     [nav, places, r?.info.level],
   );
@@ -167,19 +167,20 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     return acs ? { acs, m } : null;
   } : null, [!!search.rank && !!evFrame]).data;
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
-  const ranked = useMemo((): { id: string; v: number | null; n?: number }[] | undefined => {
+  const ranked = useMemo((): { id: string; v: number | null; n?: number; capped?: boolean }[] | undefined => {
     if (search.rank && evFrame) {
-      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: evFrame.frame.areas[i]!.value }))
+      // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
+      // a source too coarse for this level (county records on five tracts) is not ranked at all.
+      if (!evFrame.rankable) return [];
+      const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)));
       const rs = rates && rankPer ? rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs) : xs;
-      rs.sort((a, b) => (search.rank === "top" ? b.v - a.v : a.v - b.v));
-      return rs.slice(0, 10);
+      return rankTop(rs, search.rank).rows;
     }
     if (!search.rank || !fr || !r) return undefined;
-    const xs = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), a: fr.areas[i]! }))
-      .filter((x) => x.v != null && (!inside || inside.has(x.id)) && (r.lens !== "change" || x.a.clear));
-    xs.sort((a, b) => (search.rank === "top" ? b.v! - a.v! : a.v! - b.v!));
-    return xs.slice(0, 10);
+    // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
+    const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && (!inside || inside.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
+    return rankTop(xs, search.rank).rows;
   }, [search.rank, fr, inside, r?.lens, evFrame, evWorking, rates, rankPer]);
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
@@ -252,13 +253,15 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // The home view (/compare) ships separately; building questions route there once it exists.
   const routes = useRouter().routesByPath as unknown as Record<string, unknown>;
   // The model path: the Ask Worker decides, compiles and streams its steps.
+  // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
+  // so the model reads which place is meant.
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
+    askQuestion(q, (search.q || (/\b(my|this|here|our|nearby|near me)\b/i.test(q) && (search.sel.length || search.focus))) && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile, turnstile ? "retry" : via)
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
@@ -405,10 +408,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [sheetFull, setSheetFull] = useState(false);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
-  if (!r) return <div {...stylex.props(s.empty)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</div>;
+  if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
     <div {...stylex.props(s.app, level0 ? s.norail : null, level0 ? s.onelane : null)}>
+      {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
+      <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
         onPlace={(p) => {
           if (p.kind === "tract") select(p.id, "search");
@@ -466,7 +471,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
         ) : null}
-        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} /></Suspense> : null}
+        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
@@ -534,5 +539,11 @@ const s = stylex.create({
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
     minWidth: 0,
   },
+  skip: {
+    position: "fixed", zIndex: 100, top: "8px", left: "8px", paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm,
+    color: color.fg, backgroundColor: color.panel, textDecoration: "none", outline: `1px solid ${color.ice}`,
+    transform: { default: "translateY(-200%)", ":focus-visible": "none" },
+  },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
+  emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });

@@ -50,3 +50,9 @@ export function placeLinks(pl: Places, kind: PlaceKind, id: string): Pick<PlaceV
   const borough = nearest(at, tracts, 1)[0]?.[1][2] ?? null;
   return { at, borough, nearby: [...nearest(at, ntas, 6).map((x) => ntaLink(x, borough)), ...nearest(at, zips, 6, (k) => k === id).map(zipLink)] };
 }
+
+/** Worth knowing: the map of one measure (dataset or dataset.cat) with the place selected. */
+export const worthHref = (level: string, id: string, m: string) => {
+  const [ds, cat] = m.split(".");
+  return `/?layers=${encodeURIComponent(ds!)},boro&level=${level}&sel=${level}:${encodeURIComponent(id)}${cat ? `&cat=${encodeURIComponent(cat)}` : ""}`;
+};

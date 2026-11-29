@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
-import { FAIL, failFlags, worstFirst } from "../src/sets/restaurants";
+import { FAIL, failFlags, recentClosures, worstFirst } from "../src/sets/restaurants";
 
 const B25002 = [
   "GEO_ID|B25002_E001|B25002_M001|B25002_E002|B25002_M002|B25002_E003|B25002_M003",
@@ -141,4 +141,131 @@ test("intersections: street pairs normalized, ordered and summed by year", async
   expect(x.slat / x.ngeo).toBeCloseTo(40.73);
   expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
   expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+  // SoQL needs AS before every alias.
+  for (const part of collisionQuery(2024, 0).$select.split(/,(?![^(]*\))/)) expect(part).toMatch(/ AS \w+$/);
+});
+
+test("pumsrent: weighted medians with replicate margins, by measure", async () => {
+  const { weightedMedian, medianWithMoe, measuresOf, summarize, pumsYears, pumaVintage, MIN_SAMPLE } = await import("../src/sets/pumsrent");
+  expect(weightedMedian([3000, 1000, 2000], [1, 1, 1])).toBe(2000);
+  expect(weightedMedian([3000, 1000, 2000], [5, 1, 1])).toBe(3000);
+  expect(weightedMedian([1000, 2000], [0, 0])).toBeNull();
+  expect(measuresOf({ mv: 2, br: 1 })).toEqual(["all", "recent", "br1"]);
+  expect(measuresOf({ mv: 5, br: 4 })).toEqual(["all", "br3"]);
+  expect(pumsYears(2024)).not.toContain(2020);
+  expect(pumsYears(2024)[0]).toBe(2012);
+  expect([pumaVintage(2021), pumaVintage(2022)]).toEqual([2010, 2020]);
+  // Above the old $3,500 cap, and identical replicates give no margin.
+  const hs = Array.from({ length: MIN_SAMPLE }, (_, i) => ({ puma: "04121", mv: i % 2 ? 1 : 6, br: 1, rent: 4000 + i * 100, w: 10, reps: Array(80).fill(10) }));
+  expect(medianWithMoe(hs)).toEqual([5400, 0, MIN_SAMPLE]);
+  expect(medianWithMoe(hs.slice(1))[0]).toBeNull();
+  const s = summarize(hs, (h) => h.puma).get("04121")!;
+  expect(s[0]![0]).toBe(5400);
+  expect(s[1]![2]).toBe(15); // recent movers: below the minimum sample
+  expect(s[1]![0]).toBeNull();
+});
+
+test("ehdp: portal columns reshaped by measure, geography and place, in time order", async () => {
+  const { reshape, ntaCode, plain } = await import("../src/sets/ehdp");
+  expect(ntaCode("50101")).toBe("BX0101");
+  expect(ntaCode("471503")).toBe("BK1503");
+  expect(ntaCode("12345")).toBeNull();
+  expect(plain('Rate per <a href="x">10,000</a>\n residents')).toBe("Rate per 10,000 residents");
+  const order = new Map([[7, 1], [3, 0]]);
+  const label = new Map([[7, "2023"], [3, "2019"]]);
+  const out = reshape({ MeasureID: [1198, 1198, 1198, 1198], GeoType: ["CD", "CD", "NYCKIDS2017", "CD"], GeoID: [101, 101, 1, 102], TimePeriodID: [7, 3, 7, 7], Value: [13.8, 11.5, 2, null] }, order, label);
+  expect(out).toEqual({ "1198": { CD: { "101": [["2019", 11.5], ["2023", 13.8]], "102": [["2023", null]] } } });
+});
+
+test("lotfacts: park edges densified to at most the step apart", async () => {
+  const { densify } = await import("../src/sets/lotfacts");
+  const pts = densify({ coordinates: [[0, 0], [0.001, 0]] }, 0.0002);
+  expect(pts.length).toBe(6);
+  expect(pts[5]).toEqual([0.001, 0]);
+  expect(densify({ coordinates: [[[0, 0], [0, 0.0001]], [[1, 1], [1, 1.0001]]] }, 0.0002).length).toBe(4);
+});
+
+test("sets:monthly: zero-filled city and borough lanes; boroughs sum to the city when there is no city row", async () => {
+  const { seriesOf, ymText, lastFull } = await import("../src/sets/monthly");
+  const ym = (y: number, m: number) => y * 12 + m - 1;
+  const out = seriesOf([
+    { measure: "shootings", g: "BX", ym: ym(2024, 1), n: 3 },
+    { measure: "shootings", g: "BK", ym: ym(2024, 1), n: 2 },
+    { measure: "shootings", g: "BX", ym: ym(2024, 3), n: 1 },
+    { measure: "shootings", g: "XX", ym: ym(2024, 3), n: 9 },
+  ], (m) => m)!;
+  expect(ymText(out.m0)).toBe("2024-01");
+  expect(out.measures.shootings!.borough.BX).toEqual([3, 0, 1]);
+  expect(out.measures.shootings!.borough.BK).toEqual([2, 0, 0]);
+  expect(out.measures.shootings!.city).toEqual([5, 0, 1]);
+  const withCity = seriesOf([{ measure: "a", g: "nyc", ym: 10, n: 7 }, { measure: "a", g: "MN", ym: 10, n: 4 }], (m) => m)!;
+  expect(withCity.measures.a!.city).toEqual([7]);
+  const city = Array(24).fill(100);
+  city[23] = 10;
+  expect(ymText(lastFull(city, ym(2023, 1)))).toBe("2024-11");
+  expect(ymText(lastFull(city, ym(2023, 1), 2))).toBe("2024-09");
+});
+
+test("sets:area: square feet in State Plane to km², and park share capped at the land", async () => {
+  const { km2, share, SQFT_PER_KM2 } = await import("../src/sets/area");
+  expect(Math.round(SQFT_PER_KM2)).toBe(10763867);
+  expect(km2(SQFT_PER_KM2 * 2.5)).toBe(2.5);
+  expect(share(1, 4)).toBe(0.25);
+  expect(share(5, 4)).toBe(1);
+  expect(share(1, 0)).toBe(0);
+});
+
+test("closures in the last year, open again or not, most recent first", () => {
+  const rows = [{ c: "a", last_closed: "2025-10-01" }, { c: "b", last_closed: null }, { c: "c", last_closed: "2026-03-02" }, { c: "d", last_closed: "2025-11-20" }];
+  expect(recentClosures(rows, "2026-11-15").map((r) => r.c)).toEqual(["c", "d"]);
+});
+
+test("sets:projects: columns by candidate name, never others; BBLs and dates from either DOB system", async () => {
+  const { pick, bblOf, isoDay, jobRow } = await import("../src/sets/projects");
+  expect(pick({ job: ["job_filing_number", "job__"], desc: ["job_description"], nope: ["x"] }, ["job__", "owner_last_name", "job_description"])).toEqual({ job: "job__", desc: "job_description" });
+  expect(bblOf("BROOKLYN", "00123", "7")).toBe("3001230007");
+  expect(bblOf("3", "", "7")).toBeNull();
+  expect(isoDay("03/07/2024")).toBe("2024-03-07");
+  expect(isoDay("2024-03-07T00:00:00.000")).toBe("2024-03-07");
+  const row = jobRow({ borough: "MANHATTAN", block: "16", lot: "180", job: "M00123-I1", type: "New Building", filed: "2025-02-01T00:00:00.000", u1: "120", desc: "  Erect a   12 story building " }, "now")!;
+  expect(row[0]).toBe("1000160180");
+  expect(row[9]).toBe(120);
+  expect(row[11]).toBe("Erect a 12 story building");
+});
+
+test("sets:transit: wait, ride and transfer on a two-line toy schedule", async () => {
+  const { graphOf, travelMatrix, parseCsv } = await import("../src/sets/transit");
+  const csv = (s: string) => parseCsv(s.trim().split("\n").map((l) => l.trim()).join("\n"));
+  const feed = {
+    stops: csv(`stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+      A,A,40.7,-74,1,
+      B,B,40.71,-74,1,
+      C,"C, the end",40.72,-74,1,
+      AN,A,40.7,-74,,A
+      BN,B,40.71,-74,,B
+      CN,C,40.72,-74,,C`),
+    calendar: csv(`service_id,monday\nW,1`),
+    trips: csv(`route_id,trip_id,service_id,direction_id
+      1,t1,W,0
+      1,t2,W,0
+      2,u1,W,0`),
+    // Line 1 every 30 minutes (two trips in the 3-hour window would be 90 min headway; the wait caps at 15).
+    stopTimes: csv(`trip_id,stop_id,arrival_time,departure_time,stop_sequence
+      t1,AN,07:00:00,07:00:00,1
+      t1,BN,07:05:00,07:05:00,2
+      t2,AN,08:00:00,08:00:00,1
+      t2,BN,08:04:00,08:04:00,2
+      u1,BN,07:10:00,07:10:00,1
+      u1,CN,07:20:00,07:20:00,2`),
+    transfers: csv(`from_stop_id,to_stop_id,transfer_type,min_transfer_time\nB,B,2,120`),
+  };
+  const m = travelMatrix(graphOf(feed));
+  const n = m.ids.length;
+  const ix = (id: string) => m.ids.indexOf(id);
+  expect(n).toBe(3);
+  // A to B: wait 15 (capped), ride 4.5 median.
+  expect(m.minutes[ix("A") * n + ix("B")]).toBe(20);
+  // A to C: then change at B (2) and wait for line 2 (15, one trip), ride 10.
+  expect(m.minutes[ix("A") * n + ix("C")]).toBe(47);
+  expect(m.minutes[ix("C") * n + ix("A")]).toBe(255);
 });

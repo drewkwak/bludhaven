@@ -6,7 +6,6 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import palettes from "@bludhaven/ui/palettes.json";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
 import { CompareDossier } from "./Compare";
 import { Breakdown } from "./Breakdown";
@@ -22,13 +21,16 @@ import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
+import { acsRentCap } from "./pumsRent";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
+import { onActivate } from "../../lib/activate";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
+const DistrictRent = lazy(() => import("./DistrictRent").then((m) => ({ default: m.DistrictRent })));
 const EventPlace = lazy(() => import("./EventPlace").then((m) => ({ default: m.EventPlace })));
 
 interface Headline {
@@ -120,8 +122,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
       {ranked ? null : <table {...stylex.props(s.table)}>
         <tbody>
           {rows.map((x, i) => (
-            <tr key={x.id} tabIndex={0} {...stylex.props(s.go, i > 0 && s.ruled)}
-              onClick={() => ev.level === "tract" && onSelect(x.id)} onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
+            <tr key={x.id} tabIndex={ev.level === "tract" ? 0 : undefined} {...stylex.props(s.go, i > 0 && s.ruled)}
+              onClick={() => ev.level === "tract" && onSelect(x.id)} onKeyDown={onActivate(() => ev.level === "tract" && onSelect(x.id))} onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
               <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
               <td {...stylex.props(s.td)}>{label(x.id)}</td>
               <td {...stylex.props(s.td, s.v)}>{count(x.v!)}</td>
@@ -136,12 +138,14 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked }: 
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
 function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
-  r: Resolved; ranked: { id: string; v: number | null }[]; places: Places | undefined; rank?: "top" | "bottom";
+  r: Resolved; ranked: { id: string; v: number | null; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
   const fmt = (v: number) => (ev ? count(v) : amount ? usd(v) : pct(v));
+  // Top-coded medians tie at the cap (lib/rank keeps the tie whole): show the "+", list ten, say how many share it.
+  const capped = ranked.filter((x) => x.capped);
   const evName = ev ? `${ev.catLabel ? `${ev.catLabel.toLowerCase()} ` : ""}${(LAYER_INFO[ev.dataset]?.name ?? ev.dataset).toLowerCase()}` : "";
   const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
@@ -149,22 +153,25 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
         <tbody>
-          {ranked.slice(from).map((x, j) => {
+          {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
             const t0 = places?.tract[x.id];
             return (
               <tr key={x.id} tabIndex={0} {...stylex.props(s.go, j > 0 && s.ruled)} onClick={() => onSelect(x.id)}
-                onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}
+                onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
-                <td {...stylex.props(s.td, s.rk)}>{i + 1}</td>
+                <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
                 <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : x.id}<span {...stylex.props(s.dimText)}> · {t0 ? places?.nta[t0[1]]?.[0] : ""}</span></td>
-                <td {...stylex.props(s.td, s.v)}>{x.v != null ? fmt(x.v) : "–"}</td>
+                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p {...stylex.props(s.mth)}>{from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}</p>
+      <p {...stylex.props(s.mth)}>
+        {capped.length > 1 ? `${count(capped.length)} tracts are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} tracts, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+      </p>
     </div>
   );
 }
@@ -214,7 +221,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
               const tr = places?.tract[x.id];
               return (
                 <tr key={x.id} onClick={() => onSelect(x.id)} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && onSelect(x.id)}>
+                  onKeyDown={onActivate(() => onSelect(x.id))}>
                   <td {...stylex.props(s.td)}>{tr ? `${tr[0].replace("Census tract", "Tract")}, ${places?.nta[tr[1]]?.[0] ?? ""}` : x.id}</td>
                   <td {...stylex.props(s.td, s.v)}>{pct(x.c)}</td>
                 </tr>
@@ -235,7 +242,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
               const v0 = b[r.basis]?.[first];
               return (
                 <tr key={id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id}`)}
-                  onKeyDown={(e) => e.key === "Enter" && onFocus(`borough:${id}`)}>
+                  onKeyDown={onActivate(() => onFocus(`borough:${id}`))}>
                   <td {...stylex.props(s.td)}>{boroughOfGeoid(id) ?? id}</td>
                   <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v) : "–"}</td>
                   <td {...stylex.props(s.td, s.v, s.dimText)}>{v != null && v0 ? pct((v / v0 - 1) * 100) : ""}</td>
@@ -275,21 +282,23 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
   if (!p || !fr || !places) return <Skeleton kind="Census tract" id={id} />;
   const rentBlock = (
     <>
+      <Suspense fallback={null}><DistrictRent level="tract" id={id} /></Suspense>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
           <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+        ) : top ? (
+          <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
         ) : (
           <>
-            Median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}{top ? " or more" : ""}</b> a month
+            In this tract, from the Census tables, median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}</b> a month
             {m != null ? ` (${moeUsd(m, v)}, ${per(r, r.year)})` : ` (${per(r, r.year)})`}
-            {top ? ", the survey's top code, so the true median is higher." : null}
             {!top && a?.change != null ? (
               a.clear ? (
                 <>, <b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation.</>
               ) : (
                 <>, {pct(a.change)} since {per(r, r.from)} after inflation, which is within the margin of error ({"±"} {a.changeMoe?.toFixed(1)}%), so not a clear change.</>
               )
-            ) : !top ? "." : null}
+            ) : "."}
           </>
         )}
       </p>
@@ -311,7 +320,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
           <tbody>
             <tr {...stylex.props(s.go)}>
               <td {...stylex.props(s.td)}>Median rent</td>
-              <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v, m) : "–"}</td>
+              <td {...stylex.props(s.td, s.v)}>{v == null ? "–" : top ? `${usd(acsRentCap(r.year))}+` : usd(v, m)}</td>
               <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
@@ -355,9 +364,9 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <h3 {...stylex.props(s.h3)}><span>Connected</span></h3>
         <table {...stylex.props(s.table)}>
           <tbody>
-            {nta && t0 ? <tr {...stylex.props(s.go)} tabIndex={0} onClick={() => onFocus(`nta:${t0[1]}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${t0[1]}`)}>
+            {nta && t0 ? <tr {...stylex.props(s.go)} tabIndex={0} onClick={() => onFocus(`nta:${t0[1]}`)} onKeyDown={onActivate(() => onFocus(`nta:${t0[1]}`))}>
               <td {...stylex.props(s.td, s.k)}>Inside</td><td {...stylex.props(s.td)}>{nta[0]} <span {...stylex.props(s.dimText)}>· show neighborhood</span></td></tr> : null}
-            <tr {...stylex.props(s.go, s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id.slice(0, 5)}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`borough:${id.slice(0, 5)}`)}>
+            <tr {...stylex.props(s.go, s.ruled)} tabIndex={0} onClick={() => onFocus(`borough:${id.slice(0, 5)}`)} onKeyDown={onActivate(() => onFocus(`borough:${id.slice(0, 5)}`))}>
               <td {...stylex.props(s.td, s.k)}>Inside</td><td {...stylex.props(s.td)}>{t0?.[2] ?? boroughOfGeoid(id)}</td></tr>
             <Similar id={id} r={r} places={places} onSelect={onSelect} />
           </tbody>
@@ -384,7 +393,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
   const ready = !!fr && !!places;
   const lit = ids(brush);
   const row = (x: { id: string; name: string; v: number }, i: number, n: number) => (
-    <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={(e) => e.key === "Enter" && onFocus(`nta:${x.id}`)}>
+    <tr key={x.id} {...stylex.props(s.go, i > 0 && s.ruled)} tabIndex={0} onClick={() => onFocus(`nta:${x.id}`)} onKeyDown={onActivate(() => onFocus(`nta:${x.id}`))}>
       <td {...stylex.props(s.td, s.rk)}>{n}</td>
       <td {...stylex.props(s.td)}>{x.name}<span {...stylex.props(s.dimText)}> · {places?.nta[x.id]?.[1]}</span></td>
       <td {...stylex.props(s.td, s.v)}>{fmt(x.v)}</td>
@@ -523,9 +532,12 @@ function AreaDossier({ r, fr, places, id, selIndex, nav, baseYear, tractEntry, e
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
+      {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>
-        {a.value == null ? <>No published median for {per(r, r.year)}.</> : (
-          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}{a.top ? " or more" : ""}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
+        {a.value == null ? <>No published median for {per(r, r.year)}.</> : a.top ? (
+          <>The median gross rent here is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): at the survey's cap, so the true median is higher.</>
+        ) : (
+          <>Median gross rent is <b {...stylex.props(s.b)}>{usd(a.value, a.moe)}</b> a month{a.moe != null ? ` (${moeUsd(a.moe, a.value)}, ${per(r, r.year)})` : ""}.
             {a.change != null ? <> {a.clear ? "It changed " : "Its change of "}<b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation{a.clear ? "." : " is within the margin of error."}</> : null}</>
         )}
       </p>
@@ -631,5 +643,3 @@ const s = stylex.create({
   skShort: { width: "45%" },
   a: { color: color.fg2, textDecoration: "none", ":hover": { color: color.fg, textDecoration: "underline" } },
 });
-
-void palettes;

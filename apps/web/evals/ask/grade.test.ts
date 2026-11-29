@@ -39,6 +39,13 @@ describe("Ask-3 grading", () => {
     // One half of a split neighborhood still counts.
     expect(grade(cat, c, { ...view({ dataset: "dcwp", cat: "trd" }, c.q), search: { ...view({ dataset: "dcwp", cat: "trd" }, c.q).search, focus: "nta:BK0302" } }).ok).toBe(true);
   });
+  test("a compare view passes when the asked place is any of the selected places", () => {
+    const c = byQ("smoke shops in Bed-Stuy");
+    const both = view({ dataset: "dcwp", cat: "trd", places: ["Bushwick (West)", "Bedford-Stuyvesant (West)"] }, c.q);
+    expect(grade(cat, c, both).ok).toBe(true);
+    const other = view({ dataset: "dcwp", cat: "trd", places: ["Brooklyn", "Bronx"] }, c.q);
+    expect(grade(cat, c, other).ok).toBe(false);
+  });
   test("refusals and alternates", () => {
     const pizza = byQ("best pizza in NY");
     expect(grade(cat, pizza, { refusal: "advice" }).ok).toBe(true);

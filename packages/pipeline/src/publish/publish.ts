@@ -50,7 +50,7 @@ export async function readControl(store: Store, dataset: string) {
 }
 
 /** Write the dataset manifest (after its files are uploaded), point the dataset at it, rebuild the root. */
-export async function publishDataset(store: Store, m: Omit<DatasetManifest, "schema_version" | "version">) {
+export async function publishDataset(store: Store, m: Omit<DatasetManifest, "schema_version" | "version">, opts: { rebuild?: boolean } = {}) {
   const draft = { schema_version: MANIFEST_SCHEMA_VERSION, ...m };
   const version = newVersion(enc(draft));
   const manifest = decodeDataset({ ...draft, version }); // fails loudly on a bad manifest
@@ -68,7 +68,8 @@ export async function publishDataset(store: Store, m: Omit<DatasetManifest, "sch
     controlKey(m.dataset),
     enc({ current: version, history: [...(prev?.history ?? []), version], paused: false } satisfies Control),
   );
-  await rebuildRoot(store);
+  // A batch (the quality step) publishes many datasets and rebuilds the root once at the end.
+  if (opts.rebuild !== false) await rebuildRoot(store);
   return version;
 }
 
@@ -103,6 +104,8 @@ export async function rebuildRoot(store: Store) {
       if (!m) continue;
       if (v === c.current)
         datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };
+      // Quality corrections (ADR 0019) only add flags and metadata; they are not news.
+      if (m.changes.kind === "correction" && m.changes.summary.startsWith("Quality:")) continue;
       log.push({
         at: m.refreshed_at,
         kind: "data",

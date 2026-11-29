@@ -1,0 +1,87 @@
+// "Where are new apartments being built?" (usefulness Q24): neighborhoods by net new apartments over
+// the last five full years, from City Planning's Housing Database (class A units proposed minus those
+// that were there, so demolitions count against). Market-rate and affordable alike. Each row has the
+// new homes per 1,000 existing beside. Rows map the neighborhood.
+import * as stylex from "@stylexjs/stylex";
+import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
+import type { Boot } from "../../lib/boot";
+import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
+import { railScale } from "../../lib/rail";
+import type { Nav } from "../shell/Workspace";
+import { Answer, num, Rail, s } from "./Answer";
+import { WorthKnowing } from "./WorthKnowing";
+
+const DS = "housing-database-project-level";
+const SHOWN = 12;
+const YEARS = 5;
+const COLS = "20px minmax(0,1fr) 112px";
+const val = (c: Cube, year: number, i: number, scale: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : v * scale; };
+
+export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
+  const d = useAsync(async () => {
+    const [m, pm] = await Promise.all([loadManifest(boot.root, boot.datasets, DS), loadManifest(boot.root, boot.datasets, "pluto")]);
+    // Net units when the build has them; else new-building jobs, counted.
+    const units = m?.cubes[`${DS}.nta.2020.net_units`];
+    const e = units ?? m?.cubes[`${DS}.nta.2020.new-building`];
+    const path = e && (e.series.nominal ?? Object.values(e.series)[0]);
+    if (!e || !path) return null;
+    const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+    const now = new Date().getFullYear();
+    const full = c.years.map((y) => y.year).filter((y) => y < now);
+    const win = full.slice(-YEARS);
+    const he = pm?.cubes["pluto.nta.2020.units_res"], hp = he && (he.series.nominal ?? Object.values(he.series)[0]);
+    const homes = he && hp ? { ids: await loadIds(he.ids), c: await loadCube(hp), scale: he.scale ?? 1 } : undefined;
+    const hy = homes?.c.years[homes.c.years.length - 1]?.year;
+    const rows = ids.flatMap((id, i) => {
+      if (!places?.nta[id]) return [];
+      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1), 0);
+      const h = homes && hy != null ? val(homes.c, hy, homes.ids.indexOf(id), homes.scale) : 0;
+      return n > 0 ? [{ id, n, per: h >= 500 ? (n * 1000) / h : null }] : [];
+    }).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
+    const city = rows.reduce((a, r) => a + r.n, 0);
+    return { rows, units: !!units, from: win[0]!, to: win[win.length - 1]!, city, scale: railScale(rows.map((r) => r.n)) };
+  }, [!!places]).data;
+  const name = (id: string) => places?.nta[id]?.[0] ?? id;
+  const go = (id: string) => nav({ layers: [DS as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
+  const shown = d?.rows.slice(0, SHOWN) ?? [];
+  const top = shown[0];
+  const what = d?.units ? "net new apartments" : "new-building jobs";
+  return (
+    <Answer
+      label="Where new apartments are built"
+      kick={`Rank · ${what} · neighborhoods${d ? ` · ${d.from}–${d.to}` : ""}`}
+      headline={top && d ? <>{name(top.id)} added the most {what} from {d.from} to {d.to}: {count(Math.round(top.n))}{d.city ? `, ${Math.round((top.n / d.city) * 100)}% of the city's ${count(Math.round(d.city))}` : ""}{top.per != null ? `, or ${num(top.per)} for every 1,000 homes already there` : ""}.</> : "Where new apartments are being built"}
+      lede={d === undefined ? "Reading City Planning's Housing Database…" : d === null ? "The Housing Database isn't published yet."
+        : d.units ? `Class A apartments each job proposes minus those that were there, summed by neighborhood over ${d.from}–${d.to}, so a demolition counts against. Market-rate and affordable alike. Each rail is every neighborhood with new homes: the notch is the median.`
+        : `New-building jobs in City Planning's Housing Database, ${d.from}–${d.to}, by neighborhood: a count of buildings, not apartments, until the next data build adds unit counts.`}
+      note={d ? "A job counts in the year City Planning dates it; some are permitted but not yet finished, and a few never are. Affordable housing starts are their own dataset." : undefined}
+      next={top && ask ? [
+        { label: `Map ${name(top.id)}`, go: () => go(top.id) },
+        { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },
+      ] : undefined}
+    >
+      {shown.length && d ? (
+        <>
+          <ol {...stylex.props(s.rows)}>
+            {shown.map((r, i) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.n)}>{i + 1}</span>
+                  <span {...stylex.props(s.who)}>
+                    <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>
+                    <span {...stylex.props(s.sub)}>{places?.nta[r.id]?.[1]}{r.per != null ? ` · ${num(r.per)} per 1,000 homes` : ""}</span>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val, i === 0 && s.strong)}>{count(Math.round(r.n))}</span>
+                    <Rail scale={d.scale} value={r.n} strong={i === 0} title={`${count(Math.round(r.n))} ${what}`} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {top ? <WorthKnowing level="nta" id={top.id} name={name(top.id)} boot={boot} nav={nav} skip={new Set([DS, `${DS}.new-building`])} lead={`Also true of ${name(top.id)}:`} /> : null}
+        </>
+      ) : null}
+    </Answer>
+  );
+}

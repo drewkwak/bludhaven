@@ -56,14 +56,14 @@ function gradeExpect(cat: AskCatalog, e: Expect, o: Outcome): Omit<Grade, "unbou
     else if (!matching.some((c) => c.key === s.cat)) why.push(`cat ${s.cat ?? "all"} ≠ ~${e.cat}`);
   }
   if (e.place !== undefined) {
-    const got = s.focus ?? s.sel[0];
+    // A compare view selects several places ("now compare with Crown Heights" from Bed-Stuy keeps
+    // Bed-Stuy first): the asked place passes when it is the focus or any of the selected places.
+    const gots = [s.focus ?? s.sel[0], ...(s.sel.length > 1 ? s.sel.slice(1) : [])];
     const gold = e.place === null ? undefined : placeId(cat, e.place);
-    if (gold !== got) {
-      // A multi-NTA neighborhood ("nta:A+B") also passes when the answer focuses on one of its parts.
-      const parts = gold?.replace(/^nta:/, "").split("+") ?? [];
-      const gotParts = got?.replace(/^nta:/, "").split("+") ?? [];
-      if (!(gold?.startsWith("nta:") && got?.startsWith("nta:") && gotParts.every((p) => parts.includes(p)))) why.push(`place ${got ?? "none"} ≠ ${gold ?? "none"}`);
-    }
+    // A multi-NTA neighborhood ("nta:A+B") also passes when the answer focuses on one of its parts.
+    const parts = gold?.replace(/^nta:/, "").split("+") ?? [];
+    const hit = (got: string | undefined) => gold === got || (!!gold?.startsWith("nta:") && !!got?.startsWith("nta:") && got.replace(/^nta:/, "").split("+").every((p) => parts.includes(p)));
+    if (!gots.some(hit)) why.push(`place ${gots[0] ?? "none"} ≠ ${gold ?? "none"}`);
   }
   if ((s.rank ?? undefined) !== e.rank) why.push(`rank ${s.rank ?? "none"} ≠ ${e.rank ?? "none"}`);
   if (nycha !== e.nycha) why.push(`nycha ${nycha ?? "none"} ≠ ${e.nycha ?? "none"}`);

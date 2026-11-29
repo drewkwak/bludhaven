@@ -2,6 +2,10 @@
 import type { LaneKey, Lot } from "@bludhaven/schema/building";
 import type { NetworkFile, NetworkKey } from "@bludhaven/schema/owners";
 import type { Stand } from "./stand";
+import type { StandoutLevel } from "@bludhaven/schema";
+
+/** Worth knowing (ADR 0018) for one place: what clears the bar, already worded on the server. */
+export interface Worth { level: StandoutLevel; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
 
 export type PlaceKind = "tract" | "nta" | "zip";
 
@@ -38,6 +42,10 @@ export interface BuildingView {
   block?: [bbl: string, address: string | null, units: number | null][];
   /** The owner network the lot is in (ADR 0013), if any. */
   network?: NetworkSummary | null;
+  /** Worth knowing about the lot's tract. */
+  worth?: Worth | null;
+  /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
+  map?: string | null;
   meta: {
     set: string; plutoAsOf: string | null; owners: boolean; lots: number; lanes: LaneMeta[]; refreshed: string;
     /** Lane measures in this build (ADR 0017); hpdviol.open carries the time its snapshot was pulled. Absent in older builds. */
@@ -78,6 +86,9 @@ export interface PlaceView {
   borough?: string | null;
   /** Places to link to: tracts in the same neighborhood, neighborhoods nearby, nearby ZIPs. */
   nearby?: { kind: PlaceKind; id: string; name: string; sub?: string }[];
+  worth?: Worth | null;
+  /** The place map's URL (/placemap.svg), when the basemap and the place's tiles are published. */
+  map?: string | null;
 }
 
 /** A building page's view of its owner network: who, how big, and what links this lot. */

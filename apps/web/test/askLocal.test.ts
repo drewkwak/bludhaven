@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -64,7 +64,9 @@ describe("safety ranks", () => {
   test("ranks places on several measures per resident", () => {
     const q = safetyQuery("Safest neighborhoods for families")!;
     expect(q.op).toBe("rank");
-    expect(q.measures.length).toBe(3);
+    // Three ranked measures; for families, park land and schools ride beside.
+    expect(q.measures.map((m) => ("dataset" in m ? m.dataset : ""))).toEqual(["nypd", "shootings", "collisions", "area", "schools"]);
+    expect(safetyQuery("Safest neighborhoods")!.measures.length).toBe(3);
     expect(q.norm).toEqual({ kind: "per", denominator: "residents" });
     expect(multiRanked(q, "Safest neighborhoods for families")).toMatchObject({ dir: "low", level: "nta" });
     expect(multiRanked(q, "Most dangerous ZIP codes")).toMatchObject({ dir: "high", level: "zip" });
@@ -99,5 +101,39 @@ describe("intersectionQuery", () => {
     expect(intersectionQuery("Where are pedestrians hit most?")?.measures).toEqual([{ dataset: "intersections", cat: "ped" }]);
     expect(intersectionQuery("Where can I park my bike?")).toBeUndefined();
     expect(intersectionQuery("Does a new bike lane reduce crashes?")).toBeUndefined();
+  });
+});
+
+describe("responseQuery", () => {
+  test("311 time to close", () => {
+    expect(responseQuery("Where do 311 complaints go unanswered longest?")?.measures).toEqual([{ dataset: "311x", cat: "days_open" }]);
+    expect(responseQuery("Which neighborhoods wait longest for noise complaints to be closed?", [{ key: "noise", label: "Noise", total: 1 }, { key: "street-condition", label: "Street Condition", total: 1 }])?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
+    expect(responseQuery("Where are the most 311 complaints about noise?")).toBeUndefined();
+    expect(responseQuery("how long do loud music requests take to close", [{ key: "noise", label: "Noise", total: 1 }])?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
+  });
+});
+
+describe("landlord follow-ups", () => {
+  test("every follow-up the landlord answer offers routes to its own measure", async () => {
+    const { landlordMeasure } = await import("../src/lib/askLocal");
+    expect(landlordMeasure("which landlords have the most tenant complaints")).toBe("hpdcomp");
+    expect(landlordMeasure("which landlords have the most housing court cases")).toBe("litig");
+    expect(landlordMeasure("which landlords have the most evictions")).toBe("evict");
+    expect(landlordMeasure("which landlords have the most dob violations")).toBe("dobviol");
+    expect(landlordMeasure("which landlords have the most ecb violations")).toBe("ecb");
+    expect(landlordMeasure("worst landlords by hpd violations")).toBe("hpdviol");
+  });
+});
+
+describe("strange patterns and what changed", () => {
+  test("weirdest pattern goes to the city's standouts; my neighborhood does not", async () => {
+    const { strangeQuery, changedQuestion } = await import("../src/lib/askLocal");
+    expect(strangeQuery("What's the weirdest pattern in the data?")?.measures[0]).toEqual({ dataset: "standouts" });
+    expect(strangeQuery("show me something surprising")).toBeDefined();
+    expect(strangeQuery("What's unusual about my neighborhood right now?")).toBeUndefined();
+    expect(strangeQuery("rent in Astoria")).toBeUndefined();
+    expect(changedQuestion("What changed in NYC this month?")).toBe(true);
+    expect(changedQuestion("what's new")).toBe(true);
+    expect(changedQuestion("has this building changed owners")).toBe(false);
   });
 });

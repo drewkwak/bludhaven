@@ -126,9 +126,9 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
         clear={primary || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />
       {overlay && !primary ? <Chip k="With" label={LAYER_INFO[overlay]!.name.toLowerCase()} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
-      <Chip k="Where" label={focusName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+      <Chip k="Where" give label={focusName ?? `all five boroughs, by ${LEVEL_WORD[r.info.level] ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : undefined} />
-      <Chip k="When" label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
+      <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
         { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
@@ -163,14 +163,14 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
 }
 
 /** One chip: a key word, the value as a button that opens its menu, and a remove ×. */
-function Chip({ k, label, sections, filter, clear }: {
-  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void;
+function Chip({ k, label, sections, filter, clear, keep, give }: {
+  k: string; label: ReactNode; sections: (filter: string) => Section[]; filter?: string; clear?: () => void; keep?: boolean; give?: boolean;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const has = sections("").some((x) => x.items.length) || !!filter;
   return (
-    <span {...stylex.props(s.chip)}>
+    <span {...stylex.props(s.chip, keep && s.keep, give && s.give)}>
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
         onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{label}</button>
@@ -246,19 +246,27 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: `translateY(-4px) scale(${motion.popScale})` }, to: { opacity: 1, transform: "none" } });
 
+// The bar's own width below which the "or ask in your own words" hint gives way to the chips. tokens-allow: one bar's breakpoint.
+const LENS_NO_HINT = "@container lens (max-width: 839.98px)";
+
 const s = stylex.create({
+  // When the chips don't fit, the long values (a place's name, "all five boroughs, by …") shorten
+  // with an ellipsis, the hint drops out, and the When chip keeps its full text.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
-    minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm },
-  chip: { display: "inline-flex", alignItems: "center", flex: "none", height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
+    minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
+    containerName: "lens" },
+  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
-  k: { color: color.fg3 },
-  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, fontSize: t.sm, maxWidth: "22ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  keep: { flexShrink: 0 },
+  give: { flexShrink: 6 },
+  k: { color: color.fg3, flexShrink: 0 },
+  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
-  x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
+  x: { flexShrink: 0, borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "18px", height: "20px", color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none" },
+  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", display: { default: "block", [LENS_NO_HINT]: "none" } },
   menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",

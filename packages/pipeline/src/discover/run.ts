@@ -18,7 +18,7 @@ import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 import { TIER1_SOURCES } from "../sources/points/sources";
 import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
-import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
+import { anomaly, balancing, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
 import { selectFamily } from "./select";
 
 /**
@@ -234,7 +234,7 @@ export async function discover() {
     families.data_change = { tested: 0, discovered: steps.length, confirmed: steps.length };
 
     // Many places shifting in the same month is a record-keeping change, not many stories.
-    const held = new Set<string>();
+    const held = new Set<string>(), drift = new Set<string>();
     const cluster = new Map<string, (Test & { q: number })[]>();
     for (const t of passed.changepoint!) {
       const key = `${t.dataset}|${t.measure}`;
@@ -255,6 +255,12 @@ export async function discover() {
               held.add(`${key}|${t.geo_id}`);
               held.add(`${key}|${u.geo_id}`);
             }
+      // Or drifting over two years from several places to one in the same borough.
+      if (ts[0]!.level === "nta")
+        for (const b of new Set(ts.map((t) => t.geo_id.slice(0, 2)))) {
+          const inB = ts.filter((t) => t.geo_id.slice(0, 2) === b);
+          for (const id of balancing(inB.map((t) => ({ id: t.geo_id, dir: t.c.dir, at: at(t), excess: t.c.observed - t.c.expected })))) drift.add(`${key}|${id}`);
+        }
       for (const s of steps.filter((s) => `${s.dataset}|${s.measure}` === key))
         for (const t of ts) if (Math.abs(at(t) - (Number(s.since!.slice(0, 4)) * 12 + Number(s.since!.slice(5)) - 1)) <= 1) held.add(`${key}|${t.geo_id}`);
     }
@@ -292,7 +298,7 @@ export async function discover() {
       };
     };
     const cps = new Map<string, Test & { q: number }>();
-    for (const t of passed.changepoint!) if (!held.has(`${t.dataset}|${t.measure}|${t.geo_id}`) && kept("changepoint", t)) { cps.set(`${t.dataset}|${t.measure}|${t.geo_id}`, t); fresh.push(toFresh("changepoint", t)); }
+    for (const t of passed.changepoint!) if (!held.has(`${t.dataset}|${t.measure}|${t.geo_id}`) && !drift.has(`${t.dataset}|${t.measure}|${t.geo_id}`) && kept("changepoint", t)) { cps.set(`${t.dataset}|${t.measure}|${t.geo_id}`, t); fresh.push(toFresh("changepoint", t)); }
     for (const t of passed.anomaly!) {
       if (!kept("anomaly", t)) continue;
       // A recent shift already tells the anomaly's story.
@@ -308,7 +314,7 @@ export async function discover() {
     const ver = await publishFindings(store, checkFindingsFile(file));
     const n = (s: Finding["status"]) => findings.filter((f) => f.status === s).length;
     log(`discover: ${families.anomaly?.tested ?? 0} anomaly and ${families.changepoint?.tested ?? 0} changepoint tests; ` +
-      `${families.anomaly?.confirmed ?? 0} + ${families.changepoint?.confirmed ?? 0} held, ${held.size} held back as data changes, ${boroWide.size} as borough-wide, ${returned.size} as returns to an older level, ${steps.length} citywide jumps; ` +
+      `${families.anomaly?.confirmed ?? 0} + ${families.changepoint?.confirmed ?? 0} held, ${held.size} held back as data changes, ${drift.size} as drift within a borough, ${boroWide.size} as borough-wide, ${returned.size} as returns to an older level, ${steps.length} citywide jumps; ` +
       `${n("published")} published, ${n("review")} for review (${paths.work("findings", "review.md")}), ${n("retired")} retired; ${ver}`);
     for (const f of findings.filter((f) => f.status !== "retired").slice(0, 5)) log(`  ${f.status}: ${f.text} (since ${f.since ? monthWords(f.since) : f.from})`);
   } finally {

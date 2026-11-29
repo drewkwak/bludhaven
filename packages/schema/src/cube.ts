@@ -25,7 +25,16 @@ export const CubeFlag = {
   noEstimate: 2,
   crosswalked: 4,
   derived: 8,
+  /** C13: the estimate's margin is too wide, or its base too small, to rank on. */
+  unreliable: 16,
+  /** C13: kept on the map but held out of ranks (a pileup, a one-off burst, an implausible record). */
+  held: 32,
 } as const;
+
+/** Flags that keep an area out of a rank. Top-coded areas still rank, as ties at the cap. */
+export const RANK_HOLD = CubeFlag.noEstimate | CubeFlag.unreliable | CubeFlag.held;
+/** Whether an area with these flags may be ranked (C13, ADR 0019). */
+export const rankable = (flags: number) => (flags & RANK_HOLD) === 0;
 
 export interface CubeYear {
   year: number;

@@ -2,6 +2,9 @@
 // session, and saved cases, kept in this browser only. Nothing leaves the device.
 import { useSyncExternalStore } from "react";
 
+/** Orders [key, value] pairs by key, so two views compare equal whatever order they were built in. */
+export const byKey = (a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+
 export interface CaseStep {
   at: number;
   /** Plain words for the view: "HPD violations · Bushwick · 2024". */
@@ -54,7 +57,7 @@ export function useCase(): State {
 }
 
 const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
-  const strip = (x: Record<string, unknown>) => JSON.stringify(Object.entries(x).filter(([k]) => !["z", "pitch", "bearing", "rail", "view"].includes(k)).sort());
+  const strip = (x: Record<string, unknown>) => JSON.stringify(Object.entries(x).filter(([k]) => !["z", "pitch", "bearing", "rail", "view"].includes(k)).sort(byKey));
   return strip(a) === strip(b);
 };
 

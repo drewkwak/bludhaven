@@ -3,66 +3,83 @@
 // index. Each row names the network, its size and its count, and opens its page. Small owners are
 // never ranked: one bad building is not a pattern, and a person's home is not a landlord.
 import * as stylex from "@stylexjs/stylex";
-import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
-import { motion } from "@bludhaven/ui/tokens/motion.stylex";
-import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count } from "@bludhaven/schema/format";
-import { monthOf } from "@bludhaven/schema/building";
+import { blockOf, monthOf, type BlockFile, type Lot } from "@bludhaven/schema/building";
+import type { NetworkFile } from "@bludhaven/schema/owners";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
+import { railScale } from "../../lib/rail";
 import { networkTitle } from "../owners/words";
 import { standingOf } from "../../lib/landlords";
+import { worstLots } from "../../lib/lotLane";
+import { titleCase } from "./failing";
+import { Answer, Rail, s } from "./Answer";
 
 type Row = [id: string, name: string, lots: number, homes: number, count: number, per100: number, office?: 1];
 interface TopFile { measures: string[]; min_homes: number; window_months: number; from: number; to: number; top: Record<string, Row[]> }
+type Dist = { dist: Record<string, number[]> };
 
-const WHAT: Record<string, [title: string, unit: string]> = {
-  hpdviol: ["HPD housing code violations", "violations"],
-  hpdcomp: ["HPD complaints from tenants", "complaints"],
-  litig: ["Housing court cases brought by tenants or HPD", "cases"],
-  evict: ["Executed evictions", "evictions"],
-  dobviol: ["DOB violations", "violations"],
-  ecb: ["ECB violations", "violations"],
+const WHAT: Record<string, [title: string, unit: string, ask: string]> = {
+  hpdviol: ["HPD housing code violations", "violations", "worst landlords by hpd violations"],
+  hpdcomp: ["HPD complaints from tenants", "complaints", "which landlords have the most tenant complaints"],
+  litig: ["Housing court cases brought by tenants or HPD", "cases", "which landlords have the most housing court cases"],
+  evict: ["Executed evictions", "evictions", "which landlords have the most evictions"],
+  dobviol: ["DOB violations", "violations", "which landlords have the most dob violations"],
+  ecb: ["ECB violations", "violations", "which landlords have the most ecb violations"],
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = (m: number) => { const x = monthOf(m); return `${MONTHS[x.month - 1]} ${x.year}`; };
 const SHOWN = 15;
+const COLS = "20px minmax(0,1fr) 112px";
+const per = (v: number) => v.toFixed(v >= 10 ? 0 : 1);
+/** The network's largest lots read for its worst buildings: block files are fetched per lot's block. */
+const WORST_OF = 60;
+const WORST_SHOWN = 5;
+const WORST_COLS = "minmax(0,1fr) 64px";
+const st2 = stylex.create({ h: { margin: "14px 0 4px" } });
 
-export function LandlordRank({ measure, boot }: { measure: string; boot: Boot }) {
+export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Boot; ask?: (q: string) => void }) {
   const f = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "landlords");
-    return m?.files?.top ? pubJson<TopFile>(m.files.top) : null;
-  }, []).data;
+    if (!m?.files?.top) return null;
+    const [top, dist] = await Promise.all([pubJson<TopFile>(m.files.top), m.files.dist ? pubJson<Dist>(m.files.dist).catch(() => null) : null]);
+    return { ...top, q: dist?.dist[measure] };
+  }, [measure]).data;
   const rows = f?.top[measure] ?? [];
-  const [title, unit] = WHAT[measure] ?? [measure, "records"];
-  const max = Math.max(...rows.slice(0, SHOWN).map((r) => r[5]), 1e-9);
+  const [title, unit] = WHAT[measure] ?? [measure, "records", ""];
+  const scale = railScale(f?.q ?? rows.map((r) => r[5]));
+  const top = rows[0];
   return (
-    <section aria-label="Landlords ranked" {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>Landlords ranked</p>
-      <h2 {...stylex.props(s.title)}>{title} per 100 homes</h2>
-      {f ? (
-        <p {...stylex.props(s.lede)}>
-          Owner networks with {count(f.min_homes)} or more homes, {mon(f.from)} to {mon(f.to)}. A network is every building linked by the
-          same owner names, business addresses or registration contacts on HPD filings.
-        </p>
-      ) : <p {...stylex.props(s.lede)}>{f === null ? "The landlords index isn't published yet." : "Reading the landlords index…"}</p>}
-      <ol {...stylex.props(s.rows)}>
-        {rows.slice(0, SHOWN).map((r, i) => (
-          <li key={r[0]}>
-            <a href={`/o/${r[0]}`} {...stylex.props(s.row)}>
-              <span {...stylex.props(s.n)}>{i + 1}</span>
-              <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
-              <span {...stylex.props(s.val, i === 0 && s.strong)}>{r[5].toFixed(r[5] >= 10 ? 0 : 1)}</span>
-              <span {...stylex.props(s.sub)}>{count(r[4])} {unit} · {count(r[3])} homes in {count(r[2])} {r[2] === 1 ? "building" : "buildings"}</span>
-              <span {...stylex.props(s.track)} aria-hidden="true"><i {...stylex.props(s.bar, i === 0 && s.barFirst)} style={{ inlineSize: `${(r[5] / max) * 100}%` }} /></span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      {f ? <p {...stylex.props(s.note)}>Counts are public records, not findings of fault: a violation is HPD's, a case is filed, not decided. Larger networks have more buildings to be cited; the rate per home evens that out.</p> : null}
-    </section>
+    <Answer
+      label="Landlords ranked"
+      kick={`Rank · landlord networks · per 100 homes${f ? ` · ${mon(f.from)} to ${mon(f.to)}` : ""}`}
+      headline={top && f ? <>{networkTitle(top[1], top[6] === 1)} has the most {unit} per home of any large landlord: {per(top[5])} per 100 homes.</> : `${title} per 100 homes`}
+      lede={f ? `${title} per 100 homes, for owner networks with ${count(f.min_homes)} or more homes. A network is every building linked by the same owner names, business addresses or registration contacts on HPD filings. Each rail is every such network: the notch is the median.`
+        : f === null ? "The landlords index isn't published yet." : "Reading the landlords index…"}
+      note={f ? "Counts are public records, not findings of fault: a violation is HPD's, a case is filed, not decided. Larger networks have more buildings to be cited; the rate per home evens that out." : undefined}
+      next={f && ask ? Object.entries(WHAT).filter(([k]) => k !== measure && f.measures.includes(k)).slice(0, 3).map(([, [t, , q]]) => ({ label: t.replace(/ from tenants| brought by tenants or HPD/, ""), go: () => ask(q) })) : undefined}
+    >
+      {rows.length ? (
+        <ol {...stylex.props(s.rows)}>
+          {rows.slice(0, SHOWN).map((r, i) => (
+            <li key={r[0]}>
+              <a href={`/o/${r[0]}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(s.n)}>{i + 1}</span>
+                <span {...stylex.props(s.who)}>
+                  <span {...stylex.props(s.name, i === 0 && s.strong)}>{networkTitle(r[1], r[6] === 1)}</span>
+                  <span {...stylex.props(s.sub)}>{count(r[4])} {unit} · {count(r[3])} homes in {count(r[2])} {r[2] === 1 ? "building" : "buildings"}</span>
+                </span>
+                <span {...stylex.props(s.cell)}>
+                  <span {...stylex.props(s.val, i === 0 && s.strong)}>{per(r[5])}</span>
+                  <Rail scale={scale} value={r[5]} strong={i === 0} title={`${per(r[5])} ${unit} per 100 homes`} />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </Answer>
   );
 }
 
@@ -76,74 +93,73 @@ export function LandlordStanding({ id, measure, boot }: { id: string; measure: s
     if (!m?.files?.top || !m.files.dist || !m.files.stats) return null;
     const [top, dist, stats, net] = await Promise.all([
       pubJson<TopFile>(m.files.top),
-      pubJson<{ dist: Record<string, number[]> }>(m.files.dist),
+      pubJson<Dist>(m.files.dist),
       pubJson<Record<string, number[]>>(`${m.files.stats}${id.slice(0, 2)}.json`).catch(() => null),
-      o?.files?.networks ? pubJson<{ name: string; office?: boolean }>(`${o.files.networks}${id}.json`).catch(() => null) : null,
+      o?.files?.networks ? pubJson<NetworkFile>(`${o.files.networks}${id}.json`).catch(() => null) : null,
     ]);
-    return { top, st: standingOf(stats?.[id], top.measures, measure, dist.dist[measure], top.min_homes), net };
+    const q = dist.dist[measure];
+    return { top, st: standingOf(stats?.[id], top.measures, measure, q, top.min_homes), net, scale: q ? railScale(q) : null };
   }, [id, measure]).data;
-  const [title, unit] = WHAT[measure] ?? [measure, "records"];
+  // Its worst buildings on the same measure and months, from the block files of its largest lots.
+  const worst = useAsync(d?.net?.lots?.length ? async () => {
+    const bm = await loadManifest(boot.root, boot.datasets, "buildings");
+    if (!bm?.files?.lots) return null;
+    const mine = d.net!.lots.slice(0, WORST_OF).map((l) => l[0]);
+    const blocks = await Promise.all([...new Set(mine.map(blockOf))].map((b) => pubJson<BlockFile>(`${bm.files!.lots}${b}.json`).catch(() => null)));
+    const lots: Record<string, Lot> = {};
+    for (const b of blocks) for (const k of mine) if (b?.lots[k]) lots[k] = b.lots[k]!;
+    return { rows: worstLots(lots, measure, d.top.from, d.top.to), read: Object.keys(lots).length, of: d.net!.n };
+  } : null, [id, measure, d?.net?.id]).data;
+  const [title, unit] = WHAT[measure] ?? [measure, "records", ""];
   const name = d?.net ? networkTitle(d.net.name, d.net.office === true) : "This landlord";
   const st = d?.st;
   const rank = d ? (d.top.top[measure] ?? []).findIndex((r) => r[0] === id) : -1;
+  const word = st?.pct == null ? "" : st.pct >= 90 ? "among the worst tenth of" : st.pct >= 75 ? "worse than most" : st.pct <= 25 ? "better than most" : "about typical for";
   return (
-    <section aria-label="Landlord standing" {...stylex.props(s.panel)}>
-      <p {...stylex.props(s.kick)}>This building's landlord</p>
-      <h2 {...stylex.props(s.title)}><a href={`/o/${id}`} {...stylex.props(s.link)}>{name}</a></h2>
-      {d === undefined ? <p {...stylex.props(s.lede)}>Reading the landlords index…</p>
-        : !st ? <p {...stylex.props(s.lede)}>{d === null ? "The landlords index isn't published yet." : "This network has no record in the landlords index."}</p>
-        : (
-          <>
-            <p {...stylex.props(s.lede)}>
-              {count(st.homes)} homes in {count(st.lots)} {st.lots === 1 ? "building" : "buildings"}. {title}, {mon(d!.top.from)} to {mon(d!.top.to)}:
-            </p>
-            <p {...stylex.props(s.big)}>
-              <span {...stylex.props(s.bigV)}>{st.per100.toFixed(st.per100 >= 10 ? 0 : 1)}</span> per 100 homes
-              <span {...stylex.props(s.sub)}> · {count(st.count)} {unit}</span>
-            </p>
-            {st.ranked && st.pct != null ? (
-              <>
-                <span {...stylex.props(s.rail)} aria-hidden="true"><i {...stylex.props(s.dot)} style={{ insetInlineStart: `${st.pct}%` }} /></span>
-                <p {...stylex.props(s.lede)}>
-                  Higher than {st.pct}% of landlord networks with {count(d!.top.min_homes)} or more homes. The typical one has{" "}
-                  {st.median != null ? st.median.toFixed(1) : "–"} per 100 homes.
-                  {rank >= 0 ? ` It is number ${rank + 1} of all of them.` : ""}
-                </p>
-              </>
-            ) : <p {...stylex.props(s.lede)}>Networks with fewer than {count(d!.top.min_homes)} homes are not ranked: a few buildings can't show a pattern.</p>}
-            <p {...stylex.props(s.note)}>A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and <a href={`/o/${id}`} {...stylex.props(s.link)}>its page</a> shows the evidence. Counts are public records, not findings of fault.</p>
-          </>
-        )}
-    </section>
+    <Answer
+      label="Landlord standing"
+      kick="Profile · this building's landlord"
+      headline={<><a href={`/o/${id}`} {...stylex.props(s.link)}>{name}</a>{st?.ranked && word ? ` is ${word} large landlords on ${unit}.` : ""}</>}
+      lede={d === undefined ? "Reading the landlords index…" : !st ? (d === null ? "The landlords index isn't published yet." : "This network has no record in the landlords index.")
+        : `${count(st.homes)} homes in ${count(st.lots)} ${st.lots === 1 ? "building" : "buildings"}. ${title}, ${mon(d!.top.from)} to ${mon(d!.top.to)}:`}
+      note={st ? <>A network joins buildings by shared owner names, business addresses or registration contacts on HPD filings; a link can be wrong, and <a href={`/o/${id}`} {...stylex.props(s.link)}>its page</a> shows the evidence. Counts are public records, not findings of fault.</> : undefined}
+    >
+      {st && d ? (
+        <>
+          <p {...stylex.props(s.big)}>
+            <span {...stylex.props(s.bigV)}>{per(st.per100)}</span> per 100 homes
+            <span {...stylex.props(s.sub)}> · {count(st.count)} {unit}</span>
+          </p>
+          {st.ranked && st.pct != null ? (
+            <>
+              {d.scale ? <span {...stylex.props(s.railWide)}><Rail scale={d.scale} value={st.per100} strong title={`${per(st.per100)} per 100 homes, higher than ${st.pct}% of networks`} /></span> : null}
+              <p {...stylex.props(s.lede)}>
+                Higher than {st.pct}% of landlord networks with {count(d.top.min_homes)} or more homes. The typical one has{" "}
+                {st.median != null ? st.median.toFixed(1) : "–"} per 100 homes.
+                {rank >= 0 ? ` It is number ${rank + 1} of all of them.` : ""}
+              </p>
+            </>
+          ) : <p {...stylex.props(s.lede)}>Networks with fewer than {count(d.top.min_homes)} homes are not ranked: a few buildings can't show a pattern.</p>}
+          {worst?.rows.length ? (
+            <>
+              <p {...stylex.props(s.kick, st2.h)}>Its worst buildings, per 100 homes{worst.read < worst.of ? ` · of its ${count(worst.read)} largest` : ""}</p>
+              <ol {...stylex.props(s.rows)}>
+                {worst.rows.slice(0, WORST_SHOWN).map((r) => (
+                  <li key={r.bbl}>
+                    <a href={`/b/${r.bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: WORST_COLS }}>
+                      <span {...stylex.props(s.who)}>
+                        <span {...stylex.props(s.name)}>{r.a ? titleCase(r.a) : `Lot ${r.bbl}`}</span>
+                        <span {...stylex.props(s.sub)}>{count(r.n)} {unit} · {count(r.units)} homes</span>
+                      </span>
+                      <span {...stylex.props(s.val)}>{per(r.per100)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </Answer>
   );
 }
-
-const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
-
-const s = stylex.create({
-  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
-  kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
-  title: { margin: "2px 0 6px", fontSize: t.md, fontWeight: t.w500, color: color.fg },
-  lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
-  rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-  row: {
-    display: "grid", gridTemplateColumns: "20px minmax(0,1fr) auto", columnGap: "8px", rowGap: "2px", alignItems: "baseline",
-    borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise }, textDecoration: "none",
-    paddingBlock: "8px 7px", paddingInline: "2px", minHeight: layout.hit, color: color.fg2,
-    transitionProperty: "background-color", transitionDuration: motion.press, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  n: { fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  name: { fontSize: t.md, color: color.fg2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  strong: { color: color.fg, fontWeight: t.w500 },
-  val: { fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  sub: { gridColumn: "2 / 4", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
-  track: { gridColumn: "2 / 4", display: "block", height: "2px", marginTop: "4px", backgroundColor: color.rule },
-  bar: { display: "block", height: "100%", backgroundColor: color.fg3 },
-  barFirst: { backgroundColor: color.fg },
-  note: { margin: "8px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
-  link: { color: "inherit", textDecorationColor: color.rule, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  big: { margin: "0 0 8px", fontSize: t.md, color: color.fg2, fontVariantNumeric: "tabular-nums" },
-  bigV: { fontSize: t.xl, fontWeight: t.w500, color: color.fg },
-  rail: { position: "relative", display: "block", height: "2px", marginBlock: "6px 10px", backgroundColor: color.rule },
-  dot: { position: "absolute", top: "-3px", width: "8px", height: "8px", marginInlineStart: "-4px", borderRadius: "50%", backgroundColor: color.fg },
-});

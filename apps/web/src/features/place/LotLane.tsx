@@ -1,0 +1,75 @@
+// "How many evictions has this building had?" (usefulness Q7), and the same question about any lane
+// a building page draws: the building's count by year over the last ten years, per 100 homes against
+// the other homes on its tax block over the same years, each year a row; the strip opens beside.
+import * as stylex from "@stylexjs/stylex";
+import { count } from "@bludhaven/schema";
+import { BUILDING_LANES, blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
+import type { Boot } from "../../lib/boot";
+import { monthName } from "../../lib/blockWork";
+import { loadManifest, useAsync } from "../../lib/data";
+import { laneYears } from "../../lib/lotLane";
+import { pubJson } from "../../lib/pub";
+import { Answer, s } from "./Answer";
+import { titleCase } from "./failing";
+import { Spark } from "./Spark";
+
+const YEARS = 10;
+const COLS = "minmax(0,1fr) 64px 64px";
+const st = stylex.create({ end: { textAlign: "end" } });
+const per100 = (n: number, u: number) => (n * 100) / u;
+const rate = (v: number) => (v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"));
+
+export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; boot: Boot; ask?: (q: string) => void }) {
+  const meta = BUILDING_LANES.find((l) => l.key === lane) ?? { key: lane, label: "Records", group: "", source: "the city" };
+  const d = useAsync(async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "buildings");
+    const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
+    if (!block) return null;
+    const to = new Date().getFullYear();
+    return laneYears(block.lots, bbl, lane, to - (YEARS - 1), to) ?? null;
+  }, [bbl, lane]).data;
+  const what = meta.label.toLowerCase();
+  const here = d?.a ? titleCase(d.a) : `lot ${formatBbl(bbl)}`;
+  const homes = d?.units && d.units > 0 ? d.units : undefined;
+  const mine = d && homes ? per100(d.total, homes) : undefined;
+  const theirs = d && d.blockUnits > 0 ? per100(d.block.reduce((a, b) => a + b, 0), d.blockUnits) : undefined;
+  const than = mine != null && theirs != null ? (theirs === 0 ? (mine > 0 ? "where the rest of the block has none" : "") : mine > theirs * 1.5 ? `, ${rate(mine / theirs)} times the rest of the block per home` : mine < theirs / 1.5 ? `, fewer per home than the rest of the block` : `, about the rest of the block's rate per home`) : "";
+  const first = d?.years[0];
+  return (
+    <Answer
+      label={meta.label}
+      kick={`Records · ${what} · ${d ? `${first}–${d.years[d.years.length - 1]}` : "this building"}`}
+      headline={d ? (
+        d.total ? <>{count(d.total)} {what} at {here} since {first}{mine != null ? `, ${rate(mine)} per 100 homes` : ""}{than ? `${than.startsWith(",") ? "" : ", "}${than}` : ""}; the latest in {monthName(d.last)}.</>
+        : <>No {what} at {here} since {first}{theirs ? `; the rest of the block had ${rate(theirs)} per 100 homes` : ""}.</>
+      ) : `${meta.label} at ${here}`}
+      lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
+        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Each year reads per 100 homes, here and on the rest of the block, so a large building isn't judged by its size.</>}
+      note={d ? `Counts are records filed against the lot, not people or verified events: one case can carry several records. ${lane === "evict" ? "Evictions are those a city marshal carried out, from 2017; cases settled or dropped in housing court are not evictions. " : ""}Years before the source's records begin read as none.` : undefined}
+      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
+    >
+      {d ? (
+        <>
+          {homes && d.total ? <p {...stylex.props(s.big)}><span {...stylex.props(s.bigV)}>{rate(mine!)}</span> per 100 homes · rest of the block {theirs != null ? rate(theirs) : "–"}</p> : null}
+          <a href={`/b/${bbl}#strip`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+            <span {...stylex.props(s.who)}><span {...stylex.props(s.name, s.strong)}>By year</span><span {...stylex.props(s.sub)}>open its records</span></span>
+            <Spark values={d.here} typical={homes && d.blockUnits ? d.block.map((v) => (v * homes) / d.blockUnits) : undefined} w={56} />
+            <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, s.strong)}>{count(d.total)}</span><span {...stylex.props(s.sub, st.end)}>in all</span></span>
+          </a>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}><span /><span {...stylex.props(s.hcol)}>Here</span><span {...stylex.props(s.hcol)}>Block</span></div>
+          <ol {...stylex.props(s.rows)}>
+            {d.years.map((y, i) => ({ y, n: d.here[i]!, b: d.block[i]! })).reverse().filter((r) => r.n > 0 || r.b > 0).map((r) => (
+              <li key={r.y}>
+                <span {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.who)}><span {...stylex.props(s.name, r.n > 0 && s.strong)}>{r.y}</span><span {...stylex.props(s.sub)}>{count(r.n)} here · {count(r.b)} block</span></span>
+                  <span {...stylex.props(s.cell)}><span {...stylex.props(s.val, r.n > 0 && s.strong)}>{homes ? rate(per100(r.n, homes)) : "–"}</span></span>
+                  <span {...stylex.props(s.cell)}><span {...stylex.props(s.val)}>{d.blockUnits ? rate(per100(r.b, d.blockUnits)) : "–"}</span></span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </Answer>
+  );
+}

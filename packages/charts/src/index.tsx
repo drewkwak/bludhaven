@@ -37,8 +37,11 @@ export function TrendChart({
   const [hover, setHover] = useState<number | null>(null);
   const pad = { l: 4, r: 4, t: 8, b: 20 };
   const all = [...series.flatMap((s) => s.values), ...(band ? [...band.lo, ...band.hi] : [])].filter((v): v is number => v != null);
-  const x = scaleLinear().domain([Math.min(...years), Math.max(...years)]).range([pad.l, w - pad.r]);
   const y = scaleLinear().domain([Math.min(...all) * 0.96, Math.max(...all) * 1.02]).range([height - pad.b, pad.t]).nice(4);
+  const ticks = y.ticks(3);
+  // Value labels sit in their own gutter on the right, so the lines end before them and never cross.
+  const gutter = Math.max(...ticks.map((v) => format(v).length)) * 7 + 8;
+  const x = scaleLinear().domain([Math.min(...years), Math.max(...years)]).range([pad.l, w - pad.r - gutter]);
   const pts = (vals: (number | null)[]) => years.map((yr, i) => [yr, vals[i] ?? null] as const);
   const path = (vals: (number | null)[]) =>
     d3line<readonly [number, number | null]>().defined((d) => d[1] != null).x((d) => x(d[0])).y((d) => y(d[1]!))(pts(vals)) ?? "";
@@ -46,10 +49,10 @@ export function TrendChart({
     ? d3area<number>().defined((i) => band.lo[i] != null && band.hi[i] != null).x((i) => x(years[i]!)).y0((i) => y(band.lo[i]!)).y1((i) => y(band.hi[i]!))(years.map((_, i) => i)) ?? ""
     : "";
   const hi = hover != null ? years.indexOf(hover) : -1;
-  const ticks = y.ticks(3);
   // First and last always; every fifth year between, unless it would crowd an end label.
   const y0 = years[0]!, y1 = years[years.length - 1]!;
-  const xticks = years.filter((yr) => yr === y0 || yr === y1 || (yr % 5 === 0 && yr - y0 >= 3 && y1 - yr >= 3));
+  // A label is about 30px wide at the tick size, so keep 40px clear of either end's label.
+  const xticks = years.filter((yr) => yr === y0 || yr === y1 || (yr % 5 === 0 && x(yr) - x(y0) >= 40 && x(y1) - x(yr) >= 40));
 
   const pick = (clientX: number) => {
     const b = ref.current?.getBoundingClientRect();
@@ -83,8 +86,7 @@ export function TrendChart({
         </defs>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} style={{ stroke: color.rule }} />
-            <text x={w - pad.r} y={y(v) - 3} textAnchor="end" {...stylex.props(s.tick)}>{format(v)}</text>
+            <line x1={pad.l} x2={w - pad.r - gutter + 4} y1={y(v)} y2={y(v)} style={{ stroke: color.rule }} />
           </g>
         ))}
         {gaps.map(([a, b]) => <rect key={a} x={x(a)} width={Math.max(0, x(b) - x(a))} y={pad.t} height={height - pad.t - pad.b} fill="url(#bh-hatch)" />)}
@@ -94,6 +96,7 @@ export function TrendChart({
           <path key={se.key} d={path(se.values)} fill="none" strokeDasharray={DASH[se.style]} strokeLinejoin="round" strokeLinecap="round"
             style={{ stroke: se.strong ? color.fg : color.fg3 }} strokeWidth={se.strong ? 1.75 : 1.25} />
         ))}
+        {ticks.map((v) => <text key={v} x={w - pad.r} y={y(v) + 4} textAnchor="end" {...stylex.props(s.tick)}>{format(v)}</text>)}
         {current != null ? <line x1={x(current)} x2={x(current)} y1={pad.t} y2={height - pad.b} style={{ stroke: color.fg2 }} strokeDasharray="2 2" /> : null}
         {hover != null ? <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} style={{ stroke: color.fg }} strokeWidth="1" opacity="0.5" /> : null}
         {series.filter((se) => se.strong).map((se) => {

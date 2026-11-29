@@ -1,0 +1,110 @@
+// The quality step's checks (ADR 0019), each threshold against the case it exists for.
+import { describe, expect, test } from "bun:test";
+import { CubeFlag, NO_VALUE, type Cube } from "@bludhaven/schema";
+import { detectCap, extremeMedians, gaps, isCoarse, isStale, pileups, reportingBreaks, spikes, unreliableAreas } from "../src/quality/checks";
+import { judgeCube, sameQuality } from "../src/quality/run";
+
+const spread = (n: number, from: number, step: number) => Array.from({ length: n }, (_, i) => from + i * step);
+
+describe("caps", () => {
+  test("a mass at the maximum is a cap (ACS rent at $3,501)", () => {
+    const vs = [...spread(900, 800, 3), ...Array(40).fill(3501)];
+    expect(detectCap(vs)).toEqual({ at: 3501, share: 0.043 });
+  });
+  test("a natural maximum is not", () => {
+    expect(detectCap(spread(900, 800, 3))).toBeUndefined();
+    // Small counts tie everywhere.
+    expect(detectCap([...Array(300).fill(1), ...Array(50).fill(3)])).toBeUndefined();
+  });
+});
+
+describe("pileups", () => {
+  const city = (top: number) => [...spread(200, 1, 0).map((v, i) => ({ i, v: v * 20 })), { i: 999, v: top }];
+  test("one bedbug filing claiming 1.6M units is held", () => {
+    expect(pileups(city(1_659_243))).toEqual([999]);
+  });
+  test("a busy place in a spread-out city is not", () => {
+    expect(pileups(city(150))).toEqual([]);
+  });
+  test("a register with a few dozen places is left alone (markets are where markets are)", () => {
+    expect(pileups([{ i: 0, v: 105_000 }, ...spread(36, 1, 0).map((_, i) => ({ i: i + 1, v: 5000 }))])).toEqual([]);
+  });
+});
+
+describe("medians", () => {
+  test("a multi-lot sale listing its whole price on each lot is held", () => {
+    const rows = [...spread(300, 500_000, 2000).map((v, i) => ({ i, v })), { i: 999, v: 2_210_000_000 }];
+    expect(extremeMedians(rows)).toEqual([999]);
+  });
+});
+
+describe("bursts", () => {
+  test("one year far above its own history and the city", () => {
+    const years = [2020, 2021, 2022, 2023, 2024];
+    const base = Array.from({ length: 100 }, () => 10);
+    const byYear = years.map((y) => base.map((v, i) => (i === 7 && y === 2023 ? 5000 : v)));
+    expect(spikes(years, byYear, 100)).toEqual([{ year: 2023, i: 7 }]);
+  });
+  test("a place that is always busy is not a burst", () => {
+    const years = [2020, 2021, 2022, 2023];
+    const byYear = years.map(() => Array.from({ length: 100 }, (_, i) => (i === 7 ? 5000 : 10)));
+    expect(spikes(years, byYear, 100)).toEqual([]);
+  });
+});
+
+describe("survey margins", () => {
+  test("CV over 30% is unreliable; top-coded areas are skipped", () => {
+    const u = unreliableAreas([1000, 1000, 1000], [100, 700, 700], (i) => i === 2);
+    expect([...u]).toEqual([1]);
+  });
+});
+
+describe("time", () => {
+  test("DOB NOW: a 12× jump between full years is a reporting break", () => {
+    expect(reportingBreaks([{ year: 2017, v: 2400 }, { year: 2018, v: 2600 }, { year: 2019, v: 31_000 }, { year: 2020, v: 29_000 }])).toEqual([{ year: 2019, ratio: 11.92 }]);
+  });
+  test("small series and normal swings are not", () => {
+    expect(reportingBreaks([{ year: 2019, v: 100 }, { year: 2020, v: 900 }])).toEqual([]);
+    expect(reportingBreaks([{ year: 2019, v: 1000 }, { year: 2020, v: 600 }])).toEqual([]);
+  });
+  test("gaps and staleness", () => {
+    expect(gaps([2018, 2019, 2022])).toEqual([2020, 2021]);
+    expect(isStale(2022, "Daily", 2026)).toBe(true);
+    expect(isStale(2025, "Daily", 2026)).toBe(false);
+    expect(isStale(2024, "Annually", 2026)).toBe(false);
+    expect(isStale(2010, "As needed", 2026)).toBe(false);
+  });
+  test("county records on five tracts are coarse", () => {
+    expect(isCoarse(5, 2327, 8460)).toBe(true);
+    expect(isCoarse(400, 2327, 8460)).toBe(false);
+  });
+});
+
+describe("judgeCube", () => {
+  const n = 120;
+  const year = (y: number, f: (i: number) => number, moe?: (i: number) => number, flags?: (i: number) => number) => ({
+    year: y, value: Uint16Array.from({ length: n }, (_, i) => f(i)), moe: Uint16Array.from({ length: n }, (_, i) => (moe ? moe(i) : NO_VALUE)),
+    flags: Uint8Array.from({ length: n }, (_, i) => (flags ? flags(i) : 0)),
+  });
+  test("holds a pileup in a count and clears bits a rerun no longer finds", () => {
+    const cube: Cube = { kind: "series", basis: "nominal", dollarYear: 0, nAreas: n, years: [year(2024, (i) => (i === 3 ? 60000 : 20), undefined, (i) => (i === 9 ? CubeFlag.held : 0))] };
+    const v = judgeCube({ unit: "count", measure: "complaints", periods: { 2024: "2024" } }, cube);
+    const f = v.flags.get(2024)!;
+    expect(f[3]! & CubeFlag.held).toBe(CubeFlag.held);
+    expect(f[9]).toBe(0);
+    expect(v.changed).toBe(true);
+  });
+  test("marks wide margins unreliable and keeps the cap", () => {
+    const cube: Cube = { kind: "series", basis: "nominal", dollarYear: 0, nAreas: n, years: [year(2024, (i) => (i < 6 ? 3501 : 1000 + i), (i) => (i === 50 ? 900 : 100), (i) => (i < 6 ? CubeFlag.topCoded : 0))] };
+    const v = judgeCube({ unit: "usd_month", measure: "median_gross_rent", periods: { 2024: "2020–24" } }, cube);
+    expect(v.unreliable).toBe(1);
+    expect(v.flags.get(2024)![50]! & CubeFlag.unreliable).toBe(CubeFlag.unreliable);
+    expect(v.topcoded).toEqual({ at: 3501, share: 0.05, years: [2024] });
+  });
+});
+
+test("quality is compared without key order or the check time", () => {
+  const a = { version: 1, checked_at: "a", measures: { m: { held: { tract: 1 }, breaks: [] } }, issues: [] };
+  const b = { measures: { m: { breaks: [], held: { tract: 1 } } }, issues: [], checked_at: "b", version: 1 };
+  expect(sameQuality(a, b)).toBe(true);
+});
