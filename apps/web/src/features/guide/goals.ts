@@ -1,0 +1,100 @@
+// The guide's goals: each is a sentence with one blank, and the question it sends. The sentences
+// are the ones Ask already answers (a building's verdict, crime against the city, typical rent, a
+// business by name, two places side by side), so a goal never leads to a dead end.
+export type GoalId = "building" | "safe" | "rent" | "food" | "compare" | "any";
+
+export interface Goal {
+  id: GoalId;
+  tab: string;
+  before: string;
+  after: string;
+  /** Shown in the blank, and asked as is when the blank is left empty. */
+  example: string;
+  /** The blank's accessible name. */
+  label: string;
+  hint: string;
+  /** What the answer covers, in a few words beside the goal. */
+  short: string;
+}
+
+export const GOALS: Goal[] = [
+  {
+    id: "building",
+    tab: "A building",
+    short: "complaints, repairs, pests",
+    before: "Is",
+    after: "a good building to rent in?",
+    example: "406 Monroe St, Brooklyn",
+    label: "Address",
+    hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
+  },
+  {
+    id: "safe",
+    tab: "Safety",
+    short: "crime against the city",
+    before: "Is",
+    after: "safe?",
+    example: "Bushwick",
+    label: "Neighborhood, ZIP code or address",
+    hint: "Reported crime, against the rest of the city.",
+  },
+  {
+    id: "rent",
+    tab: "Rent",
+    short: "typical rent",
+    before: "What does rent cost in",
+    after: "?",
+    example: "Astoria",
+    label: "Neighborhood, ZIP code or address",
+    hint: "The typical rent there, and how it compares with the city.",
+  },
+  {
+    id: "food",
+    tab: "A restaurant",
+    short: "inspection grades",
+    before: "Is",
+    after: "clean?",
+    example: "Joe's Pizza, Carmine St",
+    label: "Restaurant name and street",
+    hint: "Its health inspection grades and what the inspectors found.",
+  },
+  {
+    id: "compare",
+    tab: "Two places",
+    short: "side by side",
+    before: "Compare",
+    after: "",
+    example: "Williamsburg vs Bushwick",
+    label: "Two places, with vs between them",
+    hint: "Two buildings or two neighborhoods, side by side.",
+  },
+  {
+    id: "any",
+    tab: "Anything",
+    short: "any question about a place",
+    before: "",
+    after: "",
+    example: "rats near 406 Monroe St",
+    label: "Your question",
+    hint: "Type an address, a neighborhood, a ZIP code or any question about a place.",
+  },
+];
+
+/** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
+export function questionFor(id: GoalId, blank: string): string {
+  const b = blank.trim().replace(/[?.!]+$/, "");
+  switch (id) {
+    case "building":
+      return `is ${b} a good building to rent in?`;
+    case "safe":
+      return `is ${b} safe`;
+    case "rent":
+      return `rent in ${b}`;
+    case "food":
+      return `is ${b} clean`;
+    case "compare":
+      return b;
+    case "any":
+      return b;
+  }
+}

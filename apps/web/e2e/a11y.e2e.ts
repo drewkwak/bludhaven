@@ -28,7 +28,8 @@ test.describe("axe", () => {
   test.use({ bypassCSP: true });
 
   const PAGES: [string, string][] = [
-    ["the landing view", "/"],
+    ["the first-timer guide", "/"],
+    ["the landing workspace", "/?explore=1"],
     ["a selected tract", "/?sel=tract:36047023300"],
     ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
     ["a focused neighborhood", "/?focus=nta:BK0302"],
@@ -52,7 +53,7 @@ test.describe("axe", () => {
     });
 
   test("an Ask answer has no violations", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     // Not a question ask.e2e.ts asks: Ask caches answers, and that test expects a fresh one.
     await commandLine(page).fill("restaurant inspections in queens");
@@ -65,7 +66,7 @@ test.describe("axe", () => {
 
 test.describe("keyboard", () => {
   test("Tab starts at the skip link, and every stop shows where focus is", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to the dossier" })).toBeFocused();
@@ -85,14 +86,14 @@ test.describe("keyboard", () => {
   });
 
   test("the skip link moves focus to the dossier", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("complementary", { name: "Dossier" })).toBeFocused();
   });
 
   test("[ and ] rotate the map only while it has focus", async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await mapReady(page);
     const bearing = () => page.getByText(/^N \d+° · tilt/).textContent();
     await page.keyboard.press("]");
