@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { laneHref, layerLaneHref } from "../src/features/dossier/links";
+import { busiestHref, laneHref, layerLaneHref } from "../src/features/dossier/links";
 
 test("a clicked count opens the building page on its lane", () => {
   expect(laneHref("3018200038", "hpdcomp")).toBe("/b/3018200038#lane-hpdcomp");
@@ -15,4 +15,9 @@ test("a map layer opens its building lane, else the whole strip (QA-49)", () => 
   expect(layerLaneHref("3018200038", "hpd")).toBe("/b/3018200038#lane-hpdviol");
   expect(layerLaneHref("3018200038", "rodents")).toBe("/b/3018200038#lane-rodent");
   expect(layerLaneHref("3018200038", "nypd")).toBe("/b/3018200038#strip");
+});
+
+test("a most-active building opens on the records behind its number (QA-49)", () => {
+  expect(busiestHref("3018050027", 282)).toBe("/b/3018050027#lane-hpdviol");
+  expect(busiestHref("3018050027", 0)).toBe("/b/3018050027#strip");
 });

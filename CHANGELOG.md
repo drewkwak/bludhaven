@@ -21,6 +21,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The building verdict reads bedbugs as apartments reported infested, not the yearly filing every
   building makes. An address our index knows in one borough also checks the city's geocoder for the
   same address in another, and asks which.
+## 2026-11-29 13:30 — Busy buildings open on their records
+
+- On a tract, neighborhood or building page, a row under "Most active buildings" (or "Most active
+  nearby") now opens that building on its HPD violations, listed and lit up, instead of the top of
+  the page. A building with no HPD violations opens on its full record strip.
 
 ## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
 
