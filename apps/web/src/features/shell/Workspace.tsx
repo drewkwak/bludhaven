@@ -231,9 +231,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
-          ? `Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
           : ranked
-            ? `Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            ? `Outlined: the ${ranked.length} ${r.info.level === "nta" ? "neighborhoods" : r.info.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
             : focus && inside
               ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
               : undefined;
