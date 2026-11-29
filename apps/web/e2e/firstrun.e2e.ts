@@ -46,7 +46,7 @@ test("an address inside a question opens its building", async ({ page }) => {
   // The chips and the legend are about the building, not citywide rent (QA-86).
   const chips = page.getByRole("group", { name: "The question, as chips" });
   await expect(chips).toContainText("building records");
-  await expect(chips).toContainText("475 Tompkins Ave, Brooklyn");
+  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();

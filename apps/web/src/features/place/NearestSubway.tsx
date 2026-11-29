@@ -11,6 +11,7 @@ import { pubJson } from "../../lib/pub";
 import { decodeTransit, DETOUR, nearestStations, NO_PATH, routesOf, type TransitFile } from "../../lib/transit";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
+import { useAnswerMap } from "../../lib/answerPaint";
 
 /** A walk this many minutes or shorter is "within reach on foot". */
 const WALK_MIN = 10;
@@ -39,6 +40,7 @@ export function NearestSubway({ bbl, boot, ask }: { bbl: string; boot: Boot; ask
     const lot = block?.lots[bbl];
     return { entrance, address: lot?.a ? titleCase(lot.a) : `lot ${formatBbl(bbl)}`, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as [number, number]) : null };
   }, [bbl]).data;
+  useAnswerMap(d?.at ? { kind: "points", points: [[d.at[0], d.at[1], 1]], title: `Nearest subway: ${d.address}`, unit: "ringed on the map" } : null, [d]);
   // Stations on foot and the half-hour reach, from the transit set, after the nearest entrance is on screen.
   const t = useAsync(async () => {
     if (!d?.at) return null;

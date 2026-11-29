@@ -44,3 +44,10 @@ export function asksAboutAddress(text: string): boolean {
     after = text.slice(i + a[0]!.length);
   return /\S/.test(before.replace(/[\s,.:]+/g, "")) || !PLAIN_TAIL.test(after);
 }
+
+/**
+ * "Is 1 City Point a good building to rent in?": a number and a name that the street-suffix pattern
+ * misses (QA-84), read from a judgment about a building. The address points decide if it is one.
+ */
+const NAMED_RE = /\b(?:is|are)\s+(\d+[a-z]?(?:-\d+)?\s+[a-z][a-z' .-]{1,40}?)\s*,?\s+(?:a|an)\s+(?:good|bad|decent|ok|okay|safe|nice|well[- ]run|reasonable)\s+(?:building|apartment|apt|place|landlord)\b/i;
+export const namedBuilding = (text: string): string | undefined => NAMED_RE.exec(text)?.[1]?.trim();

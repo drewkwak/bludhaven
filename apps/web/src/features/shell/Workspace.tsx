@@ -568,8 +568,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // Every selected area by name ("Astoria (Central) vs Long Island City-Hunters Point"), so a compare
   // or a neighborhood step is never labeled "New York City". Recomputed when names load, which
   // relabels the step.
+  const oneLot = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const where = useMemo(() => {
     if (focus?.name) return focus.name;
+    // A one-building answer is about that building, not "New York City" (QA-90).
+    if (oneLot) return paint?.kind === "points" && paint.title.includes(": ") ? paint.title.split(": ").slice(1).join(": ") : here?.ref === `bbl:${oneLot}` && here.label ? here.label : "one building";
     const names = search.sel.map((x) => {
       const [kind, id] = x.split(":") as [string, string];
       if (kind === "tract") { const t = places?.tract[id]; return t ? `${t[0].replace("Census tract", "Tract")}, ${places?.nta[t[1]]?.[0] ?? t[2]}` : undefined; }
@@ -580,13 +583,13 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       return undefined;
     });
     return names.every((n) => n) && names.length ? placeList(names as string[]) : names.length ? undefined : "New York City";
-  }, [focus?.name, search.sel.join(), places]);
+  }, [focus?.name, search.sel.join(), places, oneLot, paint?.title, here]);
   useEffect(() => {
     // Wait for place names rather than record a step labeled with a raw id.
     if (!r || stepKey === "{}" || !where) return;
     // A panel answer names what it answers (its map's title, or its measures), never the rent under it.
     const askedWhat = search.query && !primaryDs && !several
-      ? paint?.title ?? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))].map((d) => LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? d).join(" + ")
+      ? (oneLot && paint?.kind === "points" ? paint.title.split(": ")[0] : paint?.title) ?? [...new Set(search.query.measures.flatMap((m) => ("dataset" in m ? [m.dataset.split(".")[0]!] : [])))].map((d) => LAYER_INFO[d as keyof typeof LAYER_INFO]?.name ?? (d === "buildings" ? "Building records" : d)).join(" + ")
       : "";
     const what = several ? `${several.length} measures side by side` : askedWhat ? askedWhat : (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
@@ -644,7 +647,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed } : {})}
+        {...(here ? { here } : {})} {...(handed ? { run: handed } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
