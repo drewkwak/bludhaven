@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { queryFor } from "../src/sources/points/pull";
 import { POINT_SOURCES, pointSource } from "../src/sources/points/sources";
-import { slug } from "../src/cubes/points/build";
+import { catMapping, slug } from "../src/cubes/points/build";
 
 describe("point sources", () => {
   test("dataset keys are unique and every source has a headline measure", () => {
@@ -50,4 +50,12 @@ test("category labels", () => {
   expect(cleanLabel("6S", undefined, { "6S": "Elevator: Single Device" })).toBe("Elevator: Single Device");
   expect(cleanLabel("5", undefined, { "05": "Permit: None" })).toBe("Permit: None");
   expect(cleanLabel("Electrical Wiring: Defective/Exposed –")).toBe("Electrical Wiring: Defective/Exposed");
+});
+
+test("category groups join raw values into one cube", () => {
+  const m = catMapping({ cat: "complaint_type", topK: 2, catGroups: [{ match: "noise", label: "Noise" }] },
+    ["Noise - Residential", "HEAT/HOT WATER", "Illegal Parking", "Noise - Vehicle"]);
+  expect(m.get("Noise - Residential")).toEqual({ key: "noise", label: "Noise" });
+  expect(m.get("Noise - Vehicle")).toEqual({ key: "noise", label: "Noise" });
+  expect(m.get("Illegal Parking")!.key).toBe("other");
 });
