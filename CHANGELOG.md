@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:54 — The buildings behind a count
+
+- When the map shows records filed against buildings (HPD violations and complaints, housing court
+  cases, evictions, DOB violations, complaints and filings, ECB, sales), a selected tract or ZIP
+  code's panel now names the buildings behind the count: the ones with the most HPD violations, or
+  the busiest by every record, in the last 36 months, each linking to its building page. Owners
+  are not named here.
+
 ## 2026-11-28 20:50 — Landlord networks
 
 - Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
@@ -17,6 +25,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
   its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
   Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
 ## 2026-11-28 20:49 — Letter grades beside restaurant violations
 
 - A place's restaurant inspection panel now also shows the letter grades posted there: the share
