@@ -255,3 +255,19 @@ test("a year before a dataset begins draws nothing and says so; play starts at i
     first,
   );
 });
+
+test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
+  await open(page, "/");
+  await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
+  await commandLine(page).press("Enter");
+  const mean = page.getByRole("group", { name: "Did you mean" });
+  await expect(mean).toBeVisible();
+  await expect(mean.getByRole("button", { name: /475 Tompkins Ave/i }).first()).toBeVisible();
+  // She typed the borough, so she isn't asked to add it.
+  await expect(page.getByText(/add the borough/)).toHaveCount(0);
+  await mean
+    .getByRole("button", { name: /475 Tompkins Ave/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/b\/3018520001/);
+});

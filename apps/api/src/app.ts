@@ -2,7 +2,7 @@
 // The database is D1 in production and the same SQLite file through node:sqlite in development.
 import { Hono } from "hono";
 import { MAX_QUERY_CHARS, type Envelope, type Problem } from "../../../packages/schema/src/api";
-import { ftsQuery } from "./normalize";
+import { ftsQuery, fuzzyQuery } from "./normalize";
 
 export interface Db {
   all<T>(sql: string, params: unknown[]): Promise<T[]>;
@@ -36,12 +36,17 @@ export function makeApp(getDb: (env: unknown) => Db, version = "dev") {
     const q = (c.req.query("q") ?? "").slice(0, MAX_QUERY_CHARS);
     const fts = ftsQuery(q);
     if (!fts) return c.json({ data: [], meta: { version } } satisfies Envelope<Hit[]>);
-    const rows = await getDb(c.env).all<Omit<Hit, "label">>(
+    const find = (match: string) => getDb(c.env).all<Omit<Hit, "label">>(
       `SELECT a.id, a.house, a.street, a.boro, a.zip, a.bin, a.lon, a.lat, a.tract, a.nta
          FROM addr_fts JOIN addr a ON a.id = addr_fts.rowid
         WHERE addr_fts MATCH ? ORDER BY rank LIMIT 8`,
-      [fts],
+      [match],
     ).catch(() => []);
+    let rows = await find(fts);
+    // fuzzy=1 (a "did you mean" list the person picks from): when nothing matches as typed, a
+    // forgiving match. Every other caller keeps exact matches, so a guess never stands in for an address.
+    const fz = !rows.length && c.req.query("fuzzy") === "1" ? fuzzyQuery(q) : null;
+    if (fz) rows = await find(fz);
     const data = rows.map((r) => ({ ...r, label: `${r.house} ${title(r.street)}, ${BORO[r.boro] ?? ""}${r.zip ? ` ${r.zip}` : ""}` }));
     return c.json({ data, meta: { version } } satisfies Envelope<Hit[]>, 200, { "cache-control": "public, max-age=86400" });
   });
