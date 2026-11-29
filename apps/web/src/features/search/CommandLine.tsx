@@ -13,6 +13,7 @@ import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
+import { hotspotAsked } from "../../lib/categoryRank";
 import { restaurantAsk } from "../../lib/restaurants";
 import { canopyQuestion, geocode, nightNoiseQuestion, trendQuestion, looksLikeAddress, nextSteps, parseQuestion, type Parsed } from "../../lib/parse";
 import { trackQuestion } from "../analytics/lazy";
@@ -113,6 +114,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     if (boot.root.datasets.area && /\b(walkab\w*|pedestrian[- ]friendly)\b/i.test(text) && !p.place) { setNote(null); return onAsk(text.trim()); }
     // "Where are rents still affordable in Brooklyn?": cheapest neighborhoods with each one's recent change, which Ask answers.
     if (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left)\b/i.test(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Illegal parking hotspots", "most ambulance calls": places ranked per resident on a kind of call, which Ask answers with each place's mix.
+    if (hotspotAsked(text) && !p.place && !p.compare && /\b(hot ?spots?|calls?|requests?|complaints?)\b/i.test(text) && p.patch.layers?.some((l) => l !== "boro" && l !== "rent")) { setNote(null); return onAsk(text.trim()); }
     // "Restaurants that failed inspection near me", "which restaurants were closed": a list of named restaurants, which Ask answers; not a count map.
     if (restaurantAsk(text)) { setNote(null); return onAsk(text.trim()); }
     // "Where are the fewest trees?": tree canopy by neighborhood, which Ask ranks; not the street tree map.

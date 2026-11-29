@@ -43,6 +43,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (litigation|litigations|housing court) /, "litigations"],
   [/ (certificates? of occupancy|new buildings?) /, "cofo"],
   [/ (permit|permits|construction|dob) /, "dob"],
+  [/ (ambulance|ambulances|ems|medical emergenc(y|ies)) /, "ems"],
   [/ (noise|heat|hot water|illegal parking|blocked driveway) /, "311x"],
   [/ (311|complaint|complaints) /, "311x"],
 ];

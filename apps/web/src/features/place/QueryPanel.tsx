@@ -34,6 +34,7 @@ const PlaceTrend = lazy(() => import("./PlaceTrend").then((m) => ({ default: m.P
 const WalkRank = lazy(() => import("./WalkRank").then((m) => ({ default: m.WalkRank })));
 const BlockWork = lazy(() => import("./BlockWork").then((m) => ({ default: m.BlockWork })));
 const CompareMost = lazy(() => import("./CompareMost").then((m) => ({ default: m.CompareMost })));
+const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
@@ -86,5 +87,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
     const [measure, cat] = (ds.cat ?? "complaints").split(".");
     el = <PrecinctRank key={ds.cat} measure={measure!} cat={cat} q={q} boot={boot} ask={ask} />;
   }
+  // Any other rank of one count per resident ("illegal parking hotspots", "most ambulance calls"): places by rate, what their records are made of.
+  else if (query.op === "rank" && ds && query.measures.length === 1 && query.norm.kind === "per" && query.norm.denominator === "residents" && query.entities.every((e) => e.kind === "city")) el = <CategoryRank key={`${ds.dataset}.${ds.cat}:${q}`} dataset={ds.dataset} cat={ds.cat} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   return el ? <Suspense fallback={null}>{el}</Suspense> : null;
 }

@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 02:58 — Hotspots for any kind of call
+
+- "Illegal parking hotspots", "where are the most 311 complaints about noise?" and "which areas have
+  the most ambulance calls?" now rank places per 1,000 residents, with the count under each. When a
+  kind of call is named, each place shows how much of its calls are that kind against the city's
+  share; when none is, each shows the kind it has most of. The kind is matched from the words of the
+  dataset's own categories, so any dataset with categories works the same way.
+
 ## 2026-11-29 02:23 — Failing restaurants near you, by distance
 
 - "Restaurants that failed inspection near me" now measures from the place on screen: failing

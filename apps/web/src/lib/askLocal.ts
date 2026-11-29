@@ -8,7 +8,9 @@ import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
+import { catOf, hotspotAsked } from "./categoryRank";
 import { loadManifest, loadPlaces } from "./data";
+import type { Category } from "./eventFrame";
 import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "./parse";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -294,6 +296,23 @@ export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: []
  * or the home view for the buildings asked about. Undefined sends the question to the models,
  * as does an address the index can't find. Loaded only when a question is asked.
  */
+/**
+ * "Illegal parking hotspots", "which areas have the most ambulance calls": one dataset (or one of its
+ * categories, matched on the category's own words) ranked by place per resident. Only datasets
+ * with categories, so a plain "most X" without one stays with the map's rank.
+ */
+export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!hotspotAsked(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  const ds = p.place || p.compare ? undefined : p.patch.layers?.find((l) => l !== "boro" && l !== "rent");
+  if (!ds || !boot.root.datasets[ds]) return undefined;
+  const man = await loadManifest(boot.root, boot.datasets, ds);
+  const cats = (man?.headline as { categories?: Category[] } | undefined)?.categories ?? [];
+  if (!cats.length) return undefined;
+  return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
+}
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const prof = profileQuestion(q, c.search);
@@ -350,6 +369,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (nq) return { kind: "query", query: nq };
   const tq = await placeTrendQuery(q, c).catch(() => undefined);
   if (tq) return { kind: "query", query: tq };
+  const kq = c.boot.root.datasets.acs ? await categoryRankQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (kq) return { kind: "query", query: kq };
   const csq = c.boot.root.datasets.around ? await changeSinceQuery(q, c.boot).catch(() => undefined) : undefined;
   if (csq) return { kind: "query", query: csq };
   const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;

@@ -191,7 +191,7 @@ export const USEFUL: UsefulCase[] = [
   C(34, "daily", "Illegal parking hotspots", "none",
     { op: "rank", entity: "tract", measures: ["311x.illegal-parking"], shows: "Top blocks for illegal parking complaints, the share closed with a summons." },
     [],
-    e(4, "Category rank by tract per 1,000 residents if it maps.")),
+    e(5, "Census tracts ranked by illegal parking requests per 1,000 residents (the category matched from the question's words), count and the share of each tract's 311 requests that are illegal parking against the city's share beside, a rail against every tract; summonses issued are not in the data.")),
   C(35, "daily", "Where are street trees dying?", "none",
     { op: "rank", entity: "nta", measures: ["trees"], shows: "Share of street trees in poor health or dead, by neighborhood, with counts and the census year." },
     ["tree health as a measure, not a count"],
@@ -239,7 +239,7 @@ export const USEFUL: UsefulCase[] = [
   C(45, "health", "Which areas have the most ambulance calls?", "none",
     { op: "rank", entity: "zip", measures: ["ems"], norm: "per.residents", shows: "EMS incidents per 1,000 residents by ZIP, with the top call types." },
     ["per residents"],
-    e(4, "EMS rank per 1,000 residents.")),
+    e(5, "ZIP codes (the grain EMS is counted at) ranked by EMS incidents per 1,000 residents, count and each ZIP's most common call type with its share beside, a rail against every ZIP; read from local code against the published shape, not yet seen on staging.")),
 
   // ── Curious and civic ─────────────────────────────────────────────────────────────────────────
   C(46, "civic", "What's unusual about my neighborhood right now?", "nta",
