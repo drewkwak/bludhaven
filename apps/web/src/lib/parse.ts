@@ -22,7 +22,7 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
-  [/ (restaurant|restaurants|food safety) /, "restaurants"],
+  [/ (restaurant|restaurants|food safety|pizza|pizzeria|diner|deli|cafe|bakery|eatery|takeout|health grade|letter grade) /, "restaurants"],
   [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
   [/ (citi ?bike|bike share|bikes?) /, "citibike"],
   [/ (subway|ridership|metro|train) /, "subway"],
