@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 13:18 — Trends by place say when a source's location coverage changed
+
+- "Is X rising in my neighborhood?" and "how has X changed since …" now say when the source located far
+  more or fewer of its records one year (crashes: 7.8% with no location in 2024, 0.8% in 2025), since
+  counts by place then move with the geocoding, and point to the citywide total instead.
+
 ## 2026-11-29 12:58 — "Is it a good building to rent in?" gets a straight answer
 
 - Asking whether a building is good to rent in (or "should I rent at …", "any red flags at …") now
