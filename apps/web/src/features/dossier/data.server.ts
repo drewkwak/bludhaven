@@ -328,7 +328,7 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
   const geo = await manifest("geo");
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}` : null, ground: groundSrc(geo?.tiles?.borough) };
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough) };
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to

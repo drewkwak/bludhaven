@@ -170,7 +170,7 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
     <Section title="Where" aside={`${count(geom.placed)} lots placed`} id="where" caption="Each ring is a lot, its area by homes; the grey is every tax lot in the city. North is up.">
       <svg viewBox={`${box.x} ${box.y} ${box.s} ${box.s}`} role="img" aria-label={`Map of the network's ${geom.placed} lots`} {...stylex.props(s.fp)}>
         {v.ground ? <image href={v.ground} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
-        {v.city ? <image href={v.city} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" /> : null}
+        {v.city ? <image href={v.city} x={0} y={0} width={CITY_FRAME.w} height={CITY_FRAME.h} preserveAspectRatio="none" {...stylex.props(s.lots)} /> : null}
         {geom.dots.map((d, i) => (d ? (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} vectorEffect="non-scaling-stroke" {...stylex.props(s.dot, lit && (lit.has(i) ? s.dotLit : s.dotDim))} />
         ) : null))}
@@ -220,6 +220,8 @@ const s = stylex.create({
   keyBarIn: { display: "block", height: "3px", backgroundColor: color.fg3, transitionProperty: "background-color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   keyBarOn: { backgroundColor: color.ice },
   more: { marginTop: "6px", marginBottom: 0, fontSize: t.xs, color: color.fg3 },
+  // The tax-lot layer is drawn dark for a bare panel; on the borough ground it is lifted to read above the land.
+  lots: { filter: "brightness(1.9)" },
   fp: { display: "block", width: "100%", height: "auto", aspectRatio: "1", backgroundColor: color.void },
   dot: { fill: color.ice, fillOpacity: 0.14, stroke: color.ice, strokeOpacity: 0.85, strokeWidth: 1,
     transitionProperty: "fill-opacity, stroke-opacity", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },

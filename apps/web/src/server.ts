@@ -30,6 +30,16 @@ const d1 = (): Db => ({
 });
 let api: ReturnType<typeof makeApp> | undefined;
 
+/**
+ * A published file's content type. The extension wins for the types a page uses directly: an SVG
+ * uploaded as application/octet-stream (some uploaders' default) would otherwise not draw at all.
+ */
+function pubType(path: string, stored: string | undefined) {
+  if (path.endsWith(".svg")) return "image/svg+xml";
+  if (path.endsWith(".json")) return "application/json";
+  return stored ?? "application/octet-stream";
+}
+
 async function servePub(req: Request, path: string): Promise<Response | undefined> {
   const b = bucket();
   if (!b) return undefined;
@@ -41,7 +51,7 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/") || path.startsWith("owners/");
   return new Response(obj.body, {
     headers: {
-      "content-type": obj.httpMetadata?.contentType ?? (path.endsWith(".json") ? "application/json" : path.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream"),
+      "content-type": pubType(path, obj.httpMetadata?.contentType),
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "public, max-age=60",
       etag: obj.httpEtag,
     },
