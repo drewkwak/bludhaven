@@ -281,3 +281,8 @@ test("sets:hpdopen: rows from the open violations table, class C first then newe
   const rows = [["a", "B", null, null, null, "2025-05-01"], ["b", "C", null, null, null, "2024-01-01"], ["c", "C", null, null, null, "2025-01-01"]];
   expect(rows.sort(worstFirst).map((r) => r[0])).toEqual(["c", "b", "a"]);
 });
+
+test("str reads a Socrata cell as text and never prints [object Object]", async () => {
+  const { str } = await import("../src/sets/projects");
+  expect([str("C"), str(1012340001), str(true), str(null), str(undefined), str({ a: 1 }), str(["x"])]).toEqual(["C", "1012340001", "true", "", "", "", ""]);
+});
