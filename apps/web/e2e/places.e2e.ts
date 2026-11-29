@@ -57,9 +57,11 @@ test("the page answers sunlight and the planned building in words, and opens the
   const errors = await open(page, "/b/3018520001");
   // No clicks: the top and ground floors' winter sun, worked out once the page is idle.
   const box = page.getByRole("region", { name: "Sunlight" });
-  await expect(box).toContainText(/Top floor: about \d+½? hours of direct sun\. Ground floor: about \d+½? hours?\./);
+  await expect(box).toContainText(/^Sunlight.*(Sunny, even in winter|Fair winter sun|Little direct sun in winter|Almost no direct sun in winter)\. Top floor: about \d+½? hours of direct sun, ground floor about \d+½?, of the \d+½? hours the sun is up\./);
+  // And June, for someone moving in summer (QA-117).
+  await expect(box).toContainText(/On Jun 21, the longest day: about \d+½? hours at the top and \d+½? on the ground floor, of \d+½?\./);
   await expect(box).toContainText("A 16-story building has its permit, 40 m to the south.");
-  await expect(box).toContainText(/Once it's up, (every floor would lose direct sun: )?(the ground floor|floor \d) would get about \d+½? hours? instead of \d+½? hours?\./);
+  await expect(box).toContainText(/Once it's up, it would cost (the ground floor|floor \d+|the building) about \d+(½)? (minutes|hours?) of direct sun on the shortest day/);
   await box.getByRole("button", { name: "See what it would take" }).click();
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   const plans = page.getByRole("button", { name: "With planned building" });
