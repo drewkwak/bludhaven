@@ -119,6 +119,11 @@ jobs:
           jq -n 'env | {REFRESH_DISPATCH_TOKEN}' > "$secrets"
           bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA" --secrets-file "$secrets"
           shred -u "$secrets" 2>/dev/null || true
+          # The token must reach the workflow: a wrong or expired one would only show at the next cron.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $REFRESH_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml")
+          [ "$code" = 200 ] || { echo "::error::REFRESH_DISPATCH_TOKEN cannot read refresh.yml (HTTP $code)"; exit 1; }
+          echo "refresh scheduler deployed; its token reads refresh.yml"
       - name: Build the app
         run: bun run --cwd apps/web routes && bun run build
         env: { WRANGLER_CONFIG: wrangler.local.jsonc }
