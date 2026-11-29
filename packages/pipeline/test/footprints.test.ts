@@ -4,11 +4,11 @@ import { area2, footRows } from "../src/sets/footprints";
 
 // 475 Tompkins Avenue's outline, clockwise as some rows arrive, with a closing vertex.
 const lot = [
-  [-73.94215, 40.68618],
-  [-73.94208, 40.68618],
-  [-73.94208, 40.6863],
-  [-73.94215, 40.6863],
-  [-73.94215, 40.68618],
+  [-73.94342, 40.68115],
+  [-73.94335, 40.68115],
+  [-73.94335, 40.68127],
+  [-73.94342, 40.68127],
+  [-73.94342, 40.68115],
 ].reverse();
 const row = (o: Record<string, unknown>) => ({
   geom: { type: "MultiPolygon", coordinates: [[lot]] },
