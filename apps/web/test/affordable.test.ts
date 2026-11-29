@@ -31,4 +31,12 @@ describe("affordableQuery", () => {
     expect(affordableQuery("Where are rents still affordable in Brooklyn?")).toBeDefined();
     expect(affordableQuery("cheapest neighborhoods in Brooklyn")).toBeUndefined();
   });
+
+  test("travel minutes replace the radius when given", () => {
+    const rent = [P("a", 2000, -73.99, 40.75), P("b", 1500, -73.9, 40.7), P("c", 1200, -73.8, 40.6)];
+    const crime = new Map([["a", 1], ["b", 1], ["c", 1]]);
+    const minutes = new Map([["a", 10], ["b", 25], ["c", 50]]);
+    const out = affordable(rent, crime, { near: midtown, radius: 1, minutes, within: 30 });
+    expect(out.rows.map((r) => [r.id, r.min])).toEqual([["b", 25], ["a", 10]]);
+  });
 });

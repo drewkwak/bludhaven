@@ -53,7 +53,8 @@ export function asksFirst(text: string, p: Parsed, datasets: Record<string, unkn
     // "Most walkable areas with parks": a stated rank over shops, subway entries, trees and park land.
     || (!!datasets.area && /\b(walkab\w*|pedestrian[- ]friendly)\b/i.test(text) && !p.place)
     // "Where are rents still affordable in Brooklyn?": cheapest neighborhoods with each one's recent change.
-    || (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left)\b/i.test(text))
+    // "Cheapest neighborhoods near Midtown with low crime": a rank kept to a commute and a crime rate, not a map of one place.
+    || (/\b(cheap\w*|affordable|inexpensive)\b/i.test(text) && /\b(still|anymore|left|near|close to|within|commute|crime|safe\w*)\b/i.test(text))
     // "Illegal parking hotspots", "most ambulance calls": places per resident on a kind of call, with each place's mix.
     || (hotspotAsked(text) && !p.place && !p.compare && /\b(hot ?spots?|calls?|requests?|complaints?)\b/i.test(text) && !!measured)
     // "Buildings with the most open violations": named buildings, not a tract map of the count.
