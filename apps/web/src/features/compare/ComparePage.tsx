@@ -158,8 +158,8 @@ const Letter = ({ l, ghost = false }: { l: string; ghost?: boolean }) => <span a
 /** A sentence with its numbers set in weight: the worse ones in the warning color. */
 function Sentence({ text, tone }: { text: string; tone: Highlight["tone"] }) {
   const parts = text.split(/(\d[\d,.]*(?:%| times)?)/);
-  // Units ("12 months", "per 1,000 homes") are not findings, so they stay plain.
-  const unit = (i: number) => /^ months?\b/.test(parts[i + 1] ?? "") || (parts[i - 1] ?? "").endsWith("per ");
+  // Units ("12 months", "per 1,000 homes") are not findings, so they stay plain; neither are names with numbers in them ("311 noise complaints").
+  const unit = (i: number) => /^ months?\b/.test(parts[i + 1] ?? "") || (parts[i - 1] ?? "").endsWith("per ") || parts[i] === "311";
   return <>{parts.map((x, i) => (i % 2 && !unit(i) ? <b key={i} {...stylex.props(s.n, tone === "worse" && s.nBad)}>{x}</b> : <span key={i}>{x}</span>))}. </>;
 }
 
