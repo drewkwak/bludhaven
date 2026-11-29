@@ -84,6 +84,11 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
   const title = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : listedAs;
+  // The lot's other addresses, never the one the header already names (title or tax-lot listing).
+  const shown = [title, listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
+  const also = [...new Set((lot.aka ?? []).map((a) => prettyAddress(a) ?? a))]
+    .filter((a) => !shown.some((x) => x.startsWith(a.toLowerCase())))
+    .slice(0, 3);
   const ticks: [number, string][] = [];
   for (let y = 2010; monthIndex(y, 1) <= end; y += 2) ticks.push([monthIndex(y, 1), String(y)]);
   const recent = lanes.filter((l) => l.recent).sort((a, b) => b.recent! - a.recent!);
@@ -150,7 +155,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
             {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
-              {lot.aka && lot.aka.length > 1 ? <div {...stylex.props(s.aka)}>Also {lot.aka.filter((a) => a !== lot.a).slice(0, 3).map((a) => prettyAddress(a)).join(", ")}</div> : null}
+              {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
             {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
