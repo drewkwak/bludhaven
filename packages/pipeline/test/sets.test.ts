@@ -50,3 +50,30 @@ test("the ACS builder writes the fields the shared schema names", async () => {
   const { ACS_FIELD_NAMES } = await import("@bludhaven/schema");
   expect(ACS_FIELDS.map((f) => f[0])).toEqual([...ACS_FIELD_NAMES]);
 });
+
+test("the lot-facts grid finds the true nearest point, within the limit", async () => {
+  const { Grid, toXY } = await import("../src/sets/lotfacts");
+  const g = new Grid<string>(250);
+  const pts: [string, number, number][] = [["a", -73.99, 40.75], ["b", -73.985, 40.752], ["c", -73.9, 40.8]];
+  for (const [id, lon, lat] of pts) g.add(...toXY(lon, lat), id);
+  const [x, y] = toXY(-73.986, 40.7515);
+  const hit = g.nearest(x, y, 5000)!;
+  expect(hit.v).toBe("b");
+  const brute = Math.min(...pts.map(([, lon, lat]) => Math.hypot(toXY(lon, lat)[0] - x, toXY(lon, lat)[1] - y)));
+  expect(hit.d).toBeCloseTo(brute, 6);
+  expect(hit.d).toBeGreaterThan(80);
+  expect(hit.d).toBeLessThan(120);
+  expect(g.nearest(...toXY(-74.2, 40.5), 1000)).toBeNull();
+  // A point just across a cell edge is still found before a farther one in the home cell.
+  const h = new Grid<string>(100);
+  h.add(99, 50, "home");
+  h.add(101, 0, "across");
+  expect(h.nearest(99, 1, 1000)!.v).toBe("across");
+});
+
+test("the school query asks only for the headline measures", async () => {
+  const { sqrQuery, SCHOOL_MEASURES } = await import("../src/sets/schools");
+  const qy = sqrQuery(2021);
+  expect(qy.$where).toStartWith("school_year >= 2021 AND metric_variable_name IN ('rating_mean_ela_all'");
+  for (const v of Object.values(SCHOOL_MEASURES)) expect(qy.$where).toContain(`'${v}'`);
+});

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
@@ -8,6 +8,7 @@ import appCss from "../app.css?url";
 // below and the @font-face in app.css name the same URL.
 import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
+import { startFieldVitals } from "../features/perf/field";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
 
 export const Route = createRootRoute({
@@ -55,6 +56,7 @@ export const Route = createRootRoute({
 });
 
 function Doc({ children }: { children: ReactNode }) {
+  useEffect(startFieldVitals, []);
   return (
     <html lang="en" {...stylex.props(s.html)}>
       <head>
