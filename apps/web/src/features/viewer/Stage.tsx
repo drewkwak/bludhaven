@@ -13,6 +13,9 @@ import { count, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schem
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
+import { prettyAddress, prettyOwner } from "../dossier/format";
+import type { NetworkFile } from "@bludhaven/schema/owners";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { heightOf, type Frame, type Resolved } from "../../lib/view";
 import type { Focus } from "../../lib/stats";
@@ -169,11 +172,35 @@ export const Stage = forwardRef<StageApi, {
     m.setStates(next);
   }, [F, ready, r.lens, r.info.level, dim, eventFrame?.level, !!eventFrame?.change]);
 
+  // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
+  const [net, setNet] = useState<{ id: string; name: string; office: boolean; n: number } | null>(null);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    if (!search.net || !boot.root.datasets.owners) return setNet(null);
+    let live = true;
+    void (async () => {
+      const ds = await loadManifest(boot.root, boot.datasets, "owners");
+      const f = ds?.files?.networks ? await pubJson<NetworkFile>(`${ds.files.networks}${search.net}.json`).catch(() => null) : null;
+      if (!live || !f) return;
+      const pts = f.at.filter((p) => p[0] !== 0).map(([x, y, u]) => [x, y, Math.max(1, u)] as [number, number, number]);
+      if (!pts.length) return;
+      m.setOverlay(pts);
+      m.rescaleOverlay(Math.max(...pts.map((p) => p[2])));
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      m.fitBox([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+      setNet({ id: f.id, name: f.name, office: !!f.office, n: f.n });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [search.net, ready]);
+
   // Overlay: one event dataset as rings at area centers, for the shown calendar year.
   const ovLayer = search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
   useEffect(() => {
     const m = mapRef.current;
-    if (!m || !ready) return;
+    if (!m || !ready || search.net) return;
     if (!ovLayer || eventFrame) return m.setOverlay(null);
     let live = true;
     void (async () => {
@@ -199,7 +226,7 @@ export const Stage = forwardRef<StageApi, {
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready, !!eventFrame]);
+  }, [ovLayer, r.year, ready, !!eventFrame, search.net]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -218,7 +245,8 @@ export const Stage = forwardRef<StageApi, {
   // A named set on the map (NYCHA developments): ice fill and outline, above the data.
   const setLayer = search.steps.some((st) => st.kind === "set" && st.set === "nycha") ? boot.datasets.nycha?.tiles?.nycha : undefined;
   // Only a set with nothing measured yet is drawn neutral; a join step still colors its primary.
-  const neutral = search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure");
+  // An owner network on the map is the question, so the rent colors step back too.
+  const neutral = (search.steps.some((st) => st.kind === "set") && !search.steps.some((st) => st.kind === "measure")) || !!search.net;
   useEffect(() => {
     if (ready) mapRef.current?.setNeutral(neutral);
   }, [neutral, ready]);
@@ -257,10 +285,19 @@ export const Stage = forwardRef<StageApi, {
   for (const st of steps) if (st / mpp <= 110) sc = st;
   const bearing = Math.round(((inst.bearing % 360) + 360) % 360);
 
+  const netCaption = net && search.net === net.id
+    ? `Rings: the ${net.n.toLocaleString("en-US")} lots of the owner network ${net.office ? `at ${prettyAddress(net.name)}` : `around ${prettyOwner(net.name)}`}, sized by homes.`
+    : undefined;
+  const cap = netCaption ?? caption;
   return (
     <main {...stylex.props(s.stage)}>
-      {caption ? <p {...stylex.props(s.caption)} aria-live="polite" title={caption}>{caption}</p> : null}
-      <div ref={box} {...stylex.props(s.map, caption ? s.mapUnderCaption : null)} role="application"
+      {cap ? (
+        <p {...stylex.props(s.caption)} aria-live="polite" title={cap}>
+          {cap}
+          {netCaption ? <> <a href={`/o/${net!.id}`} {...stylex.props(s.capA)}>Every lot</a> · <button type="button" onClick={() => nav({ net: undefined }, { push: true })} {...stylex.props(s.capB)}>Clear</button></> : null}
+        </p>
+      ) : null}
+      <div ref={box} {...stylex.props(s.map, cap ? s.mapUnderCaption : null)} role="application"
         aria-label="Map of New York City. The dossier and the table give the same values." />
       {!ready && search.view !== "table" ? <div {...stylex.props(s.drawing)} aria-hidden="true">Drawing map…</div> : null}
       {search.view === "table" && fr ? (
@@ -347,6 +384,9 @@ const s = stylex.create({
     paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
   },
   mapUnderCaption: { top: "30px" },
+  capA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  capB: { backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg, fontSize: "inherit", cursor: "pointer", textDecoration: "underline",
+    textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   drawing: {
     position: "absolute", left: "50%", top: "45%", transform: "translate(-50%,-50%)", fontSize: t.sm, color: color.fg3,
     pointerEvents: "none",

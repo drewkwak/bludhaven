@@ -10,6 +10,7 @@ The published files are not covered by the code licence. Each source keeps its o
 | NYC Department of City Planning: 2020 census tracts, borough boundaries, NTAs (NYC Open Data) | Map shapes | Free to reuse; attribution requested |
 | Census TIGER/Line ZCTA 2020 | ZIP shapes (clipped to DCP shoreline) | Public domain |
 | HPD Housing Maintenance Code Violations (NYC Open Data, wvxf-dwi5) | Violation counts | Free to reuse; attribution requested |
+| HPD Multiple Dwelling Registrations and Registration Contacts (NYC Open Data, tesw-yqqr, feu5-w2e2) | Owner networks (ADR 0013); people's names used only as hashed keys, never published | Free to reuse; attribution requested |
 | Evictions executed by NYC marshals (NYC Open Data, 6z8x-wfk4) | Eviction counts | Free to reuse; attribution requested |
 | NYC 311 Service Requests (NYC Open Data, erm2-nwe9) | Request counts | Free to reuse; attribution requested |
 | NYU Furman Center CoreData | Comparison line (in the warehouse, not republished) | Own terms; not in bulk downloads until confirmed |
