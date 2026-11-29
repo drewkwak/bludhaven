@@ -4,7 +4,7 @@
 // One building opens its own page at the section that answers, or the home view for its surroundings.
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
-import { bblOfAddress, networkOfLot, tractOfAddress } from "./building";
+import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { perHomeAsked, topLotsAsked } from "./topLots";
 import { catOf } from "./categoryRank";
@@ -391,6 +391,13 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
     if (net) return { kind: "query", query: networkQuery(net.id, tm) };
   }
   return lotRoute(q, c);
+}
+
+/** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
+async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
+  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
+  if (!r.ok) return undefined;
+  return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }
 
 type LocalCtx = Parameters<typeof localRoute>[1];

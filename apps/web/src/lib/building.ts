@@ -24,13 +24,6 @@ export async function bblOfAddress(boot: Boot, address: string, signal?: AbortSi
   return hit?.bin ? bblForBin(boot, hit.bin) : undefined;
 }
 
-/** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
-export async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
-  if (!r.ok) return undefined;
-  return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
-}
-
 /** The landlord network a lot belongs to (ADR 0013), from the owners lot shards. */
 export async function networkOfLot(boot: Boot, bbl: string): Promise<{ id: string; name: string } | undefined> {
   const m = await loadManifest(boot.root, boot.datasets, "owners");
