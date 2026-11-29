@@ -49,6 +49,11 @@ describe("a new question replaces the view", () => {
     expect(v.relief).toBe(true);
     expect(v.z).toEqual(busy.z);
   });
+  test("a question asked from a simple answer stays simple (ADR 0029)", () => {
+    expect(nextSearch({ ...busy, simple: true }, { q: "rent in astoria" }, true).simple).toBe(true);
+    expect(nextSearch({ ...busy, simple: true }, { explore: true, simple: false }).simple).toBe(false);
+    expect(freshBase(DEFAULT_SEARCH).simple).toBe(false);
+  });
   test("a refinement patches the view", () => {
     const v = nextSearch(busy, { year: 2020 });
     expect(v.focus).toBe(busy.focus);
