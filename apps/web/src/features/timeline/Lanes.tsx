@@ -8,8 +8,8 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import palettes from "@bludhaven/ui/palettes.json";
-import { count, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
-import { loadProfile, useAsync } from "../../lib/data";
+import { count, NO_VALUE, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { loadCube, loadIds, loadProfile, useAsync } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes, type EventLane } from "./events";
@@ -29,25 +29,38 @@ interface RentLane {
   note: string;
 }
 
-export function Lanes({ r, rent, search, nav, selId, oneLane, focus, maxEvents = 3 }: {
+export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEvents = 3 }: {
   r: Resolved; rent: DatasetManifest; search: ViewSearch; nav: Nav; selId?: string; oneLane: boolean; maxEvents?: number;
   focus?: { name: string; trend: Trend; inside: Set<string> };
+  /** A selected neighborhood or ZIP code: its own median and margin, and (neighborhoods) counts over its tracts. */
+  area?: { id: string; kind: "nta" | "zip"; inside?: Set<string> };
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const prof = useAsync(selId ? () => loadProfile(rent, selId) : null, [selId, rent.version]).data;
   const h = rent.headline as { city: { years: number[] } & Record<string, number[]>; latest: number } | undefined;
 
+  const own = useAsync(area ? async () => {
+    const [ids, cube] = await Promise.all([loadIds(r.info.entry.ids), loadCube(r.info.entry.series[r.basis]!)]);
+    const i = ids.indexOf(area.id);
+    if (i < 0) return null;
+    const at = (a: Uint16Array) => (a[i] === NO_VALUE ? null : a[i]!);
+    return { id: area.id, years: cube.years.map((y) => y.year), value: cube.years.map((y) => at(y.value)), moe: cube.years.map((y) => (at(y.value) == null ? null : at(y.moe))) };
+  } : null, [area?.id, r.basis, r.info.entry.ids]).data;
   const lane: RentLane | undefined = useMemo(() => {
+    if (area && own && own.id === area.id)
+      return { name: "Median rent", years: own.years, value: own.value, moe: own.moe, note: area.kind === "nta" ? "ACS 5-year, this neighborhood" : "ACS 5-year, this ZIP" };
     if (selId && prof && prof.id === selId)
       return { name: "Median rent", years: prof.years, value: prof.value[r.basis] ?? [], moe: prof.moe[r.basis] ?? [], note: "ACS 5-year, this tract" };
     if (focus) return { name: "Median rent", years: focus.trend.years, value: focus.trend.area, moe: undefined, note: "typical tract here" };
     if (h?.city) return { name: "Median rent", years: h.city.years, value: h.city[r.basis] ?? [], note: "ACS 1-year, citywide" };
     return undefined;
-  }, [selId, prof, h, r.basis, focus]);
+  }, [selId, prof, h, r.basis, focus, area, own]);
 
-  const events = useEventLanes(search, selId, focus?.inside);
-  const lanes = oneLane ? [] : events.filter((e) => (selId ? e.scope === "this tract" : focus ? e.scope === "here" : true)).slice(0, maxEvents);
+  const inside = focus?.inside ?? area?.inside;
+  const events = useEventLanes(search, selId, inside);
+  // A ZIP code has no tract crosswalk, so its counts aren't drawn rather than showing the city's under it.
+  const lanes = oneLane || (area && !area.inside) ? [] : events.filter((e) => (selId ? e.scope === "this tract" : inside ? e.scope === "here" : true)).slice(0, maxEvents);
   const years = r.info.years;
   const validYears = r.lens === "change" ? years.filter((y) => y - r.from >= 5) : years;
 

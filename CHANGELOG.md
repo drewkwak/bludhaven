@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:27 — The timeline follows a selected neighborhood
+
+- With a neighborhood or ZIP code selected, the timeline's rent lane is now that place's own median
+  with its margin band, not the city's. A neighborhood's count lanes are summed over its tracts; a
+  ZIP code shows rent only, since counts aren't mapped to ZIP codes yet.
+
 ## 2026-11-28 20:24 — Neighborhoods and ZIP codes get a full side panel
 
 - Selecting a neighborhood or ZIP code on the map used to show one sentence. The side panel now
