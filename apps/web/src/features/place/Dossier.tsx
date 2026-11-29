@@ -172,7 +172,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       </table>
       <p {...stylex.props(s.mth)}>
         {capped.length > 1 ? `${count(capped.length)} {unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
-        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{amount ? "" : " Changes within their margin of error are left out."}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>
     </div>
   );
