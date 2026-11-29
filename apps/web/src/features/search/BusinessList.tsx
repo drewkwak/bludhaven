@@ -21,6 +21,12 @@ export interface BusinessFiles {
   read: <T>(path: string) => Promise<T>;
 }
 
+/** The business Enter opens without a pick: the best match, when every word typed is in its name. */
+export async function wholeMatch(q: string, files: BusinessFiles): Promise<string | null> {
+  const top = (await searchBusinesses(q, files.manifest, files.read, 1))[0];
+  return top?.whole ? top.id : null;
+}
+
 export function BusinessSuggest({
   q,
   input,
@@ -38,6 +44,10 @@ export function BusinessSuggest({
   useEffect(() => {
     let live = true;
     setClosed(false);
+    if (q.trim().length < 3) {
+      setHits([]);
+      return;
+    }
     const timer = setTimeout(() => {
       void searchBusinesses(q, files.manifest, files.read, 6).then(
         (h) => {

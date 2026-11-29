@@ -137,8 +137,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
-      const top = (await import("../../lib/businessSearch").then((m) => m.searchBusinesses(text, bizFiles.manifest, bizFiles.read, 1), () => []))[0];
-      if (top?.whole) return openBiz(top.id);
+      const id = await import("./BusinessList").then((m) => m.wholeMatch(text, bizFiles), () => null);
+      if (id) return openBiz(id);
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
@@ -216,7 +216,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
-        {focused && !hits.length && !showEx && q !== picked.current && q.trim().length >= 3 && !looksLikeAddress(q) && input.current
+        {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
