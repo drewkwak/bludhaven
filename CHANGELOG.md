@@ -34,6 +34,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the background. Areas with no estimate are a softer gray.
 - The faintest text is brighter (about 8:1 against the panels).
 
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
+
 ## 2026-11-29 08:35 — The search bar shows what it understands
 
 - Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a

@@ -113,6 +113,8 @@ export function typicalWords(x: ProfileItem, level: ProfileLevel): string {
 }
 
 const PROFILE_Q = /\b(everything|all you (?:know|have)|tell me about|what(?:'s| is) (?:here|going on|unusual|notable|special)|profile|stand ?out)\b/i;
+/** "Everything about", "what's unusual about": a question for a place's profile. */
+export const asksProfile = (q: string) => PROFILE_Q.test(q);
 const THIS_Q = /\b(this|here|that|the selected|selected|my)\b/i;
 
 /** A profile entity from the view: the selected area, else the focused one. */
