@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 11:15 — The legend and timeline under the map, readable and never cut off
+## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
 
 - The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
   play buttons are never cut off at the bottom of the window.
@@ -13,6 +13,27 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   values and years, and the play buttons.
 - On a phone, a building page no longer spills sideways: the breadcrumb shows just the building, the
   rent chart's key wraps, and the records table hides its total column.
+
+## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
+
+- "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
+  non-residential (rail yards, parks, airports, cemeteries, Rikers). Sunnyside Yards topped the
+  list on a rent from a handful of homes.
+- Ask "why is Sunnyside Yards so expensive?" and Ask explains from that place's own published
+  numbers: its rent and margin of error, the typical neighborhood, how many homes and renters the
+  census counts there, its tracts. When a number rests on too few homes, it says so first.
+- Rent rankings leave out estimates the Census Bureau would call unreliable (a margin of error
+  more than about half the number), so a tract that "rose 365%" on a handful of homes no longer
+  leads "where is rent rising fastest". Neighborhood rankings show names, not codes.
+- "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
+- "What changed this month" compares the last month that is really over, not the one under way.
+- "Does a new bike lane reduce crashes?" no longer prints NaN: parks are left out, and when nearly
+  every neighborhood got a lane, the comparison is the quarter that got the least.
+- Intersections on airport or park land (JFK's Brewer Blvd & Rockaway Blvd) and tracts inside parks
+  no longer lead the "most dangerous" and "most crashes" lists. Every question typed into the bar
+  in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
+- "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
+  datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
 
 ## 2026-11-29 10:35 — Every home's pin in view
 
@@ -24,6 +45,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
   the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
   inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
 
 ## 2026-11-29 10:20 — The right distance between three homes
 
