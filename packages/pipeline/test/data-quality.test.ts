@@ -108,3 +108,29 @@ test("quality is compared without key order or the check time", () => {
   const b = { measures: { m: { breaks: [], held: { tract: 1 } } }, issues: [], checked_at: "b", version: 1 };
   expect(sameQuality(a, b)).toBe(true);
 });
+
+test("a cube cell never wraps: below zero has no value, above the cell's limit is cut", async () => {
+  const { cellOf } = await import("../src/cubes/cell");
+  const { CubeFlag, NO_VALUE } = await import("@bludhaven/schema");
+  expect(cellOf(-2)).toEqual({ value: NO_VALUE, flags: CubeFlag.noEstimate });
+  expect(cellOf(7)).toEqual({ value: 7, flags: 0 });
+  expect(cellOf(130_000, 2)).toEqual({ value: 65000, flags: 0 });
+  expect(cellOf(1e9).value).toBe(NO_VALUE - 1);
+  expect(cellOf(Number.NaN).value).toBe(NO_VALUE);
+});
+
+test("the quality step catches a count cube that doesn't add up to its source", async () => {
+  const { cubeMismatch } = await import("../src/quality/run");
+  const { NO_VALUE } = await import("@bludhaven/schema");
+  const cube = (vals: number[]) => ({ kind: "series" as const, basis: "nominal" as const, dollarYear: 0, nAreas: vals.length,
+    years: [{ year: 2024, value: Uint16Array.from(vals), moe: new Uint16Array(vals.length).fill(NO_VALUE), flags: new Uint8Array(vals.length) }] });
+  // A net loss of 2 written straight into a u16 cell reads as 65,534.
+  expect(cubeMismatch({ unit: "units", scale: 1 }, cube([10, 65534]), { pos: 10 })).toEqual({ cube: 65544, source: 10 });
+  // Written through cellOf, the loss has no value and the totals agree.
+  expect(cubeMismatch({ unit: "units", scale: 1 }, cube([10, NO_VALUE]), { pos: 10 })).toBeNull();
+  // Scaled cells round; that is not a mismatch.
+  expect(cubeMismatch({ unit: "count", scale: 3 }, cube([33, 34]), { pos: 200 })).toBeNull();
+  // Medians don't add up, and a source with no totals isn't judged.
+  expect(cubeMismatch({ unit: "usd", scale: 1 }, cube([1, 2]), { pos: 99 })).toBeNull();
+  expect(cubeMismatch({ unit: "count", scale: 1 }, cube([1, 2]), undefined)).toBeNull();
+});

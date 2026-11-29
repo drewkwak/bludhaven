@@ -6,6 +6,7 @@
 // a place's sum can dip in a year when its bills are missing. The sources change in 2018 (taxbills.nyc
 // to JustFix's DOF scrape), which the caption says.
 import { encodeCube } from "@bludhaven/schema";
+import { cellOf } from "../cubes/cell";
 import type { Duck } from "../duck";
 import { log } from "../log";
 import { publishDataset, putHashed, PUB } from "../publish/publish";
@@ -33,7 +34,7 @@ export function cubeYears(rows: { g: string; y: number; u: number }[], ids: stri
     const flags = new Uint8Array(ids.length).fill(0);
     for (const r of rows) if (r.y === year) {
       const i = idx.get(r.g);
-      if (i !== undefined) value[i] = Math.round(r.u / scale);
+      if (i !== undefined) { const c = cellOf(r.u, scale); value[i] = c.value; flags[i] = c.flags; }
     }
     return { year, value, moe, flags };
   });
