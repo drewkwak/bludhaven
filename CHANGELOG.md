@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
 ## 2026-11-29 09:45 — A clicked count lands on that count
 
 - Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
