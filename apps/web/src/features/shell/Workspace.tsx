@@ -55,6 +55,7 @@ const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default:
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
 import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
+import { asksHere, readHandoff, type Here } from "../../lib/handoff";
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -82,6 +83,17 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const answers = useRef(new Map<string, AskDone>());
   // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
   const [building, setBuilding] = useState<Building | null>(null);
+  // The place a page outside the workspace handed over with its question (lib/handoff): "this
+  // building" typed on /b/{BBL} means that lot. It holds until another place is picked.
+  const [here, setHere] = useState<Here | null>(null);
+  const [handed, setHanded] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const h = readHandoff(location.hash);
+    if (!h) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (h.here) setHere(h.here);
+    setHanded(h.q);
+  }, []);
   const nav = useCallback<Nav>((patch, opts) => {
     if (opts?.fresh) {
       askCtl.current?.abort();
@@ -89,6 +101,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       setAsk(null);
       setBuilding(null);
     }
+    if (patch.sel?.length || patch.focus) setHere(null);
     navUrl(patch, opts);
   }, [navUrl]);
   const rent = boot.datasets.rent!;
@@ -412,20 +425,23 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     // "Everything about this tract", a building by its address, two to compare, or "this
     // building": answered from the screen and the address index, with no model call
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
+    // A question about the page it was typed on reads that place as the one on screen.
+    const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
+    const ctx = here && asksHere(q) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: from, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
-          return askModel(q, deep, turnstile, via, from);
+          return askModel(q, deep, turnstile, via, ctx);
         }
         // Answered here with no model: it still goes in the question log (ADR 0017).
         trackQuestion("parse", q);
@@ -438,7 +454,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
         } else pageLoad(r.href);
       });
-  }, [navUrl, search, building, askModel, routes, addressFallback, boot]);
+  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
   useEffect(() => {
     // The card belongs to one question. When the URL's question is another (a new search, Back,
     // Forward, a click that moves the subject), the card goes and anything still asking is
@@ -563,6 +579,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
+        {...(here ? { here } : {})} {...(handed ? { run: handed } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});

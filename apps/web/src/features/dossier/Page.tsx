@@ -3,7 +3,8 @@
 // with its caption and source. A wide main column carries the strip and the rent chart; a narrow
 // column carries the connected things (owner, other buildings, the places it sits inside).
 import * as stylex from "@stylexjs/stylex";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -34,8 +35,21 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
   );
 }
 
-/** The bar every dossier page has: the mark home, the trail back up to the city, search. */
-export function TopBar({ trail }: { trail: Crumb[] }) {
+/**
+ * The bar every dossier page has: the mark home, the trail back up to the city, and the command
+ * line. A question typed here is answered in the workspace about this page's place (lib/handoff):
+ * "are there bedbugs at this address?" on a building page means this building. ⌘K focuses it.
+ */
+/** `about`: the name of the place this page is about (a building, a ZIP), for questions about it. */
+export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.current?.focus(); input.current?.select(); }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
   return (
       <header {...stylex.props(s.top)}>
         <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
@@ -47,8 +61,18 @@ export function TopBar({ trail }: { trail: Crumb[] }) {
             </span>
           ))}
         </nav>
+        <form role="search" action="/" {...stylex.props(s.form)} onSubmit={(e) => {
+          e.preventDefault();
+          const q = input.current?.value.trim();
+          if (!q) return;
+          const ref = hereOf(location.pathname);
+          location.assign(handoffHref(q, ref && here ? { ref, label: here } : undefined));
+        }}>
+          <span aria-hidden="true" {...stylex.props(s.kbd)}>⌘K</span>
+          <input ref={input} type="search" name="q" autoComplete="off" spellCheck={false} aria-label={here ? `Ask about ${here} or search the city` : "Search the city"}
+            placeholder={here ? `Ask about ${here}, or search the city` : "Search the city"} {...stylex.props(s.input)} />
+        </form>
         <a href="/places" {...stylex.props(s.search)}>All places</a>
-        <a href="/" {...stylex.props(s.search)}>Search the city</a>
       </header>
   );
 }
@@ -133,6 +157,12 @@ const s = stylex.create({
   crumbFar: { display: { default: "inline-flex", [media.phone]: "none" } },
   crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
+  form: { display: "flex", alignItems: "center", gap: "10px", flex: "0 1 420px", minWidth: "180px", paddingInline: "12px", height: "34px",
+    border: `1px solid ${color.rule2}`, backgroundColor: color.void,
+    borderColor: { default: color.rule2, ":focus-within": color.ice } },
+  kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0 },
+  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: t.md,
+    "::placeholder": { color: color.fg3 } },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
