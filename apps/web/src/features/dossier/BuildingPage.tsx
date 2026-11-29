@@ -204,7 +204,7 @@ export function BuildingPage({ v }: { v: BuildingView }) {
               <p {...stylex.props(s.more)}><a href={`/o/${v.network.id}`} {...stylex.props(ps.a)}>Every lot and its evidence</a></p>
             </Panel>
           ) : null}
-          <Panel title="Same owner" aside={v.owner ? `${count(v.owner.n)} lots` : undefined} id="owner"
+          <Panel title="Same owner" aside={v.owner ? `${count(v.owner.n)} ${v.owner.n === 1 ? "lot" : "lots"}` : undefined} id="owner"
             caption={v.owner ? <>Lots whose owner of record is spelled the same way, {count(v.owner.units)} homes in all. {v.network ? "The landlord network also joins different LLC names." : "Different LLC names are joined only in landlord networks."}</>
               : lot.oh === "small" ? <>One- and two-family homes are usually owned by a person, so their owner is not shown and they are not linked.</> : undefined}>
             {v.owner && v.owner.lots.length ? (
