@@ -467,7 +467,8 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
             const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
             return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked, <Letter l={letters[lead]!} />’s {OWN[bad.scope]} stands out against it. {bad.text}</p> : null;
           })()}
-          <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {/* With three or more homes the section marks stay in the dossiers, so the card leaves the pins in view. */}
+          {rr ? null : <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
               return (
@@ -477,7 +478,7 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
                 </div>
               );
             })}
-          </div>
+          </div>}
         </div>
       ) : null}
       {(() => {
