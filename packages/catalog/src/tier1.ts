@@ -22,6 +22,7 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "rent", name: "Median gross rent", source: "U.S. Census Bureau, ACS 5-year (B25064) and Census 2000 (H063)",
     sourceUrl: "https://www.census.gov/programs-surveys/acs", geography: "Census tracts, neighborhoods (NTA), ZIPs",
     cadence: "Yearly, each December", licence: "Public domain",
+    notes: "Capped at $3,500 ($2,000 before 2015), so the costliest tracts tie at the cap. Uncapped: pumsrent.",
   },
   hpd: {
     id: "hpd", name: "HPD housing code violations", source: "NYC Department of Housing Preservation and Development",
