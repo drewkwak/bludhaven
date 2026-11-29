@@ -50,4 +50,9 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("c3uy-2p5r"), geography: "Community districts, NTAs, ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
     notes: "Yearly fine particles (PM2.5) and nitrogen dioxide annual means and summer ozone from the NYC Community Air Survey, by community district since 2009; NTAs and tracts take their district's value. The Heat Vulnerability Index ranks ZIPs from 1 (least) to 5 (most vulnerable to heat-related illness and death).",
   },
+  precincts: {
+    id: "precincts", name: "NYPD by precinct", source: "New York City Police Department",
+    sourceUrl: NYC("y76i-bdw7"), geography: "Police precincts", cadence: "Quarterly", licence: OPEN, domain: "safety",
+    notes: "Complaints and arrests by year and law category (felony, misdemeanor, violation), and shooting incidents by year, counted by the precinct NYPD recorded, since 2006. Each census tract is assigned the precinct that holds it, so tract populations can be summed to precincts for rates.",
+  },
 };
