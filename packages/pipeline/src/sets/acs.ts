@@ -219,8 +219,9 @@ async function cached(dir: string, name: string, url: string) {
   const file = `${dir}/${name}`;
   if (!(await Bun.file(file).exists())) {
     const res = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-    if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+    if (!res.ok || res.redirected) throw new Error(`${name}: HTTP ${res.status}${res.redirected ? " (redirected)" : ""}`);
     const body = new Uint8Array(await res.arrayBuffer());
+    if (name.endsWith(".json")) JSON.parse(new TextDecoder().decode(body)); // never cache an error page
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
@@ -231,7 +232,8 @@ async function cached(dir: string, name: string, url: string) {
 async function incomeThen() {
   const dir = paths.raw("acs", String(INCOME_THEN));
   const cols = ["NAME", ...INCOME_BRACKETS.map((_, i) => `B19001_${String(i + 2).padStart(3, "0")}E`)].join(",");
-  const api = `${config.census.api}/${INCOME_THEN}/acs/acs5?get=${cols}`;
+  if (!config.census.apiKey) throw new Error("set CENSUS_API_KEY (the Data API refuses keyless calls)");
+  const api = `${config.census.api}/${INCOME_THEN}/acs/acs5?key=${encodeURIComponent(config.census.apiKey)}&get=${cols}`;
   const tracts = new Map<string, number[]>();
   for (const c of NYC_COUNTIES) {
     const f = await cached(dir, `b19001-tract-${c}.json`, `${api}&for=tract:*&in=state:36%20county:${c.slice(2)}`);

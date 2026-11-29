@@ -248,7 +248,7 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
         areas: areas.slice(0, MAX_AREAS),
         summary: `${areas.length === 1 ? `One ${ID_LEVEL[level]} ${what}` : `${plural(areas.length, ID_LEVEL[level])}: each ${what}`} (${ys.length === 1 ? ys[0] : `${ys[0]}–${ys.at(-1)}`}); kept on the map, left out of ranks.` });
     }
-    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`));
+    const off = cubeMismatch(entry, cube, facts.totals.get(`${m.dataset}|${meas}|${level}|${v.latest}`), v.latest);
     if (off) issues.push({ check: "scale", severity: "warn", measure: meas, level, year: v.latest,
       summary: `The published ${ID_LEVEL[level]} cells add up to ${Math.round(off.cube).toLocaleString("en-US")}, but the source's ${ID_LEVEL[level]} values add up to ${Math.round(off.source).toLocaleString("en-US")}: the cube misreports this measure (cells wrapped or cut), so don't use it until it is rebuilt.` });
     if (v.coarse) (coarseAt.get(meas) ?? coarseAt.set(meas, new Set()).get(meas)!).add(level);
