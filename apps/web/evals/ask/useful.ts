@@ -52,7 +52,7 @@ export const USEFUL: UsefulCase[] = [
   C(1, "renter", "Is 123 Main St a good building to rent in?", "none",
     { op: "profile", entity: "lot", measures: ["@home"], norm: "per.homes", shows: CARD },
     ["address route in Ask", "lot profile with percentiles among lots of similar size"],
-    e(4, "Opens the home view (no model call). Report card lanes per home with owner; worst records not yet named.")),
+    e(5, "Opens the building page (no model call): the report card (open violations by class, bedbugs, rats, stabilized homes, last sale), the owner and landlord network, then \"Still open\": the worst open HPD violations by name, class C first, each with its apartment and month issued (hpdopen, data PR #141).")),
   C(2, "renter", "Compare 475 Tompkins Ave and 300 Jefferson Ave", "none",
     { op: "compare", entity: "lot", measures: ["@home"], norm: "per.homes", shows: "Two report cards side by side, lane by lane, the worse one marked per home, with each owner." },
     ["address route in Ask", "compare N at the lot (Compare two homes thread)"],
