@@ -47,7 +47,7 @@ export interface NetworkFile {
   keys: NetworkKey[];
   /** Most homes first. */
   lots: NetworkLot[];
-  /** [lon, lat, homes] per lot, for the map; same order as `lots`, every lot (not capped). */
+  /** [lon, lat, homes] per lot, for the map; same order as `lots`, every lot (not capped). [0, 0, homes] when a lot has no point. */
   at: [lon: number, lat: number, units: number][];
   /** HPD registrations' newest date and PLUTO's release, ISO dates. */
   asOf: { hpd: string | null; pluto: string | null };

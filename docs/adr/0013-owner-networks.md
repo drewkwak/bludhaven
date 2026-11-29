@@ -45,6 +45,9 @@ Guards, set to miss links rather than invent them:
   address links; such a person links at most 25 lots, past which they are likely the firm's staff.
   Dropped keys are counted in the manifest, never listed.
 - Any key that would join more than 2,500 lots is dropped.
+- Weak bridges are cut: a key on three lots or fewer that alone holds together two groups of five
+  lots or more is dropped, and the check repeats. That is how two landlords get merged by one sold
+  building still registered to the seller, or one shared typo.
 - A network is published only with at least two lots and one lot of three or more homes.
 
 What a network shows: its organizations' names, its lots, and for each lot the keys that link it,
