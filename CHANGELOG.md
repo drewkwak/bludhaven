@@ -33,6 +33,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   rent against the typical neighborhood's, with how fast it rose against the city's typical rise.
 - "Does Bed-Stuy have rats" answers from the city's rat inspections per resident against the city.
 - "Is Bushwick loud at night" keeps its night-noise answer.
+## 2026-11-29 16:45 — Building pages: stabilized counts that don't double, sale prices that don't overlap
+
+- A building's rent-stabilized units no longer jump to twice the count for one year. The tax bill
+  scrapes sometimes read a building's units twice (599 Baltic St read 70, then 140 in 2017, then 70
+  again), so the page said it lost 70. About 500 such bill years now read as the years around them.
+- Sale prices on a building's month-by-month strip no longer run into each other or into the
+  "12 months" heading. Near the end of the strip a price sits left of its line, and when two sales
+  are too close, only the later one is labeled (the line for each stays).
+
 ## 2026-11-29 11:40 — The legend and timeline under the map, readable and never cut off
 
 - The strip under the map (legend, notes and the year timeline) grows to fit, so the year labels and
