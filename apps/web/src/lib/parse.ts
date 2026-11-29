@@ -18,6 +18,8 @@ export interface Parsed {
 }
 
 export const DATASET_WORDS: [RegExp, string][] = [
+  // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
+  [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
   [/ (shooting|shootings|gun|guns) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
@@ -65,9 +67,12 @@ const ALIASES: Record<string, string> = {
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
+// Built once per place list: a different list (another test's fixture) gets its own index.
+let ntaIndexOf: Places["nta"] | undefined;
 function ntas(p: Places) {
-  if (!ntaIndex) {
+  if (!ntaIndex || ntaIndexOf !== p.nta) {
     ntaIndex = [];
+    ntaIndexOf = p.nta;
     for (const [id, [name, , x, y]] of Object.entries(p.nta)) {
       // NTA names join neighborhoods with hyphens ("Bushwick (East)", "Fort Greene-Clinton Hill"); index each part too.
       const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...name.split(/-(?=[A-Z])/)]);
@@ -174,6 +179,9 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
+  // "Where is rent rising fastest?" ranks neighborhoods (QA-91): a single tract's change can rest on
+  // a few new buildings (+234% in one Williamsburg tract), so tracts rank only when asked for.
+  else if (patch.lens === "change" && patch.rank && !patch.layers) patch.level = "nta";
 
   let place: Parsed["place"];
   if (places) {
