@@ -4,7 +4,7 @@
 // shaped by the kind of question (figure, ranking, change, comparison, nearest data), the
 // assumptions, follow-ups that open as views at once, and "How we got this".
 import * as stylex from "@stylexjs/stylex";
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -13,7 +13,9 @@ import { fillHeadline, type AskAnswer, type Slot, type ViewSearch } from "@bludh
 import type { BodyData, Layout, NextView } from "../../lib/answer";
 import type { PoolStatus } from "../../lib/pool";
 import { Body, BodySkeleton, Enter } from "./Blocks";
-import { HumanCheck, PoolMeter } from "./Pool";
+// The pool line and the Turnstile check load with the first answer, not with the first view.
+const PoolMeter = lazy(() => import("./Pool").then((m) => ({ default: m.PoolMeter })));
+const HumanCheck = lazy(() => import("./Pool").then((m) => ({ default: m.HumanCheck })));
 
 const ROUTE: Record<AskAnswer["how"]["route"], string> = {
   decision: "Read by a decision model that picks from our own lists of datasets and places",
@@ -65,7 +67,7 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
         {state.status === "asking" ? (
           <Working steps={state.steps} deep={state.deep} />
         ) : state.status === "checking" ? (
-          <HumanCheck sitekey={state.sitekey} onToken={onToken} onFail={() => {}} />
+          <Suspense fallback={null}><HumanCheck sitekey={state.sitekey} onToken={onToken} onFail={() => {}} /></Suspense>
         ) : state.status === "error" ? (
           <p {...stylex.props(s.msg)}>{state.error}</p>
         ) : (
@@ -73,7 +75,7 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
             onHover={onHover} onPick={onPick} how={how} setHow={setHow} report={report} />
         )}
       </div>
-      {pool && (state.status === "done" || state.status === "error") ? <PoolMeter pool={pool} /> : null}
+      {pool && (state.status === "done" || state.status === "error") ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}
     </section>
   );
 }

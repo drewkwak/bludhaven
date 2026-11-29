@@ -7,7 +7,26 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
-import { loadTurnstile, type PoolStatus } from "../../lib/pool";
+import type { PoolStatus } from "../../lib/pool";
+
+interface Turnstile {
+  render: (el: HTMLElement, o: { sitekey: string; appearance?: string; theme?: string; callback: (t: string) => void; "error-callback"?: () => void }) => string;
+  remove: (id: string) => void;
+}
+
+let script: Promise<Turnstile> | undefined;
+
+/** Turnstile's script, loaded once and only for a visitor the server asked to check. */
+function loadTurnstile(): Promise<Turnstile> {
+  return (script ??= new Promise<Turnstile>((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = () => { const t = (window as { turnstile?: Turnstile }).turnstile; if (t) ok(t); else fail(new Error("Turnstile did not load")); };
+    s.onerror = () => { script = undefined; fail(new Error("Turnstile did not load")); };
+    document.head.appendChild(s);
+  }));
+}
 
 const n = (v: number) => v.toLocaleString("en-US");
 const usd = (v: number) => `$${Number.isInteger(v) ? v : v.toFixed(2)}`;

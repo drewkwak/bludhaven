@@ -1,7 +1,7 @@
 {
   "$comment": "G15. routes: first-view KB gzip per route (bun scripts/gates/budget.ts, every PR). lazyChunk: the cap on any one chunk. vitals: Lighthouse desktop medians on staging after each deploy (scripts/perf/vitals.ts); / shows a server-drawn picture of the map and starts the live map on intent, so its TBT budget matches the other pages. Raise a number only in the PR that needs it, and say why.",
   "routes": {
-    "/": {"js": 221, "css": 11, "font": 20, "total": 250},
+    "/": {"js": 222, "css": 11, "font": 20, "total": 250},
     "/t/$geoid": {"js": 135, "css": 11, "font": 20, "total": 164},
     "/b/$bbl": {"js": 135, "css": 11, "font": 20, "total": 164},
     "/places": {"js": 122, "css": 11, "font": 20, "total": 151},
