@@ -9,7 +9,6 @@ import { restoreSearch } from "@bludhaven/schema";
 import { clearCase, deleteSaved, openSaved, removeStep, saveCase, setPresent, useCase, type CaseStep } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
-const MODEL: Record<string, string> = { "@cf/cloudflare/clef-flash": "Clef-flash", "meta/muse-ember-1.0": "Muse Ember" };
 const time = (at: number) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, string | number> }) {
@@ -39,7 +38,7 @@ export function CaseTab({ nav, current }: { nav: Nav; current: Record<string, st
               </button>
               {open === i ? (
                 <div {...stylex.props(s.detail)}>
-                  {st.ask ? <p {...stylex.props(s.p)}>Read by {st.ask.models.map((m) => MODEL[m] ?? m).join(", ") || "no model"}.</p> : null}
+                  {st.ask ? <p {...stylex.props(s.p)}>{st.ask.route === "cache" ? "Answered by Ask from today's cache." : st.ask.route === "local" ? "Opened from a follow-up." : "Answered by Ask."}</p> : null}
                   <code {...stylex.props(s.code)}>{new URLSearchParams(Object.entries(st.search).filter(([k]) => !["z", "q"].includes(k)).map(([k, v]) => [k, String(v)])).toString() || "the default view"}</code>
                 </div>
               ) : null}
