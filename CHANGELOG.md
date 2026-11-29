@@ -20,6 +20,19 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Back after clicking a neighborhood no longer breaks the whole page ("requires TrustedHTML"): the
   page's security policy now allows the inert empty script React makes for the page's structured data.
 - Under an answer that isn't about one place, the city's rent summary no longer sits beneath it.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
+## 2026-11-29 10:40 — Every count on a building page opens its records
+
+- On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales
+  and the rest) or its count. The row lights up, and a box above names its months and, where the
+  city publishes them, the records themselves: date, what it was, its status and apartment, newest
+  first. Click the row again to see every record type.
 ## 2026-11-29 12:00 — Building records stay current
 
 - The named records behind a building's counts (violations, complaints, evictions, sales and the
@@ -63,6 +76,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
 - "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
   datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
+## 2026-11-29 10:55 — Who owns a building, in plain words
+
+- When a building's owner of record isn't the name its landlord network goes by, the page now says
+  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  The header links to the network too, and the links under it are labelled "How this building is
+  linked".
+- The 3D building no longer draws over the owner card while it loads.
 
 ## 2026-11-29 10:35 — Every home's pin in view
 
