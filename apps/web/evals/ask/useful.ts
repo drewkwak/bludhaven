@@ -77,7 +77,7 @@ export const USEFUL: UsefulCase[] = [
   C(7, "renter", "How many evictions has this building had?", "building",
     { op: "records", entity: "lot", measures: ["evictions"], shows: "The count since 2017 with the year of each, against the typical building of its size, and the neighborhood's rate." },
     ["Ask context: the building on screen"],
-    e(4, "Opens the home view (no model call). Evictions row at the building.")),
+    e(5, "Marshal-executed evictions at the building by year over ten years, per 100 homes against the rest of its tax block's homes each year, the total and latest month, opening the records; the same panel answers any building lane named (violations, complaints, court cases, bedbugs). Block, not buildings of its size or the neighborhood.")),
   C(8, "renter", "What school zone is this address in?", "building",
     { op: "records", entity: "lot", measures: ["lotfacts", "schools"], shows: "The zoned elementary and middle schools by name, with their School Quality Report ratings and distance, plus the nearest alternatives." },
     ["Ask context: the building on screen", "Ask can read lotfacts (zones landed in #52, schools in #54)"],

@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 03:48 — How many evictions has this building had?
+
+- Ask how many evictions (or HPD violations, complaints, housing court cases, bedbug filings,
+  permits) a building on screen has had, and the answer gives each year over the last ten, per 100
+  homes beside the same for the rest of its block, the total and the latest month. The record type
+  is matched from the building page's own lane names.
+
 ## 2026-11-29 03:21 — Rats on the block
 
 - Ask "are there rats on this street?" with a building on screen, and the answer lists the Health
