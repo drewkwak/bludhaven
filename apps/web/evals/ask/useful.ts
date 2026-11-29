@@ -97,7 +97,7 @@ export const USEFUL: UsefulCase[] = [
   C(12, "renter", "Are there rats on this street?", "building",
     { op: "records", entity: "lot", measures: ["rodents"], shows: "Rodent inspections on the block and the lot, with active rat signs and their dates, against the neighborhood." },
     ["Ask context: the building on screen", "radius entity", "rodents as a building lane"],
-    e(4, "Opens the building page at its records: the lot's own rodent inspections and when rats were last found.")),
+    e(5, "Health Department rodent inspections over three years on the building and every lot of its tax block, how many found rats and when, lots with rats first and nearest first with distance, each opening its records; the far side of the street and the neighborhood's rate are not beside.")),
   C(13, "renter", "Is there construction planned next door?", "building",
     { op: "records", entity: "lot", measures: ["dobfilings", "dobbispermits"], shows: "Open job filings and permits on the lot and its block neighbors: what kind, how big, when filed." },
     ["Ask context: the building on screen", "block neighbors in Ask (the building page has them)"],

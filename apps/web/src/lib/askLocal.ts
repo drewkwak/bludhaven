@@ -82,6 +82,9 @@ export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities
 
 /** "Has this building had heat complaints in winter?": HPD heat complaints by heat season (features/place/HeatSeason). */
 export const heatQuestion = (q: string) => /\b(heat(?:ing)?|hot water|radiators?|boiler|cold)\b/i.test(q) && !/\b(heat (?:wave|index|island)|hottest|summer|temperature)\b/i.test(q);
+/** "Are there rats on this street?", "mice on this block": rodent inspections on the building's block. */
+export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\b/i.test(q) && !/\b(restaurants?|eater(y|ies)|bed ?bugs?)\b/i.test(q);
+export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
 export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "heat" }] });
 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
@@ -388,6 +391,7 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (bbls.some((b) => !b)) return undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
+  if (bbls.length === 1 && ratQuestion(q)) return { kind: "query", query: ratQuery(bbls[0]!) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;

@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 03:21 — Rats on the block
+
+- Ask "are there rats on this street?" with a building on screen, and the answer lists the Health
+  Department's rodent inspections over the last three years on the building and every lot of its
+  tax block: how many were made, how many found rats and when, lots with rats first and nearest
+  first, each opening that building's records.
+
 ## 2026-11-29 02:58 — Hotspots for any kind of call
 
 - "Illegal parking hotspots", "where are the most 311 complaints about noise?" and "which areas have

@@ -39,5 +39,4 @@ export function topCategory(id: string, byCat: readonly { key: string; label: st
   return best && total > 0 ? { label: best.label, share: best.n / total } : undefined;
 }
 
-/** "Where is the most …", "hotspots", "which areas have the most …": a rank across places. */
-export const hotspotAsked = (q: string) => /\b(hot ?spots?|most|highest|worst|top|leading)\b/i.test(q) && !/\b(this|my|our|here)\b/i.test(q);
+export { hotspotAsked } from "./parse";

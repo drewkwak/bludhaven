@@ -3,17 +3,8 @@
 // Pure: the panel loads the rows, these decide which and in what order.
 import { FAIL, type Restaurant } from "../features/place/failing";
 
-export type RestaurantAsk = "closed" | "failing" | "best";
+export { restaurantAsk, type RestaurantAsk } from "./parse";
 
-/** The kind of restaurant question, or undefined when it isn't one. */
-export function restaurantAsk(q: string): RestaurantAsk | undefined {
-  const s = q.toLowerCase();
-  if (!/\b(restaurants?|eater(y|ies)|food (safety|grades?|inspections?)|places to eat|delis?|bodegas?|cafes?|pizzerias?)\b/.test(s)) return undefined;
-  if (/\b(closed|shut( down)?|closures?|padlocked)\b/.test(s)) return "closed";
-  if (/\b(best|cleanest|safest|top|good|highest) (food )?(safety )?(grades?|scores?|inspections?|rated)\b|\bgrade a\b|\bcleanest\b/.test(s)) return "best";
-  if (/\b(fail\w*|worst|dirtiest|violations?|grade c|bad (grades?|inspections?)|roach\w*|mice|rats?)\b/.test(s)) return "failing";
-  return undefined;
-}
 
 const by = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? "");
 
