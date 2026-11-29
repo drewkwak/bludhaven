@@ -84,7 +84,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} boot={boot} ask={ask} />;
-  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;

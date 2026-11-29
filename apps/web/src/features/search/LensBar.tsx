@@ -18,6 +18,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 import { addressesIn } from "../../lib/addresses";
+import { addressWords } from "../../lib/addressWords";
 import { measuresOf } from "../../lib/profileRef";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
@@ -149,7 +150,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
   // Named as typed, else as the building page it was asked from, else plainly.
   const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
-  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
