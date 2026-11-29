@@ -9,7 +9,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, findingPath, type Finding, type LayerId, type ViewSearch } from "@bludhaven/schema";
-import { CATALOG, domainOfId, LAYER_INFO } from "@bludhaven/catalog";
+import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -44,6 +44,7 @@ export function ProfilePanel({ level, id, boot, places, nav }: { level: ProfileL
     name: (ds) => (LAYER_INFO[ds as LayerId] && boot.root.datasets[ds] ? LAYER_INFO[ds as LayerId]!.name : undefined),
     domain: domainOfId,
     domains: CATALOG,
+    weight: (ds) => { const x = indexEntry(ds); return x?.archived ? 0 : (x?.tier ?? 1) === 1 ? 2 : 1; },
   }) : undefined;
   const here = `${level}:${id}`;
   const show = (ds: string) => (level === "tract"

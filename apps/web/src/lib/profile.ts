@@ -45,7 +45,16 @@ export interface ProfileCatalog {
   name: (ds: string) => string | undefined;
   domain: (ds: string) => string;
   domains: readonly { domain: string; name: string }[];
+  /**
+   * How much a dataset may lead: 2 for the hand-configured event datasets people ask about, 1 for
+   * the generated ones (lists of facilities and properties as often as events), 0 for archived
+   * sources. Generated datasets lead only after the core ones, at most two.
+   */
+  weight?: (ds: string) => 0 | 1 | 2;
 }
+
+/** At most this many generated datasets among the standouts. */
+export const MAX_TIER2_STANDOUTS = 2;
 
 const extremity = (x: ProfileItem) => Math.abs((x.pct ?? 50) - 50);
 
@@ -66,9 +75,13 @@ export function buildProfile(row: AroundRow, rank: RankFile | null, cat: Profile
       common: !!k && k[2] >= 1,
     });
   }
-  const isStandout = (x: ProfileItem) => x.common && x.pct !== null &&
+  // A count from a source that stopped years ago is history, not news about the place.
+  const latest = Math.max(0, ...items.map((x) => x.year ?? 0));
+  const w = (x: ProfileItem) => cat.weight?.(x.ds) ?? 2;
+  const isStandout = (x: ProfileItem) => x.common && x.pct !== null && w(x) > 0 && (x.year ?? 0) >= latest - 2 &&
     ((x.clear === 1 && x.pct >= 100 - STANDOUT_PCT) || (x.clear === -1 && x.pct <= STANDOUT_PCT));
-  const standouts = items.filter(isStandout).sort((a, b) => extremity(b) - extremity(a) || b.n - a.n).slice(0, MAX_STANDOUTS);
+  const ranked = items.filter(isStandout).sort((a, b) => w(b) - w(a) || extremity(b) - extremity(a) || b.n - a.n);
+  const standouts = [...ranked.filter((x) => w(x) === 2), ...ranked.filter((x) => w(x) === 1).slice(0, MAX_TIER2_STANDOUTS)].slice(0, MAX_STANDOUTS);
   const lead = new Set(standouts.map((x) => x.ds));
   const groups = cat.domains
     .map((d) => ({ ...d, items: items.filter((x) => x.domain === d.domain && !lead.has(x.ds) && x.n > 0).sort((a, b) => b.n - a.n) }))

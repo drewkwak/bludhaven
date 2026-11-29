@@ -46,3 +46,14 @@ describe("profile", () => {
     expect(profileQuestion("everything about here", { sel: ["tract:1", "tract:2"], focus: undefined })).toBeUndefined();
   });
 });
+
+describe("profile weights", () => {
+  test("core datasets lead, generated ones at most two after them, archived and stale never", () => {
+    const row2: AroundRow = { a: [2025, 50, 40], b: [2025, 50, 40], c: [2025, 50, 40], d: [2025, 50, 40], e: [2025, 50, 40], old: [2018, 50, 40] };
+    const cell = (p: number): [number, number | null, number, number | null, -1 | 0 | 1] => [p, null, 10, null, 1];
+    const rank2: RankFile = { level: "tract", areas: 100, homes: null, ds: { a: cell(96), b: cell(99.9), c: cell(99.8), d: cell(99.7), e: cell(99.6), old: cell(99.9) } };
+    const w: Record<string, 0 | 1 | 2> = { a: 2, b: 1, c: 1, d: 1, e: 0, old: 2 };
+    const p = buildProfile(row2, rank2, { name: (d) => d, domain: () => "x", domains: [{ domain: "x", name: "X" }], weight: (d) => w[d]! });
+    expect(p.standouts.map((x) => x.ds)).toEqual(["a", "b", "c"]);
+  });
+});
