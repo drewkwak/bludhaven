@@ -2,7 +2,7 @@
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -18,7 +18,9 @@ import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar } from "./LensBar";
-import { Examples, EXAMPLES, EXAMPLES_ID } from "./Examples";
+import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
+// Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
+const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
@@ -203,7 +205,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
-        {showEx ? <Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /> : null}
+        {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} />}
       </div>

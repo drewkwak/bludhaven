@@ -15,3 +15,5 @@ export const EXAMPLES: Example[] = [
   { group: "", q: "evictions in the Bronx", opens: "Where they are, and how 2025 compares" },
   { group: "Compare", q: "Williamsburg vs Bushwick", opens: "Side by side on every dataset we rank" },
 ];
+
+export const EXAMPLES_ID = "bh-examples";

@@ -6,11 +6,7 @@ import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { EXAMPLES } from "../../lib/examples";
-
-export { EXAMPLES };
-
-export const EXAMPLES_ID = "bh-examples";
+import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
 
 export function Examples({
   anchor,
