@@ -120,3 +120,25 @@ test("bike lanes: km by install year and class", async () => {
   expect(byYear([{ y: 2010, c: "I", km: 1.234 }, { y: 2010, c: "II", km: 2 }, { y: 2008, c: "III", km: 0.5 }, { y: null, c: "I", km: 1 }, { y: 2010, c: "I", km: 1 }, { y: 2012, c: "X", km: 9 }]))
     .toEqual([[0, 1, 0, 0, 0], [2008, 0, 0, 0.5, 0], [2010, 2.23, 2, 0, 0]]);
 });
+
+test("intersections: street pairs normalized, ordered and summed by year", async () => {
+  const { normStreet, pairKey, addYear, total, worstFirst, collisionQuery } = await import("../src/sets/intersections");
+  expect(normStreet(" East 14th  Street ")).toBe("E 14 ST");
+  expect(normStreet("FIRST AVENUE")).toBe("1 AVE");
+  expect(pairKey("MANHATTAN", "1 AVENUE", "E 14 STREET")).toBe(pairKey("MANHATTAN", "EAST 14TH ST", "First Ave"));
+  expect(pairKey("BROOKLYN", "ATLANTIC AVE", "Atlantic Avenue")).toBeNull();
+  expect(pairKey("BROOKLYN", "ATLANTIC AVE", null)).toBeNull();
+  const m = addYear(new Map(), 2024, [
+    { b: "MANHATTAN", s1: "1 AVENUE", s2: "E 14 STREET", n: "3", inj: "2", k: "0", ped: "1", cyc: "0", slat: "81.46", slon: "-147.96", ngeo: "2" },
+    { b: "MANHATTAN", s1: "EAST 14TH ST", s2: "FIRST AVE", n: "1", inj: "1", k: "1", ped: "0", cyc: "1", slat: "0", slon: "0", ngeo: "0" },
+  ]);
+  addYear(m, 2020, [{ b: "MANHATTAN", s1: "1 AVE", s2: "E 14 ST", n: "5" }]);
+  expect(m.size).toBe(1);
+  const x = [...m.values()][0]!;
+  expect(x.years.get(2024)).toEqual([4, 3, 1, 1, 1]);
+  expect(total(x)).toEqual([9, 3, 1, 1, 1]);
+  expect(total(x, 2021)).toEqual([4, 3, 1, 1, 1]);
+  expect(x.slat / x.ngeo).toBeCloseTo(40.73);
+  expect([[9, 1, 0], [1, 0, 1], [3, 5, 0]].sort(worstFirst)).toEqual([[1, 0, 1], [3, 5, 0], [9, 1, 0]]);
+  expect(collisionQuery(2024, 0).$where).toContain("crash_date >= '2024-01-01T00:00:00'");
+});
