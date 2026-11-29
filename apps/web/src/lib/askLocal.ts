@@ -65,7 +65,9 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   const s = q.toLowerCase();
   // A school question opens the home view led by the zoned schools (/compare?…&at=schools).
   if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
-  if (/flood|storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  // A flood question opens it led by the flood maps (QA-88), not two screens down under "Where it sits".
+  if (/flood|storm surge|hurricane|sea level/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=flood`;
+  if (/storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
   const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"

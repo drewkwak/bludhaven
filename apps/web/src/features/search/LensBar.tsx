@@ -29,9 +29,11 @@ const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brookly
 export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
 export interface Section { title?: string; items: Item[] }
 
-export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
+export function LensBar({ search, r, nav, places, live, ev, inputRef, here }: {
   search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; live: string[]; ev?: EventFrame;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** The page a question was handed from (lib/handoff): its building's name, when the query is about it. */
+  here?: { ref: string; label: string };
 }) {
   const go = (p: Partial<ViewSearch>) => nav(p, { push: true });
   const primary = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay) : undefined;
@@ -142,7 +144,9 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef }: {
   // A building answer (the verdict, its heat or rat record) is about one lot: the chips name it (QA-86).
   const lotE = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   const typed = lotE ? addressesIn(search.q ?? "", 1)[0] : undefined;
-  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
+  // Named as typed, else as the building page it was asked from, else plainly.
+  const handed = lotE && here?.ref === `bbl:${lotE}` && here.label ? here.label : undefined;
+  const lotName = lotE ? `${typed ? typed.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   const measureLabel = search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`

@@ -149,3 +149,34 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
   await expect(side).not.toContainText("Citi Bike");
   await readsClean(page, "bike lanes");
 });
+
+test("a flood question from a building page opens its flood risk first (QA-88)", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("Is this block in a flood zone?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/compare\?.*at=flood/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Flood risk" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("another home");
+});
+
+test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("What school zone is this address in?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/compare\?.*at=schools/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "School zones" })).toBeVisible();
+});
+
+test("a building question from a building page keeps the map and chips on the building", async ({ page }) => {
+  await open(page, "/b/3018520001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("How many evictions has this building had?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/lot(%3A|:)3018520001/, { timeout: 30_000 });
+  const chips = page.getByRole("group", { name: "The question, as chips" });
+  await expect(chips).toContainText("475 Tompkins Avenue, Brooklyn");
+  await expect(chips).not.toContainText(/rent change|all five boroughs/i);
+  await expect(page.getByRole("region", { name: "Legend and timeline" })).not.toContainText(/rent change/i);
+});

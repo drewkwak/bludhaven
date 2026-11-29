@@ -14,6 +14,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
 
 const MONTHS = 24;
 const NEXT_DOOR = 40;
@@ -49,6 +50,7 @@ export function BlockWork({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
   const near = d?.rows.filter((r) => r.m != null && r.m < NEXT_DOOR) ?? [];
   const first = d?.rows[0];
   const here = d?.here ? addr(d.here) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Construction on the block: ${here}` : undefined);
   const what = (r: WorkRow) => [r.filings ? plural(r.filings, "job filed", "jobs filed") : "", r.permits ? plural(r.permits, "permit issued", "permits issued") : ""].filter(Boolean).join(" and ");
   return (
     <Answer

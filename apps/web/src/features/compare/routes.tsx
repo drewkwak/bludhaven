@@ -3,6 +3,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Missing } from "../dossier/Page";
 import { ComparePage } from "./ComparePage";
 import type { CompareView } from "./data.server";
+import type { CompareAt } from "./ComparePage";
 
 export type CompareResult =
   { ok: true; v: CompareView | null } | { ok: false; error: string };
@@ -10,7 +11,7 @@ export type CompareResult =
 const r = getRouteApi("/compare");
 export function CompareRoute() {
   const res = r.useLoaderData() as CompareResult;
-  const search = r.useSearch() as { e: string; m: string; at?: "schools" };
+  const search = r.useSearch() as { e: string; m: string; at?: CompareAt };
   if (!res.ok)
     return (
       <Missing title="This comparison could not be read" body={res.error} />
