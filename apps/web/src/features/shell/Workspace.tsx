@@ -16,7 +16,7 @@ import { eventFrame } from "../../lib/eventFrame";
 import { frame, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
 import { activeMeasure, loadSet, tractsFor, whereLabel } from "../../lib/sets";
-import { joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
+import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../lib/join";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
 import { Rail } from "./Rail";
@@ -180,12 +180,12 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const caption = !r ? undefined
     : join && joined
       ? join.cmp === "vs"
-        ? `Colored by ${primaryWord}. The dossier sets it against ${second?.label ?? joinName.toLowerCase()}, ${areaWord(joined.level)} by ${areaWord(joined.level)}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `Colored by ${primaryWord}, compared with ${second?.label ?? joinName.toLowerCase()} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
-    : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      : evFrame && evName
+      ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : " Darker blue is fewer, lighter is more."}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
@@ -294,7 +294,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     if (!r || stepKey === "{}" || !where) return;
     const what = (primaryDs ? `${LAYER_INFO[primaryDs]?.name ?? primaryDs}${search.cat ? ` (${search.cat.replace(/-/g, " ")})` : ""}`
       : search.steps.some((x) => x.kind === "set") ? (measure ? `Rent, ${measure.rel} NYCHA` : "NYCHA developments") : r.lens === "change" ? "Rent change" : "Rent")
-      + (join ? `, tracts ${whereLabel(join, joinName)}` : "");
+      + (join ? `, ${areaWord(search.level, true)} ${whereLabel(join, joinName)}` : "");
     const when = primaryDs ? (search.year ? String(search.year) : "latest year") : per;
     const asked = askedRef.current && askedRef.current.q === search.q ? askedRef.current : null;
     const via = asked ? "ask" : search.q && search.q !== lastQ.current ? "typed" : "menu";

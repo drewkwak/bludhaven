@@ -1,6 +1,6 @@
 // Tier two: the small model (Muse Ember through AI Gateway) for what the decision model was unsure
 // about. It only looks things up and fills in the answer form; the compiler checks the form and the
-// browser fills the numbers. At most four model calls, 1,500 output tokens each, low reasoning.
+// browser fills the numbers. At most five model calls (a join can take a lookup for each dataset), 1,500 output tokens each, low reasoning.
 import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/schema";
 import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
@@ -10,7 +10,7 @@ import { ONE_UNIT, type RunAI } from "./decide";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
 export const SMALL_MODEL = "meta/muse-ember-1.0";
-const MAX_CALLS = 4;
+const MAX_CALLS = 5;
 
 /** The datasets listed in the prompt; the rest are found with find_datasets, so the prompt stays small. */
 const core = (cat: AskCatalog) => cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
