@@ -96,6 +96,18 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
   "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
   gives the lot. An address compared by its tract says "Shown for Census tract 227".
+## 2026-11-29 10:15 — Ask keeps its own words, and its machinery private
+
+- Ask no longer names the AI behind it anywhere on the page: not in the answer card, the steps it
+  streams, the Case tab or this changelog. The browser isn't told which models ran.
+- Everything the AI writes (messages, follow-ups, headlines, report titles, the words in its steps)
+  passes one check before it is shown or cached: it is dropped whole if it carries a link, markup,
+  a model's name or talk about its own instructions, and hidden characters are stripped.
+- Ask answers only this site's own pages: another site can't make its visitors' browsers spend the
+  shared question pool, and oversized requests are turned away before any model runs.
+- A follow-up's view is rebuilt from the fields a view can have before the AI reads it.
+- An adversarial suite (jailbreaks, prompt-leak tries, link bait, made-up tools, endless loops) runs
+  offline in the tests, and against a live Ask with `bun apps/web/evals/ask/adversarial.ts <url>`.
 
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
@@ -392,8 +404,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   tract, neighborhood and ZIP pages and the catalog, each with a screenshot compared in CI.
 - They run against a 4 MB fixture cut from real published data that keeps all 431 dataset
   manifests, so Ask is tested against the real catalog size, plus invented building lots.
-- A fake model service stands in for Workers AI and rejects what the real models reject (more
-  than 255 options for Clef-flash, a forced tool choice for Muse Ember). CI needs no account.
+- A fake model service stands in for the real one and rejects what the real models reject (more
+  than 255 options for one, a forced tool choice for the other). CI needs no account.
 - The map footer, top bar and side panel are checked at 1280, 1440 and 1512 px wide, with and
   without a selection: Flat/3D stays in the footer and nothing overlaps or is cut off.
 
@@ -825,8 +837,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:06 — Ask answers take the shape of the question
 
-- While Ask works, its steps stream in as plain words ("Clef-flash is reading the question",
-  "Muse Ember is looking up “queens”"), newest brightest. No extra model calls; the JSON route is
+- While Ask works, its steps stream in as plain words ("Reading the question",
+  "Looking up “queens”"), newest brightest. No extra model calls; the JSON route is
   unchanged for the eval runner.
 - Each answer is laid out from a small typed set, picked from the view it opens: **Answer** (the
   place against its borough and the city, and where its middle half of tracts sits on the city's
@@ -958,7 +970,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 20:20 — Deep analysis
 
-- Next to Ask there is now Deep (⌘⇧↵). Muse Ember plans two to five views that together answer a
+- Next to Ask there is now Deep (⌘⇧↵). Ask plans two to five views that together answer a
   bigger question ("Is Bushwick gentrifying?": rent level, rent change, sales, evictions and permits
   there). Our checks validate each view like any Ask answer, and the report lists them with
   headlines whose numbers come from each view's own data. Click a section to show it on the map;
@@ -973,9 +985,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-28 19:55 — Steps for every Ask answer, and Present
 
-- An Ask answer now lists its steps in plain words: how sure Clef-flash was that it is a data
+- An Ask answer now lists its steps in plain words: how sure Ask was that it is a data
   question, which dataset and ranking it chose and how sure it was, where the place came from, or,
-  when the question went to Muse Ember, each catalog search and place lookup it made and whether our
+  when the question needed a closer reading, each catalog search and place lookup it made and whether our
   checks accepted its answer the first time.
 - Present: the Case tab's Present button replays the case one step at a time over the map, with
   arrow keys or the ← → buttons. Stepping never adds steps; Done or Escape ends it.
@@ -1037,9 +1049,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Ask is live in the search bar. Questions the local parser reads instantly ("rent in bushwick",
   "crime in bushwick") still need no server. Anything else, or any question sent with ⌘↵, goes to
-  Ask: a decision model (Cloudflare's Clef-flash, about $0.00007 a question, 150 to 600 ms) picks a
+  Ask: a decision model (about $0.00007 a question, 150 to 600 ms) picks a
   dataset, ranking, NYCHA relation and view from our own lists. Only when it is unsure does a small
-  model (Meta's Muse Ember, about $0.0008 a question, 3 to 6 s) look things up and fill in the same
+  model (about $0.0008 a question, 3 to 6 s) look things up and fill in the same
   checked form.
 - The answer opens the view and an answer card at the top of the right panel. The headline's numbers
   are filled from the map's own data, never from a model; a headline with any other number is
