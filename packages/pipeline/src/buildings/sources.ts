@@ -32,7 +32,8 @@ export interface LotSource {
 /** Pulled for building pages (raw/buildings/<id>/<year>.csv). */
 export const LOT_PULLS: LotSource[] = [
   { lane: "hpdviol", id: "wvxf-dwi5", date: { col: "novissueddate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "class", from: 2010 },
-  { lane: "hpdcomp", id: "ygpa-z7cr", date: { col: "received_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2014 },
+  // By major category (HEAT/HOT WATER, PLUMBING, ...) as hpdcomp:<CATEGORY>, so heat can be told apart.
+  { lane: "hpdcomp", id: "ygpa-z7cr", date: { col: "received_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "major_category", from: 2014 },
   // Still-open violations by the month issued: a snapshot, pulled again in full each time.
   { lane: "hpdviol", key: "hpdviol.open", dir: "wvxf-dwi5-open", id: "wvxf-dwi5", date: { col: "novissueddate", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, cat: "class",
     from: 2000, where: "violationstatus = 'Open'", snapshot: true },
