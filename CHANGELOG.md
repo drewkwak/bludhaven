@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:15 — The strangest patterns
+
+- Ask "what's the weirdest pattern in the data?" and the answer is tonight's strongest standouts
+  across the city: neighborhoods that stand furthest from the rest of their borough on something,
+  one per dataset, each opening the map there. "What changed this month?" opens the findings page.
+- A standout no longer counts when one place holds most of the city's records for a measure (one
+  filing listing every unit of a complex is a record-keeping artifact, not a pattern).
+
 ## 2026-11-28 23:00 — Ties at the Census cap
 
 - "Top 10 tracts with the highest rent" showed ten Brooklyn tracts. 94 tracts sit at the Census

@@ -14,6 +14,7 @@ const MultiRank = lazy(() => import("./MultiRank").then((m) => ({ default: m.Mul
 const EnvironmentRank = lazy(() => import("./Environment").then((m) => ({ default: m.EnvironmentRank })));
 const IntersectionRank = lazy(() => import("./Intersections").then((m) => ({ default: m.IntersectionRank })));
 const Response311 = lazy(() => import("./Response311").then((m) => ({ default: m.Response311 })));
+const StandoutsTop = lazy(() => import("./WorthKnowing").then((m) => ({ default: m.StandoutsTop })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
@@ -27,6 +28,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
   else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "standouts") el = <StandoutsTop boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={ds.cat} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} boot={boot} places={places} nav={nav} ask={ask} />;

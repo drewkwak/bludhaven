@@ -11,7 +11,9 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, StandoutLevel } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { useAsync } from "../../lib/data";
-import { loadStandouts, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { loadStandouts, loadTopStandouts, measureWords, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import type { Places } from "../../lib/data";
+import { Answer, s as a } from "./Answer";
 import { track } from "../analytics/lazy";
 import type { Nav } from "../shell/Workspace";
 
@@ -47,6 +49,49 @@ export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level
       {a?.breaks.length ? <p {...stylex.props(s.facts)}>Also found here: {a.breaks[0]!.text}</p> : null}
       <p {...stylex.props(s.note)}>Compared with every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
     </aside>
+  );
+}
+
+/**
+ * "What's the weirdest pattern in the data?" (usefulness Q50): the strongest standouts in the city,
+ * one per dataset, each a neighborhood far from the rest of its borough on something, and reliably so.
+ */
+export function StandoutsTop({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
+  const top = useAsync(() => loadTopStandouts(boot.root, boot.datasets), []).data;
+  const name = (id: string) => places?.nta[id]?.[0] ?? id;
+  const first = top?.[0];
+  const open = (m: string, id: string) => {
+    track("worth", `open:${m}`);
+    const [dataset, cat] = m.split(".");
+    nav({ layers: [dataset as LayerId, "boro"], cat, sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
+  };
+  return (
+    <Answer
+      label="The strangest patterns in the data"
+      kick="Worth knowing · every neighborhood × every measure"
+      headline={first ? <>The strangest pattern right now: {name(first.id)} has {first.s.borough === "Bronx" ? "the Bronx" : first.s.borough}'s highest rate of {measureWords(first.s.label)}, {first.s.ratio.toFixed(1)} times the borough's.</> : "The strangest patterns in the data"}
+      lede={top === undefined ? "Reading tonight's scan…" : top === null ? "Tonight's scan isn't published yet."
+        : "Each night every neighborhood is measured on every count the site publishes, against the rest of its borough. These stood furthest apart, were as far apart the year before, and pass a test for chance across tens of thousands of comparisons. One per dataset."}
+      note={top?.length ? "Counts are records, not conditions: a place can stand out because an agency books its records there, or inspects it more. Each one opens the map with the place selected, where the records are." : undefined}
+      next={ask && top ? [{ label: "What changed this month", go: () => ask("what changed this month") }, { label: "Biggest findings", go: () => ask("what's new in the data") }] : undefined}
+    >
+      {top?.length ? (
+        <ol {...stylex.props(a.rows)}>
+          {top.map((x, i) => (
+            <li key={`${x.id}:${x.s.m}`}>
+              <button type="button" onClick={() => open(x.s.m, x.id)} {...stylex.props(a.row, a.button)} style={{ gridTemplateColumns: "20px minmax(0,1fr)" }}>
+                <span {...stylex.props(a.n)}>{i + 1}</span>
+                <span {...stylex.props(a.who)}>
+                  <span {...stylex.props(a.name, i === 0 && a.strong)}>{name(x.id)}</span>
+                  <span {...stylex.props(s.text)}>{standoutSentence(x.s, "nta")}</span>
+                  <span {...stylex.props(a.sub)}>{standoutFacts(x.s)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </Answer>
   );
 }
 

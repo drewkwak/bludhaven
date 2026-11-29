@@ -54,6 +54,10 @@ describe("standouts", () => {
     expect(out.length).toBe(1);
     expect(out[0]!.m).toBe("x.b");
   });
+  test("one place holding most of the city's count is an artifact, not a standout", () => {
+    const m = measure("filings", (p) => (p.id === "P4" ? 4000 : 10), 4);
+    expect(scanLevel(places, [m], 500).get("P4")).toBeUndefined();
+  });
   test("robust z and percentiles", () => {
     const z = robustZ(places, new Map(places.map((p) => [p.id, p.homes / 100])));
     expect(Math.abs(z.get("P0")!)).toBeLessThan(3);
