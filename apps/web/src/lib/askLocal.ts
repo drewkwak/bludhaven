@@ -9,7 +9,7 @@ import { profileEntity, profileQuestion } from "./profile";
 import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
 import { loadManifest, loadPlaces } from "./data";
-import { parseQuestion } from "./parse";
+import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "./parse";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -72,6 +72,45 @@ export function lotHref(q: string, bbl: string, homeView: string): string {
     : "";
   return `/b/${bbl}${at ? `#${at}` : ""}`;
 }
+
+/** "Is there construction planned next door?": DOB filings and permits on the building's block (features/place/BlockWork). */
+export const blockWorkQuestion = (q: string) =>
+  /\b(construction|permits?|renovat\w*|demoli\w*|scaffold\w*|jackhammer\w*|being built|going up|job filings?)\b/i.test(q) && /\b(next door|nearby|block|street|neighbou?rs?|neighbou?ring|around|adjacent|beside)\b/i.test(q);
+export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "work" }] });
+
+/** "Has this building had heat complaints in winter?": HPD heat complaints by heat season (features/place/HeatSeason). */
+export const heatQuestion = (q: string) => /\b(heat(?:ing)?|hot water|radiators?|boiler|cold)\b/i.test(q) && !/\b(heat (?:wave|index|island)|hottest|summer|temperature)\b/i.test(q);
+export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "heat" }] });
+
+/** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
+export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: "night" }] });
+/** A neighborhood or tract named in a night-noise question; a building's comes through the lot plan. */
+export async function nightNoisePlace(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!nightNoiseQuestion(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  return p.place && (p.place.kind === "nta" || p.place.kind === "tract") ? nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id }))) : undefined;
+}
+
+/** "Is crime going up in my neighborhood?": one place's yearly count, the latest year against before (features/place/PlaceTrend). */
+export async function placeTrendQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  if (!trendQuestion(q)) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  const ds = p.patch.layers?.find((l) => l !== "boro");
+  if (!ds || ds === "rent" || !c.boot.root.datasets[ds]) return undefined;
+  const here = !p.place && /\b(my|our|this|here|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
+  const entities: EntityRef[] = p.place && (p.place.kind === "nta" || p.place.kind === "tract") ? p.place.id.split("+").slice(0, 4).map((id) => ({ kind: p.place!.kind as "nta" | "tract", id }))
+    : here ? [here] : [];
+  if (!entities.length) return undefined;
+  return { op: "trend", entities, time: { kind: "series" }, norm: { kind: "raw" }, measures: [p.patch.cat ? { dataset: ds, cat: p.patch.cat } : { dataset: ds }] };
+}
+
+/** "Most walkable areas with parks": shops, subway entries and trees per km², and park land (features/place/WalkRank). */
+export const walkQuery = (q: string): Query | undefined => (/\b(walkab\w*|walk to everything|pedestrian[- ]friendly|most to walk to)\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
+  ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "km2" }, measures: [{ dataset: "area", cat: "walk" }] } : undefined);
 
 const LANDLORD_Q = /\b(worst|bad|most|top|biggest|which)\b.*\b(landlords?|owners?|management compan(?:y|ies)|property managers?)\b/i;
 /** The landlords index's measures, by the words that ask for them. */
@@ -164,8 +203,9 @@ export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
  */
 export function affordableQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of)\b/.test(s)) return undefined;
-  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of|where)\b/.test(s)) return undefined;
+  // A ranking by crime or distance, or "still affordable" (each row's recent change answers "still").
+  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };
 }
 /** "Which neighborhoods are gentrifying?": the stated composite in lib/gentrify. */
@@ -287,8 +327,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (hot) return { kind: "query", query: hot };
   // "Where are the fewest trees?" asks about cover, which the Health Department measures as canopy;
   // street-tree counts by condition or species stay with the trees set.
-  const canopy = c.boot.root.datasets.ehdp && /\b(trees?|canopy|shade|leafy|greenest)\b/i.test(q) && /\b(fewest|least|most|where|which|lowest|highest|greenest|leafy)\b/i.test(q) && !/\b(street trees?|poor|dead|dying|condition|health|species|planted|pruning|census|this|my|our)\b/i.test(q)
-    ? await healthQuery(q.replace(/\b(trees?|shade|leafy|greenest)\b/gi, "tree canopy cover").replace(/\bgreenest\b/gi, "most"), c.boot).catch(() => undefined) : undefined;
+  const canopy = c.boot.root.datasets.ehdp && canopyQuestion(q)
+    ? await healthQuery(q.replace(/\bgreenest\b/gi, "most tree canopy cover").replace(/\b(trees?|shade|leafy)\b/gi, "tree canopy cover"), c.boot).catch(() => undefined) : undefined;
   if (canopy) return { kind: "query", query: canopy };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;
   if (env) return { kind: "query", query: env };
@@ -302,8 +342,14 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (aq) return { kind: "query", query: aq };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
   if (sq0) return { kind: "query", query: sq0 };
+  const wq = c.boot.root.datasets.area ? walkQuery(q) : undefined;
+  if (wq) return { kind: "query", query: wq };
   const hq = c.boot.root.datasets.ehdp ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hq) return { kind: "query", query: hq };
+  const nq = c.boot.root.datasets.noise311 ? await nightNoisePlace(q, c.boot).catch(() => undefined) : undefined;
+  if (nq) return { kind: "query", query: nq };
+  const tq = await placeTrendQuery(q, c).catch(() => undefined);
+  if (tq) return { kind: "query", query: tq };
   const csq = c.boot.root.datasets.around ? await changeSinceQuery(q, c.boot).catch(() => undefined) : undefined;
   if (csq) return { kind: "query", query: csq };
   const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
@@ -319,6 +365,9 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
   const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
   if (bbls.some((b) => !b)) return undefined;
+  if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
+  if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
+  if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
   return { kind: "href", href: bbls.length === 1 && "/b/$bbl" in c.routes ? lotHref(q, bbls[0]!, home) : home };

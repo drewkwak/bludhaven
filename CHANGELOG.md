@@ -5,6 +5,27 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 02:01 — Construction next door, noise at night, heat in winter, trends, walkability
+
+- Ask "is there construction planned next door?" with a building on screen, and the answer lists
+  the lots on its block with DOB job filings or permits issued in the last two years, nearest
+  first, with how far away each is and the latest month, each opening that building's records.
+- Ask "how noisy is this block at night?" (or a neighborhood: "how noisy is Bushwick at night?")
+  and the answer gives 311 noise complaints made between 10 pm and 7 am, per 1,000 residents against
+  every place, and how much of the place's noise comes at night against the city.
+- Ask "has this building had heat complaints in winter?" and the answer counts HPD heat and hot
+  water complaints in each heat season, October to May, with the months they came and the block's
+  other apartment buildings per home beside.
+- Ask "is crime going up in my neighborhood?" (or any count, in a named neighborhood or tract) and
+  the answer sets the last full year against the year before and three years before, saying a rise
+  or fall only when it is larger than chance, with the city's change beside and every year listed.
+- Ask "most walkable areas with parks" and neighborhoods are ranked on open shops, subway entries
+  and street trees per km² of land and the share of land that is park, each measure on its own rail.
+- "Where are rents still affordable in Brooklyn?" lists the cheapest neighborhoods with each one's
+  rent change after inflation beside, and the typical neighborhood's, so "still" has an answer.
+- "Where are the fewest trees?" answers with tree canopy from the command line too, and
+  "greenest" ranks the most canopy.
+
 ## 2026-11-29 01:33 — This year against last, and what changed this month
 
 - Ask "shootings in the Bronx this year vs last" (any dataset counted by month, the city or a

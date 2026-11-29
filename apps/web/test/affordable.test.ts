@@ -25,9 +25,10 @@ describe("affordable", () => {
 
 import { affordableQuery } from "../src/lib/askLocal";
 describe("affordableQuery", () => {
-  test("cheap with near or crime words; plain cheapest stays with the rent podium", () => {
+  test("cheap with near, crime or still; plain cheapest stays with the rent podium", () => {
     expect(affordableQuery("Cheapest neighborhoods near Midtown with low crime")?.measures).toEqual([{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }]);
     expect(affordableQuery("affordable areas within 3 miles of Downtown Brooklyn")).toBeDefined();
-    expect(affordableQuery("Where are rents still affordable in Brooklyn?")).toBeUndefined();
+    expect(affordableQuery("Where are rents still affordable in Brooklyn?")).toBeDefined();
+    expect(affordableQuery("cheapest neighborhoods in Brooklyn")).toBeUndefined();
   });
 });
