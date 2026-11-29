@@ -114,7 +114,7 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
           <ul {...stylex.props(s.list)}>
             {found.map((f) => (
               <li key={f.id} {...stylex.props(s.card)}>
-                <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
+                <button type="button" onClick={() => nav({ layers: f.go.layers as LayerId[], focus: f.go.focus, cat: f.go.cat, q: f.text }, { push: true, fresh: true })} {...stylex.props(s.q)}>{f.text}</button>
                 <div {...stylex.props(s.meta)}>
                   {f.values.length ? <Spark values={f.values} typical={f.typical} w={56} h={14} /> : null}
                   <span {...stylex.props(s.why)}>{f.caveat}</span>

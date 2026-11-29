@@ -148,7 +148,7 @@ export function drawPoster(inp: PosterInput): string {
       if (!a) g = { fill: litNoData, patterns: [] };
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
-        const patterns = [wm && "d", a.top && "l", a.k < 0 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
+        const patterns = [wm && "d", a.top && "l", a.k === -1 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
         g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (lit[a.k] ?? litNoData), patterns };
       }
       const key = g.fill + g.patterns.join("");

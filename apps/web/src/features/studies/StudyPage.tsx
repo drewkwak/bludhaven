@@ -224,6 +224,7 @@ export function StudyPage({ st }: { st: Study | null }) {
             ))}
           </ol>
         </section>
+        {st.leads ? <Leads l={st.leads} /> : null}
         <section {...stylex.props(s.cols)}>
           <div {...stylex.props(s.col)}>
             <h2 {...stylex.props(s.label)}>How sure</h2>
@@ -258,6 +259,35 @@ export function StudyPage({ st }: { st: Study | null }) {
         </section>
       </main>
     </div>
+  );
+}
+
+function Leads({ l }: { l: NonNullable<Study["leads"]> }) {
+  const top = Math.max(...l.rows.map((r) => r.share));
+  return (
+    <section {...stylex.props(s.split)}>
+      <div {...stylex.props(s.side)}>
+        <h2 {...stylex.props(s.label)}>{l.title}</h2>
+        <p {...stylex.props(s.body)}>{l.body}</p>
+      </div>
+      <div {...stylex.props(s.main8, s.stack)}>
+        <ol {...stylex.props(s.list)}>
+          {l.rows.map((r, i) => (
+            <li key={r.label} {...stylex.props(s.bar, i === 0 && s.dim)}>
+              <span>
+                {r.label} <span {...stylex.props(s.dim)}>({r.n.toLocaleString("en-US")})</span>
+              </span>
+              <span aria-hidden="true" {...stylex.props(s.track)}>
+                <span {...stylex.props(s.fill, i === 0 && s.fillDim)} style={{ width: `${(r.share / top) * 100}%` }} />
+              </span>
+              <span {...stylex.props(s.num)}>{Math.round(r.share * 100)}%</span>
+            </li>
+          ))}
+        </ol>
+        <p {...stylex.props(s.small2)}>{l.before}</p>
+        <p {...stylex.props(s.small3)}>{l.caveat}</p>
+      </div>
+    </section>
   );
 }
 

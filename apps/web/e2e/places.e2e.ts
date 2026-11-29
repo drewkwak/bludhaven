@@ -41,7 +41,7 @@ test("Sun shows which floors get direct sun through a day, and the clock moves i
   const errors = await open(page, "/b/3018520001");
   await page.getByRole("button", { name: "Sun" }).click();
   await page.getByRole("button", { name: "Dec 21" }).click();
-  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sun up about/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sunrise 7:1\d AM, sunset 4:3\d PM/ })).toBeVisible();
   const clock = page.getByRole("slider", { name: "Time of day" });
   await clock.fill("720");
   await expect(page.getByRole("img", { name: /^Sun on 475 Tompkins Avenue: 475 Tompkins Avenue, 12:00 PM · sun 2\d° up in the south/ })).toBeVisible();

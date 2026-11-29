@@ -1,6 +1,8 @@
 // Air and heat by place (usefulness Q42, Q43), from the environment set: the NYC Community Air
 // Survey's annual means by community district, and DOHMH's Heat Vulnerability Index by ZIP. Pure.
 
+import type { PaintInput } from "./answerMap";
+
 export interface EnvSet {
   measures: Record<string, readonly [name: string, kind: string, unit: string]>;
   air: Record<string, { cd?: Record<string, [number, number][]>; city?: Record<string, [number, number][]> }>;
@@ -41,4 +43,20 @@ export function heatGroups(set: EnvSet): { level: number; boroughs: [string, str
     (m.get(b) ?? m.set(b, []).get(b)!).push(z);
   }
   return [...out].sort((a, b) => b[0] - a[0]).map(([level, m]) => ({ level, boroughs: [...m].sort((a, b) => b[1].length - a[1].length).map(([b, zs]) => [b, zs.sort()] as [string, string[]]) }));
+}
+
+/** The map's reading of an environment answer (lib/answerPaint): heat risk by ZIP, or a pollutant's district value on each of its neighborhoods. */
+export function envPaint(set: EnvSet, cat: string): PaintInput | null {
+  if (cat === "hvi") {
+    return Object.keys(set.hvi).length
+      ? { kind: "areas", level: "zip", values: { ...set.hvi }, title: "Heat vulnerability", unit: "DOHMH index, 1 to 5, by ZIP code", high: "more vulnerable", low: "less" }
+      : null;
+  }
+  const key = set.air[cat] ? cat : "pm25";
+  const r = airRank(set, key);
+  if (!r?.rows.length) return null;
+  const [name, , unit] = set.measures[key] ?? [key, "", ""];
+  const values: Record<string, number> = {};
+  for (const x of r.rows) for (const n of x.ntas) values[n] = x.v;
+  return { kind: "areas", level: "nta", values, title: name.split(" (")[0]!, unit: `${unit}, ${r.year}, each neighborhood shows its community district's value`, high: "more polluted", low: "cleaner", digits: 1 };
 }

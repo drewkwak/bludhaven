@@ -19,7 +19,7 @@ import { openStore, publishDataset, putHashed, PUB, rebuildRoot } from "../publi
 import type { Store } from "../publish/store";
 import { rawDir, type PartMeta } from "../sources/points/pull";
 import { POINT_SOURCES } from "../sources/points/sources";
-import { CENSUS_SENTINELS, datasetHeaping, detectCap, extremeMedians, gaps, isCoarse, isStale, pileups, reportingBreaks, spikes, unreliableAreas } from "./checks";
+import { CENSUS_SENTINELS, datasetHeaping, datasetPlacement, detectCap, extremeMedians, gaps, isCoarse, isStale, pileups, reportingBreaks, spikes, unreliableAreas } from "./checks";
 
 const LEVELS = ["tract", "nta", "zip"] as const;
 type Level = (typeof LEVELS)[number];
@@ -44,6 +44,7 @@ interface WarehouseFacts {
   totals: Map<string, { pos: number; neg: number }>;
   /** Dataset -> records by day of the month in the last full year, summed over its pulls (ADR 0022). */
   days?: Map<string, { column: string; year: number; counts: number[] }[]>;
+  placement?: Map<string, NonNullable<PartMeta["placement"]>[]>;
   shared: Map<string, { source: string; with: string[] }[]>;
 }
 
@@ -309,7 +310,12 @@ export async function checkDataset(store: Store, m: DatasetManifest, ids: Record
   const dates = dd?.length ? datasetHeaping(dd) : undefined;
   if (dates) issues.push({ check: "heaping", severity: "warn", year: dates.year,
     summary: `Records pile on day${dates.heaped_days.length > 1 ? "s" : ""} ${dates.heaped_days.join(", ")} of the month (${Math.round(dates.excess_share * 1000) / 10}% of ${dates.year}'s records beyond the calendar's share): the source stamps those days on records with no real date, or on a whole period. Monthly and yearly counts are fine; don't read anything by day there.` });
-  const quality: DatasetQuality = { version: QUALITY_VERSION, checked_at: new Date().toISOString(), ...(latest ? { latest: String(latest) } : {}), ...(stale ? { stale } : {}), measures, issues, ...(dates ? { dates } : {}) };
+  const pp = facts.placement?.get(ds);
+  const placement = pp?.length ? datasetPlacement(pp, nowYear) : undefined;
+  for (const sh of placement?.shifts ?? [])
+    issues.push({ check: "placement", severity: "warn", year: sh.year,
+      summary: `${pct(sh.to)} of ${sh.year}'s records have no location, against ${pct(sh.from)} in ${sh.year - 1}: counts by place ${sh.to < sh.from ? "rise" : "fall"} that year with the source's geocoding, not the events. Compare citywide totals across ${sh.year - 1} and ${sh.year}, or say so.` });
+  const quality: DatasetQuality = { version: QUALITY_VERSION, checked_at: new Date().toISOString(), ...(latest ? { latest: String(latest) } : {}), ...(stale ? { stale } : {}), measures, issues, ...(dates ? { dates } : {}), ...(placement?.shifts.length ? { placement } : {}) };
   return { quality, cubes, cubesChanged };
 }
 
@@ -324,6 +330,20 @@ async function dayFacts() {
   }
   return out;
 }
+
+/** Each dated points dataset's records-without-a-location counts from its pulls' meta, one entry a part. */
+async function placementFacts() {
+  const out = new Map<string, NonNullable<PartMeta["placement"]>[]>();
+  for (const s of POINT_SOURCES) for (const p of s.parts) {
+    const f = Bun.file(`${rawDir(p)}/meta.json`);
+    if (!(await f.exists())) continue;
+    const placement = ((await f.json()) as PartMeta).placement;
+    if (placement) (out.get(s.dataset) ?? out.set(s.dataset, []).get(s.dataset)!).push(placement);
+  }
+  return out;
+}
+
+const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 /** JSON with sorted keys: a decoded manifest comes back in schema order, not insertion order. */
 const canon = (v: unknown): string =>
@@ -346,6 +366,7 @@ export async function runQuality(args: string[] = []) {
   const facts = await warehouseFacts(d, ids, nowYear);
   d.close();
   facts.days = await dayFacts();
+  facts.placement = await placementFacts();
 
   const report: QualityReport = { version: QUALITY_VERSION, generated_at: new Date().toISOString(), datasets: {}, totals: {} };
   let published = 0;
