@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { addressKey, isNetworkId, networkShard, orgKey } from "@bludhaven/schema/owners";
 import { networkFile, networkId } from "../src/owners/build";
 import { HPD_CONTACTS, HPD_REGISTRATIONS } from "../src/owners/pull";
+import { asOrg, keepDeed, readDeeds } from "../src/owners/acris";
+import { tmpdir } from "node:os";
 import { eligible, namesSomething, plutoAddressKey, resolve, type Contact, type LotFact } from "../src/owners/resolve";
 
 const lot = (bbl: string, u: number | null, o: string | null = null, extra: Partial<LotFact> = {}): LotFact =>
@@ -167,5 +169,44 @@ describe("what is published", () => {
     expect(HPD_REGISTRATIONS.select).not.toMatch(/firstname|lastname|corporationname|owner/i);
     expect(HPD_CONTACTS.select).toMatch(/firstname/);
     expect(HPD_CONTACTS.select).not.toMatch(/\btitle\b/);
+  });
+});
+
+describe("ACRIS deeds", () => {
+  test("only deeds where every party is an organization are kept, and no person's name survives", () => {
+    expect(asOrg("Acme 1 L.L.C.")).toBe("ACME 1 L.L.C.");
+    expect(asOrg("SMITH, JOHN")).toBeNull();
+    expect(asOrg("WELLS FARGO BANK NA AS TRUSTEE")).toBeNull();
+    expect(asOrg("CITY OF NEW YORK")).toBeNull();
+    expect(asOrg("100 MAIN OWNERS CORP")).toBeNull();
+    expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }, { type: "2", name: "ACME 2 LLC" }])).toEqual([["ACME 1 LLC", "ACME 2 LLC"]]);
+    expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }, { type: "1", name: "DOE, JANE" }, { type: "2", name: "ACME 2 LLC" }])).toBeNull();
+    expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }, { type: "2", name: "Acme 1, L.L.C." }])).toBeNull();
+    expect(keepDeed([{ type: "1", name: "ACME 1 LLC" }])).toBeNull();
+  });
+  test("a nominal deed joins two companies' lots, and shows on the deed's lot only", () => {
+    const f = facts(lot("1000010001", 10, "ALPHA ONE LLC"), lot("1000010002", 8, "ALPHA ONE LLC"), lot("1000010003", 6, "BETA TWO LLC"), lot("1000010004", 5, "BETA TWO LLC"));
+    expect(lotsOf(run(f, []))).toHaveLength(2);
+    const r = resolve(f, [], hash, networkId, [{ bbl: "1000010003", grantor: "ALPHA ONE LLC", grantee: "BETA TWO LLC" }]);
+    expect(lotsOf(r)).toEqual([["1000010001", "1000010002", "1000010003", "1000010004"]]);
+    const d = r.networks[0]!.keys.find((k) => k.kind === "deed")!;
+    expect(d).toMatchObject({ label: "ALPHA ONE LLC", to: "BETA TWO LLC", lots: ["1000010003"] });
+    const file = networkFile(r.networks[0]!, f, { hpd: null, pluto: null });
+    expect(file.keys.find((k) => k.k === "deed")).toEqual({ k: "deed", label: "ALPHA ONE LLC", n: 1, to: "BETA TWO LLC" });
+    expect(file.lots.find((l) => l[0] === "1000010001")![3].some((i) => file.keys[i]!.k === "deed")).toBe(false);
+  });
+  test("a deed on a one- or two-family home, or one nominal deed between two large landlords, joins nothing", () => {
+    const big = (p: string, o: string) => Array.from({ length: 6 }, (_, i) => lot(`${p}${String(i + 1).padStart(4, "0")}`, 10, o));
+    const f = facts(...big("100001", "ALPHA ONE LLC"), ...big("100002", "BETA TWO LLC"), lot("1000030001", 2, "ALPHA ONE LLC"));
+    const home = resolve(f, [], hash, networkId, [{ bbl: "1000030001", grantor: "ALPHA ONE LLC", grantee: "BETA TWO LLC" }]);
+    expect(lotsOf(home)).toHaveLength(2);
+    const one = resolve(f, [], hash, networkId, [{ bbl: "1000010001", grantor: "ALPHA ONE LLC", grantee: "BETA TWO LLC" }]);
+    expect(lotsOf(one)).toHaveLength(2);
+    expect(one.stats.cutBridges).toBe(1);
+  });
+  test("the deed file reads back names with commas and quotes", async () => {
+    const file = `${tmpdir()}/acris-deeds-${process.pid}.csv`;
+    await Bun.write(file, 'document_id,recorded,bbl,grantor,grantee\n2019010700512001,2019-01-07,1000010001,"ACME, ONE LLC","THE ""BEST"" LLC"\n');
+    expect(await readDeeds(file)).toEqual([{ doc: "2019010700512001", recorded: "2019-01-07", bbl: "1000010001", grantor: "ACME, ONE LLC", grantee: 'THE "BEST" LLC' }]);
   });
 });

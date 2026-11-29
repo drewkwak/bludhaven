@@ -11,7 +11,7 @@ import { asPointSource, LOT_PULLS, PLUTO_FACTS, type LotSource } from "./sources
 const PAGE = 1_000_000;
 export const lotRaw = (...p: string[]) => paths.raw("buildings", ...p);
 
-async function get(url: URL): Promise<Uint8Array> {
+export async function get(url: URL): Promise<Uint8Array> {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(900_000) }).catch((e) => e as Error);
