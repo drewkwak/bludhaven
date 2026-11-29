@@ -256,4 +256,11 @@ describe("the small model's loop", () => {
     expect(r.compiled?.ok).toBe(true);
     expect(n).toBe(6);
   });
+
+  test("a headline about {top} is a ranking even when rank was left out", async () => {
+    const { modelLoop } = await import("../../src/ask/loop");
+    const run: RunAI = async () => ({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "a", type: "function", function: { name: "answer", arguments: JSON.stringify({ dataset: "evictions", headline: "Evictions are highest in {top}" }) } }] } }], usage: {} });
+    const r = await modelLoop(run, cat, "where are the most evictions");
+    expect(r.compiled?.ok && parseSearch(r.compiled.search).rank).toBe("top");
+  });
 });

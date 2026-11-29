@@ -123,6 +123,11 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
             const message = typeof args.message === "string" && !/\d/.test(args.message) ? args.message.slice(0, 240) : undefined;
             return { refusal: args.refusal as Refusal, message, calls, trace: [...trace, "It said our data can't answer this"] };
           }
+          // A headline about {top} or {bottom} is a ranking, even when the rank field was left out.
+          if (!args.rank && typeof args.headline === "string") {
+            if (args.headline.includes("{top}")) args.rank = "top";
+            else if (args.headline.includes("{bottom}")) args.rank = "bottom";
+          }
           const outside = yearOutside(cat, args as unknown as AskSpec, q);
           if (outside) {
             const d = cat.byId.get(text(args.dataset))!;
