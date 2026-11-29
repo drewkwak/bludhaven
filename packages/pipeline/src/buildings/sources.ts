@@ -45,6 +45,9 @@ export const LOT_PULLS: LotSource[] = [
     where: "sale_price > 10000", sums: { usd: "sum:sale_price" } },
   // One filing per building a year (periods run November to October).
   { lane: "bedbug", id: "wz6d-d3jb", date: { col: "filing_date", kind: "date" }, loc: { kind: "bblcol", bbl: "bbl" }, from: 2018,
+    // One filing has claimed about 415,000 dwelling units every year since 2023 (95% of the city's
+    // infested units); counts that large are typos, so they are left out, as the bedbugs map does.
+    where: "(of_dwelling_units IS NULL OR of_dwelling_units < 5000) AND (infested_dwelling_unit_count IS NULL OR infested_dwelling_unit_count < 5000)",
     sums: { units: "sum:infested_dwelling_unit_count" } },
   // bbl is often empty here; boro_code, block and lot are not. Baiting, stoppages and cleanups are not inspections.
   { lane: "rodent", id: "p937-wjvj", date: { col: "inspection_date", kind: "date" }, loc: { kind: "bbl", boro: "boro_code", block: "block", lot: "lot" }, cat: "result",
