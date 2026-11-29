@@ -26,6 +26,16 @@ const view = (spec: Parameters<typeof compile>[1], q: string) => {
 const byQ = (q: string) => CASES.find((c) => c.q === q)!;
 
 describe("Ask-3 grading", () => {
+  test("noise311 counts for noise, but only for all hours", () => {
+    const n311 = { ...ds("noise311", "count", [{ key: "day", label: "Day" }, { key: "night", label: "Night" }]), levels: ["tract", "nta", "zip"] };
+    const both: AskCatalog = { ...cat, datasets: [...datasets, n311], byId: new Map([...datasets, n311].map((d) => [d.id, d])) };
+    const c = byQ("noise complaints in Bushwick, Brooklyn");
+    const q = (spec: Parameters<typeof compile>[1]) => { const r = compile(both, spec, c.q); if (!r.ok) throw new Error(r.error); return { search: r.search, headline: r.headline }; };
+    expect(grade(both, c, q({ dataset: "noise311", place: "bushwick" })).ok).toBe(true);
+    expect(grade(both, c, q({ dataset: "noise311", cat: "night", place: "bushwick" })).ok).toBe(false);
+    expect(grade(both, c, q({ dataset: "311x", cat: "noise", place: "bushwick" })).ok).toBe(true);
+  });
+
   test("there are 192 cases with unique ids (170 from the Ask plan, 22 narrower record sets)", () => {
     expect(new Set(CASES.map((c) => c.id)).size).toBe(192);
   });
