@@ -1,0 +1,4 @@
+{
+  "reason": "Main's /b/$bbl went 0.1 KB over once #242 (landlord record) and #235 (guide) landed together; each fit alone.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}
