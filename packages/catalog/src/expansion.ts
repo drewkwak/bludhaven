@@ -18,7 +18,7 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   grades: {
     id: "grades", name: "Restaurant letter grades", source: "NYC Department of Health and Mental Hygiene",
     sourceUrl: NYC("43nn-pn8j"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
-    notes: "Letter grades posted after restaurant inspections (A, B, C, or a pending placard), counted as graded inspections by grade month. The share graded A is the food safety rating of an area. The source keeps only about the last three years of each restaurant's inspections.",
+    notes: "Letter grades posted after restaurant inspections (A, B, C, or a pending placard), counted as graded inspections by grade month, since 2024. The share graded A is the food safety rating of an area. The source keeps only about the last three years of each restaurant's inspections.",
   },
   ems: {
     id: "ems", name: "EMS dispatch", source: "Fire Department of the City of New York (EMS)",
