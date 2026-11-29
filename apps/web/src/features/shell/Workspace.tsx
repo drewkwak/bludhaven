@@ -94,6 +94,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   // Focus: a named neighborhood or borough. Everything outside it recedes on the map.
   const focus = parseFocus(search.focus, places);
   const inside = useMemo(() => (focus && places ? tractsIn(focus, places) : undefined), [focus?.kind, focus?.id, places]);
+  const selNta = sel?.kind === "nta" ? sel.id : undefined;
+  const selInside = useMemo(() => (selNta && places ? tractsIn({ kind: "nta", id: selNta }, places) : undefined), [selNta, places]);
   const setFocus = useCallback(
     (f: string | undefined, how: "search" | "list" = "search") => {
       nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
@@ -354,7 +356,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
           neutral={neutralView} />
         <Lanes r={r} rent={rent} search={search} nav={nav} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
-          focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined} />
+          focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
+          area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
