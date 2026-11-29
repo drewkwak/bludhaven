@@ -95,12 +95,3 @@ test.describe("on a phone", () => {
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
 });
-
-test("a building page's question box asks about that building (QA-80)", async ({ page }) => {
-  await open(page, "/b/3018520001");
-  const box = page.getByRole("textbox", { name: /^Ask about / });
-  await box.fill("How many evictions has this building had?");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/e=lot%3A3018520001|e=lot:3018520001/, { timeout: 30_000 });
-  await expect(page.getByText("Which building?")).toHaveCount(0);
-});

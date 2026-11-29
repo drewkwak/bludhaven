@@ -14,12 +14,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
 
-export function Workspace({ header, trail, about, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier" }: {
+export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier" }: {
   /** The bar across the top; the dossier trail when absent. */
   header?: ReactNode;
   trail?: Crumb[];
-  /** A building page: its own question box in the bar. */
-  about?: { bbl: string; label: string };
   left: ReactNode;
   leftLabel?: string;
   mid: ReactNode;
@@ -31,7 +29,7 @@ export function Workspace({ header, trail, about, left, leftLabel, mid, midLabel
   const pair = kind === "pair";
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
-      {header ?? <TopBar trail={trail ?? []} about={about} />}
+      {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
       <main {...stylex.props(s.grid, pair && s.gridPair)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
