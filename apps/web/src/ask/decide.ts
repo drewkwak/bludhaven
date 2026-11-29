@@ -50,6 +50,9 @@ const usageOf = (r: unknown) => {
 
 export const CONFIDENT = 0.6;
 
+/** Superlatives and ranking words ("most", "cheapest", "top", "worst"). */
+const RANK_WORDS = /\b(most|least|fewest|top|bottom|worst|best|rank\w*|\w{3,}est)\b/i;
+
 /** How many narrower (tier 2) datasets join the decision model's list, and how well they must match. */
 const EXTRA = 6;
 const EXTRA_MIN_SCORE = 2;
@@ -61,7 +64,10 @@ const EXTRA_MIN_SCORE = 2;
 export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datasets"]; narrow: Set<string> } {
   const core = cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
   const seen = new Set(core.map((d) => d.id));
-  const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, q)] as const)
+  // Words a tier 1 dataset already answers ("rents", "smoke shops") don't count toward a narrower match.
+  let rest = ` ${q.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  for (const w of core.flatMap((d) => d.words).sort((x, y) => y.length - x.length)) rest = rest.replaceAll(` ${w} `, " ").replaceAll(` ${w}s `, " ");
+  const extra = cat.datasets.filter((d) => !seen.has(d.id)).map((d) => [d, datasetScore(d, rest)] as const)
     .filter(([, s]) => s >= EXTRA_MIN_SCORE).sort((x, y) => y[1] - x[1]).slice(0, EXTRA).map(([d]) => d);
   return { list: [...core, ...extra], narrow: new Set(extra.map((d) => d.id)) };
 }
@@ -140,7 +146,8 @@ export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: 
   if (parsed.patch.year) spec.year = parsed.patch.year;
   if (parsed.patch.from) spec.from = parsed.patch.from;
   const rank = pick(a.rank);
-  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
+  // A ranking needs a ranking word in the question; Clef sometimes adds one to "crime in FiDi".
+  if (rank.choice && rank.choice !== "none" && rank.p >= CONFIDENT && RANK_WORDS.test(q)) { spec.rank = rank.choice as "top" | "bottom"; trace.push(`Ranked ${spec.rank === "top" ? "highest" : "lowest"} first (${P(rank.p)})`); }
   const ny = pick(a.nycha);
   if (ny.choice && ny.choice !== "none" && ny.p >= CONFIDENT) { spec.nycha = ny.choice as AskSpec["nycha"]; trace.push(`NYCHA: ${spec.nycha} (${P(ny.p)})`); }
   const view = pick(a.view);

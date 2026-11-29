@@ -183,7 +183,7 @@ export const CASES: Case[] = [
   place("rent in the Village", { dataset: "rent", place: "greenwich village" }),
   place("rents in Billyburg", { dataset: "rent", place: "williamsburg" }),
   place("rent in the Heights", { dataset: "rent" }, { note: "ambiguous: Washington, Crown, Jackson or Brooklyn Heights; any one or none passes" }),
-  place("smoke shops in Bed Stuy East", { dataset: "dcwp", cat: "tobacco", place: "bed stuy" }),
+  place("smoke shops in Bed Stuy East", { dataset: "dcwp", cat: "tobacco", place: "bed stuy" }, { alt: [SMOKE("bed stuy")] }),
   place("rent in Bed-Stuy", { dataset: "rent", place: "bed stuy" }),
   place("evictions in the boogie down Bronx", { dataset: "evictions", place: "bronx" }),
   place("rent in Ridgewood Queens", { dataset: "rent", place: "ridgewood" }),

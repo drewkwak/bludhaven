@@ -83,4 +83,13 @@ describe("Ask-3 grading", () => {
     const failing: RunAI = async () => { throw new Error("3030: Dictionary should have at most 255 items"); };
     expect((await decide(failing, big, "evictions in the Bronx")).unsure).toContain("decision model failed");
   });
+  test("a stray ranking is dropped when the question has no ranking word", async () => {
+    const run: RunAI = async (_m, input) => {
+      const qs = Object.keys((input as { questions: Record<string, unknown> }).questions);
+      const all: Record<string, unknown> = { kind: { choice: "data", probabilities: { data: 0.9 } }, dataset: { choice: "evictions", probabilities: { evictions: 0.9 } }, rank: { choice: "top", probabilities: { top: 0.8 } } };
+      return { answers: Object.fromEntries(qs.map((k) => [k, all[k] ?? { choice: "none", probabilities: { none: 0.9 } }])), usage: {} };
+    };
+    expect((await decide(run, cat, "evictions in the Bronx")).spec?.rank).toBeUndefined();
+    expect((await decide(run, cat, "where are the most evictions")).spec?.rank).toBe("top");
+  });
 });
