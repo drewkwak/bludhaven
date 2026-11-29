@@ -15,6 +15,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the background. Areas with no estimate are a softer gray.
 - The faintest text is brighter (about 8:1 against the panels).
 
+## 2026-11-29 08:35 — The search bar shows what it understands
+
+- Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
+  neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
+- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+  building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
+
 ## 2026-11-29 08:30 — Two addresses open the comparison
 
 - Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
