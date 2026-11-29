@@ -10,6 +10,7 @@ import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadManifest, useAsync } from "../../lib/data";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Nav } from "../shell/Workspace";
+import { onActivate } from "../../lib/activate";
 
 const MAX = 14;
 
@@ -52,7 +53,7 @@ export function Breakdown({ boot, ev, inside, place, search, nav }: {
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} tabIndex={0} onClick={() => nav({ cat: search.cat === r.key ? undefined : r.key }, { push: true })}
-              onKeyDown={(e) => e.key === "Enter" && nav({ cat: r.key }, { push: true })} {...stylex.props(s.row, search.cat === r.key && s.on)}>
+              onKeyDown={onActivate(() => nav({ cat: search.cat === r.key ? undefined : r.key }, { push: true }))} {...stylex.props(s.row, search.cat === r.key && s.on)}>
               <td {...stylex.props(s.td, s.label)}>{r.label}</td>
               <td {...stylex.props(s.td, s.barCell)}><span {...stylex.props(s.bar, search.cat === r.key && s.barOn)} style={{ width: `${(100 * (r.now ?? 0)) / max}%` }} /></td>
               <td {...stylex.props(s.td, s.v)}>{count(r.now!)}</td>

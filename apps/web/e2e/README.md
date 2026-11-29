@@ -18,6 +18,7 @@ bun run e2e --ui                             # Playwright's UI mode
 | `ask.e2e.ts` | Parser-only questions, model questions over the full catalog, the Ask API, refusals |
 | `places.e2e.ts` | `/b/{BBL}`, `/t/`, `/n/`, `/z/` pages, server-rendered HTML, missing lots, address search to building page |
 | `catalog.e2e.ts` | `/catalog` |
+| `a11y.e2e.ts` | axe (WCAG 2.2 AA + best practice) on every page and the main workspace states, a keyboard walk that checks each stop shows focus, the skip link, map-only shortcuts, and the nonce CSP with Trusted Types |
 | `layout.e2e.ts` | At 1280, 1440 and 1512 px, with and without a selection: Flat/3D stays in the map footer, nothing in the footer or top bar overlaps or is cut off, the side panel fits; screenshots of the footer |
 
 Pages are compared with screenshots in `__screenshots__/`. They are taken in CI's image

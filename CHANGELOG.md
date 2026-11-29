@@ -5,6 +5,21 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 23:23 — Accessibility and security pass
+
+- Every page and state passes axe (WCAG 2.2 AA and best practices) with no violations, and Lighthouse
+  scores 100 for accessibility, best practices and SEO on the production build.
+- Buttons now show their designed colors and sizes. The CSS reset was unlayered, so it overrode
+  every StyleX rule on buttons and inputs; it now sits in the lowest cascade layer.
+- Keyboard: a "Skip to the dossier" link comes first; the map and the query show a focus ring;
+  every clickable row answers Enter and Space; [ and ] rotate only while the map has focus, and the
+  single-key "/" shortcut is gone (⌘K stays), so speech input can't trigger them by accident.
+- Screen readers: one h1 per page, a main landmark on error and empty pages, real column headers in
+  the table, the map hidden behind the table view, and the Casefile's small buttons at 24 px.
+- Pages are served with a nonce-based Content Security Policy that also enforces Trusted Types,
+  plus HSTS, nosniff, a strict referrer policy, a permissions policy (location only) and
+  framing denied. Turnstile is the one outside script allowed, for Ask's visitor check.
+
 ## 2026-11-28 23:24 — The catalog lists every dataset
 
 - /catalog said "2 live datasets" because it read only the two manifests the map inlines. It now
