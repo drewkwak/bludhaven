@@ -76,9 +76,10 @@ describe("Ask-3 grading", () => {
   test("a catalog over 255 datasets still fits the decision model, and its failure falls through", async () => {
     const many = [...datasets, ...Array.from({ length: 400 }, (_, i) => ds(`t2x${i}`, "count"))];
     const big: AskCatalog = { ...cat, datasets: many, byId: new Map(many.map((d) => [d.id, d])) };
-    const list = shortlist(big, "evictions in the Bronx");
+    const { list } = shortlist(big, "evictions in the Bronx");
     expect(list.length).toBeLessThanOrEqual(254);
     expect(list.map((d) => d.id)).toContain("rent");
+    expect(list.some((d) => d.id.startsWith("t2x"))).toBe(false);
     const failing: RunAI = async () => { throw new Error("3030: Dictionary should have at most 255 items"); };
     expect((await decide(failing, big, "evictions in the Bronx")).unsure).toContain("decision model failed");
   });
