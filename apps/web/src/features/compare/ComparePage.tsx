@@ -480,9 +480,11 @@ function MapStage({ v, p, letters, two, pick }: { v: CompareView | null; p: Pair
           </div>
         </div>
       ) : null}
-      {map && two && map.meters != null ? (
-        <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {map.meters >= 1000 ? `${(map.meters / 1000).toFixed(1)} km` : `${Math.round(map.meters / 10) * 10} m`} in a straight line</div>
-      ) : null}
+      {(() => {
+        // The pair shown, not always A and B: with three homes, A to C is its own distance.
+        const d = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
+        return d != null ? <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`} in a straight line</div> : null;
+      })()}
     </div>
   );
 }

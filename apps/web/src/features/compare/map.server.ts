@@ -21,6 +21,8 @@ export interface CompareMap {
   pins: ([number, number] | null)[];
   /** Straight-line distance between the first two places, in meters. */
   meters: number | null;
+  /** Straight-line distance from the first place to each place, in meters (index 0 is 0). */
+  apart: (number | null)[];
   /** Meters per 100 CSS pixels at the picture's zoom, for the scale bar. */
   per100: number;
   /** Center and zoom, for the link to the live map. */
@@ -112,6 +114,7 @@ export async function compareMap(places: MapPlace[], w = 760, h = 640): Promise<
   return {
     svg, w, h, pins, per100, zoom,
     meters: a && b ? meters(a, b) : null,
+    apart: places.map((p) => (a && p.at ? meters(a, p.at) : null)),
     center: [pts.reduce((s, p) => s + p[0], 0) / pts.length, lat],
   };
 }
