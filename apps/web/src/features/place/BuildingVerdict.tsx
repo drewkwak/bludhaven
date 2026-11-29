@@ -1,0 +1,156 @@
+// "Is 406 Monroe St a good building to rent in?" (QA-74): the call in plain words first ("Mostly
+// yes", "Mixed", "Think twice"), with its reasons; then each tenant-facing record per 100 homes
+// against the rest of the tax block (lib/buildingVerdict), the owner, and what records can't say.
+import * as stylex from "@stylexjs/stylex";
+import { count } from "@bludhaven/schema";
+import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
+import type { Boot } from "../../lib/boot";
+import { networkOfLot } from "../../lib/building";
+import { LANE_WORDS, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead } from "../../lib/buildingVerdict";
+import { loadManifest, useAsync } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
+import { Answer, s } from "./Answer";
+import { titleCase } from "./failing";
+import { Spark } from "./Spark";
+import { laneHref } from "../dossier/links";
+
+const YEARS = 3;
+const COLS = "minmax(0,1fr) 64px 64px";
+const st = stylex.create({ end: { textAlign: "end" } });
+const rate = (v: number | null) =>
+  v == null
+    ? "–"
+    : v === 0
+      ? "0"
+      : v < 1
+        ? v.toFixed(2)
+        : v < 10
+          ? v.toFixed(1)
+          : Math.round(v).toLocaleString("en-US");
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (q: string) => void }) {
+  const d = useAsync(async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "buildings");
+    const block = m?.files?.lots
+      ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null)
+      : null;
+    if (!block) return null;
+    const to = new Date().getFullYear();
+    const v = verdictOf(block.lots, bbl, to - (YEARS - 1), to);
+    if (!v) return null;
+    const owner = boot.root.datasets.owners ? await networkOfLot(boot, bbl).catch(() => undefined) : undefined;
+    return { v, owner };
+  }, [bbl]).data;
+  const v = d?.v;
+  const here = v?.address ? titleCase(v.address) : `lot ${formatBbl(bbl)}`;
+  return (
+    <Answer
+      label="Is it a good building to rent in"
+      kick={`Verdict · ${here}${v ? ` · ${v.years[0]}–${v.years.at(-1)}` : ""}`}
+      headline={
+        v ? (
+          <>
+            {VERDICT_WORDS[v.call]}: {here} has {reasons(v)}
+          </>
+        ) : (
+          `Is ${here} a good building to rent in?`
+        )
+      }
+      lede={
+        d === undefined ? (
+          "Reading the building's records…"
+        ) : d === null ? (
+          "The building records for this block aren't published yet, so there is no verdict."
+        ) : (
+          <>
+            Each record below is this building's count over {YEARS} years per 100 homes
+            {v!.units ? ` (it has ${count(v!.units)})` : ""}, against the other {count(v!.blockLots)} buildings with
+            homes on its tax block ({count(v!.blockHomes)} homes). A record counts against it only when it is at least
+            half again the block's rate and more than a stray one or two.{" "}
+            {d.owner ? <>Its owner's network, {titleCase(d.owner.name)}, is one question away.</> : null}
+          </>
+        )
+      }
+      note={
+        v
+          ? "Records are what tenants and inspectors filed, not how a building feels to live in: a quiet building with a careless landlord can have no records, and a well-run building with vocal tenants can have many. Rent, light, noise and the landlord's manner aren't in them. Visit, and ask current tenants. Sources: HPD housing-code violations and complaints, HPD housing litigation, HPD bedbug filings, and city marshal evictions."
+          : undefined
+      }
+      next={
+        ask
+          ? [
+              ...(d?.owner
+                ? [
+                    {
+                      label: "Does this landlord have a lot of violations?",
+                      go: () => ask("does this landlord have a lot of violations"),
+                    },
+                  ]
+                : []),
+              {
+                label: "Has it had heat complaints in winter?",
+                go: () => ask("has this building had heat complaints in winter"),
+              },
+              { label: "Is it rent stabilized?", go: () => ask("is this building rent stabilized") },
+            ]
+          : undefined
+      }
+    >
+      {v ? (
+        <>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
+            <span />
+            <span {...stylex.props(s.hcol, st.end)}>Here</span>
+            <span {...stylex.props(s.hcol, st.end)}>Block</span>
+          </div>
+          <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
+            {v.lanes.map((l) => (
+              <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} blockHomes={v.blockHomes} />
+            ))}
+          </ol>
+          <a href={`/b/${bbl}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+            <span {...stylex.props(s.who)}>
+              <span {...stylex.props(s.name, s.strong)}>Every record for {here}</span>
+              <span {...stylex.props(s.sub)}>open the building's page</span>
+            </span>
+          </a>
+        </>
+      ) : null}
+    </Answer>
+  );
+}
+
+function LaneRow({
+  l,
+  bbl,
+  units,
+  blockHomes,
+}: {
+  l: LaneRead;
+  bbl: string;
+  units: number | null;
+  blockHomes: number;
+}) {
+  return (
+    <li>
+      <a href={laneHref(bbl, l.lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+        <span {...stylex.props(s.who)}>
+          <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{cap(LANE_WORDS[l.lane])}</span>
+          <span {...stylex.props(s.sub)}>
+            {count(l.n)} here · {versusWords(l)}
+          </span>
+        </span>
+        <span {...stylex.props(s.cell)}>
+          <span {...stylex.props(s.val, l.side === "worse" && s.strong)}>{rate(l.per100)}</span>
+          {units && blockHomes ? (
+            <Spark values={l.byYear} typical={l.blockByYear.map((n) => (n * units) / blockHomes)} w={56} />
+          ) : null}
+        </span>
+        <span {...stylex.props(s.cell)}>
+          <span {...stylex.props(s.val)}>{rate(l.block100)}</span>
+        </span>
+      </a>
+    </li>
+  );
+}

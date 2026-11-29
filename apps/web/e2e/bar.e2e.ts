@@ -136,3 +136,16 @@ test("'cheapest neighborhood in manhattan' ranks neighborhoods, not tracts (QA-5
   const side = page.getByRole("complementary", { name: "Dossier" });
   await expect(side).toContainText("Lowest rent");
 });
+
+test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("bike lanes");
+  await commandLine(page).press("Enter");
+  // The fixture has no bike-lane set, so the answer here is the bike-lane panel's "not published yet";
+  // staging, which has the set, opens the panel itself.
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side.getByRole("region", { name: /Bike lanes and crashes|Not published yet/ })).toContainText(/bike lane/i, { timeout: 30_000 });
+  await expect(side).not.toContainText("Citi Bike");
+  await readsClean(page, "bike lanes");
+});

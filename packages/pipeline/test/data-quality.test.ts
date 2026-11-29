@@ -181,3 +181,25 @@ test("heaping is judged per pull, so a small late-filed part isn't hidden by the
   expect(r!.excess_share).toBeLessThan(0.01);
   expect(datasetHeaping([{ column: "d", year: 2025, counts: flat(100) }])).toBeUndefined();
 });
+
+test("placement: a year whose share of records without a location moves 5 points is a shift (ADR 0025)", async () => {
+  const { datasetPlacement } = await import("../src/quality/checks");
+  const { placementShift } = await import("@bludhaven/schema");
+  // NYPD crashes: 7.8% without coordinates in 2024, 0.8% in 2025; this year is never judged.
+  const p = datasetPlacement(
+    [
+      { columns: ["latitude", "longitude"], years: { "2023": [96_000, 7_200], "2024": [91_317, 7_091], "2025": [85_559, 726], "2026": [70_000, 30_000] } },
+      { columns: ["latitude", "longitude"], years: { "2022": [500, 400] } },
+    ],
+    2026,
+  )!;
+  expect(p.unplaced).toEqual({ "2023": 0.075, "2024": 0.078, "2025": 0.008 });
+  expect(p.shifts).toEqual([{ year: 2025, from: 0.078, to: 0.008 }]);
+  expect(p.columns).toEqual(["latitude", "longitude"]);
+  const q = { version: 1, checked_at: "", measures: {}, issues: [], placement: p };
+  expect(placementShift(q, 2025, 2024)?.year).toBe(2025);
+  expect(placementShift(q, 2023, 2024)).toBeUndefined();
+  // A gap year is not compared across.
+  expect(datasetPlacement([{ columns: ["zip"], years: { "2020": [5000, 0], "2022": [5000, 2500] } }], 2026)!.shifts).toEqual([]);
+  expect(datasetPlacement([], 2026)).toBeUndefined();
+});

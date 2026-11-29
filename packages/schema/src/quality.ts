@@ -37,6 +37,8 @@ export const QUALITY_CHECKS = [
   "scale",
   /** Records pile on a few days of the month (undated reports filed on the 1st): day-level counts aren't real there. */
   "heaping",
+  /** The share of records with no usable location shifts between years: counts by place move with the source's geocoding, not the events. */
+  "placement",
 ] as const;
 export type QualityCheck = (typeof QUALITY_CHECKS)[number];
 
@@ -101,6 +103,32 @@ export interface DatasetQuality {
    * yearly counts are fine; anything by day, or "on the 1st", is not.
    */
   dates?: DateHeaping;
+  /**
+   * How many records the source left without a usable location, by year (ADR 0026). Those records
+   * are on no map and in no area's count, so when the share moves, every area's count moves with
+   * it. A comparison across a shift year compares two different coverages.
+   */
+  placement?: Placement;
+}
+
+export interface Placement {
+  /** The location columns checked, as the source names them. */
+  columns: readonly string[];
+  /** Full year -> share of that year's records with no usable location (0 to 1). */
+  unplaced: Readonly<Record<string, number>>;
+  /** Years whose share differs from the year before by more than PLACEMENT_SHIFT. */
+  shifts: readonly { year: number; from: number; to: number }[];
+}
+
+/** A change in the unplaced share this large (5 points) makes area counts across the year incomparable. */
+export const PLACEMENT_SHIFT = 0.05;
+
+/** The placement shift a comparison between two years crosses, the largest one; undefined when none. */
+export function placementShift(q: DatasetQuality | undefined, from: number, to: number) {
+  const [a, b] = from < to ? [from, to] : [to, from];
+  return q?.placement?.shifts
+    .filter((s) => s.year > a && s.year <= b)
+    .sort((x, y) => Math.abs(y.to - y.from) - Math.abs(x.to - x.from))[0];
 }
 
 export interface DateHeaping {
