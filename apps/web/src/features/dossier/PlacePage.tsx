@@ -8,12 +8,14 @@ import { useMemo } from "react";
 import { DossierPage, Empty, LinkList, Section, pageStyles as ps } from "./Page";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
+import { Standing } from "./Standing";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
+const OFS = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
 const GROUP: Record<string, string> = {
   hpd: "Housing code", hpdcomplaints: "Housing code", litigations: "Housing code", evictions: "Housing code",
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
@@ -69,6 +71,14 @@ export function PlacePage({ v }: { v: PlaceView }) {
       actions={<a href={v.kind === "tract" ? `/?sel=tract:${v.id}` : v.kind === "nta" ? `/?focus=nta:${v.id}` : `/?focus=zip:${v.id}`} {...stylex.props(ps.action)}>Open on the map</a>}
       main={
         <>
+          {v.rent?.stand && latest ? (
+            <Section title="Where it stands" aside={`among ${count(v.rent.stand.amount?.of ?? 0)} ${OFS[v.kind]}`} id="stand"
+              caption={<>Each tick above the color bar is one percentile of every {OF[v.kind]} in the city, so ticks crowd where most places are. The bracket is
+                this {OF[v.kind]}'s 90% margin of error; the short gray tick is the typical {OF[v.kind]}. The colors are the map's.
+                {v.rent.stand.change ? ` Change compares ${v.rent.stand.basePeriod} with ${latest.period} in ${v.rent.baseYear ?? ""} dollars; top-coded places are left out.` : ""}</>}>
+              <Standing stand={v.rent.stand} period={latest.period} of={OFS[v.kind]} name={`This ${OF[v.kind]}`} />
+            </Section>
+          ) : null}
           {lanes.length ? (
             <Section title="Records, year by year" aside={`${start} to ${end}`} id="strip">
               <EventStrip
@@ -86,9 +96,9 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Section title="Rent" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>Median gross rent, all renter households. The band is the 90% margin of error. Each point is a five-year ACS estimate, so neighboring points share years.
+              caption={<>Median gross rent, all renter households. The band is the 90% margin of error.{v.kind === "tract" ? " The dashed line is the neighborhood; the dotted line is" : " The dotted line is"} the typical {OF[v.kind]} in the city. Each point is a five-year ACS estimate, so neighboring points share years.
                 {v.kind === "tract" ? " Tracts have no estimates from 2001 to 2008." : ""} Hollow points are top-coded. Source: {v.rent.source}.</>}>
-              <RentBand rent={v.rent} />
+              <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
             </Section>
           ) : null}
           {v.children.length ? (
