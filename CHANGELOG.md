@@ -19,6 +19,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Which restaurants in Astoria are failing" reads every Astoria neighborhood; it said "none of 0".
 - "What changed this month" compares the last month that is really over, not the one under way.
 
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
 ## 2026-11-29 09:45 — A clicked count lands on that count
 
 - Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
