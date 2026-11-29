@@ -307,7 +307,7 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
   // Connected sets of lots, then cut weak bridges: a key on a few lots that alone holds two sizable
   // groups together is how two landlords get merged (a sold building still registered to the old
   // owner, a typo shared by two LLCs). Cut it and look again, until nothing changes.
-  let { groups, keysOf, find } = components(live);
+  let { groups, keysOf } = components(live);
   let cutBridges = 0;
   for (let pass = 0; pass < 6; pass++) {
     const cut = new Set<string>();
@@ -322,9 +322,8 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
     if (!cut.size) break;
     cutBridges += cut.size;
     live = live.filter(([key]) => !cut.has(key));
-    ({ groups, keysOf, find } = components(live));
+    ({ groups, keysOf } = components(live));
   }
-  void find;
 
   // Addresses that may be shown: the address of a lot with three or more homes, or a non-residential lot.
   const shown = new Set<string>();

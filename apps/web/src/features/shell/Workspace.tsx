@@ -107,11 +107,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const selNta = sel?.kind === "nta" ? sel.id : undefined;
   const selInside = useMemo(() => (selNta && places ? tractsIn({ kind: "nta", id: selNta }, places) : undefined), [selNta, places]);
   const setFocus = useCallback(
-    (f: string | undefined, how: "search" | "list" = "search") => {
+    (f: string | undefined, _how: "search" | "list" = "search") => {
       nav({ focus: f, sel: [], ...(f && r?.info.level !== "tract" ? { level: "tract" as const } : {}) }, { push: true });
       const ff = parseFocus(f, places);
       if (ff?.bbox) stage.current?.fitBox(ff.bbox);
-      void how;
     },
     [nav, places, r?.info.level],
   );

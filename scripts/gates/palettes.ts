@@ -18,7 +18,7 @@ for (const [theme, p] of Object.entries(palettes).filter(([k]) => !k.startsWith(
     const ls = (t[ramp] as string[]).map(L);
     const up = ls.every((l, i) => i === 0 || l > ls[i - 1]!);
     const down = ls.every((l, i) => i === 0 || l < ls[i - 1]!);
-    if (!up && !down) { bad++; console.log(`${theme}.${ramp}: lightness is not monotonic: ${ls.map((l) => l.toFixed(0))}`); }
+    if (!up && !down) { bad++; console.log(`${theme}.${ramp}: lightness is not monotonic: ${ls.map((l) => l.toFixed(0)).join(",")}`); }
   }
   // Dark is the shipped theme and must be symmetric; light (ColorBrewer PuOr) is reported only.
   const ch = (t.change as string[]).map(L);

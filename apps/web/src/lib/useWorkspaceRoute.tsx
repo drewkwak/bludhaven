@@ -11,7 +11,7 @@ export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, u
   const search = useMemo(() => parseSearch(raw), [raw]);
   const nav = useCallback(
     (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => {
-      navigate({
+      void navigate({
         to: ".",
         search: (prev: Record<string, unknown>) => serializeSearch({ ...parseSearch(prev), ...patch }),
         replace: !opts?.push,

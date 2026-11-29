@@ -12,6 +12,11 @@ import { ONE_UNIT, type RunAI } from "./decide";
 export const SMALL_MODEL = "meta/muse-ember-1.0";
 const MAX_CALLS = 5;
 
+/** A tool argument as text. Models sometimes send an object or a list where a string belongs, and
+ * String() would turn that into "[object Object]" and search for it; anything but text or a number is
+ * read as empty. */
+export const text = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "");
+
 /** The datasets listed in the prompt; the rest are found with find_datasets, so the prompt stays small. */
 const core = (cat: AskCatalog) => cat.datasets.filter((d) => d.id === "rent" || d.id in DATASETS);
 
@@ -95,20 +100,20 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(tc.function.arguments || "{}"); } catch { /* reported below */ }
       let out: unknown;
-      if (tc.function.name === "find_datasets") trace.push(`Muse Ember searched the catalog for "${String(args.words ?? "").slice(0, 40)}"`);
-      if (tc.function.name === "describe_dataset") trace.push(`It read the details of ${cat.byId.get(String(args.id))?.name ?? String(args.id)}`);
-      if (tc.function.name === "resolve_place") trace.push(`It looked up the place "${String(args.phrase ?? "").slice(0, 40)}"`);
+      if (tc.function.name === "find_datasets") trace.push(`Muse Ember searched the catalog for "${text(args.words).slice(0, 40)}"`);
+      if (tc.function.name === "describe_dataset") trace.push(`It read the details of ${cat.byId.get(text(args.id))?.name ?? text(args.id)}`);
+      if (tc.function.name === "resolve_place") trace.push(`It looked up the place "${text(args.phrase).slice(0, 40)}"`);
       switch (tc.function.name) {
         case "find_datasets":
-          out = findDatasets(cat, String(args.words ?? "")).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
+          out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
           break;
         case "describe_dataset": {
-          const d = cat.byId.get(String(args.id));
+          const d = cat.byId.get(text(args.id));
           out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
           break;
         }
         case "resolve_place": {
-          const p = resolvePlace(cat, String(args.phrase ?? ""));
+          const p = resolvePlace(cat, text(args.phrase));
           out = p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" };
           break;
         }
@@ -122,7 +127,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
             const ups = Array.isArray(args.followups) ? args.followups.filter((x): x is string => typeof x === "string" && x.length < 90 && !/\d{3,}/.test(x)) : [];
             const message = typeof args.message === "string" && !checkHeadline(args.message) ? args.message.slice(0, 240) : undefined;
             const j = (args.join ?? undefined) as AskSpec["join"] | undefined;
-            trace.push(`It filled in the answer form with ${cat.byId.get(String(args.dataset))?.name ?? String(args.dataset)}${j?.dataset ? `, joined to ${cat.byId.get(j.dataset)?.name ?? j.dataset}` : ""}${args.place ? `, ${String(args.place)}` : ""}, and our checks accepted it`);
+            trace.push(`It filled in the answer form with ${cat.byId.get(text(args.dataset))?.name ?? text(args.dataset)}${j?.dataset ? `, joined to ${cat.byId.get(j.dataset)?.name ?? j.dataset}` : ""}${args.place ? `, ${text(args.place)}` : ""}, and our checks accepted it`);
             return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };
           }
           if (retried) return { error: c.error, calls };
@@ -197,25 +202,25 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
         const bad: string[] = [];
         for (const sec of secs.slice(0, 5)) {
           const c = compile(cat, sec as unknown as AskSpec, q);
-          if (c.ok) ok.push({ title: String(sec.title ?? "").slice(0, 80).replace(/\d+%?/g, "").trim() || "View", compiled: c });
-          else bad.push(`${String(sec.title ?? "a section")}: ${c.error}`);
+          if (c.ok) ok.push({ title: text(sec.title).slice(0, 80).replace(/\d+%?/g, "").trim() || "View", compiled: c });
+          else bad.push(`${text(sec.title) || "a section"}: ${c.error}`);
         }
         trace.push(`Muse Ember planned ${secs.length} views; our checks accepted ${ok.length}`);
         if (ok.length && (!bad.length || retried))
-          return { report: { title: String(args.title ?? q).slice(0, 100).replace(/\d+%?/g, "").trim(), sections: ok }, calls, trace };
+          return { report: { title: (args.title == null ? q : text(args.title)).slice(0, 100).replace(/\d+%?/g, "").trim(), sections: ok }, calls, trace };
         if (retried) return { error: bad.join("; ") || "no valid sections", calls, trace };
         retried = true;
         out = { error: `Fix these sections and call report again with all of them: ${bad.join("; ")}` };
       } else if (tc.function.name === "find_datasets") {
-        trace.push(`Searched the catalog for "${String(args.words ?? "").slice(0, 40)}"`);
-        out = findDatasets(cat, String(args.words ?? "")).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
+        trace.push(`Searched the catalog for "${text(args.words).slice(0, 40)}"`);
+        out = findDatasets(cat, text(args.words)).map((d) => ({ id: d.id, name: d.name, counts: d.noun }));
       } else if (tc.function.name === "describe_dataset") {
-        const d = cat.byId.get(String(args.id));
-        trace.push(`Read the details of ${d?.name ?? String(args.id)}`);
+        const d = cat.byId.get(text(args.id));
+        trace.push(`Read the details of ${d?.name ?? text(args.id)}`);
         out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
       } else if (tc.function.name === "resolve_place") {
-        const p = resolvePlace(cat, String(args.phrase ?? ""));
-        trace.push(`Looked up the place "${String(args.phrase ?? "").slice(0, 40)}"`);
+        const p = resolvePlace(cat, text(args.phrase));
+        trace.push(`Looked up the place "${text(args.phrase).slice(0, 40)}"`);
         out = p ? { name: p.name, kind: p.kind } : { error: "no NYC place matches" };
       } else out = { error: "unknown tool" };
       messages.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(out) });

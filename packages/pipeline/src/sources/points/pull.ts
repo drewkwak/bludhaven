@@ -183,7 +183,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   const counts = s.date?.kind === "date" && !s.whole ? await yearCounts(s, p).catch(() => undefined) : undefined;
   const meta: PartMeta = {
     rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
-    years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort(),
+    years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     pulledAt: new Date().toISOString(),
   };
