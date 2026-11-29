@@ -74,6 +74,11 @@ export async function buildSchools() {
   const locs = await d.all<{ dbn: string; name: string | null; lon: number; lat: number }>(`
     SELECT trim(ats_code) dbn, any_value(loc_name) name, round(any_value(ST_X(geom)), 5) lon, round(any_value(ST_Y(geom)), 5) lat
     FROM ST_Read(${q(pts.file)}) WHERE geom IS NOT NULL AND ats_code IS NOT NULL GROUP BY 1`);
+  // The 2020 neighborhood each school stands in, so a neighborhood can show how its schools do.
+  await d.run(`CREATE TEMP TABLE poly_nta AS SELECT geo_id, geom FROM ST_Read(${q(paths.work("tiles", "nta-2020.geojsons"))})`);
+  const inNta = await d.all<{ dbn: string; nta: string | null }>(`
+    WITH p AS (SELECT trim(ats_code) dbn, any_value(geom) g FROM ST_Read(${q(pts.file)}) WHERE geom IS NOT NULL AND ats_code IS NOT NULL GROUP BY 1)
+    SELECT p.dbn, (SELECT any_value(geo_id) FROM poly_nta t WHERE ST_Contains(t.geom, p.g)) nta FROM p`);
   d.close();
 
   const byVar = Object.fromEntries(Object.entries(SCHOOL_MEASURES).map(([k, v]) => [v, k])) as Record<string, SchoolMeasure>;
@@ -91,6 +96,8 @@ export async function buildSchools() {
     as_of: { [SQR_ID]: sqr.stamp, [SCHOOL_POINTS_ID]: pts.stamp },
     /** DBN -> [name, report type (EMS, HS, HST, EC, D75), school year, lon, lat, { measure: [value, comparison group average, students] }]. */
     schools,
+    /** DBN -> the 2020 NTA its building stands in, for schools with a report. */
+    nta: Object.fromEntries(inNta.filter((x) => x.nta && schools[x.dbn]).map((x) => [x.dbn, x.nta])),
     /** Measure key -> DOE metric variable. ela and math are average proficiency on DOE's 1–4.5 scale; the rest are shares from 0 to 1. */
     measures: SCHOOL_MEASURES,
   };

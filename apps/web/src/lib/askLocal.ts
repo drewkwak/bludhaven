@@ -141,7 +141,9 @@ export function safetyQuery(q: string): Query | undefined {
   if (!SAFETY_Q.test(q) || /\b(this|my|our)\b/i.test(q)) return undefined;
   return {
     op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
-    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" }],
+    measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }, { dataset: "collisions", cat: "pedestrians_injured" },
+      // "For families", "for kids": parks and schools ride beside the order (features/place/MultiRank).
+      ...(/\b(famil\w*|kids?|child(ren)?|raise|raising)\b/i.test(q) ? [{ dataset: "area", cat: "park" }, { dataset: "schools" }] : [])],
   };
 }
 /** "Which precincts have the most complaints?": precincts ranked per resident (the precincts set). */
