@@ -62,7 +62,7 @@ export const OP_ENTITIES: Record<Op, [number, number]> = {
 };
 /**
  * Measures per operation: [min, max]. A rank over several measures orders by their mean percentile.
- * A relate lines up two to four measures over the same areas (ADR 0027: "bedbugs, rats and HPD
+ * A relate lines up two to four measures over the same areas (ADR 0028: "bedbugs, rats and HPD
  * violations in Bed-Stuy"), every pair compared.
  */
 export const OP_MEASURES: Record<Op, [number, number]> = {
