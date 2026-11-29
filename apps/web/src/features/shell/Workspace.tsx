@@ -466,7 +466,7 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
             <span {...stylex.props(s.bGo)}>Owner, violations, permits, sales and evictions since 2010 →</span>
           </a>
         ) : null}
-        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} /></Suspense> : null}
+        {search.query ? <Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} /></Suspense> : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion). */}
         <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}

@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 12:00 — Answers drawn against the whole city
+
+- The "safest neighborhoods" answer now opens with the answer as a sentence, and every value sits on
+  a thin rail of every neighborhood in the city: faint ticks crowd where most places are, a notch
+  marks the median and a bright mark this place. Follow-up buttons ask the next question (least
+  safe instead, by ZIP code). This is the shared frame the other local answers move onto next.
+
 ## 2026-11-29 11:45 — How long 311 takes
 
 - Ask "where do 311 complaints go unanswered longest?" and the panel ranks neighborhoods by the
