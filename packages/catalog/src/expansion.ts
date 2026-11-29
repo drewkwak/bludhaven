@@ -71,4 +71,10 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "Median gross rent from household microdata, not capped at $3,500: all renters, recent movers, by bedrooms, since 2012.",
   },
+  ehdp: {
+    id: "ehdp", name: "Environment and Health Data Portal", source: "NYC Department of Health and Mental Hygiene",
+    sourceUrl: "https://a816-dohbesp.nyc.gov/IndicatorPublic/", geography: "Community districts, UHF42, NTAs, boroughs", cadence: "As published", licence: "Apache-2.0",
+    domain: "health",
+    notes: "Every portal indicator: asthma, heat, housing conditions, births and more.",
+  },
 };

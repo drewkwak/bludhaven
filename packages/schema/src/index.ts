@@ -11,5 +11,6 @@ export * from "./sets";
 export * from "./query";
 export * from "./analytics";
 export * from "./standout";
+export * from "./quality";
 export * from "./encoding";
 export * from "./hex";

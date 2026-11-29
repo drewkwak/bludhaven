@@ -162,3 +162,15 @@ test("pumsrent: weighted medians with replicate margins, by measure", async () =
   expect(s[1]![2]).toBe(15); // recent movers: below the minimum sample
   expect(s[1]![0]).toBeNull();
 });
+
+test("ehdp: portal columns reshaped by measure, geography and place, in time order", async () => {
+  const { reshape, ntaCode, plain } = await import("../src/sets/ehdp");
+  expect(ntaCode("50101")).toBe("BX0101");
+  expect(ntaCode("471503")).toBe("BK1503");
+  expect(ntaCode("12345")).toBeNull();
+  expect(plain('Rate per <a href="x">10,000</a>\n residents')).toBe("Rate per 10,000 residents");
+  const order = new Map([[7, 1], [3, 0]]);
+  const label = new Map([[7, "2023"], [3, "2019"]]);
+  const out = reshape({ MeasureID: [1198, 1198, 1198, 1198], GeoType: ["CD", "CD", "NYCKIDS2017", "CD"], GeoID: [101, 101, 1, 102], TimePeriodID: [7, 3, 7, 7], Value: [13.8, 11.5, 2, null] }, order, label);
+  expect(out).toEqual({ "1198": { CD: { "101": [["2019", 11.5], ["2023", 13.8]], "102": [["2023", null]] } } });
+});
