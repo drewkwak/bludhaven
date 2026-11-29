@@ -5,7 +5,7 @@ import { checkHeadline, REFUSALS, WHERE_CMPS, type Refusal } from "@bludhaven/sc
 import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
-import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
+import { compile, resolvePlace, yearOutside, type AskSpec, type Compiled } from "./compile";
 import { ONE_UNIT, type RunAI } from "./decide";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
@@ -82,9 +82,10 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
   const calls: LoopResult["calls"] = [];
   const trace: string[] = [];
   let retried = false;
-  for (let i = 0; i < MAX_CALLS; i++) {
+  let limit = MAX_CALLS;
+  for (let i = 0; i < limit; i++) {
     // Muse Ember rejects every forced tool_choice (error 7003), so the last call asks in words instead.
-    if (i === MAX_CALLS - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
+    if (i === limit - 1) messages.push({ role: "user", content: "This is the last step. Call the answer tool now." });
     const r = (await run(model, {
       messages, tools: TOOLS, max_completion_tokens: 1500, reasoning_effort: "low", tool_choice: "auto",
     })) as { choices?: { message: Msg }[]; usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } } };
@@ -109,7 +110,7 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           break;
         case "describe_dataset": {
           const d = cat.byId.get(text(args.id));
-          out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
+          out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
           break;
         }
         case "resolve_place": {
@@ -122,6 +123,17 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
             const message = typeof args.message === "string" && !/\d/.test(args.message) ? args.message.slice(0, 240) : undefined;
             return { refusal: args.refusal as Refusal, message, calls, trace: [...trace, "It said our data can't answer this"] };
           }
+          // A headline about {top} or {bottom} is a ranking, even when the rank field was left out.
+          if (!args.rank && typeof args.headline === "string") {
+            if (args.headline.includes("{top}")) args.rank = "top";
+            else if (args.headline.includes("{bottom}")) args.rank = "bottom";
+          }
+          const outside = yearOutside(cat, args as unknown as AskSpec, q);
+          if (outside) {
+            const d = cat.byId.get(text(args.dataset))!;
+            const message = /\d/.test(d.name) ? undefined : `${d.name} ${outside < d.years[0] ? "starts after" : "doesn't reach"} the year you asked about.`;
+            return { refusal: "no_data", message, calls, trace: [...trace, `The question names ${outside}, which ${d.name} doesn't cover`] };
+          }
           const c = compile(cat, args as unknown as AskSpec, q);
           if (c.ok) {
             const ups = Array.isArray(args.followups) ? args.followups.filter((x): x is string => typeof x === "string" && x.length < 90 && !/\d{3,}/.test(x)) : [];
@@ -132,6 +144,8 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           }
           if (retried) return { error: c.error, calls };
           retried = true;
+          // A first answer our checks reject on the last step still gets its one repair call.
+          if (i === limit - 1) limit++;
           trace.push(`Our checks sent its first answer back: ${c.error}`);
           out = { error: c.error };
           break;
@@ -217,7 +231,7 @@ export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = S
       } else if (tc.function.name === "describe_dataset") {
         const d = cat.byId.get(text(args.id));
         trace.push(`Read the details of ${d?.name ?? text(args.id)}`);
-        out = d ? { id: d.id, name: d.name, counts: d.noun, years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
+        out = d ? { id: d.id, name: d.name, counts: d.noun, ...(d.note ? { note: d.note } : {}), years: d.years, levels: d.levels, categories: d.categories } : { error: "unknown id" };
       } else if (tc.function.name === "resolve_place") {
         const p = resolvePlace(cat, text(args.phrase));
         trace.push(`Looked up the place "${text(args.phrase).slice(0, 40)}"`);
