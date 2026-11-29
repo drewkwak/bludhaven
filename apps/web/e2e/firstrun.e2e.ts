@@ -70,6 +70,30 @@ test("a first visit opens on the guide: pick a goal, fill the blank, get the ans
   await expect(guide).toBeHidden();
 });
 
+test("a question from the guide opens as the answer on its own; Explore the data opens the workspace (ADR 0029)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByRole("radio", { name: /Safety/ }).check();
+  await guide.getByLabel("Neighborhood, ZIP code or address").fill("Bushwick");
+  await guide.getByRole("button", { name: /Get the answer/ }).click();
+  await expect(page).toHaveURL(/simple=1/);
+  const bar = page.getByRole("navigation", { name: "This answer" });
+  await expect(bar).toBeVisible();
+  // No casefile, no chips, no timeline: the command line, the map and the answer.
+  await expect(page.getByRole("navigation", { name: "Casefile" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "The question, as chips" })).toHaveCount(0);
+  await expect(commandLine(page)).toBeVisible();
+  // A second question keeps the simple view.
+  await commandLine(page).fill("rent in astoria");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/q=rent\+in\+astoria/);
+  await expect(page).toHaveURL(/simple=1/);
+  await bar.getByRole("button", { name: "Explore the data" }).click();
+  await expect(page).toHaveURL(/explore=1/);
+  await expect(page).not.toHaveURL(/simple=1/);
+  await expect(page.getByRole("group", { name: "The question, as chips" })).toBeVisible();
+});
+
 test("an address in the building blank asks for that building's verdict", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
