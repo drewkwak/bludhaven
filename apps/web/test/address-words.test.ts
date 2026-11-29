@@ -14,3 +14,11 @@ test("addresses read as people write them (QA-104)", () => {
   expect(addressWords("2 E 2 ST")).toBe("2 East 2nd Street");
   expect(addressWords("11 W 13 STREET")).toBe("11 West 13th Street");
 });
+
+test("St before a name is Saint, St at the end is Street", () => {
+  expect(addressWords("306 St James Pl")).toBe("306 Saint James Place");
+  expect(addressWords("4 ST MARKS PL")).toBe("4 Saint Marks Place");
+  expect(addressWords("800 St. Nicholas Ave")).toBe("800 Saint Nicholas Avenue");
+  expect(addressWords("100 st johns pl")).toBe("100 Saint Johns Place");
+  expect(addressWords("1 W 33 St")).toBe("1 West 33rd Street");
+});

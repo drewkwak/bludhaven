@@ -10,6 +10,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
 import { addressesIn, withAddress, withPlace } from "../../lib/askLocal";
 import { namedBuilding } from "../../lib/addresses";
+import { boroughsOfAddress } from "../../lib/building";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
 import { Answer, s as a } from "./Answer";
@@ -174,6 +175,11 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
   const [hits, setHits] = useState<string[]>([]);
   useEffect(() => {
     const ctl = new AbortController();
+    // Which borough: each borough's copy, from our index and the city's geocoder (QA-85), never a guess.
+    if (exact) {
+      boroughsOfAddress(typed, ctl.signal).then((b) => setHits(b.slice(0, 5)), () => {});
+      return () => ctl.abort();
+    }
     const boro = BORO_WORD.exec(question)?.[0] ?? "";
     // exact: the same number and street in each borough that has it (one per borough), not a guess.
     type H = { label: string; house: string; street: string; boro: number };
