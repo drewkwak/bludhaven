@@ -1,4 +1,4 @@
-# 0025. Several measures in one place
+# 0027. Several measures in one place
 
 Status: accepted (2026-11-29)
 
