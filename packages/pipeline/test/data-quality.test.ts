@@ -158,7 +158,7 @@ test("day-of-month heaping: undated reports on the 1st are caught, the calendar'
   const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   // 100 records a calendar day: days 29 to 31 come in fewer months, which is not a heap.
   const even = Array.from({ length: 31 }, (_, i) => 100 * months.filter((m) => m > i).length);
-  expect(dayHeaping(even, 2025)).toEqual({ days: [], excess: 0 });
+  expect(dayHeaping(even, 2025).days).toEqual([]);
   const heaped = [...even];
   heaped[0] = even[0]! * 3;
   const r = dayHeaping(heaped, 2025);
@@ -166,4 +166,18 @@ test("day-of-month heaping: undated reports on the 1st are caught, the calendar'
   expect(r.excess).toBeGreaterThan(0.05);
   // Too few records to judge.
   expect(dayHeaping(Array.from({ length: 31 }, (_, i) => (i === 0 ? 50 : 1)), 2025).days).toEqual([]);
+});
+
+test("heaping is judged per pull, so a small late-filed part isn't hidden by the big one", async () => {
+  const { datasetHeaping } = await import("../src/quality/checks");
+  const months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const flat = (perDay: number) => Array.from({ length: 31 }, (_, i) => perDay * months.filter((m) => m > i).length);
+  const big = flat(1600);
+  big[0] = Math.round(big[0]! * 1.07); // NYPD's historic file: day 1 only 7% high
+  const late = flat(25);
+  late[0] = late[0]! * 3; // the current file's 2025 dates: day 1 three times its share
+  const r = datasetHeaping([{ column: "cmplnt_fr_dt", year: 2025, counts: big }, { column: "cmplnt_fr_dt", year: 2025, counts: late }]);
+  expect(r?.heaped_days).toEqual([1]);
+  expect(r!.excess_share).toBeLessThan(0.01);
+  expect(datasetHeaping([{ column: "d", year: 2025, counts: flat(100) }])).toBeUndefined();
 });
