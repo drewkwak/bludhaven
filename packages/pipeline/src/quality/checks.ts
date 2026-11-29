@@ -148,9 +148,9 @@ export const isStale = (latestYear: number, cadence: string | undefined, nowYear
  * Day-of-month heaping (ADR 0022): days holding far more of a year's records than the calendar gives
  * them (undated reports defaulted to the 1st). counts[d-1] is the year's records on day d.
  */
-export function dayHeaping(counts: readonly number[], year: number, ratio = 1.8, sigmas = 6): { days: number[]; excess: number } {
+export function dayHeaping(counts: readonly number[], year: number, ratio = 1.5, sigmas = 6): { days: number[]; excess: number; extra: number; total: number } {
   const total = counts.reduce((a, b) => a + b, 0);
-  if (total < 1000) return { days: [], excess: 0 };
+  if (total < 1000) return { days: [], excess: 0, extra: 0, total };
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
   const months = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const yearDays = months.reduce((a, b) => a + b, 0);
@@ -164,5 +164,24 @@ export function dayHeaping(counts: readonly number[], year: number, ratio = 1.8,
       excess += n - expected;
     }
   }
-  return { days, excess: Math.round((excess / total) * 1000) / 1000 };
+  return { days, excess: Math.round((excess / total) * 1000) / 1000, extra: excess, total };
+}
+
+/**
+ * A dataset's heaping over its pulls, each judged on its own: a late-filed part (this year's file
+ * holding last year's dates) heaps where the big historic part, summed with it, would hide it.
+ */
+export function datasetHeaping(parts: readonly { column: string; year: number; counts: readonly number[] }[]) {
+  const year = Math.max(...parts.map((p) => p.year));
+  const same = parts.filter((p) => p.year === year);
+  const days = new Set<number>();
+  let extra = 0, total = 0;
+  for (const p of same) {
+    const h = dayHeaping(p.counts, year);
+    total += h.total;
+    for (const d of h.days) days.add(d);
+    extra += h.extra;
+  }
+  if (!days.size || !total) return undefined;
+  return { column: same[0]!.column, year, heaped_days: [...days].sort((a, b) => a - b), excess_share: Math.round((extra / total) * 1000) / 1000 };
 }
