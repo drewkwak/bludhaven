@@ -33,6 +33,8 @@ export type EventStudy = {
     rows: { label: string; share: number; n: number }[];
     before: string;
     caveat: string;
+    /** Plain-language answer to "isn't stabilization permanent?": the legal and illegal ways apartments leave. */
+    routes?: { title: string; items: { name: string; body: string }[]; limits: string };
   };
   sure: string;
   notShown: string;
@@ -104,6 +106,30 @@ const EVENT_STUDIES: EventStudy[] = [
         "Share of buildings that lost any rent-stabilized apartments from the year before the sale to two years after. In the year before the sale there is no such pattern: 4 to 12% in every group, with no rise.",
       caveat:
         "Counts come from the city's tax bills for buildings listed as stabilized in every year from 2018 to 2024, sales from 2019 to 2022. The buildings stay registered; individual apartments leave the rolls. Buildings that left the rolls entirely are not counted here, and do not show the pattern. The groups with complaints are small (45 to 89 buildings).",
+      routes: {
+        title: "Isn't rent stabilization permanent?",
+        items: [
+          {
+            name: "Tax-break apartments",
+            body: "Many apartments are stabilized only because the building took a 421-a or J-51 tax break. When the break ends, they can leave.",
+          },
+          {
+            name: "Combining or gutting apartments",
+            body: "Merging two apartments, or rebuilding one from the studs, lets an owner argue it is a new apartment.",
+          },
+          {
+            name: "Condo or co-op conversion, or demolition",
+            body: "Apartments can leave when the building is converted or torn down.",
+          },
+          {
+            name: "High rents on vacancy, before June 2019",
+            body: "Until the 2019 rent law, a vacant apartment over a rent threshold could leave. Some sales here are from before that law.",
+          },
+          { name: "Breaking the rules", body: "Some owners stop registering apartments or remove them illegally." },
+        ],
+        limits:
+          "The tax bills show only that the registered count fell, not which route it took, so we matched each loss to other city records. About a quarter of the losses in bought buildings with complaints came with a permit to combine apartments or a major alteration: 9 per 100 buildings, against under 1 for buildings not yet sold. Expiring tax breaks, conversions and demolitions explain almost none. Most losses in every group leave no other trace in open data, and bought buildings with complaints still lose more than twice as often there. After the 2019 rent law, buildings not yet sold lost stabilized apartments at about half the earlier rate. Bought buildings with complaints kept losing them at the same pace, about 3 in 10 within two years.",
+      },
     },
     cuts: [
       { label: "Each year", range: "×4.8 to ×10.7", note: "2018 through 2022" },

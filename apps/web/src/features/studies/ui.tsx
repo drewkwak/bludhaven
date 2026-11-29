@@ -152,6 +152,7 @@ export const s = stylex.create({
   },
   cut: { display: "flex", flexDirection: "column", gap: "6px" },
   small2: { margin: 0, color: color.fg2, fontSize: t.sm },
+  dd: { marginInlineStart: 0 },
   small3: { margin: 0, color: color.fg3, fontSize: t.sm, lineHeight: t.lhLede },
   big: { margin: 0, fontSize: t.lg, fontWeight: t.w500 },
   split: {

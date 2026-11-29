@@ -75,3 +75,9 @@ export const LAYER_LANE: Record<string, string> = {
 };
 /** The building page opened on the lane behind a map layer, else on its whole strip. */
 export const layerLaneHref = (bbl: string, layer: string) => laneHref(bbl, LAYER_LANE[layer]);
+
+/**
+ * A "most active" row (HPD violations, else records of any kind) opened on the records behind its
+ * number: the HPD violations lane when it has some, else the whole strip (QA-49).
+ */
+export const busiestHref = (bbl: string, hpd: number | null | undefined) => laneHref(bbl, hpd ? "hpdviol" : null);

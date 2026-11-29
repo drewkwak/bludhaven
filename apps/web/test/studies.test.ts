@@ -63,3 +63,9 @@ describe("the cheapest month to rent", () => {
     for (const r of rows) expect(r.won).toBeLessThanOrEqual(r.years);
   });
 });
+
+test("the stabilized lead explains the routes and what the data cannot say", () => {
+  const r = ev("building-sales-and-construction").leads?.routes;
+  expect(r?.items.length).toBeGreaterThanOrEqual(4);
+  expect(r?.limits).toContain("not which");
+});
