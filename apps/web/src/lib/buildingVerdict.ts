@@ -6,7 +6,9 @@
 import type { Lot } from "@bludhaven/schema/building";
 import { laneYears } from "./lotLane";
 
-export const VERDICT_LANES = ["hpdviol", "hpdcomp", "litig", "bedbug", "evict"] as const;
+// Bedbugs read the apartments owners reported infested ("bedbug.units"), not the filings: every
+// building with three or more homes files once a year, infested or not.
+export const VERDICT_LANES = ["hpdviol", "hpdcomp", "litig", "bedbug.units", "evict"] as const;
 export type VerdictLane = (typeof VERDICT_LANES)[number];
 /** Fewer records than this at one building is noise, whatever its neighbors had. */
 export const MIN_RECORDS = 3;
@@ -87,7 +89,7 @@ export const LANE_WORDS: Record<VerdictLane, string> = {
   hpdviol: "housing-code violations",
   hpdcomp: "complaints to the city's housing agency",
   litig: "housing court cases",
-  bedbug: "bedbug reports",
+  "bedbug.units": "apartments reported with bedbugs",
   evict: "evictions",
 };
 

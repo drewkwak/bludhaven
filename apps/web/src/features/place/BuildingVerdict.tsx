@@ -74,7 +74,7 @@ export function BuildingVerdict({ bbl, boot, ask }: { bbl: string; boot: Boot; a
       }
       note={
         v
-          ? "Records are what tenants and inspectors filed, not how a building feels to live in: a quiet building with a careless landlord can have no records, and a well-run building with vocal tenants can have many. Rent, light, noise and the landlord's manner aren't in them. Visit, and ask current tenants. Sources: HPD housing-code violations and complaints, HPD housing litigation, HPD bedbug filings, and city marshal evictions."
+          ? "Records are what tenants and inspectors filed, not how a building feels to live in: a quiet building with a careless landlord can have no records, and a well-run building with vocal tenants can have many. Rent, light, noise and the landlord's manner aren't in them. Visit, and ask current tenants. Sources: HPD housing-code violations and complaints, HPD housing litigation, owners' yearly bedbug filings to HPD, and city marshal evictions."
           : undefined
       }
       next={
@@ -134,7 +134,7 @@ function LaneRow({
 }) {
   return (
     <li>
-      <a href={laneHref(bbl, l.lane)} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
+      <a href={laneHref(bbl, l.lane.split(".")[0])} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: COLS }}>
         <span {...stylex.props(s.who)}>
           <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{cap(LANE_WORDS[l.lane])}</span>
           <span {...stylex.props(s.sub)}>

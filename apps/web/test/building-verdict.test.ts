@@ -45,8 +45,8 @@ test("clearly worse on two records reads 'Think twice', naming them", () => {
 });
 
 test("one or two records are noise, not a verdict", () => {
-  const lots = { "3000000001": lot("2 OK ST", 10, { bedbug: [[2025, 2]] }), ...neighbors({}) };
-  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug")!.side).not.toBe("worse");
+  const lots = { "3000000001": lot("2 OK ST", 10, { "bedbug.units": [[2025, 2]] }), ...neighbors({}) };
+  expect(verdictOf(lots, "3000000001", 2024, 2026)!.lanes.find((l) => l.lane === "bedbug.units")!.side).not.toBe("worse");
 });
 
 test("too few neighbors, or no homes on record, says so instead of guessing", () => {
