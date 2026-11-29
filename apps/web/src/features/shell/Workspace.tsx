@@ -41,6 +41,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 // The profile loads only when asked for (ADR 0015, "Profile").
 const ProfilePanel = lazy(() => import("../place/Profile").then((m) => ({ default: m.ProfilePanel })));
 const LandlordRank = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordRank })));
+const LandlordStanding = lazy(() => import("../place/Landlords").then((m) => ({ default: m.LandlordStanding })));
 import { bblForBin, type Building } from "../../lib/building";
 
 const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
@@ -311,6 +312,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const profiledArea = profiled(search.query);
   const lm = search.query?.op === "rank" ? search.query.measures[0] : undefined;
   const landlordMeasure = lm && "dataset" in lm && lm.dataset === "landlords" ? lm.cat ?? "hpdviol" : undefined;
+  const net = search.query?.op === "profile" && search.query.entities[0]?.kind === "network" ? search.query.entities[0].id : undefined;
+  const nm = net ? search.query!.measures[0] : undefined;
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined, rankPer, ranked]);
@@ -473,6 +476,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         {landlordMeasure ? (
           <Suspense fallback={null}>
             <LandlordRank key={landlordMeasure} measure={landlordMeasure} boot={boot} />
+          </Suspense>
+        ) : null}
+        {net ? (
+          <Suspense fallback={null}>
+            <LandlordStanding key={net} id={net} measure={(nm && "cat" in nm && nm.cat) || "hpdviol"} boot={boot} />
           </Suspense>
         ) : null}
         {profiledArea ? (

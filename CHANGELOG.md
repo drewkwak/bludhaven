@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:20 — How does this landlord compare?
+
+- With a building on screen, ask "does this landlord have a lot of violations?" (or evictions,
+  complaints, housing court cases) and Ask shows the building's landlord network against every
+  network with 50 or more homes: its rate per 100 homes over 36 months, where that falls among
+  all of them, the typical rate, and its place in the ranking. Networks too small to rank say so.
+  No model call.
+
 ## 2026-11-29 10:05 — Building questions open the part of the page that answers
 
 - Ask a question about one building and it opens that building's page at the section that answers:

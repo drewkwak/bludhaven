@@ -65,7 +65,7 @@ export const USEFUL: UsefulCase[] = [
   C(4, "renter", "Does this landlord have a lot of violations?", "building",
     { op: "profile", entity: "network", measures: ["hpd", "dobviol", "ecb", "litigations"], norm: "per.homes", shows: "The network's violations per home against all networks of similar size, with its worst buildings named." },
     ["Ask context: the building on screen", "network percentiles"],
-    e(2, "Opens the home view (no model call). Shows the building's violations, not the network's against other networks.")),
+    e(5, "The building's landlord network against every network of 50+ homes: rate per 100 homes, percentile rail, the typical rate, its rank; worst buildings not yet named.")),
   C(5, "renter", "Has this building had heat complaints in winter?", "building",
     { op: "trend", entity: "lot", measures: ["hpdcomplaints.heat"], shows: "Heat complaints at this lot each winter (Oct to May), the latest winter against the typical building of its size, and the dates of the last few." },
     ["Ask context: the building on screen", "monthly lane categories at the lot (hpdcomp:heat)"],
