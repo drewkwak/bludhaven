@@ -23,6 +23,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Intersections on airport or park land (JFK's Brewer Blvd & Rockaway Blvd) and tracts inside parks
   no longer lead the "most dangerous" and "most crashes" lists. Every question typed into the bar
   in the end-to-end tests now fails if its answer shows NaN, "none of 0" or a raw neighborhood code.
+- "Is Joe's Pizza clean?" points to restaurant inspections, not the Clean Trucks and Clean Heat
+  datasets, and the "asked a lot today" note says plainly that Ask shares a small daily budget.
 
 ## 2026-11-29 10:20 — The right distance between three homes
 

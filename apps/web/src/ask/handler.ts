@@ -185,8 +185,10 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
     if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
-    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the pool" : "You've asked a lot today";
-    return { answer: fallback(`${why}, so it is showing matching datasets instead. The map, building pages and typed searches still work.`), headers, why: seat.reason };
+    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the shared pool"
+      : seat.reason === "ip" ? "Ask has answered a lot of questions from your network today, and it shares a small daily budget with everyone"
+      : "Thanks for all the questions! Ask shares a small daily budget with everyone, and you've used today's share";
+    return { answer: fallback(`${why}. Here are the datasets that match your words; the map, building pages and typed searches all still work, and Ask is back tomorrow.`), headers, why: seat.reason };
   }
 
   const models: string[] = [];
