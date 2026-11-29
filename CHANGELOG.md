@@ -5,6 +5,35 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 03:48 — How many evictions has this building had?
+
+- Ask how many evictions (or HPD violations, complaints, housing court cases, bedbug filings,
+  permits) a building on screen has had, and the answer gives each year over the last ten, per 100
+  homes beside the same for the rest of its block, the total and the latest month. The record type
+  is matched from the building page's own lane names.
+
+## 2026-11-29 03:21 — Rats on the block
+
+- Ask "are there rats on this street?" with a building on screen, and the answer lists the Health
+  Department's rodent inspections over the last three years on the building and every lot of its
+  tax block: how many were made, how many found rats and when, lots with rats first and nearest
+  first, each opening that building's records.
+
+## 2026-11-29 02:58 — Hotspots for any kind of call
+
+- "Illegal parking hotspots", "where are the most 311 complaints about noise?" and "which areas have
+  the most ambulance calls?" now rank places per 1,000 residents, with the count under each. When a
+  kind of call is named, each place shows how much of its calls are that kind against the city's
+  share; when none is, each shows the kind it has most of. The kind is matched from the words of the
+  dataset's own categories, so any dataset with categories works the same way.
+
+## 2026-11-29 02:23 — Failing restaurants near you, by distance
+
+- "Restaurants that failed inspection near me" now measures from the place on screen: failing
+  restaurants within 800 m (1.6 km when none are that close), across neighborhood lines, nearest
+  first, each with its distance, grade or closure, and address.
+- Restaurant questions typed with Enter now open the list instead of a count map.
+
 ## 2026-11-29 02:20 — Compare: rent without the cap, and what else is true of each tract
 
 - Each home's dossier now leads its rent with its community district's median for renters who

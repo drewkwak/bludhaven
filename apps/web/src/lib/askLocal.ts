@@ -8,7 +8,10 @@ import { bblOfAddress, networkOfLot } from "./building";
 import { profileEntity, profileQuestion } from "./profile";
 import { restaurantAsk } from "./restaurants";
 import { perHomeAsked, topLotsAsked } from "./topLots";
+import { catOf, hotspotAsked } from "./categoryRank";
+import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
+import type { Category } from "./eventFrame";
 import { canopyQuestion, nightNoiseQuestion, parseQuestion, trendQuestion } from "./parse";
 import { pubJson } from "./pub";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
@@ -80,6 +83,11 @@ export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities
 
 /** "Has this building had heat complaints in winter?": HPD heat complaints by heat season (features/place/HeatSeason). */
 export const heatQuestion = (q: string) => /\b(heat(?:ing)?|hot water|radiators?|boiler|cold)\b/i.test(q) && !/\b(heat (?:wave|index|island)|hottest|summer|temperature)\b/i.test(q);
+/** "Are there rats on this street?", "mice on this block": rodent inspections on the building's block. */
+export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\b/i.test(q) && !/\b(restaurants?|eater(y|ies)|bed ?bugs?)\b/i.test(q);
+export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
+/** "How many evictions has this building had?": one lane's records at the lot by year. */
+export const laneQuery = (bbl: string, lane: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: `lane-${lane}` }] });
 export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "heat" }] });
 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
@@ -294,6 +302,23 @@ export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: []
  * or the home view for the buildings asked about. Undefined sends the question to the models,
  * as does an address the index can't find. Loaded only when a question is asked.
  */
+/**
+ * "Illegal parking hotspots", "which areas have the most ambulance calls": one dataset (or one of its
+ * categories, matched on the category's own words) ranked by place per resident. Only datasets
+ * with categories, so a plain "most X" without one stays with the map's rank.
+ */
+export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | undefined> {
+  if (!hotspotAsked(q)) return undefined;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo) return undefined;
+  const p = parseQuestion(q, await loadPlaces(geo));
+  const ds = p.place || p.compare ? undefined : p.patch.layers?.find((l) => l !== "boro" && l !== "rent");
+  if (!ds || !boot.root.datasets[ds]) return undefined;
+  const man = await loadManifest(boot.root, boot.datasets, ds);
+  const cats = (man?.headline as { categories?: Category[] } | undefined)?.categories ?? [];
+  if (!cats.length) return undefined;
+  return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
+}
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const prof = profileQuestion(q, c.search);
@@ -350,6 +375,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (nq) return { kind: "query", query: nq };
   const tq = await placeTrendQuery(q, c).catch(() => undefined);
   if (tq) return { kind: "query", query: tq };
+  const kq = c.boot.root.datasets.acs ? await categoryRankQuery(q, c.boot).catch(() => undefined) : undefined;
+  if (kq) return { kind: "query", query: kq };
   const csq = c.boot.root.datasets.around ? await changeSinceQuery(q, c.boot).catch(() => undefined) : undefined;
   if (csq) return { kind: "query", query: csq };
   const cq = c.boot.root.datasets.around ? await compareQuery(q, c.boot).catch(() => undefined) : undefined;
@@ -367,6 +394,9 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (bbls.some((b) => !b)) return undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
+  const lane = bbls.length === 1 && laneAsked(q) ? laneOf(q) : undefined;
+  if (lane && lane !== "rodent") return { kind: "query", query: laneQuery(bbls[0]!, lane) };
+  if (bbls.length === 1 && ratQuestion(q)) return { kind: "query", query: ratQuery(bbls[0]!) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   const home = `/compare?${new URLSearchParams({ e: sq.e! })}`;
