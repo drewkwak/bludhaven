@@ -44,7 +44,7 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
   };
 
   return (
-    <aside ref={el} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)}>
+    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)}>
       <div {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

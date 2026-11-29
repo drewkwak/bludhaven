@@ -1,7 +1,7 @@
 // Everything the first view needs, decoded once: the root manifest and the rent and geo dataset
 // manifests. Server-rendered into the page, so the first view needs no manifest fetch (C4).
 import { createServerFn } from "@tanstack/react-start";
-import { loadDatasetDetails } from "@bludhaven/catalog";
+import { indexEntry, loadDatasetDetails } from "@bludhaven/catalog";
 import { decodeDataset, decodeRoot, type DatasetManifest, type FindingCard, type RootManifest } from "@bludhaven/schema";
 import { NotPublished, serverPubJson } from "./pub.server";
 
@@ -81,6 +81,55 @@ async function load(): Promise<Boot> {
 export const getBoot = createServerFn({ method: "GET" }).handler(async () => {
   try {
     return { ok: true as const, boot: await load() };
+  } catch (e) {
+    return { ok: false as const, error: String(e), missing: e instanceof NotPublished };
+  }
+});
+
+/** One row of /catalog: the years a dataset covers and when it was last refreshed. */
+export interface CatalogRow {
+  dataset: string;
+  name: string;
+  years: number[];
+  refreshed_at: string;
+  geography?: string;
+  cadence?: string;
+  source?: string;
+  sourceUrl?: string;
+  licence?: string;
+}
+
+let catalogCache: { at: string; rows: Promise<CatalogRow[]> } | undefined;
+
+/** Every live dataset in the root manifest (not only the inlined core), read once per root version. */
+async function catalogRows(): Promise<CatalogRow[]> {
+  const root = decodeRoot(await serverPubJson("manifest.json"));
+  if (catalogCache?.at === root.generated_at) return catalogCache.rows;
+  const details = await loadDatasetDetails();
+  const rows = Promise.all(
+    Object.entries(root.datasets)
+      .filter(([k, e]) => k !== "geo" && k !== "around" && !e.paused)
+      .map(async ([k, e]): Promise<CatalogRow | undefined> => {
+        try {
+          const m = decodeDataset(await serverPubJson(e.manifest));
+          const d = details[k];
+          return {
+            dataset: k, name: indexEntry(k)?.name ?? d?.name ?? k, years: [...new Set(Object.values(m.years).flat())].sort((a, b) => a - b), refreshed_at: m.refreshed_at,
+            geography: d?.geography, cadence: d?.cadence, source: d?.source, sourceUrl: d?.sourceUrl, licence: d?.licence,
+          };
+        } catch {
+          return undefined;
+        }
+      }),
+  ).then((rs) => rs.filter((r): r is CatalogRow => !!r));
+  catalogCache = { at: root.generated_at, rows };
+  rows.catch(() => (catalogCache = undefined));
+  return rows;
+}
+
+export const getCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    return { ok: true as const, rows: await catalogRows() };
   } catch (e) {
     return { ok: false as const, error: String(e), missing: e instanceof NotPublished };
   }

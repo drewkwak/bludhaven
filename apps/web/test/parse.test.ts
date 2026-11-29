@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion } from "../src/lib/parse";
+import { canopyQuestion, nightNoiseQuestion, trendQuestion } from "../src/lib/questions";
 import type { Places } from "../src/lib/data";
 
 const places = {
@@ -36,4 +37,32 @@ describe("compare by name", () => {
     expect(parseQuestion("astoria vs the city", places).compare).toBeUndefined();
     expect(parseQuestion("astoria and long island city", places).compare).toBeUndefined();
   });
+});
+
+test("tree cover questions go to the canopy ranking; street-tree questions stay on the map", () => {
+  expect(canopyQuestion("Where are the fewest trees?")).toBe(true);
+  expect(canopyQuestion("greenest neighborhoods")).toBe(true);
+  expect(canopyQuestion("street trees in poor condition")).toBe(false);
+  expect(canopyQuestion("trees on my block")).toBe(false);
+});
+
+test("night noise questions", () => {
+  expect(nightNoiseQuestion("How noisy is this block at night?")).toBe(true);
+  expect(nightNoiseQuestion("is it quiet enough to sleep in Bushwick")).toBe(true);
+  expect(nightNoiseQuestion("noise complaints in Astoria")).toBe(false);
+});
+
+test("trend questions", () => {
+  expect(trendQuestion("Is crime going up in my neighborhood?")).toBe(true);
+  expect(trendQuestion("are shootings falling in the Bronx")).toBe(true);
+  expect(trendQuestion("crime in Bushwick")).toBe(false);
+});
+
+test("a rank of a move ranks the change, falls first when falling", () => {
+  const up = parseQuestion("Where is rent rising fastest?", places).patch;
+  expect([up.lens, up.rank]).toEqual(["change", "top"]);
+  const down = parseQuestion("where is rent falling fastest", places).patch;
+  expect([down.lens, down.rank]).toEqual(["change", "bottom"]);
+  expect(parseQuestion("highest rent in Queens", places).patch.lens).toBe("amount");
+  expect(parseQuestion("flood risk in Queens", places).patch.lens).not.toBe("change");
 });

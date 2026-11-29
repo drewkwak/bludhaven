@@ -123,6 +123,17 @@ export const TIER1_SOURCES: PointSource[] = [
     catGroups: [{ match: "noise", label: "Noise" }],
   },
   {
+    // Noise complaints by month and time of day: night is 10 pm to 7 am. A request stamped exactly
+    // midnight usually has no time recorded, so it counts as unknown rather than night.
+    dataset: "noise311", name: "311 noise complaints, day and night",
+    parts: [{ id: "erm2-nwe9", raw: "erm2-nwe9-noise" }],
+    date: { col: "created_date", kind: "date" },
+    loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
+    where: "starts_with(upper(complaint_type), 'NOISE')",
+    cat: "case(created_date = date_trunc_ymd(created_date), 'Unknown', date_extract_hh(created_date) >= 22 OR date_extract_hh(created_date) < 7, 'Night', true, 'Day')",
+    measures: { complaints: "count" }, from: 2020,
+  },
+  {
     dataset: "collisions", name: "Motor vehicle collisions",
     parts: [{ id: "h9gi-nx95" }],
     date: { col: "crash_date", kind: "date" },

@@ -155,6 +155,26 @@ export function joinStats(a: Series, b: Series, cmp: WhereCmp, within?: Set<stri
   };
 }
 
+/**
+ * A 95% interval for a rank correlation over n areas (Fisher z, with the Spearman standard error
+ * 1.06/sqrt(n-3) of Fieller, Hartley and Pearson); undefined under 10 areas.
+ */
+export function rhoInterval(rho: number, n: number): [number, number] | undefined {
+  if (n < 10) return undefined;
+  const z = Math.atanh(Math.max(-0.9999, Math.min(0.9999, rho))), se = 1.06 / Math.sqrt(n - 3);
+  return [Math.tanh(z - 1.96 * se), Math.tanh(z + 1.96 * se)];
+}
+
+/**
+ * The areas furthest off the pattern, by rank (x and y from 0 to 1): high on y but low on x, and
+ * low on y but high on x, `k` of each, furthest first. Against a positive link these break it;
+ * against a negative one, they are the places that follow it hardest.
+ */
+export function offPattern<P extends { x: number; y: number }>(points: readonly P[], k: number): { upLeft: P[]; downRight: P[] } {
+  const by = (sign: number) => points.filter((p) => sign * (p.y - p.x) > 0.5).sort((a, b) => sign * (b.y - b.x) - sign * (a.y - a.x)).slice(0, k);
+  return { upLeft: by(1), downRight: by(-1) };
+}
+
 /** Plain words for a rank correlation, with its number: "moderate, 0.42". */
 export function corrWords(rho: number): string {
   const r = Math.abs(rho);

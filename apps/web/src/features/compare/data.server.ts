@@ -35,6 +35,10 @@ import {
 import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
 import { compareMap, type CompareMap } from "./map.server";
 import { perThousand, type Cell, type Denom } from "./resolve";
+import { districtRent, type PumsRentSet } from "../place/pumsRent";
+import { districtOf, worthSkip, type District } from "./extras";
+import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
+import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -70,6 +74,13 @@ export interface CompareEntity {
   } | null;
   /** [lon, lat] when known: the registry link and the map use it. */
   at: [number, number] | null;
+  /**
+   * Rent without the cap: the community district's median gross rent from ACS microdata (pumsrent),
+   * for renters who moved in within two years when the sample allows, else all renters.
+   */
+  district?: District | null;
+  /** Worth knowing about the place's tract (ADR 0018), measures the preset already shows left out. */
+  worth?: { level: "tract" | "nta"; id: string; name: string; items: { m: string; text: string; facts: string; href: string }[]; also: string | null } | null;
 }
 
 /** A zoned school with DOE's School Quality Report headline measures: [value, similar schools' average]. */
@@ -97,7 +108,7 @@ export interface LotNear {
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
   /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
-  flood: { fema: string | null; storm: number[] | null } | null;
+  flood: { fema: string | null; storm: (number | null)[] | null } | null;
   asOf: string | null;
 }
 
@@ -244,8 +255,21 @@ type LotFactsIndex = {
   zones: Record<string, Record<string, [string | null, string | null]>>;
   stations: Record<string, [string, string, number, number]>;
   parks: Record<string, [string, number | null, string, number, number]>;
+  /** Scenario keys, in the order of each lot's storm values. */
+  storm_scenarios?: [string, string][];
+  /** Scenarios this build couldn't read: unknown, not "no flooding". */
+  storm_missing?: string[];
 };
 type LotFactsRow = (string | number | number[] | null)[];
+
+/** A lot's storm values with the scenarios this build couldn't read set to null (unknown). */
+function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
+  const missing = new Set(idx.storm_missing ?? []);
+  const keys = idx.storm_scenarios?.map((x) => x[0]) ?? [];
+  const known = Array.isArray(v) ? (v as number[]) : null;
+  if (!missing.size || !keys.length) return known;
+  return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
+}
 
 async function lotNear(bbl: string): Promise<LotNear | null> {
   const m = await manifest("lotfacts").catch(() => undefined);
@@ -314,9 +338,7 @@ async function lotNear(bbl: string): Promise<LotNear | null> {
     flood: idx.fields.includes("fema")
       ? {
           fema: typeof f("fema") === "string" ? (f("fema") as string) : null,
-          storm: Array.isArray(f("storm"))
-            ? (f("storm") as unknown as number[])
-            : null,
+          storm: stormOfLot(f("storm"), idx),
         }
       : null,
     asOf: dates[dates.length - 1] ?? null,
@@ -615,6 +637,7 @@ export async function loadCompare(
     })),
   );
 
+  await Promise.all([districts(entities), worthOf(entities, preset)]);
   const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
@@ -625,6 +648,42 @@ export async function loadCompare(
     buildings,
     map,
   };
+}
+
+/** Each tract, lot or neighborhood's community district rent, uncapped (pumsrent). */
+async function districts(entities: CompareEntity[]) {
+  const m = await manifest("pumsrent").catch(() => undefined);
+  const p = m?.files?.set;
+  const set = p ? await immutable(p, () => json<PumsRentSet>(p)).catch(() => undefined) : undefined;
+  if (!set) return;
+  for (const e of entities) {
+    e.district = districtOf(e.tract ? districtRent(set, "tract", e.tract.id) : e.nta ? districtRent(set, "nta", e.nta.id) : null);
+  }
+}
+
+/** Worth knowing for each place's tract (a neighborhood's own file for a neighborhood), read on the server. */
+async function worthOf(entities: CompareEntity[], preset: Preset) {
+  const m = await manifest("standouts").catch(() => undefined);
+  if (!m?.profiles) return;
+  const skip = worthSkip(preset);
+  await Promise.all(
+    entities.map(async (e) => {
+      const at: { level: StandoutLevel & ("tract" | "nta"); id: string; name: string } | null = e.tract
+        ? { level: "tract", id: e.tract.id, name: e.tract.name.replace("Census tract", "Tract") }
+        : e.nta
+          ? { level: "nta", id: e.nta.id, name: e.nta.name }
+          : null;
+      if (!at) return;
+      const path = `${m.profiles}${at.level}/${at.id}.json`;
+      const f = await immutable(path, () => json<unknown>(path)).catch(() => undefined);
+      if (!isStandoutArea(f)) return;
+      const items = shownOf(f, skip).map((x) => {
+        const [ds, cat] = x.m.split(".");
+        return { m: x.m, text: standoutSentence(x, at.level), facts: standoutFacts(x), href: mapHref(ds!, cat, at.level, at.id) };
+      });
+      if (items.length) e.worth = { ...at, items, also: f.breaks[0]?.text ?? null };
+    }),
+  );
 }
 
 /** BIN -> BBL from the binbbl index, so an address picked in search becomes a lot. */

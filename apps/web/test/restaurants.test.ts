@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Restaurant } from "../src/features/place/failing";
-import { bestFirst, closedFirst, restaurantAsk } from "../src/lib/restaurants";
+import { bestByCuisine, bestFirst, closedFirst, cuisineOf, failingNear, nearAsked, ntasNear, restaurantAsk } from "../src/lib/restaurants";
 
 const r = (camis: string, o: Partial<Restaurant>): Restaurant => ({ camis, name: camis, address: "", cuisine: "", inspected: null, score: null, grade: null, graded: null, last_closed: null, critical: 0, codes: [], failed: 0, ...o });
 
@@ -10,6 +10,7 @@ describe("restaurantAsk", () => {
     expect(restaurantAsk("Restaurants that failed inspection near me")).toBe("failing");
     expect(restaurantAsk("Best food safety grades in the East Village")).toBe("best");
     expect(restaurantAsk("cleanest restaurants in Astoria")).toBe("best");
+    expect(restaurantAsk("Best chinese food safety grades in the East Village")).toBe("best");
   });
   test("a restaurant count is not a list", () => {
     expect(restaurantAsk("restaurant inspections in Bushwick")).toBeUndefined();
@@ -44,5 +45,45 @@ describe("top lots", () => {
     expect(toLot(["3012340001", "1 Main St", 20, 100, 30, 400]).perHome).toBe(5);
     expect(toLot(["3012340001", null, null, 10, 0, 0]).perHome).toBeNull();
     expect(boroughOfBbl("2000010001")).toBe("the Bronx");
+  });
+});
+
+describe("near", () => {
+  const at = { lon: -73.95, lat: 40.7 };
+  // ~0.0012° of latitude ≈ 133 m; 0.01° ≈ 1.1 km.
+  const p = (camis: string, dLat: number, o: Partial<Restaurant>) => ({ ...r(camis, o), lon: at.lon, lat: at.lat + dLat });
+  test("reads near me, nearby and closest", () => {
+    expect(nearAsked("Restaurants that failed inspection near me")).toBe(true);
+    expect(nearAsked("failing restaurants nearby")).toBe(true);
+    expect(nearAsked("failing restaurants in Astoria")).toBe(false);
+  });
+  test("failing only, nearest first, within the first radius that has any", () => {
+    const rs = [p("far", 0.01, { failed: 1 }), p("near", 0.0012, { failed: 4, score: 30 }), p("pass", 0.0005, { failed: 0 }), p("next", 0.003, { failed: 2 }), { ...r("nowhere", { failed: 1 }), lon: null, lat: null }];
+    const n = failingNear(rs, at);
+    expect(n.radius).toBe(800);
+    expect(n.rows.map((x) => x.camis)).toEqual(["near", "next"]);
+    expect(n.inRadius).toBe(3);
+    expect(n.rows[0]!.m).toBeCloseTo(133, -1);
+  });
+  test("widens when nothing fails close by", () => {
+    const n = failingNear([p("far", 0.01, { failed: 1 })], at);
+    expect(n.radius).toBe(1600);
+    expect(n.rows.map((x) => x.camis)).toEqual(["far"]);
+    expect(failingNear([p("x", 0.05, { failed: 1 })], at).rows).toEqual([]);
+  });
+  test("neighborhood shards around a point, nearest first", () => {
+    expect(ntasNear({ A: ["a", "b", at.lon, at.lat + 0.02], B: ["b", "b", at.lon, at.lat], C: ["c", "b", at.lon, at.lat + 0.1] }, at, 3)).toEqual(["B", "A"]);
+  });
+});
+
+describe("cuisine", () => {
+  test("cuisineOf reads a cuisine named in the question", () => {
+    expect(cuisineOf("best chinese food grades in Flushing", ["Pizza", "Chinese", "Coffee/Tea"])).toBe("Chinese");
+    expect(cuisineOf("cleanest coffee shops", ["Pizza", "Coffee/Tea"])).toBe("Coffee/Tea");
+    expect(cuisineOf("best food safety grades in the East Village", ["Pizza", "Chinese"])).toBeUndefined();
+  });
+  test("bestByCuisine: the cleanest of each, most A grades first", () => {
+    const rs = [r("a", { grade: "A", score: 9, cuisine: "Pizza" }), r("b", { grade: "A", score: 2, cuisine: "Pizza" }), r("c", { grade: "A", score: 5, cuisine: "Thai" }), r("d", { grade: "C", score: 40, cuisine: "Thai", failed: 2 })];
+    expect(bestByCuisine(rs, 5).map((x) => [x.cuisine, x.best.camis, x.count])).toEqual([["Pizza", "b", 2], ["Thai", "c", 1]]);
   });
 });

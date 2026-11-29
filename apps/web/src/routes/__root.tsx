@@ -1,3 +1,4 @@
+import "../lib/trusted-types"; // first: the page enforces Trusted Types
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -42,17 +43,17 @@ export const Route = createRootRoute({
   ),
   // A crash shows what happened and one way out, in the app's own style.
   errorComponent: ({ error }) => (
-    <div {...stylex.props(s.nf)} role="alert">
-      <p>Something broke while drawing this view.</p>
+    <main {...stylex.props(s.nf)}>
+      <h1 {...stylex.props(s.h1)} role="alert">Something broke while drawing this view.</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
       <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
-    </div>
+    </main>
   ),
   notFoundComponent: () => (
-    <div {...stylex.props(s.nf)}>
-      <p>Nothing lives at this address.</p>
+    <main {...stylex.props(s.nf)}>
+      <h1 {...stylex.props(s.h1)}>Nothing lives at this address.</h1>
       <a href="/" {...stylex.props(s.link)}>Back to the city</a>
-    </div>
+    </main>
   ),
 });
 
@@ -76,9 +77,10 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.void },
+  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
+  h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
   btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
