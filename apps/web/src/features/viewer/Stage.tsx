@@ -7,7 +7,7 @@
 // nothing sits on the map except the hover readout.
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -274,6 +274,14 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
+  const camFocus = useMemo(
+    () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
+    [cameras, search.q],
+  );
+  useEffect(() => {
+    if (ready && cameras) mapRef.current?.setCameraFocus(camFocus);
+  }, [camFocus, cameras, ready, plain]);
   useEffect(() => {
     if (!cam) return;
     // Escape closes the card only; caught first and marked handled, so the command line doesn't
@@ -494,7 +502,7 @@ export const Stage = forwardRef<StageApi, {
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} onClose={() => setCam(null)} /></Suspense> : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
