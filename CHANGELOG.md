@@ -11,6 +11,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
   inside the chart.
 
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
+
 ## 2026-11-29 09:30 — A roomier sidebar you can hide
 
 - The left sidebar is a little wider and has more space between its sections, tabs and layers, so
