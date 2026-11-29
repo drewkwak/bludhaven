@@ -10,8 +10,10 @@ maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_ZOOM, labelStyle } from "./labels";
+import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 
 const P = palettes.dark;
+type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
 
 export interface TileLayer {
   url: string; // absolute URL template ending in /{z}/{x}/{y}.mvt
@@ -28,6 +30,24 @@ export interface AreaState {
   tc?: boolean;
   /** Relief height in metres. */
   h?: number;
+  /** Margin fade step 0 (sure) to 3 (rough), drawn when the fade mark is on (ADR 0019). */
+  f?: number;
+  /** Two-variable class 0..8 (a third × 3 + b third), drawn when the bivariate mark is on; -1 for none. */
+  b?: number;
+}
+
+/** Cameras to draw: pins and, where the way it faces is known, a wedge; `op` indexes `colors`. */
+export interface CameraLayer {
+  points: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { op: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+  wedges: { type: "FeatureCollection"; features: { type: "Feature"; properties: { op: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  colors: readonly string[];
+}
+
+/** Hex bins to draw (ADR 0019): cells with a count `v`, the class breaks, and the cell width in metres. */
+export interface HexLayer {
+  fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Polygon"; coordinates: [number, number][][] } }[] };
+  breaks: readonly number[];
+  width: number;
 }
 
 export interface MapOptions {
@@ -39,12 +59,15 @@ export interface MapOptions {
   active: string;
   labels: [number, string, number, number][];
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
-  onHover?: (h: { id: string; name: string; x: number; y: number } | null) => void;
+  /** cell: the count in the hex cell under the cursor, when hex bins are drawn. */
+  onHover?: (h: { id: string; name: string; x: number; y: number; cell?: number } | null) => void;
   /** add: shift-click, which adds the area to a comparison instead of replacing the selection. */
   onSelect?: (id: string | null, add?: boolean) => void;
   /** Right-click (or long-press) on an area: the Around menu. x, y are relative to the map box. */
   onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
+  /** A click on a camera pin (setCameras): its index in the set, and the point in the map box; null when a click misses. */
+  onCamera?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -88,6 +111,10 @@ export class RentMap {
   private relief = false;
   private ramp: string[] = P.change;
   private dimmed = false;
+  private fade = false;
+  private bi = false;
+  private hexOn = false;
+  private hexTop = 1;
   private keyboard = false;
   private booted = false;
   private labelEls: { el: HTMLElement; borough: boolean }[] = [];
@@ -230,11 +257,24 @@ export class RentMap {
 
   private colorExpr() {
     if (this.neutral) return P.neutral;
+    // Hex bins carry the measure; the areas under them become land, still there to hover and click.
+    if (this.hexOn) return P.land;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
-    const expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
+    let expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => expr.push(i, c));
     expr.push(-2, neutral, P.noData);
+    if (this.bi) {
+      // The two-variable color: the class pairs both measures' thirds; areas without both are no data.
+      expr = ["match", ["coalesce", ["feature-state", "b"], -1]];
+      bivariateRamp().forEach((c, i) => expr.push(i, c));
+      expr.push(P.noData);
+    } else if (this.fade && !this.dimmed) {
+      // k × 4 + f: each class at four strengths, mixed toward neutral as the margin widens.
+      expr = ["match", ["+", ["*", ["coalesce", ["feature-state", "k"], -1], 4], ["coalesce", ["feature-state", "f"], 0]]];
+      fadeRamp(ramp, P.neutral).forEach((c, i) => expr.push(i, c));
+      expr.push(-8, neutral, -7, neutral, -6, neutral, -5, neutral, P.noData);
+    }
     // Outside a focused place: the same class at matched lightness, pushed down toward the land.
     const outExpr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
     ramp.forEach((c, i) => outExpr.push(i, dark(grey(c))));
@@ -266,7 +306,8 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      m.getCanvas().style.cursor = dev ? "pointer" : "";
+      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       if (id !== this.hovered) {
@@ -274,8 +315,9 @@ export class RentMap {
         if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
         this.hovered = id;
       }
+      const cell = this.hexOn ? m.queryRenderedFeatures(e.point, { layers: ["hx"] })[0] : undefined;
       if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
-      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y } : null);
+      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.hexOn ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
       const c = e.lngLat;
       const mm = m.getCenter();
       this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
@@ -298,11 +340,117 @@ export class RentMap {
       this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
     });
     m.on("click", (e) => {
+      // A camera pin opens its card and keeps the selection; any other click closes the card.
+      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y } : null);
+      if (cam) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
+  }
+
+  private camOn = false;
+
+  /**
+   * Cameras over everything: wedges (from street zoom, faint) under 1 px-ringed pins, colored by
+   * who runs each. null removes them.
+   */
+  setCameras(c: CameraLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.camOn = !!c;
+    const empty = { type: "FeatureCollection" as const, features: [] };
+    const color: unknown[] = ["match", ["get", "op"]];
+    (c?.colors ?? []).forEach((x, i) => color.push(i, x));
+    color.push(P.mapDot);
+    const colorExpr = color as maplibregl.ExpressionSpecification;
+    const ws = m.getSource("camw") as maplibregl.GeoJSONSource | undefined;
+    const ps = m.getSource("camp") as maplibregl.GeoJSONSource | undefined;
+    if (ws && ps) {
+      void ws.setData((c?.wedges ?? empty) as GeoJSONData);
+      void ps.setData((c?.points ?? empty) as GeoJSONData);
+      if (c) {
+        m.setPaintProperty("camw", "fill-color", colorExpr);
+        m.setPaintProperty("camp", "circle-color", colorExpr);
+      }
+    } else if (c) {
+      m.addSource("camw", { type: "geojson", data: c.wedges as GeoJSONData });
+      m.addSource("camp", { type: "geojson", data: c.points as GeoJSONData });
+      m.addLayer({ id: "camw", type: "fill", source: "camw", minzoom: 12.5, paint: { "fill-color": colorExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12.5, 0, 14, 0.32] } });
+      m.addLayer({
+        id: "camp", type: "circle", source: "camp",
+        paint: {
+          "circle-color": colorExpr,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 3, 16, 5],
+          "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+        },
+      });
+    }
+    for (const l of ["camw", "camp"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", c ? "visible" : "none");
+  }
+
+  /** The two-variable color on the areas (ADR 0019), by each area's `b`. */
+  setBivariate(on: boolean) {
+    if (on === this.bi) return;
+    this.bi = on;
+    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+  }
+
+  /** The margin fade on the areas (ADR 0019): class colors at four strengths by each area's `f`. */
+  setFade(on: boolean) {
+    if (on === this.fade) return;
+    this.fade = on;
+    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+  }
+
+  /**
+   * Hex bins over the areas (ADR 0019): equal cells in the count ramp, flat, or raised by count in
+   * 3D (capped at the 98th percentile, like area relief). The areas below turn to land and keep
+   * their hover and click, so the dossier still opens on a tract. null puts the areas back.
+   */
+  setHex(h: HexLayer | null) {
+    const on = !!h;
+    if (!this.booted) {
+      this.hexOn = on;
+      return;
+    }
+    const m = this.map;
+    const was = this.hexOn;
+    this.hexOn = on;
+    if (h) {
+      const vs = h.fc.features.map((f) => f.properties.v).sort((a, b) => a - b);
+      this.hexTop = Math.max(1, vs[Math.floor(0.98 * (vs.length - 1))] ?? 1);
+      const ramp = hexRamp();
+      const color = ["step", ["get", "v"], ramp[0], ...h.breaks.flatMap((b, i) => [b, ramp[Math.min(ramp.length - 1, i + 1)]])];
+      const src = m.getSource("hex") as maplibregl.GeoJSONSource | undefined;
+      if (src) void src.setData(h.fc as unknown as GeoJSONData);
+      else m.addSource("hex", { type: "geojson", data: h.fc as unknown as GeoJSONData, tolerance: 0 });
+      if (!m.getLayer("hx"))
+        m.addLayer({ id: "hx", type: "fill-extrusion", source: "hex",
+          paint: {
+            "fill-extrusion-color": color as maplibregl.ExpressionSpecification,
+            "fill-extrusion-height": this.hexHeight(),
+            "fill-extrusion-opacity": 0.97,
+            "fill-extrusion-vertical-gradient": true,
+            "fill-extrusion-height-transition": { duration: 0, delay: 0 },
+          } }, m.getLayer("hov") ? "hov" : undefined);
+      else m.setPaintProperty("hx", "fill-extrusion-color", color as maplibregl.ExpressionSpecification);
+      m.setLayoutProperty("hx", "visibility", "visible");
+    } else if (m.getLayer("hx")) m.setLayoutProperty("hx", "visibility", "none");
+    if (was !== on) {
+      m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+      for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", on || this.relief || this.neutral ? "none" : "visible");
+      const prev = this.states;
+      this.states = new Map();
+      this.setStates(prev);
+      if (this.selected) this.setSelected(this.selected);
+    }
+  }
+
+  private hexHeight(): maplibregl.ExpressionSpecification | number {
+    return this.relief ? ["*", ["min", ["/", ["get", "v"], this.hexTop], 1.1], 1500] : 0;
   }
 
   /**
@@ -463,10 +611,10 @@ export class RentMap {
     const source = this.active;
     for (const [id, st] of next) {
       const prev = this.states.get(id);
-      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h) continue;
-      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, h: this.relief ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
+      if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f && prev.b === st.b) continue;
+      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.hexOn ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
     }
-    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, h: 0 });
+    for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, b: -1, h: 0 });
     this.states = next;
   }
 
@@ -482,7 +630,7 @@ export class RentMap {
   }
 
   private heightOf(id: string, sel: boolean) {
-    return this.relief ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
+    return this.relief && !this.hexOn ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
   }
 
   private applyReliefVisibility() {
@@ -498,6 +646,10 @@ export class RentMap {
     this.relief = on;
     const ms = animate && !this.o.reducedMotion && !this.keyboard ? MOTION_MS.relief : 0;
     this.map.setPaintProperty("tx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
+    if (this.map.getLayer("hx")) {
+      this.map.setPaintProperty("hx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
+      this.map.setPaintProperty("hx", "fill-extrusion-height", this.hexHeight());
+    }
     this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
     const prev = this.states;
     this.states = new Map();

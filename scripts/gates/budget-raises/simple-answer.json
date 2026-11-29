@@ -1,0 +1,4 @@
+{
+  "reason": "The simple answer view (ADR 0029): the This answer bar, the simple layout and the guide's clearer blank on the workspace route.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
