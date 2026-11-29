@@ -19,9 +19,11 @@
 # Not here on purpose: points:refs (quarterly), citibike:pull (monthly, about 1 GB) and
 # points:tier2 (only when the inventory changes). Run those by hand.
 name: refresh
+# Started at 11:17 UTC (6:17 AM New York, after the portal's nightly restamp) by the refresh
+# scheduler, a Cloudflare Cron Trigger (apps/cron), not by GitHub's schedule: GitHub delays and drops
+# scheduled runs at busy times, and never once started this one. It retries at 13:17 when no run
+# today went green, and never starts a second while one is queued or running.
 on:
-  schedule:
-    - cron: "17 11 * * *" # 11:17 UTC (6:17 AM New York), after the portal's nightly restamp; off the hour, when GitHub drops fewer scheduled runs
   workflow_dispatch:
     inputs:
       datasets:
