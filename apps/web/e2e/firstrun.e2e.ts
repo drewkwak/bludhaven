@@ -49,6 +49,8 @@ test("an address inside a question opens its building", async ({ page }) => {
 
 test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
   await open(page, "/");
+  // The search box says it can answer this before anyone asks.
+  await expect(commandLine(page)).toHaveAttribute("placeholder", /sunlight/);
   await commandLine(page).fill("how much sun does 475 Tompkins Ave get?");
   await commandLine(page).press("Enter");
   await expect(page).toHaveURL(/\/b\/3018520001.*#sunlight$/);
