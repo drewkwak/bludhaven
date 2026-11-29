@@ -28,9 +28,9 @@ jobs:
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false" }
   # G1 format: Bun's built-in formatter (1.4+) on the files this PR adds (scripts/gates/format.ts).
   # Its own job, so the other gates stay on the Bun they were tested with.
-  # Format and e2e run on pull requests only: the PR already ran them on this tree, and on a
-  # private repository every runner minute counts. Main keeps the gates, which catch two merges
-  # that are each under a budget but over it together.
+  # Format runs on pull requests only (formatting cannot break by merging). e2e runs on main too:
+  # two PRs that each pass can break each other once both are merged, and main's push is the only
+  # run that sees them together.
   format:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -45,7 +45,6 @@ jobs:
   # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
   # drawn with the same browser and fonts every run. No secrets and no network.
   e2e:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 20
@@ -59,6 +58,8 @@ jobs:
         id: app
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # On main every push runs the suite.
+          if [ "${{ github.event_name }}" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
           echo "$changed"
           if echo "$changed" | grep -qE '^(apps/web/|packages/(ui|schema|catalog)/|package\.json$|bun\.lock$|bunfig\.toml$|\.github/workflows/ci\.yml$)'; then
