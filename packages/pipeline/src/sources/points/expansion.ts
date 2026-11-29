@@ -59,7 +59,7 @@ EXPANSION_SOURCES.push({
   // and month is the number of graded inspections. Grades are posted after initial inspections that
   // score A and after re-inspections; P and Z are placards for a pending grade.
   dataset: "grades", name: "Restaurant letter grades",
-  parts: [{ id: "43nn-pn8j" }],
+  parts: [{ id: "43nn-pn8j", raw: "43nn-pn8j-grades" }],
   date: { col: "grade_date", kind: "date" },
   loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
   where: "grade in ('A','B','C','P','Z')",

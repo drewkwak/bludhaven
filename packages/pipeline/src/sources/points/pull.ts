@@ -15,7 +15,8 @@ const PAGE = 1_000_000;
 
 export const domainOf = (p: Part) =>
   p.portal === "nys" ? config.socrata.nysDomain : p.portal === "nyshealth" ? config.socrata.nysHealthDomain : p.portal === "cdc" ? config.socrata.cdcDomain : config.socrata.domain;
-export const rawDir = (p: Part) => paths.raw("points", p.id);
+/** One folder per pull: a part that queries a table another dataset also pulls names its own folder. */
+export const rawDir = (p: Part) => paths.raw("points", p.raw ?? p.id);
 
 export interface PartMeta {
   rowsUpdatedAt: number;

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { DATASET_INDEX, loadDatasetDetails } from "@bludhaven/catalog";
-import { domainOf, queryFor } from "../src/sources/points/pull";
+import { domainOf, queryFor, rawDir } from "../src/sources/points/pull";
 import { EXPANSION_SOURCES } from "../src/sources/points/expansion";
-import { pointSource } from "../src/sources/points/sources";
+import { POINT_SOURCES, pointSource } from "../src/sources/points/sources";
 
 test("PLACES pulls NYC's tracts raw from the CDC portal, one value per measure", () => {
   const s = pointSource("places")!;
@@ -25,6 +25,11 @@ test("restaurant grades count distinct restaurants per place, grade and month", 
   const q = queryFor(s, s.parts[0]!, 2024);
   expect(q.$select).toBe("latitude as lat, longitude as lon, grade as c, date_trunc_ym(grade_date) as m, count(distinct camis) as n_graded_inspections");
   expect(q.$where).toContain("grade in ('A','B','C','P','Z')");
+});
+
+test("every pull has its own raw folder, even when two datasets query one table", () => {
+  const dirs = POINT_SOURCES.flatMap((s) => s.parts.map((p) => rawDir(p)));
+  expect(new Set(dirs).size).toBe(dirs.length);
 });
 
 test("tier 2 overrides add measures without changing the key", () => {
