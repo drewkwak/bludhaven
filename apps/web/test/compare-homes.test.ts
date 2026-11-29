@@ -17,7 +17,9 @@ import {
   femaRank,
   femaText,
   safer,
+  stormOf,
   stormRank,
+  stormRow,
   stormText,
 } from "../src/features/compare/flood";
 import {
@@ -325,20 +327,52 @@ describe("compare: flood risk", () => {
       safer({ fema: "AE", storm: null }, { fema: "A", storm: null }, femaOf),
     ).toBeNull();
   });
+
+  test("a stormwater map that couldn't be read is unknown, not dry", () => {
+    const sc = [
+      ["a", "A"],
+      ["b", "B"],
+      ["c", "C"],
+      ["d", "D"],
+    ] as const;
+    expect(stormRow(sc, ["a", "b", "c", "d"], null)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(stormRow(sc, [], null)).toBeNull();
+    expect(stormRow(sc, ["d"], [0, 2, 0, 0])).toEqual([0, 2, 0, null]);
+    expect(stormRank([null, null, null, null])).toBeNull();
+    expect(stormText([null, null, null, null]).head).toBe("Not known");
+    // A flood in a scenario before the missing one is still known.
+    expect(stormRank([0, 2, 0, null])).toBe(1);
+    expect(stormRank([null, 2, 0, 0])).toBeNull();
+    expect(
+      safer(
+        { fema: null, storm: [null, null, null, null] },
+        { fema: null, storm: [0, 1, 1, 1] },
+        stormOf,
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("compare: the map's frame", () => {
-  const a: [number, number] = [-73.9441, 40.6812], b: [number, number] = [-73.9617, 40.7206];
+  const a: [number, number] = [-73.9441, 40.6812],
+    b: [number, number] = [-73.9617, 40.7206];
   test("distances in meters", () => {
     expect(meters(a, a)).toBe(0);
     expect(Math.round(meters(a, b) / 100)).toBe(46);
   });
   test("both places land inside the view, below the verdict card", () => {
-    const w = 760, h = 640;
+    const w = 760,
+      h = 640;
     const f = frameOf([a, b], w, h);
     const k = 2 ** f.zoom;
     for (const p of [a, b]) {
-      const x = worldX(p[0], 0) * k - f.x0, y = worldY(p[1], 0) * k - f.y0;
+      const x = worldX(p[0], 0) * k - f.x0,
+        y = worldY(p[1], 0) * k - f.y0;
       expect(x).toBeGreaterThan(w * 0.15);
       expect(x).toBeLessThan(w * 0.85);
       expect(y).toBeGreaterThan(h * 0.4);

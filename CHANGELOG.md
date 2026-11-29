@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 02:25 — Rainfall flooding reads "not known" when the city's maps are missing
+
+- Comparing two homes no longer says a lot "stays dry" in rainfall when the city's stormwater
+  flood maps couldn't be read in that update. It says "Not known", and it doesn't call either
+  home safer on rainfall flooding. FEMA flood zones are unchanged.
+
 ## 2026-11-29 02:01 — Construction next door, noise at night, heat in winter, trends, walkability
 
 - Ask "is there construction planned next door?" with a building on screen, and the answer lists

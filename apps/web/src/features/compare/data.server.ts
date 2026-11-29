@@ -35,6 +35,7 @@ import {
 import type { Preset, PresetMeasure as MeasureDef } from "@bludhaven/catalog";
 import { compareMap, type CompareMap } from "./map.server";
 import { perThousand, type Cell, type Denom } from "./resolve";
+import { stormRow } from "./flood";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -96,8 +97,8 @@ export interface LotNear {
   station: { name: string; routes: string; m: number } | null;
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
-  /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
-  flood: { fema: string | null; storm: number[] | null } | null;
+  /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry, null = that map couldn't be read), null when none floods it and none is missing. */
+  flood: { fema: string | null; storm: (number | null)[] | null } | null;
   asOf: string | null;
 }
 
@@ -244,6 +245,8 @@ type LotFactsIndex = {
   zones: Record<string, Record<string, [string | null, string | null]>>;
   stations: Record<string, [string, string, number, number]>;
   parks: Record<string, [string, number | null, string, number, number]>;
+  storm_scenarios?: [string, string][];
+  storm_missing?: string[];
 };
 type LotFactsRow = (string | number | number[] | null)[];
 
@@ -314,9 +317,7 @@ async function lotNear(bbl: string): Promise<LotNear | null> {
     flood: idx.fields.includes("fema")
       ? {
           fema: typeof f("fema") === "string" ? (f("fema") as string) : null,
-          storm: Array.isArray(f("storm"))
-            ? (f("storm") as unknown as number[])
-            : null,
+          storm: stormRow(idx.storm_scenarios, idx.storm_missing, f("storm")),
         }
       : null,
     asOf: dates[dates.length - 1] ?? null,
@@ -566,7 +567,9 @@ export async function loadCompare(
         typical: null,
         pctile: null,
         href: `/b/${e.ref.id}#strip`,
-        months: Array.from({ length: 12 }, (_, k) => laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k)),
+        months: Array.from({ length: 12 }, (_, k) =>
+          laneSum(b!.lot.e[def.lane!], end - 11 + k, end - 11 + k),
+        ),
       };
     }
     const c = await getCube(def.dataset!, def.cat, r.grain);
@@ -615,13 +618,23 @@ export async function loadCompare(
     })),
   );
 
-  const map = await compareMap(entities.map((e) => ({ at: e.at, tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null) }))).catch(() => null);
+  const map = await compareMap(
+    entities.map((e) => ({
+      at: e.at,
+      tract: e.tract?.id ?? (e.ref.kind === "tract" ? e.ref.id : null),
+    })),
+  ).catch(() => null);
   return {
     preset: { id: preset.id, title: preset.title, notYet: preset.notYet ?? [] },
     entities,
     groups: groups.filter((g) => g.rows.length),
     lotWindow,
-    lotMonths: end ? Array.from({ length: 12 }, (_, k) => monthShort(end - 11 + k).split(" ")[0]!) : [],
+    lotMonths: end
+      ? Array.from(
+          { length: 12 },
+          (_, k) => monthShort(end - 11 + k).split(" ")[0]!,
+        )
+      : [],
     buildings,
     map,
   };
