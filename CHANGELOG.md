@@ -15,6 +15,19 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   Every finding has its own page at /f/{id} with its evidence, how sure we are and what it does
   not show, a share image, and a list at /findings that keeps retired findings.
 
+## 2026-11-28 20:50 — Landlord networks
+
+- Buildings owned through different LLCs are now grouped into landlord networks, from HPD's
+  registrations: owners that share a name, an owner's own business office, or a head officer.
+  About 11,800 networks cover some 55,000 lots and 1.1 million homes. People's names are used
+  only as hidden, salted keys inside the build and never shown or published; a business address
+  that may be a home is withheld. One- and two-family homes, co-ops, condominiums, public owners
+  and trustee banks are never included, and a firm's address that serves many owners links nothing.
+- Building pages show the lot's network: what links this lot, and the network's largest lots.
+- A network page at /o/{id} lists every lot with the evidence that links it, the owner names on
+  its lots, and where its lots are. "Show its lots on the map" draws them as rings, sized by homes.
+  Network pages are not offered to search engines, and each has a link to report a wrong grouping.
+
 ## 2026-11-28 20:49 — Letter grades beside restaurant violations
 
 - A place's restaurant inspection panel now also shows the letter grades posted there: the share
