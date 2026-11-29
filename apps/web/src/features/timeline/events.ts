@@ -14,6 +14,8 @@ export interface EventLane {
   values: (number | null)[];
   partialYear?: number;
   scope: string;
+  /** For one tract: the median tract's count each year, so a count reads against a typical place. */
+  typical?: (number | null)[];
 }
 
 export const BootContext = createContext<Boot | null>(null);
@@ -46,6 +48,7 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
               let years = h.city.years;
               let values: (number | null)[] = h.city.values;
               let scope = "citywide";
+              let typical: (number | null)[] | undefined;
               const tract = entry?.level === "tract" ? entry : m.cubes[`${ds}.tract.2020`];
               if ((inside || selId) && tract) {
                 const [idList, cube] = await Promise.all([loadIds(tract.ids), loadCube(tract.series.nominal!)]);
@@ -55,13 +58,19 @@ export function useEventLanes(search: ViewSearch, selId?: string, inside?: Set<s
                   if (i < 0) return undefined;
                   values = cube.years.map((y) => (y.value[i] === NO_VALUE ? null : y.value[i]! * (tract.scale ?? 1)));
                   scope = "this tract";
+                  typical = cube.years.map((y) => {
+                    const xs: number[] = [];
+                    for (const v of y.value) if (v !== NO_VALUE) xs.push(v);
+                    xs.sort((a, b) => a - b);
+                    return xs.length ? xs[xs.length >> 1]! * (tract.scale ?? 1) : null;
+                  });
                 } else {
                   const idx = idList.map((id, i) => (inside!.has(id) ? i : -1)).filter((i) => i >= 0);
                   values = cube.years.map((y) => idx.reduce((a, i) => a + (y.value[i] === NO_VALUE ? 0 : y.value[i]!), 0) * (tract.scale ?? 1));
                   scope = "here";
                 }
               }
-              return { id: ds, name: LAYER_INFO[ds]?.name ?? ds, years, values, partialYear: h.partialYear ?? undefined, scope };
+              return { id: ds, name: LAYER_INFO[ds]?.name ?? ds, years, values, partialYear: h.partialYear ?? undefined, scope, ...(typical ? { typical } : {}) };
             }),
           )).filter((x): x is EventLane => !!x)
       : null,

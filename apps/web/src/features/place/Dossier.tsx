@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { FocusDossier, type Linked } from "./Focus";
 import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
@@ -296,21 +297,27 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
             <tr {...stylex.props(s.go)}>
               <td {...stylex.props(s.td)}>Median rent</td>
               <td {...stylex.props(s.td, s.v)}>{v != null ? usd(v, m) : "–"}</td>
+              <td {...stylex.props(s.td, s.ratio)} />
               <td {...stylex.props(s.td, s.sp)}><Spark values={vals} /></td>
             </tr>
             {events.map((e) => {
               const j = e.years.indexOf(r.year);
               const x = j >= 0 ? e.values[j] : null;
+              const ty = j >= 0 ? e.typical?.[j] ?? null : null;
+              const rt = ratioText(x ?? null, ty);
+              const shown = rt ? Number.parseFloat(rt) : NaN;
               return (
                 <tr key={e.id} {...stylex.props(s.ruled)}>
                   <td {...stylex.props(s.td)}>{e.name}{e.scope !== "this tract" ? <span {...stylex.props(s.dimText)}> · {e.scope}</span> : null}</td>
                   <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
+                  <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical tract: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
                   <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter.</p> : null}
       </div>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>
@@ -545,6 +552,8 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
+  ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  ratioOn: { color: color.fg2 },
   dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
   dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
     color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

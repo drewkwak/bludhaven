@@ -12,6 +12,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   typical shows across the whole history, not just last year. The readout gives it after a slash.
 - "Against typical" is bright exactly when the printed ratio is 2× or more, or 0.5× or less.
 - The ranked list under an Ask answer can start after the rows the answer already shows.
+- On the map, a tract's "Across datasets" list gives each count against the median tract the same
+  year ("1.7×").
 
 ## 2026-11-28 20:06 — Ask answers take the shape of the question
 
