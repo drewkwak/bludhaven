@@ -26,7 +26,7 @@ async function agree(page: Page, want: { q: string; panel?: RegExp; gone?: RegEx
 }
 
 test("each search replaces the view; nothing from the last one lingers", async ({ page }) => {
-  const errors = await open(page, "/");
+  const errors = await open(page, "/?explore=1");
   await search(page, "rent in bushwick");
   await agree(page, { q: "rent in bushwick", panel: /Bushwick/, chip: /Bushwick/ });
   expect(params(page).get("focus")).toMatch(/^nta:/);
@@ -55,7 +55,7 @@ test("each search replaces the view; nothing from the last one lingers", async (
 test("a question answered in a panel moves the map to the same places, and the next search clears it", async ({
   page,
 }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await search(page, "rent in astoria");
   // A grammar question (op=…): the panel is the compare, and the map selects what it compares.
   await search(page, "compare harlem and east harlem");
@@ -72,7 +72,7 @@ test("a question answered in a panel moves the map to the same places, and the n
 });
 
 test("a late Ask answer never replaces a newer search", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   // The model takes its time with the first question; the person moves on meanwhile.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
@@ -100,7 +100,7 @@ test("a late Ask answer never replaces a newer search", async ({ page }) => {
 });
 
 test("Back to a question Ask answered brings its card back with its view", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await commandLine(page).fill("film permits in brooklyn");
   await page.getByRole("button", { name: /^Ask/ }).click();
   await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
@@ -115,7 +115,7 @@ test("Back to a question Ask answered brings its card back with its view", async
 });
 
 test("a Brief card's view, then a search: the ranking does not carry over", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await dossier(page)
     .getByRole("button", { name: /Where did it rise fastest/ })
     .click();
@@ -129,7 +129,7 @@ test("a Brief card's view, then a search: the ranking does not carry over", asyn
 });
 
 test("an address opens its building, and Back returns to the question before it", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await search(page, "rent in bushwick");
   await commandLine(page).fill("475 Tompkins Ave");
   await commandLine(page).press("Enter");
@@ -141,7 +141,7 @@ test("an address opens its building, and Back returns to the question before it"
 test("a neighborhood clicked in the city dossier, then Back: the city view returns without a crash", async ({
   page,
 }) => {
-  const errors = await open(page, "/");
+  const errors = await open(page, "/?explore=1");
   // Back to "/" puts the home page's JSON-LD back in the head through innerHTML; under Trusted Types
   // that once broke the whole view ("requires 'TrustedHTML' assignment").
   const row = dossier(page).getByRole("table").first().getByRole("row").first();
@@ -161,7 +161,7 @@ test("a neighborhood clicked in the city dossier, then Back: the city view retur
 test("a panel answer about a place selects it on the map, and the city dossier is not left under it", async ({
   page,
 }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await search(page, "How has Bushwick changed since 2010?");
   await expect.poll(() => params(page).get("op")).toBe("trend");
   expect(params(page).get("sel") ?? "").toMatch(/nta:BK04/);
@@ -174,7 +174,7 @@ for (const [away, back] of [
   ["3D", "Flat"],
 ] as const) {
   test(`${away}, then ${back}: the view switches back without a crash`, async ({ page }) => {
-    const errors = await open(page, "/");
+    const errors = await open(page, "/?explore=1");
     await mapReady(page);
     // Each switch re-renders the page head (its JSON-LD) through innerHTML under Trusted Types.
     for (let i = 0; i < 2; i++) {
@@ -193,7 +193,7 @@ for (const [away, back] of [
 test("a Brief question, then another measure from the chips: the question line stops claiming the old one", async ({
   page,
 }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   const card = dossier(page)
     .getByRole("button", { name: /Where (are there|did it)/ })
     .first();
@@ -218,7 +218,7 @@ test("a Brief question, then another measure from the chips: the question line s
 });
 
 test("removing the place chip under a question clears the question line too", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await search(page, "rent in bushwick");
   await page.getByRole("button", { name: "Reset where" }).click();
   await expect.poll(() => params(page).get("focus")).toBeNull();
@@ -258,7 +258,7 @@ test("a year before a dataset begins draws nothing and says so; play starts at i
 });
 
 test("a misspelled address offers the real one, and picking it opens that building", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/?explore=1");
   await commandLine(page).fill("is 475 tompkns ave bklyn a good building to rent in");
   await commandLine(page).press("Enter");
   const mean = page.getByRole("group", { name: "Did you mean" });
@@ -291,7 +291,7 @@ test("a panel answer over several measures: the chips name them, not rent", asyn
 });
 for (const text of ["11211 rent", "rent in 11211"]) {
   test(`"${text}" opens ZIP 11211 with rent, not a building`, async ({ page }) => {
-    await open(page, "/");
+    await open(page, "/?explore=1");
     await search(page, text);
     expect(new URL(page.url()).pathname).toBe("/");
     expect(params(page).get("sel")).toBe("zip:11211");
