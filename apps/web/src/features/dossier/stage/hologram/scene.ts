@@ -29,7 +29,21 @@ export interface Scene {
   lit: LitFloor[];
   /** Where the scene's metres start: the building's centre on the flat frame, and its ground. */
   origin: { x: number; y: number; ground: number };
+  /** Planned buildings nearby (ADR 0025): each a box filling its lot at its permitted height, and its stories. */
+  plans?: (Prism & { stories: number })[];
+  /** The tallest thing the camera frames: the building, or a planned building in view. */
+  frameTop?: number;
 }
+
+/** A planned building as the scene needs it: its height, stories and stored outline. */
+export interface PlanIn {
+  heightM: number;
+  stories: number;
+  cell: [number, number];
+  rings: number[][];
+}
+/** A planned building is framed when it stands within this many metres of the building. */
+export const PLAN_FRAME_M = 220;
 
 /** The 3 × 3 cells around a point: always at least one cell's width of ground in every direction. */
 export function cellsAround(lon: number, lat: number): [number, number][] {
@@ -95,6 +109,7 @@ export function buildScene(
     lat: number;
     floors: number | null;
     open: readonly { cls: string; story: number | null }[];
+    planned?: readonly PlanIn[];
   },
 ): Scene | null {
   const pt = footXY(o.lon, o.lat);
@@ -120,7 +135,15 @@ export function buildScene(
   let reach = 0;
   for (const b of mine) for (const p of b.rings[0]!) reach = Math.max(reach, Math.hypot(p[0] - cx, p[1] - cy));
   const top = tall.h;
-  const view = Math.max(60, top * 1.1, reach * 3);
+  const plans = (o.planned ?? []).flatMap((q) => {
+    const r = q.rings[0] ? decodeRing(q.rings[0], q.cell).map(([x, y]) => [x - cx, y - cy] as XY) : [];
+    if (r.length < 3) return [];
+    const d = Math.min(...r.map((p) => Math.hypot(p[0], p[1])));
+    return [{ rings: [r], z0: 0, z1: q.heightM, target: false, d, stories: q.stories }];
+  });
+  const framed = plans.filter((q) => q.d <= PLAN_FRAME_M);
+  let view = Math.max(60, top * 1.1, reach * 3);
+  for (const q of framed) view = Math.max(view, Math.max(...q.rings[0]!.map((p) => Math.hypot(p[0], p[1]))) * 1.1);
   const keep = view * 1.4;
   const ground = tall.g;
   const prisms: Prism[] = [];
@@ -134,7 +157,8 @@ export function buildScene(
     prisms.push({ rings, z0, z1: z0 + b.h, target, d });
   }
   const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
-  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground } };
+  const frameTop = Math.max(top, ...framed.map((q) => q.z1));
+  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground }, plans, frameTop };
 }
 
 /**

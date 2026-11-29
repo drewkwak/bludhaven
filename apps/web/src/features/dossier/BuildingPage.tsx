@@ -27,7 +27,7 @@ import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { nyMinuteNow, sunDays, type SunKey } from "./stage/hologram/days";
-import type { DaySummary } from "./stage/hologram/sunwork";
+import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 
 const START = monthIndex(2010, 1);
@@ -157,6 +157,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
+          <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
@@ -181,7 +182,8 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
         <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
           {sun.mode === "sun" ? (
             <Suspense fallback={null}>
-              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d} />
+              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
+                planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
             </Suspense>
           ) : null}
           <div {...stylex.props(s.strip)} id="strip">
@@ -282,6 +284,69 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
   );
 }
 
+const FT = 0.3048;
+const plainAddress = (a: string) => a.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+/** "About 7½ hours": rounded to the half hour, as the sun view's lanes are. */
+function aboutHours(h: number) {
+  const r = Math.round(h * 2) / 2;
+  if (r <= 0) return h > 0 ? "under half an hour" : "no direct sun";
+  const whole = Math.floor(r);
+  return `about ${r % 1 ? `${whole || ""}½` : whole} ${r <= 1 ? "hour" : "hours"}`;
+}
+const floorName = (f: number) => (f === 1 ? "the ground floor" : `floor ${f}`);
+
+/**
+ * Sunlight and what is coming, answered on the page with no toggling (ADR 0025): the top and ground
+ * floors' direct sun on the shortest day, worked out in the 3D view's worker once the page is idle,
+ * and the nearest approved new building with the sun it would take. Each line opens the sun view.
+ */
+function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
+  const can = !!v.footprints && v.lot.lon != null && v.lot.lat != null;
+  const q = v.planned?.[0];
+  const b = sun.brief;
+  if (!q && (!can || b === null)) return null;
+  const n = b?.hours.length ?? 0;
+  // The floors the planned building takes sun from (a half hour or more, as the lanes round), and the
+  // lowest of those that loses about the most: within ten minutes of the most, the lower floor is named.
+  const losing = b?.kept ? b.hours.map((h, i) => ({ f: i + 1, from: h, to: b.kept![i]! })).filter((x) => Math.round(x.from * 2) > Math.round(x.to * 2)) : [];
+  const most = Math.max(0, ...losing.map((x) => x.from - x.to));
+  const worst = losing.find((x) => x.from - x.to >= most - 1 / 6) ?? null;
+  const every = n > 1 && losing.length === n;
+  return (
+    <section id="sunlight" aria-labelledby="sunlight-h" {...stylex.props(s.plan)}>
+      <div {...stylex.props(s.planHd)}>
+        <h2 id="sunlight-h" {...stylex.props(s.planH)}>{can && b !== null ? "Sunlight" : "Planned nearby"}</h2>
+        {can && b !== null ? <span {...stylex.props(s.planWhen)}>Dec 21, the shortest day</span> : null}
+      </div>
+      {can && b !== null ? (
+        <div {...stylex.props(s.planRow)}>
+          <span aria-hidden="true" {...stylex.props(s.planMark)}>☀</span>
+          <p {...stylex.props(s.planP)}>
+            {b === undefined ? "Working out the sun on each floor…"
+              : n <= 1 ? <><b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun.</>
+              : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b>{b.hours[n - 1]! > 0 ? " of direct sun" : ""}. Ground floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0]!)}</b>.</>}
+            {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
+          </p>
+        </div>
+      ) : null}
+      {q ? (
+        <div {...stylex.props(s.planRow, can && b !== null && s.planNext)}>
+          <span aria-hidden="true" {...stylex.props(s.planMark)}>▲</span>
+          <p {...stylex.props(s.planP)}>
+            <b {...stylex.props(ps.b)}>A {count(q.stories)}-story building {q.status === "permitted" ? "has its permit" : "has approved plans"}, {count(q.distM)} m to the {q.side}.</b>
+            {b?.kept ? (worst ? <> Once it&apos;s up, {every ? `every floor would lose direct sun: ${floorName(worst.f)}` : floorName(worst.f)} would get <b {...stylex.props(ps.b)}>{aboutHours(worst.to)}</b> instead of {aboutHours(worst.from).replace(/^about /, "")}.</>
+              : " In winter it wouldn't cut the direct sun here.") : null}{" "}
+            <span {...stylex.props(s.planWhen)}>
+              {count(Math.round(q.heightM / FT))} ft{q.address ? `, at ${plainAddress(q.address)}` : ""}. {q.status === "permitted" ? `Permit issued ${NY_DATE(`${q.since}T12:00:00`)}` : `Plans approved ${NY_DATE(`${q.since}T12:00:00`)}, no permit yet`} · DOB job {q.job}
+            </span>
+            {can && b !== null ? <>{" "}<button type="button" onClick={() => sun.open(true)} {...stylex.props(s.planBtn)}>See what it would take</button></> : null}
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /**
  * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
  * and the panel under it sets the day and the clock.
@@ -292,13 +357,32 @@ function useSun() {
   const [key, setKey] = useState<SunKey>("today");
   const [minute, setMinute] = useState(() => nyMinuteNow());
   const [got, setGot] = useState<DaySummary | null>(null);
+  // Planned buildings stand in the sun view until switched off (ADR 0025).
+  const [plans, setPlans] = useState(true);
+  // The page's sunlight brief: undefined while it is worked out, null when there is no 3D view to work it out in.
+  const [brief, setBrief] = useState<SunBrief | null | undefined>(undefined);
+  const briefDay = days.find((d) => d.key === "dec")!.day;
   const day = days.find((d) => d.key === key)!.day;
   const d = got && got.day === day ? got : null;
   // A day that arrives with the clock outside daylight starts at its middle.
   useEffect(() => {
     if (d && (minute < d.sunrise || minute > d.sunset)) setMinute(Math.round((d.sunrise + d.sunset) / 20) * 10);
   }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot };
+  // Open the sun view on the shortest day, with or without the planned buildings, and bring the stage into view.
+  const open = (withPlans: boolean) => {
+    setMode("sun");
+    setKey("dec");
+    setPlans(withPlans);
+    document.getElementById("stage")?.scrollIntoView({ block: "nearest" });
+  };
+  // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
+  useEffect(() => {
+    if (location.hash === "#sunlight") {
+      setMode("sun");
+      setKey("dec");
+    }
+  }, []);
+  return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, open };
 }
 type SunState = ReturnType<typeof useSun>;
 
@@ -336,7 +420,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   const on3d = ok3d === true && mode !== "plan";
   const intent = can3d && !want ? () => setWant(true) : undefined;
   return (
-    <div {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
+    <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
         <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
@@ -380,27 +464,30 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       {show3d && lot.lon != null && lot.lat != null ? (
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
-            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)} onState={setOk3d}
-            sun={mode === "sun" ? { day: sun.day, minute: sun.minute } : null} onSunDay={sun.onDay} />
+            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
+            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} onBrief={sun.setBrief}
+            sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
+            {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
       {ok3d ? (
         <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
           <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
           <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
-          <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sun</button>
+          <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sunlight</button>
         </div>
       ) : null}
       {on3d && mode === "sun" ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
           <span><i {...stylex.props(s.sw, s.swSun)} />Wall in direct sun</span>
-          <span>Dark ground is shadow</span>
+          {sun.plans && v.planned?.length ? <><span><i {...stylex.props(s.sw, s.swLost)} />Sun it would take</span><span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span></> : <span>Dark ground is shadow</span>}
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
       ) : on3d ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
+          {v.planned?.length ? <span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span> : null}
           <span>Drag to turn</span>
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
@@ -537,6 +624,19 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
   swSun: { backgroundColor: color.sun },
+  swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
+  swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
+  plan: { marginInline: "24px", marginTop: "16px", paddingBlock: "12px", paddingInline: "14px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
+  planHd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", columnGap: "12px", marginBottom: "6px", fontSize: t.sm },
+  planH: { margin: 0, fontSize: t.sm, fontWeight: t.w500, color: color.fg },
+  planRow: { display: "flex", columnGap: "10px" },
+  planNext: { marginTop: "10px", paddingTop: "10px", borderTopWidth: "1px", borderTopStyle: "dashed", borderTopColor: color.rule2 },
+  planMark: { color: color.sun, fontSize: t.sm, lineHeight: t.lh },
+  planP: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  planWhen: { color: color.fg3 },
+  planBtn: { appearance: "none", backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    padding: 0, font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer", textAlign: "start",
+    ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
   intent: { position: "absolute", inset: 0 },
