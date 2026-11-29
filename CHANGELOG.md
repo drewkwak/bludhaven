@@ -16,6 +16,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   years as text, which put every after-period in the year 20171. The map's note under a neighborhood
   ranking says neighborhoods, not tracts.
 
+
 ## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
 
 - "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
