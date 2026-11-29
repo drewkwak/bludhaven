@@ -17,6 +17,17 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Right-click a place and pick "Everything here" to open the same view. It follows the selection,
   and the link keeps it (`?op=profile&e=tract:…&m=@all`).
 
+## 2026-11-28 21:30 — Ask runs on a shared question pool
+
+- Ask answers no longer show what each one cost. "How we got this" still names the models, the
+  steps and the time.
+- Questions a model answers now come from one pool everyone shares, which starts at 10,000.
+  Under each answer a quiet line shows how many are left. Answers already asked, follow-ups,
+  the map, building pages and typed searches never draw from it.
+- When the pool runs out, Ask says so and offers a way to chip in, showing first where the money
+  goes: the card fee, 25% to keep the site running, and the rest as questions for everyone.
+- Someone asking a lot may be asked for a quick check that they're a person.
+
 ## 2026-11-28 20:59 — A new question starts from its own view
 
 - An Ask answer opened after another view kept that view's place, year and baseline when the new

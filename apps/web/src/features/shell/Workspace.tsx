@@ -31,6 +31,7 @@ import { AroundMenu, type AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
+import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { profiled, profileQuery, profileQuestion } from "../../lib/profile";
@@ -233,7 +234,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const [ask, setAsk] = useState<AskState | null>(null);
   const askCtl = useRef<AbortController | null>(null);
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
-  const runAsk = useCallback((q: string, deep = false) => {
+  // The shared question pool, read after each answer (never on the first view).
+  const [pool, setPool] = useState<PoolStatus | undefined>(undefined);
+  const runAsk = useCallback((q: string, deep = false, turnstile?: string) => {
     askCtl.current?.abort();
     // "Everything about this tract": the profile of the place on screen, with no model call.
     const prof = !deep ? profileQuestion(q, search) : undefined;
@@ -245,9 +248,10 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
     const ctl = (askCtl.current = new AbortController());
     setAsk({ status: "asking", q, deep, steps: [] });
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk((a) => (a?.status === "asking" && a.q === q ? { ...a, steps: [...a.steps, text] } : a)); };
-    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep)
+    askQuestion(q, search.q && !deep ? serializeSearch(search) : {}, ctl.signal, deep, onStep, turnstile)
       .then((a) => {
         if (ctl.signal.aborted) return;
+        void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
@@ -262,7 +266,11 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
         }
         setAsk({ status: "done", answer: a });
       })
-      .catch((e: unknown) => { if (!ctl.signal.aborted) setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" }); });
+      .catch((e: unknown) => {
+        if (ctl.signal.aborted) return;
+        if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
+        else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
+      });
   }, [nav, search, places]);
   useEffect(() => {
     // A new typed question, or leaving the answer's question, closes the card.
@@ -407,7 +415,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />
       </section>
       <Sheet full={sheetFull} setFull={setSheetFull}>
-        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
+        {ask ? <AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} onAsk={(q) => runAsk(q)} pool={pool}
+          onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); setAsk(null); }}
           onView={(v) => {
             if (!answer) return;
             const a = localAnswer(answer, v.label, { ...search, ...v.patch });
