@@ -396,7 +396,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   }
   if (meta.lanes.some((l) => l.key === "bedbug"))
     out.push(bed
-      ? { q: "Bedbugs?", a: bed.units ? `${count(bed.units)} ${bed.units === 1 ? "unit" : "units"}, ${monthShort(bed.m)}` : `None, ${monthShort(bed.m)}`, sub: `The owner's yearly filing to HPD; ${count(bed.filings)} on file` }
+      ? { q: "Bedbugs?", a: bed.units ? `${count(bed.units)} ${bed.units === 1 ? "unit" : "units"} reported, ${monthShort(bed.m)}` : `None reported, ${monthShort(bed.m)}`, sub: `From the owner's yearly bedbug report to HPD (${count(bed.filings)} ${bed.filings === 1 ? "report" : "reports"} on file)` }
       : { q: "Bedbugs?", a: "No filing", dim: true, sub: "Buildings with three or more homes must file each year" });
   if (meta.lanes.some((l) => l.key === "rodent"))
     out.push(rat.n
