@@ -27,7 +27,19 @@ const { vitals } = (await Bun.file("scripts/gates/budgets.json").json()) as { vi
 type Metrics = Budget & { score: number; bytes: number };
 const dir = mkdtempSync(join(tmpdir(), "vitals-"));
 
+/** One Lighthouse run, tried up to three times: a trace can fail to record (NO_NAVSTART). */
 function run(url: string, i: number): Metrics {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return runOnce(url, i);
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      console.log(`retrying ${url} (${String(e).slice(0, 160)})`);
+    }
+  }
+}
+
+function runOnce(url: string, i: number): Metrics {
   const out = join(dir, `${i}-${encodeURIComponent(url)}.json`);
   const p = Bun.spawnSync(
     ["npx", "-y", LIGHTHOUSE, url, "--preset=desktop", "--only-categories=performance", "--output=json", `--output-path=${out}`, "--quiet",
@@ -65,8 +77,17 @@ const rows: string[] = [];
 let failed = 0;
 for (const [path, b] of Object.entries(vitals.pages)) {
   const url = origin + path;
-  run(url, -1); // warms the edge, the isolate and npx's cache; not counted
-  const runs = Array.from({ length: vitals.runs }, (_, i) => run(url, i));
+  let runs: Metrics[];
+  try {
+    run(url, -1); // warms the edge, the isolate and npx's cache; not counted
+    runs = Array.from({ length: vitals.runs }, (_, i) => run(url, i));
+  } catch (e) {
+    // One page that cannot be measured fails the check but does not hide the others.
+    failed++;
+    rows.push(`| ERROR | \`${path}\` | ${String(e).replace(/\s+/g, " ").slice(0, 200)} | | | | | |`);
+    console.log(rows.at(-1));
+    continue;
+  }
   const m = Object.fromEntries((["fcp", "lcp", "cls", "tbt", "score", "bytes"] as const).map((k) => [k, median(runs.map((x) => x[k]))])) as Metrics;
   const over = reportOnly ? [] : KEYS.filter((k) => m[k] > b[k]);
   if (over.length) failed++;
