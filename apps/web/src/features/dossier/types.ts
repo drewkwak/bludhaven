@@ -5,7 +5,7 @@ import type { Stand } from "./stand";
 import type { StandoutLevel } from "@bludhaven/schema";
 
 /** Worth knowing (ADR 0018) for one place: what clears the bar, already worded on the server. */
-export interface Worth { level: StandoutLevel; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
+export interface Worth { level: StandoutLevel | "lot"; id: string; items: { m: string; text: string; facts: string }[]; also: string | null }
 
 export type PlaceKind = "tract" | "nta" | "zip";
 
@@ -44,6 +44,8 @@ export interface BuildingView {
   network?: NetworkSummary | null;
   /** Worth knowing about the lot's tract. */
   worth?: Worth | null;
+  /** Worth knowing about the lot itself, against buildings like it (ADR 0020). */
+  worthLot?: Worth | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {

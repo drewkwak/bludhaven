@@ -123,7 +123,7 @@ export function FindingPage({ page }: { page: PageData | null }) {
           </div>
           <div {...stylex.props(s.col)}>
             <h2 {...stylex.props(s.label)}>Next</h2>
-            <a href={mapHref(f)} {...stylex.props(s.primary)}>Open it on the map</a>
+            <a href={mapHref(f)} {...stylex.props(s.primary)}>{f.level === "network" ? "See the network's buildings" : "Open it on the map"}</a>
             <Share title={headline(f)} text={f.text} />
           </div>
         </section>

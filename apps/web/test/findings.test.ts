@@ -47,6 +47,13 @@ describe("the finding page's words", () => {
     expect(lede(g)).toBe("109 recorded from March to May 2025, where Greenpoint's earlier share of the city's total would give about 36.");
     expect(lede({ ...g, kind: "anomaly" })).toContain("usual share");
   });
+  test("a landlord's buildings: its own lede, and the network's page instead of the map", () => {
+    const n: Finding = { ...g, kind: "network", level: "network", geo_id: "a1b2c3d4e5", place: "the network around ACME REALTY LLC", from: "2025-01", to: "2025-12", observed: 412, expected: 98, ratio: 4.2 };
+    expect(lede(n)).toBe("412 recorded on its buildings in 2025, where buildings like them would have had about 98.");
+    expect(mapHref(n)).toBe("/o/a1b2c3d4e5");
+    expect(isFindingId(findingId(n))).toBe(true);
+    expect(certainty(n)).toContain("held the year before");
+  });
   test("the chart notes: where the claim starts, the usual level before it, and its peak", () => {
     const m = marks(g);
     expect(m.at).toBe(2);

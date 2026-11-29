@@ -5,6 +5,19 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 06:30 — Worth knowing for buildings, and landlords against buildings like theirs
+
+- A building page now says what stands out about the building itself, against buildings in the same
+  borough with about as many homes and built in the same era: "The second highest rate of class C,
+  immediately hazardous HPD violations of 1,840 Brooklyn buildings with 20 to 49 homes, built
+  before 1940, 10 times theirs." Only buildings with six homes or more are compared, and a
+  standout needs two years running, at least 20 records and twice its peers' rate.
+- The nightly scan now tests every owner network with five lots and 100 homes or more against
+  buildings like its own. A landlord finding needs twice the rate, the year before too, several of
+  its buildings above their own expected count, and a high rate with its worst building left out.
+  These name a landlord, so each one waits for a person's review and is never published
+  automatically.
+
 ## 2026-11-29 05:50 — Restaurant closures as a history; parks and schools for families
 
 - "Which restaurants have been closed by the health department?" now lists every restaurant closed

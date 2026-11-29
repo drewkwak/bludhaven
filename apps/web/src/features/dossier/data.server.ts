@@ -11,8 +11,8 @@ import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
-import { isStandoutArea, type StandoutLevel } from "@bludhaven/schema";
-import { shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
+import { lotShown, lotStandoutFacts, lotStandoutSentence, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
 import type { Worth } from "./types";
 import { median, stand } from "./stand";
 
@@ -225,6 +225,17 @@ async function worthOf(level: StandoutLevel, id: string, skip: ReadonlySet<strin
   return items.length || also ? { level, id, items: items.map((x) => ({ m: x.m, text: standoutSentence(x, level), facts: standoutFacts(x) })), also } : null;
 }
 
+/** Worth knowing for a lot (ADR 0020): what stands out against buildings like it, from its block's file. */
+async function worthOfLot(bbl: string): Promise<Worth | null> {
+  const m = await manifest("standouts").catch(() => undefined);
+  const dir = (m as { profiles?: string; headline?: { lots?: boolean } } | undefined);
+  if (!dir?.profiles || !dir.headline?.lots) return null;
+  const f = await json<unknown>(`${dir.profiles}lot/${blockOf(bbl)}.json`).catch(() => undefined);
+  if (!isStandoutBlock(f)) return null;
+  const items = lotShown(f, bbl);
+  return items.length ? { level: "lot", id: bbl, items: items.map((x) => ({ m: x.m, text: lotStandoutSentence(x), facts: lotStandoutFacts(x) })), also: null } : null;
+}
+
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
 
@@ -237,12 +248,13 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const [pl, geo] = await Promise.all([places(), manifest("geo")]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth] = await Promise.all([
+  const [rent, owner, around, network, worth, worthLot] = await Promise.all([
     lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
+    (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -258,6 +270,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     block: blockNeighbors(block!, bbl),
     network,
     worth,
+    worthLot,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };

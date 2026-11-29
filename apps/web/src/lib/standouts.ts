@@ -1,6 +1,6 @@
 // Worth knowing (ADR 0018): a place's standouts, read from its small nightly file, and the sentence
 // each one is shown as. The numbers come from the file; the words from this template, never a model.
-import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutLevel } from "@bludhaven/schema";
+import { STANDOUT_BAR, STANDOUT_SHOWN, isStandoutArea, type RootManifest, type DatasetManifest, type Standout, type StandoutArea, type StandoutBlock, type StandoutLevel } from "@bludhaven/schema";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
@@ -56,3 +56,30 @@ export function standoutSentence(s: Standout, level: StandoutLevel): string {
 /** The numbers under the sentence: count, year and rate per 1,000 homes against the borough's. */
 export const standoutFacts = (s: Standout) =>
   `${s.n.toLocaleString("en-US")} in ${s.year} · ${s.rate < 10 ? s.rate.toFixed(1) : Math.round(s.rate).toLocaleString("en-US")} per 1,000 homes, borough ${s.peer_rate < 10 ? s.peer_rate.toFixed(1) : Math.round(s.peer_rate).toLocaleString("en-US")}`;
+
+/** A lot's peers in words: "20 to 49 homes, built before 1940" (ADR 0020). */
+export function peerWords(peer: NonNullable<Standout["peer"]>): string {
+  const [lo, hi] = peer.homes, [from, to] = peer.built;
+  const size = hi == null ? `${lo} or more homes` : `${lo} to ${hi} homes`;
+  const age = from == null && to == null ? null : from == null ? `built before ${to! + 1}` : to == null ? `built ${from} or later` : `built ${from} to ${to}`;
+  return age ? `${size}, ${age}` : size;
+}
+
+/**
+ * A lot's standout as one sentence: its rank among buildings like it when near the top, else how
+ * many times their rate it runs. The building is always "this building": the page names it.
+ */
+export function lotStandoutSentence(s: Standout): string {
+  const what = measureWords(s.label);
+  const like = s.peer ? `${s.borough} buildings with ${peerWords(s.peer)}` : `${s.borough} buildings like it`;
+  if (s.rank <= 5) return `The ${ORD[s.rank] ?? ""}highest rate of ${what} of ${s.of.toLocaleString("en-US")} ${like}, ${times(s.ratio)} times theirs.`;
+  return `${times(s.ratio)} times the rate of ${what} of ${like}, higher than ${Math.floor(s.pct)}% of the city's buildings.`;
+}
+
+/** The numbers under a lot's sentence. */
+export const lotStandoutFacts = (s: Standout) =>
+  `${s.n.toLocaleString("en-US")} in ${s.year} · ${s.rate < 10 ? s.rate.toFixed(1) : Math.round(s.rate).toLocaleString("en-US")} per 1,000 homes, buildings like it ${s.peer_rate < 10 ? s.peer_rate.toFixed(1) : Math.round(s.peer_rate).toLocaleString("en-US")}`;
+
+/** What a building page shows from its block's file: what clears the bar, strongest first. */
+export const lotShown = (b: StandoutBlock | null | undefined, bbl: string, k = STANDOUT_SHOWN): Standout[] =>
+  (b?.lots[bbl] ?? []).filter((s) => s.score >= STANDOUT_BAR).slice(0, k);
