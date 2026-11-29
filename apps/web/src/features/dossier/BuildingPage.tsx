@@ -136,7 +136,7 @@ export function BuildingPage({ v, asked }: { v: BuildingView; asked?: string }) 
 
   return (
     <Workspace
-      trail={trail} rightLabel="Connected records"
+      trail={trail} about={{ bbl: v.bbl, label: title }} rightLabel="Connected records"
       left={
         <>
           <header {...stylex.props(s.hd)}>

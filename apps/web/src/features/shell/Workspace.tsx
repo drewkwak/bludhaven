@@ -82,8 +82,12 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
   const answers = useRef(new Map<string, AskDone>());
   // The building behind a searched address, for its page at /b/{BBL}; gone once the question moves on.
   const [building, setBuilding] = useState<Building | null>(null);
+  // The building a building page's own question box asked about (QA-80): "this building" in that
+  // question, and in the ones after it until the view moves on, means it.
+  const about = useRef<string | undefined>(undefined);
   const nav = useCallback<Nav>((patch, opts) => {
     if (opts?.fresh) {
+      about.current = undefined;
       askCtl.current?.abort();
       askFor.current = undefined;
       setAsk(null);
@@ -418,7 +422,7 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: from, boot, building: building?.bbl, routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: from, boot, building: building?.bbl ?? about.current, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
@@ -449,6 +453,13 @@ export function Workspace({ boot, search, nav: navUrl }: { boot: Boot; search: V
     askFor.current = again ? search.q : undefined;
     setAsk(again ?? null);
   }, [search.q]);
+  // A question from a building page's own box (QA-80), after the effect above so it isn't aborted.
+  useEffect(() => {
+    let h: { bbl?: string; q?: string } | null = null;
+    try { h = JSON.parse(sessionStorage.getItem("bh-about") ?? "null"); sessionStorage.removeItem("bh-about"); } catch { /* storage off */ }
+    if (h?.bbl && h.q) { about.current = h.bbl; runAsk(h.q); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const selName = sel?.kind === "tract" && places?.tract[sel.id] ? `${places.tract[sel.id]![0].replace("Census tract", "Tract")}, ${places.nta[places.tract[sel.id]![1]]?.[0] ?? ""}` : undefined;
   const askValues = useMemo(() => (ask?.status === "done" && r ? slotValues({ search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, join: joined, ...(rankPer && ranked ? { rate: { per: rankPer, rows: ranked } } : {}) }) : {}),
     [ask, r, fr, evFrame, working, focus?.name, selName, places, search.rank, joined, rankPer, ranked]);

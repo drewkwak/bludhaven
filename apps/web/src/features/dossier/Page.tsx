@@ -35,7 +35,10 @@ export function DossierPage({ trail, kind, id, title, where, lede, actions, main
 }
 
 /** The bar every dossier page has: the mark home, the trail back up to the city, search. */
-export function TopBar({ trail }: { trail: Crumb[] }) {
+/** The key a building page leaves its building and question under for the workspace to answer (QA-80). */
+export const ABOUT_KEY = "bh-about";
+
+export function TopBar({ trail, about }: { trail: Crumb[]; about?: { bbl: string; label: string } }) {
   return (
       <header {...stylex.props(s.top)}>
         <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
@@ -47,6 +50,20 @@ export function TopBar({ trail }: { trail: Crumb[] }) {
             </span>
           ))}
         </nav>
+        {about ? (
+          // A building's own question box: "how many evictions has this building had?" is asked about
+          // this building, so the answer is never "which building?" (QA-80).
+          <form role="search" {...stylex.props(s.ask)} onSubmit={(e) => {
+            e.preventDefault();
+            const v = new FormData(e.currentTarget).get("q");
+            const q = typeof v === "string" ? v.trim() : "";
+            if (!q) return;
+            try { sessionStorage.setItem(ABOUT_KEY, JSON.stringify({ ...about, q })); } catch { /* storage off: the question still goes */ }
+            location.assign("/");
+          }}>
+            <input name="q" aria-label={`Ask about ${about.label}`} placeholder={`Ask about ${about.label}`} autoComplete="off" {...stylex.props(s.askIn)} />
+          </form>
+        ) : null}
         <a href="/places" {...stylex.props(s.search)}>All places</a>
         <a href="/" {...stylex.props(s.search)}>Search the city</a>
       </header>
@@ -135,6 +152,9 @@ const s = stylex.create({
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },
+  ask: { flex: "0 1 22rem", minWidth: 0, display: "flex" },
+  askIn: { flex: 1, minWidth: 0, font: "inherit", fontSize: t.sm, color: color.fg, backgroundColor: color.raise, border: `1px solid ${color.rule2}`,
+    paddingInline: "8px", paddingBlock: "4px", outline: { default: "none", ":focus-visible": `1px solid ${color.ice}` } },
   main: { maxWidth: "1180px", marginInline: "auto", paddingInline: { default: "32px", [media.phone]: "16px" }, paddingBottom: "80px" },
   ident: { paddingTop: { default: "36px", [media.phone]: "20px" }, paddingBottom: "24px", borderBottom: `1px solid ${color.rule}`, maxWidth: "80ch" },
   ty: { fontSize: t.sm, color: color.fg3, display: "flex", gap: "16px" },
