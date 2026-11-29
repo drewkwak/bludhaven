@@ -51,6 +51,8 @@ describe("projects", () => {
     const q: HousingRow = [null, "20 MAIN STREET", null, "New Building", "3. Permitted for Construction", 40, 40, "2024-02-01", null, "BK0101", null];
     expect(projectName(q)).toBe("20 MAIN STREET");
     expect(projectStage(q)).toBe("permitted for construction, filed 2024");
+    const r: HousingRow = [null, null, "1000350010", "Alteration", "3. Permitted for Construction", 1569, 1569, "2021-06-17", null, "MN0101", null];
+    expect(projectName(r)).toBe("Manhattan block 35, lot 10");
   });
 });
 
