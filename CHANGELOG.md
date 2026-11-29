@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 21:40 — Building pages answer the common questions
+
+- Building pages now say how many HPD violations are still open, and how many of those are
+  immediately hazardous.
+- Bedbug filings and the Health Department's rat inspections are two new rows on the strip.
+  Inspections that found rats show brighter.
+- The facts list the last bedbug filing and whether rats were found in the last three years.
+- A Sales list shows each recorded sale with its price.
+- A new chart shows how many homes were rent-stabilized on each year's tax bill since 2007. The
+  data comes from taxbills.nyc and JustFix.
+
 ## 2026-11-28 21:30 — Bigger, brighter text
 
 - Text across the app is larger and brighter: body text is 14px (was 13), captions 13px (was 12),
