@@ -21,6 +21,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Asking where a hazard is (cooling towers, for example) is answered as a data question.
 - Compare and change answers mark rent the census caps.
 
+## 2026-11-29 01:20 — Where stabilized homes are disappearing
+
+- Rent-stabilized units now have their own map data: the units on each lot's tax bills, summed by
+  tract, neighborhood and ZIP code for every bill year on file, so Ask can show where they're
+  falling. A lot counts only in years it has a bill, and the source changes in 2018.
+- The citywide file lists the 100 buildings that lost the most stabilized units between the first
+  and latest bill years.
+
 ## 2026-11-28 23:56 — How a neighborhood has changed
 
 - Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its
@@ -141,7 +149,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   Manhattan's). Ranked answers now keep a tie at the cut whole: all 94 are outlined, mostly in
   Manhattan, every capped value carries its "+", tied rows are marked "=1", and the answer says
   how many share the cap. This applies to every ranked measure, not just rent.
-
 
 ## 2026-11-28 22:50 — Building and place pages stand on the map
 
@@ -416,7 +423,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   citywide, and the categories behind it (critical and not critical violations, for
   restaurants) against the city's mix. Rent follows lower down, as context. It works for a
   tract, a neighborhood or a ZIP code.
-
 
 ## 2026-11-28 20:32 — Ask ranks a dataset at its own level, and streams without delay
 

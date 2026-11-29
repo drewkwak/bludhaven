@@ -104,5 +104,12 @@ export async function pullStormwater() {
   const names = (await new Response(p.stdout).text()).split("\n");
   const gdbs = [...new Set(names.map((n) => n.match(/^(.*?\.gdb)\//)?.[1]).filter((n): n is string => Boolean(n)))];
   const byScenario = STORM_SCENARIOS.map((_, i) => gdbs.find((g) => scenarioOf(g) === i) ?? null);
-  return { file, stamp, gdbs: byScenario.map((g) => (g ? `/vsizip/${file}/${g}` : null)) };
+  // GDAL can't open a .gdb inside a zip under folders with spaces and parentheses, so unpack it once.
+  const out = `${dir}/${stamp}`;
+  if (!(await Bun.file(`${out}/.done`).exists())) {
+    const u = Bun.spawn(["unzip", "-o", "-q", file, "-d", out], { stdout: "ignore", stderr: "pipe" });
+    if ((await u.exited) !== 0) throw new Error(`${STORMWATER_ID}: unzip failed: ${await new Response(u.stderr).text()}`);
+    await Bun.write(`${out}/.done`, "");
+  }
+  return { file, stamp, gdbs: byScenario.map((g) => (g ? `${out}/${g}` : null)) };
 }
