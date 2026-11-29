@@ -12,7 +12,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
 import type { ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
-import type { Places } from "../../lib/data";
+import { loadManifest, type Places } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
 import { geocode, looksLikeAddress, nextSteps, parseQuestion, zipOnly, type Parsed } from "../../lib/parse";
 import { addressesIn, asksAboutAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
@@ -21,6 +22,8 @@ import { LensBar } from "./LensBar";
 import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
+// Businesses by name (ADR 0024): the list, its keys and the search load once a name is typed.
+const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ default: m.BusinessSuggest })));
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
@@ -82,6 +85,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
+  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
@@ -129,6 +134,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return onPlace(a);
     }
     const p = parseQuestion(text, places);
+    // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
+    // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
+    if (!p.place && !p.compare) {
+      const top = (await import("../../lib/businessSearch").then((m) => m.searchBusinesses(text, bizFiles.manifest, bizFiles.read, 1), () => []))[0];
+      if (top?.whole) return openBiz(top.id);
+    }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
@@ -205,6 +216,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
               </li>
             ))}
           </ul>, document.body) : null}
+        {focused && !hits.length && !showEx && q !== picked.current && q.trim().length >= 3 && !looksLikeAddress(q) && input.current
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} />}

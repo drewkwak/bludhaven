@@ -1,0 +1,176 @@
+// Businesses whose name matches what is typed (ADR 0024), under the command line. Everything lives
+// in this lazy chunk (the search, the list and its keys), so the first view carries none of it. Each
+// row says what opens: the restaurant's grade or the DCWP category.
+//
+// The keys are read on the input itself, before the command line's own handler: while the list is
+// open, ↑ ↓ choose a row, Enter opens it and Escape closes the list. The best row is chosen at once
+// when every word typed is in its name ("greenberg's bagels"); otherwise Enter still asks the question.
+import * as stylex from "@stylexjs/stylex";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import type { DatasetManifest } from "@bludhaven/schema";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
+
+export const BUSINESS_LIST_ID = "bh-business-list";
+
+export interface BusinessFiles {
+  manifest: () => Promise<DatasetManifest | undefined>;
+  read: <T>(path: string) => Promise<T>;
+}
+
+export function BusinessSuggest({
+  q,
+  input,
+  files,
+  onPick,
+}: {
+  q: string;
+  input: HTMLInputElement;
+  files: BusinessFiles;
+  onPick: (id: string) => void;
+}) {
+  const [hits, setHits] = useState<BusinessHit[]>([]);
+  const [active, setActive] = useState(-1);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setClosed(false);
+    const timer = setTimeout(() => {
+      void searchBusinesses(q, files.manifest, files.read, 6).then(
+        (h) => {
+          if (!live) return;
+          setHits(h);
+          setActive(h[0]?.whole ? 0 : -1);
+        },
+        () => {},
+      );
+    }, 150);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // files is rebuilt on every render of the command line; the query alone decides a search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  const open = hits.length > 0 && !closed;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const stop = () => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      if (e.key === "ArrowDown") {
+        stop();
+        setActive((i) => Math.min(hits.length - 1, i + 1));
+      } else if (e.key === "ArrowUp") {
+        stop();
+        setActive((i) => Math.max(-1, i - 1));
+      } else if (e.key === "Escape") {
+        stop();
+        setClosed(true);
+      } else if (e.key === "Enter" && active >= 0 && hits[active]) {
+        stop();
+        onPick(hits[active].id);
+      }
+    };
+    input.addEventListener("keydown", onKey);
+    // The combobox's state, set on the input while this list is the one open.
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-controls", BUSINESS_LIST_ID);
+    if (active >= 0) input.setAttribute("aria-activedescendant", `${BUSINESS_LIST_ID}-${active}`);
+    else input.removeAttribute("aria-activedescendant");
+    return () => {
+      input.removeEventListener("keydown", onKey);
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    };
+  }, [open, hits, active, input, onPick]);
+
+  if (!open) return null;
+  const anchor = input.getBoundingClientRect();
+  return createPortal(
+    <div
+      {...stylex.props(s.box)}
+      style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <p {...stylex.props(s.head)}>
+        {hits[0] && hits[0].branches > 1 && !hits[0].whole
+          ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
+          : "Businesses"}
+      </p>
+      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label="Businesses" {...stylex.props(s.list)}>
+        {hits.map((h, i) => {
+          const [addr, ...rest] = h.sub.split(", ");
+          const where = [addr ? businessTitle(addr) : "", ...rest].filter(Boolean).join(", ");
+          return (
+            <li
+              key={h.id}
+              id={`${BUSINESS_LIST_ID}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              {...stylex.props(s.row, i === active && s.on)}
+              onMouseDown={() => onPick(h.id)}
+              onMouseEnter={() => setActive(i)}
+            >
+              <span {...stylex.props(s.name)}>{businessTitle(h.name)}</span>
+              <span {...stylex.props(s.where)}>{where}</span>
+              <span {...stylex.props(s.tag, (h.tag === "C" || h.tag === "X") && s.bad)}>{tagText(h.tag)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p {...stylex.props(s.foot)}>↵ open · ↑↓ choose · Esc close</p>
+    </div>,
+    document.body,
+  );
+}
+
+const enter = stylex.keyframes({
+  from: { opacity: 0, transform: "translateY(-4px)" },
+  to: { opacity: 1, transform: "none" },
+});
+
+const s = stylex.create({
+  box: {
+    position: "fixed",
+    zIndex: 50,
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    paddingTop: "6px",
+    animationName: enter,
+    animationDuration: motion.tooltip,
+    animationTimingFunction: motion.easeOut,
+  },
+  head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 6px", fontSize: t.xs, color: color.fg3 },
+  list: { listStyle: "none", margin: 0, padding: 0 },
+  row: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr) auto",
+    gap: "16px",
+    alignItems: "center",
+    minHeight: "34px",
+    paddingInline: "14px",
+    cursor: "pointer",
+  },
+  on: { backgroundColor: color.raise },
+  name: { fontSize: t.md, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  where: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  tag: { fontSize: t.xs, color: color.fg2, whiteSpace: "nowrap" },
+  bad: { color: color.danger },
+  foot: {
+    margin: 0,
+    marginTop: "4px",
+    paddingInline: "14px",
+    paddingBlock: "8px",
+    borderTop: `1px solid ${color.rule}`,
+    fontSize: t.xs,
+    color: color.fg3,
+  },
+});

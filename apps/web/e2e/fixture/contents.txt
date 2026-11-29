@@ -2,6 +2,15 @@ buildings/fixture/lots/301852.json
 buildings/fixture/owners/517.json
 buildings/fixture/places/tract/36047026900.json
 buildings/fixture/places/zip/11216.json
+businesses/55187524/detail/242.json
+businesses/55187524/detail/351.json
+businesses/55187524/detail/360.json
+businesses/55187524/index.json
+businesses/55187524/names/ba.json
+businesses/55187524/names/du.json
+businesses/55187524/names/fi.json
+businesses/55187524/names/ho.json
+businesses/55187524/names/to.json
 changelog.json
 cubes/311x/311x.nta.2020.series.e717ddf3.bin
 cubes/311x/311x.tract.2020.series.682f08f3.bin
@@ -135,6 +144,7 @@ manifests/bureau-of-fire-prevention-3/2026-11-29T0028Z-2c0cd9.json
 manifests/bureau-of-fire-prevention-active/2026-11-28T2321Z-3fbd6f.json
 manifests/bureau-of-fire-prevention/2026-11-28T2328Z-8b4328.json
 manifests/bus-pad-tracking/2026-11-28T2332Z-54d433.json
+manifests/businesses/fixture.json
 manifests/cannabis/2026-11-28T2252Z-300ae0.json
 manifests/capacity-projects-by-school/2026-11-28T2334Z-765204.json
 manifests/capital-grant-awards-2014/2026-11-28T2339Z-e9f867.json

@@ -5,6 +5,15 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 11:30 — Search for a business by its name
+
+- Type a restaurant or shop's name in ⌘K ("greenberg's bagels", "joes pizza health grade"). A chain such as Starbucks lists its locations; add a street or borough to pick one. The
+  name can be part of a word, with or without the apostrophe. Picking one opens its page: the health
+  grade, every inspection in the last three years with each violation in the Health Department's
+  words, and closures. Businesses DCWP licenses show their licenses, inspections and consumer
+  complaints. Each page links to its building, where the 311 complaints and violations are.
+- People are never named: DCWP licenses held by individuals and sole proprietors' names are left out.
+
 ## 2026-11-29 10:35 — Every home's pin in view
 
 - With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
