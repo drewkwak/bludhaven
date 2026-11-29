@@ -311,13 +311,13 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
                   <td {...stylex.props(s.td)}>{e.name}{e.scope !== "this tract" ? <span {...stylex.props(s.dimText)}> · {e.scope}</span> : null}</td>
                   <td {...stylex.props(s.td, s.v)}>{x != null ? count(x) : "–"}</td>
                   <td {...stylex.props(s.td, s.ratio, (shown >= 2 || shown <= 0.5) && s.ratioOn)} title={ty != null ? `Typical tract: ${count(Math.round(ty))}` : undefined}>{rt ?? ""}</td>
-                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} /></td>
+                  <td {...stylex.props(s.td, s.sp)}><Spark values={e.values} typical={e.typical} at={j} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter.</p> : null}
+        {events.some((e) => e.typical) ? <p {...stylex.props(s.mth)}>× is the count against the median tract the same year; 2× or more, or half or less, is brighter. The dotted line in each sparkline is that median tract.</p> : null}
       </div>
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Properties</span></h3>

@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:19 — Sparklines show the typical tract
+
+- In a tract's "Across datasets" list, each count's sparkline now carries the median tract as a
+  faint dotted line on the same scale, and a short tick at the map's year, so the "×" beside it
+  reads as a history: a restaurant block that was ordinary until 2021 and has run far above since.
+
 ## 2026-11-28 21:05 — The table draws its margins
 
 - The Table view starts each row with its map color (dotted when the change is within its margin,
