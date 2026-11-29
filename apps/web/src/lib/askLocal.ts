@@ -154,6 +154,20 @@ export function restaurantQuery(q: string, s: Pick<ViewSearch, "sel" | "focus">)
 export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
   ? { op: "rank", entities: [], time: { kind: "latest" }, norm: perHomeAsked(q) ? { kind: "per", denominator: "homes" } : { kind: "raw" }, measures: [{ dataset: "buildings", cat: "open" }] }
   : undefined);
+/**
+ * "Cheapest neighborhoods near Midtown with low crime": neighborhoods by median rent, near a place or
+ * in a borough, with crime when asked (features/place/AffordableRank reads the place and radius).
+ */
+export function affordableQuery(q: string): Query | undefined {
+  const s = q.toLowerCase();
+  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of)\b/.test(s)) return undefined;
+  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };
+}
+/** "Which neighborhoods are gentrifying?": the stated composite in lib/gentrify. */
+export const gentrifyQuery = (q: string): Query | undefined => (/\bgentrif\w*|\bgentrified\b/i.test(q) && !/\b(this|my|our)\b/i.test(q)
+  ? { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "rent" }, { dataset: "dobbisjobs", cat: "new-building" }, { dataset: "sales", cat: "median_price" }] }
+  : undefined);
 /** "What's the weirdest pattern in the data?": the city's strongest standouts (ADR 0018). Not "my" or "here": that is the profile. */
 export function strangeQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
@@ -193,6 +207,10 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (shq) return { kind: "query", query: shq };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
   if (pq) return { kind: "query", query: pq };
+  const gq = c.boot.root.datasets.rent ? gentrifyQuery(q) : undefined;
+  if (gq) return { kind: "query", query: gq };
+  const aq = c.boot.root.datasets.rent ? affordableQuery(q) : undefined;
+  if (aq) return { kind: "query", query: aq };
   const sq0 = c.boot.root.datasets.acs && c.boot.root.datasets.nypd ? safetyQuery(q) : undefined;
   if (sq0) return { kind: "query", query: sq0 };
   const tm = c.building && c.boot.root.datasets.landlords && c.boot.root.datasets.owners ? thisLandlordMeasure(q) : undefined;

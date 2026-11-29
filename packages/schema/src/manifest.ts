@@ -1,6 +1,7 @@
 // C4: manifests. One per dataset, plus a small root at pub/manifest.json that names the current
 // version of each. Paths inside manifests are relative to the pub/ root.
 import { Schema } from "effect";
+import { QUALITY_CHECKS, QUALITY_SEVERITIES } from "./quality";
 
 export const MANIFEST_SCHEMA_VERSION = 1;
 
@@ -54,6 +55,41 @@ export const MeasureMetaSchema = Schema.Struct({
   bias: Schema.optional(Schema.String),
 });
 
+const QualityLevel = Schema.Literals(["tract", "nta", "zip", "borough", "city"]);
+const Coded = Schema.Struct({ at: Schema.Number, share: Schema.Number, years: Schema.optional(Schema.Array(Schema.Number)) });
+
+/** C13 (packages/schema/src/quality.ts, ADR 0019): what the quality step found. Mirrors DatasetQuality. */
+export const DatasetQualitySchema = Schema.Struct({
+  version: Schema.Number,
+  checked_at: Schema.String,
+  latest: Schema.optional(Schema.String),
+  stale: Schema.optional(Schema.Boolean),
+  measures: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      topcoded: Schema.optional(Schema.Struct({ ...Coded.fields, uncapped: Schema.optional(Schema.String) })),
+      bottomcoded: Schema.optional(Coded),
+      sentinels: Schema.optional(Schema.Array(Schema.Number)),
+      min_denominator: Schema.optional(Schema.Struct({ per: Schema.Literals(["residents", "homes"]), n: Schema.Number })),
+      reliability: Schema.optional(Schema.Struct({ cv_max: Schema.Number, share_unreliable: Schema.Number })),
+      breaks: Schema.optional(Schema.Array(Schema.Struct({ year: Schema.Number, ratio: Schema.Number }))),
+      rank_levels: Schema.optional(Schema.Array(QualityLevel)),
+      held: Schema.optional(Schema.Record(Schema.String, Schema.Number)),
+    }),
+  ),
+  issues: Schema.Array(
+    Schema.Struct({
+      check: Schema.Literals(QUALITY_CHECKS),
+      severity: Schema.Literals(QUALITY_SEVERITIES),
+      measure: Schema.optional(Schema.String),
+      level: Schema.optional(QualityLevel),
+      year: Schema.optional(Schema.Number),
+      areas: Schema.optional(Schema.Array(Schema.String)),
+      summary: Schema.String,
+    }),
+  ),
+});
+
 export const DatasetManifest = Schema.Struct({
   schema_version: Schema.Literal(MANIFEST_SCHEMA_VERSION),
   dataset: Schema.String,
@@ -75,6 +111,8 @@ export const DatasetManifest = Schema.Struct({
   profiles: Schema.optional(Schema.String),
   /** C11: unit, grains, polarity, denominator, uncertainty and records for the dataset's measure. */
   measure: Schema.optional(MeasureMetaSchema),
+  /** C13: what the quality step found (caps, unreliable and held areas, breaks, staleness). */
+  quality: Schema.optional(DatasetQualitySchema),
   /** Small, inlinable facts for the landing brief. */
   headline: Schema.optional(Schema.Record(Schema.String, Schema.Any)),
   changes: Changes,

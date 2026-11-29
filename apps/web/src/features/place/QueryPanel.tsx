@@ -18,6 +18,8 @@ const StandoutsTop = lazy(() => import("./WorthKnowing").then((m) => ({ default:
 const ShareRank = lazy(() => import("./ShareRank").then((m) => ({ default: m.ShareRank })));
 const RestaurantList = lazy(() => import("./RestaurantList").then((m) => ({ default: m.RestaurantList })));
 const TopLots = lazy(() => import("./TopLots").then((m) => ({ default: m.TopLots })));
+const AffordableRank = lazy(() => import("./AffordableRank").then((m) => ({ default: m.AffordableRank })));
+const GentrifyRank = lazy(() => import("./GentrifyRank").then((m) => ({ default: m.GentrifyRank })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
 
 /** `ask` runs a follow-up question the way the command line does. */
@@ -26,12 +28,17 @@ export function QueryPanel({ query, q, boot, places, nav, ask }: { query: Query;
   const ds = m0 && "dataset" in m0 ? m0 : undefined;
   const area = profiled(query);
   const share = query.op === "rank" && ds?.dataset === "share" && ds.cat ? { base: ds.cat, cats: query.measures.slice(1).flatMap((m) => ("dataset" in m && m.dataset === ds.cat && m.cat ? [m.cat] : [])) } : undefined;
-  const multi = share ? undefined : multiRanked(query, q);
+  const m1 = query.measures[1];
+  const afford = query.op === "rank" && ds?.dataset === "rent" && !!m1 && "dataset" in m1 && m1.dataset === "nypd";
+  const gentrify = query.op === "rank" && ds?.dataset === "rent" && !!m1 && "dataset" in m1 && m1.dataset === "dobbisjobs";
+  const multi = share || afford || gentrify ? undefined : multiRanked(query, q);
   const net = query.op === "profile" && query.entities[0]?.kind === "network" ? query.entities[0].id : undefined;
   let el = null;
   if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;
   else if (net) el = <LandlordStanding key={net} id={net} measure={ds?.cat ?? "hpdviol"} boot={boot} />;
   else if (share?.cats.length) el = <ShareRank key={`${share.base}:${share.cats.join(",")}`} dataset={share.base} cats={share.cats} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (gentrify) el = <GentrifyRank boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (afford) el = <AffordableRank key={q} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (multi) el = <MultiRank key={`${multi.dir}:${multi.level}`} {...multi} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best")) {
     const e = query.entities[0];
