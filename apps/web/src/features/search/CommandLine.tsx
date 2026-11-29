@@ -99,6 +99,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, onPlace, onC
       return onPlace(a);
     }
     const p = parseQuestion(text, places);
+    // Places with no measure named ("Astoria vs Long Island City", "how has Bushwick changed since
+    // 2010") are about every dataset: Ask answers them (lib/askLocal), not the rent map.
+    const noMeasure = !p.patch.layers?.length && !/\b(rents?|prices?|costs?|\$)/i.test(text);
+    if (noMeasure && (p.compare || (p.place?.kind === "nta" && /\b(chang\w*|evolv\w*|transform\w*)\b/i.test(text)))) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
       trackQuestion("compare", text);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.

@@ -10,7 +10,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Ask "how has Bushwick changed since 2010" and the answer is a set of small lines: rent first, its
   typical tract against the city's after inflation, then every yearly record count the neighborhood
   has enough of, in order of how far its change strayed from the city's. A citywide rise doesn't read
-  as the neighborhood's own, and a row maps that dataset.
+  as the neighborhood's own, and a row maps that dataset. Typed into the command line, both this and
+  "Astoria vs Long Island City" now open these answers; naming rent still opens the rent map.
 
 ## 2026-11-28 23:16 — Two neighborhoods, side by side
 
