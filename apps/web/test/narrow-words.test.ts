@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { DATASET_INDEX } from "@bludhaven/catalog";
 import { CASES } from "../evals/ask/cases";
-import { NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
+import { findDatasets, NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
 import { looksJoined, shortlist } from "../src/ask/decide";
 
 const catalog = (narrow: boolean): AskCatalog => {
@@ -59,4 +59,10 @@ describe("everyday words for narrower record sets", () => {
     for (const q of ["rent in Kew Gardens", "evictions in Snapple Plaza", "crime near Union Square"])
       expect(shortlist(withWords, q).narrow.size).toBe(shortlist(without, q).narrow.size);
   });
+});
+
+test("a word a dataset owns beats a word that only appears in another's name", () => {
+  const found = findDatasets(withWords, "is joe's pizza clean", 3).map((d) => d.id);
+  expect(found[0]).toBe("restaurants");
+  expect(found.some((id) => /clean|truck|heat/i.test(id))).toBe(false);
 });
