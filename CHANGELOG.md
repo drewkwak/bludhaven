@@ -12,7 +12,18 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   borough, tract, neighborhood and ZIP. The city publishes no list of its own, so this one is
   marked community-mapped and incomplete.
 
+## 2026-11-29 11:00 — "Couldn't find that home"
 
+- A comparison link that names a home the city's files don't have now says so ("Couldn't find Lot
+  1999999999. This tax lot is not in the city's lot file.") and leaves it out, instead of comparing
+  an empty dossier. A link that names no home at all shows one address box and says what was wrong.
+
+## 2026-11-29 11:05 — A first visit says what this is
+
+- The side panel opens with a short "New here": every public record about a New York City place, on
+  one map, and four questions to try (a building, a report card, a map, a comparison). Click one and
+  the command line runs it. Hide puts it away for good in this browser.
+- "Brief" is now "What changed lately", and "Found" is "Patterns we found".
 ## 2026-11-29 10:40 — Every count on a building page opens its records
 
 - On a building page, click any record type in the strip (HPD violations, complaints, bedbugs, sales

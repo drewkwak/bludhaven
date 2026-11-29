@@ -31,7 +31,7 @@ export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined
       </ul>
       {w.also ? <p {...stylex.props(s.facts)}>Also found here: {w.also}</p> : null}
       <p {...stylex.props(s.note)}>
-        {w.level === "lot" ? `Compared per home with buildings in the same borough with about as many homes, built in the same era. ${NOTE}` : `Compared with every ${KIND[w.level]} in its borough, per home. ${NOTE}`}
+        {w.level === "lot" ? `Compared per home with buildings in the same borough with about as many homes, built in the same era. ${NOTE}` : `Compared with every ${KIND[w.level]} in its borough, per home. Homes here are the Census Bureau's count of housing units (ACS), which runs higher than the tax lot file's count of apartments. ${NOTE}`}
       </p>
     </section>
   );
