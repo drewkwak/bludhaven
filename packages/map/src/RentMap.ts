@@ -309,7 +309,7 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      const cam = this.camAt(e.point);
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
@@ -344,9 +344,10 @@ export class RentMap {
     });
     m.on("click", (e) => {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
-      const cam = this.camOn ? m.queryRenderedFeatures(e.point, { layers: ["camp"] })[0] : undefined;
+      const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
+      const cam = this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y } : null);
-      if (cam) return;
+      if (cam || this.camOnly) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
@@ -355,15 +356,38 @@ export class RentMap {
   }
 
   private camOn = false;
+  /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
+  private camOnly = false;
+
+  /** The camera pin nearest a point, within a finger's reach (QA-111: 6 px dots were hard to hit). */
+  private camAt(pt: maplibregl.Point, touch = false) {
+    if (!this.camOn) return undefined;
+    const r = touch ? 16 : 10;
+    const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["camp"] });
+    let best: (typeof hits)[number] | undefined;
+    let bd = Infinity;
+    for (const h of hits) {
+      const g = h.geometry as { type: string; coordinates: [number, number] };
+      if (g.type !== "Point") continue;
+      const p = this.map.project(g.coordinates);
+      const d = Math.hypot(p.x - pt.x, p.y - pt.y);
+      if (d <= r && d < bd) {
+        best = h;
+        bd = d;
+      }
+    }
+    return best;
+  }
 
   /**
    * Cameras over everything: wedges (from street zoom, faint) under 1 px-ringed pins, colored by
    * who runs each. null removes them.
    */
-  setCameras(c: CameraLayer | null) {
+  setCameras(c: CameraLayer | null, only = false) {
     if (!this.booted) return;
     const m = this.map;
     this.camOn = !!c;
+    this.camOnly = !!c && only;
     const empty = { type: "FeatureCollection" as const, features: [] };
     const color: unknown[] = ["match", ["get", "op"]];
     (c?.colors ?? []).forEach((x, i) => color.push(i, x));
@@ -386,7 +410,7 @@ export class RentMap {
         id: "camp", type: "circle", source: "camp",
         paint: {
           "circle-color": colorExpr,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 12, 3, 16, 5],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2, 12, 3.6, 16, 6],
           "circle-stroke-color": P.labelHalo, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
         },
       });

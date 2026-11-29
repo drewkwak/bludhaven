@@ -269,14 +269,20 @@ export const Stage = forwardRef<StageApi, {
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
-    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null);
+    m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
-  }, [cameras, ready]);
+  }, [cameras, ready, plain]);
   useEffect(() => {
     if (!cam) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setCam(null);
-    addEventListener("keydown", esc);
-    return () => removeEventListener("keydown", esc);
+    // Escape closes the card only; caught first and marked handled, so the command line doesn't
+    // also clear the question behind it.
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setCam(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
   }, [cam]);
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.

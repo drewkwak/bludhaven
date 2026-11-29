@@ -153,3 +153,19 @@ export function topNtas(by: Record<string, number[]>, places: Pick<Places, "nta"
     .sort((a, b) => b.n - a.n)
     .slice(0, k);
 }
+
+/** Cameras per maker over rows, most first; "Not recorded" and "unknown" fold into one line, last. */
+export function makersOf(set: CameraSet, rows: readonly CameraRow[]): { name: string; n: number }[] {
+  const by = new Map<string, number>();
+  for (const r of rows) {
+    const raw = set.makers[r[4]];
+    const name = !raw || /^(not recorded|unknown)$/i.test(raw) ? "Not recorded" : raw;
+    by.set(name, (by.get(name) ?? 0) + 1);
+  }
+  return [...by].map(([name, n]) => ({ name, n })).sort((a, b) => (a.name === "Not recorded" ? 1 : b.name === "Not recorded" ? -1 : b.n - a.n));
+}
+
+/** "Flock cameras", "deflock": the question names Flock Safety's readers. */
+export const asksFlock = (q: string) => /\b(de)?flock\b/i.test(q);
+/** "Surveillance cameras", "security cameras", "CCTV": wider than what the set maps. */
+export const asksAllCameras = (q: string) => /\b(surveillance|security|cctv)\b/i.test(q);
