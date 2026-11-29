@@ -5,6 +5,58 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 10:35 — Every home's pin in view
+
+- With three homes, the comparison map now zooms out far enough to show every home's pin and keeps
+  the pins in the strip below the verdict card instead of under it.
+
+## 2026-11-29 10:30 — No page scrolls sideways
+
+- Every page is now checked at laptop widths for content wider than its panel. On neighborhood pages,
+  the rent chart's last period label ("2020–24") hung past the panel's edge; the end labels now sit
+  inside the chart.
+## 2026-11-29 10:40 — Sunlight on a building, floor by floor
+
+- A building page's 3D view has a Sun switch. Drag the clock or play the day: walls in direct sun
+  light up and shadows from the real buildings around fall on the ground. Under the stage, each floor
+  shows when it gets sun and for how many hours, with a table by side of the building. Pick today,
+  the shortest day, the equinox or the longest day. Trees and awnings aren't in the data, so real
+  light is a little less than shown.
+
+## 2026-11-29 10:20 — The right distance between three homes
+
+- With three homes, the line under the map said "A to C · 1.1 km" but gave the distance from A to
+  B. It now gives the distance between the two homes on screen.
+
+## 2026-11-29 09:45 — A clicked count lands on that count
+
+- Clicking a building's count anywhere (a row in a comparison, a landlord's worst buildings, rats or
+  construction on the block, Worth knowing) opens the building page scrolled to that record type. Its
+  row is lit and the others step back, and a box above names the months it happened in, with a way
+  back.
+
+## 2026-11-29 09:50 — No more "Failed to fetch dynamically imported module"
+
+- A tab left open across a deploy keeps working: every build's code files stay available. If one
+  still fails to load, the page reloads once onto the new version, on the same view, instead of
+  showing an error.
+
+## 2026-11-29 10:05 — Three homes compared as three, and one count of open violations
+
+- Add a third home to a comparison and the verdict now covers all of them: which home reads better
+  than each of the others (or that none does), and every pair's score. Click a pair with A to see
+  it side by side. The new home is the one shown first, and the month-by-month records list every
+  home, not only the first two.
+- A building page gave two counts of open violations (12 in the report card, 13 under Still open).
+  Both now use HPD's live list of open violations, which is newer than the monthly records.
+- The street map's legend sits on its own plate, so a street name under it no longer runs through
+  "Same block".
+
+## 2026-11-29 09:35 — A building goes by the address you searched
+
+- Search "350 5th Ave" and the building page and the comparison now call it 350 5th Avenue, with
+  "Tax lot listed as 338 5th Avenue" underneath, instead of only the one address the tax lot file
+  gives the lot. An address compared by its tract says "Shown for Census tract 227".
 ## 2026-11-29 10:15 — Ask keeps its own words, and its machinery private
 
 - Ask no longer names the AI behind it anywhere on the page: not in the answer card, the steps it
@@ -46,6 +98,21 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The cheapest rent and lowest count classes are lifted, so those tracts no longer disappear into
   the background. Areas with no estimate are a softer gray.
 - The faintest text is brighter (about 8:1 against the panels).
+
+## 2026-11-29 08:48 — Questions the bar used to drop
+
+- Questions about "this building" or "my neighborhood" with nothing on screen now ask which one,
+  with a box to type the address or pick the neighborhood, and answer for it. They used to open a
+  citywide map.
+- When the data a question needs isn't published, Ask says which set is missing instead of opening a
+  map of something close to it.
+- Rankings per resident leave out neighborhoods that are parks, cemeteries, airports or Rikers
+  Island, and ZIP codes under 2,000 residents, so Rikers is no longer "safest" and the JFK ZIP no
+  longer has "the most ambulance calls".
+- "Where are new apartments being built?" no longer counts a demolition as 65,534 new homes, and
+  "failed inspection" citywide counts against every restaurant, not only the failing ones.
+- "What's unusual about Bushwick right now?" and "everything about Astoria" open that place's
+  profile.
 
 ## 2026-11-29 08:35 — The search bar shows what it understands
 

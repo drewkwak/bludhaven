@@ -23,6 +23,7 @@ import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
+import { lowerName } from "../../lib/lowerName";
 
 const NONE = "\u0000";
 const OF = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
@@ -35,7 +36,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const boot = useContext(BootContext);
   const details = useDetails();
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
-  const lower = /^[A-Z]{2,}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  const lower = lowerName(name);
   const lvl = level;
   const nta = lvl === "tract" ? places?.tract[id]?.[1] : undefined;
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
@@ -91,7 +92,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const rt = v != null ? ratioText(v, typical) : null;
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
-  const what = ev.catLabel ? `${lower} (${ev.catLabel.toLowerCase()})` : lower;
+  const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>

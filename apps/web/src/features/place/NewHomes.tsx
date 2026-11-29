@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../lib/data";
-import { projectName, projectStage, type HousingFile, type HousingRow } from "../../lib/projects";
+import { projectName, projectStage, signed16, type HousingFile, type HousingRow } from "../../lib/projects";
 import { pubJson } from "../../lib/pub";
 import { railScale } from "../../lib/rail";
 import type { Nav } from "../shell/Workspace";
@@ -22,17 +22,20 @@ const PROJECTS_SHOWN = 8;
 const PCOLS = "minmax(0,1fr) 72px";
 const st = stylex.create({ h: { margin: "14px 0 4px" }, wrap: { whiteSpace: "normal" } });
 const homes = (n: number) => `${count(n)} ${n === 1 ? "home" : "homes"}`;
-const val = (c: Cube, year: number, i: number, scale: number) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : v * scale; };
+const val = (c: Cube, year: number, i: number, scale: number, signed = false) => { const v = c.years.find((y) => y.year === year)?.value[i]; return v == null || v === NO_VALUE ? 0 : (signed ? signed16(v) : v) * scale; };
 
 export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const d = useAsync(async () => {
     const [m, pm] = await Promise.all([loadManifest(boot.root, boot.datasets, DS), loadManifest(boot.root, boot.datasets, "pluto")]);
-    // Net units when the build has them; else new-building jobs, counted.
-    const units = m?.cubes[`${DS}.nta.2020.net_units`];
+    // Units added minus units removed when the build has them (each ≥ 0, so demolitions count against);
+    // else the older net_units sum, read as signed; else new-building jobs, counted.
+    const add = m?.cubes[`${DS}.nta.2020.units_added`], rem = m?.cubes[`${DS}.nta.2020.units_removed`];
+    const units = add ?? m?.cubes[`${DS}.nta.2020.net_units`];
     const e = units ?? m?.cubes[`${DS}.nta.2020.new-building`];
     const path = e && (e.series.nominal ?? Object.values(e.series)[0]);
     if (!e || !path) return null;
-    const [ids, c] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+    const rp = add && rem ? rem.series.nominal ?? Object.values(rem.series)[0] : undefined;
+    const [ids, c, rc] = await Promise.all([loadIds(e.ids), loadCube(path), rp ? loadCube(rp) : null]);
     const now = new Date().getFullYear();
     const full = c.years.map((y) => y.year).filter((y) => y < now);
     const win = full.slice(-YEARS);
@@ -41,7 +44,7 @@ export function NewHomes({ boot, places, nav, ask }: { boot: Boot; places: Place
     const hy = homes?.c.years[homes.c.years.length - 1]?.year;
     const rows = ids.flatMap((id, i) => {
       if (!places?.nta[id]) return [];
-      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1), 0);
+      const n = win.reduce((a, y) => a + val(c, y, i, e.scale ?? 1, !add && !!units) - (rc && rem ? val(rc, y, i, rem.scale ?? 1) : 0), 0);
       const h = homes && hy != null ? val(homes.c, hy, homes.ids.indexOf(id), homes.scale) : 0;
       return n > 0 ? [{ id, n, per: h >= 500 ? (n * 1000) / h : null }] : [];
     }).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));

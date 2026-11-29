@@ -18,6 +18,7 @@ import { schoolsByNta, type SchoolsSet } from "../../lib/schools";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
+import { lowerName } from "../../lib/lowerName";
 
 const LABEL: Record<string, string> = {
   "nypd.felony": "Felonies", nypd: "Crime complaints", shootings: "Shootings", collisions: "Crashes",
@@ -66,7 +67,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
   // With columns beside the order, the name takes its own line so every column keeps its width.
   const stacked = besides.length > 0;
   const cols = !d ? undefined : stacked ? `20px repeat(${d.series.length}, minmax(0,1fr)) repeat(${besides.length}, 48px)` : `20px minmax(0,1fr) repeat(${d.series.length}, 72px)`;
-  const words = d?.series.map((x) => x.label.toLowerCase()) ?? [];
+  const words = d?.series.map((x) => lowerName(x.label)) ?? [];
   const headline = top && d ? (
     <>{name(top.id)} is the {safe} {ONE[level]} per resident on {list(words)} together{top.pcts.every((p) => (dir === "low" ? p <= 10 : p >= 90)) ? `, in the ${dir === "low" ? "lowest" : "highest"} tenth on every one.` : "."}</>
   ) : undefined;
@@ -78,7 +79,7 @@ export function MultiRank({ measures, dir, level, boot, places, nav, ask: run }:
       lede={d === undefined ? `Reading ${measures.length} datasets and the census…`
         : !d || !d.rows.length ? (d === null ? "Residents per place (the ACS set) aren't published yet, so places can't be ranked per resident." : "No place has every measure.")
         : `Ordered by the average of each ${ONE[level]}'s percentile on the ${words.length} measures, among ${d.rows.length} ${WORD[level]}. Each rail is every ${ONE[level]} in the city: ticks crowd where most sit, the notch is the median, the mark is this one.`}
-      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents (Midtown, airports, parks) read high. Counts are reports, not proof of crime or fault. Places under 500 residents are left out.${besides.length ? ` ${besides.join(" and ")} ${besides.length > 1 ? "are" : "is"} beside the order, not in it.${d.park ? " Park is the share of the neighborhood's land that is park." : ""}${d.bySchool ? " Schools counts the public elementary and middle schools in the neighborhood that score at or above schools serving similar students on ELA and math (DOE School Quality Reports); a family's zoned school may sit outside it." : ""}` : ""}` : undefined}
+      note={d?.rows.length ? `Rates are per resident, so places with many workers or visitors and few residents, like Midtown, read high; neighborhoods that are parks, cemeteries, airports or Rikers Island are left out. Counts are reports, not proof of crime or fault. Places under 500 residents are left out.${besides.length ? ` ${besides.join(" and ")} ${besides.length > 1 ? "are" : "is"} beside the order, not in it.${d.park ? " Park is the share of the neighborhood's land that is park." : ""}${d.bySchool ? " Schools counts the public elementary and middle schools in the neighborhood that score at or above schools serving similar students on ELA and math (DOE School Quality Reports); a family's zoned school may sit outside it." : ""}` : ""}` : undefined}
       next={top ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         { label: dir === "low" ? "Least safe instead" : "Safest instead", go: ask(`${dir === "low" ? "least safe" : "safest"} ${WORD[level]}`) },

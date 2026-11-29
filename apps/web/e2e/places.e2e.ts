@@ -36,6 +36,23 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   expect(errors).toEqual([]);
 });
 
+// The sun view (ADR 0023): the fixture block is laid out on the compass, so its sides are N, E, S and W.
+test("Sun shows which floors get direct sun through a day, and the clock moves it", async ({ page }) => {
+  const errors = await open(page, "/b/3018520001");
+  await page.getByRole("button", { name: "Sun" }).click();
+  await page.getByRole("button", { name: "Dec 21" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun.*Dec 21, shortest day · sun up about/ })).toBeVisible();
+  const clock = page.getByRole("slider", { name: "Time of day" });
+  await clock.fill("720");
+  await expect(page.getByRole("img", { name: /^Sun on 475 Tompkins Avenue: 475 Tompkins Avenue, 12:00 PM · sun 2\d° up in the south/ })).toBeVisible();
+  // One lane and one table row per floor of a five-storey building.
+  for (let f = 1; f <= 5; f++) await expect(page.getByRole("img", { name: new RegExp(`^Floor ${f}: `) })).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("South side");
+  await page.getByRole("button", { name: "3D" }).click();
+  await expect(page.getByRole("heading", { name: /Direct sun/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("the server-rendered HTML already holds the building's facts", async ({ request }) => {
   const html = await (await request.get("/b/3018520001")).text();
   expect(html).toContain("475 Tompkins Avenue");
@@ -55,6 +72,30 @@ test("an address picked in the command line opens its building page", async ({ p
   const option = page.getByRole("option", { name: /475 Tompkins Ave/ });
   await expect(option).toBeVisible();
   await option.click();
-  await expect(page).toHaveURL(/\/b\/3018520001$/);
+  // The picked address goes along, so the page can name the building by it.
+  await expect(page).toHaveURL(/\/b\/3018520001\?a=475(%20|\+)Tompkins/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("475 Tompkins Avenue");
+  // Same address as the lot's, so no "Tax lot listed as" line.
+  await expect(page.getByText(/Tax lot listed as/)).toHaveCount(0);
+});
+
+test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
+  await open(page, "/b/3018520001#lane-hpdcomp");
+  const box = page.getByRole("region", { name: "What you clicked: HPD complaints" });
+  await expect(box).toBeVisible();
+  await expect(box).toContainText(/HPD complaints: \d+ at this building in the twelve months/);
+  await expect(page.locator("#strip")).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
+  await box.getByRole("link", { name: "Show every record type" }).click();
+  await expect(box).toBeHidden();
+});
+
+test("on a narrower window the building page's columns stack instead of drawing over each other", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/b/3018520001");
+  const mid = await page.getByRole("region", { name: "Map" }).boundingBox();
+  const right = await page.getByRole("complementary", { name: "Connected records" }).boundingBox();
+  expect(mid && right).toBeTruthy();
+  expect(right!.y).toBeGreaterThanOrEqual(mid!.y + mid!.height - 1);
+  expect(right!.height).toBeGreaterThan(100);
 });

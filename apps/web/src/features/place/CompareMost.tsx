@@ -12,6 +12,7 @@ import type { AroundRow, RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
+import { lowerName } from "../../lib/lowerName";
 
 const ord = (n: number) => { const r = Math.round(n); return `${r}${r % 100 >= 11 && r % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][r % 10] ?? "th"}`; };
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
@@ -57,7 +58,7 @@ export function CompareMost({ ids, boot, places, nav, ask }: { ids: string[]; bo
     <Answer
       label="Where they differ most"
       kick={`Compare · ${ids.length} neighborhoods · every ranked dataset`}
-      headline={top && d ? <>{names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ")} differ most on {dsName(top.ds).toLowerCase()}: {names.map((n, i) => `${n} sits in the ${ord(top.pcts[i]!)} percentile`).join(", ")} of the city's neighborhoods.</> : `${names.join(" vs ")}`}
+      headline={top && d ? <>{names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ")} differ most on {lowerName(dsName(top.ds))}: {names.map((n, i) => `${n} sits in the ${ord(top.pcts[i]!)} percentile`).join(", ")} of the city's neighborhoods.</> : `${names.join(" vs ")}`}
       lede={d === undefined ? "Reading every dataset for each place…" : d === null ? "The profile index isn't published for these neighborhoods yet."
         : `Each place's percentile among all neighborhoods on each dataset (per home where the index has homes, else by count), the latest year; the datasets with the largest gaps come first. ${d.diffs.length ? "" : "No dataset separates them by 20 points or more."}`}
       note={d ? "A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance; counts follow population, so a bigger place ranks higher on most records. Rent is the median gross rent, with a margin of error the census publishes; a + means the census caps it there, so the true median is higher." : undefined}

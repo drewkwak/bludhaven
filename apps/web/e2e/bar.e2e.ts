@@ -1,0 +1,97 @@
+import { expect, test, type Page } from "@playwright/test";
+import { USEFUL } from "../evals/ask/useful";
+import { commandLine, mapReady, open } from "./helpers";
+
+// The fifty usefulness questions, typed into the ⌘K bar from the home page and sent with Enter, the
+// way a person asks them. Scoring the panels from queries sent straight to them once hid that the bar
+// opened citywide maps for half of these. Each question must open an answer: a panel, a building or
+// compare page, or Ask's own answer. Never a map of a loosely related dataset, and never Ask's
+// "nearest data" list. With no building or place on screen, "this building" and "my neighborhood"
+// ask which one.
+
+/** What opened after the question was sent. */
+async function outcome(page: Page) {
+  const url = new URL(page.url());
+  const panel = page.locator("section[aria-label]").filter({ has: page.locator("h2, p") });
+  const ask = page.getByRole("region", { name: "Answer" });
+  return {
+    path: url.pathname,
+    // A query panel, or the dossier's ranked list ("where is rent rising fastest").
+    query: url.searchParams.has("op") || url.searchParams.has("rank"),
+    panel: (await panel.count()) > 0 ? await panel.first().getAttribute("aria-label") : null,
+    ask: (await ask.count()) > 0 ? await ask.first().innerText() : null,
+  };
+}
+
+const PLACE = new Set([15, 25, 30, 46]);
+
+/**
+ * Known gaps, marked so they pass while broken and fail once fixed (remove the mark then).
+ * 40: "do evictions track rent increases?" opens a two-layer map with no answer; there is no relate panel yet.
+ */
+const KNOWN = new Set([40]);
+
+for (const u of USEFUL) {
+  test(`Q${u.n}: ${u.q}`, async ({ page }) => {
+    test.fail(KNOWN.has(u.n), "known gap");
+    await open(page, "/");
+    await mapReady(page);
+    await commandLine(page).fill(u.q);
+    await commandLine(page).press("Enter");
+    if (u.ctx === "building") {
+      await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
+      return;
+    }
+    if (PLACE.has(u.n)) {
+      await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeVisible();
+      return;
+    }
+    // A page, a query panel, or Ask's answer: whichever comes first.
+    await expect
+      .poll(
+        async () => {
+          const o = await outcome(page);
+          return o.path !== "/" || o.query || !!o.ask;
+        },
+        { timeout: 30_000, message: `${u.q} opened nothing` },
+      )
+      .toBe(true);
+    const o = await outcome(page);
+    expect(o.ask ?? "", `${u.q} fell to the nearest-data list`).not.toMatch(/Nearest data/i);
+    expect(o.path !== "/" || o.query || !!o.ask, `${u.q}: ${JSON.stringify(o)}`).toBe(true);
+  });
+}
+
+test("a building picked from the 'which building' panel answers the same question there", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Is this block in a flood zone?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("heading", { name: "Which building?" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Address" }).fill("475 Tompkins Ave");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  // The building page, or the home view for questions about its surroundings.
+  await expect(page).toHaveURL(/3018520001/);
+});
+
+test("a neighborhood picked from the 'which neighborhood' panel answers for it", async ({ page }) => {
+  await open(page, "/");
+  await mapReady(page);
+  await commandLine(page).fill("Is crime going up in my neighborhood?");
+  await commandLine(page).press("Enter");
+  await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Neighborhood" }).fill("Bushwick (East)");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Which neighborhood?" })).toBeHidden();
+  await expect
+    .poll(
+      () =>
+        new URL(page.url()).searchParams.has("op") ||
+        page
+          .getByRole("region", { name: "Answer" })
+          .count()
+          .then((n) => n > 0),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+});

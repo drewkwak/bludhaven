@@ -5,6 +5,7 @@ import { proseProblem } from "./guard";
 import { checkHeadline, parseSearch, serializeSearch, WHERE_CMPS, type Step, type ViewSearch, type WhereCmp } from "@bludhaven/schema";
 import { parseQuestion } from "../lib/parse";
 import type { AskCatalog, AskDataset } from "./catalog";
+import { lowerName } from "../lib/lowerName";
 
 export interface AskSpec {
   dataset: string;
@@ -232,6 +233,6 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   if (jb && spec.join!.cmp !== "vs") followups.push(`How do ${measure} and ${jMeasure} line up by tract?`);
   if (!spec.rank) followups.push(`Where in ${place?.kind === "borough" ? place.name : place ? BOROUGHS.find((b) => place.name.includes(b)) ?? "the city" : "the city"} is it highest?`);
   if (ds.kind === "rent" && s.lens === "amount") followups.push(`How has rent changed in ${where} since 2010?`);
-  if (ds.categories.length && !spec.cat) followups.push(`Only ${ds.categories[0]!.label.toLowerCase()} ${ds.noun} in ${where}`);
+  if (ds.categories.length && !spec.cat) followups.push(`Only ${lowerName(ds.categories[0]!.label)} ${ds.noun} in ${where}`);
   return { ok: true, search: serializeSearch(s), headline, assumptions, followups: followups.slice(0, 3) };
 }
