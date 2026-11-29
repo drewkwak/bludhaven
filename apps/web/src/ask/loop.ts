@@ -6,7 +6,7 @@ import { DATASETS } from "@bludhaven/catalog";
 import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, type AskSpec, type Compiled } from "./compile";
-import type { RunAI } from "./decide";
+import { ONE_UNIT, type RunAI } from "./decide";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
 export const SMALL_MODEL = "meta/muse-ember-1.0";
@@ -164,6 +164,7 @@ export interface DeepResult {
 
 /** Deep analysis: the same tools, ending in a report of several checked views. */
 export async function deepLoop(run: RunAI, cat: AskCatalog, q: string, model = SMALL_MODEL): Promise<DeepResult> {
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", calls: [], trace: ["It asks about one apartment, and no public data is per apartment"] };
   const tools = [...TOOLS.slice(0, 3), fn("report", "The finished analysis. Ends the turn.", {
     title: { type: "string" }, sections: { type: "array", items: SECTION, minItems: 1, maxItems: 5 },
     refusal: { type: "string", enum: [...REFUSALS] }, message: { type: "string" },

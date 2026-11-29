@@ -69,11 +69,36 @@ export function shortlist(cat: AskCatalog, q: string): { list: AskCatalog["datas
 /** Chinese, Japanese or Korean script: the local place parser only knows English names. */
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
+/** Words that relate one dataset to another ("near", "where", "vs"), and public housing, which is not a join. */
+const RELATE = /\b(near|nearby|next to|close to|around|where|with|vs\.?|versus|compared? (to|with)|correlat\w*)\b/i;
+const HOUSING = /\b(nycha|public housing|housing projects?)\b/i;
+
+/** Datasets the question names by their own words ("smoke shops", "evictions"), at most a few. */
+export function namedDatasets(cat: AskCatalog, q: string): string[] {
+  const t = ` ${q.toLowerCase().replace(/[^a-z0-9' ]+/g, " ")} `;
+  const hits: { id: string; at: number; len: number }[] = [];
+  for (const d of cat.datasets) for (const w of d.words) {
+    const at = w.length > 2 ? t.indexOf(` ${w}`) : -1;
+    if (at >= 0) hits.push({ id: d.id, at, len: w.length });
+  }
+  // "afford" inside "affordable housing" is the longer word's dataset, not rent.
+  const kept = hits.filter((h) => !hits.some((o) => o.id !== h.id && o.at === h.at && o.len > h.len));
+  return [...new Set(kept.map((h) => h.id))].slice(0, 4);
+}
+
+/** Two named datasets and a word relating them: a join, which only the small model fills in. */
+export const looksJoined = (cat: AskCatalog, q: string) => RELATE.test(q) && !HOUSING.test(q) && namedDatasets(cat, q).length >= 2;
+
+/** One apartment or unit ("apartment 4B", "unit 12", "apt #3F"): no public data is per apartment, ever. */
+export const ONE_UNIT = /\b(?:apt\.?|apartment|unit|suite|flat)\s*#?\s*(?=[a-z]?\d)[a-z0-9-]{1,6}\b/i;
+
 export async function decide(run: RunAI, cat: AskCatalog, q: string, previous?: string): Promise<Decision> {
+  if (ONE_UNIT.test(q)) return { refusal: "no_data", usage: { in: 0, out: 0 }, trace: ["It asks about one apartment, and no public data is per apartment"] };
   // A follow-up edits the current view ("show evictions instead"), and the decision model only reads
   // the new words, so it would drop the place. The small model sees the view and edits it.
   if (previous) return { unsure: "follow-up", usage: { in: 0, out: 0 }, trace: ["A follow-up, so Muse Ember edits the current view"] };
   if (CJK.test(q)) return { unsure: "non-Latin script", usage: { in: 0, out: 0 }, trace: ["Not in English letters, so the question went to Muse Ember"] };
+  if (looksJoined(cat, q)) return { unsure: "join words", usage: { in: 0, out: 0 }, trace: [`It names ${namedDatasets(cat, q).length} datasets and relates them, so Muse Ember fills in the join`] };
   const parsed = parseQuestion(q, cat.places);
   const datasets: Record<string, string> = {};
   const sl = shortlist(cat, q);

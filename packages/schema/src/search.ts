@@ -35,7 +35,8 @@ export type WhereCmp = (typeof WHERE_CMPS)[number];
  */
 export type Step =
   | { kind: "set"; set: SetId }
-  | { kind: "measure"; measure: "rent"; rel: Relation; ref: number }
+  /** measure "rent" measures rent; "layer" measures the primary dataset (shootings around NYCHA). */
+  | { kind: "measure"; measure: "rent" | "layer"; rel: Relation; ref: number }
   | { kind: "where"; dataset: string; cmp: WhereCmp; x?: string };
 
 const X_RE = /^[a-z0-9_-]{1,48}$/;
@@ -46,9 +47,9 @@ export function parseSteps(v: unknown): Step[] {
   for (const part of v.split("~").slice(0, 6)) {
     const [k, a, b, c] = part.split(".");
     if (k === "s" && (SETS as readonly string[]).includes(a ?? "")) out.push({ kind: "set", set: a as SetId });
-    else if (k === "m" && a === "rent" && (RELATIONS as readonly string[]).includes(b ?? "")) {
+    else if (k === "m" && (a === "rent" || a === "layer") && (RELATIONS as readonly string[]).includes(b ?? "")) {
       const ref = Number(c);
-      if (Number.isInteger(ref) && ref >= 0 && ref < out.length && out[ref]!.kind === "set") out.push({ kind: "measure", measure: "rent", rel: b as Relation, ref });
+      if (Number.isInteger(ref) && ref >= 0 && ref < out.length && out[ref]!.kind === "set") out.push({ kind: "measure", measure: a, rel: b as Relation, ref });
     } else if (k === "w" && LAYER_RE.test(a ?? "") && (WHERE_CMPS as readonly string[]).includes(b ?? "") && !out.some((x) => x.kind === "where")) {
       // One join per question: a second where step would be a three-way join the app does not draw.
       out.push({ kind: "where", dataset: a!, cmp: b as WhereCmp, ...(c && X_RE.test(c) ? { x: c } : {}) });

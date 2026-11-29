@@ -58,7 +58,7 @@ export function stepLabel(s: Step, steps: Step[]): string {
   if (s.kind === "where") return `Tracts ${whereLabel(s, s.dataset)}`;
   const ref = steps[s.ref];
   const name = ref?.kind === "set" ? (ref.set === "nycha" ? "NYCHA" : SET_NAMES[ref.set]) : "it";
-  return `Rent ${REL_WORDS[s.rel]} ${name}`;
+  return `${s.measure === "rent" ? "Rent" : "Measured"} ${REL_WORDS[s.rel]} ${name}`;
 }
 
 /** The last measure step, and the set it builds on. */

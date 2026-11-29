@@ -68,7 +68,21 @@ export function resolvePlace(cat: AskCatalog, phrase: string) {
   return p && p.kind !== "address" ? p : undefined;
 }
 
-export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
+const RENT_Q = /\b(rents?|rental|rented|renting)\b/i;
+const SALE_Q = /\b(sales?|sold|sell|buy|bought|purchase|condos?|co-?ops?|home prices?|property values?|assess\w*|valuations?)\b/i;
+const CHANGE_Q = /\b(rose|rise|risen|rising|grew|grow|growing|fell|fall|falling|drop\w*|chang\w*|increas\w*|decreas\w*|since|over time|trend\w*)\b/i;
+/** Sale prices, condo comparables and assessments read like rent to a model, but are not. */
+const SALE_LIKE = (id: string) => id === "sales" || /(^|-)(sales?|condo\w*|comparable\w*|assess\w*|valuation\w*)(-|$)/.test(id);
+
+/** A question that says rent, and nothing about sales, is answered with rent whatever was picked. */
+export function rentGuard(spec: AskSpec, q: string): AskSpec {
+  if (spec.join || !RENT_Q.test(q) || SALE_Q.test(q) || !SALE_LIKE(spec.dataset)) return spec;
+  const { cat: _c, ...rest } = spec;
+  return { ...rest, dataset: "rent", lens: CHANGE_Q.test(q) ? "change" : "amount" };
+}
+
+export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
+  const spec = cat.byId.has("rent") ? rentGuard(spec0, q) : spec0;
   const ds = cat.byId.get(spec.dataset);
   if (!ds) return { ok: false, error: `unknown dataset "${spec.dataset}"; use find_datasets` };
   if (spec.cat && !ds.categories.some((c) => c.key === spec.cat)) return { ok: false, error: `"${spec.cat}" is not a category of ${ds.id}; categories: ${ds.categories.map((c) => c.key).join(", ") || "none"}` };
@@ -91,8 +105,7 @@ export function compile(cat: AskCatalog, spec: AskSpec, q: string): Compiled {
   if (spec.nycha) {
     steps.push({ kind: "set", set: "nycha" });
     if (spec.nycha !== "only") {
-      if (ds.id !== "rent") return { ok: false, error: "only rent can be measured around NYCHA so far" };
-      steps.push({ kind: "measure", measure: "rent", rel: spec.nycha, ref: 0 });
+      steps.push({ kind: "measure", measure: ds.id === "rent" ? "rent" : "layer", rel: spec.nycha, ref: 0 });
     }
   }
   if (ds.id === "rent") {

@@ -104,6 +104,17 @@ describe("Ask-3 grading", () => {
     const run: RunAI = async () => ({ answers: { kind: { choice: "data", probabilities: { data: 0.9 } }, join: { choice: "two", probabilities: { two: 0.8 } }, dataset: { choice: "evictions", probabilities: { evictions: 0.9 } } }, usage: {} });
     expect((await decide(run, cat, "evictions where rent rose")).unsure).toContain("join");
   });
+  test("one apartment always refuses; a rent question never becomes sales", async () => {
+    const never: RunAI = async () => { throw new Error("no model should run"); };
+    expect((await decide(never, cat, "how much is the rent for apartment 4B at 120 Broadway")).refusal).toBe("no_data");
+    expect((await decide(never, cat, "rent in unit #12C", "q=rent")).refusal).toBe("no_data");
+    expect((await decide(never, cat, "rent in buildings with 4 units")).refusal).toBeUndefined();
+    const big: AskCatalog = { ...cat, byId: new Map([...cat.byId, ["dof-condominium-comparable-5", ds("dof-condominium-comparable-5", "count")], ["sales", ds("sales", "count")]]) };
+    const r = compile(big, { dataset: "dof-condominium-comparable-5", rank: "top", lens: "change" }, "where in Staten Island are rents highest");
+    expect(r.ok && grade(big, byQ("where in Staten Island are rents highest"), { search: r.search, headline: r.headline }).why.filter((w) => !w.startsWith("place"))).toEqual([]);
+    const s = compile(big, { dataset: "sales" }, "condo sales near rentals");
+    expect(s.ok && s.search.layers).toBe("sales,boro");
+  });
   test("a catalog over 255 datasets still fits the decision model, and its failure falls through", async () => {
     const many = [...datasets, ...Array.from({ length: 400 }, (_, i) => ds(`t2x${i}`, "count"))];
     const big: AskCatalog = { ...cat, datasets: many, byId: new Map(many.map((d) => [d.id, d])) };
