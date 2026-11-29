@@ -40,6 +40,8 @@ export const config = {
     pums: env("CENSUS_PUMS", "https://www2.census.gov/programs-surveys/acs/data/pums")!,
     /** Census geography relationship files (tract to PUMA). */
     relationships: env("CENSUS_RELATIONSHIPS", "https://www2.census.gov/geo/docs/maps-data/data")!,
+    /** The Census Data API (keyless at this volume), for older ACS vintages. */
+    api: env("CENSUS_API", "https://api.census.gov/data")!,
   },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:
