@@ -66,7 +66,7 @@ export function sentence(f: Pick<Finding, "kind" | "label" | "place" | "ratio" |
 export type Fresh = Omit<Finding, "id" | "status" | "first_seen" | "last_seen" | "text" | "caveat">;
 
 /** Tonight's passing findings, given last night's file: statuses, first-seen dates and retirements. */
-export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { approved: Set<string>; autopublish: boolean; today: string }): Finding[] {
+export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { approved: Set<string>; autopublish: boolean; today: string; /** Kinds whose scan did not run: kept as they were, not retired. */ skipped?: ReadonlySet<string> }): Finding[] {
   const before = new Map((prev?.findings ?? []).map((f) => [f.id, f]));
   const out: Finding[] = [];
   const seen = new Set<string>();
@@ -83,7 +83,9 @@ export function merge(fresh: Fresh[], prev: FindingsFile | undefined, opts: { ap
   // A published finding that no longer passes is retired with the reason; one still in review just drops.
   for (const p of prev?.findings ?? []) {
     if (seen.has(p.id)) continue;
-    if (p.status === "published") out.push({ ...p, status: "retired", retired_reason: `Did not hold on the data of ${opts.today}.` });
+    // A scan that could not run (no lot warehouse on this machine) says nothing about its findings.
+    if (opts.skipped?.has(p.kind) && p.status !== "retired") out.push({ ...p, status: p.status === "published" || opts.approved.has(p.id) ? "published" : "review" });
+    else if (p.status === "published") out.push({ ...p, status: "retired", retired_reason: `Did not hold on the data of ${opts.today}.` });
     else if (p.status === "retired") out.push(p);
   }
   const retired = out.filter((f) => f.status === "retired").sort((a, b) => b.last_seen.localeCompare(a.last_seen)).slice(200);
