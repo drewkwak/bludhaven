@@ -26,6 +26,8 @@ export interface PartMeta {
   snapshotYear?: number;
   /** Rows per year at the last pull: the fallback fingerprint when a source restamps every row. */
   yearCounts?: Record<string, number>;
+  /** The source's query revision at the last pull (PointSource.revision); a new one re-pulls every year. */
+  revision?: number;
   pulledAt: string;
 }
 
@@ -139,6 +141,8 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   const view = (await get(new URL(`${domainOf(p)}/api/views/${p.id}.json`), "json")) as { rowsUpdatedAt: number };
   const metaFile = `${dir}/meta.json`;
   const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as PartMeta) : undefined;
+  // A changed query (a new filter for impossible records) re-pulls everything once.
+  if ((s.revision ?? 0) !== (prev?.revision ?? 0)) opts = { ...opts, force: true };
   if (prev && prev.rowsUpdatedAt === view.rowsUpdatedAt && !opts.force) {
     log(`${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`);
     return prev;
@@ -185,6 +189,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     rowsUpdatedAt: view.rowsUpdatedAt, watermark, through, ...(counts ? { yearCounts: counts } : {}),
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
+    ...(s.revision ? { revision: s.revision } : {}),
     pulledAt: new Date().toISOString(),
   };
   await Bun.write(metaFile, JSON.stringify(meta, null, 1));
