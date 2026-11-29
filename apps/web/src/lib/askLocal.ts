@@ -117,6 +117,14 @@ export function intersectionQuery(q: string): Query | undefined {
   if (/\b(this|my|our)\b/.test(s) || !/\b(most|worst|dangerous|deadl|where|which|top)/.test(s)) return undefined;
   return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "intersections", cat: cyc ? "cyc" : ped ? "ped" : "severity" }] };
 }
+/** "Where do 311 complaints go unanswered longest?": average days to close, by neighborhood. */
+export function responseQuery(q: string): Query | undefined {
+  const s = q.toLowerCase();
+  if (!/\b311\b|\bcomplaints?\b|\brequests?\b/.test(s) || !/\b(unanswered|ignored|longest|slowest|fastest|take (the )?longest|response time|to close|closed|wait)/.test(s)) return undefined;
+  if (/\b(this|my|our)\b/.test(s)) return undefined;
+  const cat = /noise|loud/.test(s) ? "noise" : /heat|hot water/.test(s) ? "heat-hot-water" : /parking|driveway/.test(s) ? "illegal-parking" : /street|pothole/.test(s) ? "street-condition" : undefined;
+  return { op: "rank", entities: [], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "311x", cat: cat ? `days_open.${cat}` : "days_open" }] };
+}
 export const landlordQuery = (cat: string): Query => ({ op: "rank", entities: [], measures: [{ dataset: "landlords", cat }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } });
 
 /**
@@ -130,6 +138,8 @@ export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" 
   if (prof) return { kind: "query", query: prof };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  const rq = c.boot.root.datasets["311x"] ? responseQuery(q) : undefined;
+  if (rq) return { kind: "query", query: rq };
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
   if (xq) return { kind: "query", query: xq };
   const env = c.boot.root.datasets.environment ? environmentQuery(q) : undefined;

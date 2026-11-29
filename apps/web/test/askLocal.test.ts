@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -99,5 +99,13 @@ describe("intersectionQuery", () => {
     expect(intersectionQuery("Where are pedestrians hit most?")?.measures).toEqual([{ dataset: "intersections", cat: "ped" }]);
     expect(intersectionQuery("Where can I park my bike?")).toBeUndefined();
     expect(intersectionQuery("Does a new bike lane reduce crashes?")).toBeUndefined();
+  });
+});
+
+describe("responseQuery", () => {
+  test("311 time to close", () => {
+    expect(responseQuery("Where do 311 complaints go unanswered longest?")?.measures).toEqual([{ dataset: "311x", cat: "days_open" }]);
+    expect(responseQuery("Which neighborhoods wait longest for noise complaints to be closed?")?.measures).toEqual([{ dataset: "311x", cat: "days_open.noise" }]);
+    expect(responseQuery("Where are the most 311 complaints about noise?")).toBeUndefined();
   });
 });
