@@ -1,0 +1,67 @@
+// Which mark the map draws (ADR 0019), from what the measure is and nothing else, plus the hex
+// bins when the mark is hex. Workspace calls it once and hands the result to the stage and the
+// legend, so the two always agree.
+import { encodingOf, encodingsFor, uncertaintyOf, type DatasetManifest, type Encoding, type HexFile, type ViewSearch } from "@bludhaven/schema";
+import type { hexFeatures } from "@bludhaven/schema/hex";
+import { pubJson } from "./pub";
+import { headlineCube, loadManifest, useAsync } from "./data";
+import type { Boot } from "./boot";
+import type { EventFrame } from "./eventFrame";
+import type { Frame, Resolved } from "./view";
+
+export interface HexView {
+  key: string;
+  width: number;
+  period: string;
+  /** Cells with a count in the shown year, as GeoJSON with `v`. */
+  fc: ReturnType<typeof hexFeatures>;
+  breaks: number[];
+  /** Cells per class, for the legend's bars. */
+  classes: { k: number }[];
+}
+
+export interface EncodingView {
+  enc: Encoding;
+  /** Every mark this measure can take, best first ("areas" last). */
+  options: Encoding[];
+  hex?: HexView;
+}
+
+/** The manifest key of the hex file for a dataset view, if the dataset publishes one. */
+export const hexKey = (m: DatasetManifest | undefined, cat?: string): string | undefined => {
+  const files = m?.files ?? {};
+  const want = cat ? `hex.250.${cat}` : "hex.250";
+  return files[want] ? want : undefined;
+};
+
+const loadHex = (path: string) => pubJson<HexFile>(path);
+
+/** The rent cube carries margins, so rent is a survey estimate (uncertainty moe). */
+const rentHasMoe = (fr: Frame | undefined) => !!fr?.areas.some((a) => a.moe != null);
+
+export function useEncoding(boot: Boot, search: ViewSearch, r: Resolved | undefined, fr: Frame | undefined, ef: EventFrame | undefined): EncodingView {
+  const joined = false; // The two-variable renderer is not drawn yet; joins keep their split view.
+  const dsId = ef?.dataset;
+  const m = useAsync(dsId ? () => loadManifest(boot.root, boot.datasets, dsId) : null, [dsId]).data;
+  const dm = m?.dataset === dsId ? m : undefined;
+  const key = ef ? hexKey(dm, ef.cat) : undefined;
+  // EventFrame.unit is the measure's name; the cube says what kind of number it is.
+  const unit = (dm && headlineCube(dm)?.unit) ?? "count";
+  const input = ef
+    ? { unit, uncertainty: uncertaintyOf(unit, false), hex: !!key, change: !!ef.change, joined }
+    : { unit: "usd", uncertainty: uncertaintyOf("usd", rentHasMoe(fr)), hex: false, change: r?.lens !== "amount", joined };
+  const options = encodingsFor(input);
+  const enc = encodingOf({ ...input, ...(search.enc ? { asked: search.enc } : {}) });
+  const path = enc === "hex" && key ? m!.files![key]! : undefined;
+  const year = ef?.year, period = ef?.period ?? "";
+  // The cells and their math load only when the mark is hex, off the first view's bundle.
+  const hex = useAsync(path && key && year != null
+    ? async () => {
+        const [file, { hexView }] = await Promise.all([loadHex(path), import("./hexView")]);
+        return hexView(file, key, year, period);
+      }
+    : null, [path, year, period]).data;
+  if (enc !== "hex") return { enc, options };
+  return hex && hex.key === key ? { enc, options, hex } : { enc: "areas", options };
+}
+

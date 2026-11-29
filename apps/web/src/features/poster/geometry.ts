@@ -52,6 +52,8 @@ export interface PosterParams {
   breaks: number[];
   /** Borough lines on (the boro layer). */
   boro: boolean;
+  /** The margin fade on (ADR 0019). */
+  fade?: boolean;
 }
 
 export const tileSet = (t: { url: string; minzoom: number; maxzoom: number }, z: number): TileSet => ({
@@ -60,7 +62,7 @@ export const tileSet = (t: { url: string; minzoom: number; maxzoom: number }, z:
 });
 
 /** Bump when the drawing changes, so pictures kept at the edge under the old drawing are not served. */
-export const POSTER_VERSION = 1;
+export const POSTER_VERSION = 2;
 
 const PUB_PATH = /^(?!.*\.\.)[a-z0-9][a-z0-9_./-]*$/i;
 const TILES_PATH = /^tiles\/[a-z0-9-]+\.[0-9a-f]{8}$/;
@@ -80,6 +82,7 @@ export function posterSrc(p: PosterParams): string {
     lens: p.lens,
     br: p.breaks.map(num).join(","),
     ...(p.boro ? { bl: "1" } : {}),
+    ...(p.fade ? { fd: "1" } : {}),
   });
   return `/poster.svg?${q}`;
 }
@@ -104,5 +107,5 @@ export function parsePoster(q: URLSearchParams): PosterParams | undefined {
   if ((lens !== "amount" && lens !== "change") || breaks.length > 12 || breaks.some((b) => !Number.isFinite(b))) return undefined;
   const [w, s, e, n] = bounds as [number, number, number, number];
   if (!(w < e && s < n && e - w < 2 && n - s < 2)) return undefined;
-  return { z, bounds: [w, s, e, n], area, land, ids, cur, ...(base ? { base } : {}), lens, breaks, boro: q.get("bl") === "1" };
+  return { z, bounds: [w, s, e, n], area, land, ids, cur, ...(base ? { base } : {}), lens, breaks, boro: q.get("bl") === "1", ...(q.get("fd") === "1" ? { fade: true } : {}) };
 }

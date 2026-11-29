@@ -2,6 +2,8 @@
 // the first view shows the map at once and the live map can take over with nothing moving.
 // Pure: tiles and classes in, markup out. The server reads the inputs (poster.server.ts).
 import palettes from "@bludhaven/ui/palettes.json";
+import { fadeOf } from "@bludhaven/schema/encoding";
+import { fadeRamp } from "@bludhaven/map/fade";
 import type { Frame } from "../../lib/view";
 import { TILE_PX, UNITS, type Box } from "./geometry";
 import type { MvtLayer } from "./mvt";
@@ -22,6 +24,8 @@ export interface PosterInput {
   frame: Frame;
   lens: "amount" | "change";
   boro: boolean;
+  /** The margin fade (ADR 0019): each class mixed toward neutral by its estimate's CV, as RentMap does. */
+  fade?: boolean;
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -86,6 +90,7 @@ export function drawPoster(inp: PosterInput): string {
   const { z, box, frame, lens } = inp;
   const ramp = lens === "change" ? P.change : P.amount;
   const lit = ramp.map(litColor);
+  const litFade = fadeRamp(ramp, P.neutral).map(litColor);
   const litNeutral = litColor(P.neutral);
   const litNoData = litColor(P.noData);
   const index = new Map(frame.ids.map((id, i) => [id, i]));
@@ -149,7 +154,8 @@ export function drawPoster(inp: PosterInput): string {
       else {
         const wm = lens === "change" && a.change != null && !a.clear;
         const patterns = [wm && "d", a.top && "l", a.k < 0 && "h"].filter((x): x is "d" | "l" | "h" => !!x);
-        g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (lit[a.k] ?? litNoData), patterns };
+        const cls = inp.fade && a.k >= 0 ? litFade[a.k * 4 + fadeOf(a.value, a.moe)] : lit[a.k];
+        g = { fill: wm ? litNeutral : a.k < 0 ? litNoData : (cls ?? litNoData), patterns };
       }
       const key = g.fill + g.patterns.join("");
       let gr = groups.get(key);

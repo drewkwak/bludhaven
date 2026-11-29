@@ -14,6 +14,9 @@ import type { EventFrame } from "../../lib/eventFrame";
 import { Link } from "@bludhaven/ui";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
+import type { EncodingView } from "../../lib/encoding";
+import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
+import { hexRamp, mixHex } from "@bludhaven/map/fade";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -27,9 +30,12 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame }: {
-  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, eventFrame, encoding }: {
+  r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame; encoding?: EncodingView;
 }) {
+  const enc = encoding?.enc ?? "areas";
+  const hex = enc === "hex" ? encoding?.hex : undefined;
+  const fade = enc === "fade" && !eventFrame;
   const [open, setOpen] = useState(false);
   const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
@@ -44,16 +50,18 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
   if (ov) sub += ". Shown in gray under the rings";
   if (search.relief) sub += ". Height, same value";
+  if (fade) sub += ". Faded where the survey's margin is wide";
 
   if (eventFrame) {
     const ch = eventFrame.change;
-    const cols = ch ? palettes.dark.change : palettes.dark.count;
+    const cols = ch ? palettes.dark.change : hex ? hexRamp() : palettes.dark.count;
     const info = details?.[eventFrame.dataset];
     const full = eventFrame.fullYears.filter((y) => y < eventFrame.year);
     // Five years back by default, but never a pandemic year: 2020 and 2021 counts were unusually low.
     const back = eventFrame.year - 5 === 2020 || eventFrame.year - 5 === 2021 ? 2019 : eventFrame.year - 5;
     const base = ch?.from ?? (full.includes(back) ? back : full[0]);
     const per = eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract";
+    const breaks = hex ? hex.breaks : eventFrame.frame.breaks;
     return (
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
@@ -74,19 +82,20 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           </span>
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+              : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
               : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>
-          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
+          <Bars areas={hex ? hex.classes : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
             <span {...stylex.props(s.gapCell)} />
             <span {...stylex.props(s.cell, s.none)} title={ch ? "None in either year" : "None"} />
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
-          {eventFrame.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === eventFrame.frame.breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
+          {breaks.map((b, i) => (
+            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
         </div>
         <div {...stylex.props(s.src)}>
@@ -152,8 +161,16 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           <span aria-hidden="true" {...stylex.props(s.q)}>?</span>What is this number?
         </button>
       </div>
-      {keys.length ? (
+      {keys.length || fade ? (
         <div {...stylex.props(s.keys)} aria-label="Also on the map">
+          {fade ? (
+            <span {...stylex.props(s.nc)} title="How sure each estimate is: its 90% margin of error over 1.645, as a share of the value (the coefficient of variation). Under 12% is reliable.">
+              <span aria-hidden="true" {...stylex.props(s.fadeKey)}>
+                {FADE_MIX.map((m, i) => <i key={i} {...stylex.props(s.fadeCell)} style={{ backgroundColor: mixHex(cols[5]!, palettes.dark.neutral, m) }} />)}
+              </span>
+              {FADE_LABELS[0]} to {FADE_LABELS[3].toLowerCase()}: faded where the margin is wide
+            </span>
+          ) : null}
           {keys.map((k) => (
             <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
@@ -184,7 +201,6 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
 }
 
 const WORD = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
-
 /**
  * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
  * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.
@@ -265,6 +281,8 @@ const s = stylex.create({
   },
   segOn: { color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.rule2, ":hover": color.rule2 } },
   titleRow: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 },
+  fadeKey: { display: "inline-flex", gap: "1px" },
+  fadeCell: { width: "8px", height: "10px", display: "block" },
   select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pop: {

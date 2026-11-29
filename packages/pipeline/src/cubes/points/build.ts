@@ -12,7 +12,7 @@
 //     all-category cube also gets per-year slices, like the event datasets.
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
-import { CubeFlag, encodeCube } from "@bludhaven/schema";
+import { binHex, CubeFlag, encodeCube } from "@bludhaven/schema";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -25,6 +25,9 @@ import { POINT_SOURCES, type Loc, type PointSource } from "../../sources/points/
 
 /** ISO dates and watermarks sort as text; the last one is the latest. */
 const latest = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Hex cell width in ground metres (ADR 0019). */
+const HEX_WIDTH = 250;
 
 const LEVELS = [
   { level: "tract", tiles: "tract-2020", col: "tract" },
@@ -261,6 +264,23 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     }
   }
 
+  // Hex bins (ADR 0019): every located event into equal 250 m cells, one count per year, for the
+  // headline measure and each kept category. ZIP-only sources have no point to bin.
+  const files: Record<string, string> = {};
+  if (s.loc.kind !== "zip" && sums.includes(primary)) {
+    const pts = await d.all<{ lat: number; lon: number; k: string; y: number; n: number }>(`SELECT round(lat, 5) lat, round(lon, 5) lon, k, y, sum(n_${primary})::DOUBLE n
+      FROM ev JOIN catmap USING (c) WHERE lat BETWEEN 40.4 AND 41.0 AND lon BETWEEN -74.3 AND -73.6 AND n_${primary} > 0 GROUP BY ALL`);
+    const yi = new Map(years.map((y, i) => [y, i]));
+    const periods = years.map(String);
+    const rows = (k: string | null) => pts.filter((p) => k === null || p.k === k).map((p) => [p.lon, p.lat, p.n, yi.get(Number(p.y)) ?? -1] as [number, number, number, number]);
+    for (const k of [null, ...catList.map((c) => c.key)]) {
+      const hex = binHex(rows(k), HEX_WIDTH, periods);
+      if (!hex.cells.length) continue;
+      const key = k ? `hex.${HEX_WIDTH}.${k}` : `hex.${HEX_WIDTH}`;
+      files[key] = await putHashed(store, `cubes/${s.dataset}`, `${s.dataset}.${key}`, "json", JSON.stringify(hex));
+    }
+  }
+
   const prev = await (async () => {
     const root = J(await store.get(PUB + "manifest.json"));
     return root.datasets[s.dataset];
@@ -274,6 +294,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
     years: Object.fromEntries(levels.map((L) => [L.level, years])),
     breaks,
     cubes,
+    ...(Object.keys(files).length ? { files } : {}),
     headline: {
       city: { years, values: lane(primary, null) },
       measures: Object.fromEntries(measures.map((m) => [m, { unit: unitOf(m), values: lane(m, null) }])),
