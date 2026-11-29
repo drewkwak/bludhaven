@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 12:00 — Building records stay current
+
+- The named records behind a building's counts (violations, complaints, evictions, sales and the
+  rest) now refresh every day: this year's records daily, the three years before weekly. A day's
+  update uploads only the blocks whose records changed.
+
 ## 2026-11-29 09:55 — Rankings without rail yards, and "why" answered
 
 - "Most expensive neighborhoods" and other neighborhood rankings leave out areas the city marks as
