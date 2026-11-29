@@ -61,6 +61,14 @@ export interface Deployment {
   accessAud?: string;
 }
 
+/**
+ * Request traces (Workers Observability): staging records every request, so each Ask shows where its
+ * time went (the model, D1, R2, the ledger). Query strings are dropped from the recorded URLs, since a
+ * question can ride in ?q=. Production and self-hosted deploys stay untraced until chosen.
+ */
+export const observability = (d: Deployment) =>
+  d.suffix === "-staging" ? { observability: { traces: { enabled: true, head_sampling_rate: 1, persist: true }, redact_query_string: true } } : {};
+
 export function deploymentFromEnv(): Deployment | undefined {
   const bucket = env("R2_BUCKET");
   if (!bucket) return undefined;
@@ -108,6 +116,7 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     ...(d.accountId ? { account_id: d.accountId } : {}),
     // One public address: with a custom domain the workers.dev copy would be a second origin.
     workers_dev: !d.customDomain,
+    ...observability(d),
     ...(d.customDomain ? { routes: [{ pattern: d.customDomain, custom_domain: true }] } : {}),
     vars: {
       ...(base.vars as object),
@@ -157,6 +166,7 @@ export function tilesConfig(base: Record<string, unknown>, d: Deployment) {
     name: tilesName(base, d),
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: true,
+    ...observability(d),
     r2_buckets: [{ binding: "PUB", bucket_name: d.bucket }],
   };
 }

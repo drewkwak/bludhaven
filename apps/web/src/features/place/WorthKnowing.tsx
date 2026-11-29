@@ -1,0 +1,72 @@
+// Worth knowing (ADR 0018, ADR 0015 "Worth knowing"): after whatever was asked, up to three things
+// about the place nobody asked for, from its nightly standouts file. It shows even when it cuts
+// against the answer above it, and shows nothing when nothing clears the bar. Each one opens the
+// map of that measure with the place selected, where the records behind the count are.
+import { useEffect } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { motion } from "@bludhaven/ui/tokens/motion.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { LayerId, StandoutLevel } from "@bludhaven/schema";
+import type { Boot } from "../../lib/boot";
+import { useAsync } from "../../lib/data";
+import { loadStandouts, shownOf, standoutFacts, standoutSentence } from "../../lib/standouts";
+import { track } from "../analytics/lazy";
+import type { Nav } from "../shell/Workspace";
+
+/**
+ * `skip` leaves out datasets the view already shows; `lead` is the sentence that ties the block
+ * to the answer ("Forest Hills ranks first on what you asked. Also true of it:").
+ */
+export function WorthKnowing({ level, id, name, boot, nav, skip, lead }: { level: StandoutLevel; id: string; name?: string; boot: Boot; nav: Nav; skip?: ReadonlySet<string>; lead?: string }) {
+  const a = useAsync(() => loadStandouts(boot.root, boot.datasets, level, id), [level, id]).data;
+  const items = shownOf(a, skip);
+  const key = items.map((s) => s.m).join(",");
+  useEffect(() => { for (const s of items) track("worth", `shown:${s.m}`); }, [key]);
+  if (!items.length) return null;
+  const open = (m: string) => {
+    track("worth", `open:${m}`);
+    const [dataset, cat] = m.split(".");
+    nav({ layers: [dataset as LayerId, "boro"], ...(cat ? { cat } : { cat: undefined }), sel: [`${level}:${id}`], level, rank: undefined, steps: [], query: undefined }, { push: true });
+  };
+  return (
+    <aside aria-label={`Worth knowing about ${name ?? "this place"}`} {...stylex.props(s.box)}>
+      <p {...stylex.props(s.kick)}>Worth knowing</p>
+      {lead ? <p {...stylex.props(s.lead)}>{lead}</p> : null}
+      <ul {...stylex.props(s.list)}>
+        {items.map((x) => (
+          <li key={x.m}>
+            <button type="button" onClick={() => open(x.m)} {...stylex.props(s.item)}>
+              <span {...stylex.props(s.text)}>{standoutSentence(x, level)}</span>
+              <span {...stylex.props(s.facts)}>{standoutFacts(x)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {a?.breaks.length ? <p {...stylex.props(s.facts)}>Also found here: {a.breaks[0]!.text}</p> : null}
+      <p {...stylex.props(s.note)}>Compared with every {level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"} in its borough, per home. Counts are records, not conditions: more inspections can mean more attention.</p>
+    </aside>
+  );
+}
+
+const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+
+const s = stylex.create({
+  box: {
+    marginTop: "12px", paddingBlock: "10px", paddingInline: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, borderRadius: "4px",
+    display: "grid", rowGap: "6px", animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
+  },
+  kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
+  lead: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  item: {
+    display: "grid", rowGap: "2px", inlineSize: "100%", textAlign: "start", font: "inherit", cursor: "pointer", color: color.fg,
+    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  text: { fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },
+  facts: { margin: 0, fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
+  note: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
+});

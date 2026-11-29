@@ -65,3 +65,12 @@ test("ASK_SUPPORT_URL must be an https link, since visitors open it", () => {
   expect(() => httpsUrl("http://buy.stripe.com/abc")).toThrow();
   expect(() => httpsUrl("javascript:alert(1)")).toThrow();
 });
+
+test("staging traces every request with query strings dropped; other deploys are untraced", () => {
+  const staging = { ...d, suffix: "-staging" };
+  for (const c of [webConfig(web, tiles, staging), tilesConfig(tiles, staging)] as Record<string, any>[]) {
+    expect(c.observability).toEqual({ traces: { enabled: true, head_sampling_rate: 1, persist: true }, redact_query_string: true });
+  }
+  expect((webConfig(web, tiles, d) as Record<string, unknown>).observability).toBeUndefined();
+  expect((webConfig(web, tiles, { ...d, suffix: "" }) as Record<string, unknown>).observability).toBeUndefined();
+});
