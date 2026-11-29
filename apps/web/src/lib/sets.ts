@@ -49,7 +49,8 @@ export function whereLabel(s: Extract<Step, { kind: "where" }>, name: string): s
       : s.cmp === "bottom" ? (ch ? "where rent rose the least" : "with the lowest rent")
         : `compared with ${ch ? "rent change" : "rent"}`;
   }
-  const n = name.toLowerCase();
+  // The category ("tobacco-retail-dealer") is part of what picks the areas, so it is named too.
+  const n = `${name.toLowerCase()}${s.x ? ` (${s.x.replace(/-/g, " ")})` : ""}`;
   return s.cmp === "top" ? `with the most ${n}` : s.cmp === "bottom" ? `with the fewest ${n}` : s.cmp === "any" ? `with any ${n}` : s.cmp === "none" ? `with no ${n}` : `compared with ${n}`;
 }
 

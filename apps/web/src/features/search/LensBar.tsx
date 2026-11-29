@@ -146,7 +146,7 @@ function StepChip({ i, step, steps, go }: { i: number; step: Step; steps: Step[]
     const name = step.dataset === "rent" ? "rent" : LAYER_INFO[step.dataset]?.name ?? step.dataset;
     const cmps = WHERE_CMPS.filter((c) => step.dataset !== "rent" || (c !== "any" && c !== "none"));
     return (
-      <Chip k="Tracts" label={whereLabel(step, name)}
+      <Chip k="Areas" label={whereLabel(step, name)}
         sections={() => [{ title: "Which tracts", items: cmps.map((cmp) => {
           const l = whereLabel({ ...step, cmp }, name);
           return { key: cmp, label: l[0]!.toUpperCase() + l.slice(1), on: step.cmp === cmp, run: () => go({ steps: steps.map((x, j) => (j === i ? { ...step, cmp } : x)) }) };

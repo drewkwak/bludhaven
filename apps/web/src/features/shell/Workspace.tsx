@@ -34,6 +34,8 @@ import { askQuestion, slotValues } from "../../lib/ask";
 import { recordStep } from "../../lib/casefile";
 import { bblForBin, type Building } from "../../lib/building";
 
+const areaWord = (l: string, plural = false) => (l === "nta" ? "neighborhood" : l === "zip" ? "ZIP code" : "tract") + (plural ? "s" : "");
+
 export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean }) => void;
 
 export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearch; nav: Nav }) {
@@ -177,8 +179,8 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   const caption = !r ? undefined
     : join && joined
       ? join.cmp === "vs"
-        ? `Colored by ${primaryWord}. The dossier sets it against ${joinName.toLowerCase()}, tract by tract.${focus ? ` Gray: outside ${focus.name}.` : ""}`
-        : `Lit: ${joined.inN.toLocaleString("en-US")} ${joined.level === "nta" ? "neighborhoods" : "tracts"} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${joined.level === "nta" ? "neighborhood" : "tract"}.`
+        ? `Colored by ${primaryWord}. The dossier sets it against ${second?.label ?? joinName.toLowerCase()}, ${areaWord(joined.level)} by ${areaWord(joined.level)}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : evFrame && evName
       ? `${evName}${evFrame.catLabel ? ` (${evFrame.catLabel.toLowerCase()})` : ""}, ${evFrame.period}: count per ${evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} tracts with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""} Darker blue is fewer, lighter is more.`
     : measure && stepTracts
