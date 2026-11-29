@@ -22,6 +22,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - These read the projects and transit data from the next data build; until it lands, each answer
   shows what it showed before.
 
+## 2026-11-28 22:20 — Owner networks: the proof sheet
+
+- A landlord network's page now answers "why are these lots one landlord?" with a proof sheet: a
+  row per lot, a column per link (a shared office, an officer, an owner name, a nominal deed), and a
+  filled cell for each public record that links them. Hover a column to light its lots on the map.
+- The network's map draws its lots on every tax lot in the city, framed to the network.
+- Nominal ACRIS deeds between two companies (for $100 or less) now link their buildings.
+
 ## 2026-11-29 05:50 — Restaurant closures as a history; parks and schools for families
 
 - "Which restaurants have been closed by the health department?" now lists every restaurant closed

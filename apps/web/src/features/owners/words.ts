@@ -19,6 +19,21 @@ export function keyChip(k: NetworkKey) {
   return "officer, name withheld";
 }
 
+/**
+ * Column heads for the proof sheet, one per key in order: "Office", "Officer A", "Kew Gardens
+ * Hills", "Deed". People and withheld addresses are numbered, never named.
+ */
+export function keyHeads(keys: NetworkKey[]) {
+  let people = 0, offices = 0;
+  return keys.map((k) => {
+    if (k.k === "person") return `Officer ${String.fromCharCode(65 + Math.min(25, people++))}`;
+    if (k.k === "addr" && !k.label) return offices++ ? `Office ${offices}` : "Office";
+    if (k.k === "addr") return prettyAddress(k.label!) ?? "Office";
+    if (k.k === "deed") return "Deed";
+    return k.label ? prettyOwner(k.label).replace(/,?\s+(L\.?L\.?C\.?|INC\.?|CORP\.?|LP)$/i, "") : "Owner";
+  });
+}
+
 /** "Acme Management LLC" or "the office at 185 Madison Avenue". */
 export function networkTitle(name: string, office: boolean) {
   return office ? `Office at ${prettyAddress(name)}` : prettyOwner(name);
