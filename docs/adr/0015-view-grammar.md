@@ -164,6 +164,16 @@ The headline is a template per operation with slots, as today. The decision mode
 question into op, measures and places. That is a choice among fixed options, so it stays cheap,
 and Muse Ember fills in only what it could not. Nothing outside the Query reaches the screen.
 
+### Worth knowing
+
+Every view (profile, compare, rank, the building page and Ask's answers) ends with a layer the
+Query did not ask for: up to three standouts (C12, ADR 0018) for the places on screen. A standout
+is a measure where the place is both extreme and reliably so against its borough, scored for how
+much it matters to someone who lives there. It shows even when it cuts against the headline ("A
+beats B on everything you asked, but A's tract has the borough's highest rate of X"), links to the
+records, and is absent when nothing clears the bar. It is computed each night for every place and
+every published count, so no view, question or measure needs a rule of its own.
+
 ### Rendering
 
 A renderer is picked by `(op, entity count, measure count, unit)` and nothing else. All numbers are

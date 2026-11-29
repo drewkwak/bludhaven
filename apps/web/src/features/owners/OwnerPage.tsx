@@ -31,7 +31,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       <b {...stylex.props(ps.b)}>{count(f.n)}</b> tax lots with <b {...stylex.props(ps.b)}>{count(f.units)}</b> homes
       {where.length ? ` in ${where.length === 1 ? where[0] : `${where.slice(0, -1).join(", ")} and ${where[where.length - 1]}`}` : ""}
       {f.orgs.length > 1 ? <>, under <b {...stylex.props(ps.b)}>{count(f.orgs.length)}</b> owner names</> : null}.
-      {linked ? ` They are joined by ${linked} on HPD registrations.` : ""}
+      {linked ? ` They are joined by ${linked}, on HPD registrations${f.keys.some((k) => k.k === "deed") ? " and ACRIS deeds" : ""}.` : ""}
       {biggest?.[2] ? ` The largest is ${prettyAddress(biggest[1]) ?? formatBbl(biggest[0])}, with ${count(biggest[2])} homes.` : ""}
     </>
   );
@@ -50,7 +50,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
         <>
           <Footprint v={v} hover={hover} />
           <Section title="Lots" aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)}` : `${count(f.n)}`} id="lots"
-            caption="Each lot with the keys that link it to the rest. An owner name links lots registered or recorded under the same name; a business address links lots whose owners give the same office; an officer links lots where the same person, at the same address, signs for the owner. Names of people are never shown.">
+            caption="Each lot with the keys that link it to the rest. An owner name links lots registered or recorded under the same name; a business address links lots whose owners give the same office; an officer links lots where the same person, at the same address, signs for the owner; a deed links two companies when one deeded a lot to the other for $100 or less. Names of people are never shown.">
             <ol {...stylex.props(s.ledger)}>
               {f.lots.slice(0, shown).map(([b, a, u, via, org], i) => (
                 <li key={b} {...stylex.props(s.lot, i > 0 && s.ruled)} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
@@ -82,9 +82,9 @@ export function OwnerPage({ v }: { v: NetworkView }) {
             {f.orgs.length > 15 ? <p {...stylex.props(s.more)}>and {count(f.orgs.length - 15)} more</p> : null}
           </Section>
           <Section title="What links them" id="keys" caption="Keys that join two or more of these lots. A business address that may be someone's home is withheld, and so is every person.">
-            <Facts single rows={f.keys.filter((k) => k.n >= 2).slice(0, 12).map((k) => [keyText(k), `${count(k.n)} lots`])} />
+            <Facts single rows={f.keys.filter((k) => k.n >= 2 || k.k === "deed").slice(0, 12).map((k) => [keyText(k), `${count(k.n)} ${k.n === 1 ? "lot" : "lots"}`])} />
           </Section>
-          <Section title="Data" id="data" caption={<>HPD multiple dwelling registrations{f.asOf.hpd ? ` through ${NY_DATE(f.asOf.hpd)}` : ""} and PLUTO{f.asOf.pluto ? ` (${NY_DATE(f.asOf.pluto)})` : ""}. Rebuilt {NY_DATE(v.refreshed)}. Grouping is an inference from public records and can be wrong; one- and two-family homes, co-ops, condominiums and public owners are never included. Method: ADR 0013.</>}>
+          <Section title="Data" id="data" caption={<>HPD multiple dwelling registrations{f.asOf.hpd ? ` through ${NY_DATE(f.asOf.hpd)}` : ""} {f.asOf.acris ? `, ACRIS deeds through ${NY_DATE(f.asOf.acris)}` : ""} and PLUTO{f.asOf.pluto ? ` (${NY_DATE(f.asOf.pluto)})` : ""}. Rebuilt {NY_DATE(v.refreshed)}. Grouping is an inference from public records and can be wrong; one- and two-family homes, co-ops, condominiums and public owners are never included. Method: ADR 0013.</>}>
             <Facts single rows={[["Networks in the city", v.networks != null ? count(v.networks) : "–"], ["Boroughs", boros.map(([b, n]) => `${BORO_NAME[b]?.replace("the ", "") ?? b} ${count(n)}`).join(", ")]]} />
           </Section>
         </>

@@ -10,3 +10,4 @@ export * from "./finding";
 export * from "./sets";
 export * from "./query";
 export * from "./analytics";
+export * from "./standout";

@@ -1,7 +1,7 @@
 // Server functions for the findings pages; the client bundle keeps a fetch stub.
 import { createServerFn } from "@tanstack/react-start";
 import { isFindingId } from "@bludhaven/schema/finding";
-import { loadFinding, loadFindings } from "./data.server";
+import { loadFindingPage, loadFindings } from "./data.server";
 
 export const getFindings = createServerFn({ method: "GET" }).handler(async () => {
   try {
@@ -16,7 +16,7 @@ export const getFinding = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (!isFindingId(data.id)) return { ok: true as const, v: null };
     try {
-      return { ok: true as const, v: await loadFinding(data.id) };
+      return { ok: true as const, v: await loadFindingPage(data.id) };
     } catch (e) {
       return { ok: false as const, error: String(e) };
     }

@@ -5,6 +5,42 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:25 — Answers drawn against the whole city
+
+- The "safest neighborhoods" answer now opens with the answer as a sentence, and every value sits on
+  a thin rail of every neighborhood in the city: faint ticks crowd where most places are, a notch
+  marks the median and a bright mark this place. Follow-up buttons ask the next question (least
+  safe instead, by ZIP code). This is the shared frame the other local answers move onto next.
+## 2026-11-28 22:20 — Finding pages you could put on a screen
+
+- A finding's page now leads with its ratio as a large figure beside the claim, then the evidence at
+  full width with its notes written on the chart: where the shift starts, the usual level, and the
+  peak month. Under it: how sure we are, what it does not show, a map link, and a share button that
+  copies the link (or opens the share sheet on a phone). Other findings in the same place are listed.
+- /findings lists each finding with its ratio, where and since when, and a small chart of its months.
+
+## 2026-11-28 22:40 — The map's footer fits
+
+- The bar under the map no longer runs its readouts into each other on smaller screens (a 14-inch
+  laptop at full screen). As it narrows, the cursor position goes first, then the bearing, then
+  the map credit shortens to "© OSM"; Map/Table, the scale, the compass and Flat/3D always stay.
+- Chart value labels sit in their own gutter, so a line ending near a label no longer runs
+  through it, and the rent chart no longer crowds "2020" into "2024".
+
+## 2026-11-28 22:20 — Counts as a rate
+
+- A place's panel for a dataset now gives the count per 1,000 residents (or per 1,000 homes for
+  housing records) beside the citywide rate, from the Census ACS 5-year estimates. A raw count
+  mostly maps where people live; the rate is the fair comparison. Places too small to carry a
+  rate, such as parks and airports, show none. It appears once the ACS set is published.
+
+## 2026-11-29 11:45 — How long 311 takes
+
+- Ask "where do 311 complaints go unanswered longest?" and the panel ranks neighborhoods by the
+  average days from a request to the agency closing it, for the latest full year, with the city's
+  average beside. Name a type ("noise", "heat", "parking", "street") to rank only those. No model
+  call.
+
 ## 2026-11-28 22:10 — Compare, redrawn around the map
 
 - Comparing two homes now looks like the rest of bludhaven: a dossier for each home on either

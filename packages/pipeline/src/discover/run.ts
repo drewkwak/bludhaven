@@ -18,7 +18,7 @@ import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
 import type { Store } from "../publish/store";
 import { TIER1_SOURCES } from "../sources/points/sources";
 import { cards, merge, monthWords, ymOf, type Fresh } from "./findings";
-import { anomaly, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
+import { anomaly, balancing, burstiness, changepoint, cityStep, dispersionOf, eligible, lastFullMonth, olderWindow, range, RULES, sameLevel, type Candidate } from "./scan";
 import { selectFamily } from "./select";
 
 /**
@@ -255,6 +255,12 @@ export async function discover() {
               held.add(`${key}|${t.geo_id}`);
               held.add(`${key}|${u.geo_id}`);
             }
+      // Or drifting over two years from several places to one in the same borough.
+      if (ts[0]!.level === "nta")
+        for (const b of new Set(ts.map((t) => t.geo_id.slice(0, 2)))) {
+          const inB = ts.filter((t) => t.geo_id.slice(0, 2) === b);
+          for (const id of balancing(inB.map((t) => ({ id: t.geo_id, dir: t.c.dir, at: at(t), excess: t.c.observed - t.c.expected })))) held.add(`${key}|${id}`);
+        }
       for (const s of steps.filter((s) => `${s.dataset}|${s.measure}` === key))
         for (const t of ts) if (Math.abs(at(t) - (Number(s.since!.slice(0, 4)) * 12 + Number(s.since!.slice(5)) - 1)) <= 1) held.add(`${key}|${t.geo_id}`);
     }

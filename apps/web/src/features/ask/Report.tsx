@@ -9,7 +9,7 @@ import { fillHeadline, restoreSearch, serializeSearch, type AskAnswer, type View
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
 import { valuesFor } from "../../lib/ask";
-import { recordStep, setPresent, useCase } from "../../lib/casefile";
+import { byKey, recordStep, setPresent, useCase } from "../../lib/casefile";
 import type { Nav } from "../shell/Workspace";
 
 type Report = NonNullable<AskAnswer["report"]>;
@@ -18,8 +18,8 @@ export function ReportView({ report, how, boot, places, search, nav }: {
   report: Report; how: AskAnswer["how"]; boot: Boot; places: Places | undefined; search: ViewSearch; nav: Nav;
 }) {
   const values = useAsync(places ? () => Promise.all(report.sections.map((x) => valuesFor(boot, places, x.search).catch(() => ({})))) : null, [report, !!places]).data;
-  const cur = JSON.stringify(Object.entries(serializeSearch(search)).filter(([k]) => !["z", "pitch", "bearing", "rail"].includes(k)).sort());
-  const isCur = (x: Record<string, string | number>) => JSON.stringify(Object.entries(x).sort()) === cur;
+  const cur = JSON.stringify(Object.entries(serializeSearch(search)).filter(([k]) => !["z", "pitch", "bearing", "rail"].includes(k)).sort(byKey));
+  const isCur = (x: Record<string, string | number>) => JSON.stringify(Object.entries(x).sort(byKey)) === cur;
   const { steps } = useCase();
   const openCase = () => {
     const start = steps.length;
