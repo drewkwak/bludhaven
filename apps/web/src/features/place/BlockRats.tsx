@@ -12,6 +12,7 @@ import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
 import { laneHref } from "../dossier/links";
+import { useLotRing } from "./lotRing";
 
 const MONTHS = 36;
 const COLS = "minmax(0,1fr) 52px 44px";
@@ -31,6 +32,7 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
     return blockRats(block.lots, bbl, to - (MONTHS - 1), to);
   }, [bbl]).data;
   const here = d?.here?.a ? titleCase(d.here.a) : `lot ${formatBbl(bbl)}`;
+  useLotRing(boot, bbl, d !== undefined ? `Rats on the block: ${here}` : undefined);
   const block = Number(bbl.slice(1, 6));
   const others = d?.rows.filter((r) => r.rats > 0) ?? [];
   const mine = d?.here && d.here.rats > 0 ? d.here : undefined;

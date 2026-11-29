@@ -152,6 +152,41 @@ test("'bike lanes' alone answers with bike lanes, not Citi Bike trips (QA-26)", 
   await readsClean(page, "bike lanes");
 });
 
+test("a flood question from a building page opens its flood risk first (QA-88)", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("Is this block in a flood zone?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/compare\?.*at=flood/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Flood risk" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("another home");
+});
+
+test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("What school zone is this address in?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/compare\?.*at=schools/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "School zones" })).toBeVisible();
+});
+
+test("a building question from a building page keeps the map and chips on the building", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("How many evictions has this building had?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/lot(%3A|:)1009720001/, { timeout: 30_000 });
+  // The map rings the building and says so; the answer opens on its own (ADR 0029), so no chips claim the city.
+  await expect(page.getByText("Evictions: 1 Stuyvesant Oval, ringed on the map")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "The question, as chips" }).or(page.locator("main"))).not.toContainText(/all five boroughs/i);
+  // One case step for the question, named for the building, never a "Rent change · New York City" one (QA-90).
+  await expect.poll(async () => page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label).join(" | ")))
+    .toMatch(/^Evictions: 1 Stuyvesant Oval|Evictions · 1 Stuyvesant Oval/i);
+  const labels = await page.evaluate(() => (JSON.parse(sessionStorage.getItem("bh-case") ?? "[]") as { label: string }[]).map((x) => x.label));
+  expect(labels.join(" | ")).not.toMatch(/Rent change|New York City/);
+});
+
 test("'is bushwick safe' opens with a plain call against the city, per resident (QA-48)", async ({ page }) => {
   await open(page, "/?explore=1");
   await mapReady(page);
@@ -162,6 +197,34 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   await expect(v).toBeVisible({ timeout: 30_000 });
   await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
+});
+
+test("'is this a good building to rent in?' on a building page gives that building's verdict (QA-94)", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("is this a good building to rent in?");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/lot(%3A|:)1009720001/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
+});
+
+test("a building named by number and name ('1 City Point') is looked up, not read as citywide rent (QA-84)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  await commandLine(page).fill("is 1 City Point a good building to rent in?");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/op=records/, { timeout: 30_000 });
+  const side = page.getByRole("complementary", { name: "Dossier" });
+  await expect(side.getByRole("region", { name: /Is it a good building to rent in|Address not found/ }).or(side.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ })).first()).toBeVisible({ timeout: 30_000 });
+  await expect(side).not.toContainText("Five boroughs");
+});
+
+test("the guide's building question about '1 City Point' looks the building up too (QA-84)", async ({ page }) => {
+  await open(page, "/");
+  await page.getByLabel("Type an address").fill("1 City Point");
+  await page.getByLabel("Type an address").press("Enter");
+  await expect(page).toHaveURL(/op=records/, { timeout: 30_000 });
+  await expect(page.getByRole("region", { name: /Is it a good building to rent in|Address not found/ }).or(page.getByRole("heading", { name: /Which building|Couldn't find|Did you mean/ })).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("body")).not.toContainText("Five boroughs");
 });
 
 test("'is bushwick expensive' opens with a plain call on its median rent against the city", async ({ page }) => {

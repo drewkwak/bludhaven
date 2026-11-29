@@ -24,9 +24,11 @@ const getBuilding = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/b/$bbl")({
   // `a`: the address the person searched, shown as the title when the lot is listed under another (lib/asked).
-  validateSearch: (raw: Record<string, unknown>): { a?: string } => {
+  // `simple`: opened from the first-timer guide, the answer on its own (ADR 0029): sunlight first (QA-116).
+  validateSearch: (raw: Record<string, unknown>): { a?: string; simple?: 1 } => {
     const a = typeof raw.a === "string" ? raw.a.replace(/[^A-Za-z0-9 .,'-]/g, "").slice(0, 60) : "";
-    return a ? { a } : {};
+    const simple = raw.simple === 1 || raw.simple === "1";
+    return { ...(a ? { a } : {}), ...(simple ? { simple: 1 as const } : {}) };
   },
   loader: ({ params }): Promise<BuildingResult> | BuildingResult => {
     const bbl = parseBbl(params.bbl);

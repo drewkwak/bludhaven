@@ -6,6 +6,7 @@
 /** id -> title, sentence case, for the datasets people reach most and those whose names say least. */
 export const TITLES: Record<string, string> = {
   hpd: "HPD violations",
+  ehdp: "Health and environment by neighborhood",
   "311": "311 requests",
   affordable: "Affordable units started",
   dob: "Building permits",

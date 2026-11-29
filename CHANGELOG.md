@@ -12,6 +12,23 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   records, and 1 Stuyvesant Oval (Stuyvesant Town) for renting and sunlight questions.
 - Addresses on an oval ("1 Stuyvesant Oval") are read as addresses, and kept out of the question log.
 
+## 2026-11-29 17:19 — The rats verdict says what it counts
+
+- "Does Bed-Stuy have rats" now says first that it counts inspections that found rats, which go where
+  people complain, so "6.9 times the city" doesn't read as 6.9 times the rats.
+
+## 2026-11-29 15:45 — Side-by-side measures say what they mean
+
+- "Bedbugs" lines up as units reported with bedbugs. The owners' yearly filings mostly say "none" and
+  count buildings, not infestations, so the same question gave opposite answers depending on which
+  one you started from. The add list no longer offers a second bedbugs.
+- Pair cards say "often in the same tracts" instead of "link", drop the bare coefficients, and say in
+  every sentence that turning up together is not one causing the other.
+- Each small map leads with how the place compares with the city ("6.6× the city"), because the
+  measures count per home or per resident and their raw rates don't compare with each other.
+- A line that more than doubles in one year is circled and flagged as more likely a change in how
+  records are kept.
+- The Measures chip gives a count, so it never names a measure differently from the panel.
 ## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
 
 - Comparing places now leads with median rent, then serious crime, shootings, housing-code violations

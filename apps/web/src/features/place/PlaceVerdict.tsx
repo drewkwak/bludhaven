@@ -93,7 +93,7 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`Verdict · ${name} · per resident against the city${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with all of NYC, per person${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>
@@ -110,7 +110,7 @@ export function PlaceVerdict({
             ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
             : !d.ms.length
               ? `There aren't records for ${name} to compare with the city.`
-              : `Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
+              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
       }
       note={
         d?.ms.length

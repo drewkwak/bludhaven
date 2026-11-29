@@ -11,9 +11,12 @@ import { pubJson } from "../../lib/pub";
 import { geocode, parseQuestion } from "../../lib/parse";
 import { addressesIn } from "../../lib/addresses";
 import {
+  asksAllCameras,
+  asksFlock,
   camerasNear,
   compass,
   countsIn,
+  makersOf,
   operatorColors,
   osmUrl,
   tally,
@@ -117,6 +120,15 @@ export function CameraCount({
         ? "in New York City"
         : `in ${where.name}`;
   const top = where.kind === "city" && set.nta && places ? topNtas(set.nta, places) : [];
+  // Who made them, where the rows are at hand: citywide and near an address. Places are counted by
+  // operator only (the set's per-place counts), so a Flock count there says so.
+  const rows = near ? near.map((x) => x.row) : where.kind === "city" ? set.cameras : undefined;
+  const makers = rows ? makersOf(set, rows) : [];
+  const flock = asksFlock(q);
+  const nFlock = makers.find((m) => /flock/i.test(m.name))?.n ?? 0;
+  const wider = asksAllCameras(q)
+    ? " Only license-plate readers are mapped here, not other surveillance or security cameras."
+    : "";
   const credit = (
     <>
       Community-mapped: volunteers on OpenStreetMap, much of it the DeFlock project, add readers as they find them. Not
@@ -133,14 +145,25 @@ export function CameraCount({
       label="License-plate readers"
       kick={`${kick} · ${where.kind === "city" ? "New York City" : where.name}`}
       headline={
-        <>
-          {n.toLocaleString("en-US")} license-plate {n === 1 ? "reader" : "readers"} mapped {place}
-        </>
+        flock && rows ? (
+          <>
+            {nFlock.toLocaleString("en-US")} Flock Safety {nFlock === 1 ? "camera" : "cameras"} mapped {place}
+          </>
+        ) : (
+          <>
+            {n.toLocaleString("en-US")} license-plate {n === 1 ? "reader" : "readers"} mapped {place}
+          </>
+        )
       }
       lede={
-        n === 0
-          ? "None mapped here yet. That is not the same as none here."
-          : "By who runs them. The map shows each one, the way it faces from street zoom, and its OpenStreetMap page."
+        (flock && rows
+          ? `Of ${n.toLocaleString("en-US")} license-plate readers mapped ${place}, by every maker. Flock is one maker; below, who runs them and who made them.`
+          : flock
+            ? `Flock is one maker of these. Makers are counted citywide and near an address; here, by who runs them.`
+            : n === 0
+              ? "None mapped here yet. That is not the same as none here."
+              : "By who runs them. The map shows each one, the way it faces from street zoom, and its OpenStreetMap page.") +
+        wider
       }
       note={credit}
       next={
@@ -175,6 +198,19 @@ export function CameraCount({
             ) : null,
           )}
         </ul>
+      ) : null}
+      {makers.length ? (
+        <>
+          <p {...stylex.props(s.kick, c.h)}>Made by</p>
+          <ul {...stylex.props(s.rows)}>
+            {makers.slice(0, SHOWN).map((m) => (
+              <li key={m.name} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(flock && /flock/i.test(m.name) ? s.strong : c.op)}>{m.name}</span>
+                <span {...stylex.props(s.n, c.end)}>{m.n.toLocaleString("en-US")}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       {near?.length ? (
         <>

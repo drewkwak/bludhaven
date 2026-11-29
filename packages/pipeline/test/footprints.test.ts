@@ -12,8 +12,8 @@ const lot = [
 ].reverse();
 const row = (o: Record<string, unknown>) => ({
   geom: { type: "MultiPolygon", coordinates: [[lot]] },
-  bbl: "3018520001",
-  base: "3018520001",
+  bbl: "1009720001",
+  base: "1009720001",
   height: "43",
   ground: "70",
   code: "2100",
@@ -24,7 +24,7 @@ test("a building becomes one cell row: PLUTO BBL, heights in dm, the outside cou
   const out = footRows(row({}))!;
   expect(out).toHaveLength(1);
   const [bbl, roof, ground, rings] = out[0]!.row;
-  expect([bbl, roof, ground]).toEqual(["3018520001", 131, 213]);
+  expect([bbl, roof, ground]).toEqual(["1009720001", 131, 213]);
   const ring = decodeRing(rings[0]!, out[0]!.cell);
   expect(ring).toHaveLength(4);
   expect(area2(ring)).toBeGreaterThan(0);
@@ -38,7 +38,7 @@ test("skybridges, cantilevers and outlines without a height are left out", () =>
 });
 
 test("the base BBL stands in when PLUTO's is missing; placeholder BBLs are dropped", () => {
-  expect(footRows(row({ bbl: null, base: "3018520001.00000000" }))![0]!.row[0]).toBe("3018520001");
+  expect(footRows(row({ bbl: null, base: "1009720001.00000000" }))![0]!.row[0]).toBe("1009720001");
   expect(footRows(row({ bbl: "3000000000", base: null }))![0]!.row[0]).toBeNull();
 });
 

@@ -101,5 +101,5 @@ test("sunlight and new-building questions about a building open its Sunlight sec
     "is rent going up on this block",
   ])
     expect([q, plannedQuestion(q)]).toEqual([q, false]);
-  expect(sunHref("3018520001", "350 5th Ave")).toBe("/b/3018520001?a=350+5th+Ave#sunlight");
+  expect(sunHref("1009720001", "350 5th Ave")).toBe("/b/1009720001?a=350+5th+Ave#sunlight");
 });

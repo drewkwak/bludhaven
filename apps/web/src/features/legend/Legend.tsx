@@ -31,13 +31,15 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false }: {
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
   paint?: AnswerPaint | null;
   encoding?: EncodingView;
   /** What an uncolored map shows instead, when it isn't NYCHA developments. */
   neutralText?: { title: string; sub: string };
+  /** Under a simple answer (ADR 0029): the key only, without the category, count/change or "add rent" controls (QA-119). */
+  simple?: boolean;
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
@@ -151,13 +153,13 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
             <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
-            {eventFrame.categories.length > 1 ? (
+            {eventFrame.categories.length > 1 && !simple ? (
               <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
                 <option value="">All</option>
                 {eventFrame.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             ) : null}
-            {base != null ? (
+            {base != null && !simple ? (
               <span role="group" aria-label="Show" {...stylex.props(s.seg)}>
                 <button type="button" aria-pressed={!ch} onClick={() => nav({ from: undefined }, { push: true })} {...stylex.props(s.segBtn, !ch && s.segOn)}>Count</button>
                 <button type="button" aria-pressed={!!ch} onClick={() => nav({ lens: "change", from: base, year: eventFrame.year }, { push: true })} {...stylex.props(s.segBtn, !!ch && s.segOn)}>Change since {base}</button>
@@ -167,7 +169,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
-              : `Count per ${per}, ${eventFrame.period}. Add "rent" to your question to see rent with it`}
+              : `Count per ${per}, ${eventFrame.period}${simple ? ". Lighter is more" : '. Add "rent" to your question to see rent with it'}`}
           </span>
         </div>
         <div {...stylex.props(s.ramp)}>

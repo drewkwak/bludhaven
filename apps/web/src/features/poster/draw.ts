@@ -126,7 +126,9 @@ export function drawPoster(inp: PosterInput): string {
     return [(box.x0 - t.x * size) * U, (box.y0 - t.y * size) * U] as const;
   };
 
-  body.push(`<rect width="${W}" height="${H}" fill="${P.water}"/>`);
+  // The neutral picture (the Skyline beside the guide) leaves the water clear, so the city sits on
+  // the page itself with no square of water around it (Andrew, Nov 29).
+  if (!inp.neutral) body.push(`<rect width="${W}" height="${H}" fill="${P.water}"/>`);
 
   // Land and coast, from the borough tiles.
   const landUses: string[] = [];

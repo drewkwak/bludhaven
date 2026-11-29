@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
+import { sunQuestion } from "../src/lib/askLocal";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
@@ -21,5 +22,13 @@ describe("guide goals", () => {
     expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");
     expect(goalsFor({ rent: {} })).toHaveLength(GOALS.length - 1);
+  });
+});
+
+describe("the sunlight goal (QA-118)", () => {
+  test("asks a question Ask sends to the building's sunlight", () => {
+    const q = questionFor("sun", "350 5th Ave, Manhattan");
+    expect(q).toBe("how much sun does 350 5th Ave, Manhattan get?");
+    expect(sunQuestion(q)).toBe(true);
   });
 });

@@ -6,7 +6,7 @@
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import type { Preset, PresetMeasure } from "@bludhaven/catalog/presets";
 import type { LayerId, MeasureRef, Query } from "@bludhaven/schema";
-import { corrWords, rhoInterval, spearman } from "./join";
+import { rhoInterval, spearman } from "./join";
 
 /** Years pooled for the tract rates: one year of a rare record is mostly noise. */
 export const SPAN_YEARS = 3;
@@ -52,6 +52,17 @@ export const loadPickable = () =>
   (pickable ??= import("@bludhaven/catalog/presets").then((m) => pickableOf(m.PRESETS)));
 
 export const refKey = (r: MeasureRef) => (r.cat ? `${r.dataset}.${r.cat}` : r.dataset);
+
+/**
+ * The one measure a dataset stands for here. Bare "bedbugs" is every owner's yearly filing (nearly
+ * all of them say no bedbugs), so it counts buildings, not infestations; the pickable measure for
+ * that dataset ("Units reported with bedbugs") is what people mean, and one question gets one answer.
+ */
+export function canonical(ref: MeasureRef, pickable: readonly MeasureDef[]): MeasureRef {
+  if (ref.cat) return ref;
+  const same = pickable.filter((m) => m.ref.dataset === ref.dataset);
+  return same.length === 1 ? same[0]!.ref : ref;
+}
 
 /** A measure's words and denominator: the preset's, else the dataset's name per 1,000 residents. */
 export function defOf(ref: MeasureRef, pickable: readonly MeasureDef[] = []): MeasureDef {
@@ -176,8 +187,11 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
   const tend = `Tracts with more ${A} ${up ? "also tend to have more" : "tend to have fewer"} ${B}`;
   const wide = wider(a, b);
   const also = wide
-    ? ` Across all of ${wide.name} (${wide.n.toLocaleString("en-US")} tracts) the link is ${Math.abs(wide.rho) < 0.1 ? "unclear" : strength(wide.rho)} (${wide.rho.toFixed(2)}).`
+    ? Math.abs(wide.rho) < 0.1
+      ? ` Across all of ${wide.name} (${wide.n.toLocaleString("en-US")} tracts) there is no clear pattern.`
+      : ` Across all of ${wide.name} (${wide.n.toLocaleString("en-US")} tracts) the same holds, ${adverb(wide.rho)}${(wide.rho > 0) === up ? "" : ", but the other way"}.`
     : "";
+  const notCause = " That says where they turn up, not that one causes the other.";
   if (clear)
     return {
       a,
@@ -187,8 +201,8 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       interval,
       n,
       points,
-      tag: `${cap(strength(rho))} link`,
-      words: `${tend}, ${strength(rho) === "slight" ? "slightly" : strength(rho) === "moderate" ? "moderately" : "strongly"} (${corrWords(rho)}, over ${n} tracts).${also}`,
+      tag: up ? `Often in the same tracts (${strength(rho)})` : `Rarely in the same tracts (${strength(rho)})`,
+      words: `${tend}, ${adverb(rho)}, over ${n} tracts.${notCause}${also}`,
     };
   if (Math.abs(rho) >= 0.1)
     return {
@@ -199,8 +213,8 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       interval,
       n,
       points,
-      tag: "Maybe a link",
-      words: `${tend}, but with ${n} tracts this could still be chance (${rho.toFixed(2)}).${also}`,
+      tag: "Maybe in the same tracts",
+      words: `${tend}, but with ${n} tracts this could still be chance.${notCause}${also}`,
     };
   return {
     a,
@@ -211,13 +225,17 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
     n,
     points,
     tag: "No clear pattern",
-    words: `Tracts with more ${A} don't have clearly more or fewer ${B} (${rho.toFixed(2)} over ${n} tracts).${also}`,
+    words: `Tracts with more ${A} don't have clearly more or fewer ${B}, over ${n} tracts.${also}`,
   };
 }
 
+const adverb = (r: number) => {
+  const w = strength(r);
+  return w === "slight" ? "slightly" : w === "moderate" ? "moderately" : w === "strong" ? "strongly" : "very strongly";
+};
+
 /** How far off zero a rank interval must stay to call the link clear. */
 export const CLEAR_MARGIN = 0.05;
-const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 
 /** The pair over the whole borough, when both measures carry it. */
 function wider(a: MeasureSeries, b: MeasureSeries): { name: string; n: number; rho: number } | undefined {
@@ -287,4 +305,28 @@ export function moved(values: readonly (number | null)[]): string {
   if (r >= 1.25) return `rose about ${r >= 2 ? `${Math.round(r * 10) / 10} times` : `${Math.round((r - 1) * 100)}%`}`;
   if (r <= 0.8) return `fell about ${Math.round((1 - r) * 100)}%`;
   return "stayed about level";
+}
+
+/**
+ * The first year an indexed line jumps to at least twice the year before and twice its base: a jump that size in
+ * one year is more often a change in how records are kept than in what they count.
+ */
+export function jumpAt(values: readonly (number | null)[], years: readonly number[]): { from: number; to: number } | undefined {
+  for (let i = 1; i < values.length; i++) {
+    const a = values[i - 1],
+      b = values[i];
+    // Values are indexed (100 = the base year): a bounce back from a dip (2020) is not a jump.
+    if (a != null && b != null && a > 0 && b >= a * 2 && b >= 200) return { from: years[i - 1]!, to: years[i]! };
+  }
+  return undefined;
+}
+
+/** A place's rate against the city's, in words: "2× the city", "about the city's", "half the city's". */
+export function vsCity(here: number, city: number): string {
+  if (!(city > 0)) return "";
+  const r = here / city;
+  if (r >= 1.25) return `${r >= 10 ? Math.round(r) : Math.round(r * 10) / 10}× the city`;
+  if (r > 0.8) return "about the city's rate";
+  if (r >= 0.4) return `${Math.round(r * 100)}% of the city's rate`;
+  return r === 0 ? "none, against the city's" : `${Math.round(r * 100)}% of the city's rate`;
 }

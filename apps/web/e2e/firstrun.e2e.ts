@@ -120,6 +120,22 @@ test("Enter on the empty blank asks for an address instead of answering the exam
   await expect(guide.getByLabel("Address")).toBeFocused();
 });
 
+test("the Sunlight goal opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guide.getByRole("radio", { name: /Sunlight/ }).check();
+  await guide.getByLabel("Address").fill("1 Stuyvesant Oval");
+  await guide.getByLabel("Address").press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
+  await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#sunlight")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Connected records" })).toHaveCount(0);
+  await expect(page.locator("#card")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "This answer" }).getByRole("link", { name: "Everything about this building" }).click();
+  await expect(page).not.toHaveURL(/simple=1/);
+  await expect(page.locator("#card")).toBeVisible();
+});
+
 test("an address in the building blank asks for that building's verdict", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });

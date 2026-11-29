@@ -82,8 +82,8 @@ test("a judgment about a building is a verdict question; a count or a neighborho
 
 test('asked from a building\'s page, "is this a good building" is about that building (QA-94)', async () => {
   const { lotPlan } = await import("../src/lib/askLocal");
-  expect(lotPlan("is this a good building to rent in?", "3018520001")).toEqual({ bbls: ["3018520001"] });
-  expect(lotPlan("should I rent here?", "3018520001")).toEqual({ bbls: ["3018520001"] });
-  expect(lotPlan("is it a well run building", "3018520001")).toEqual({ bbls: ["3018520001"] });
-  expect(lotPlan("is this neighborhood safe", "3018520001")).toBeUndefined();
+  expect(lotPlan("is this a good building to rent in?", "1009720001")).toEqual({ bbls: ["1009720001"] });
+  expect(lotPlan("should I rent here?", "1009720001")).toEqual({ bbls: ["1009720001"] });
+  expect(lotPlan("is it a well run building", "1009720001")).toEqual({ bbls: ["1009720001"] });
+  expect(lotPlan("is this neighborhood safe", "1009720001")).toBeUndefined();
 });

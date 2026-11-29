@@ -10,7 +10,7 @@ test("a network filed under a street address reads as an address, not a company 
 });
 
 test("a building without a house number says which lot on the street (QA-91)", () => {
-  expect(lotName("350 5TH AVENUE", "3018520001")).toBe("350 5th Avenue");
+  expect(lotName("350 5TH AVENUE", "1009720001")).toBe("350 5th Avenue");
   expect(lotName("LINCOLN AVENUE", "3012340005")).toBe("A building on Lincoln Avenue (block 1234, lot 5)");
   expect(lotName(null, "3012340005")).toBe("Tax lot 3-01234-0005");
 });

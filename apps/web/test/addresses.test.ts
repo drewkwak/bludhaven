@@ -56,7 +56,7 @@ describe("address questions in the command line", () => {
 describe("Ask opens two addresses side by side", () => {
   const bins: Record<string, string> = { "350 5th Avenue": "3053346", "1 Stuyvesant Oval": "3429199" };
   const tracts: Record<string, string> = { "350 5th Avenue": "36047026900", "1 Stuyvesant Oval": "36047022700" };
-  const shards: Record<string, Record<string, string>> = { "3053": { "346": "3018520001" }, "3429": { "199": "3019960035" } };
+  const shards: Record<string, Record<string, string>> = { "3053": { "346": "1009720001" }, "3429": { "199": "3019960035" } };
   const route = async (datasets: Record<string, unknown>) => {
     const { localRoute } = await import("../src/lib/askLocal");
     const real = globalThis.fetch;
@@ -81,7 +81,7 @@ describe("Ask opens two addresses side by side", () => {
     }
   };
   test("with the building files: the two lots", async () => {
-    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" }, buildings: { manifest: "buildings/manifest.json" } })).toBe("lot:3018520001,lot:3019960035");
+    expect(await route({ binbbl: { manifest: "binbbl/manifest.json" }, buildings: { manifest: "buildings/manifest.json" } })).toBe("lot:1009720001,lot:3019960035");
   });
   test("without them: each address's tract, so the comparison still has its area figures", async () => {
     expect(await route({ binbbl: { manifest: "binbbl/manifest.json" } })).toBe("tract:36047026900,tract:36047022700");
