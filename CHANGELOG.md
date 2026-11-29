@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:25 — Answers drawn against the whole city
+
+- The "safest neighborhoods" answer now opens with the answer as a sentence, and every value sits on
+  a thin rail of every neighborhood in the city: faint ticks crowd where most places are, a notch
+  marks the median and a bright mark this place. Follow-up buttons ask the next question (least
+  safe instead, by ZIP code). This is the shared frame the other local answers move onto next.
 ## 2026-11-28 22:20 — Finding pages you could put on a screen
 
 - A finding's page now leads with its ratio as a large figure beside the claim, then the evidence at
