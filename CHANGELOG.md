@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 20:49 — Letter grades beside restaurant violations
+
+- A place's restaurant inspection panel now also shows the letter grades posted there: the share
+  of graded inspections that got an A against the city's, and A, B, C and pending as one bar for
+  here and one for the city. Fewer than ten graded inspections give counts, not a share.
+
 ## 2026-11-28 20:36 — The panel leads with what you asked about
 
 - Selecting a place while the map shows a dataset ("food safety ratings in Bed-Stuy") used to
