@@ -145,8 +145,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 10:55 — Who owns a building, in plain words
 
 - When a building's owner of record isn't the name its landlord network goes by, the page now says
-  how they relate: "This building's owner, Marcus And West LLC, is one of 4 owner names that HPD
-  filings tie together. The network is named after the owner on most of its lots, Nrl Urf LLC…".
+  how they relate: "This building's owner, Example Owner LLC, is one of 4 owner names that HPD
+  filings tie together. The network is named after the owner on most of its lots, Example Network LLC…".
   The header links to the network too, and the links under it are labelled "How this building is
   linked".
 - The 3D building no longer draws over the owner card while it loads.
@@ -264,13 +264,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - Click the search bar (or press ⌘K) and a list of working examples drops down: an address, a
   neighborhood, a ZIP code, a question and a comparison, each saying what it opens.
-- An address inside any sentence ("is 406 Monroe St a good building to rent in?") now opens that
+- An address inside any sentence ("is 475 Tompkins Ave a good building to rent in?") now opens that
   building. Pressing Enter before the suggestions load works too, and a ZIP code alone opens its page.
 
 ## 2026-11-29 08:30 — Two addresses open the comparison
 
-- Typing two addresses in the command line ("compare 406 Monroe St with 1200 Bedford Ave", or just
-  "406 Monroe St or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
+- Typing two addresses in the command line ("compare 475 Tompkins Ave with 1200 Bedford Ave", or just
+  "475 Tompkins Ave or 1200 Bedford Ave") now opens the two homes side by side, instead of a citywide
   rent map. A question about one address ("who owns 1 Broadway", "650 W 42nd St heat complaints")
   opens that building's answer; a bare address still finds it on the map.
 
