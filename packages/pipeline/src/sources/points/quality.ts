@@ -148,9 +148,18 @@ const WORDS = new Set([
   "seniors",
   "code",
   "accuracy",
+  "start",
+  "kgal",
+  "sample",
+  "fecal",
+  "coliform",
+  "model",
+  "wednsday",
+  "thurs",
+  "tues",
 ]);
 const SUBSTRINGS =
-  /comparable_rental|opening_hours|closing_hours|(mon|tue|wed|thu|fri|sat|sun)(day|hour)|^is_|^has_|[0-9]+$|description_long|name$|^(bronx|brooklyn|manhattan|queens|staten)/i;
+  /comparable_rental|femafld|outdoor_use|potable|months_in_use|swimming|constr_start|opening_hours|closing_hours|(mon|tue|wed|thu|fri|sat|sun)(day|hour)|^is_|^has_|[0-9]+$|description_long|name$|^(bronx|brooklyn|manhattan|queens|staten)/i;
 
 export const badCategoryName = (name: string) =>
   SUBSTRINGS.test(name) ||
@@ -207,15 +216,26 @@ export interface PortalCol {
     cardinality?: string | number;
     non_null?: string | number;
     null?: string | number;
+    count?: string | number;
     top?: { item: unknown; count: string | number }[];
   };
+}
+
+/**
+ * The portal's distinct-value count, or NaN when it is not real: on many tables the summary reports
+ * the row count as the cardinality (a 4-value column on 55M rows says "cardinality: 54892926").
+ */
+export function portalCardinality(cc: NonNullable<PortalCol["cachedContents"]>) {
+  const card = Number(cc.cardinality ?? NaN);
+  const rows = Math.max(Number(cc.non_null ?? NaN) || 0, Number(cc.count ?? NaN) || 0);
+  return rows > 0 && card >= rows && rows > 2000 ? NaN : card;
 }
 
 /** Portal-side check before anything is pulled: cardinality and coverage from the column summary. */
 export function portalCategoryOk(col: PortalCol): boolean {
   const cc = col.cachedContents;
   if (!cc) return true;
-  const card = Number(cc.cardinality ?? NaN);
+  const card = portalCardinality(cc);
   if (Number.isFinite(card) && (card < 2 || card > 2000)) return false;
   const top = (cc.top ?? []).map((t) => ({
     c: String(t.item ?? ""),
@@ -225,11 +245,11 @@ export function portalCategoryOk(col: PortalCol): boolean {
     const j = judgeCategories(top, top.length);
     if (!j.ok && j.why?.startsWith("values")) return false;
     const nonNull = Number(cc.non_null ?? NaN);
+    // Unknown cardinality with a full top list (the portal lists 20) may be an identifier too.
     if (
       Number.isFinite(nonNull) &&
       nonNull > 0 &&
-      Number.isFinite(card) &&
-      card > 50
+      (Number.isFinite(card) ? card > 50 : top.length >= 20)
     ) {
       const covered = top.slice(0, 6).reduce((a, r) => a + r.n, 0) / nonNull;
       if (covered < 0.35) return false;
@@ -255,7 +275,10 @@ export function fallbackCategory(
       !badCategoryName(c.fieldName) &&
       portalCategoryOk(c),
   );
-  const card = (c: PortalCol) => Number(c.cachedContents?.cardinality ?? 50);
+  const card = (c: PortalCol) => {
+    const n = c.cachedContents ? portalCardinality(c.cachedContents) : NaN;
+    return Number.isFinite(n) ? n : c.cachedContents?.top?.length || 50;
+  };
   // Prefer a modest number of values: easier to read as a legend than thirty near-duplicates.
   return ok.sort(
     (a, b) => Math.abs(Math.log(card(a) / 8)) - Math.abs(Math.log(card(b) / 8)),
