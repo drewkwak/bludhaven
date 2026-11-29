@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 17:40 — Examples name the Empire State Building and Stuyvesant Town
+
+- The examples on the home guide, under the search box and in the building box now use public
+  landmarks instead of a family home: 350 5th Ave (the Empire State Building) for a building's
+  records, and 1 Stuyvesant Oval (Stuyvesant Town) for renting and sunlight questions.
+- Addresses on an oval ("1 Stuyvesant Oval") are read as addresses, and kept out of the question log.
+
 ## 2026-11-29 15:50 — "Williamsburg vs Bushwick" compares what a renter weighs
 
 - Comparing places now leads with median rent, then serious crime, shootings, housing-code violations

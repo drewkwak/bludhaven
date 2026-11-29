@@ -157,19 +157,19 @@ describe("compare: gap sentences", () => {
     cells: [cell(a, 100, "A", "lot"), cell(b, 100, "B", "lot")],
   });
   const es = [
-    { title: "475 Tompkins Avenue" },
+    { title: "350 5th Avenue" },
     { title: "120 Bedford Avenue" },
   ];
   test("names the one with more, keeps acronyms, and says none plainly", () => {
     const v = compareCounts(0, 100, 14, 100);
     if (v.kind !== "apart") throw new Error("expected a gap");
     expect(gapSentence(es, row("HPD violations", 0, 14), v)).toBe(
-      "120 Bedford Avenue has 14 HPD violations and 475 Tompkins Avenue has none",
+      "120 Bedford Avenue has 14 HPD violations and 350 5th Avenue has none",
     );
     const w = compareCounts(40, 100, 10, 100);
     if (w.kind !== "apart") throw new Error("expected a gap");
     expect(gapSentence(es, row("Evictions", 40, 10), w)).toBe(
-      "475 Tompkins Avenue has 4 times as many evictions per home",
+      "350 5th Avenue has 4 times as many evictions per home",
     );
   });
 });
@@ -196,7 +196,7 @@ describe("compare: the home preset is data the page can read", () => {
 });
 
 describe("compare: what stands out", () => {
-  const titles = ["475 Tompkins Avenue", "120 Bedford Avenue"];
+  const titles = ["350 5th Avenue", "120 Bedford Avenue"];
   const def = (
     label: string,
     polarity: "worse" | "better" | "neutral" = "worse",
@@ -237,7 +237,7 @@ describe("compare: what stands out", () => {
     });
     expect(highlights([lot(19, 0)], titles, 1)[0]).toMatchObject({
       tone: "better",
-      text: "No HPD violations in the last 12 months; 475 Tompkins Avenue has 19",
+      text: "No HPD violations in the last 12 months; 350 5th Avenue has 19",
     });
   });
 
@@ -257,7 +257,7 @@ describe("compare: what stands out", () => {
     expect(
       highlights([area("Felony complaints", 80, 20)], titles, 1)[0]!.text,
     ).toBe(
-      "Fewer felony complaints nearby than at 475 Tompkins Avenue (20 against 80 per 1,000 residents)",
+      "Fewer felony complaints nearby than at 350 5th Avenue (20 against 80 per 1,000 residents)",
     );
     expect(highlights([area("Crashes", 140, 100)], titles, 0)[0]!.text).toBe(
       "40% more crashes nearby than at 120 Bedford Avenue (140 against 100 per 1,000 residents)",

@@ -49,7 +49,7 @@ export const lotQuery = (bbls: string[]): Query => ({
  */
 export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
   const a = addressesIn(q);
-  // Two or more addresses are homes side by side, with or without a compare word ("475 Tompkins Ave
+  // Two or more addresses are homes side by side, with or without a compare word ("350 5th Ave
   // and 1200 Bedford Ave").
   if (a.length >= 2) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
@@ -76,10 +76,10 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
 
-/** "How much sun does 475 Tompkins Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
+/** "How much sun does 350 5th Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
 export const sunQuestion = (q: string) =>
   /\b(sun|sunny|sunnier|sunniest|sunlit|sunlight|sunshine|daylight|natural light|south[- ]facing|bright|dark)\b/i.test(q) && !/\b(sunset park|sunnyside|dark ?sky)\b/i.test(q);
-/** "Is anything being built next to 475 Tompkins Ave?": approved new buildings nearby and the sun they would take. */
+/** "Is anything being built next to 350 5th Ave?": approved new buildings nearby and the sun they would take. */
 export const plannedQuestion = (q: string) =>
   /\b(being built|getting built|will be built|(?:building|tower|anything|something)s? (?:is |are )?going up|new (?:buildings?|towers?|developments?|construction)|towers?|high[- ]rises?)\b/i.test(q) &&
   /\b(next door|next to|nearby|near|beside|around|across|behind|adjacent|block|street|me|us|here|this)\b/i.test(q);
@@ -102,7 +102,7 @@ export const ratQuestion = (q: string) => /\b(rats?|mice|mouse|rodents?|vermin)\
 export const ratQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "rats" }] });
 /** "How many evictions has this building had?": one lane's records at the lot by year. */
 export const laneQuery = (bbl: string, lane: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "series" }, norm: { kind: "per", denominator: "homes" }, measures: [{ dataset: "buildings", cat: `lane-${lane}` }] });
-/** "Is 475 Tompkins Ave a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
+/** "Is 1 Stuyvesant Oval a good building to rent in?", "should I rent here", "any red flags": a judgment, answered with a verdict first (QA-74). */
 export const verdictQuestion = (q: string) =>
   !/\b(neighbou?rhood|area|block|street|school|subway|train|crime|safe|safety|flood|noise|noisy)\b/i.test(q)
   && (/\b(red flags?|should i (?:rent|live|move|sign|take)|worth renting)\b/i.test(q)
@@ -494,7 +494,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
-  // ("compare 475 Tompkins Ave with 1200 Bedford Ave" names no measure, and isn't a rent map).
+  // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };

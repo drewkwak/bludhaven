@@ -3,11 +3,11 @@ import { GOALS, goalsFor, questionFor } from "../src/features/guide/goals";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
-    expect(questionFor("building", "475 Tompkins Ave")).toBe("is 475 Tompkins Ave a good building to rent in?");
+    expect(questionFor("building", "350 5th Ave")).toBe("is 350 5th Ave a good building to rent in?");
     expect(questionFor("safe", " Bushwick? ")).toBe("is Bushwick safe");
     expect(questionFor("rent", "Astoria")).toBe("rent in Astoria");
     expect(questionFor("compare", "Williamsburg vs Bushwick")).toBe("Williamsburg vs Bushwick");
-    expect(questionFor("any", "rats near 475 Tompkins Ave")).toBe("rats near 475 Tompkins Ave");
+    expect(questionFor("any", "rats near 350 5th Ave")).toBe("rats near 350 5th Ave");
   });
   test("every goal has an example, a label and plain words", () => {
     for (const g of GOALS) {

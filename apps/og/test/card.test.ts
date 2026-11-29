@@ -6,7 +6,7 @@ const m = (y: number, mo = 1) => (y - 2000) * 12 + mo - 1;
 
 const building = (over: Partial<BuildingView["lot"]> = {}): BuildingView => ({
   bbl: "3018500001",
-  lot: { a: "475 TOMPKINS AVE", z: "11216", t: "36047025400", u: 8, ut: 9, y: 1910, f: 4, c: "C1", lu: "2", lon: null, lat: null,
+  lot: { a: "350 5TH AVE", z: "11216", t: "36047025400", u: 8, ut: 9, y: 1910, f: 4, c: "C1", lu: "2", lon: null, lat: null,
     e: { hpdviol: [m(2012), 3, m(2012, 6), 2, m(2020), 4], "hpdviol:C": [m(2012), 1] }, o: "475 TOMPKINS LLC", ...over },
   place: { tract: "36047025400", tractName: "Census tract 254", nta: "BK0302", ntaName: "Bedford-Stuyvesant (West)", borough: "Brooklyn" },
   rent: null, owner: null, around: null,
@@ -16,7 +16,7 @@ const building = (over: Partial<BuildingView["lot"]> = {}): BuildingView => ({
 describe("share cards", () => {
   test("a building card counts HPD violations per year and never names the owner", () => {
     const c = buildingCard(building());
-    expect(c.title).toBe("475 Tompkins Avenue");
+    expect(c.title).toBe("350 5th Avenue");
     expect(c.kicker).toBe("Building · BBL 3-01850-0001");
     expect(c.stats.map((s) => s.value)).toEqual(["8", "9"]);
     expect(c.chart!.values.length).toBe(2024 - 2010 + 1);

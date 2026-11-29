@@ -10,7 +10,7 @@ describe("what Ask needs before it can answer", () => {
     for (const u of USEFUL.filter((x) => x.ctx === "building")) expect(contextNeed(u.q, none), u.q).toBe("building");
     expect(contextNeed(q(5), { ...none, building: "3018520001" })).toBeUndefined();
     // An address in the question is the building.
-    expect(contextNeed("evictions at 475 Tompkins Ave", none)).toBeUndefined();
+    expect(contextNeed("evictions at 350 5th Ave", none)).toBeUndefined();
     // A building by name isn't an address: ask for one (QA-84). A place by name is not a building.
     expect(contextNeed("is 1 City Point a good building to rent in?", none)).toBe("building");
     expect(contextNeed("is 444 Lexington Ave a good building to rent in?", none)).toBeUndefined();
@@ -73,5 +73,5 @@ describe("what Ask needs before it can answer", () => {
 test("a new address takes the place of the one that wasn't found", async () => {
   const { withAddress } = await import("../src/lib/askLocal");
   expect(withAddress("Is 123 Main St a good building to rent in?", "123 Main St, Queens")).toBe("Is 123 Main St, Queens a good building to rent in?");
-  expect(withAddress("Has this building had heat complaints?", "475 Tompkins Ave")).toBe("Has this building had heat complaints at 475 Tompkins Ave");
+  expect(withAddress("Has this building had heat complaints?", "350 5th Ave")).toBe("Has this building had heat complaints at 350 5th Ave");
 });

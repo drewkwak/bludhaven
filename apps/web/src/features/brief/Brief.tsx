@@ -33,8 +33,8 @@ const EMPTY: string[] = [];
 export const RUN_EVENT = "bh-run";
 const INTRO_KEY = "bh-intro-hidden";
 const TRY: [string, string][] = [
-  ["475 Tompkins Ave, Brooklyn", "that building's records"],
-  ["is 475 Tompkins Ave a good building to rent in?", "a report card"],
+  ["350 5th Ave, Manhattan", "that building's records"],
+  ["is 1 Stuyvesant Oval a good building to rent in?", "a report card"],
   ["rats in Bushwick", "a map, ranked"],
   ["Williamsburg vs Bushwick", "side by side"],
 ];

@@ -15,7 +15,7 @@ const neighbors = (lane: Record<string, [number, number][]>) =>
 
 test("a building no worse than its block on any record reads 'Mostly yes', with its reasons", () => {
   const lots = {
-    "3000000001": lot("475 TOMPKINS AVENUE", 20, { hpdviol: [[2025, 1]] }),
+    "3000000001": lot("350 5TH AVENUE", 20, { hpdviol: [[2025, 1]] }),
     ...neighbors({ hpdviol: [[2025, 4]], evict: [[2024, 1]] }),
   };
   const v = verdictOf(lots, "3000000001", 2024, 2026)!;
@@ -73,11 +73,11 @@ test("each row says its comparison in words, with no agency names", async () => 
 
 test("a judgment about a building is a verdict question; a count or a neighborhood question is not", async () => {
   const { verdictQuestion } = await import("../src/lib/askLocal");
-  expect(verdictQuestion("is 475 Tompkins Ave a good building to rent in?")).toBe(true);
-  expect(verdictQuestion("should I rent at 475 Tompkins Ave")).toBe(true);
-  expect(verdictQuestion("any red flags at 1200 Bedford Ave")).toBe(true);
-  expect(verdictQuestion("is 475 Tompkins Ave in a safe neighborhood")).toBe(false);
-  expect(verdictQuestion("how many evictions at 475 Tompkins Ave")).toBe(false);
+  expect(verdictQuestion("is 350 5th Ave a good building to rent in?")).toBe(true);
+  expect(verdictQuestion("should I rent at 350 5th Ave")).toBe(true);
+  expect(verdictQuestion("any red flags at 1 Stuyvesant Oval")).toBe(true);
+  expect(verdictQuestion("is 350 5th Ave in a safe neighborhood")).toBe(false);
+  expect(verdictQuestion("how many evictions at 350 5th Ave")).toBe(false);
 });
 
 test('asked from a building\'s page, "is this a good building" is about that building (QA-94)', async () => {

@@ -12,12 +12,12 @@ test("a page's place comes from its path", () => {
 test("a question round-trips through the hash with its place", () => {
   const href = handoffHref("Are there bedbug reports at this address?", {
     ref: "bbl:3018520001",
-    label: "475 Tompkins Avenue",
+    label: "350 5th Avenue",
   });
   expect(href.startsWith("/#ask=")).toBe(true);
   expect(readHandoff(href.slice(1))).toEqual({
     q: "Are there bedbug reports at this address?",
-    here: { ref: "bbl:3018520001", label: "475 Tompkins Avenue" },
+    here: { ref: "bbl:3018520001", label: "350 5th Avenue" },
   });
   expect(readHandoff(handoffHref("rent in bushwick").slice(1))).toEqual({ q: "rent in bushwick" });
 });
@@ -40,6 +40,6 @@ test("questions about the page's own place", () => {
     "is this a good building to rent in?",
   ])
     expect(asksHere(q)).toBe(true);
-  for (const q of ["rent in bushwick", "where are the most rat complaints", "475 Tompkins Ave"])
+  for (const q of ["rent in bushwick", "where are the most rat complaints", "350 5th Ave"])
     expect(asksHere(q)).toBe(false);
 });

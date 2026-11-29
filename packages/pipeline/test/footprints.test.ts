@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { decodeRing } from "@bludhaven/schema/footprints";
 import { area2, footRows } from "../src/sets/footprints";
 
-// 475 Tompkins Avenue's outline, clockwise as some rows arrive, with a closing vertex.
+// 350 5th Avenue's outline, clockwise as some rows arrive, with a closing vertex.
 const lot = [
   [-73.94342, 40.68115],
   [-73.94335, 40.68115],

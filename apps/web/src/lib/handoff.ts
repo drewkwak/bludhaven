@@ -19,7 +19,7 @@ const PAGE_RE: [RegExp, string][] = [
 ];
 const REF_RE = /^(bbl|zip|tract|nta):[A-Za-z0-9]{1,12}$/;
 
-/** The place a page is about, from its path: "bbl:3018520001" for /b/3018520001. */
+/** The place a page is about, from its path: "bbl:1008350041" for /b/1008350041. */
 export function hereOf(path: string): string | undefined {
   for (const [re, kind] of PAGE_RE) {
     const m = re.exec(path);

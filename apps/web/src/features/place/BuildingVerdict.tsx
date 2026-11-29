@@ -1,4 +1,4 @@
-// "Is 475 Tompkins Ave a good building to rent in?" (QA-74): the call in plain words first ("Mostly
+// "Is 1 Stuyvesant Oval a good building to rent in?" (QA-74): the call in plain words first ("Mostly
 // yes", "Mixed", "Think twice"), with its reasons; then each tenant-facing record, the building's own
 // count with its comparison per home against the rest of the tax block in words, the rates folded away (lib/buildingVerdict), the owner, and what records can't say.
 import * as stylex from "@stylexjs/stylex";

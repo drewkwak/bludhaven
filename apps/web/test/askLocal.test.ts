@@ -5,7 +5,7 @@ import { multiRanked } from "../src/lib/profileRef";
 describe("building questions without a model", () => {
   test("addresses", () => {
     expect(addressesIn("Is 123 Main St a good building to rent in?")).toEqual(["123 Main St"]);
-    expect(addressesIn("Compare 475 Tompkins Ave and 300 Jefferson Ave")).toEqual(["475 Tompkins Ave", "300 Jefferson Ave"]);
+    expect(addressesIn("Compare 350 5th Ave and 300 Jefferson Ave")).toEqual(["350 5th Ave", "300 Jefferson Ave"]);
     expect(addressesIn("evictions at 30-12 31st Street in Astoria")).toEqual(["30-12 31st Street"]);
     expect(addressesIn("who owns 1 Broadway")).toEqual(["1 Broadway"]);
     expect(addressesIn("650 W 42nd St heat complaints")).toEqual(["650 W 42nd St"]);
@@ -14,7 +14,7 @@ describe("building questions without a model", () => {
     expect(addressesIn("311 complaints on Main St")).toEqual([]);
   });
   test("plans", () => {
-    expect(lotPlan("Compare 475 Tompkins Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["475 Tompkins Ave", "300 Jefferson Ave"] });
+    expect(lotPlan("Compare 350 5th Ave and 300 Jefferson Ave", undefined)).toEqual({ addresses: ["350 5th Ave", "300 Jefferson Ave"] });
     expect(lotPlan("How many evictions has this building had?", "3018350041")).toEqual({ bbls: ["3018350041"] });
     expect(lotPlan("How many evictions has this building had?", undefined)).toBeUndefined();
     expect(lotPlan("Where is rent rising fastest?", "3018350041")).toBeUndefined();
