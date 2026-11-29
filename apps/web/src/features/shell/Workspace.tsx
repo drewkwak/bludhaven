@@ -261,8 +261,9 @@ export function Workspace({ boot, search, nav }: { boot: Boot; search: ViewSearc
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough })
-    : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough]);
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working, placeName: focus?.name ?? selName, places, ranked, groups: nychaGroups, borough,
+      join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
+    : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second]);
   const askNext = useMemo((): Next[] => {
     if (!answer) return [];
     if (askLayout === "closest")

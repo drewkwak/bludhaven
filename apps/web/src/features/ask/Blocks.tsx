@@ -9,7 +9,8 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, signed, usd } from "@bludhaven/schema";
-import type { BodyData, DeltaData, FigureData, PodiumData, SplitData } from "../../lib/answer";
+import type { BodyData, DeltaData, FigureData, PodiumData, ScatterData, SplitData } from "../../lib/answer";
+import { corrWords } from "../../lib/join";
 
 type Unit = "usd" | "pct" | "count";
 const fmt = (u: Unit, v: number) => (u === "usd" ? usd(v) : u === "pct" ? pct(v) : count(v));
@@ -20,6 +21,7 @@ export function Body({ data, onHover, onPick }: { data: BodyData; onHover: (id: 
   if (data.kind === "figure") return <Figure d={data} />;
   if (data.kind === "podium") return <Podium d={data} onHover={onHover} onPick={onPick} />;
   if (data.kind === "delta") return <Delta d={data} />;
+  if (data.kind === "scatter") return <Scatter d={data} onHover={onHover} onPick={onPick} />;
   return <Split d={data} />;
 }
 
@@ -154,6 +156,51 @@ function Split({ d }: { d: SplitData }) {
   );
 }
 
+const AREA: Record<ScatterData["level"], [string, string]> = { tract: ["tract", "tracts"], nta: ["neighborhood", "neighborhoods"], zip: ["ZIP code", "ZIP codes"] };
+
+/**
+ * Two measures area by area, each placed by its rank (so a few extreme areas don't flatten the
+ * rest), which is what the rank correlation measures. Hover finds the nearest area on the map.
+ */
+function Scatter({ d, onHover, onPick }: { d: ScatterData; onHover: (id: string | null) => void; onPick: (id: string) => void }) {
+  const [w, setW] = useState(320);
+  const [hot, setHot] = useState<ScatterData["points"][number] | null>(null);
+  const H = 132, pad = 6;
+  const x = (v: number) => pad + v * (w - 2 * pad), y = (v: number) => H - pad - v * (H - 2 * pad);
+  const near = (px: number, py: number) => {
+    let best = d.points[0]!, e = Infinity;
+    for (const p of d.points) { const q = (x(p.x) - px) ** 2 + (y(p.y) - py) ** 2; if (q < e) { e = q; best = p; } }
+    return e < 144 ? best : null;
+  };
+  const [one, many] = AREA[d.level];
+  const link = d.rho == null ? "Too few areas to measure a link" : `${corrWords(d.rho).replace(/^\w/, (c) => c.toUpperCase())} rank correlation`;
+  const set = (p: typeof hot) => { setHot(p); onHover(p?.id ?? null); };
+  return (
+    <div {...stylex.props(s.block)}>
+      <figure {...stylex.props(s.fig)}>
+        <svg width="100%" height={H} role="img" {...stylex.props(s.svg, s.scatter)} ref={(el) => { if (el && Math.abs(el.clientWidth - w) > 2) setW(el.clientWidth); }}
+          aria-label={`${count(d.points.length)} ${many}: ${d.yLabel} against ${d.xLabel}. ${link}.`}
+          onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); set(near(e.clientX - b.left, e.clientY - b.top)); }}
+          onPointerLeave={() => set(null)} onClick={() => hot && onPick(hot.id)}>
+          <rect x={pad} y={pad} width={Math.max(0, w - 2 * pad)} height={H - 2 * pad} style={{ fill: "none", stroke: color.rule }} />
+          <line x1={x(0.5)} x2={x(0.5)} y1={pad} y2={H - pad} style={{ stroke: color.rule }} />
+          <line x1={pad} x2={w - pad} y1={y(0.5)} y2={y(0.5)} style={{ stroke: color.rule }} />
+          {d.points.map((p) => <circle key={p.id} cx={x(p.x)} cy={y(p.y)} r={1.6} style={{ fill: color.fg2 }} opacity={0.45} />)}
+          {hot ? <circle cx={x(hot.x)} cy={y(hot.y)} r={3.5} style={{ fill: color.fg, stroke: color.panel }} strokeWidth={1.5} /> : null}
+        </svg>
+        <figcaption {...stylex.props(s.axis)}>
+          <span>← lower</span><span {...stylex.props(s.axisMid)}>{d.xLabel}, by rank</span><span>higher →</span>
+        </figcaption>
+      </figure>
+      <p {...stylex.props(s.readout)}>
+        {hot ? <><span {...stylex.props(s.name, s.first)}>{hot.name}</span> · <b {...stylex.props(s.v)}>{fmt(d.yUnit, hot.a)}</b> {d.yLabel} · <b {...stylex.props(s.v)}>{fmt(d.xUnit, hot.b)}</b> {d.xLabel}</>
+          : <>Up: higher {d.yLabel}. Right: higher {d.xLabel}. One dot per {one}.</>}
+      </p>
+      <p {...stylex.props(s.note)}>{link} across {count(d.points.length)} {many}.{d.rho != null && Math.abs(d.rho) >= 0.1 ? " That says they move together, not that one causes the other." : ""}</p>
+    </div>
+  );
+}
+
 /** One part of the answer entering after the one before it (opacity and 4 px; opacity only under reduced motion). */
 export function Enter({ i, children }: { i: number; children: ReactNode }) {
   return <div {...stylex.props(s.enter)} style={{ animationDelay: `calc(${motion.stagger} * ${i})` }}>{children}</div>;
@@ -195,6 +242,8 @@ const s = stylex.create({
   bar: { display: "block", height: "100%", backgroundColor: color.fg3 },
   barFirst: { backgroundColor: color.fg },
   note: { margin: "6px 0 0", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
+  scatter: { cursor: "crosshair", touchAction: "none" },
+  readout: { margin: "4px 0 0", minHeight: "2.9em", fontSize: t.sm, lineHeight: t.lh, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   slopeLabel: { fontSize: t.sm, fill: color.fg3, fontVariantNumeric: "tabular-nums" },
   slopeStrong: { fill: color.fg, fontWeight: t.w500 },
 });
