@@ -90,6 +90,9 @@ export async function unpause(store: Store, dataset: string) {
   if (c) await store.put(controlKey(dataset), enc({ ...c, paused: false }));
 }
 
+/** Datasets that are the app's own precomputed pages, not data anyone reads: kept off the changelog. */
+const UNLISTED = new Set(["placeviews"]);
+
 /** The root and the changelog are rebuilt from every dataset manifest, so a cancelled rebuild is fixed by the next. */
 export async function rebuildRoot(store: Store) {
   const controls = (await store.list("control/")).filter((k) => k.endsWith(".json"));
@@ -105,6 +108,7 @@ export async function rebuildRoot(store: Store) {
       if (v === c.current)
         datasets[dataset] = { version: v, manifest: manifestRel(dataset, v), refreshed_at: m.refreshed_at, ...(c.paused ? { paused: true } : {}) };
       // Quality corrections (ADR 0019) only add flags and metadata; they are not news.
+      if (UNLISTED.has(dataset)) continue;
       if (m.changes.kind === "correction" && m.changes.summary.startsWith("Quality:")) continue;
       log.push({
         at: m.refreshed_at,

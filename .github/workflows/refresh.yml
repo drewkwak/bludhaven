@@ -181,6 +181,11 @@ jobs:
         # so published ones ride along.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
+      - name: Place pages
+        # Every tract, neighborhood and ZIP page's data, built with the app's code from what is
+        # published now, so a first visit reads one small file. Last: it reads the standouts.
+        if: ${{ !cancelled() }}
+        run: bun pipeline placeviews
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |

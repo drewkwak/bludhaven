@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 08:15 — Place pages open faster on a first visit
+
+- Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
+  first visit to a place reads one small file instead of a dozen data files (about 2.9 MB).
+
 ## 2026-11-29 07:20 — Compare says when the winner has something against it
 
 - "Worth knowing" in each home's dossier now weighs the building's own standouts, against buildings
