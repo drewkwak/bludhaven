@@ -62,6 +62,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
           <span {...stylex.props(s.sub)}>Count per {eventFrame.level === "nta" ? "neighborhood" : eventFrame.level === "zip" ? "ZIP" : "tract"}, {eventFrame.period}. Add "rent" to your question to see rent with it</span>
         </div>
         <div {...stylex.props(s.ramp)}>
+          <Bars areas={eventFrame.frame.areas} n={cols.length} word={WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c }} />)}
             <span {...stylex.props(s.gapCell)} />
@@ -115,6 +116,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
         <span {...stylex.props(s.sub)}>{sub}</span>
       </div>
       <div {...stylex.props(s.ramp)} aria-label={`Classes: ${br.map((b) => (amount ? usd(b) : `${b}%`)).join(", ")}`}>
+        {fr ? <Bars areas={fr.areas} n={cols.length} word={WORD[r.info.level as keyof typeof WORD] ?? "areas"} /> : null}
         <div {...stylex.props(s.sw)}>
           {cols.map((c, i) => (
             <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: !amount && !dim && i === 3 ? DOTS : undefined }} />
@@ -165,6 +167,30 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, e
   );
 }
 
+const WORD = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+
+/**
+ * How many areas fall in each class, as short bars over the swatches: the legend doubles as the
+ * distribution, so a class nobody is in reads as empty instead of as a color to hunt for.
+ */
+function Bars({ areas, n, word }: { areas: readonly { k: number }[]; n: number; word: string }) {
+  const c = Array.from({ length: n + 1 }, () => 0);
+  for (const a of areas) c[a.k < 0 ? n : Math.min(n - 1, a.k)]!++;
+  const top = Math.max(1, ...c);
+  const bar = (i: number) => (
+    <span key={i} {...stylex.props(s.cell, s.barCell)} title={`${c[i]!.toLocaleString("en-US")} ${word}`}>
+      <i {...stylex.props(s.bar, i === n && s.barNone)} style={{ height: `${c[i] ? Math.max(1, (c[i]! / top) * 100) : 0}%` }} />
+    </span>
+  );
+  return (
+    <div {...stylex.props(s.bars)} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => bar(i))}
+      <span {...stylex.props(s.gapCell)} />
+      {bar(n)}
+    </div>
+  );
+}
+
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
@@ -183,13 +209,17 @@ const s = stylex.create({
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg },
   sub: { color: color.fg3, fontSize: t.sm, display: { default: "block", [media.phone]: "none" } },
-  ramp: { position: "relative", height: "26px" },
-  sw: { display: "flex", height: "8px", marginTop: "2px" },
+  ramp: { position: "relative", height: "38px" },
+  bars: { display: "flex", height: "10px", alignItems: "flex-end" },
+  barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },
+  bar: { display: "block", width: "100%", backgroundColor: color.fg3, opacity: 0.55 },
+  barNone: { opacity: 0.3 },
+  sw: { display: "flex", height: "8px", marginTop: "3px" },
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
   none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
-  tk: { position: "absolute", top: "13px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  tk: { position: "absolute", top: "25px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
     fontSize: t.sm, color: color.fg3, display: "flex", flexWrap: "wrap", alignItems: "center",
     justifyContent: { default: "flex-end", [media.phone]: "flex-start" }, columnGap: "16px", rowGap: 0, minWidth: 0, textAlign: "right",

@@ -1,5 +1,6 @@
 // What the building and place pages receive from the server: plain, serializable, already trimmed.
 import type { LaneKey, Lot } from "@bludhaven/schema/building";
+import type { Stand } from "./stand";
 
 export type PlaceKind = "tract" | "nta" | "zip";
 
@@ -10,6 +11,10 @@ export interface RentSeries {
   points: { year: number; period: string; v: number | null; m: number | null; top: boolean }[];
   source: string;
   refreshed: string | null;
+  /** Reference lines on the same years as points: the typical place of this kind, and the neighborhood. */
+  compare?: { key: "typical" | "parent"; label: string; values: (number | null)[] }[];
+  /** Where the latest estimate, and the change since basePeriod, stand among every place of this kind. */
+  stand?: { amount: Stand | null; change: Stand | null; basePeriod: string | null };
 }
 
 export interface LaneMeta {
