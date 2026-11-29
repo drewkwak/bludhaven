@@ -6,6 +6,7 @@
 //   files.top    measure -> the 100 networks with the highest rate per 100 homes (MIN_HOMES or more)
 //   files.stats  <2 hex>.json: network id -> [homes, lots, ...counts in MEASURES order]
 //   files.dist   measure -> quantiles 0..100 of the rate among networks with MIN_HOMES or more
+//   files.worst  <2 hex>.json: network id -> its worst building on HPD violations per home [bbl, address, homes, violations]
 import { decodeDataset, decodeRoot } from "@bludhaven/schema";
 import { blockOf, laneSum, monthIndex, type BlockFile } from "@bludhaven/schema/building";
 import type { NetworkIndex } from "@bludhaven/schema/owners";
@@ -27,7 +28,15 @@ export type TopRow = [id: string, name: string, lots: number, homes: number, cou
 
 export { pool } from "../publish/pool";
 
-export interface NetTotals { name: string; lots: number; homes: number; counts: number[] }
+export interface NetTotals { name: string; lots: number; homes: number; counts: number[]; worst?: WorstRow }
+
+/** The network's worst building on HPD violations per home over the window (3 homes or more): [bbl, address, homes, violations]. */
+export type WorstRow = [bbl: string, address: string | null, homes: number, n: number];
+/** Smaller lots are never "the worst building": one violation on a two-family is not a pattern. */
+export const WORST_MIN_HOMES = 3;
+
+/** Is `b` worse than `a` (rate first, then count)? */
+export const worse = (a: WorstRow | undefined, b: WorstRow) => !a || b[3] / b[2] > a[3] / a[2] || (b[3] / b[2] === a[3] / a[2] && b[3] > a[3]);
 
 /** Quantiles 0..100 of a sorted array, linear between ranks. */
 export function quantiles(sorted: readonly number[]): number[] {
@@ -80,6 +89,11 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
       if (!lot) continue;
       t.homes += lot.u ?? 0;
       LANDLORD_MEASURES.forEach((m, i) => (t.counts[i]! += laneSum(lot.e[m], from, to)));
+      const n = laneSum(lot.e.hpdviol, from, to), u = lot.u ?? 0;
+      if (n > 0 && u >= WORST_MIN_HOMES) {
+        const row: WorstRow = [bbl, lot.a ?? null, u, n];
+        if (worse(t.worst, row)) t.worst = row;
+      }
     }
   });
   const { top, dist, ranked } = rankNetworks(nets);
@@ -91,6 +105,9 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
   const shards = new Map<string, Record<string, number[]>>();
   for (const [id, t] of nets) (shards.get(id.slice(0, 2)) ?? shards.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = [t.homes, t.lots, ...t.counts];
   for (const [sh, rows] of shards) await store.put(`${PUB}${base}stats/${sh}.json`, JSON.stringify(rows), "application/json");
+  const worst = new Map<string, Record<string, WorstRow>>();
+  for (const [id, t] of nets) if (t.worst) (worst.get(id.slice(0, 2)) ?? worst.set(id.slice(0, 2), {}).get(id.slice(0, 2))!)[id] = t.worst;
+  await pool([...worst], ([sh, rows]) => store.put(`${PUB}${base}worst/${sh}.json`, JSON.stringify(rows), "application/json"));
   await store.put(`${PUB}${base}top.json`, JSON.stringify({ v: 1, measures: LANDLORD_MEASURES, min_homes: MIN_HOMES, window_months: WINDOW_MONTHS, from, to, top }), "application/json");
   await store.put(`${PUB}${base}dist.json`, JSON.stringify({ v: 1, min_homes: MIN_HOMES, dist }), "application/json");
   log(`landlords: ${nets.size.toLocaleString()} networks, ${ranked.toLocaleString()} with ${MIN_HOMES}+ homes ranked`);
@@ -103,7 +120,7 @@ export async function buildLandlords(store: Store = openStore(), now = new Date(
     years: {},
     breaks: {},
     cubes: {},
-    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/` },
+    files: { top: `${base}top.json`, dist: `${base}dist.json`, stats: `${base}stats/`, worst: `${base}worst/` },
     headline: { networks: nets.size, ranked, measures: [...LANDLORD_MEASURES], min_homes: MIN_HOMES, window_months: WINDOW_MONTHS },
     changes: { kind: "publish", summary: `Landlords ranked: ${ranked.toLocaleString("en-US")} owner networks with ${MIN_HOMES} or more homes, by housing-code record over ${WINDOW_MONTHS} months` },
   } as never);
