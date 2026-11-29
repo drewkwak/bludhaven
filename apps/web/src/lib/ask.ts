@@ -5,7 +5,7 @@ import type { Boot } from "./boot";
 import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame, type EventFrame } from "./eventFrame";
 import { median, metricOf, parseFocus, tractsIn } from "./stats";
-import { frame, resolve, type Frame, type Resolved } from "./view";
+import { frame, inRank, resolve, type Frame, type Resolved } from "./view";
 import { ChallengeError } from "./pool";
 import { corrWords, joinStats, loadSecond, withinAt, type JoinStats, type Series } from "./join";
 
@@ -68,9 +68,11 @@ export function slotValues(a: {
   if (ev) {
     out.period = ev.period;
     out.measure = ev.unit.replace(/[._-]+/g, " ");
-    const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!working || working.has(x.id)));
-    out.value = count(rows.reduce((s, x) => s + x.v!, 0));
-    out.count = count(rows.length);
+    const all = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value, ok: inRank(ev.frame.areas[i]!) })).filter((x) => x.v != null && (!working || working.has(x.id)));
+    out.value = count(all.reduce((s, x) => s + x.v!, 0));
+    out.count = count(all.length);
+    // The total counts every area; the top and bottom name only areas the quality step lets rank.
+    const rows = ev.rankable ? all.filter((x) => x.ok) : [];
     rows.sort((p, q) => q.v! - p.v!);
     if (rows[0]) { out.top = tractName(places, rows[0].id); out.topValue = count(rows[0].v!); }
     const low = rows.filter((x) => x.v! > 0).pop();
@@ -88,11 +90,12 @@ export function slotValues(a: {
   out.period = r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   out.measure = r.lens === "change" ? "rent change" : "median rent";
   const fmt = (v: number) => (r.lens === "change" ? pct(v) : usd(v));
-  const rows = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), clear: fr.areas[i]!.clear }))
+  const all = fr.ids.map((id, i) => ({ id, v: metricOf(r, fr, i), clear: fr.areas[i]!.clear, ok: inRank(fr.areas[i]!) }))
     .filter((x) => x.v != null && (!working || working.has(x.id)) && (r.lens !== "change" || !search.rank || x.clear));
-  const m = median(rows.map((x) => x.v!));
+  const m = median(all.map((x) => x.v!));
   if (m != null) out.value = fmt(m);
-  out.count = count(rows.length);
+  out.count = count(all.length);
+  const rows = all.filter((x) => x.ok);
   rows.sort((p, q) => q.v! - p.v!);
   // A top-coded median ("$3,619+") ties with every other one at the cap: name the tie, not a tract.
   const capped = r.lens === "amount" ? rows.filter((x) => x.v === rows[0]?.v && fr.areas[fr.ids.indexOf(x.id)]?.top).length : 0;
