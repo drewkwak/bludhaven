@@ -143,5 +143,9 @@ export function datasetScore(d: AskDataset, words: string): number {
 
 /** Words-overlap search over the catalog, for the model's find_datasets tool. */
 export function findDatasets(cat: AskCatalog, words: string, n = 5): AskDataset[] {
-  return cat.datasets.map((d) => [d, datasetScore(d, words)] as const).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([d]) => d);
+  const scored = cat.datasets.map((d) => [d, datasetScore(d, words)] as const).filter(([, s]) => s > 0);
+  // Once a dataset matches one of its own plain words ("pizza" for restaurant inspections), a bare
+  // word in another's name ("clean" in Clean Trucks) is noise, not a second-best match.
+  const floor = Math.min(3, Math.max(0, ...scored.map(([, s]) => s)));
+  return scored.filter(([, s]) => s >= floor).sort((a, b) => b[1] - a[1]).slice(0, n).map(([d]) => d);
 }
