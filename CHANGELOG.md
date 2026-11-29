@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-28 22:55 — Where stabilized homes are disappearing
+
+- Rent-stabilized units now have their own map data: the units on each lot's tax bills, summed by
+  tract, neighborhood and ZIP code for every bill year on file, so Ask can show where they're
+  falling. A lot counts only in years it has a bill, and the source changes in 2018.
+- The citywide file lists the 100 buildings that lost the most stabilized units between the first
+  and latest bill years.
+
 ## 2026-11-28 23:15 — Rent without the cap
 
 - A tract's or neighborhood's panel now leads its rent with the community district's median from
