@@ -39,9 +39,14 @@ export function streetMap(base: string, center: readonly [number, number], point
 
 const svgHeaders = { "content-type": "image/svg+xml", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
 
-/** The query a building page puts on its map's URL. Both paths are hashed, so the picture never changes. */
+/**
+ * The query a building page puts on its map's URL. Both paths are hashed, so the data never changes;
+ * `v` is the drawing's own version, raised when the picture's code changes (2: "St James" reads Saint,
+ * not Street), so a year-long cache doesn't keep the old picture.
+ */
+const DRAWING = "2";
 export const streetMapSrc = (bbl: string, tiles: string, lots: string) =>
-  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots })}`;
+  `/streetmap.svg?${new URLSearchParams({ b: bbl, t: tiles, l: lots, v: DRAWING })}`;
 
 /** The basemap's tile path from the geo manifest's URL template (tiles/basemap.<hash>/{z}/{x}/{y}.mvt). */
 export const basemapBase = (url: string | undefined) => url?.replace(/\/\{z\}.*$/, "") ?? null;
