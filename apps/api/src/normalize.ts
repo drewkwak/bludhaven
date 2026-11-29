@@ -37,7 +37,7 @@ const TYPES = new Set(Object.values(WORDS).filter((w) => w.length <= 4 && !["E",
 /**
  * A forgiving query for "did you mean": the house number exact, borough nicknames spelled out, the
  * street type left out (St for Ave is a common slip), and each word of the street name matched by
- * its first letters ("monro" finds MONROE, "tompkns" finds TOMPKINS). Only for suggestions the
+ * its first letters ("lexin" finds LEXINGTON, "tompkns" finds TOMPKINS). Only for suggestions the
  * person picks from; never to answer as if the address were found.
  */
 export function fuzzyQuery(q: string): string | null {

@@ -299,7 +299,7 @@ function useSun() {
 type SunState = ReturnType<typeof useSun>;
 
 /** The stage: the street map, the network or owner over it, and the key. */
-/** Two spellings of one owner ("NRL URF LLC" and "Nrl Urf, L.L.C."). */
+/** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."). */
 const sameOwner = (a: string, b: string) => {
   const k = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\b(L ?L ?C|INC|CORP|CO|LP|LTD)\b/g, "").trim();
   return k(a) === k(b);
