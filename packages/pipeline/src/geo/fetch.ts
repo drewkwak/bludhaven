@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { config, paths } from "../config";
 import { log } from "../log";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const BOUNDARIES = {
   tract2020: { id: "63ge-mke6", name: "2020 Census Tracts (clipped to shoreline)" },
@@ -16,7 +17,7 @@ export async function fetchBoundaries() {
   for (const [key, b] of Object.entries(BOUNDARIES)) {
     const dir = paths.raw("dcp", b.id);
     await mkdir(dir, { recursive: true });
-    const meta = (await (await fetch(`${config.socrata.domain}/api/views/${b.id}.json`)).json()) as { rowsUpdatedAt: number };
+    const meta = await viewMeta(b.id);
     const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
     const file = `${dir}/${stamp}.geojson`;
     if (!(await Bun.file(file).exists())) {
