@@ -22,7 +22,9 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const idx = new Map(rent.points.map((p, i) => [p.year, i]));
   const refs = (rent.compare ?? []).map((c) => ({ ...c, at: (y: number) => c.values[idx.get(y) ?? -1] ?? null }));
   const refVals = refs.flatMap((r) => pts.map((p) => r.at(p.year))).filter((v): v is number => v != null);
-  const lo = Math.min(...have.map((p) => p.v! - (p.m ?? 0)), ...refVals);
+  // Rent is never below $0, whatever the margin says (a 70-resident tract's band ran to −$5,000).
+  const low = (p: { v: number | null; m?: number | null }) => Math.max(0, p.v! - (p.m ?? 0));
+  const lo = Math.min(...have.map(low), ...refVals);
   const hi = Math.max(...have.map((p) => p.v! + (p.m ?? 0)), ...refVals);
   const step = niceStep((hi - lo) / 3);
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
@@ -46,7 +48,7 @@ export function RentBand({ rent, label = "This place" }: { rent: RentSeries; lab
   const runs = runsOf(own);
   const band = runs.map((r) => {
     const up = r.map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(p.v! + (p.m ?? 0)).toFixed(1)}`; });
-    const dn = [...r].reverse().map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(p.v! - (p.m ?? 0)).toFixed(1)}`; });
+    const dn = [...r].reverse().map((y) => { const p = byYear.get(y)!; return `${X(y).toFixed(1)},${Y(low(p)).toFixed(1)}`; });
     return `M${[...up, ...dn].join("L")}Z`;
   }).join("");
   const lineOf = (get: (y: number) => number | null) =>

@@ -16,7 +16,7 @@ describe("what Ask needs before it can answer", () => {
     expect(contextNeed("is 1 City Point a good building to rent in?", none)).toBeUndefined();
     expect(lotPlan("is 1 City Point a good building to rent in?", undefined)).toEqual({ addresses: ["1 City Point"] });
     expect(contextNeed("is the Dakota a good building to rent in?", none)).toBe("building");
-    expect(contextNeed("is 444 Lexington Ave a good building to rent in?", none)).toBeUndefined();
+    expect(contextNeed("is 100 Broadway a good building to rent in?", none)).toBeUndefined();
     expect(contextNeed("is bushwick a good place to rent", none)).toBeUndefined();
   });
 

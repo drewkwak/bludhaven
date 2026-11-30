@@ -236,13 +236,28 @@ export function Lanes({ r, rent, search, nav, selId, oneLane, focus, area, maxEv
       g.textAlign = "center";
       g.textBaseline = "middle";
       const narrow = W < 700;
+      const txt = (y: number) => (narrow ? `'${String(y).slice(2)}` : String(y));
+      // The current year's label first; any other that would touch a label already drawn is left
+      // out, so "'20 '24 '25" never runs together (QA-218). Every tick stays.
+      const shown: [number, number][] = [];
+      const fits = (y: number) => {
+        const w = g.measureText(txt(y)).width / 2 + 3;
+        if (shown.some(([a, b]) => X(y) + w > a && X(y) - w < b)) return false;
+        shown.push([X(y) - w, X(y) + w]);
+        return true;
+      };
+      const labeled = new Set<number>();
+      if (cur >= AXIS0 && cur <= NOW && fits(cur)) labeled.add(cur);
+      for (let y = AXIS0; y <= NOW; y++) if (y !== cur && !(y % (narrow ? 5 : 2)) && fits(y)) labeled.add(y);
       for (let y = AXIS0; y <= NOW; y++) {
         const isData = years.includes(y);
-        if (y % (narrow ? 5 : 2) && y !== cur) continue;
+        if (!(y % (narrow ? 5 : 2)) || y === cur) {
+          g.fillStyle = CH.rule2;
+          g.fillRect(Math.round(X(y)), N * lh, 1, 4);
+        }
+        if (!labeled.has(y)) continue;
         g.fillStyle = y === cur ? FG : isData ? CH.fg2 : CH.fg3;
-        g.fillText(narrow ? `'${String(y).slice(2)}` : String(y), X(y), H - axis / 2);
-        g.fillStyle = CH.rule2;
-        g.fillRect(Math.round(X(y)), N * lh, 1, 4);
+        g.fillText(txt(y), X(y), H - axis / 2);
       }
       const xc = Math.round(X(cur)) + 0.5;
       g.strokeStyle = CH.point;

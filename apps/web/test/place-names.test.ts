@@ -23,6 +23,9 @@ const places = {
     BK0103: ["Washington Heights (South)", "Manhattan", 0, 0],
     BK0104: ["Jackson Heights", "Queens", 0, 0],
     BK0105: ["Prospect Heights", "Brooklyn", 0, 0],
+    BK0702: ["Sunset Park (Central)", "Brooklyn", -74.0, 40.645],
+    BK0703: ["Sunset Park (East)-Borough Park (West)", "Brooklyn", -73.995, 40.64],
+    BK1891: ["Shirley Chisholm State Park", "Brooklyn", -73.87, 40.63],
   },
   zip: {},
 } as unknown as Places;
@@ -37,6 +40,11 @@ describe("a neighborhood name covers every NTA it is split into", () => {
   test("a word a few NTA names share, homes first, and none for a word many share", () => {
     expect(at("rent in the rockaways")).toMatchObject({ id: "QN1401+QN1402+QN1403", name: "Rockaways" });
     expect(at("rent in heights")).toBeUndefined();
+  });
+  test("a side in brackets or a park's word is no place of its own (QA-219, QA-220)", () => {
+    expect(at("rats near grand central")).toBeUndefined();
+    expect(at("is it safe near the empire state building")).toBeUndefined();
+    expect(at("rats in sunset park")?.id).toBe("BK0702+BK0703");
   });
   test("common names for places the city names in full", () => {
     expect(at("rats in jfk")?.id).toBe("QN8381");

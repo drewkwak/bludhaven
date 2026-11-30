@@ -65,12 +65,12 @@ export function ownerOfName(text: string): string | undefined {
 
 /** Words after a number that make it a count, a time or a measure, not a house number. */
 const NOT_STREET = /^(?:am|pm|a\.m|p\.m|minutes?|mins?|hours?|hrs?|blocks?|miles?|mi|km|feet|ft|meters?|metres?|m|years?|yrs?|months?|weeks?|days?|people|units?|homes?|apartments?|restaurants?|stores?|shops?|percent|the|of|and|or|to|in|that|which|who|with)\b/i;
-/** "near 444 Lexington", "at 1 Wall": a house number and a street name with no suffix, after a word of place. */
+/** "near 100 Broadway", "at 1 Wall": a house number and a street name with no suffix, after a word of place. */
 const NEAR_RE = /\b(?:near|at|by|around|outside|on|close to)\s+(\d+[A-Za-z]?(?:-\d+)?\s+[A-Za-z][A-Za-z0-9'.-]*(?:\s+[A-Z][A-Za-z0-9'.-]*)?)/g;
 
 /**
- * The one address a question is asked at: a full address ("444 Lexington Ave"), else a number and a
- * street name after "near", "at" or "by" ("near 444 Lexington"). The address points decide whether
+ * The one address a question is asked at: a full address ("350 5th Ave"), else a number and a
+ * street name after "near", "at" or "by" ("near 100 Broadway"). The address points decide whether
  * it is one, so a loose read here costs only a lookup that finds nothing.
  */
 export function addressAt(q: string): string | undefined {

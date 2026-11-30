@@ -157,3 +157,23 @@ test("a compare in a sentence, with a New Yorker's short name, is a compare (QA-
   const p = parseQuestion("my friend lives in stuy town, is it a good deal compared to the east village?", places);
   expect(p.compare?.map((x) => x.id)).toEqual(["MN0601", "MN0303"]);
 });
+
+describe("ranking words and rent changes (Ask audit, Nov 30)", () => {
+  test("most affordable neighborhoods ranks rent from the bottom, not affordable housing", () => {
+    const p = parseQuestion("most affordable neighborhoods", places);
+    expect(p.patch.layers ?? []).not.toContain("affordable");
+    expect(p.patch.rank).toBe("bottom");
+    expect(p.patch.level).toBe("nta");
+  });
+  test("affordable housing still means the affordable housing layer", () => {
+    expect(parseQuestion("affordable housing in the Bronx", places).patch.layers?.[0]).toBe("affordable");
+  });
+  test("noisiest neighborhoods ranks noise from the top", () => {
+    const p = parseQuestion("noisiest neighborhoods", places);
+    expect(p.patch.rank).toBe("top");
+    expect(p.patch.level).toBe("nta");
+  });
+  test("is rent going up reads as a recent change, not fifteen years", () => {
+    expect(parseQuestion("is rent going up", places).patch.from).toBe(new Date().getFullYear() - 7);
+  });
+});

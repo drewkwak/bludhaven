@@ -18,6 +18,6 @@ test("a map layer opens its building lane, else the whole strip (QA-49)", () => 
 });
 
 test("a most-active building opens on the records behind its number (QA-49)", () => {
-  expect(busiestHref("3018050027", 282)).toBe("/b/3018050027#lane-hpdviol");
-  expect(busiestHref("3018050027", 0)).toBe("/b/3018050027#strip");
+  expect(busiestHref("1008350041", 282)).toBe("/b/1008350041#lane-hpdviol");
+  expect(busiestHref("1008350041", 0)).toBe("/b/1008350041#strip");
 });

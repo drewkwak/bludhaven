@@ -49,6 +49,15 @@ export function sales(lot: Lot) {
   return [...unpack(lot.e.sales)].map(([m, n]) => ({ m, n, usd: price.get(m) ?? null })).reverse();
 }
 
+/** A building this new when its first tax bill was filed: a drop from that bill isn't read as apartments lost. */
+const NEW_BUILDING_YEARS = 5;
+/**
+ * A new building whose first bills listed the most (Via 57 West: every home in 2017, four years after
+ * it was built): how those bills counted is unclear, so the page says the numbers, not "down" or "lost".
+ */
+export const youngPeak = (st: { first: { year: number }; peak: { year: number } }, built: number | null | undefined) =>
+  st.peak.year === st.first.year && !!built && built > 1700 && st.peak.year - built <= NEW_BUILDING_YEARS;
+
 /** Rent-stabilized units by tax bill year, with the first and latest years and the peak. */
 export function stabilized(lot: Lot) {
   const years = [...unpack(lot.rs)].map(([year, units]) => ({ year, units }));

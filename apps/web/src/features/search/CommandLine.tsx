@@ -266,12 +266,17 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
     // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
     // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
-    if (!p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
+    // A question a local answer claims ("worst landlords in the Bronx") is that answer, never a kind
+    // of business whose name shares a word ("Landlord or Real Estate Agent" licenses).
+    const first = (await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets);
+    if (!first && !p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
       const kind = await (async () => {
         const f = (await bizFiles.manifest())?.files;
         if (!f?.index || !f.kinds) return undefined;
-        const [{ kindAsked }, index] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index)]);
-        return kindAsked(text, index.kinds);
+        const [{ kindAsked }, index, names] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index), import("../../lib/namedPlaces")]);
+        // A place's name beats a kind word inside it: "Queensbridge Houses" is never auction houses (QA-228).
+        const nameIndex = await names.loadNames(boot).catch(() => undefined);
+        return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
       })().catch(() => undefined);
       if (kind) {
         trackQuestion("parse", text);
@@ -291,7 +296,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (biz && !p.understood) return setNote(biz.which);
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
-    if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
+    if (first) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
       trackQuestion("compare", text);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
@@ -333,7 +338,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // the map, and the note says so and how to see them all, so none is dropped silently.
     // "Rats near Grand Central", "noise in Stuy Town": a place known by its name (lib/namedPlaces), as
     // the census tract it is in, named by the place asked around (QA-132). The text stays as typed.
-    const named = places && !p.place && !p.compare ? trailingPlace(text) : undefined;
+    const named = places && (!p.place || p.place.loose) && !p.compare ? trailingPlace(text) : undefined;
     const spot = named && places ? await namedSpot(named.name, boot, places).catch(() => undefined) : undefined;
     const there = spot ? parseQuestion(named!.rest, places, spot) : undefined;
     if (spot && there?.understood && !there.compare && !measuresAsked(there)) {

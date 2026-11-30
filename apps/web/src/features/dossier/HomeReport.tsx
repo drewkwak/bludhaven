@@ -164,7 +164,7 @@ export function HomeReport({
                   {b.address}
                 </a>
                 <span {...stylex.props(s.cellSub)}>
-                  {b.walkMin} min · {b.per100} per 100 homes{b.stabilized ? " · stabilized" : ""}
+                  {b.walkMin} min · {b.per100} per 100 homes{b.stabilized ? " · rent-stabilized" : ""}
                 </span>
               </li>
             ))}
