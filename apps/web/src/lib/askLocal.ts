@@ -216,7 +216,7 @@ export async function namedProfileQuery(q: string, boot: Boot): Promise<Query | 
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   const k = p.place?.kind;
-  // A neighborhood in parts ("Bed-Stuy" is BK0301+BK0302) has a profile per part: the first (QA-158).
+  // A neighborhood in parts ("Astoria" is several NTAs) has a profile per part: the first (QA-158).
   return p.place && !p.compare && (k === "nta" || k === "tract") ? profileQuery({ kind: k, id: p.place.id.split("+")[0]! }) : undefined;
 }
 
