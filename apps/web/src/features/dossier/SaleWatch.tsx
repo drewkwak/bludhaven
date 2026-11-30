@@ -40,7 +40,8 @@ export function SaleWatch({ w }: { w: W }) {
         {k == null ? (
           <>
             Since the sale in {monthLong(w.sold)}, the Buildings Department has received {count(w.complaints)}{" "}
-            {w.complaints === 1 ? "complaint" : "complaints"} about this building.
+            {w.complaints === 1 ? "complaint" : "complaints"} about this building. Which of them are about construction
+            isn't split out yet.
           </>
         ) : k > 0 ? (
           <>
