@@ -20,7 +20,7 @@ const HELP_WORDS: Record<HelpKind, string[]> = {
 };
 const HELP_SUB: Record<HelpKind, string> = {
   food: "Pantries, soup kitchens, older adult meals",
-  health: "Public hospitals, health centers",
+  health: "Hospitals, clinics",
   shelter: "Drop-in centers",
   benefits: "SNAP, cash assistance, Medicaid",
   wifi: "Libraries, LinkNYC",
