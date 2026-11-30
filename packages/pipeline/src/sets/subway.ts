@@ -741,10 +741,10 @@ export async function buildSubway() {
   };
   const body = JSON.stringify(index);
   const store = openStore();
-  const rel = `subway/${hash8(body)}/index.json`;
+  const rel = `subwayfacts/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
   const v = await publishDataset(store, {
-    dataset: "subway",
+    dataset: "subwayfacts",
     refreshed_at: new Date().toISOString(),
     source_updated_at: {
       gtfs_subway: gtfs,

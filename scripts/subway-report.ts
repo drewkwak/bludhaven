@@ -4,7 +4,7 @@ import { Glob } from "bun";
 import { resolve } from "node:path";
 
 const dir = resolve(import.meta.dir, "..", process.env.DATA_DIR ?? ".data", "bucket/pub");
-const files = [...new Glob("subway/*/index.json").scanSync(dir)];
+const files = [...new Glob("subwayfacts/*/index.json").scanSync(dir)];
 if (!files.length) throw new Error(`no subway index under ${dir}`);
 type C = {
   n: string;
