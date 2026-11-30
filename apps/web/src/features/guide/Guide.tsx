@@ -74,7 +74,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             }}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
-            placeholder="350 5th Ave, Astoria, or noise complaints in Bushwick"
+            placeholder="350 5th Ave, Astoria, or rats in Bushwick"
             autoComplete="off"
             spellCheck={false}
             {...stylex.props(s.field)}

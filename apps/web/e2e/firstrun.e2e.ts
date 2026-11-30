@@ -218,3 +218,10 @@ test("a measure typed in the guide opens it as typed (noise complaints)", async 
   await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/layers=311/);
 });
+
+test("the browser's Back to the home page opens the guide, even with the map moved (QA-150)", async ({ page }) => {
+  // This tab showed the guide at this URL before (its map moves wrote z): Back or a reload is not a shared link.
+  await page.addInitScript(() => sessionStorage.setItem("bh-guide-at", "?z=10.20%2F40.7000%2F-73.9400"));
+  await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+});

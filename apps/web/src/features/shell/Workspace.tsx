@@ -693,11 +693,18 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
   // Moving the quiet map (z, pitch, bearing) keeps the guide, but a link that arrives with a map
   // position is a shared view: it opens the map there (QA re-test 24).
-  const sharedAt = useRef(serial.z);
+  // Not when this tab showed the guide at this URL (Back, Forward or a reload): that is this visitor's
+  // own home page with its map moved, and it opens on the guide as it was (QA-150).
+  const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
   const guide = !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   guideRef.current = guide;
+  // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
+  useEffect(() => {
+    if (!guide) return;
+    try { sessionStorage.setItem(GUIDE_AT, location.search); } catch { /* storage off: a moved guide map reads as a shared view */ }
+  });
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
@@ -928,3 +935,13 @@ const s = stylex.create({
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
+
+const GUIDE_AT = "bh-guide-at";
+/** This tab showed the guide at this very URL before (Back, Forward or a reload): not a shared link. */
+function ownEntry(): boolean {
+  try {
+    return typeof location !== "undefined" && sessionStorage.getItem(GUIDE_AT) === location.search;
+  } catch {
+    return false;
+  }
+}
