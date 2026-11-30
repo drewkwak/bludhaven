@@ -9,6 +9,7 @@ import { hologram } from "@bludhaven/ui/tokens/hologram";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion, MOTION_MS, TURN_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { count } from "@bludhaven/schema/format";
@@ -441,7 +442,7 @@ export default function Hologram(p: HologramProps) {
               </button>
             </li>
           ) : (
-            <li key={l.key} aria-hidden="true" {...stylex.props(s.label)}>
+            <li key={l.key} aria-hidden="true" {...stylex.props(s.label, !PHONE_KEEP.has(l.key) && s.phoneOff)}>
               <b {...stylex.props(s.head, l.hot === "danger" && s.hot, l.hot === "sun" && s.sun)}>{l.head}</b>
               <span>{l.sub}</span>
             </li>
@@ -586,6 +587,9 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
   ];
 }
 
+/** The callouts a phone keeps, over the drawing with no leader lines: the building, and the sun on it now. */
+const PHONE_KEEP = new Set(["roof", "sun-roof", "sun-now", "plan"]);
+
 /** Pixels a press may move and still count as a click, not a turn. */
 const CLICK_SLOP = 5;
 
@@ -618,7 +622,7 @@ const s = stylex.create({
     outlineOffset: "-2px",
   },
   cvHot: { cursor: { default: "pointer", ":active": "grabbing" } },
-  svg: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" },
+  svg: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible", display: { default: null, [media.phone]: "none" } },
   lead: { fill: "none", stroke: color.fg3, strokeWidth: 1, opacity: 0.8 },
   leadHot: { stroke: color.danger },
   leadSun: { stroke: color.sun },
@@ -627,18 +631,25 @@ const s = stylex.create({
   dotSun: { fill: color.sun },
   labels: {
     position: "absolute",
-    right: `${LABEL_RIGHT}px`,
-    top: `${LABEL_TOP}px`,
-    width: `${LABEL_W}px`,
+    width: { default: `${LABEL_W}px`, [media.phone]: "auto" },
+    maxWidth: { default: null, [media.phone]: "62%" },
+    left: { default: null, [media.phone]: space.s3 },
+    right: { default: `${LABEL_RIGHT}px`, [media.phone]: "auto" },
+    top: { default: `${LABEL_TOP}px`, [media.phone]: space.s3 },
     margin: 0,
-    padding: 0,
     listStyle: "none",
+    display: { default: null, [media.phone]: "flex" },
+    flexDirection: { default: null, [media.phone]: "column" },
+    gap: { default: null, [media.phone]: space.s1 },
+    padding: { default: 0, [media.phone]: space.s2 },
+    backgroundColor: { default: null, [media.phone]: color.instrument },
     pointerEvents: "none",
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
   },
-  label: { height: `${LABEL_STEP}px`, display: "flex", flexDirection: "column" },
+  label: { height: { default: `${LABEL_STEP}px`, [media.phone]: "auto" }, display: "flex", flexDirection: "column" },
+  phoneOff: { display: { default: "flex", [media.phone]: "none" } },
   labelBtn: {
     pointerEvents: "auto",
     display: "flex",
@@ -656,9 +667,11 @@ const s = stylex.create({
   headLink: { textDecoration: { default: "underline dotted", ":hover": "underline" }, textUnderlineOffset: space.s0 },
   card: {
     position: "absolute",
-    left: space.s4,
-    top: space.s4,
-    width: `${LABEL_W}px`,
+    left: { default: space.s4, [media.phone]: space.s2 },
+    right: { default: null, [media.phone]: space.s2 },
+    top: { default: space.s4, [media.phone]: space.s2 },
+    width: { default: `${LABEL_W}px`, [media.phone]: "auto" },
+    zIndex: 2,
     display: "flex",
     flexDirection: "column",
     gap: space.s1,
@@ -686,7 +699,7 @@ const s = stylex.create({
   },
   cardNote: { color: color.fg3 },
   cardLinks: { display: "flex", gap: space.s3, flexWrap: "wrap" },
-  close: { borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  close: { minWidth: space.s8, minHeight: space.s8, marginBlock: `calc(-1 * ${space.s2})`, marginRight: `calc(-1 * ${space.s2})`, borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   a: { color: color.ice, textDecoration: { default: "underline", ":hover": "underline" } },
   head: { color: color.fg, fontWeight: t.w600 },
   hot: { color: color.danger },

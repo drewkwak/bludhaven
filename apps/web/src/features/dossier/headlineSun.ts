@@ -1,38 +1,31 @@
 // The part of the home report the browser runs (G15 keeps headlines.ts on the server): the sunlight
 // headline, which needs the 3D worker's numbers, and the pick of which headlines to show.
 import type { Headline } from "./headlines";
+import { sunVerdict } from "./stage/hologram/days";
 
 const half = (h: number) => {
   const r = Math.round(h * 2) / 2;
   return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
 };
 
-/** Direct sun on the shortest day: news when it's sunny anyway, or when almost none gets in. */
+/**
+ * Direct sun on the shortest day: news when it's sunny anyway, or when little gets in. The title is the
+ * Sunlight box's own verdict (sunVerdict), so the report and the box never call it two ways (QA-140).
+ */
 export function sunHeadline(bbl: string, sun: { top: number; ground: number; up: number }): Headline | null {
   const { top, ground, up } = sun;
   if (!(up > 0)) return null;
   const href = `/b/${bbl}#sunlight`;
-  if (top >= up * 0.75)
-    return {
-      key: "sun",
-      tone: "better",
-      tag: "sun",
-      title: "Sunny even on the shortest day of the year.",
-      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`,
-      href,
-      go: "See the sun hour by hour",
-      score: 46,
-    };
-  if (top < 2)
+  const title = sunVerdict(top, ground, up);
+  const hours = `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`;
+  if (title === "Sunny, even in winter.") return { key: "sun", tone: "better", tag: "sun", title, body: hours, href, go: "See the sun hour by hour", score: 46 };
+  if (title === "Little direct sun in winter." || title === "Almost no direct sun in winter.")
     return {
       key: "sun",
       tone: "worse",
       tag: "sun",
-      title:
-        top < 0.5
-          ? "Almost no direct sun reaches this building in winter."
-          : `Under ${top < 1 ? "an hour" : "2 hours"} of direct sun in winter, even on the top floor.`,
-      body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.`,
+      title,
+      body: `${hours} The buildings around it block the sun for most of the day.`,
       href,
       go: "See the sun hour by hour",
       score: 66,

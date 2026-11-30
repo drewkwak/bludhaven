@@ -160,3 +160,16 @@ test("a click on the stage lands on the planned building, a neighbor (with its l
   expect(dobJobUrl("B01249710")).toContain("dobnow");
   expect(dobJobUrl("x")).toBeNull();
 });
+
+test("the home report's sun card and the Sunlight box give one verdict (QA-140)", async () => {
+  const { sunHeadline } = await import("../src/features/dossier/headlineSun");
+  const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  for (const [top, ground, up] of [[9, 7.5, 9.5], [8, 1, 9.5], [2, 0.5, 9.25], [0.3, 0, 9.25], [5, 4, 9.25]] as const) {
+    const h = sunHeadline("1009720001", { top, ground, up });
+    if (h) expect(h.title).toBe(sunVerdict(top, ground, up));
+  }
+  // Sunny top floor but a dark ground floor: the box says "Fair winter sun.", so the report says nothing.
+  expect(sunHeadline("1009720001", { top: 8, ground: 1, up: 9.5 })).toBeNull();
+  expect(sunHeadline("1009720001", { top: 9, ground: 7.5, up: 9.5 })?.tone).toBe("better");
+  expect(sunHeadline("1009720001", { top: 0.3, ground: 0, up: 9.25 })?.tone).toBe("worse");
+});
