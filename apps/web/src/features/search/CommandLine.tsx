@@ -194,7 +194,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (!own && !found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
       if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.
-        setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "")}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
+        setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
           lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))]);
         setActive(0);
         const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
@@ -300,7 +300,21 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       void submitRef.current(q);
     };
     addEventListener("bh-run", run);
-    return () => removeEventListener("bh-run", run);
+    // The guide's box typing (QA-149): the same address suggestions, shown under that box. Empty text
+    // (the box lost focus or was cleared) closes them.
+    const type = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== "string") return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement && el !== input.current) away.current = el;
+      if (!q) return setHits([]);
+      setQ(q);
+    };
+    addEventListener("bh-type", type);
+    return () => {
+      removeEventListener("bh-run", run);
+      removeEventListener("bh-type", type);
+    };
   }, []);
   const ran = useRef(false);
   useEffect(() => {
@@ -351,7 +365,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         {hits.length && input.current ? createPortal(
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
-            {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li> : null}
+            {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
+              : hits.some((h) => h.id < 0) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>Which one?</li> : null}
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
@@ -456,6 +471,7 @@ const s = stylex.create({
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
+  which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },
   step: { display: "inline-flex", alignItems: "center", gap: "6px" },

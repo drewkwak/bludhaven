@@ -19,7 +19,7 @@ import { monthOf } from "@bludhaven/schema/building";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
-import { betterNearby, type Better, type NearbyRow } from "./betterNearby";
+import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
 import { prettyAddress } from "./format";
 export { pickHeadlines, sunHeadline };
 
@@ -714,7 +714,7 @@ export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
 export function homeOf(
   v: Omit<BuildingView, "home">,
   nearby: NearbyRow[] | null = null,
-): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[] } | null } {
+): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[]; vs?: BetterVs } | null } {
   const { lot } = v;
   const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
   const near = v.near;
@@ -764,7 +764,11 @@ export function homeOf(
   return {
     pool,
     better: better?.list.length
-      ? { here: better.here, list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })) }
+      ? {
+          here: better.here,
+          vs: better.vs,
+          list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })),
+        }
       : null,
     basics: {
       station: near?.station ?? null,
