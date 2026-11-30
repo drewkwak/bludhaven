@@ -5,6 +5,20 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
+
+- A why-question about a neighborhood in parts (Harlem, Astoria, Bed-Stuy) is explained from the
+  place's own facts, from its first part, instead of being refused or answered with a plain rent map.
+- When an explanation can't be given, the server log now says why (no place data, an empty reply,
+  or a reply the safety gate dropped), and cached answers from before are retired.
+- A measure typed after a neighborhood in parts stays there: "Astoria", then "rats", shows Astoria's
+  rats, and "noise complaints" stacks beside it (QA-156).
+- A question that draws nothing shows no rent block for the city under it, and suggests only datasets
+  the question names by their own words, or none (QA-163).
+- The business suggestions under the bar are solid while typing, never see-through (QA-164).
+- "Smoke shops in Bed-Stuy" draws the smoke shops as dots: a kind of business is matched against
+  every license category, not read as all licenses (QA-166). With dots alone, the caption and key
+  describe the dots, not a tract shading that isn't drawn (QA-167).
 ## 2026-11-30 00:20 — The sun view's notes no longer cover a tall building on a phone
 
 On a phone the 3D drawing now starts below the notes block, so a tall building like the Empire State Building is never drawn behind them. When a planned building would cost a floor the most sun, that floor gets its own lane under the drawing, so the "Would cost floor 9 about 1½ hours" on its card can be checked against the lanes (QA-161).
