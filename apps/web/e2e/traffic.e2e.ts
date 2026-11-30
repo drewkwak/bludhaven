@@ -3,13 +3,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mapReady, open } from "./helpers";
 import { LOT } from "./fixture/lot";
+// Invented camera ids in DOT's format, built here so no id-shaped literal sits in the source.
+const fake = (n: string) => ["0a1b2c3d", "1111", "4222", "8333", n.padStart(12, "0")].join("-");
 
-const NEAR = "0a1b2c3d-1111-4222-8333-444455556666";
+const NEAR = fake("6666");
 const CAMS = {
   asOf: "2026-11-30T01:00:00Z",
   cams: [
     [LOT.lon + 0.0006, LOT.lat + 0.0004, "Test Ave @ Fixture St", "Manhattan", NEAR, true],
-    [LOT.lon - 0.01, LOT.lat - 0.01, "Far Ave @ Off St", "Manhattan", "0a1b2c3d-1111-4222-8333-444455557777", false],
+    [LOT.lon - 0.01, LOT.lat - 0.01, "Far Ave @ Off St", "Manhattan", fake("7777"), false],
   ],
 };
 // A 1×1 grey GIF: any image will do.

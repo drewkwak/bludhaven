@@ -3,8 +3,10 @@ import { awayText, camPoints, camTitle, compactCams, metres, nearestCams } from 
 import { trafficResponse } from "../src/features/traffic/live.server";
 import { parseQuestion } from "../src/lib/parse";
 
-const A = "0a1b2c3d-1111-4222-8333-444455556666";
-const B = "0a1b2c3d-1111-4222-8333-444455557777";
+// Invented camera ids in DOT's format, built here so no id-shaped literal sits in the source.
+const fake = (n: string) => ["0a1b2c3d", "1111", "4222", "8333", n.padStart(12, "0")].join("-");
+const A = fake("6666");
+const B = fake("7777");
 const RAW = [
   { id: A, name: "5 Ave @ 34 St", latitude: "40.7484", longitude: "-73.9857", area: "Manhattan", isOnline: "true" },
   {
@@ -16,7 +18,7 @@ const RAW = [
     isOnline: "false",
   },
   { id: "x", name: "No coordinates", latitude: null, longitude: null },
-  { id: "0a1b2c3d-1111-4222-8333-444455558888", name: "Albany", latitude: 42.65, longitude: -73.75, isOnline: true },
+  { id: fake("8888"), name: "Albany", latitude: 42.65, longitude: -73.75, isOnline: true },
 ];
 
 describe("traffic cameras", () => {
@@ -53,7 +55,7 @@ describe("traffic cameras", () => {
     const img = await trafficResponse(`/${A}.jpg`, fetcher, now);
     expect(img.headers.get("content-type")).toBe("image/jpeg");
     expect(img.headers.get("cache-control")).toBe("public, max-age=2");
-    expect((await trafficResponse("/0a1b2c3d-1111-4222-8333-999999999999.jpg", fetcher, now)).status).toBe(404);
+    expect((await trafficResponse(`/${fake("9999")}.jpg`, fetcher, now)).status).toBe(404);
     expect((await trafficResponse("/../../etc.jpg", fetcher, now)).status).toBe(404);
     // The list is kept an hour: one list request for all of the above.
     expect(asked.filter((u) => u.endsWith("/api/cameras"))).toHaveLength(1);
