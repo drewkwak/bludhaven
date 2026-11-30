@@ -34,6 +34,7 @@ import { placeShapes, type Shapes } from "../../lib/placeShapes";
 import { parseFocus, tractsIn } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s as as } from "./Answer";
+import { People } from "./People";
 
 const P = palettes.dark;
 /** One color per measure, from the palette's own hues; every line is also labeled by name and number. */
@@ -521,6 +522,8 @@ export function MeasurePanel({
           ) : null}
         </div>
       ))}
+      {/* Who lives in the place, under its measures, as in the mockup Andrew picked ("I want it listed"). */}
+      {focusId?.startsWith("nta:") && !focusId.includes("+") ? <People boot={boot} level="nta" id={focusId.slice(4)} /> : null}
     </Answer>
   );
 }

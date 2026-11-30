@@ -1,6 +1,9 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { stackOnto } from "../../lib/stack";
+import { measuresOf } from "../../lib/profileRef";
+import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
 import { asksHere, type Here } from "../../lib/handoff";
@@ -21,7 +24,7 @@ import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/ad
 import { addressesIn, asksAboutAddress, namedBuilding } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
-import { LensBar } from "./LensBar";
+import { LensBar, StackChips } from "./LensBar";
 import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
 // Shown only once the empty query has focus, so it loads then (the home view's G15 budget).
 const Examples = lazy(() => import("./Examples").then((m) => ({ default: m.Examples })));
@@ -197,6 +200,19 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       return onPlace(a, { q: a.name });
     }
     const p = parseQuestion(text, places);
+    // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
+    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
+      const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
+      const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
+      if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
+      trackQuestion("parse", text);
+      setNote(null);
+      if (open && (named || !search.sel.length)) {
+        const [kind] = open.split(":") as [string];
+        nav({ sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text }, { push: true, fresh: true });
+      }
+      return showPeople();
+    }
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
@@ -212,6 +228,17 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       setNote(null);
       nav({ ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true, fresh: true });
       return onCompare(p.compare.map((x) => x.center));
+    }
+    // Another measure for the place on the map is added beside the one there (lib/stack).
+    const stacked = stackOnto(search, p, (t) => places?.tract[t]?.[1]);
+    if (stacked && "full" in stacked) return setNote(`Four searches is the most at once. Take one off with its ×, or Start over.`);
+    if (stacked) {
+      trackQuestion("parse", text);
+      setNote(null);
+      // The box empties for the next search; the chips under it now name each one.
+      setQ("");
+      input.current?.blur();
+      return nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
@@ -234,10 +261,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
+  const stackOn = measuresOf(search.query);
   const submitRef = useRef(submit);
+  const away = useRef<HTMLInputElement | null>(null);
   submitRef.current = submit;
   useEffect(() => {
-    const run = (e: Event) => { const q = (e as CustomEvent<string>).detail; if (typeof q === "string" && q) { setQ(q); void submitRef.current(q); } };
+    const run = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== "string" || !q) return;
+      // Typed in another box (the home guide): its choices and notes show under that box, where the eyes are (QA-141).
+      const box = (document.activeElement as HTMLElement | null)?.closest("form")?.querySelector("input");
+      away.current = box && box !== input.current ? box : null;
+      setQ(q);
+      void submitRef.current(q);
+    };
     addEventListener("bh-run", run);
     return () => removeEventListener("bh-run", run);
   }, []);
@@ -263,7 +300,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} onFocus={() => { setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} onFocus={() => { away.current = null; setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
@@ -290,8 +327,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           ) : null}
         </form>
         {hits.length && input.current ? createPortal(
-          <ul id="bh-address-list" role="listbox" {...stylex.props(s.list)}
-            style={{ left: input.current.getBoundingClientRect().left - 8, top: input.current.getBoundingClientRect().bottom + 6, width: Math.max(360, input.current.getBoundingClientRect().width * 0.7) }}>
+          <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
+            style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
+            {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li> : null}
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
@@ -304,7 +342,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
-          : simple ? null : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
+          : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>
       <div {...stylex.props(s.phoneBtns)}>
         {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
@@ -385,6 +423,8 @@ const s = stylex.create({
   note: { color: color.fg2 },
   askBtn: { flex: "none", borderWidth: 0, backgroundColor: "transparent", padding: 0, fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, display: { default: "inline", [media.noHover]: "none" } },
+  stack: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.sm },
+  listNote: { paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm, color: color.fg2 },
   list: { position: "fixed", zIndex: 50, margin: 0, padding: "4px 0", listStyle: "none", backgroundColor: color.panel, border: `1px solid ${color.rule2}`,
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
@@ -408,3 +448,23 @@ const s = stylex.create({
   fresh: { lineHeight: 1.35, whiteSpace: "normal" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
 });
+
+/** Where the address list goes: under the box that asked, as wide as it on a phone. */
+function listAt(el: HTMLElement, own: boolean): { left: number; top: number; width: number } {
+  const r = el.getBoundingClientRect();
+  const width = Math.min(innerWidth - 16, own ? Math.max(r.width, 280) : Math.max(360, r.width * 0.7));
+  return { left: Math.max(8, Math.min(r.left - (own ? 0 : 8), innerWidth - width - 8)), top: r.bottom + 6, width };
+}
+
+const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
+
+/** Scrolls to the People here block once it is drawn (it reads the census file first). */
+function showPeople() {
+  let n = 0;
+  const look = () => {
+    const el = document.querySelector<HTMLElement>('[aria-label="People here"]');
+    if (el) return el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (++n < 30) setTimeout(look, 150);
+  };
+  setTimeout(look, 50);
+}

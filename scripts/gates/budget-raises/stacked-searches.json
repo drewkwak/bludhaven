@@ -1,0 +1,4 @@
+{
+  "reason": "Stacked searches (Andrew, Nov 30): a new search for another measure is added beside the one on the map, with numbered chips, a × on each and Start over; 'who lives here' opens People here; address choices sit under the box that asked (QA-141).",
+  "routes": { "/": { "js": 3, "total": 4 } }
+}
