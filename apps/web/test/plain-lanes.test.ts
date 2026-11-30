@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { plainCount, plainLane } from "./plainLanes";
+import { plainCount, plainLane } from "../src/features/dossier/plainLanes";
 
 test("record types read in everyday words, with the count's grammar right", () => {
   expect(plainLane("hpdviol", "HPD violations")).toBe("Housing code violations");
