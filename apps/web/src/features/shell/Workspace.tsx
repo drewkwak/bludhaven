@@ -366,20 +366,24 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
   // Per resident, a place whose rate dwarfs every other's (repeat reports from one spot) is set
   // apart from the ranking and named under it (lib/rates setApart).
-  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
+  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; per?: string; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
     if (search.rank && evFrame) {
       // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
       if (!evFrame.rankable) return { rows: [] };
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
-      // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
+      // Per resident, ranked by the rate the list shows (Ask audit: a list ordered by a weighed score
+      // but showing the plain rate read as unsorted). Places too small to carry a rate are left out
+      // (lib/rates), and one that dwarfs the rest is set apart under the list.
       if (rates && rankPer) {
         const all = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
         const { kept, apart } = search.rank === "top" ? rates.m.setApart(all) : { kept: all, apart: [] };
-        const rows = rankTop(kept.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        const rows = rankTop(kept.map(({ id, v, n }) => ({ id, v, n, per: rankPer })), search.rank).rows;
         return apart.length ? { rows, apart: apart.map(({ id, v, n }) => ({ id, v, n })) } : { rows };
       }
+      // Until the residents load, nothing: a list of counts that turns into rates would reorder under the reader.
+      if (boot.root.datasets.acs && rates === undefined) return { rows: [] };
       return { rows: rankTop(xs, search.rank).rows };
     }
     if (!search.rank || !fr || !r) return undefined;
