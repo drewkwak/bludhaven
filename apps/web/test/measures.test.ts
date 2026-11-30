@@ -91,9 +91,9 @@ describe("several measures in one place (ADR 0028)", () => {
       "Here",
     );
     expect(strong.kind).toBe("link");
-    // QA-96: no "link" in the badge, no bare coefficients, and the caveat in the sentence.
+    // QA-96: no "link" in the badge and no bare coefficients; the causation caveat is said once, in the lede.
     expect(strong.tag).toBe("Often in the same tracts (very strong)");
-    expect(strong.words).toContain("not that one causes the other");
+    expect(strong.words).not.toMatch(/\bcaus/);
     expect(strong.words).not.toMatch(/\d\.\d\d|positive|link/);
     expect(strong.words).toMatch(
       /^Tracts with more failed rat inspections also tend to have more HPD violations, very strongly, over 60 tracts\./,
@@ -144,7 +144,9 @@ describe("several measures in one place (ADR 0028)", () => {
     // Rat inspections after the 2020 pause: back to normal, not a jump.
     expect(jumpAt([100, 70, 150], [2019, 2020, 2021])).toBeUndefined();
     expect(vsCity(66, 32)).toBe("2.1× the city");
-    expect(vsCity(30, 32)).toBe("about the city's rate");
-    expect(vsCity(16, 32)).toBe("50% of the city's rate");
+    expect(vsCity(30, 32)).toBe("0.9× the city");
+    expect(vsCity(16, 32)).toBe("0.5× the city");
+    expect(vsCity(32, 32)).toBe("1.0× the city");
+    expect(vsCity(400, 32)).toBe("13× the city");
   });
 });

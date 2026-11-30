@@ -95,14 +95,17 @@ function usePlaying(auto: boolean) {
 
 const timeOf = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
-function Caption({ at, playing, onToggle }: { at?: Date; playing: boolean; onToggle: () => void }) {
+function Caption({ at, playing, onToggle, overlay = false }: { at?: Date; playing: boolean; onToggle: () => void; overlay?: boolean }) {
   return (
     <figcaption {...stylex.props(s.cap)}>
       <i aria-hidden="true" {...stylex.props(s.dot, !playing && s.dotOff)} />
       <span>{playing ? "Live" : "Still"}{at ? ` · ${timeOf(at)}` : ""}</span>
-      <button type="button" aria-pressed={playing} onClick={onToggle} {...stylex.props(s.btn)}>
-        {playing ? "Pause" : "Play live"}
-      </button>
+      {/* While the picture shows its own Play live button, a second one here only repeated it. */}
+      {playing || !overlay ? (
+        <button type="button" aria-pressed={playing} onClick={onToggle} {...stylex.props(s.btn)}>
+          {playing ? "Pause" : "Play live"}
+        </button>
+      ) : null}
     </figcaption>
   );
 }
@@ -132,7 +135,7 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
           <span aria-hidden="true">▶</span> Play live
         </button>
       ) : null}
-      <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
+      <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} overlay={state === "ok"} />
       {big ? <BigView shots={nearby?.length ? nearby : [{ id, label }]} start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)} onClose={() => setBig(false)} /> : null}
     </figure>
   );
@@ -194,7 +197,8 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
 
 const s = stylex.create({
   fig: { margin: "8px 0 0", position: "relative" },
-  play: { position: "absolute", left: "6px", top: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
+  // Bottom left: DOT burns the time into the top left of every picture, and the button hid it.
+  play: { position: "absolute", left: "6px", bottom: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
     borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",
     outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
   open: { display: "block", position: "relative", width: "100%", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", cursor: "zoom-in",

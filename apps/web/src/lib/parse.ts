@@ -255,6 +255,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   // A dataset named both whole and by a category is the category.
   const named = measures.filter((m) => m.cat || !measures.some((x) => x.dataset === m.dataset && x.cat));
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
+  // "Bedbugs" means units reported with bedbugs: the filing count mostly counts buildings saying none (QA-122).
+  if (patch.layers?.includes("bedbugs")) patch.cat = "infested_units";
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
@@ -381,8 +383,11 @@ export function unknownPlace(text: string, p: Parsed): string | undefined {
  */
 export function trailingPlace(text: string): { name: string; rest: string; by: string } | undefined {
   const t = text.trim();
-  const m = /\b(in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*[?.!]*$/i.exec(t);
+  // The name may close a clause rather than the question: "what's being built near the Empire State
+  // Building, will there be construction noise" (QA-251). The words after the comma stay in the question.
+  const m = /\b(in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*(?:[,;?!]+\s*([^]*?))?[?.!]*$/i.exec(t);
   const name = m?.[2]?.trim();
   if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
-  return { name, rest: t.slice(0, m.index).replace(/[\s,]+$/, ""), by: m[1]!.toLowerCase() };
+  const after = m[3]?.trim() ?? "";
+  return { name, rest: [t.slice(0, m.index).replace(/[\s,]+$/, ""), after].filter(Boolean).join(", "), by: m[1]!.toLowerCase() };
 }

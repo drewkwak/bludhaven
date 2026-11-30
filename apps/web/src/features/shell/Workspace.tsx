@@ -12,7 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -513,8 +513,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
-  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
-  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
+  if (!neutralView && !several && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !several && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
 
   const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
@@ -625,7 +625,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
             const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
-            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
+            // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
+            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
             // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).
             const done = closest && closest.toLowerCase() !== q.toLowerCase() ? { ...a, followups: [closest, ...a.followups.filter((f) => f !== closest)].slice(0, 3) } : a;
@@ -672,6 +673,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
+        // A follow-up whose added words the built-in answer doesn't read ("…, at night", "why …")
+        // would come back as the answer already on screen: the models answer it with those words.
+        const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
+        if (same) return askModel(q, deep, turnstile, via, ctx);
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;

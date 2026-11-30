@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { caseSteps, clearCase, recordStep } from "../src/lib/casefile";
+import { caseSteps, clearCase, noteTraversal, recordStep } from "../src/lib/casefile";
 
 test("a typed question's answer replaces the step shown while it was worked out (QA-81)", () => {
   clearCase();
@@ -20,4 +20,18 @@ test("a typed question's answer replaces the step shown while it was worked out 
     search: { q: "rent in bushwick", sel: "nta:BK0401" },
   });
   expect(caseSteps()).toHaveLength(2);
+});
+
+test("Back to a view already in the case adds no step; Back to one not in it still does (QA-101)", () => {
+  clearCase();
+  const a = { focus: "nta:BK0301", op: "relate", m: "bedbugs.infested_units,hpd" };
+  const b = { focus: "nta:BK0301", op: "relate", m: "bedbugs.infested_units,hpd,rodents" };
+  recordStep({ label: "2 measures side by side", via: "typed", q: "x", search: a });
+  recordStep({ label: "3 measures side by side", via: "typed", q: "y", search: b });
+  noteTraversal();
+  recordStep({ label: "2 measures side by side", via: "menu", search: a });
+  expect(caseSteps()).toHaveLength(2);
+  noteTraversal();
+  recordStep({ label: "Rent · Bushwick", via: "menu", search: { sel: "nta:BK0401" } });
+  expect(caseSteps()).toHaveLength(3);
 });

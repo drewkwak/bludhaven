@@ -9,6 +9,65 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
 
+## 2026-11-30 13:45 — Side-by-side measures: one format, fewer words
+
+- The headline compares each measure with the city over the same three years as the maps, not every
+  year since the data starts. Every figure uses one format ("0.8× the city", "7.7× the city").
+- Each pair no longer repeats that showing up together isn't one causing the other; the summary
+  says it once. The borough line stands on its own and no longer says "the same holds" under
+  "No clear pattern".
+- The map key gives each measure's unit (per 1,000 homes or residents).
+- The Where and When chips are gone from the side-by-side view. The place and years are in the panel,
+  and the second row was cut off under the header.
+## 2026-11-30 13:30 — Side-by-side measures: Escape, Back, bedbugs and the key
+
+- Escape closes the add-a-measure list and keeps the place. Escape away from a place with measures
+  side by side goes back to the city map, not a half-drawn view. A side-by-side link with no place
+  asks you to pick one.
+- The browser's Back no longer adds a step to your case when it returns to a view already in it.
+- Asking about bedbugs maps the units reported with bedbugs, labeled that way, instead of the yearly
+  filings (most of which say "none").
+- With measures side by side, the rent-only map keys are hidden.
+
+## 2026-11-30 13:20 — A place named mid-question is the place asked about
+
+- "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).
+- A limit card no longer ends on "Matching datasets:" with nothing listed, and doesn't show the shared pool's count beside a personal limit.
+
+## 2026-11-30 13:20 — Bedbug counts by tract are exact again
+
+- One building that reports hundreds of thousands of units with bedbugs made every tract's count
+  round to steps of 13, so small counts became 0. Bushwick showed a third fewer units with bedbugs than
+  it has. A place that far above the rest is now capped and held out of totals, and every other place
+  keeps its exact count.
+## 2026-11-30 12:20 — Follow-ups keep what you asked about
+
+- A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
+- A follow-up whose added words the built-in answer can't read ("…, at night") goes to the models with the whole question, instead of showing the same answer again.
+- A question comparing two neighborhoods never gets an answer about only one of them.
+- On a phone the map key shows every other number, so "$1.4k $1.6k $1.7k $1.9k" no longer runs together (QA-265).
+- A building named inside a question is that building: "is my apartment in Stuy Town rent stabilized" answers for Stuyvesant Town instead of asking "which building?", and typing "Stuyvesant Town" into that box no longer loops (QA-266).
+
+## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
+
+- "My heat doesn't work, is that normal in Bushwick", "lots of bed bugs in Bushwick?", "is it normal to have rats in Harlem" set the neighborhood against the typical one, per resident, for the thing named, with a plain call ("More common here than in most neighborhoods"). Heat used to ask which building, and bedbugs went to a written answer.
+- "Is the water safe in Bushwick" is no longer read as a crime question.
+- "Noisy neighbors in Williamsburg?" gets the noise judgment, not only the complaints map.
+- A building's heat answer leads with "is this common": its complaints per 100 homes last winter against the typical apartment building nearby, then the totals (QA-232).
+- "What's being built near the Empire State Building, will there be construction noise" opens the building's block: permits and work around it, with the new tower next door one click away. It used to map every permit in the city (QA-251).
+- A question Ask can't write an answer to about a named place offers that neighborhood's profile when nothing closer fits (QA-249).
+- The home report's "Heat and hot water problems" row counts the building's own HPD heat complaints over the last 12 months, where its records split complaints by type, so it agrees with the heat answer. It used to show the census tract's figure under the building.
+- A neighborhood made of several parts goes by the name people use: "Is Astoria noisy" answers for Astoria, not "Astoria (North)-Ditmars-Steinway, Astoria (Central) and Astoria (East)-Woodside (North)" twice before the answer. The parts are named once in the small print (QA-262).
+- A count map's key says what it counts: with the category picker hidden, the title names the category ("Noise: 311 service requests by type"), and the line under it says the numbers are a count, not per resident.
+- A trip question ("how long from Stuyvesant Town to Grand Central by subway") opens where the trip starts on the subway: a building's Subway panel with its nearest station, lines and next trains, or the subway map at a neighborhood, with its nearest station's next trains and the walk to it. It no longer answers with a ridership count of 0, which read as "no subway here", and rider counts are never called common or uncommon (QA-263).
+## 2026-11-30 13:30 — Compare on a phone and a small laptop
+
+- The verdict sits above the map instead of over it, so every pin stays in view. On a phone the
+  verdict and map come first, then each home; under 1,240 px the two homes sit side by side below.
+- A "Comparing" bar names each home with an × to remove it and a "+ Add a home" button, instead of
+  a box at the foot of the second home.
+- Numbers now read as on the building page: the owner of record (with its landlord group), walking
+  minutes counted the same way, and area rates under "The building" say they are for the tract.
 ## 2026-11-30 12:55 — "All day" means all day
 
 - The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).

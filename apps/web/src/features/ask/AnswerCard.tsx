@@ -75,7 +75,8 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
             onHover={onHover} onPick={onPick} how={how} setHow={(v) => { if (v) onHow?.(); setHow(v); }} report={report} />
         )}
       </div>
-      {pool && (state.status === "done" || state.status === "error") ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}
+      {/* A personal or network limit answers without the pool, so its count would read as a contradiction (QA-275). */}
+      {pool && (state.status === "error" || (state.status === "done" && (state.answer.how.route !== "fallback" || pool.pool < 1))) ? <Suspense fallback={null}><PoolMeter pool={pool} /></Suspense> : null}
     </section>
   );
 }

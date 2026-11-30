@@ -1,0 +1,4 @@
+{
+  "reason": "Home report layout (address thread): the NYCHA note moves into the header, the Also line and tax lot sit under the report, and big complexes (Lefrak City, Spring Creek Towers) open their building.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}

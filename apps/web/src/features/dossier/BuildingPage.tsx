@@ -180,13 +180,17 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     ["ZIP", lot.z ? <a href={`/z/${lot.z}`} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
   ];
   const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null && !partialSale(x.usd, lot.u) ? usdShort(x.usd) : "deed" })) : undefined;
+  const nycha = (v.home?.pool ?? []).find((h) => h.key === "kind" && h.tag === "public housing");
   const report = (() => {
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
     const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length, buildings: b.buildings } : null;
     // The sun has its own line at the top of the report (winterSunLine), so it isn't also a headline.
     const line = b && b.hours.length ? winterSunLine(b) : null;
-    return { items: line ? pickHeadlines(v.home?.pool ?? []) : withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic }, sunLine: line };
+    // Public housing is said once, in the header (nycha below), so the first card is a fact about the building
+    // (Queensbridge North opens on its rats, not on what NYCHA is; home report audit, Nov 30).
+    const pool = (v.home?.pool ?? []).filter((h) => !(h.key === "kind" && h.tag === "public housing"));
+    return { items: line ? pickHeadlines(pool) : withSun(pickHeadlines(pool), lit), basics: { ...v.home?.basics, sun: sunBasic }, sunLine: line };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [
@@ -247,14 +251,18 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
-              {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
-            {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
+            {nycha ? (
+              <div {...stylex.props(s.owner)}>
+                <b {...stylex.props(ps.b)}>Public housing, run by the city's Housing Authority (NYCHA).</b> Rent is about 30% of household income, and repairs go to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's records below show only part of what goes wrong.{" "}
+                <a href={nycha.href} {...stylex.props(s.ownerA)}>{nycha.go}</a>
+              </div>
+            ) : lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
               {/* One name a renter can read: a second LLC name here read as a second owner (review, Nov 30). */}
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
@@ -263,6 +271,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
+          {/* The other addresses and the lot number, after the report so the first screen is facts (audit, Nov 30). */}
+          <p {...stylex.props(s.lotLine)}>
+            {also.length ? <>Also {also.join(", ")} · </> : null}
+            <span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span>
+          </p>
           </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -336,7 +349,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       right={
         <>
           {watch ? <SaleWatch w={watch} /> : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
@@ -344,7 +356,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
                 a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
               </>}>
-              <p {...stylex.props(s.rentLede)}>{stabLede(stab, lot.u, lot.y)}</p>
+              {/* The report's Rent line and the chart's own label already say it. */}
               <Stabilized years={stab.years} homes={lot.u} />
             </Panel>
           ) : null}
@@ -387,6 +399,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </Panel>
           ) : null}
           {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
+          {/* Low in the rail and one row until asked (on a laptop the picture crowded the top). */}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
@@ -791,23 +805,6 @@ function usdShort(v: number) {
   return usd(v);
 }
 
-/** "293 of 293 homes were rent-stabilized in 2007; 81 are on the 2024 bill, down 212." */
-function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number | null, built?: number | null) {
-  const { first, last, peak } = st;
-  const of = homes ? ` of ${count(homes)} homes` : "";
-  if (homes && last.units > homes)
-    return <>Every home here, <b {...stylex.props(ps.b)}>{count(homes)}</b>, is rent-stabilized on the {last.year} tax bill, which lists {count(last.units)} (a bill can count units the city's lot file doesn't).</>;
-  if (first.year === last.year) return <><b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} on the {last.year} tax bill.</>;
-  const d = last.units - peak.units;
-  return (
-    <>
-      <b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} rent-stabilized on the {last.year} tax bill
-      {d < 0 && youngPeak(st, built) ? <>; its first bills, in {peak.year}, listed {count(peak.units)}, and a new building's first bills can count differently.</>
-        : d < 0 ? <>, down {count(-d)} from {count(peak.units)} in {peak.year}.</> : last.units > first.units ? <>, up from {count(first.units)} in {first.year}.</> : <>, the same as in {first.year}.</>}
-    </>
-  );
-}
-
 const s = stylex.create({
   top: { scrollMarginTop: layout.cmd },
   simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
@@ -817,7 +814,7 @@ const s = stylex.create({
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
   h1: { marginTop: "10px", marginBottom: "4px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
-  aka: { color: color.fg3, fontSize: t.sm, marginTop: "2px" },
+  lotLine: { color: color.fg3, fontSize: t.sm, marginTop: "10px", marginBottom: "14px" },
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
   actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },

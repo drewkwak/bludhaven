@@ -6,7 +6,7 @@ import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
-import { asOfWords, shareWords, speed, type EnergyView, type InternetView } from "./utilityWords";
+import { asOfWords, byProvider, shareWords, speed, type EnergyView, type InternetView } from "./utilityWords";
 
 const FCC_MAP = "https://broadbandmap.fcc.gov/home";
 const LL84 = "https://data.cityofnewyork.us/d/5zyy-y8am";
@@ -33,23 +33,25 @@ export function Utilities({
 
       {homes ? (
         <>
-          <h3 {...stylex.props(s.h3)}>Home internet on this block</h3>
+          <h3 {...stylex.props(s.h3)}>{internet?.near ? "Home internet nearby" : "Home internet on this block"}</h3>
           {internet && internet.rows.length ? (
             <>
               <p {...stylex.props(s.lead)}>
                 {internet.fiber === "most"
-                  ? "Fiber is reported across most of this block."
+                  ? `Fiber is reported across most of ${internet.near ? "the nearby blocks" : "this block"}.`
                   : internet.fiber === "some"
-                    ? "Fiber is reported on part of this block. Ask whether it reaches this building."
-                    : "No fiber is reported on this block."}
+                    ? "Fiber on part of the block. Ask if it reaches this building."
+                    : "No fiber reported here."}
               </p>
               <ul {...stylex.props(s.list)}>
-                {internet.rows.map((r) => (
-                  <li key={`${r.brand}-${r.tech}`} {...stylex.props(s.item)}>
-                    <span {...stylex.props(s.name)}>{r.brand}</span>
-                    <span {...stylex.props(s.d)}>
-                      {r.tech}, up to {speed(r.down)} down and {speed(r.up)} up, on {shareWords(r.pct)}
-                    </span>
+                {byProvider(internet.rows).map((p) => (
+                  <li key={p.brand} {...stylex.props(s.item)}>
+                    <span {...stylex.props(s.name)}>{p.brand}</span>
+                    {p.techs.map((r) => (
+                      <span key={r.tech} {...stylex.props(s.d)}>
+                        {r.tech} {speed(r.down)} / {speed(r.up)}, {shareWords(r.pct)}
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>
@@ -69,11 +71,11 @@ export function Utilities({
             </>
           ) : (
             <p {...stylex.props(s.p)}>
-              No provider reports home internet for this block to the FCC. Check the{" "}
+              Not matched to the FCC's map. Look up the address on the{" "}
               <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                 FCC's map
-              </a>{" "}
-              for the exact address.
+              </a>
+              .
             </p>
           )}
           {nycha ? (
@@ -92,7 +94,7 @@ export function Utilities({
           </p>
           <p {...stylex.props(s.p)}>
             From the building's {energy.year ? `${energy.year} ` : ""}energy report to the city (ENERGY STAR score{" "}
-            {energy.score} of 100).
+            {energy.score} of 100){energy.shared ? `, filed for ${energy.shared} tax lots together` : ""}.
             {homes
               ? " It rates the whole building, not one apartment. A low grade can mean drafty windows or an old boiler, which matters most if you pay for your own heat or air conditioning."
               : null}
@@ -142,8 +144,7 @@ const s = stylex.create({
   list: { listStyle: "none", margin: 0, padding: 0 },
   item: {
     display: "flex",
-    flexWrap: "wrap",
-    columnGap: space.s2,
+    flexDirection: "column",
     paddingBlock: space.s1,
     borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" },
     minWidth: 0,
