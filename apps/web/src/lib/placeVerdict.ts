@@ -81,7 +81,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
       mixed: "Mixed",
       no: "More expensive than most of the city",
     },
-    sources: "Source: the Census Bureau's American Community Survey, five-year estimates, in today's dollars.",
+    sources: "Source: Census ACS 5-year estimates, today's dollars.",
     more: (n) => [
       [`Is rent going up in ${n}?`, `is rent going up in ${n}`],
       ["Most affordable neighborhoods", "most affordable neighborhoods"],
@@ -98,9 +98,9 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
       no: "More rats than most of the city",
     },
     sources:
-      "Source: the city's rat inspections, which go where people complain, so a neighborhood that calls less can look cleaner.",
+      "Source: city rat inspections, which follow complaints.",
     caveat:
-      "This counts inspections that found rats, not rats. Inspectors go where people complain, so a high rate means many confirmed complaints, not a count of the animals.",
+      "Counts inspections that found rats, not rats; inspections follow complaints.",
     more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
   },
 };
@@ -304,14 +304,14 @@ export function rentSide(ratio: number, pct: number): Side {
  */
 export function noRate(name: string, ids: readonly string[], acs: AcsSet): string {
   if (ids.every((id) => !isResidentialNta(id)))
-    return `Few or no people live in ${name}, so there is no rate per resident to compare with neighborhoods.`;
+    return `Few or no people live in ${name}; no per-resident rate.`;
   const pop = ids.reduce((a, id) => a + (acsValue(acs, acs.nta[id], "population").e ?? 0), 0);
   if (pop < MIN_DENOMINATOR.residents)
-    return `Only about ${count(pop)} people live in ${name}, too few for a fair rate per resident.`;
+    return `Only about ${count(pop)} people live in ${name}; too few for a rate.`;
   const jobs = ids.map((id) => jobsPerResident(acs, "nta", id) ?? 0);
   if (jobs.some((j) => j >= BUSY_RATIO))
-    return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there.`;
-  return `There aren't records for ${name} to compare with other neighborhoods.`;
+    return `${name} has about ${Math.round(Math.max(...jobs))} jobs per resident; a per-resident rate would count workers and visitors.`;
+  return `No records for ${name} to compare.`;
 }
 
 /** A place's count for a measure where a rate per resident would mislead, against every neighborhood's count. */

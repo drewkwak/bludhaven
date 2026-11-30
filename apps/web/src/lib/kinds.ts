@@ -53,7 +53,7 @@ export const pinPoints = (rows: readonly { lon: number; lat: number; on: boolean
 const GAPS: [RegExp, string][] = [
   [
     /tobacco|cigarette/,
-    "Licensed dealers only. Most smoke and vape shops in the city sell without a license, so many shops you would see on the street are not on this map.",
+    "Licensed dealers only. Most smoke shops sell without a license and aren't shown.",
   ],
 ];
 
@@ -64,7 +64,7 @@ export function pinView(label: string, rows: KindRow[]): PinView {
     where: "citywide",
     n: rows.length,
     legend: [{ label: "License active", n: active, on: true }, { label: "License lapsed", n: rows.length - active, on: false }],
-    note: "Every business DCWP has licensed in this category, from the city's license records. Click a dot for its card.",
+    note: "Every DCWP-licensed business in this category.",
     points: pinPoints(rows.map((r) => ({ lon: r[3], lat: r[4], on: !!r[5] }))),
     card: (i) => {
       const r = rows[i];

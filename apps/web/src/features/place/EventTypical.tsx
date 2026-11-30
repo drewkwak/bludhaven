@@ -67,11 +67,12 @@ export function typicalLine(
   const m = readMeasure("q", words, rateRows(acs, by, per), ids);
   if (m) {
     const v = versusCity(m);
-    return `Is that a lot? ${v[0]!.toUpperCase()}${v.slice(1)}: ${rateText(m.rate)} per 1,000 ${per} here against ${rateText(m.city)} for the typical neighborhood, ${standing(m)}.`;
+    const st = standing(m);
+    return `${v[0]!.toUpperCase()}${v.slice(1)}: ${rateText(m.rate)} per 1,000 ${per} vs ${rateText(m.city)} typical. ${st[0]!.toUpperCase()}${st.slice(1)}.`;
   }
   const c = readCount("q", words, by, ids);
   if (!c) return null;
-  return `Is that a lot? The typical neighborhood had ${count(c.typical)}, so this is ${countStanding(c)} (by count).`;
+  return `Typical neighborhood: ${count(c.typical)}. This is ${countStanding(c)} (by count).`;
 }
 
 export function EventTypical({
