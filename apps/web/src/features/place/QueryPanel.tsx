@@ -96,7 +96,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "alpr") el = <CameraCount key={`${one?.kind}:${one?.id}:${q}`} at={one} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best")) {
+  else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best" || ds.cat === "pests")) {
     const e = query.entities[0];
     el = <RestaurantList key={`${ds.cat}:${e?.id ?? ""}`} kind={ds.cat} at={e && (e.kind === "nta" || e.kind === "tract" || e.kind === "zip") ? { level: e.kind, id: e.id } : undefined} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   }

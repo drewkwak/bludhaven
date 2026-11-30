@@ -19,6 +19,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:nycha": async () => (await import("./sets/nycha")).buildNycha(),
   "sets:acs": async () => (await import("./sets/acs")).buildAcs(),
   "sets:restaurants": async () => (await import("./sets/restaurants")).buildRestaurants(),
+  "sets:crimepoints": async () => (await import("./sets/crimepoints")).buildCrimePoints(),
   "sets:lotfacts": async () => (await import("./sets/lotfacts")).buildLotFacts({ accept: args.includes("--accept") }),
   "sets:schools": async () => (await import("./sets/schools")).buildSchools(),
   "sets:environment": async () => (await import("./sets/environment")).buildEnvironment(),

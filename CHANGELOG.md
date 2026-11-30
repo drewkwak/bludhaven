@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 06:56 — Ask answers what was asked
+
+- "Most affordable neighborhoods" ranks neighborhoods by rent, cheapest first, instead of opening affordable housing starts. "Affordable housing" still opens the housing.
+- "Noisiest", "loudest", "dirtiest" and "most dangerous" rank places from the top; "quietest", "safest" and "cleanest" from the bottom.
+- "Is rent going up" shows the change over recent years rather than fifteen.
+- A question Ask has its own answer for ("worst landlords in the Bronx") is no longer taken for a business name.
+- "Restaurants with rats" lists the restaurants cited for rats or mice on their latest inspection, failing or not (likewise roaches and flies), instead of every failing restaurant.
+- A letter grade from before a restaurant's latest inspection is no longer shown beside that inspection's score, and an old C no longer counts as failing.
+- Pipeline: crime by type per neighborhood (`crimetypes`) and murder locations since 2020 at NYPD's published, generalized points (`crimepoints`), for "what kinds of crime" and "where did the murders happen". Not on the map yet.
+
 ## 2026-11-30 06:41 — Landmarks land where they are
 
 - "Rats near Grand Central" no longer opens Sunset Park, and "is it safe near the Empire State Building" no longer opens Shirley Chisholm State Park. A word shared by a few neighborhood names now counts only from the names of places where people live, and never from a side in brackets ("Sunset Park (Central)"). A landmark's whole name in the place-name list wins over such a word (QA-219, QA-220, QA-222).

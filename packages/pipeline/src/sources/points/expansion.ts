@@ -22,6 +22,18 @@ const EMS_CALL_TYPES: Record<string, string> = {
   UNKNOW: "Unknown", ASTHMA: "Asthma", OBLAB: "Labor", INBLED: "Internal bleeding", TRAUMA: "Trauma", BURNMI: "Minor burn", ANAPH: "Allergic reaction",
 };
 
+/** NYPD's offense names are clipped at 30 characters and abbreviated; the common ones spelled out. */
+const OFFENSES: Record<string, string> = {
+  "ASSAULT 3 & RELATED OFFENSES": "Assault (minor)", "FELONY ASSAULT": "Felony assault", "PETIT LARCENY": "Petty theft",
+  "GRAND LARCENY": "Grand larceny (theft over $1,000)", "GRAND LARCENY OF MOTOR VEHICLE": "Car theft", "HARRASSMENT 2": "Harassment",
+  "CRIMINAL MISCHIEF & RELATED OF": "Criminal mischief (vandalism)", "DANGEROUS DRUGS": "Drugs", "DANGEROUS WEAPONS": "Weapons",
+  "OFF. AGNST PUB ORD SENSBLTY &": "Public order offenses", "OFFENSES AGAINST PUBLIC ADMINI": "Offenses against public administration",
+  "MISCELLANEOUS PENAL LAW": "Other penal law offenses", "VEHICLE AND TRAFFIC LAWS": "Vehicle and traffic laws",
+  "INTOXICATED & IMPAIRED DRIVING": "Drunk or impaired driving", "CRIMINAL TRESPASS": "Trespassing", "THEFT-FRAUD": "Fraud",
+  FORGERY: "Forgery", ROBBERY: "Robbery", BURGLARY: "Burglary", "SEX CRIMES": "Sex crimes", RAPE: "Rape",
+  "MURDER & NON-NEGL. MANSLAUGHTER": "Murder", ARSON: "Arson", "POSSESSION OF STOLEN PROPERTY": "Possession of stolen property",
+};
+
 export const EXPANSION_SOURCES: PointSource[] = [
   {
     // One row per 2020 tract, at the tract's centroid: the median over a tract is the tract's own
@@ -51,6 +63,17 @@ export const EXPANSION_SOURCES: PointSource[] = [
     loc: { kind: "zip", zip: "zipcode" },
     cat: "final_call_type", catLabels: EMS_CALL_TYPES, topK: 12,
     measures: { incidents: "count" }, from: 2005, grain: "year",
+  },
+  {
+    // "What sort of crimes": the same complaints as nypd, by NYPD's offense type, so a place's
+    // crimes read as assault, theft, robbery and so on, not only felony or misdemeanor. Complaints
+    // NYPD publishes without a location (it withholds them for some offenses) are not counted.
+    dataset: "crimetypes", name: "NYPD complaints by offense",
+    parts: [{ id: "qgea-i56i", to: 2025, raw: "qgea-i56i-offense" }, { id: "5uac-w243", from: 2026, raw: "5uac-w243-offense" }],
+    date: { col: "cmplnt_fr_dt", kind: "date" },
+    loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
+    cat: "ofns_desc", catLabels: OFFENSES, topK: 16, keep: ["murder", "robbery", "burglary", "felony assault"],
+    measures: { complaints: "count" }, from: 2020, grain: "year",
   },
 ];
 
