@@ -41,6 +41,7 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
+const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 
 
 
@@ -317,6 +318,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[

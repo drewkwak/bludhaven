@@ -9,6 +9,7 @@ import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
 import { trafficResponse } from "./src/features/traffic/live.server";
+import { subwayResponse } from "./src/features/subway/live.server";
 
 const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
@@ -42,6 +43,19 @@ function localPub(): Plugin {
         return res.end();
       }
       const r = await trafficResponse(path.slice("/live/trafficcams".length));
+      res.statusCode = r.status;
+      r.headers.forEach((v, k) => res.setHeader(k, v));
+      res.end(Buffer.from(await r.arrayBuffer()));
+    });
+    // The MTA's live subway arrivals, through the same handler the Worker runs.
+    middlewares.use(async (req, res, next) => {
+      const [path, query] = (req.url ?? "").split("?") as [string, string?];
+      if (!path.startsWith("/live/subway/")) return next();
+      if (E2E) {
+        res.statusCode = 503;
+        return res.end();
+      }
+      const r = await subwayResponse(path.slice("/live/subway".length), new URLSearchParams(query ?? ""));
       res.statusCode = r.status;
       r.headers.forEach((v, k) => res.setHeader(k, v));
       res.end(Buffer.from(await r.arrayBuffer()));

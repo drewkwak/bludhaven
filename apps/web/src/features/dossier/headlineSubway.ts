@@ -1,0 +1,166 @@
+// The home report's subway headlines (server only, imported by headlines.ts): from the subway set's
+// facts for one address, the few that would surprise someone about to live there. Each fires only
+// past a threshold (trains in the open next door, no elevator, a line's delays in the worst third,
+// no late-night trains, weekend work most weekends, one of the busiest or quietest stations).
+import { count } from "@bludhaven/schema/format";
+import { hourName, routeLabel, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
+import type { Headline } from "./headlines";
+
+const MON = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const monthYear = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
+const mins = (m: number) => `${walkMinutes(m)}-minute walk`;
+const lines = (r: string) => theLines(r.split(" ").filter(Boolean));
+const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
+
+export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
+  const out: Headline[] = [];
+  const href = `/b/${bbl}#subway`;
+  const home = f.home.c;
+
+  // Trains running in the open beside the building: the noise nobody mentions at a viewing.
+  if (f.track && f.track.trains > 0) {
+    const t = f.track;
+    const raised = t.structure === "Elevated" || t.structure === "Viaduct";
+    const m = Math.max(10, Math.round(t.m / 10) * 10);
+    out.push({
+      key: "subway-track",
+      tone: "worse",
+      tag: "trains",
+      title: raised
+        ? `An elevated train runs about ${count(m)} m from this building.`
+        : `Subway trains run in the open about ${count(m)} m from this building.`,
+      body: `About ${count(tens(t.trains))} trains pass on a weekday on ${theLines(t.routes)}${t.night ? `, ${count(tens(t.night))} of them between 11 pm and 6 am` : ""}, by the MTA's schedule.`,
+      href,
+      go: "See the trains and stations",
+      score: t.m <= 60 ? 70 : t.m <= 100 ? 63 : 56,
+    });
+  }
+
+  // The station a person would use: no elevator, or one that's often broken.
+  if (home.ada === 0 && f.stepFree) {
+    out.push({
+      key: "subway-stairs",
+      tone: "worse",
+      tag: "subway",
+      title: `${home.n}, the nearest station, has no elevator.`,
+      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)}), a ${mins(f.stepFree.m)}.`,
+      href,
+      go: "See the stations near here",
+      score: 50,
+    });
+  } else if (home.el && home.el.avail < 0.92) {
+    const days = Math.round((1 - home.el.avail) * 365);
+    out.push({
+      key: "subway-elevator",
+      tone: "worse",
+      tag: "subway",
+      title: `The ${home.el.n === 1 ? "elevator" : "elevators"} at ${home.n} ${home.el.n === 1 ? "was" : "were"} out of service about ${count(days)} days in the last year.`,
+      body: `The MTA logged ${count(home.el.outages)} breakdowns it didn't plan${f.elevatorAvail ? `; across the system elevators work about ${Math.round(f.elevatorAvail * 100)}% of the time` : ""}. Through ${monthYear(`${f.asOf.elevators}-01`)}.`,
+      href,
+      go: "See the station's elevators",
+      score: 52,
+    });
+  }
+
+  // What delays cost: the best line at the station, since that's the one a commuter would ride.
+  const best = f.delays.length ? f.delays.reduce((a, b) => (b.d.hours < a.d.hours ? b : a)) : null;
+  if (best) {
+    const { d, rank, of, route } = best;
+    const name = routeLabel(route);
+    const per = `${fmt1(d.apt)} minutes of waiting and ${fmt1(d.att)} on the train`;
+    if (rank <= Math.ceil(of / 3))
+      out.push({
+        key: "subway-delays",
+        tone: "worse",
+        tag: "commute",
+        title: `Delays on the ${name} cost a weekday commuter about ${count(Math.round(d.hours))} hours a year.`,
+        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule: the ${rank === 1 ? "most" : `${ordinal(rank)} most`} of ${count(of)} lines, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        href,
+        go: "See each line's delays",
+        score: 46 + Math.max(0, Math.ceil(of / 3) - rank),
+      });
+    else if (rank > of - Math.ceil(of / 4))
+      out.push({
+        key: "subway-delays",
+        tone: "better",
+        tag: "commute",
+        title: `The ${name} is one of the most reliable lines: delays cost a commuter about ${count(Math.max(1, Math.round(d.hours)))} hours a year.`,
+        body: `At rush hour ${name} trains add ${per} to each trip, against the schedule. Only ${count(of - rank)} of ${count(of)} lines do better, over the year to ${monthYear(`${f.asOf.delays}-01`)}.`,
+        href,
+        go: "See each line's delays",
+        score: 40,
+      });
+  }
+
+  // Late nights: a station with no trains from 1 to 5 am.
+  if (home.late === 0 && f.lateAlt) {
+    out.push({
+      key: "subway-late",
+      tone: "worse",
+      tag: "late nights",
+      title: `No trains stop at ${home.n} between 1 and 5 am.`,
+      body: `Late at night the nearest station with trains is ${f.lateAlt.c.n} (${lines(f.lateAlt.c.lr || f.lateAlt.c.r)}), a ${mins(f.lateAlt.m)}.`,
+      href,
+      go: "See the stations near here",
+      score: 48,
+    });
+  }
+
+  // Weekend work on the line hit hardest.
+  const w = f.weekends[0];
+  if (w && w.of >= 40 && w.n / w.of >= 0.6) {
+    out.push({
+      key: "subway-weekends",
+      tone: "worse",
+      tag: "weekends",
+      title: `Planned work changed the ${routeLabel(w.route)} on ${count(w.n)} of ${count(w.of)} weekends.`,
+      body: `Reroutes, skipped stops or shuttle buses, by the MTA's service alerts for the year to ${monthYear(f.asOf.alerts[1])}.`,
+      href,
+      go: "See weekend work by line",
+      score: 44,
+    });
+  }
+
+  // Crowding: only at the ends.
+  const c = f.crowd;
+  if (c && c.rank <= 20)
+    out.push({
+      key: "subway-crowd",
+      tone: "typical",
+      tag: "subway",
+      title: `${home.n} is one of the 20 busiest stations in the city.`,
+      body: `About ${count(tens(c.day))} people come in on a weekday, the most at ${hourName(c.peakHour)} (${count(tens(c.peak))} in that hour).`,
+      href,
+      go: "See the station's busy hours",
+      score: 36,
+    });
+  else if (c && c.rank > c.of - 40)
+    out.push({
+      key: "subway-crowd",
+      tone: "better",
+      tag: "subway",
+      title: `${home.n} is one of the quietest stations in the city.`,
+      body: `About ${count(tens(c.day))} people come in on a weekday; the busiest station sees ${count(tens(c.busiest))}.`,
+      href,
+      go: "See the station's busy hours",
+      score: 34,
+    });
+  return out;
+}
+
+const ordinal = (n: number) =>
+  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;

@@ -1,0 +1,191 @@
+import { describe, expect, test } from "bun:test";
+import { arrivalsAt, fields, soonest } from "../src/lib/gtfsrt";
+import { feedsFor, subwayResponse } from "../src/features/subway/live.server";
+import { subwayFacts, theLines, type SubwayComplex, type SubwayIndex } from "../src/lib/subway";
+import { subwayCandidates } from "../src/features/dossier/headlineSubway";
+import { candidates, type HomeFacts } from "../src/features/dossier/headlines";
+import { monthIndex, type Lot } from "@bludhaven/schema/building";
+
+// A tiny protocol-buffer writer, enough to build GTFS-realtime feeds by field number.
+const varint = (v: number) => {
+  const o: number[] = [];
+  do {
+    let b = v % 128;
+    v = Math.floor(v / 128);
+    if (v) b |= 128;
+    o.push(b);
+  } while (v);
+  return o;
+};
+const bytes = (no: number, b: number[] | Uint8Array) => [...varint(no * 8 + 2), ...varint(b.length), ...b];
+const str = (no: number, s: string) => bytes(no, [...new TextEncoder().encode(s)]);
+const int = (no: number, v: number) => [...varint(no * 8), ...varint(v)];
+const NOW = 1_796_000_000;
+const stu = (stop: string, at: number) => bytes(2, [...str(4, stop), ...bytes(2, [...int(1, 0), ...int(2, at)])]);
+const tripUpdate = (route: string, ...updates: number[][]) =>
+  bytes(2, [...str(1, `e${route}`), ...bytes(3, [...bytes(1, [...str(1, "t"), ...str(5, route)]), ...updates.flat()])]);
+const feedOf = (...entities: number[][]) =>
+  new Uint8Array([...bytes(1, [...str(1, "2.0"), ...int(3, NOW)]), ...entities.flat()]);
+
+const FEED = feedOf(
+  tripUpdate("A", stu("A27N", NOW + 120), stu("A28N", NOW + 240)),
+  tripUpdate("C", stu("A27S", NOW + 300)),
+  tripUpdate("A", stu("A27N", NOW + 30 * 60), stu("A27N", NOW + 2 * 3600)),
+  tripUpdate("E", stu("A270N", NOW + 60)),
+);
+
+describe("live subway arrivals", () => {
+  test("the reader walks nested messages and skips fixed-width fields", () => {
+    const m = fields(new Uint8Array([...int(1, 300), 0x0d, 1, 2, 3, 4, ...str(2, "hi")]));
+    expect(m.get(1)).toEqual([300]);
+    expect(new TextDecoder().decode(m.get(2)![0] as Uint8Array)).toBe("hi");
+    expect(() => fields(new Uint8Array([0x0a, 9, 1]))).toThrow();
+  });
+  test("arrivals at one station, both directions, within the hour, soonest first", () => {
+    const a = arrivalsAt(FEED, "A27", NOW);
+    expect(a.asOf).toBe(NOW);
+    expect(soonest(a.next)).toEqual([
+      { route: "A", dir: "N", at: NOW + 120 },
+      { route: "C", dir: "S", at: NOW + 300 },
+      { route: "A", dir: "N", at: NOW + 1800 },
+    ]);
+  });
+  test("the Worker reads only the feeds for the lines asked, and refuses other stations", async () => {
+    expect(feedsFor(["A", "C", "6X"])).toEqual(["gtfs-ace", "gtfs"]);
+    const asked: string[] = [];
+    const fetcher = async (u: string) => {
+      asked.push(u);
+      return new Response(FEED);
+    };
+    const r = await subwayResponse("/A27", new URLSearchParams("r=A,C,E"), fetcher, NOW * 1000);
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { next: unknown[] }).next).toHaveLength(3);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("gtfs-ace");
+    expect((await subwayResponse("/../x", new URLSearchParams("r=A"), fetcher)).status).toBe(404);
+    expect((await subwayResponse("/A27", new URLSearchParams("r=Q9"), fetcher)).status).toBe(400);
+  });
+});
+
+const cx = (x: Partial<SubwayComplex>): SubwayComplex => ({
+  n: "Station",
+  r: "A",
+  x: -73.95,
+  y: 40.75,
+  ada: 1,
+  st: "Subway",
+  g: ["A27"],
+  dl: [["Uptown", "Downtown"]],
+  late: 40,
+  lr: "A",
+  ...x,
+});
+const IX: SubwayIndex = {
+  v: 1,
+  as_of: {
+    schedule: "20261101",
+    stations: "2026-11-29",
+    elevators: "2026-10",
+    delays: "2026-10",
+    ridership: ["2026-09-21", "2026-11-15"],
+    alerts: ["2025-08-12", "2026-08-11"],
+  },
+  commute_trips_per_year: 500,
+  complexes: {
+    "1": cx({
+      n: "Elevated Av",
+      r: "7",
+      x: -73.9,
+      y: 40.75,
+      ada: 0,
+      st: "Elevated",
+      late: 0,
+      lr: "",
+      day: 900,
+      h: Array.from({ length: 24 }, (_, i) => (i === 8 ? 200 : 20)),
+    }),
+    "2": cx({ n: "Step Free St", r: "7", x: -73.89, y: 40.75, ada: 1, st: "Elevated", late: 30, lr: "7", day: 50_000 }),
+    "3": cx({
+      n: "Big Hub",
+      r: "A C",
+      x: -73.98,
+      y: 40.75,
+      day: 200_000,
+      h: Array.from({ length: 24 }, (_, i) => (i === 17 ? 20_000 : 5000)),
+    }),
+    ...Object.fromEntries(
+      Array.from({ length: 60 }, (_, i) => [`f${i}`, cx({ n: `Filler ${i}`, x: -74.1, y: 40.6, day: 5000 + i })]),
+    ),
+  },
+  lines: Object.fromEntries(
+    Array.from({ length: 24 }, (_, i) => [
+      i === 0 ? "7" : i === 23 ? "A" : `L${i}`,
+      { apt: 1, att: 0.5, over5: 0.1, hours: 30 - i },
+    ]),
+  ),
+  weekends: { of: 52, routes: { "7": 40 } },
+  // The 7's elevated track running along 40.7502, a little north of Elevated Av.
+  track: {
+    cell_m: 30,
+    cells: [
+      [-73.9001, 40.7504, 620, 60, "7"],
+      [-73.9101, 40.7504, 600, 50, "7"],
+    ],
+  },
+  totals: { elevatorAvail: 0.96 },
+};
+
+describe("subway facts and headlines", () => {
+  const f = subwayFacts(IX, [-73.9, 40.75], "1", 120)!;
+  test("the address's station, the track outside, step-free and late-night alternatives", () => {
+    expect(f.home.id).toBe("1");
+    expect(f.track).toMatchObject({ trains: 620, night: 60, routes: ["7"], structure: "Elevated" });
+    expect(Math.round(f.track!.m)).toBe(45);
+    expect(f.stepFree?.id).toBe("2");
+    expect(f.lateAlt?.id).toBe("2");
+    expect(f.delays).toEqual([{ route: "7", d: IX.lines["7"]!, rank: 1, of: 24 }]);
+    expect(f.crowd).toMatchObject({ peakHour: 8, rank: 63, of: 63 });
+    expect(theLines(["A", "C", "E"])).toBe("the A, C and E");
+  });
+  test("each fact turns into a headline only past its threshold", () => {
+    const h = subwayCandidates("4000010001", f);
+    const by = Object.fromEntries(h.map((x) => [x.key, x]));
+    expect(by["subway-track"]!.title).toBe("An elevated train runs about 50 m from this building.");
+    expect(by["subway-track"]!.body).toBe(
+      "About 620 trains pass on a weekday on the 7, 60 of them between 11 pm and 6 am, by the MTA's schedule.",
+    );
+    expect(by["subway-track"]!.score).toBe(70);
+    expect(by["subway-stairs"]!.title).toBe("Elevated Av, the nearest station, has no elevator.");
+    expect(by["subway-delays"]!.title).toBe("Delays on the 7 cost a weekday commuter about 30 hours a year.");
+    expect(by["subway-late"]!.body).toContain("Step Free St (the 7)");
+    expect(by["subway-weekends"]!.title).toBe("Planned work changed the 7 on 40 of 52 weekends.");
+    expect(by["subway-crowd"]!.tone).toBe("better");
+    expect(h.every((x) => x.href === "/b/4000010001#subway")).toBe(true);
+  });
+  test("a well-served station near no track says little, and good lines read as good news", () => {
+    const g = subwayFacts(IX, [-73.98, 40.75], "3", 100)!;
+    expect(g.track).toBeNull();
+    const h = subwayCandidates("1000010001", g);
+    expect(h.map((x) => x.key)).toEqual(["subway-delays", "subway-crowd"]);
+    expect(h[0]!.tone).toBe("better");
+    expect(h[1]!.title).toBe("Big Hub is one of the 20 busiest stations in the city.");
+  });
+  test("subway headlines join the home report's pool", () => {
+    const lot = {
+      a: "1 EXAMPLE PLACE",
+      z: "10001",
+      t: null,
+      u: 10,
+      ut: 10,
+      y: 1931,
+      f: 102,
+      c: "O4",
+      lu: "5",
+      lon: -73.9,
+      lat: 40.75,
+      e: {},
+    } as unknown as Lot;
+    const facts: HomeFacts = { bbl: "4000010001", lot, end: monthIndex(2026, 11), subway: f };
+    expect(candidates(facts).some((x) => x.key === "subway-track")).toBe(true);
+  });
+});
