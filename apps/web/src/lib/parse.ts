@@ -377,10 +377,10 @@ export function unknownPlace(text: string, p: Parsed): string | undefined {
  * The name a question ends on after "in", "near", "around", "close to", "next to" or "outside"
  * ("rats near Grand Central"), and the question without it ("rats"); undefined when that is no name.
  */
-export function trailingPlace(text: string): { name: string; rest: string } | undefined {
+export function trailingPlace(text: string): { name: string; rest: string; by: string } | undefined {
   const t = text.trim();
-  const m = /\b(?:in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*[?.!]*$/i.exec(t);
-  const name = m?.[1]?.trim();
+  const m = /\b(in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*[?.!]*$/i.exec(t);
+  const name = m?.[2]?.trim();
   if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
-  return { name, rest: t.slice(0, m.index).replace(/[\s,]+$/, "") };
+  return { name, rest: t.slice(0, m.index).replace(/[\s,]+$/, ""), by: m[1]!.toLowerCase() };
 }

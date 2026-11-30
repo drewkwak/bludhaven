@@ -55,6 +55,22 @@ export function findName(name: string, index: NameIndex, near?: readonly [number
 }
 
 /**
+ * The place a phrase starts with, and the words after it: "the Empire State Building at night" is
+ * the Empire State Building, with "at night" still part of the question (QA-229). The longest
+ * leading run of words that is a name wins, so no list of trailing words is needed.
+ */
+export function findLeading(phrase: string, index: NameIndex, near?: readonly [number, number]): { place: PlaceName; name: string; extra: string } | undefined {
+  const words = phrase.trim().split(/\s+/).filter(Boolean);
+  for (let n = words.length; n >= 1; n--) {
+    const name = words.slice(0, n).join(" ");
+    if (normName(name).replace(/[^A-Z]/g, "").length < 3) break;
+    const place = findName(name, index, near);
+    if (place) return { place, name, extra: words.slice(n).join(" ") };
+  }
+  return undefined;
+}
+
+/**
  * The text with every place name in it blanked, longest first, two words or more: a word inside a
  * place's name is part of that name, not a word of the question ("Breukelen Houses" is a NYCHA
  * development, never auction houses; QA-228).

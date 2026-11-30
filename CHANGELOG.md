@@ -10,6 +10,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
 - "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
 - The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
+## 2026-11-30 07:28 — Landmarks with more words after them, and counts where rates mislead
+
+- "Is it safe to walk around the Empire State Building at night" finds the building: the longest name at the start of the phrase wins, and the words after it ("at night", "safe at night") stay part of the question (QA-229).
+- "Rats near Grand Central" answers with a count. Where a rate per resident would mislead (a business district with about three jobs per resident), the answer gives the count over the last full year against every neighborhood's, instead of only explaining why there's no rate.
+
 ## 2026-11-30 07:16 — What kinds of crime, and where the murders were
 
 - "What sort of crimes in Bed-Stuy" lists the crimes reported there by type for the last full year, most first, with the change from the year before. Each type opens on the map.

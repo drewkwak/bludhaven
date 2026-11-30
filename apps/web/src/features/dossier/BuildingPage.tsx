@@ -64,6 +64,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
   // size in the phone's place, then moves there on a phone.
   const [phone, setPhone] = useState<boolean | null>(null);
+  /** The lot whose row is pointed at in Most active nearby or On this block: lit on the 3D view. */
+  const [mark, setMark] = useState<string | null>(null);
   useEffect(() => {
     const q = matchMedia(PHONE_Q);
     const f = () => setPhone(q.matches);
@@ -185,7 +187,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   ];
 
   const sunStage = (
-    <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
+    <MapColumn stage={<StreetStage v={v} title={title} sun={sun} mark={mark} />}>
       {sun.mode === "sun" ? (
         <Suspense fallback={null}>
           <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
@@ -220,7 +222,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       />
     );
 
-  const stage = <StreetStage v={v} title={title} sun={sun} />;
+  const stage = <StreetStage v={v} title={title} sun={sun} mark={mark} />;
   const sunPanel = sun.mode === "sun" ? (
     <Suspense fallback={null}>
       <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
@@ -363,12 +365,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
               caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
-              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
+              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
             <Panel title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
-              <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+              <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
           {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
@@ -523,7 +525,7 @@ const sameOwner = (a: string, b: string) => {
   return k(a) === k(b);
 };
 
-function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: SunState }) {
+function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; sun: SunState; mark: string | null }) {
   const net = v.network, own = !net && v.owner && v.owner.n > 1 ? v.owner : null;
   // A map that fails to draw leaves the stage empty with a note, never a broken image.
   const [failed, setFailed] = useState(false);
@@ -633,7 +635,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
             onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset}
+            onTurned={setTurned} reset={reset} mark={mark}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
