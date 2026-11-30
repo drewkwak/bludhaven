@@ -319,7 +319,9 @@ describe("compare: flood risk", () => {
     expect(stormText([0, 0, 1, 2]).head).toBe(
       "Floods in a moderate downpour with 2050 sea levels",
     );
-    expect(stormText(null).head).toBe("Stays dry");
+    expect(stormText(null).head).toBe("No rain flooding on the city's maps");
+    expect(stormText(null, true).sub).toContain("Hurricane Sandy's storm surge reached this lot in 2012");
+    expect(femaText(null, true).sub).toContain("Hurricane Sandy");
     expect(
       safer({ fema: "AE", storm: null }, { fema: null, storm: null }, femaOf),
     ).toBe(1);
