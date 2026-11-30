@@ -92,6 +92,14 @@ test("the refresh scheduler names its deployment and the repository it starts th
   const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo" }) as Record<string, any>;
   expect(c.name).toBe("bludhaven-cron-staging");
   expect(c.workers_dev).toBe(false);
-  expect(c.vars).toEqual({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main" });
-  expect(c.triggers.crons).toHaveLength(3);
+  expect(c.vars).toMatchObject({ REFRESH_REPO: "someone/repo", REFRESH_WORKFLOW: "refresh.yml", REFRESH_REF: "main", RELEASE_WORKFLOW: "" });
+  expect(c.triggers.crons).toHaveLength(4);
+  expect(c.triggers.crons).toContain(c.vars.RELEASE_CRON);
+});
+
+test("RELEASE_DAILY turns on the scheduler's daily production release", async () => {
+  const cron = parseJsonc(await Bun.file(new URL("../apps/cron/wrangler.jsonc", import.meta.url)).text());
+  const c = cronConfig(cron, { bucket: "b", suffix: "-staging", repo: "someone/repo", releaseDaily: true }) as Record<string, any>;
+  expect(c.vars.RELEASE_WORKFLOW).toBe("deploy-production.yml");
+  expect(c.vars.RELEASE_AFTER).toBe("deploy.yml");
 });

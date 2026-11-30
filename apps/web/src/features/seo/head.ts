@@ -8,6 +8,8 @@ export interface Site {
   origin: string;
   /** False on staging and previews: every page is noindex. */
   index: boolean;
+  /** Ownership-check meta tags that partner programs ask for (SITE_VERIFY), on every page. */
+  verify?: { name: string; content: string }[];
 }
 
 export const SITE_NAME = BRAND_NAME;
@@ -17,11 +19,25 @@ export const HOME_DESCRIPTION =
   "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.";
 
 
-export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl: string): Site {
+export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string; SITE_VERIFY?: string }, requestUrl: string): Site {
   const set = (e.SITE_ORIGIN ?? "").trim().replace(/\/+$/, "");
   const origin = /^https?:\/\/[^/\s]+$/.test(set) ? set : new URL(requestUrl).origin;
   // Indexing needs both the switch and a configured origin, so a preview URL is never indexed.
-  return { origin, index: !!set && /^(1|on|true|yes)$/i.test((e.INDEXING ?? "").trim()) };
+  const verify = verifyTags(e.SITE_VERIFY);
+  return { origin, index: !!set && /^(1|on|true|yes)$/i.test((e.INDEXING ?? "").trim()), ...(verify.length ? { verify } : {}) };
+}
+
+/**
+ * SITE_VERIFY: "name=token" pairs separated by spaces or commas, such as a search console's or an
+ * affiliate network's ownership check. Kept in deployment config, not code; anything that is not a
+ * plain name and token is ignored, since it is written into every page's head.
+ */
+export function verifyTags(v: string | undefined): { name: string; content: string }[] {
+  return (v ?? "")
+    .split(/[\s,]+/)
+    .map((pair) => /^([a-z0-9-]{1,64})=([A-Za-z0-9_.:-]{1,128})$/i.exec(pair))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => ({ name: m[1]!.toLowerCase(), content: m[2]! }));
 }
 
 /** The site config from the root match (the root loader), wherever head() runs. */

@@ -111,7 +111,7 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
     const w = closer(p.es, r.key);
     if (w == null) continue;
     const a = dist(p.es[i], r.key)!, b = dist(p.es[j], r.key)!;
-    hs.push({ tone: w === i ? "better" : "worse", text: `${r.short} is a ${minutes(a)} min walk; ${minutes(b)} min from ${letters[j]}`, href: null, weight: Math.max(a, b) / Math.max(40, Math.min(a, b)) });
+    hs.push({ tone: w === i ? "better" : "worse", text: `${minutes(a)} min walk to ${lowerFirst(r.short)}, against ${minutes(b)} min from ${letters[j]}`, href: null, weight: Math.max(a, b) / Math.max(40, Math.min(a, b)) });
   }
   for (const f of FLOOD) {
     const w = floodWin(p.es, f);
@@ -541,8 +541,12 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
   const a = cs.filter((c) => c.who === 0), b = cs.filter((c) => c.who === 1);
   const lead = b.length > a.length ? 1 : 0;
   const win = lead ? b : a, lose = lead ? a : b;
-  const total = p ? p.groups.reduce((n, g) => n + g.rows.length, 0) : 0;
-  const folded = p ? p.groups.reduce((n, g) => n + g.rows.filter((r) => !outcome(r).differs).length, 0) : 0;
+  // Counted the way the verdict below counts: measures, walks and flood maps, so "22 too close to
+  // call" never sits over "better on 2 of the 2" (QA-301).
+  const both = (f: (x: CompareEntity) => unknown) => !!p && p.es.length === 2 && p.es.every((x) => f(x) != null);
+  const extra = AROUND.filter((r) => both((x) => dist(x, r.key))).length + (both((x) => x.near?.flood) ? FLOOD.length : 0);
+  const total = p ? p.groups.reduce((n, g) => n + g.rows.length, 0) + extra : 0;
+  const folded = Math.max(0, total - cs.length);
   return (
     <div {...stylex.props(s.mapCol)}>
       {bar}
@@ -556,6 +560,10 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
               {lose.length ? <> <Letter l={letters[1 - lead]!} /> {p.es[1 - lead]!.title} is ahead on {andList(lose.slice(0, 3).map((c) => lowerFirst(c.label)))}{lose.length > 3 ? ` and ${lose.length - 3} more` : ""}.</> : null}
             </>}
           </p>
+          {/* A renter's lens on a place nobody lives in (an office tower) says so, rather than "The building: Even" (QA-301). */}
+          {p.es.map((x, i) => x.lot && x.lot.homes === 0 ? (
+            <p key={x.key} {...stylex.props(s.noHomes)}><Letter l={letters[i]!} /> {x.title} has no homes in the city's records{x.lot.kind ? ` (${lowerFirst(x.lot.kind)})` : ""}, so a renter's comparison fits it poorly.</p>
+          ) : null)}
           {(() => {
             // A winner with a standout against it says so here, not only at the end of its dossier.
             const bad = cs.length && win.length > lose.length ? p.es[lead]!.worth?.items.find((x) => x.bad) : undefined;
@@ -600,12 +608,13 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
           })}
         </div>
       ) : <div {...stylex.props(s.noMap)}>{p ? "No map for these places yet." : ""}</div>}
+      </div>
+      {/* Under the map, not on it: over the map it covered a pin's name (QA-301). */}
       {(() => {
         // The pair shown, not always A and B: with three homes, A to C is its own distance.
         const d = map && two && p ? (map.apart?.[p.idx[1]] ?? (p.idx[1] === 1 ? map.meters : null)) : null;
         return d != null ? <div {...stylex.props(s.scale)}>{letters[0]} to {letters[1]} · {d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`} in a straight line</div> : null;
       })()}
-      </div>
     </div>
   );
 }
@@ -925,8 +934,9 @@ const s = stylex.create({
   tallyCell: { display: "grid", gap: "4px", minWidth: 0 },
   tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
-  scale: { position: "absolute", left: "12px", bottom: "12px", display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2,
-    backgroundColor: color.instrument, paddingInline: "6px", paddingBlock: "2px" },
+  noHomes: { margin: 0, marginTop: "8px", fontSize: t.sm, color: color.fg2, lineHeight: t.lh, textWrap: "pretty" },
+  scale: { display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2, paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "6px",
+    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel },
 
   strip: { borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, paddingBlock: "10px 8px" },
   stripHead: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "20px", paddingBottom: "6px", fontSize: t.sm, color: color.fg2 },
