@@ -20,7 +20,7 @@ test("a flooded spot counts in its places up to the line; the rest stays in the 
     date: { col: "created_date", kind: "date" },
   } as unknown as PointSource;
   const cells = await capFloods(d, s, ["requests"], "requests", false);
-  expect(cells).toEqual([{ lat: 40.892, lon: -73.86, year: 2025, count: 124240, counted: 1000 }]);
+  expect(cells).toEqual([{ lat: 40.892, lon: -73.86, year: 2025, count: 124240, counted: 1000, tract: "420", nta: "BX44", zip: "10466" }]);
   const t = await d.one<{
     city: number;
     placed: number;

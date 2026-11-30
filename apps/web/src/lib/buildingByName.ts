@@ -6,6 +6,7 @@ import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
 import { findName, loadNames, looseName, lotOfName, nameTails, normName, type NameIndex, type PlaceName } from "./namedPlaces";
 import { editsBetween } from "./edits";
+import { baseName } from "./placeNames";
 import { pubJson } from "./pub";
 
 export { editsBetween };
@@ -124,6 +125,9 @@ export function buildingNamed(
 ): NamedBuilding | undefined {
   const t = text.trim().replace(/[?.!]+$/, "");
   if (!t || t.split(/\s+/).length > 6) return undefined;
+  // A neighborhood the city splits in parts ("Bushwick (West)", "Astoria (Central)") is also its plain
+  // name, so "Bushwick" opens the neighborhood, not Bushwick Houses.
+  neighborhoods = [...new Set(neighborhoods.flatMap((n) => [n, baseName(n)]))];
   const key = normName(t);
   // A neighborhood's own name, or that name with a slip ("Co-op Cty"), is the neighborhood.
   const flat = key.replace(/ /g, "");

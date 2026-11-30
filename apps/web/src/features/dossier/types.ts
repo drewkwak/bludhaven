@@ -115,6 +115,8 @@ export interface PlaceEvents {
   crosswalked: boolean;
   refreshed: string;
   source: string;
+  /** Spots in this place whose yearly count was capped (one address booking thousands): what they had, and what counts. */
+  capped?: { year: number; count: number; counted: number }[];
 }
 
 export interface PlaceView {

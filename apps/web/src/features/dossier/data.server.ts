@@ -214,8 +214,13 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
     const typical = typicalOf(cb, scale, "middle", level === "nta" ? list : undefined);
-    const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
+    const h = m.headline as {
+      partialYear?: number | null; throughDate?: string | null;
+      floods?: { cells?: { year: number; count: number; counted: number; tract?: string; nta?: string; zip?: string }[] };
+    } | undefined;
+    const capped = (h?.floods?.cells ?? []).filter((f) => f[level] === id).map(({ year, count, counted }) => ({ year, count, counted }));
     return {
+      ...(capped.length ? { capped } : {}),
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
       years: here.map((p) => p.year), values: here.map((p) => p.v), typical,
       partialYear: h?.partialYear ?? null, through: h?.throughDate ?? null,
