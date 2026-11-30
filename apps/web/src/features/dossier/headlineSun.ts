@@ -1,7 +1,7 @@
 // The part of the home report the browser runs (G15 keeps headlines.ts on the server): the sunlight
 // headline, which needs the 3D worker's numbers, and the pick of which headlines to show.
 import type { Headline } from "./headlines";
-import { acrossWords, sunLevel } from "./stage/hologram/days";
+import { acrossWords, daylightHours, sunLevel } from "./stage/hologram/days";
 
 const half = (h: number) => {
   const r = Math.round(h * 2) / 2;
@@ -24,7 +24,7 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
       tag: "sun",
       // When the street level is much darker, say it's the upper floors, so the Sunlight box below agrees (QA-140).
       title: level === "sunny" ? "Sunny even on the shortest day of the year." : "The upper floors get sun even on the shortest day of the year.",
-      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.${at}`,
+      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${daylightHours(up)} hours of daylight.${at}`,
       href,
       go: "See the sun hour by hour",
       score: 46,
@@ -49,7 +49,7 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
     tone: "typical",
     tag: "sun",
     title: `About ${half(top)} hours of direct sun in winter on the top floor${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}.`,
-    body: `On December 21, the shortest day, of ${half(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.${at}`,
+    body: `On December 21, the shortest day, of ${daylightHours(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.${at}`,
     href,
     go: "See the sun hour by hour",
     score: 30,
