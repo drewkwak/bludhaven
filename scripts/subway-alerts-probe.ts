@@ -22,3 +22,35 @@ show(
   "status labels",
   await get(r, { $select: "status_label, count(*) AS n", $group: "status_label", $order: "n DESC", $limit: "30" }),
 );
+
+const sub = "agency = 'NYCT Subway' AND date >= '2025-08-13T00:00:00'";
+show(
+  "subway statuses, last year",
+  await get(r, {
+    $select: "status_label, count(*) AS n",
+    $where: sub,
+    $group: "status_label",
+    $order: "n DESC",
+    $limit: "40",
+  }),
+);
+const wk = `${sub} AND (upper(header) like '%WEEKEND%' OR upper(header) like '%SAT%' OR upper(description) like '%WEEKEND%')`;
+show(
+  "subway weekend-word statuses",
+  await get(r, {
+    $select: "status_label, count(*) AS n, count(distinct event_id) AS ev",
+    $where: wk,
+    $group: "status_label",
+    $order: "n DESC",
+    $limit: "40",
+  }),
+);
+show(
+  "subway weekend-word samples",
+  await get(r, {
+    $select: "event_id, update_number, date, status_label, affected, header",
+    $where: wk,
+    $order: "date DESC",
+    $limit: "12",
+  }),
+);
