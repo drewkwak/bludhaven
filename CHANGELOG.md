@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 12:20 — Follow-ups keep what you asked about
+
+- A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
+- A follow-up whose added words the built-in answer can't read ("…, at night") goes to the models with the whole question, instead of showing the same answer again.
+- A question comparing two neighborhoods never gets an answer about only one of them.
+
 ## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
 
 - "My heat doesn't work, is that normal in Bushwick", "lots of bed bugs in Bushwick?", "is it normal to have rats in Harlem" set the neighborhood against the typical one, per resident, for the thing named, with a plain call ("More common here than in most neighborhoods"). Heat used to ask which building, and bedbugs went to a written answer.

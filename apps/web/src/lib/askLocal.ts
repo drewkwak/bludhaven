@@ -663,8 +663,21 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
   if (!cats.length) return undefined;
   return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
 }
+/** A question comparing two or more neighborhoods, and an answer that leaves one of them out. */
+async function dropsCompared(q: string, query: Query, boot: Boot): Promise<boolean> {
+  if (!/\b(vs\.?|versus|compared?|or|and)\b/i.test(q)) return false;
+  const geo = await loadManifest(boot.root, boot.datasets, "geo");
+  if (!geo?.files?.places) return false;
+  const cmp = parseQuestion(q, await loadPlaces(geo)).compare;
+  if (!cmp || cmp.length < 2) return false;
+  const ids = new Set(query.entities.flatMap((e) => e.id.split("+")));
+  return cmp.some((x) => !x.id.split("+").some((id) => ids.has(id)));
+}
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
-  const r = await routeLocal(q, c);
+  const r0 = await routeLocal(q, c);
+  // "Is crime going up in Bed-Stuy vs Bushwick": an answer about fewer places than the question
+  // compares would drop one without saying so; the models' compare answers it instead.
+  const r = r0?.kind === "query" && (await dropsCompared(q, r0.query, c.boot).catch(() => false)) ? undefined : r0;
   const tractOf = (a: string) => addressTract(a, q, c);
   if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, tractOf) };
   // "Is it safe near 350 5th Ave": a question around an address is the same question in the
