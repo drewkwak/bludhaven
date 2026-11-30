@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { STUDIES, studyOf, studyPath, type EventStudy, type SeasonStudy } from "../src/features/studies/data.server";
+import { STUDIES, studyOf, studyPath, type EventStudy, type MythStudy, type SeasonStudy } from "../src/features/studies/data.server";
 
 const ev = (slug: string) => studyOf(slug) as EventStudy;
 const season = () => studyOf("cheapest-month-to-rent") as SeasonStudy;
@@ -69,4 +69,26 @@ test("the stabilized lead explains the routes and what the data cannot say", () 
   const r = ev("building-sales-and-construction").leads?.routes;
   expect(r?.items.length).toBeGreaterThanOrEqual(4);
   expect(r?.limits).toContain("not which");
+});
+
+describe("is Greenpoint toxic", () => {
+  const st = () => studyOf("is-greenpoint-toxic") as MythStudy;
+  test("stays a draft until Andrew approves it", () => {
+    expect(st().kind).toBe("myth");
+    expect(st().approved).toBe(false);
+  });
+  test("checks the claims people make, with myths and truths both", () => {
+    const v = st().claims.map((c) => c.verdict);
+    expect(v.length).toBeGreaterThanOrEqual(5);
+    expect(v).toContain("myth");
+    expect(v).toContain("true");
+    for (const c of st().claims) expect(c.evidence.length).toBeGreaterThan(0);
+  });
+  test("every block tells a renter what to do", () => {
+    for (const b of st().blocks.rows) expect(b.todo.length).toBeGreaterThan(20);
+  });
+  test("ranks fit the neighborhoods counted, and the headline matches the first measure", () => {
+    for (const r of st().measures.rows) if (r.rank) expect(r.rank).toBeLessThanOrEqual(r.of!);
+    expect(st().figure).toBe(`${Math.round(st().measures.rows[0]!.place)}%`);
+  });
 });
