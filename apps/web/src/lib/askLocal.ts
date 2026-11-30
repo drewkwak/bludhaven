@@ -50,7 +50,8 @@ export const lotQuery = (bbls: string[]): Query => ({
  * What a building question needs before it can open, decided without the network: the addresses
  * to resolve, or the lot already on screen. Undefined when the question is not about a building.
  */
-export function lotPlan(q: string, onScreen: string | undefined): { addresses: string[] } | { bbls: string[] } | undefined {
+/** `about`: the question was already read as about the building on screen (lib/handoff asksHere, QA-194). */
+export function lotPlan(q: string, onScreen: string | undefined, about = false): { addresses: string[] } | { bbls: string[] } | undefined {
   // "Is 1 City Point a good building…": a number and a name, tried against the address points (QA-84).
   const named = namedBuilding(q);
   const a = addressesIn(q).length ? addressesIn(q) : named ? [named] : [];
@@ -58,7 +59,7 @@ export function lotPlan(q: string, onScreen: string | undefined): { addresses: s
   // and 1200 Bedford Ave").
   if (a.length >= 2) return { addresses: a.slice(0, 4) };
   if (a.length === 1) return { addresses: a };
-  if (!a.length && onScreen && asksThisLot(q)) return { bbls: [onScreen] };
+  if (!a.length && onScreen && (about || asksThisLot(q))) return { bbls: [onScreen] };
   return undefined;
 }
 
@@ -585,7 +586,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
   if (!cats.length) return undefined;
   return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
 }
-export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
+export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; /** Asked about that building in so many words ("will it flood here"), from its own page. */ about?: boolean; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
@@ -703,7 +704,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
     return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e!, n: namesParam(many)! })}` };
   }
-  const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building) : undefined;
+  const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building, c.about) : undefined;
   const gone = missingNeed(q, c.boot.root.datasets);
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
