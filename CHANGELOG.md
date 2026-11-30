@@ -5,10 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-30 01:13 — A ranked list says why a higher rate sits lower
+## 2026-11-30 01:13 — Ask never swaps your question; ranked lists say why a higher rate sits lower
 
 - In a "most per resident" ranking, a place listed below one with a lower rate now says why: it has
   few residents, so its rate counts for less in the rank. The order no longer reads as a mistake.
+- Ask never swaps your question for another. When it can't answer ("who is the mayor of new
+  york"), it says so plainly and your words stay in the box; the closest question it can answer is
+  offered as the first suggestion, not run in its place (QA-173, QA-174).
+- "Smoke shops in Bed-Stuy" reaches business licenses again, not cannabis dispensaries (QA-166).
 
 ## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
 

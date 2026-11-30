@@ -69,6 +69,14 @@ export const NARROW_WORDS: Record<string, string[]> = {
   "dob-cellular-antenna-filings": ["antenna", "cell tower", "cell phone tower"],
 };
 
+/**
+ * Words for a dataset that the bar's parser no longer claims, because the bar sends them to Ask (a
+ * kind of business, QA-166). Without them the shortlist lost dcwp and the model took "smoke" to cannabis.
+ */
+const ASK_WORDS: Record<string, string[]> = {
+  dcwp: ["smoke shop", "smoke store", "smokeshop", "vape", "tobacco"],
+};
+
 export interface AskCatalog {
   version: string;
   datasets: AskDataset[];
@@ -84,7 +92,7 @@ const wordsFor = (id: string) =>
       .map((w) => w.replace(/.\?/g, (m) => m[0]!).replace(/[\\?()]/g, "").trim()).filter(Boolean));
 
 /** The plain words for a dataset: the parser's, then its everyday words if it is a narrower set. */
-export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
+export const wordsOf = (id: string, narrow = true) => [...wordsFor(id), ...(ASK_WORDS[id] ?? []), ...(narrow ? NARROW_WORDS[id] ?? [] : [])];
 
 function fromManifest(m: DatasetManifest): AskDataset | undefined {
   if (m.dataset === "rent") {
