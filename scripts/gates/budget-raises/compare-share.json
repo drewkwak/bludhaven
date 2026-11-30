@@ -1,0 +1,4 @@
+{
+  "reason": "Compare: a Share button in the homes bar (system share sheet or copy link) and the homes bar with an open add box for a single home, so a comparison starts on the first screen of a phone. About 1.4 KB of first-view JS; the share card itself is drawn by the separate image Worker.",
+  "routes": { "/compare": { "js": 2, "total": 1 } }
+}
