@@ -93,3 +93,13 @@ test("a question already read as about the building on screen goes to it (QA-194
   expect(lotPlan("will it flood here", "1009720001", true)).toEqual({ bbls: ["1009720001"] });
   expect(lotPlan("flooding at 350 5th Ave", "1009720001", true)).toEqual({ addresses: ["350 5th Ave"] });
 });
+
+test("on a building's page, a topic with no place of its own is about the building (QA-194)", async () => {
+  const { aboutPage } = await import("../src/lib/aboutPage");
+  const b = { ref: "bbl:1009720001", label: "1 Stuyvesant Oval" };
+  for (const q of ["flood risk", "schools", "is it noisy", "who's the landlord", "will it flood here"]) expect(aboutPage(q, b, undefined)).toBe(true);
+  for (const q of ["flood risk in Manhattan", "rats at 350 5th Ave", "noisiest neighborhoods in the city", "who is the mayor", "11211 rent"]) expect(aboutPage(q, b, undefined)).toBe(false);
+  // On a ZIP's page only the words that say so ("here", "this area").
+  expect(aboutPage("flood risk", { ref: "zip:11211", label: "11211" }, undefined)).toBe(false);
+  expect(aboutPage("flood risk", null, undefined)).toBe(false);
+});
