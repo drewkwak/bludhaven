@@ -256,3 +256,17 @@ test("on a phone, the owner tab leaves the 3D view's notes clear", async ({ page
   await expect(tab).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("on a phone, the 3D stage comes right after the first two headlines, not under the whole report (Karen r26)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page, "/b/1009720001");
+  await expect(page.locator("#stage")).toHaveCount(1);
+  const report = page.getByRole("region", { name: "What you might not know" });
+  const [stage, second] = await Promise.all([
+    page.locator("#stage").boundingBox(),
+    report.locator("ol").first().locator("li").last().boundingBox(),
+  ]);
+  expect(stage!.y).toBeGreaterThan(second!.y);
+  expect(stage!.y).toBeLessThan(1200);
+  expect(errors).toEqual([]);
+});

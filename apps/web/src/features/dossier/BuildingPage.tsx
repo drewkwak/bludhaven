@@ -11,7 +11,7 @@ import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../lib/pub";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
-import { MapColumn, Panel, Workspace } from "./stage/Workspace";
+import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -59,6 +59,17 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const { lot, place, meta } = v;
   const sun = useSun();
   const money = useMoney();
+  // On a phone the stage sits after the first two headlines, not three screens down (Karen r26). Null
+  // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
+  // size in the phone's place, then moves there on a phone.
+  const [phone, setPhone] = useState<boolean | null>(null);
+  useEffect(() => {
+    const q = matchMedia(PHONE_Q);
+    const f = () => setPhone(q.matches);
+    f();
+    q.addEventListener("change", f);
+    return () => q.removeEventListener("change", f);
+  }, []);
   // Visits counted by neighborhood only (ADR 0030), never the building.
   useEffect(() => { if (place.nta) trackArea(place.nta); }, [place.nta]);
   const end = Math.max(...meta.lanes.map((l) => l.last ?? 0), START + 12);
@@ -208,6 +219,13 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       />
     );
 
+  const stage = <StreetStage v={v} title={title} sun={sun} />;
+  const sunPanel = sun.mode === "sun" ? (
+    <Suspense fallback={null}>
+      <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
+        planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
+    </Suspense>
+  ) : null;
   return (
     <Workspace
       trail={trail} rightLabel="Connected records"
@@ -229,7 +247,10 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 : <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} />
+          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
+            // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
+            // screen), so the street map is requested once, by the one stage that is mounted.
+            slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
           </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -258,13 +279,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         </>
       }
       mid={
-        <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
-          {sun.mode === "sun" ? (
-            <Suspense fallback={null}>
-              <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
-                planned={v.planned ?? []} plans={sun.plans} onPlans={sun.setPlans} />
-            </Suspense>
-          ) : null}
+        <MapColumn stage={phone !== true ? stage : null} phoneElsewhere>
+          {phone ? null : sunPanel}
           <div {...stylex.props(s.strip)} id="strip">
             {focus ? <Suspense fallback={null}><LaneFocus bbl={v.bbl} lane={lanes.find((l) => l.key === focus.key)!} c={focus.c ? unpack(lot.e["hpdviol:C"]) : null} end={end}
               openHere={focus.key === "hpdviol" && !!v.openViol?.worst.length} /></Suspense> : null}
