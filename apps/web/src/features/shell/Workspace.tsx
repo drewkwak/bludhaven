@@ -798,7 +798,17 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           </a>
         ) : null}
         {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
-        {((search.query || search.net) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {liveOnly && !search.query && !sel ? (
+          // NYC DOT's live cameras asked about alone: the panel is about them, not the rent under them (QA-137).
+          <div {...stylex.props(s.building)}>
+            <span {...stylex.props(s.bKick)}>Live traffic cameras · NYC DOT</span>
+            <span {...stylex.props(s.bName)}>
+              {live.data ? `${live.data.cams.filter((c) => c[5]).length.toLocaleString("en-US")} cameras on now` : live.error ? "NYC DOT's cameras didn't answer" : "Asking NYC DOT…"}
+            </span>
+            <span {...stylex.props(s.bGo)}>Click a ring on the map to watch that corner: a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them. Any building page shows its nearest camera.</span>
+          </div>
+        ) : null}
+        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
