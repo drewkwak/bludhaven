@@ -730,7 +730,16 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
   if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]));
   const { findSpot } = await import("../features/park/load");
   const f = await findSpot(c.boot, trip.from).catch(() => undefined);
-  return f && "spot" in f ? subwayMapHref(f.spot.lon, f.spot.lat) : SUBWAY_MAP_HREF;
+  if (!f || !("spot" in f)) return SUBWAY_MAP_HREF;
+  // The nearest station opens with its next trains and the walk to it drawn.
+  const st = await nearestFrom(c.boot, [f.spot.lon, f.spot.lat]).catch(() => null);
+  return `${subwayMapHref(f.spot.lon, f.spot.lat)}${st ? `#st=${encodeURIComponent(st.id)}&from=${f.spot.lon.toFixed(5)},${f.spot.lat.toFixed(5)}&walk=${st.walk}` : ""}`;
+}
+async function nearestFrom(boot: Boot, at: [number, number]) {
+  const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");
+  if (!m?.files?.map) return null;
+  const [{ nearestStation }, file] = await Promise.all([import("./subwayMap"), pubJson<import("./subwayMap").SubwayMapFile>(m.files.map)]);
+  return nearestStation(at, file.stations);
 }
 
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
