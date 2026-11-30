@@ -45,8 +45,8 @@ const AROUND = [
 ] as const;
 type AroundKey = (typeof AROUND)[number]["key"];
 const FLOOD = [
-  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema) },
-  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm) },
+  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema, f.sandy) },
+  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm, f.sandy) },
 ] as const;
 const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
