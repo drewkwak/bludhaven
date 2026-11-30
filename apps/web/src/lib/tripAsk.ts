@@ -20,9 +20,21 @@ export interface Trip {
   to: string;
 }
 
+/**
+ * Where someone lives or would live, said as the start of a trip: "if I live at 1 Stuyvesant Oval,
+ * how long is my commute to Grand Central" (QA-296). The place runs to a comma or the question.
+ */
+const LIVE = /\b(?:i|we)(?:\s+(?:would|are|am)|'d|'re|'m)?\s+(?:live[ds]?|stay(?:ed)?|moving|move[ds]?|rent(?:ed)?)\s+(?:at|on|in|to)\s+(.+?)(?=\s*,|\s+(?:how|what|whats|what's|is|would|will|can|could|then|and)\b)/i;
+
 /** A trip asked about: where it starts and where it goes, as typed. */
 export function tripOf(q: string): Trip | undefined {
   if (!TRAVEL.test(q)) return undefined;
+  const home = LIVE.exec(q);
+  if (home) {
+    const to = tripToOf(q.slice(home.index + home[0].length));
+    const from = home[1]!.trim();
+    if (to && !YEARS.test(from)) return { from, to };
+  }
   const a = FROM_TO.exec(q);
   const b = a ? undefined : TO_FROM.exec(q);
   const from = (a?.[1] ?? b?.[2])?.trim();
@@ -46,7 +58,7 @@ export const SUBWAY_MAP_HREF = "/?explore=1&layers=subwaymap,boro";
  * A trip with only its end named, asked on a building's page: "how do I get to work", "how long to
  * Grand Central". It starts at the building. "Close to the subway" is a place's nearness, not a trip.
  */
-const TO_ONLY = new RegExp(String.raw`\b(?:get(?:ting)?|go(?:ing)?|commute|travel|ride|trip|journey|directions|how (?:long|far)(?: is it| does it take)?|minutes?)\s+(?:(?:from here|by subway|by train)\s+)?to\s+(.+?)${END}`, "i");
+const TO_ONLY = new RegExp(String.raw`\b(?:get(?:ting)?|go(?:ing)?|commute|travel|ride|trip|journey|directions|how (?:long|far)(?: is it| does it take| is my commute| would my commute be)?|minutes?)\s+(?:(?:from here|by subway|by train)\s+)?to\s+(.+?)${END}`, "i");
 export function tripToOf(q: string): string | undefined {
   if (/\bfrom\s+(?!here\b)/i.test(q)) return undefined;
   const m = TO_ONLY.exec(q.replace(/\s+from here\b/i, ""));

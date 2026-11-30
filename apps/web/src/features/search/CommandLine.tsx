@@ -41,6 +41,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
+import { restroomHref, restroomQuestion } from "../../lib/restroomAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -124,7 +125,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
@@ -171,6 +172,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
+  // "Compare" on an address: the comparison opens on that home, its box waiting for the second.
+  const compareHit = async (h: AddressHit) => {
+    picked.current = h.label;
+    setHits([]);
+    const bbl = h.bin ? await import("../../routes/compare").then((m) => m.lotOfBin({ data: h.bin! })).catch(() => null) : null;
+    pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
+  };
+
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
@@ -179,6 +188,11 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
+    if (boot.root.datasets.restrooms && restroomQuestion(text)) {
+      trackQuestion("parse", text);
+      setNote("Finding restrooms…");
+      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+    }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding the spot…");
@@ -288,7 +302,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (shown) return pick(shown);
       setNote("Finding the address…");
       // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-      const own = shown ?? await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(text)}`)
+      const own = shown ?? await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
         .then((j) => j.data?.[0], () => undefined);
       const boro = boroughNamed(text);
@@ -306,7 +320,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
       if (!own && !found.length && !asked) {
         // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
-        const near = await fetch(`/api/v1/search?v=2&fuzzy=1&q=${encodeURIComponent(text)}`)
+        const near = await fetch(`/api/v1/search?v=3&fuzzy=1&q=${encodeURIComponent(text)}`)
           .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
           .then((j) => j.data ?? [], () => [] as AddressHit[]);
         if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
@@ -376,7 +390,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A name the place-name index knows in full opens that place, with no written answer: "Empire State
     // Building" its building page, "Breukelen Houses" the map around it (QA-233, QA-237). Never a business
     // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
-    const whole = !p.place && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
+    // A place only guessed from one shared word ("Washington" of Washington Heights) doesn't stop a whole name (QA-288).
+    const whole = (!p.place || p.place.loose) && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
     if (whole) {
       trackQuestion("parse", text);
       setNote(null);
@@ -553,7 +568,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                {h.bin ? <button type="button" tabIndex={-1} aria-label={`Compare ${h.label} with another home`}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>Compare</button> : null}
               </li>
             ))}
           </ul>, document.body) : null}
@@ -653,6 +670,10 @@ const s = stylex.create({
   optOn: { backgroundColor: color.raise, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
+    border: `1px solid ${color.rule2}`, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+  // On a phone the address needs the room more than its neighborhood does, next to Compare.
+  optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
   which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
@@ -718,7 +739,7 @@ async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ sp
 async function tractAt(address: string, text: string, places: Places): Promise<NonNullable<Parsed["place"]> | "which" | undefined> {
   const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
   if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
-  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
+  const r = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
   if (!r.ok) return undefined;
   const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
   const t = hit?.tract ? places.tract[hit.tract] : undefined;

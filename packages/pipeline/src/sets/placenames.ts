@@ -317,7 +317,11 @@ const ONE_WORD_MIN = 9;
 const STREET_END =
   /\b(ST|STREET|AVE|AVENUE|AV|BLVD|BOULEVARD|RD|ROAD|PL|PLACE|PKWY|PARKWAY|DR|DRIVE|LANE|LN|TERRACE|TER|EXPWY|EXPRESSWAY|HWY|BROADWAY|WAY|LOOP|OVAL|SQ|SQUARE)$/;
 /** A building, section or phase of a complex after its name: "Esplanade Gardens Bldgs 5-6", "Glen Oaks Village Section A". */
-const PART = /\s+(?:bldgs?\.?|buildings?|section|sec\.?|phase|tower|wing|site)\s+[0-9a-z][\w&,-]*(?:\s*(?:-|&|and|,)\s*[0-9a-z]+)*$/i;
+/** A chain of them counts as one: "Lefrak City Section 1, Part 2", "Hope Gardens Buildings 1, 2 and 3". */
+const PART =
+  /(?:,?\s+(?:bldgs?\.?|buildings?|section|sec\.?|part|phase|tower|wing|site)\s+[0-9a-z][\w&-]*(?:\s*(?:-|&|and|,)\s*(?!(?:part|section|phase)\b)[0-9a-z]+)*)+$/i;
+/** A segment that is only a building part ("Section I" after an address) names nothing. */
+const ONLY_PART = /^(?:bldgs?\.?|buildings?|section|sec\.?|part|phase|wing)\b/i;
 const ORDINAL = /\s+\d+(?:st|nd|rd|th)\s+\w+$/i;
 const WHOLE = /\s+(?:full\s+)?(?:campus|complex|parent\s+property|parent|child|portfolio)$/i;
 const COMPANY =
@@ -326,8 +330,11 @@ const COMPANY =
 /** The complex name in a filed property name, or undefined when it has none. */
 export function complexName(filed: string): string | undefined {
   let keep: string | undefined;
-  for (const raw of filed.replace(/&amp;/g, "&").split(/\s+-\s*|\s*-\s+|_|\s+–\s+|\||\//)) {
-    let seg = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+  // Bracketed notes go first, so a "/" inside them ("(Kyoto/Ceylon & Singapore)", "(Child/Parent)") never
+  // splits the name, and an unclosed one at the end is dropped too.
+  const clean = filed.replace(/&(?:amp;)+/g, "&").replace(/\([^)]*(?:\)|$)/g, " ");
+  for (const raw of clean.split(/\s+-\s*|\s*-\s+|_|\s+–\s+|\||\//)) {
+    let seg = raw.replace(/\s+/g, " ").trim();
     let part = false;
     for (let i = 0; i < 3; i++) {
       const was = seg;
@@ -337,7 +344,7 @@ export function complexName(filed: string): string | undefined {
     }
     const k = norm(seg);
     const ws = k.split(" ");
-    if (!k || /\d/.test(seg) || seg.includes(",") || /^NOT AVAILABLE$|^PARENT PROPERTY$/.test(k) || STREET_END.test(k)) continue;
+    if (!k || /\d/.test(seg) || seg.includes(",") || /[()]/.test(seg) || ONLY_PART.test(seg) || /^NOT AVAILABLE$|^PARENT PROPERTY$/.test(k) || STREET_END.test(k)) continue;
     if (ws.length > 5 || !ws.some((w) => w.length >= 4)) continue;
     if (ws.length === 1 && !(part && k.length >= ONE_WORD_MIN)) continue;
     keep = seg;

@@ -224,5 +224,15 @@ function stepsOf(g: TripGraph, stations: Station[], path: number[], dist: Float6
   return out;
 }
 
+/**
+ * The walk to the station the panel names, as the panel says it (from the nearest open entrance),
+ * so the trip's first step and the panel's header agree (a trip measures to the station's middle).
+ */
+export function withHomeWalk(plan: TripPlan, home?: { name: string; min: number }): TripPlan {
+  const first = plan.steps[0];
+  if (!home || plan.walkOnly || first?.kind !== "walk" || first.to !== home.name) return plan;
+  return { ...plan, minutes: plan.minutes - first.min + home.min, steps: [{ ...first, min: home.min }, ...plan.steps.slice(1)] };
+}
+
 /** The trip's rides, for the line bullets and the live trains. */
 export const ridesOf = (p: TripPlan) => p.steps.filter((x): x is Extract<Step, { kind: "ride" }> => x.kind === "ride");

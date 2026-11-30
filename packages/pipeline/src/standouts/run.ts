@@ -24,9 +24,11 @@ export const MIN_HOMES: Record<StandoutLevel, number> = { tract: 200, nta: 500, 
 const SKIP = new Set(["rent", "geo", "around", "standouts", "findings", "pluto", "acs", "landlords", "binbbl", "energy"]);
 /**
  * Measures that size the records rather than count events: bedbug filings' `units` is the homes in
- * the filing buildings, not infested homes, and read as "the third highest rate of units".
+ * the filing buildings, not infested homes, and read as "the third highest rate of units". All rodent
+ * inspections count the Health Department's visits, which are most where its rat program works, not
+ * rats: the standout is its "failed for rat activity" category instead.
  */
-const SKIP_MEASURES = new Set(["bedbugs.units"]);
+const SKIP_MEASURES = new Set(["bedbugs.units", "rodents"]);
 /** Jobs for every resident at which a place is a business district (ADR 0032): rates per home there count commuters. */
 const BUSY_RATIO = 2;
 const BORO: Record<string, string> = { "36005": "Bronx", "36047": "Brooklyn", "36061": "Manhattan", "36081": "Queens", "36085": "Staten Island" };
