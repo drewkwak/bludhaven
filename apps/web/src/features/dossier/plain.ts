@@ -27,4 +27,6 @@ export const LANE_WORDS: Record<string, string> = {
   dobcomp: "complaints to the Buildings Department",
   permits: "work permits",
   filings: "plans filed for construction work",
+  // "161 311 requests" ran two numbers together (QA r60).
+  "311": "requests to 311",
 };
