@@ -15,6 +15,7 @@ import {
   countInRain,
   decode,
   firstReached,
+  oddsToday,
   floorUnder,
   MARKS,
   RAIN,
@@ -91,6 +92,19 @@ export function FloodPage({ st }: { st: FloodStudy }) {
               Show where Sandy flooded in 2012
             </label>
             <LotCard f={f} i={pick} mode={mode} h={h} rk={rk} onClose={() => setPick(null)} />
+          </div>
+        </section>
+
+        <section {...stylex.props(s.split)}>
+          <div {...stylex.props(s.side)}>
+            <h2 {...stylex.props(s.label)}>{st.likely.title}</h2>
+          </div>
+          <div {...stylex.props(s.main8, s.stack)}>
+            {st.likely.body.map((b) => (
+              <p key={b} {...stylex.props(s.body)}>
+                {b}
+              </p>
+            ))}
           </div>
         </section>
 
@@ -297,6 +311,12 @@ function Surge({ h, setH }: { h: number; setH: (v: number) => void }) {
         {MARKS.find((m) => Math.abs(h - m.h) < 0.05)?.long ??
           "Feet above sea level (NAVD88). Streets here stand 5 to 45 feet up."}
       </p>
+      {MARKS.find((m) => Math.abs(h - m.h) < 0.05) ? (
+        <p {...stylex.props(x.odds)}>
+          <span {...stylex.props(s.strong)}>How likely. </span>
+          {MARKS.find((m) => Math.abs(h - m.h) < 0.05)!.odds}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -425,6 +445,10 @@ function LotCard({
         <div {...stylex.props(x.dlRow)}>
           <dt {...stylex.props(x.dt)}>Homes</dt>
           <dd {...stylex.props(x.dd)}>{n0(l.units)}</dd>
+        </div>
+        <div {...stylex.props(x.dlRow)}>
+          <dt {...stylex.props(x.dt)}>Odds today</dt>
+          <dd {...stylex.props(x.dd)}>{oddsToday(l)}</dd>
         </div>
         <div {...stylex.props(x.dlRow)}>
           <dt {...stylex.props(x.dt)}>FEMA</dt>
@@ -743,6 +767,7 @@ const x = stylex.create({
   swDoor: { backgroundColor: color.typical },
   swFloor: { backgroundColor: color.worse },
   swFlood: { backgroundColor: color.ice, opacity: 0.6 },
+  odds: { margin: 0, fontSize: t.sm, color: color.fg2, borderLeft: `2px solid ${color.ice}`, paddingLeft: "10px" },
   glyph: { fontStyle: "normal", color: color.fg2, fontSize: t.sm, lineHeight: 1 },
   hidden: { display: "none" },
   inkWater: { backgroundColor: color.void },

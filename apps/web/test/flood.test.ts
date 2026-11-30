@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { studyOf } from "../src/features/studies/data.server";
 import type { FloodStudy } from "../src/features/studies/flood.server";
-import { countAtLevel, countInRain, decode, firstReached, MARKS, RAIN } from "../src/features/studies/floodSim";
+import {
+  countAtLevel,
+  countInRain,
+  decode,
+  firstReached,
+  MARKS,
+  oddsToday,
+  RAIN,
+} from "../src/features/studies/floodSim";
 
 const st = studyOf("greenpoint-flood") as FloodStudy;
 const f = decode(st.data);
@@ -43,6 +51,11 @@ describe("greenpoint flood simulation", () => {
   });
   test("every building says when the water first reaches it", () => {
     for (const l of f.lots.slice(0, 200)) expect(firstReached(l).length).toBeGreaterThan(0);
+  });
+  test("every slider mark says how likely it is, and buildings reached by the 100-year storm read as at least 1% a year", () => {
+    for (const m of MARKS) expect(m.odds.length).toBeGreaterThan(10);
+    const low = f.lots.find((l) => l.door > MARKS[0].h && l.door <= MARKS[1].h)!;
+    expect(oddsToday(low)).toContain("1%");
   });
   test("stays a draft until Andrew approves it", () => {
     expect(st.approved).toBe(false);

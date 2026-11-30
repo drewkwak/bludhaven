@@ -18,6 +18,8 @@ export type FloodStudy = {
   data: FloodPayload;
   /** Map labels, in grid metres from the south-west corner. */
   labels: { x: number; y: number; text: string; water?: boolean }[];
+  /** How likely each storm is, in plain words. */
+  likely: { title: string; body: string[] };
   sewer: { title: string; body: string };
   blocks: { title: string; body: string; rows: { where: string; means: string; todo: string }[] };
   sure: string;
@@ -49,6 +51,15 @@ export const FLOOD_STUDIES: FloodStudy[] = [
       { x: 2783, y: 222, text: "East Williamsburg" },
       { x: 1349, y: 2663, text: "Long Island City" },
     ],
+    likely: {
+      title: "How likely is it",
+      body: [
+        "A storm tide is a storm's surge on top of the normal tide, and New York has had them: Sandy pushed the water to about 11.3 feet at the Battery in 2012, past the 100-year mark on the slider. Donna in 1960 and the December 1992 nor'easter came within a few feet.",
+        "The 100-year storm tide has about a 1% chance in any year. That sounds small, but over a 30-year stretch it comes to about 1 in 4, and FEMA treats a 100-year zone as high risk for that reason.",
+        "The higher marks are not more likely today; they are the same 1-in-100 storm on seas that are rising. As the sea comes up, an ordinary storm does what only a rare one does now. That, more than bigger storms, is how flood risk here grows.",
+        "Rain floods far more often than the sea. A downpour of about 2 inches an hour, the city's moderate map, comes roughly once a decade, and Ida brought 3.15 inches in an hour in 2021. For a basement home, rain is the likelier flood.",
+      ],
+    },
     sewer: {
       title: "Where the water comes from",
       body: "Greenpoint drains to the Newtown Creek treatment plant through combined sewers, which carry rain and sewage in the same pipe. When rain outpaces them, the overflow pipes marked on the map release the mix into the East River and the creek. Newtown Creek has been a Superfund site since 2010, so in a storm tide the water that comes ashore by the creek is creek water.",

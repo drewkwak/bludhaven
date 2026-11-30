@@ -218,10 +218,28 @@ export function countInRain(f: Flood, k: number): Counts {
 
 /** The surge marks on the slider, feet above sea level. */
 export const MARKS = [
-  { h: 2.3, key: "tide", label: "High tide", long: "An ordinary high tide today" },
-  { h: 10, key: "now", label: "100-year flood", long: "A 1-in-100-year storm tide today (FEMA)" },
-  { h: 12.5, key: "2050", label: "+ 2050s seas", long: "The same storm in the 2050s, with 30 inches more sea" },
-  { h: 16.3, key: "2100", label: "+ 2100 seas", long: "The same storm in 2100, with 75 inches more sea" },
+  { h: 2.3, key: "tide", label: "High tide", long: "An ordinary high tide today", odds: "Happens almost every day." },
+  {
+    h: 10,
+    key: "now",
+    label: "100-year flood",
+    long: "A 1-in-100-year storm tide today (FEMA)",
+    odds: "About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy topped it in 2012.",
+  },
+  {
+    h: 12.5,
+    key: "2050",
+    label: "+ 2050s seas",
+    long: "The same storm in the 2050s, with 30 inches more sea",
+    odds: "Today this would take a storm bigger than Sandy. By the 2050s it is the 1%-a-year storm.",
+  },
+  {
+    h: 16.3,
+    key: "2100",
+    label: "+ 2100 seas",
+    long: "The same storm in 2100, with 75 inches more sea",
+    odds: "Far beyond any storm on record today. With 2100 seas it is the 1%-a-year storm.",
+  },
 ] as const;
 
 export const RAIN = [
@@ -229,6 +247,14 @@ export const RAIN = [
   { key: "moderate_2050", label: "2.13 in an hour, 2050 seas", short: "Same rain, 2050" },
   { key: "extreme_2080", label: "3.66 in an hour, 2080 seas", short: "Extreme, 2080" },
 ] as const;
+
+/** In words, how likely the water is to reach a building today, for its card. */
+export function oddsToday(l: Lot): string {
+  if (l.door <= MARKS[0].h) return "Wet at an ordinary high tide";
+  if (l.door <= MARKS[1].h) return "At least 1% a year, about 1 in 4 over 30 years";
+  if (l.door <= 11.3) return "Under 1% a year; a Sandy-sized storm would reach it";
+  return "Well under 1% a year today; rising with the sea";
+}
 
 /** In words, when the water first reaches a building, for its card. */
 export function firstReached(l: Lot): string {
