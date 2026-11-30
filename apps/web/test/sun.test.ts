@@ -153,9 +153,9 @@ test("daylight is said to the quarter hour, as the sun view's clock shows it (QA
 
 test("the winter sun line is short: hours by floor, and when in the day when it's known", () => {
   expect(winterSunLine({ hours: [7.5, 8, 9], up: 9.25 })).toBe("~9 h top floor · ~7½ h ground");
-  expect(winterSunLine({ hours: [7.5, 9], pm: [5, 6.5], up: 9.25 })).toBe("~9 h top floor · ~7½ h ground · mostly afternoon");
-  expect(winterSunLine({ hours: [2], pm: [0.4], up: 9.25 })).toBe("~2 h · mostly morning");
-  expect(winterSunLine({ hours: [8, 8.2], pm: [4, 4.1], up: 9.25 })).toBe("~8 h every floor · all day");
+  expect(winterSunLine({ hours: [7.5, 9], pm: [5, 6.5], up: 9.25 })).toBe("~9 h top floor, mostly afternoon · ~7½ h ground");
+  expect(winterSunLine({ hours: [2], pm: [0.4], up: 9.25 })).toBe("~2 h, mostly morning");
+  expect(winterSunLine({ hours: [8, 8.2], pm: [4, 4.1], up: 9.25 })).toBe("~8 h every floor, all day");
   expect(winterSunLine({ hours: [0.1, 0.2], up: 9.25 })).toBe("almost none");
   expect(sunHoursShort(0.6)).toBe("~½ h");
   expect(sunHoursShort(0.2)).toBe("<½ h");
