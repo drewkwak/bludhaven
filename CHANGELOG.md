@@ -5,6 +5,9 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 03:05 — The home report no longer reshuffles when the sun is worked out
+
+The sun takes a few seconds to work out on big lots, so its line now joins the bottom of "What you might not know" instead of pushing the other lines around while you read.
 ## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
 
 - "Smoke shops in Bed-Stuy", "vape shops in Astoria" or "laundromats" open the licensed
