@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -149,5 +149,17 @@ describe("nearest subway", () => {
     expect(subwayQuestion("closest train station to this building")).toBe(true);
     expect(subwayQuestion("subway ridership by station")).toBe(false);
     expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
+  });
+});
+
+describe("a fact about a lot, answered in a sentence", () => {
+  test("who owns it, and its last sale", () => {
+    expect(lotFactAsked("who owns 1 Stuyvesant Oval")).toBe("owner");
+    expect(lotFactAsked("Who is the landlord of this building?")).toBe("owner");
+    expect(lotFactAsked("What did this building last sell for?")).toBe("sale");
+    expect(lotFactAsked("when was it last sold")).toBe("sale");
+    // The network or the owner's record is a different question.
+    expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
   });
 });

@@ -193,10 +193,13 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
     if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
-    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the shared pool"
-      : seat.reason === "ip" ? "Ask has answered a lot of questions from your network today, and it shares a small daily budget with everyone"
-      : "Thanks for all the questions! Ask shares a small daily budget with everyone, and you've used today's share";
-    return { answer: fallback(`${why}. Here are the datasets that match your words; the map, building pages and typed searches all still work, and Ask is back tomorrow.`), headers, why: seat.reason };
+    // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the
+    // two don't read as a contradiction, and what still answers without Ask.
+    const why = seat.reason === "month" ? "Ask has used this month's budget, so it is resting until the 1st"
+      : seat.reason === "day" ? "The shared pool is spread over the month so it lasts, and today's part of it is used up. The questions left are for the days ahead"
+      : seat.reason === "ip" ? "Your network has asked a lot of written questions today. To make the shared pool last for everyone, each network gets a daily limit, and yours resets tomorrow"
+      : "Thanks for all the questions! To make the shared pool last for everyone, each visitor gets a daily limit of written answers, and yours resets tomorrow";
+    return { answer: fallback(`${why}. Questions about rent, safety, a building or a neighborhood still answer, because they read the data directly; the map, building pages and typed searches all still work. Here are the datasets that match your words.`), headers, why: seat.reason };
   }
 
   const models: string[] = [];
@@ -276,7 +279,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
         if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
-        else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
+        else if (l.refusal) { const f = fallback(l.message ?? REFUSAL_TEXT[l.refusal]!); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }
     }

@@ -8,6 +8,7 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
+import { streetLine } from "@bludhaven/map/streets";
 
 export function Cameras({
   v,
@@ -15,19 +16,22 @@ export function Cameras({
   under,
   focus = [],
   onClose,
+  onStreet,
 }: {
   v: CameraView;
-  cam: { i: number; x: number; y: number } | null;
+  cam: { i: number; x: number; y: number; streets?: string[] } | null;
   under: boolean;
   /** Makers the question names, drawn bright while the rest dim. */
   focus?: readonly number[];
   onClose: () => void;
+  /** Takes the map to street level at this camera. */
+  onStreet: (i: number) => void;
 }) {
   return (
     <>
       <CameraKey v={v} focus={focus} />
       {cam && v.set.cameras[cam.i] ? (
-        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} under={under} onClose={onClose} />
+        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} streets={cam.streets ?? []} under={under} onClose={onClose} onStreet={onStreet} />
       ) : null}
     </>
   );
@@ -95,15 +99,20 @@ function CameraCard({
   i,
   x,
   y,
+  streets,
   under,
   onClose,
+  onStreet,
 }: {
   v: CameraView;
   i: number;
+  /** The street it is on and the cross street, from the map (may be empty). */
+  streets: readonly string[];
   x: number;
   y: number;
   under: boolean;
   onClose: () => void;
+  onStreet: (i: number) => void;
 }) {
   const row = v.set.cameras[i]!;
   const maker = v.set.makers[row[4]] ?? "Not recorded";
@@ -120,6 +129,13 @@ function CameraCard({
           Close
         </button>
       </div>
+      {streets.length > 1 ? (
+        <div {...stylex.props(c.line, c.where)}>{streetLine(streets)}</div>
+      ) : (
+        <button type="button" onClick={() => onStreet(i)} {...stylex.props(c.line, c.a, c.streetBtn)}>
+          {streets.length ? `${streetLine(streets)} · ` : ""}Zoom to the street
+        </button>
+      )}
       <div {...stylex.props(c.line)}>
         <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[row[3]] }} />
         Run by {v.set.operators[row[3]] === "Not recorded" ? "an operator not recorded" : v.set.operators[row[3]]}
@@ -142,6 +158,8 @@ function CameraCard({
 const c = stylex.create({
   head: { fontWeight: t.w500, color: color.fg },
   headRow: { display: "flex", alignItems: "baseline" },
+  where: { color: color.fg },
+  streetBtn: { display: "block", padding: 0, borderStyle: "none", backgroundColor: "transparent", font: "inherit", cursor: "pointer", textAlign: "start" },
   fold: { marginInlineStart: "10px" },
   title: { whiteSpace: "nowrap" },
   lit: { color: color.fg2 },

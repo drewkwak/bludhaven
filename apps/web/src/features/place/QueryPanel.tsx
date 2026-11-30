@@ -42,6 +42,7 @@ const RentSeason = lazy(() => import("./RentSeason").then((m) => ({ default: m.R
 const RentVerdict = lazy(() => import("./RentVerdict").then((m) => ({ default: m.RentVerdict })));
 const PlaceVerdict = lazy(() => import("./PlaceVerdict").then((m) => ({ default: m.PlaceVerdict })));
 const BuildingVerdict = lazy(() => import("./BuildingVerdict").then((m) => ({ default: m.BuildingVerdict })));
+const LotFact = lazy(() => import("./LotFact").then((m) => ({ default: m.LotFact })));
 const BlockRats = lazy(() => import("./BlockRats").then((m) => ({ default: m.BlockRats })));
 const CategoryRank = lazy(() => import("./CategoryRank").then((m) => ({ default: m.CategoryRank })));
 const RelateRent = lazy(() => import("./RelateRent").then((m) => ({ default: m.RelateRent })));
@@ -90,6 +91,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "heat" && one?.kind === "lot") el = <HeatSeason key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat?.startsWith("lane-") && one?.kind === "lot") el = <LotLane key={`${one.id}:${ds.cat}`} bbl={one.id} lane={ds.cat.slice(5)} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "verdict" && one?.kind === "lot") el = <BuildingVerdict key={one.id} bbl={one.id} q={q} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "buildings" && (ds.cat === "owner" || ds.cat === "sale") && one?.kind === "lot") el = <LotFact key={`${one.id}.${ds.cat}`} bbl={one.id} kind={ds.cat} q={q} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;

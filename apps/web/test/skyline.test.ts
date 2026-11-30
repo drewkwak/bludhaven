@@ -24,3 +24,14 @@ test("columns are real counts (value × scale), busiest first, with no-value, ze
   const two = columnsOf(["10005", "11216"], [10, 20], 1, places);
   expect(two.map((c) => c.zip)).toEqual(["11216", "10005"]);
 });
+
+test("each measure has its own form and question, and a dot stands for a round number of records", async () => {
+  const { LENSES, perDot, MAX_DOTS } = await import("../src/features/guide/skylineData");
+  expect(new Set(LENSES.map((l) => l.form))).toEqual(new Set(["columns", "glow", "dots", "tiles"]));
+  expect(LENSES.find((l) => l.id === "rent")!.money).toBe(true);
+  for (const l of LENSES) expect(l.ask("10009")).toContain("10009");
+  expect(perDot(900)).toBe(1);
+  expect(perDot(MAX_DOTS * 3)).toBe(5);
+  expect(perDot(30_000)).toBe(20);
+  expect(30_000 / perDot(30_000)).toBeLessThanOrEqual(MAX_DOTS);
+});

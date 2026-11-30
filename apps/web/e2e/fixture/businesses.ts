@@ -27,7 +27,7 @@ const LOT = {
 const CITED = "Violations were cited in the following area(s).";
 const food = (o: Record<string, unknown>) => ({ ...LOT, crit: "Critical", ...o });
 
-export const FIXTURE_BUSINESS = { food: "90000001", closed: "90000002", dcwp: "BA-9000001-2024" };
+export const FIXTURE_BUSINESS = { food: "90000001", closed: "90000002", placeNamed: "90000003", dcwp: "BA-9000001-2024" };
 
 /** Puts the files and returns the dataset's manifest. */
 export async function inventBusinesses(
@@ -86,6 +86,12 @@ export async function inventBusinesses(
       desc: "Invented for tests: evidence of mice.",
       score: "48",
       grade: "",
+    }),
+    // Named after a neighborhood: typing "Bushwick" must open the neighborhood, not this (QA-131).
+    food({
+      camis: FIXTURE_BUSINESS.placeNamed,
+      dba: "BUSHWICK FIXTURE HOTEL",
+      grade: "A",
     }),
   ]);
   const d = dcwpBusinesses(

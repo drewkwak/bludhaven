@@ -3,7 +3,7 @@
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import * as stylex from "@stylexjs/stylex";
 import { asksHere, type Here } from "../../lib/handoff";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -101,6 +101,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
+  // The place the text names on its own ("Bushwick", "11216"): Enter opens it, never a business with it in its name (QA-131).
+  const placeTyped = useMemo(() => {
+    const z = zipOnly(q);
+    if (z) return `ZIP ${z}`;
+    if (q.trim().length < 3 || !places) return undefined;
+    const p = parseQuestion(q, places);
+    return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
+  }, [q, places]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
@@ -286,7 +294,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             ))}
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
-          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} /></Suspense> : null}
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : simple ? null : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}

@@ -50,7 +50,7 @@ test("an address inside a question opens its building", async ({ page }) => {
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
-  await expect(page).toHaveURL(/\/b\/1009720001/);
+  await expect(page).toHaveURL(/\/b\/1009720001\?a=1\+Stuyvesant\+Oval/);
 });
 
 test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {
@@ -178,4 +178,11 @@ test.describe("on a phone", () => {
     await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
+});
+
+test("a shared link with a map position opens the map there, not the guide", async ({ page }) => {
+  await open(page, "/?z=15.00/40.7318/-73.9772");
+  await expect(page.getByRole("application", { name: /Map of New York City/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Start here" })).toHaveCount(0);
+  await expect(page).toHaveURL(/z=15/);
 });
