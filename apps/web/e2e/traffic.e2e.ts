@@ -56,7 +56,7 @@ test("the traffic camera layer opens a camera's live picture", async ({ page }) 
   const errors = await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
   await mapReady(page);
   await expect(page.getByRole("complementary", { name: "Live traffic cameras" })).toContainText(
-    "Click a ring to watch it",
+    "Click a ring to watch",
   );
   const canvas = (await page.locator("canvas.maplibregl-canvas").boundingBox())!;
   // The map opens centered on the lot at z16: the camera's pixel offset is plain Web Mercator.

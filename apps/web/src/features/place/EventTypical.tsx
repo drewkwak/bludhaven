@@ -54,7 +54,7 @@ export function typicalLine(
   }
   const c = readCount("q", words, by, ids);
   if (!c) return null;
-  return `Is that a lot? The typical neighborhood had ${count(c.typical)}, so this is ${countStanding(c)} (compared by count, since a rate per resident would mislead here).`;
+  return `Is that a lot? The typical neighborhood had ${count(c.typical)}, so this is ${countStanding(c)} (by count).`;
 }
 
 export function EventTypical({

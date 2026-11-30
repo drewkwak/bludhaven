@@ -161,7 +161,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
   if (pinned) return (
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{ev.catLabel ?? name}{focusName ? ` in ${focusName}` : ", citywide"}</span></h3>
-      <p {...stylex.props(s.mth)}>Each dot on the map is a business licensed in this category, active or lapsed, and the key on the map counts them. Click a dot for its licenses, inspections and complaints.</p>
+      <p {...stylex.props(s.mth)}>One dot per licensed business, active or lapsed.</p>
     </div>
   );
   return (
@@ -227,7 +227,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
         </tbody>
       </table>
       <p {...stylex.props(s.mth)}>
-        {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+: the survey says only that their median is at least that, so none ranks above another. ` : ""}
+        {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+ and can't be ranked. ` : ""}
         {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{perW ? ` Ordered by the rate per 1,000 ${perW}; the count follows it. Places with too few ${perW} to carry a rate are left out.` : ""}{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>
     </div>
@@ -313,7 +313,7 @@ function CityDossier({ boot, r, fr, places, search, onSelect, onFocus, linked }:
             })}
           </tbody>
         </table>
-        <p {...stylex.props(s.mth)}>Change since {h.baseline}, {r.basis === "nominal" ? "nominal" : "after inflation"}. Borough values are 1-year estimates and are not comparable with the tract map's 5-year spans.</p>
+        <p {...stylex.props(s.mth)}>Change since {h.baseline}, {r.basis === "nominal" ? "nominal" : "after inflation"}. Borough: 1-year estimates, not comparable with tract 5-year spans.</p>
       </details>
       {r.info.level === "tract" ? <CityExplore r={r} fr={fr} places={places} onFocus={onFocus} linked={linked} /> : null}
       <Sources ids={["rent", "geo", ...Object.keys(boot.datasets).filter((d) => d !== "rent" && d !== "geo")]} boot={boot} />
@@ -349,9 +349,9 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         {v == null ? (
           placeUse("tract", id, places) ? (
             <>Few or no people rent here: it's {placeUse("tract", id, places)}, so there is no median rent to publish.</>
-          ) : <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+          ) : <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, too few renters answered.</>
         ) : top ? (
-          <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
+          <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}), the census cap. The true median is higher.</>
         ) : (
           <>
             In this tract, from the Census tables, median gross rent is <b {...stylex.props(s.b)}>{usd(v, m)}</b> a month
@@ -360,7 +360,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
               a.clear ? (
                 <>, <b {...stylex.props(s.b)}>{pct(a.change)}</b> since {per(r, r.from)} after inflation.</>
               ) : (
-                <>, {pct(a.change)} since {per(r, r.from)} after inflation, which is within the margin of error ({"±"} {a.changeMoe?.toFixed(1)}%), so not a clear change.</>
+                <>, {pct(a.change)} since {per(r, r.from)} after inflation, within the margin ({"±"} {a.changeMoe?.toFixed(1)}%): not a clear change.</>
               )
             ) : "."}
           </>
@@ -495,7 +495,7 @@ function CityExplore({ r, fr, places, onFocus, linked }: { r: Resolved; fr: Fram
               )}
             </tbody>
           </table>
-          <p {...stylex.props(s.mth)}>Click any neighborhood to focus the map on it. Neighborhoods with fewer than 3 tracts with values are left out.</p>
+          <p {...stylex.props(s.mth)}>Under 3 tracts with values: left out.</p>
         </div>
       ) : null}
     </>
@@ -534,7 +534,7 @@ function TractTrend({ r, id, nta, ntaName, borough, places, prof, nav, baseYear 
         band={{ lo: vals.map((v, i) => (v != null && moes[i] != null ? v - moes[i]! : null)), hi: vals.map((v, i) => (v != null && moes[i] != null ? v + moes[i]! : null)), label: "90% margin" }}
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)} gaps={[[2000, 2009]]}
         onPick={(y) => nav({ year: y })}
-        summary={`Median gross rent in this tract by year, with its margin of error, against the typical tract in ${ntaName ?? "its neighborhood"} and the city.`} />
+        summary={`Median gross rent by year, ±90% margin, vs ${ntaName ?? "its neighborhood"} and the city.`} />
       <p {...stylex.props(s.mth)}>Neighborhood and city lines are the typical tract{borough ? "" : ""}. {r.basis === "nominal" ? "Nominal dollars." : `${baseYear} dollars.`} Click to move the map's year.</p>
     </div>
   );
@@ -610,7 +610,7 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
         )}
       </p>
       <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><AreaDetail {...{ r, fr, places, id, selIndex, nav, baseYear, tractEntry }} period={per(r, r.year)} fromPeriod={per(r, r.from)} /></Suspense>
-      {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are grouped medians of the tracts' rent distributions, computed by the pipeline, not published by the Census Bureau.</p> : null}
+      {r.info.level === "nta" ? <p {...stylex.props(s.mth, s.pad)}>Neighborhood medians are computed from tract distributions, not published by the Census.</p> : null}
     </div>
   );
 }

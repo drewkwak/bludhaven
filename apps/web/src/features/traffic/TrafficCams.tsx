@@ -47,10 +47,10 @@ export function TrafficCams({
           {row[5] ? (
             <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? "here" : awayText(m).replace(/, about .*$/, "") }))} />
           ) : (
-            <p {...stylex.props(k.note)}>DOT lists this camera as off right now.</p>
+            <p {...stylex.props(k.note)}>Camera off.</p>
           )}
           <p {...stylex.props(k.note)}>
-            Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.
+            NYC DOT · live still, every 2s. Not recorded.
           </p>
         </div>
       ) : null}
@@ -74,13 +74,12 @@ function TrafficKey({ file, failed, stacked }: { file?: TrafficCamsFile; failed:
         </button>
       </div>
       {failed ? (
-        <p {...stylex.props(k.note)}>NYC DOT's camera list didn't answer. Try again in a minute.</p>
+        <p {...stylex.props(k.note)}>NYC DOT not responding. Retry in a minute.</p>
       ) : !file ? (
         <p {...stylex.props(k.note)}>Asking NYC DOT for its cameras…</p>
       ) : open ? (
         <p {...stylex.props(k.note)}>
-          Click a ring to watch it. Pictures come from NYC DOT through this site, updated every 2 seconds; a faint ring
-          is a camera that's off.
+          Click a ring to watch. Faint ring: camera off.
         </p>
       ) : null}
     </aside>

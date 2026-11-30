@@ -110,7 +110,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
               <>. {prev === v ? `The same as in ${ev.year - 1}.` : <>{Number.isFinite(ch.pct) ? `${ch.pct >= 0 ? "Up" : "Down"} ${pct(Math.abs(ch.pct), 0).replace(/^[+−-]/, "")} on ${ev.year - 1}` : `Up from none in ${ev.year - 1}`}{ch.clear ? ", more than chance alone would give." : ", within what chance alone would give."}</>}</>
             ) : "."}
             {st?.rate ? <> That is <b {...stylex.props(s.b)}>{rateText(st.rate.here)}</b> per 1,000 {st.rate.per}{st.rate.city != null ? <>, against {rateText(st.rate.city)} citywide</> : null}.</> : null}
-            {use ? <> Few or no people live here (it's {use}), so these come from visitors and workers, not neighbors.</> : null}
+            {use ? <> Few or no people live here (it's {use}), so these are visitors and workers.</> : null}
           </>
         )}
       </p>

@@ -87,7 +87,7 @@ export function Violence({
       note={
         d
           ? t === "shooting"
-            ? "Shooting incidents NYPD recorded, by month. A fatal shooting is usually also counted as a murder."
+            ? "NYPD shooting incidents by month. Fatal ones also count as murders."
             : "Murder and non-negligent manslaughter as NYPD records it, by month."
           : undefined
       }

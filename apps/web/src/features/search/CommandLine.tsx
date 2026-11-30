@@ -243,7 +243,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (zip) {
       // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.
       if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
-        return setNote(`${zip} is a New York City ZIP for a single building or for post office boxes, so it has no area to show. Type the street address instead.`);
+        return setNote(`${zip} is a single-building or PO box ZIP. Type the street address.`);
       if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
@@ -291,7 +291,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
           .then((j) => j.data ?? [], () => [] as AddressHit[]);
         if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
-        return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+        return setNote(`No match for ${typed}. Check the number and street, or add the borough.`);
       }
       if (asked) setNote(null);
       else if (own || found.length > 1) {
@@ -392,7 +392,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       input.current?.blur();
       nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
       // Never dropped without a word: past the cap, say which ones aren't on.
-      if (stacked.dropped) setNote(`Four at once is the most, so ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on. Take one off with its ×, then search again.`);
+      if (stacked.dropped) setNote(`Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.`);
       return;
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
@@ -443,8 +443,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     else nav({ ...p.patch, q: text }, { push: true, fresh: true });
     // "Rats in JFK" with no place found: the whole city, said plainly, never a silent fallback.
     const lost = at ? undefined : unknownPlace(text, p);
-    if (lost && !several) setNote(`We don't know "${lost}" as a place, so this is the whole city. Try a neighborhood, a ZIP code or an address.`);
-    if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
+    if (lost && !several) setNote(`Unknown place "${lost}". Showing the whole city.`);
+    if (several) setNote(`Showing ${refName(several[0]!)} only. For several, name one place: "${several.map(refName).join(", ")} in Astoria".`);
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.

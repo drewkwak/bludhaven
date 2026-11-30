@@ -212,7 +212,7 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   const side = page.getByRole("complementary", { name: "Dossier" });
   const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
   await expect(v).toBeVisible({ timeout: 30_000 });
-  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Needs |^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
 });
 

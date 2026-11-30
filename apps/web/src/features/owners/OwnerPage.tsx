@@ -108,7 +108,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
           <div {...stylex.props(s.wideOnly)}>
           <Section title="Why these lots are one landlord" id="proof"
             aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)} lots` : `${count(f.n)} lots`}
-            caption={`Each row is a lot and each column a key it shares with the others: a filled cell is a public record that says so${deeds ? ", an HPD registration or an ACRIS deed" : ", an HPD registration or PLUTO's owner of record"}. Officers are people who sign the registrations; their names, and business addresses that may be homes, are never shown.`}>
+            caption={`Rows: lots. Columns: shared keys. Filled: a public record${deeds ? " (HPD registration or ACRIS deed)" : " (HPD registration or PLUTO owner)"}. No personal names or home addresses.`}>
             <div {...stylex.props(s.sheetWrap)}>
               <table {...stylex.props(s.sheet)} onMouseLeave={() => setKey(null)}>
                 <thead>
@@ -159,7 +159,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
       side={
         <>
           <Footprint v={v} lot={lot} keyAt={key} />
-          <Section title="What links them" id="keys" caption="How many of the network's lots each key holds. A business address that may be someone's home is withheld, and so is every person.">
+          <Section title="What links them" id="keys" caption="Lots per key. Possible home addresses and people withheld.">
             <ol {...stylex.props(s.keys)}>
               {f.keys.map((k, i) => ({ k, i })).filter(({ k }) => k.n >= 2 || k.k === "deed").slice(0, 10).map(({ k, i }) => (
                 <li key={i} onMouseEnter={() => setKey(i)} onMouseLeave={() => setKey(null)} onClick={() => setKey(key === i ? null : i)} {...stylex.props(s.key)}>
@@ -169,7 +169,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               ))}
             </ol>
           </Section>
-          <Section title="Owner names" aside={count(f.orgs.length)} id="orgs" caption="Corporate owners on HPD registrations and owners of record in PLUTO, by how many of the network's lots carry each.">
+          <Section title="Owner names" aside={count(f.orgs.length)} id="orgs" caption="Corporate owners (HPD, PLUTO) by lot count.">
             {f.orgs.length ? <Facts single rows={f.orgs.slice(0, 12).map(([o, n]) => [prettyOwner(o), count(n)])} /> : <Empty>No organization is named; the lots are linked by addresses and officers.</Empty>}
             {f.orgs.length > 12 ? <p {...stylex.props(s.more)}>and {count(f.orgs.length - 12)} more</p> : null}
           </Section>

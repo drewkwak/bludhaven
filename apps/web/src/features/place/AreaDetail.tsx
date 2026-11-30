@@ -105,11 +105,11 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
         current={r.year} baseline={r.lens === "change" ? r.from : undefined} format={(v) => usd(v)}
         onPick={(y) => nav({ year: y })}
         summary={st.long
-          ? `Median gross rent in this neighborhood by year with its margin of error, the median of its tracts, and the city's typical tract.`
-          : `Median gross rent in this ZIP code by year with its margin of error, against the typical ZIP code in the city.`} />
+          ? `Median gross rent by year, ±90% margin, vs its tracts and the city.`
+          : `Median gross rent by year, ±90% margin, vs the typical ZIP.`} />
       <p {...stylex.props(s.mth)}>
         {st.long
-          ? `The solid line is the neighborhood's own median, published from ${period(st.years[st.v.findIndex((v) => v != null)] ?? r.year)}. Dashed is its typical tract and dotted the city's, back to ${period(st.years[0] ?? r.year)}.`
+          ? `Solid: neighborhood median, from ${period(st.years[st.v.findIndex((v) => v != null)] ?? r.year)}. Dashed: its typical tract. Dotted: city.`
           : `The dotted line is the typical ${kind}, the median of all of them.`} Click to move the map's year.
       </p>
     </div>

@@ -8,6 +8,7 @@ const steps: [string, string[]][] = [
   ["G12 palettes", ["bun", "scripts/gates/palettes.ts"]],
   ["G13 secrets", ["bun", "scripts/gates/secrets.ts"]],
   ["G16 private", ["bun", "scripts/gates/private.ts"]],
+  ["G17 copy", ["bun", "scripts/gates/copy.ts"]],
   ["G14 licences", ["bun", "scripts/gates/licences.ts"]],
 ];
 let failed = 0;

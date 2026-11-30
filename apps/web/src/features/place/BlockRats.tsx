@@ -47,8 +47,8 @@ export function BlockRats({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: (
       kick={`Records · Health Department rodent inspections · block ${block}`}
       headline={headline}
       lede={d === undefined ? "Reading the block's inspections…" : d === null ? "The building records for this block aren't published yet."
-        : <>Every Health Department rodent inspection (initial and compliance) on the tax block in the last {MONTHS} months, from {monthName(d.from)}: how many were made and how many found active rat signs. {plural(d.lots, "lot", "lots")} on the block, {count(d.inspected)} inspected, {count(d.withRats)} with rats. Lots with rats come first, nearest first.</>}
-      note={d ? "Inspections follow complaints and the city's rat mitigation zones, so a block nobody called about can go uninspected: no inspection is not the same as no rats. A tax block is the lots between four streets; the far side of the street is another block. Baiting and cleanups are not counted." : undefined}
+        : <>Health Department rat inspections on this block, last {MONTHS} months. {plural(d.lots, "lot", "lots")}, {count(d.inspected)} inspected, {count(d.withRats)} with rats.</>}
+      note={d ? "Inspections follow complaints, so no inspection ≠ no rats. Across the street is another block." : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Construction on this block", go: () => ask("is there construction planned next door") }] : undefined}
     >
       {d ? (
