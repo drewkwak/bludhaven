@@ -4,7 +4,7 @@
 // numbers read best: counts of requests rise as columns, crime, shootings and rats are dots (a glow
 // would hide where incidents actually are), and rent lies flat as a surface of tiles.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
-import { CubeFlag, NO_VALUE } from "@bludhaven/schema";
+import { NO_VALUE } from "@bludhaven/schema";
 import { loadCube, loadIds, loadManifest, type Places } from "../../lib/data";
 
 export interface Column {
@@ -14,8 +14,6 @@ export interface Column {
   lat: number;
   /** The nearest neighborhood's name, so a ZIP reads as a place. */
   near: string;
-  /** At the source's top value ("$3,500 or more"): its true value is unknown, so it is never ranked. */
-  capped?: true;
 }
 
 /** How a lens draws: rising columns, dots, or flat tiles. */
@@ -87,14 +85,13 @@ export function nearest(nta: Places["nta"], lon: number, lat: number): string {
 }
 
 /** Turns one year's cube values into columns: real counts (value × scale), busiest first. */
-export function columnsOf(ids: string[], values: ArrayLike<number>, scale: number, places: Places, flags?: ArrayLike<number>): Column[] {
+export function columnsOf(ids: string[], values: ArrayLike<number>, scale: number, places: Places): Column[] {
   const out: Column[] = [];
   ids.forEach((zip, i) => {
     const v = values[i];
     const at = places.zip?.[zip];
     if (v === undefined || v === NO_VALUE || v <= 0 || !at) return;
-    const capped = ((flags?.[i] ?? 0) & CubeFlag.topCoded) !== 0;
-    out.push({ zip, count: v * scale, lon: at[0], lat: at[1], near: nearest(places.nta, at[0], at[1]), ...(capped ? { capped: true as const } : {}) });
+    out.push({ zip, count: v * scale, lon: at[0], lat: at[1], near: nearest(places.nta, at[0], at[1]) });
   });
   return out.sort((a, b) => b.count - a.count);
 }
@@ -121,7 +118,7 @@ export async function loadSkyline(
   const values = at?.value;
   if (!at || !values) return undefined;
   year = at.year;
-  const columns = columnsOf(ids, values, c.scale ?? 1, places, at.flags);
+  const columns = columnsOf(ids, values, c.scale ?? 1, places);
   const w = m.watermark ? new Date(m.watermark) : undefined;
   const through =
     !lens.money && w && w.getUTCFullYear() === year
