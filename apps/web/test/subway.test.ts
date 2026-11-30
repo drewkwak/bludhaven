@@ -88,7 +88,6 @@ const IX: SubwayIndex = {
     elevators: "2026-10",
     delays: "2026-10",
     ridership: ["2026-09-21", "2026-11-15"],
-    alerts: ["2025-08-12", "2026-08-11"],
   },
   commute_trips_per_year: 500,
   complexes: {
@@ -123,7 +122,6 @@ const IX: SubwayIndex = {
       { apt: 1, att: 0.5, over5: 0.1, hours: 30 - i },
     ]),
   ),
-  weekends: { of: 52, routes: { "7": 40 } },
   // The 7's elevated track running along 40.7502, a little north of Elevated Av.
   track: {
     cell_m: 30,
@@ -160,7 +158,6 @@ describe("subway facts and headlines", () => {
     );
     expect(by["subway-delays"]!.title).toBe("Delays on the 7 cost a weekday commuter about 30 hours a year.");
     expect(by["subway-late"]!.body).toContain("Step Free St (the 7)");
-    expect(by["subway-weekends"]!.title).toBe("Planned work changed the 7 on 40 of 52 weekends.");
     expect(by["subway-crowd"]!.tone).toBe("better");
     expect(h.every((x) => x.href === "/b/4000010001#subway")).toBe(true);
   });

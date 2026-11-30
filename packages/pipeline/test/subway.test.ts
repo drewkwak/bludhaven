@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   aboveGround,
-  affectedRoutes,
   checkTotals,
   crowding,
   elevatorStats,
@@ -9,8 +8,6 @@ import {
   lateService,
   lineDelays,
   routesOfLine,
-  weekendOf,
-  weekendWork,
   type Feed,
 } from "../src/sets/subway";
 
@@ -167,52 +164,6 @@ describe("subway set", () => {
     expect(c.weekend).toBe(25);
   });
 
-  test("weekend work: one per event, only alerts naming the weekend, by the week's Saturday", () => {
-    expect(affectedRoutes("D | N")).toEqual(["D", "N"]);
-    expect(affectedRoutes("S 42 St Shuttle | Franklin Av Shuttle")).toEqual(["GS", "FS"]);
-    expect(weekendOf("2026-08-05T10:00:00.000")).toBe("2026-08-08"); // a Wednesday
-    expect(weekendOf("2026-08-09T10:00:00.000")).toBe("2026-08-08"); // the Sunday
-    const w = weekendWork([
-      {
-        event_id: "1",
-        date: "2026-08-05T10:00:00",
-        status_label: "planned-work",
-        affected: "G",
-        header: "This weekend, Sat and Sun, G trains run in two sections",
-      },
-      {
-        event_id: "1",
-        date: "2026-08-07T10:00:00",
-        status_label: "planned-work",
-        affected: "G",
-        header: "Sat and Sun, G trains run in two sections",
-      },
-      {
-        event_id: "2",
-        date: "2026-08-12T10:00:00",
-        status_label: "planned-work",
-        affected: "G | L",
-        header: "Weekend: no L trains between Broadway Junction and 8 Av",
-      },
-      {
-        event_id: "3",
-        date: "2026-08-12T10:00:00",
-        status_label: "planned-work",
-        affected: "F",
-        header: "Late nights, Mon to Thu, F trains run local",
-      },
-      {
-        event_id: "4",
-        date: "2026-08-12T10:00:00",
-        status_label: "some-delays",
-        affected: "F",
-        header: "Delays this weekend",
-      },
-    ]);
-    expect(Object.fromEntries(w.routes)).toEqual({ G: 2, L: 1 });
-    expect(w.weekends).toBe(2);
-  });
-
   test("a build is refused when its totals are off from the MTA's", () => {
     const ok = {
       stations: 496,
@@ -225,7 +176,6 @@ describe("subway set", () => {
       matchedElevators: 1,
       matchedRidership: 0.99,
       lines: 24,
-      weekends: 52,
     };
     expect(checkTotals(ok)).toEqual([]);
     expect(checkTotals({ ...ok, weekdayRiders: 7_800_000 })[0]).toContain("weekday riders");

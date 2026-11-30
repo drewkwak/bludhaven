@@ -1,8 +1,8 @@
 // What the subway is like from one address, in facts a renter rarely knows before moving in: the
 // trains running past above ground (how many on a weekday, how many at night), whether the nearest
 // station has a working elevator, what delays on its lines cost a commuter in a year, how crowded
-// it is at rush hour, whether trains stop there late at night, and how often weekend work changes
-// its lines. Everything comes from the MTA's own published schedule and open data.
+// it is at rush hour, and whether trains stop there late at night. (The MTA's service alerts table
+// holds only live incidents for the subway, not planned work, so weekend work is not counted.) Everything comes from the MTA's own published schedule and open data.
 //
 // One index file: station complexes (keyed by the MTA's complex id, the same id lotfacts' nearest
 // entrance carries), lines, and the above-ground track as 30 m cells. The browser finds an
@@ -23,7 +23,6 @@ export const SUBWAY_SOURCES = {
   elevators: { id: "rc78-7x78", name: "MTA NYCT Subway Elevator and Escalator Availability: Beginning 2015" },
   journey: { id: "r7qk-6tcy", name: "MTA Subway Customer Journey-Focused Metrics: Beginning 2015" },
   ridership: { id: "5wq4-mkjj", name: "MTA Subway Hourly Ridership: Beginning 2025" },
-  alerts: { id: "7kct-peq7", name: "MTA Service Alerts: Beginning April 2020" },
 } as const;
 
 /** Structures where trains run in the open, loud to the buildings beside them. Open cut is a trench below the street and is left out. */
@@ -355,57 +354,6 @@ export function crowding(rows: Row[], weekdays: number, weekendDays: number): Ma
   return out;
 }
 
-// ---- Weekend work ----------------------------------------------------------------------------
-
-/** "D | N" -> ["D", "N"]; the alerts' own names for the shuttles map to GTFS ids. */
-export function affectedRoutes(affected: string): string[] {
-  const out = new Set<string>();
-  for (const part of affected.split("|")) {
-    const p = part.trim().toUpperCase();
-    if (/^[A-Z0-9]$/.test(p)) out.add(p);
-    else if (/^S\s*\(?42|42 ST SHUTTLE|^S$/.test(p)) out.add("GS");
-    else if (/FRANKLIN/.test(p)) out.add("FS");
-    else if (/ROCKAWAY/.test(p)) out.add("H");
-    else if (/^SIR$|STATEN/.test(p)) out.add("SI");
-  }
-  return [...out];
-}
-
-/** The Saturday (as YYYY-MM-DD) of the weekend a planned-work alert posted at `iso` is about: posted Monday to Sunday, the weekend in that week. */
-export function weekendOf(iso: string): string | null {
-  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-  if (Number.isNaN(d.getTime())) return null;
-  const dow = d.getUTCDay(); // 0 Sunday
-  const toSat = dow === 0 ? -1 : 6 - dow;
-  d.setUTCDate(d.getUTCDate() + toSat);
-  return d.toISOString().slice(0, 10);
-}
-
-const WEEKEND_WORDS = /\b(weekend|sat(urday)?|sun(day)?|fri(day)? (night|evening|\d))/i;
-
-/**
- * Weekends with planned work on each route: planned-work alerts whose text names the weekend
- * (Saturday, Sunday, the weekend, Friday night), one per event, counted by the weekend of the
- * week they were posted in.
- */
-export function weekendWork(rows: Row[]): { routes: Map<string, number>; weekends: number } {
-  const seen = new Set<string>();
-  const by = new Map<string, Set<string>>();
-  const all = new Set<string>();
-  for (const r of rows) {
-    if (!/planned/i.test(s(r.status_label))) continue;
-    const ev = s(r.event_id) || s(r.alert_id);
-    const wk = weekendOf(s(r.date));
-    if (!wk) continue;
-    all.add(wk);
-    if (seen.has(ev)) continue;
-    if (!WEEKEND_WORDS.test(`${s(r.header)} ${s(r.description)}`)) continue;
-    seen.add(ev);
-    for (const route of affectedRoutes(s(r.affected))) (by.get(route) ?? by.set(route, new Set()).get(route)!).add(wk);
-  }
-  return { routes: new Map([...by].map(([k, v]) => [k, v.size])), weekends: all.size };
-}
-
 // ---- Checks against the MTA's own totals -----------------------------------------------------
 
 export interface Totals {
@@ -419,7 +367,6 @@ export interface Totals {
   matchedElevators: number;
   matchedRidership: number;
   lines: number;
-  weekends: number;
 }
 
 /** Problems with a build, empty when every total is near what the MTA publishes. */
@@ -684,14 +631,6 @@ export async function buildSubway() {
     k.we = c.weekend;
   }
 
-  // Weekend work: the latest 52 weeks of the alerts table.
-  const aEnd = await maxOf(src.alerts.id, "date");
-  const aFrom = daysBack(aEnd, 364);
-  const al = await soql(src.alerts.id, {
-    $select: "event_id, alert_id, date, status_label, affected, header, description",
-    $where: `agency = 'NYCT Subway' AND date >= '${aFrom}T00:00:00'`,
-  });
-  const work = weekendWork(al.rows);
 
   const cells = track.length;
   const totals: Totals = {
@@ -705,16 +644,10 @@ export async function buildSubway() {
     matchedElevators: els.size ? elMatched / els.size : 0,
     matchedRidership: crowd.size ? rdMatched / crowd.size : 0,
     lines: delays.size,
-    weekends: work.weekends,
   };
   log(
-    `subway totals: ${JSON.stringify(totals)}; weekend work over ${work.weekends} weekends: ${JSON.stringify(Object.fromEntries(work.routes))}`,
+    `subway totals: ${JSON.stringify(totals)}`,
   );
-  // Weekend work is left out (not refused) when the alerts table comes back short: it is the stalest source.
-  if (work.weekends < 45 || work.weekends > 53) {
-    log(`subway: weekend work left out, ${work.weekends} weekends in the alerts window (expected about 52)`);
-    work.routes.clear();
-  }
   const bad = checkTotals(totals);
   if (bad.length) throw new Error(`subway: not published, totals are off: ${bad.join("; ")}`);
 
@@ -728,23 +661,21 @@ export async function buildSubway() {
       elevators: elEnd.slice(0, 7),
       delays: jEnd.slice(0, 7),
       ridership: [from, daysBack(to, 1)],
-      alerts: [aFrom, aEnd],
     },
     sources: src,
     commute_trips_per_year: COMMUTE_TRIPS_PER_YEAR,
     complexes,
     lines,
-    weekends: { of: work.weekends, routes: Object.fromEntries(work.routes) },
     /** Above-ground track: [lon, lat, weekday trains, of them 11 pm to 6 am, routes], one per 30 m cell. */
     track: { cell_m: CELL_M, cells: track },
     totals,
   };
   const body = JSON.stringify(index);
   const store = openStore();
-  const rel = `subway/${hash8(body)}/index.json`;
+  const rel = `subwayfacts/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
   const v = await publishDataset(store, {
-    dataset: "subway",
+    dataset: "subwayfacts",
     refreshed_at: new Date().toISOString(),
     source_updated_at: {
       gtfs_subway: gtfs,
@@ -752,7 +683,6 @@ export async function buildSubway() {
       elevators: el.stamp,
       journey: jr.stamp,
       ridership: rd.stamp,
-      alerts: al.stamp,
     },
     watermark: null,
     inputs: {},
