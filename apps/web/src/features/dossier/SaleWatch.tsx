@@ -13,19 +13,19 @@ const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : 
 const STEPS: { t: string; d: string; href?: string; link?: string }[] = [
   {
     t: "Get your apartment's rent history",
-    d: "Free from the state's housing agency (HCR): ask for your rent history with form REC-1. It shows whether your apartment is still registered as stabilized, and every rent on record.",
+    d: "Free from the state (HCR, form REC-1): stabilized status and every rent on record.",
     href: "https://hcr.ny.gov/records-access",
     link: "HCR records",
   },
   {
     t: "Report work without a permit",
-    d: "Work in an occupied building needs a permit and a plan to keep tenants safe. Report unsafe or unpermitted work to the Buildings Department, online or by calling 311.",
+    d: "Occupied buildings need a permit and a tenant safety plan. Report to DOB online or via 311.",
     href: "https://www.nyc.gov/site/buildings/dob/file-a-complaint.page",
     link: "File a complaint",
   },
   {
     t: "Get advice before you sign anything",
-    d: "Before a buyout, a new lease or a move, call 311 and ask for the Tenant Helpline. The advice is free.",
+    d: "Before a buyout, lease or move: 311, Tenant Helpline. Free.",
   },
 ];
 
@@ -40,8 +40,7 @@ export function SaleWatch({ w }: { w: W }) {
         {k == null ? (
           <>
             Since the sale in {monthLong(w.sold)}, the Buildings Department has received {count(w.complaints)}{" "}
-            {w.complaints === 1 ? "complaint" : "complaints"} about this building. Which of them are about construction
-            isn't split out yet.
+            {w.complaints === 1 ? "complaint" : "complaints"} about this building.
           </>
         ) : k > 0 ? (
           <>
@@ -93,8 +92,7 @@ export function SaleWatch({ w }: { w: W }) {
         ))}
       </ol>
       <p {...stylex.props(s.cap)}>
-        A pattern across thousands of building sales, not a prediction about this one. A complaint is not proof that
-        work happened.
+        A pattern across thousands of sales, not a prediction for this one.
       </p>
     </section>
   );

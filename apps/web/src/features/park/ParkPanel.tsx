@@ -87,8 +87,7 @@ export default function ParkPanel({
     <section aria-label="Is my car OK here?" {...stylex.props(p.panel)}>
       <h2 {...stylex.props(p.h2)}>Is my car OK here?</h2>
       <p {...stylex.props(p.lede)}>
-        Street cleaning on every curb with a sign, for right now. Find where you parked, then tap your side of the
-        street.
+        Street cleaning by curb, right now. Tap your side of the street.
       </p>
       <form
         onSubmit={(e) => {

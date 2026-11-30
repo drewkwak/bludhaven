@@ -172,7 +172,7 @@ export function RelateRent({
       }
       note={
         d
-          ? "Both are counts of what was recorded: a filing or a report, not every case. A link here says the two move together across neighborhoods, not that one causes the other."
+          ? "Recorded counts. Moving together is not cause."
           : undefined
       }
       next={

@@ -170,14 +170,14 @@ export function PlaceVerdict({
         d === undefined
           ? "Reading the neighborhood's records and the census…"
           : d === null
-            ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
+            ? "Population data not published yet; no per-resident comparison."
             : !d.ms.length
               ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
               : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length
-          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high.${t.key === "safety" ? " A neighborhood's streets differ block to block; walk it at the hours you'd be there." : ""} ${t.sources}${parts}`
+          ? `Reported incidents per resident; visitor-heavy places read high.${t.key === "safety" ? " Walk it at your hours." : ""} ${t.sources}${parts}`
           : parts.trim() || undefined
       }
       next={

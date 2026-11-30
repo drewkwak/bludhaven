@@ -47,7 +47,7 @@ export function PrecinctRank({ measure, cat, q, boot, ask }: { measure: string; 
       kick={`Rank · NYPD precincts · per 1,000 residents${d ? ` · ${d.year}` : ""}`}
       headline={top ? <>{precinctName(top.id)} has the {dir === "low" ? "fewest" : "most"} {unit} per resident: {num(top.per1000)} per 1,000 in {d!.year}.</> : `${title} per 1,000 residents`}
       lede={d === undefined ? "Reading the precincts and the census…" : d === null ? "The precincts set or residents per place (ACS) aren't published yet."
-        : `All ${d.rows.length} residential precincts, ${dir === "low" ? "lowest" : "highest"} rate first, counted by the precinct NYPD records, with residents summed from the census tracts inside each. Each rail is every precinct: the notch is the median.`}
+        : `${d.rows.length} residential precincts, ${dir === "low" ? "lowest" : "highest"} rate first. Notch: median.`}
       note={d ? `${d.busy.length ? `Set apart: ${d.busy.map((b) => `${precinctName(b.id)} (about ${Math.round(b.jobs)} jobs for every resident, ${num(b.per1000)} per 1,000)`).join("; ")}. There a rate per resident counts the workers and visitors, not the risk to people who live there, so ${d.busy.length > 1 ? "they are" : "it is"} left out of the order and the map. ` : "Precincts with many workers, shoppers or visitors and few residents read high per resident. "}Complaints are reports to the police, not convictions. Central Park and other precincts with under 5,000 residents are left out.` : undefined}
       next={d && ask ? [
         { label: dir === "low" ? "Most instead" : "Fewest instead", go: () => ask(`${dir === "low" ? "which precincts have the most" : "which precincts have the fewest"} ${other(cat ? `${measure}.${cat}` : measure)}`) },

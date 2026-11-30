@@ -58,9 +58,9 @@ export function TopLots({ perHome, boot, ask }: { perHome: boolean; boot: Boot; 
           ? <>{addr(top)} in {boroughOfBbl(top.bbl)} has the most open housing-code violations for its size: {num(top.perHome ?? 0)} per home, {count(top.open)} across {count(top.units ?? 0)} homes.</>
           : <>{addr(top)} in {boroughOfBbl(top.bbl)} has the most open housing-code violations in the city: {count(top.open)}, {count(top.openC)} of them class C, immediately hazardous.</>
       ) : "Buildings with the most open violations"}
-      lede={d === undefined ? "Reading the city's open HPD violations…" : d === null ? "The citywide building list isn't published yet; each building's own report card has its open violations."
+      lede={d === undefined ? "Reading the city's open HPD violations…" : d === null ? "Citywide list not published yet. See each building page."
         : `Open means HPD has not recorded the condition as corrected. ${perHome ? `Per home, among buildings with at least ${d.minUnits} homes, so one bad unit in a two-family house doesn't lead.` : "By count, so the largest buildings lead; ask per home to compare buildings of any size."} Each row opens the building's report card.`}
-      note={d ? "A violation can stay open after the repair when no one certifies it, so open counts run high in buildings whose owners don't file. Class C is HPD's immediately hazardous class: no heat, lead paint, rats, broken locks." : undefined}
+      note={d ? "Open counts run high where owners don't certify repairs. Class C: immediately hazardous." : undefined}
       next={ask ? [
         perHome ? { label: "By count instead", go: () => ask("buildings with the most open violations") } : { label: "Per home instead", go: () => ask("buildings with the most open violations per home") },
         { label: "Worst landlords", go: () => ask("which landlords have the most violations") },

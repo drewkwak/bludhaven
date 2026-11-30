@@ -60,7 +60,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
       headline={one ? <>{what} in {name} {verdict(one)} in {one.to}: {count(one.b)} against {count(one.a)} the year before ({pc(one.pct)}{one.city != null ? `; the city ${pc(one.city)}` : ""}){three ? `, and ${verdict(three) === "held about level" ? "about level" : verdict(three) === "rose" ? "up" : "down"} over three years (${pc(three.pct)})` : ""}.</> : `${what} in ${name}`}
       lede={d === undefined ? "Reading the yearly counts…" : d === null ? `${what} isn't counted by year for this place.`
         : <>{d.placed ? <><strong>{d.placed}</strong> </> : null}Records counted in the place each full year. A change is called a rise or a fall only when it is larger than chance would make it (twice the spread of a count this size); otherwise it is about level.{d.partialLabel && d.partialN != null ? ` ${d.partialLabel}: ${count(d.partialN)} so far, not compared.` : ""}</>}
-      note={d ? "Counts are records, not rates of harm: a rise can be more reporting, more enforcement or more people as well as more of the thing. Complaints are recorded where they were made, rounded to the place." : undefined}
+      note={d ? "Counts are records: a rise can be more reporting or enforcement." : undefined}
       next={ask ? [{ label: `How has ${name} changed?`, go: () => ask(`how has ${name} changed`) }, { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `${level}:${x}`), query: { op: "profile", entities: [{ kind: level, id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }] : undefined}
     >
       {d ? (
