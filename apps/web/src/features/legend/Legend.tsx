@@ -124,7 +124,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
           {pf.frame.breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}>
+            <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (pc.length + 1.5)) * 100}%` }}>
               {b.toFixed(pf.digits ?? 0)}
             </span>
           ))}
@@ -157,7 +157,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
-            <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            {/* With the category picker hidden, the title names the category drawn (QA-262). */}
+            <b {...stylex.props(s.b)}>{(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
             {eventFrame.categories.length > 1 && !simple ? (
               <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
                 <option value="">All</option>
@@ -187,7 +188,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </div>
           <span {...stylex.props(s.tk, s.tkNone)}>none</span>
           {breaks.map((b, i) => (
-            <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
+            <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
         </div>}
         <div {...stylex.props(s.src)}>
@@ -252,7 +253,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         </div>
         <span {...stylex.props(s.tk, s.tkNone)}>none</span>
         {br.map((b, i) => (
-          <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>
+          <span key={i} {...stylex.props(s.tk, i % 2 === 1 && s.tkThin)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>
             {amount ? (b >= 1000 ? `$${(b / 1000).toFixed(1).replace(/[.]0$/, "")}k` : usd(b)) : `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}%`}
           </span>
         ))}
@@ -356,6 +357,8 @@ const s = stylex.create({
   cell: { flex: 1 },
   gapCell: { flex: 0.5 },
   none: { backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
+  // On a phone every other break is left out, so the numbers never run together (QA-265).
+  tkThin: { display: { default: null, [media.phone]: "none" } },
   tkNone: { left: "auto", right: 0, transform: "none", color: color.fg3 },
   tk: { position: "absolute", top: "29px", fontSize: t.sm, fontVariantNumeric: "tabular-nums", color: color.fg2, transform: "translateX(-50%)", whiteSpace: "nowrap" },
   src: {
