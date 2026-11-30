@@ -57,7 +57,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
             // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, !c.href && trail.length > 1 && s.crumbSr)}>
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
