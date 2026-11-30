@@ -29,8 +29,7 @@ import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../l
 import { anyShare, fitCounts } from "../../lib/countScale";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
-import { PanelIcon, Rail } from "./Rail";
-import { isRailKey, setRailShut, toggleRail, useRailShut } from "./railShut";
+import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
 import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
@@ -45,6 +44,7 @@ import { Brief } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
 import type { FindingCard } from "@bludhaven/schema";
 import { Spark } from "../place/Spark";
+import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
@@ -58,6 +58,8 @@ import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const LiveList = lazy(() => import("../traffic/LiveList"));
+const StackFeed = lazy(() => import("../place/StackFeed"));
+const STACK_SIDE = false;
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
 const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
@@ -288,6 +290,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const working = joinLit ?? inside ?? stepTracts;
   // Several measures lined up in one place (ADR 0028): small maps take the stage, the panel says how they pair.
   const several = measuresOf(search.query);
+  const [stack, setStack] = useState<StackView | null>(null);
   const severalAt = several ? (search.focus ?? (search.query!.entities[0] && search.query!.entities[0].kind === "nta" ? `nta:${search.query!.entities[0].id}` : undefined)) : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
@@ -367,6 +370,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
   const caption = !r ? undefined
+    : several && stack
+      ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : liveOnly && !camOnly
       ? "NYC DOT's live traffic cameras. Click a ring to watch: a new picture every 2 seconds."
     : camOnly
@@ -383,6 +388,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      : evFrame && evName && encoding.dots
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. A bigger dot is several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
       : evFrame && evName
       ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${encoding.hex ? `${encoding.hex.width} m cell` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal cells: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
@@ -673,7 +680,6 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
-  const railShut = useRailShut();
   // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
   const simple = search.simple;
   // Under a simple answer the map's rent legend would describe something nobody asked about (QA-86):
@@ -682,34 +688,37 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // repeating the caption.
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   const legendOff = simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  const hasRail = !(level0 && !search.rail) && !simple;
+  // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
+  // undoes one step and the map's chips show what is on it. It opens only when asked for (the
+  // "Layers" link, a phone's sheet), for the data catalog and saved cases.
+  const hasRail = !!search.rail && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
   const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
-  useEffect(() => {
-    if (!hasRail) return;
-    const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [hasRail]);
-  // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
-  const shut = railShut && hasRail && !search.rail;
+  const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
   // Moving the quiet map (z, pitch, bearing) keeps the guide, but a link that arrives with a map
   // position is a shared view: it opens the map there (QA re-test 24).
-  const sharedAt = useRef(serial.z);
+  // Not when this tab showed the guide at this URL (Back, Forward or a reload): that is this visitor's
+  // own home page with its map moved, and it opens on the guide as it was (QA-150).
+  const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
   const guide = !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   guideRef.current = guide;
+  // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
+  useEffect(() => {
+    if (!guide) return;
+    try { sessionStorage.setItem(GUIDE_AT, location.search); } catch { /* storage off: a moved guide map reads as a shared view */ }
+  });
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -727,28 +736,22 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {!hasRail ? null : shut ? (
-        <nav aria-label="Casefile" {...stylex.props(s.strip)}>
-          <button type="button" aria-label="Show the sidebar" title={"Show the sidebar (\\)"} onClick={() => setRailShut(false)} {...stylex.props(s.stripBtn)}>
-            <PanelIcon />
-          </button>
-        </nav>
-      ) : (
-        <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />
-      )}
+      {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
-      {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
+      {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
+      {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly || liveOnly} neutralText={camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
-        {paint || simple || camOnly || liveOnly || netView ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={evFrame}
+          neutral={neutralView || camOnly || liveOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple}
+          stack={several && stack ? stack.measures : undefined} />
+        {paint || simple || camOnly || liveOnly || netView || (several && stack) ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
@@ -949,3 +952,13 @@ const s = stylex.create({
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
+
+const GUIDE_AT = "bh-guide-at";
+/** This tab showed the guide at this very URL before (Back, Forward or a reload): not a shared link. */
+function ownEntry(): boolean {
+  try {
+    return typeof location !== "undefined" && sessionStorage.getItem(GUIDE_AT) === location.search;
+  } catch {
+    return false;
+  }
+}

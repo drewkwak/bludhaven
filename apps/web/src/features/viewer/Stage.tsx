@@ -55,9 +55,10 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both" };
+const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both", dots: "Dots" };
 const MARK_TITLE: Record<string, string> = {
   hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
+  dots: "One dot where each one is",
   fade: "Fade each area by how sure its estimate is (its margin of error)",
   bivariate: "Both measures in one two-variable color",
   areas: "Color each area by its class, at full strength",
@@ -102,6 +103,8 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** Stacked searches drawn on this map (features/place/stackLayer): color, dots, outline. */
+  stack?: import("@bludhaven/map").StackLayer | null;
   /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
   live?: { file?: TrafficCamsFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
@@ -110,7 +113,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, live, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, stack, live, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -335,6 +338,19 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready) return;
     m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
   }, [hex, ready]);
+  // Stacked searches (ADR 0028): the measures in one place on this map, over neutral areas.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setStack(stack ?? null);
+  }, [stack, ready]);
+  // Dots (ADR 0031): one where each thing happened, for a small located set.
+  const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setDots(dots ? { fc: dots.fc } : null);
+  }, [dots, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
@@ -519,6 +535,8 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.tipB)}>
             {pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
+            ) : eventFrame && dots && hover.cell ? (
+              <>{hover.cell === 1 ? "One here" : `${count(hover.cell)} at this place`}{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame && hex && hover.cell ? (
               <>{count(hover.cell)} in this {hex.width} m cell{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame ? (

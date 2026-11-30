@@ -78,7 +78,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
                     <th scope="col" {...stylex.props(s.th, s.thLot)}>Lot</th>
                     <th scope="col" {...stylex.props(s.th, s.thNum)}>Homes</th>
                     {cols.map(({ k, i }) => (
-                      <th key={i} scope="col" title={keyText(k)} onMouseEnter={() => setKey(i)} {...stylex.props(s.th, s.thKey, key === i && s.thOn)}>
+                      <th key={i} scope="col" title={keyText(k)} onMouseEnter={() => setKey(i)} onClick={() => setKey(key === i ? null : i)} {...stylex.props(s.th, s.thKey, key === i && s.thOn)}>
                         <span {...stylex.props(s.head)}>{heads[i]}</span>
                         <span {...stylex.props(s.headN)}>{count(k.n)}</span>
                       </th>
@@ -123,7 +123,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
           <Section title="What links them" id="keys" caption="How many of the network's lots each key holds. A business address that may be someone's home is withheld, and so is every person.">
             <ol {...stylex.props(s.keys)}>
               {f.keys.map((k, i) => ({ k, i })).filter(({ k }) => k.n >= 2 || k.k === "deed").slice(0, 10).map(({ k, i }) => (
-                <li key={i} onMouseEnter={() => setKey(i)} onMouseLeave={() => setKey(null)} {...stylex.props(s.key)}>
+                <li key={i} onMouseEnter={() => setKey(i)} onMouseLeave={() => setKey(null)} onClick={() => setKey(key === i ? null : i)} {...stylex.props(s.key)}>
                   <span {...stylex.props(s.keyTop)}><span>{keyText(k)}{k.k === "person" || (k.k === "addr" && !k.label) ? <span {...stylex.props(ps.dim)}> · {heads[i]}</span> : null}</span><span {...stylex.props(s.keyN)}>{count(k.n)}</span></span>
                   <span aria-hidden="true" {...stylex.props(s.keyBar)}><span {...stylex.props(s.keyBarIn, key === i && s.keyBarOn)} style={{ width: `${Math.max(2, Math.round((k.n / f.n) * 100))}%` }} /></span>
                 </li>

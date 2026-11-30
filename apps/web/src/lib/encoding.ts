@@ -6,6 +6,7 @@ import {
   encodingsFor,
   uncertaintyOf,
   type DatasetManifest,
+  type DotsFile,
   type Encoding,
   type HexFile,
   type ViewSearch,
@@ -29,11 +30,21 @@ export interface HexView {
   classes: { k: number }[];
 }
 
+export interface DotsView {
+  key: string;
+  period: string;
+  /** Places with a count in the shown year, as GeoJSON points with `v`. */
+  fc: ReturnType<typeof import("@bludhaven/schema/dots").dotsFeatures>;
+  /** Events in the shown year, over all places. */
+  total: number;
+}
+
 export interface EncodingView {
   enc: Encoding;
   /** Every mark this measure can take, best first ("areas" last). */
   options: Encoding[];
   hex?: HexView;
+  dots?: DotsView;
   /** The two-variable classes, when the mark is bivariate. */
   bi?: BiView;
 }
@@ -46,6 +57,14 @@ export const hexKey = (m: DatasetManifest | undefined, cat?: string): string | u
 };
 
 const loadHex = (path: string) => pubJson<HexFile>(path);
+const loadDots = (path: string) => pubJson<DotsFile>(path);
+
+/** The manifest key of the dots file for a dataset view (ADR 0031), if it was small enough to write. */
+export const dotsKey = (m: DatasetManifest | undefined, cat?: string): string | undefined => {
+  const files = m?.files ?? {};
+  const want = cat ? `dots.${cat}` : "dots";
+  return files[want] ? want : undefined;
+};
 
 /** The rent cube carries margins, so rent is a survey estimate (uncertainty moe). */
 const rentHasMoe = (fr: Frame | undefined) => !!fr?.areas.some((a) => a.moe != null);
@@ -64,10 +83,11 @@ export function useEncoding(
   const m = useAsync(dsId ? () => loadManifest(boot.root, boot.datasets, dsId) : null, [dsId]).data;
   const dm = m?.dataset === dsId ? m : undefined;
   const key = ef ? hexKey(dm, ef.cat) : undefined;
+  const dkey = ef ? dotsKey(dm, ef.cat) : undefined;
   // EventFrame.unit is the measure's name; the cube says what kind of number it is.
   const unit = (dm && headlineCube(dm)?.unit) ?? "count";
   const input = ef
-    ? { unit, uncertainty: uncertaintyOf(unit, false), hex: !!key, change: !!ef.change, joined }
+    ? { unit, uncertainty: uncertaintyOf(unit, false), hex: !!key, dots: !!dkey, change: !!ef.change, joined }
     : {
         unit: "usd",
         uncertainty: uncertaintyOf("usd", rentHasMoe(fr)),
@@ -90,7 +110,23 @@ export function useEncoding(
       : null,
     [path, year, period],
   ).data;
+  const dpath = enc === "dots" && dkey ? m!.files![dkey]! : undefined;
+  // The dots load only when the mark is dots, with their own small chunk.
+  const dots = useAsync(
+    dpath && dkey && year != null
+      ? async () => {
+          const [file, { dotsFeatures }] = await Promise.all([loadDots(dpath), import("@bludhaven/schema/dots")]);
+          const p = file.periods.indexOf(String(year));
+          if (p < 0) return undefined;
+          const fc = dotsFeatures(file, [p]);
+          return { key: dkey, period, fc, total: fc.features.reduce((a, f) => a + f.properties.v, 0) } satisfies DotsView;
+        }
+      : null,
+    [dpath, year, period],
+  ).data;
   if (enc === "bivariate") return bi ? { enc, options, bi } : { enc: "areas", options };
+  // Dots not loaded yet, or no dots in the shown year: the areas carry it meanwhile.
+  if (enc === "dots") return dots && dots.key === dkey ? { enc, options, dots } : { enc: "areas", options };
   if (enc !== "hex") return { enc, options };
   return hex && hex.key === key ? { enc, options, hex } : { enc: "areas", options };
 }

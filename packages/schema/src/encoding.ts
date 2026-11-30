@@ -1,10 +1,11 @@
-// C13: how a measure is drawn (ADR 0019). The mark follows from what the measure is, never from
-// which dataset it is: events with a location fall into equal hexagons, survey estimates fade by
+// C13: how a measure is drawn (ADR 0019, 0031). The mark follows from what the measure is, never from
+// which dataset it is: few enough events with a location are drawn where they happened, one dot
+// each; more fall into equal hexagons; survey estimates fade by
 // their margin, two measures over the same places share one two-variable color, and everything
 // else colors its areas by class. One pure function, read by the map, the legend, the poster and
 // Ask, so they always agree on what is on screen.
 
-export const ENCODINGS = ["areas", "hex", "fade", "bivariate"] as const;
+export const ENCODINGS = ["areas", "hex", "fade", "bivariate", "dots"] as const;
 export type Encoding = (typeof ENCODINGS)[number];
 
 export interface EncodingInput {
@@ -13,6 +14,9 @@ export interface EncodingInput {
   uncertainty: "moe" | "poisson" | "none";
   /** The dataset publishes hex bins (manifest `files` has a `hex.*` entry). */
   hex: boolean;
+  /** The dataset publishes its located events one by one (manifest `files` has a `dots.*` entry,
+   *  written only when there are few enough to draw: DOTS_MAX). Absent reads as false. */
+  dots?: boolean;
   /** The view colors change since a baseline instead of a level. */
   change: boolean;
   /** A second measure joined over the same places ("vs" in a where step, or relate). */
@@ -25,6 +29,8 @@ export interface EncodingInput {
 export function encodingsFor(i: Omit<EncodingInput, "asked">): Encoding[] {
   const out: Encoding[] = [];
   if (i.joined) out.push("bivariate");
+  // Where each one happened beats any bin, when there are few enough to see one by one (ADR 0031).
+  if (i.dots && i.unit === "count" && !i.change && !i.joined) out.push("dots");
   // Change in a count is a ratio of two cells' counts; small cells swing wildly, so change stays on areas.
   if (i.hex && i.unit === "count" && !i.change && !i.joined) out.push("hex");
   // A level with a margin fades by it. Change has its own test (clear or within the margin).
