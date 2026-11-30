@@ -47,8 +47,9 @@ copy would only double the load work. Give production its own if you ever write 
 4. Run **deploy-production**. The app Worker is attached as a Custom Domain and its workers.dev
    address is turned off, so there is one public origin. The first certificate can take a few
    minutes; the smoke test waits for it.
-5. Optional, free: a redirect rule from the other host (`www` to the apex, or the reverse) so both
-   spellings land on `SITE_ORIGIN`.
+5. Optional: list the other spelling after the main one (`CUSTOM_DOMAIN="example.org www.example.org"`).
+   It is attached as a Custom Domain too, and the app answers it with a 301 to `SITE_ORIGIN`.
+   Staging may use a custom domain the same way; it keeps its workers.dev address and stays noindex.
 6. Check: canonical links, `og:url` and `/sitemap.xml` all use `SITE_ORIGIN`; `/robots.txt` still
    disallows everything; responses carry `x-robots-tag: noindex`.
 

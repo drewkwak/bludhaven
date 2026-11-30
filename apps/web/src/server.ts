@@ -24,6 +24,7 @@ import { LIVE_PATH } from "./lib/traffic";
 import { subwayResponse } from "./features/subway/live.server";
 import { SUBWAY_LIVE_PATH } from "./lib/gtfsrt";
 import { sponsorResponse } from "./features/money/money.server";
+import { toSiteOrigin } from "./lib/siteOrigin";
 
 export { AskLedger } from "./ask/ledger";
 
@@ -89,6 +90,8 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
+    if (moved) return Response.redirect(moved, 301);
     const nonce = makeNonce();
     const res = await route(req, url, nonce);
     // Development runs Vite's own inline scripts, so the policy applies to built Workers only.
