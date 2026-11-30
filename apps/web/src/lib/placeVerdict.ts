@@ -45,7 +45,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     ],
     calls: {
       yes: "Safer than most of the city",
-      typical: "About as safe as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "Less safe than most of the city",
     },
@@ -61,7 +61,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     measures: [{ dataset: "311x", cat: "noise", words: "noise complaints" }],
     calls: {
       yes: "Quieter than most of the city",
-      typical: "About as noisy as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "Noisier than most of the city",
     },
@@ -93,7 +93,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     measures: [{ dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], words: "inspections that found rats" }],
     calls: {
       yes: "Fewer rats than most of the city",
-      typical: "About as many rats as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "More rats than most of the city",
     },
@@ -304,12 +304,12 @@ export function rentSide(ratio: number, pct: number): Side {
  */
 export function noRate(name: string, ids: readonly string[], acs: AcsSet): string {
   if (ids.every((id) => !isResidentialNta(id)))
-    return `${name} is a park, cemetery, airport or similar, and few or no people live there, so there is no rate per resident to compare. Its records are still on the map.`;
+    return `Few or no people live in ${name}, so there is no rate per resident to compare with neighborhoods.`;
   const pop = ids.reduce((a, id) => a + (acsValue(acs, acs.nta[id], "population").e ?? 0), 0);
   if (pop < MIN_DENOMINATOR.residents)
-    return `Only about ${count(pop)} people live in ${name}, too few for a fair rate per resident. Its records are still on the map.`;
+    return `Only about ${count(pop)} people live in ${name}, too few for a fair rate per resident.`;
   const jobs = ids.map((id) => jobsPerResident(acs, "nta", id) ?? 0);
   if (jobs.some((j) => j >= BUSY_RATIO))
-    return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there. Its counts are on the map.`;
+    return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there.`;
   return `There aren't records for ${name} to compare with other neighborhoods.`;
 }
