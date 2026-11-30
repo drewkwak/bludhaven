@@ -34,3 +34,21 @@ export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay):
     ? { layers, cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }
     : { layers };
 }
+
+const STREET_NAME: Partial<Record<LayerId, string>> = {
+  trafficcams: "live traffic cameras",
+  asp: "street cleaning",
+  help: "free help",
+  [LEGACY_RESTROOMS]: "public restrooms",
+};
+
+/**
+ * What the map shows when street-level overlays (cameras, curbs, free help) are on with no measure
+ * under them, so the chips name those instead of the rent the map would otherwise default to. A
+ * question kept for the panel ("can I park near Grand Central") doesn't make it a rent map.
+ */
+export function streetAlone(layers: readonly LayerId[]): string | undefined {
+  if (layers.some((l) => l !== "boro" && !isOverlay(l))) return undefined;
+  const names = layers.flatMap((l) => STREET_NAME[l] ?? []);
+  return names.length ? names.join(" + ") : undefined;
+}

@@ -11,6 +11,7 @@ import { bulletOf, distinctLines } from "../../lib/subway";
 import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
+import { Trip, type TripFiles } from "./Trip";
 import { MapCard } from "../shell/MapCard";
 import { Docked } from "../shell/KeyDock";
 
@@ -19,6 +20,7 @@ export function SubwayMap({
   open,
   failed,
   walk,
+  trip,
   onLine,
   onClose,
 }: {
@@ -27,6 +29,8 @@ export function SubwayMap({
   /** Minutes on foot to the open station, when a building page linked here (#walk=); else none. */
   walk?: number;
   failed: boolean;
+  /** Where a trip asked about starts (#from=), to plan it from in the card. */
+  trip?: { from: [number, number]; files: TripFiles };
   /** A line group pointed at in the card, to light on the map; null when the pointer leaves. */
   onLine: (group: string | null) => void;
   onClose: () => void;
@@ -69,6 +73,7 @@ export function SubwayMap({
             ))}
           </span>
         }>
+          {trip ? <Trip from={trip.from} files={trip.files} /> : null}
           <NextTrains key={open.id} c={open} {...(walk ? { walk } : {})} />
         </MapCard>
       ) : null}

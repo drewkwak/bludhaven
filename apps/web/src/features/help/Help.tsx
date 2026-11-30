@@ -244,7 +244,12 @@ export function Help({
                   <dd {...stylex.props(k.dd)}>{room[8]}</dd>
                 </>
               ) : null}
-              <dt {...stylex.props(k.dt)}>Access</dt>
+              <dt {...stylex.props(k.dt)}>
+                <span aria-hidden="true" {...stylex.props(k.icon)}>
+                  {"\u267F\uFE0E"}
+                </span>
+                Wheelchair
+              </dt>
               <dd {...stylex.props(k.dd)}>{accessText(room)}</dd>
               <dt {...stylex.props(k.dt)}>Changing table</dt>
               <dd {...stylex.props(k.dd)}>{changingText(room)}</dd>
@@ -411,6 +416,7 @@ const k = stylex.create({
     fontSize: t.sm,
   },
   dt: { color: color.fg3 },
+  icon: { marginInlineEnd: space.s1, color: color.fg2 },
   dd: { margin: 0, color: color.fg2, overflowWrap: "anywhere", whiteSpace: "pre-line" },
   close: {
     backgroundColor: "transparent",
