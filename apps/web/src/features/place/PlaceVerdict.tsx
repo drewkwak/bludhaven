@@ -34,6 +34,9 @@ const rate = (v: number) =>
   v === 0 ? "0" : v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US");
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
+/** A time of day or week asked of a judgment ("is Bushwick safe at night"). */
+const HOURS = /\b(night|nights|nighttime|after dark|late|evening|overnight|morning|daytime|during the day|weekends?|rush hour)\b/i;
+
 export function PlaceVerdict({
   topic,
   ids,
@@ -42,8 +45,11 @@ export function PlaceVerdict({
   nav,
   ask,
   name: named,
+  q,
 }: {
   topic: string;
+  /** The question as asked: a time of day asked of crime, which is counted for all hours, is said so. */
+  q?: string;
   ids: string[];
   /** A name for many neighborhoods together (a borough), shown in place of their joined names. */
   name?: string;
@@ -173,7 +179,7 @@ export function PlaceVerdict({
             ? "Population data not published yet; no per-resident comparison."
             : !d.ms.length
               ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
-              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
+              : `${t.key === "safety" && q && HOURS.test(q) ? "Crime counts cover all hours; there is no by-hour figure. " : ""}${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length

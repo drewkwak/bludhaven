@@ -298,7 +298,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   let set: SetId | undefined;
   if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
   let rel: Relation | undefined;
-  if (/ (compare|compared|vs|versus) /.test(s)) rel = "compare";
+  // "Is Bushwick safer than Greenpoint", "more expensive than": a comparative names a compare too.
+  if (/ (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s)) rel = "compare";
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";

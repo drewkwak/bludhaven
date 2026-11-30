@@ -5,15 +5,15 @@
 // After those, the other datasets the profile index ranks where the places' percentiles differ most.
 // A row maps that dataset with the places selected.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count, type LayerId, type MeasureRef } from "@bludhaven/schema";
 import { indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { compareLead } from "../../lib/compareLead";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { differences } from "../../lib/differences";
-import { factKey, ntaRates, ntaRents, RENTER_FACTS } from "../../lib/placeFacts";
+import { factKey, ntaRates, ntaRents, RENTER_FACTS, type FactSpec } from "../../lib/placeFacts";
 import { groupPlaces } from "../../lib/placeNames";
-import { readMeasure, type MeasureRead } from "../../lib/placeVerdict";
+import { PLACE_TOPICS, readMeasure, type MeasureRead } from "../../lib/placeVerdict";
 import type { AroundRow, RankCell, RankFile } from "../../lib/profile";
 import { pubJson } from "../../lib/pub";
 import { loadAcs } from "../../lib/rates";
@@ -38,15 +38,29 @@ const st = stylex.create({
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
+/** The judgment a compare was asked about, from its measures: its facts first, and the question it asks of one place. */
+function askedTopic(lead: readonly MeasureRef[]) {
+  if (!lead.length) return undefined;
+  const t = Object.values(PLACE_TOPICS).find((x) => x.key !== "rent" && x.measures.some((m) => m.dataset === lead[0]!.dataset && m.cat === lead[0]!.cat));
+  if (!t) return undefined;
+  const facts: FactSpec[] = t.measures
+    .filter((m) => lead.some((l) => l.dataset === m.dataset && l.cat === m.cat))
+    .map((m) => RENTER_FACTS.find((f) => factKey(f) === factKey(m)) ?? { dataset: m.dataset, cat: m.cat, also: m.also, words: m.words, per: "residents" });
+  const ask = t.key === "safety" ? (n: string) => `is ${n} safe` : t.key === "noise" ? (n: string) => `is ${n} noisy` : (n: string) => `rats in ${n}`;
+  return { key: t.key, facts, ask };
+}
 
 export function CompareMost({
   ids,
+  lead: asked = [],
   boot,
   places,
   nav,
   ask,
 }: {
   ids: string[];
+  /** The measures of a judgment asked of both places ("is A vs B safe"), shown first and led with. */
+  lead?: readonly MeasureRef[];
   boot: Boot;
   places: Places | undefined;
   nav: Nav;
@@ -54,6 +68,8 @@ export function CompareMost({
 }) {
   const name = (id: string) => places?.nta[id]?.[0] ?? id;
   const groups = groupPlaces(ids, name);
+  const topic = askedTopic(asked);
+  const factList = topic ? [...topic.facts, ...RENTER_FACTS.filter((f) => !topic.facts.some((t) => factKey(t) === factKey(f)))] : RENTER_FACTS;
   const d = useAsync(async () => {
     const [acs, rents, around] = await Promise.all([
       loadAcs(boot),
@@ -63,7 +79,7 @@ export function CompareMost({
     // The renter measures: each place's rate among every residential neighborhood.
     const facts = acs
       ? await Promise.all(
-          RENTER_FACTS.map(async (f) => {
+          factList.map(async (f) => {
             const r = await ntaRates(boot, acs, places, f).catch(() => null);
             if (!r) return null;
             return { f, period: r.period, reads: groups.map((g) => readMeasure(factKey(f), f.words, r.rows, g.ids)) };
@@ -107,6 +123,7 @@ export function CompareMost({
         });
         const keep = (ds: string) =>
           !SHOWN.has(ds) &&
+          !factList.some((f) => f.dataset === ds) &&
           !!LAYER_INFO[ds as LayerId] &&
           !!boot.root.datasets[ds] &&
           !indexEntry(ds)?.archived &&
@@ -116,7 +133,7 @@ export function CompareMost({
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
     return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
-  }, [ids.join(), !!places]).data;
+  }, [ids.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
   const go = (ds: string, cat?: string) =>
@@ -133,12 +150,15 @@ export function CompareMost({
       { push: true },
     );
   const cols = `repeat(${groups.length}, minmax(0,1fr))`;
+  // Asked about one judgment, the lead is that judgment's measures alone.
+  const leadFacts = d && topic ? d.facts.filter((x) => topic.facts.some((t) => factKey(t) === factKey(x.f))) : d?.facts;
   const lead = d
     ? compareLead(
         shown,
-        d.rent,
-        d.facts.map((x) => x.reads),
+        topic ? undefined : d.rent,
+        leadFacts!.map((x) => x.reads),
         perOf,
+        topic ? leadFacts!.map((x) => x.f.words).join(", ").replace(/, ([^,]*)$/, " and $1") : undefined,
       )
     : undefined;
   const period = d?.facts[0]?.period;
@@ -160,8 +180,8 @@ export function CompareMost({
       next={
         ask
           ? groups.map((g, i) => ({
-              label: `Is ${shown[i]} safe?`,
-              go: () => ask(`is ${g.name} safe`),
+              label: `${cap((topic?.ask ?? ((n: string) => `is ${n} safe`))(shown[i]!))}?`,
+              go: () => ask((topic?.ask ?? ((n: string) => `is ${n} safe`))(g.name)),
             }))
           : undefined
       }
