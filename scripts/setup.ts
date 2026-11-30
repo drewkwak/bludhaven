@@ -47,6 +47,8 @@ export interface Deployment {
   /** The public origin canonical URLs use, and whether search engines may index (both off on staging). */
   siteOrigin?: string;
   indexing?: string;
+  /** SITE_VERIFY: ownership-check meta tags (name=token pairs). */
+  siteVerify?: string;
   /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
   og?: boolean;
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
@@ -89,6 +91,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     aiGateway: env("AI_GATEWAY"),
     siteOrigin: env("SITE_ORIGIN"),
     indexing: env("INDEXING"),
+    siteVerify: env("SITE_VERIFY"),
     og: env("OG_WORKER") !== "off",
     ...domains(env("CUSTOM_DOMAIN")),
     turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
@@ -147,6 +150,7 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
       AI_GATEWAY: d.aiGateway ?? "",
       SITE_ORIGIN: d.siteOrigin ?? "",
       INDEXING: d.indexing ?? "",
+      SITE_VERIFY: d.siteVerify ?? "",
       TURNSTILE_SITE_KEY: d.turnstileSiteKey ?? "",
       ASK_SUPPORT_URL: d.supportUrl ?? "",
       SPONSOR_TEXT: d.money?.sponsorText ?? "",
