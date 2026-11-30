@@ -103,12 +103,14 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 }
 
 /** A list of linked rows: label, a dimmed detail, a right-aligned number. */
-export function LinkList({ rows }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode }[] }) {
+/** `onMark`: told the row's `mark` while it is pointed at or focused, and null after, so a map can light that lot. */
+export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode; mark?: string }[]; onMark?: (k: string | null) => void }) {
   return (
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={r.href} {...stylex.props(s.row)}>
+          <a href={r.href} {...stylex.props(s.row)}
+            {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
