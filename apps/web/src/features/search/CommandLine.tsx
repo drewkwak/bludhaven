@@ -9,6 +9,7 @@ import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import type { Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -516,8 +517,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <i aria-hidden="true" {...stylex.props(s.mark)} />
-        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
+        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -623,10 +623,9 @@ const s = stylex.create({
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
-  name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
+  name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },

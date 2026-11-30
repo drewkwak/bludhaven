@@ -6,6 +6,7 @@
 // complaints" into "is noise complaints a good building to rent in?"). "Explore the data" opens the
 // full workspace (explore=1).
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { useId, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -41,8 +42,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
     <section aria-label="Start here" {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
         <h1 {...stylex.props(s.brand)}>
-          <i aria-hidden="true" {...stylex.props(s.mark)} />
-          bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span>
+          <Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span>
         </h1>
         <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
           Explore the data
@@ -140,10 +140,6 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <dt {...stylex.props(s.label)}>Updated</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
         </div>
-        <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Cost</dt>
-          <dd {...stylex.props(s.metaV)}>Free</dd>
-        </div>
       </dl>
     </section>
   );
@@ -181,13 +177,6 @@ const s = stylex.create({
     fontWeight: t.w600,
     letterSpacing: "-0.01em",
     color: color.fg,
-  },
-  mark: {
-    width: "10px",
-    height: "10px",
-    backgroundColor: color.fg,
-    display: "block",
-    boxShadow: `4px 4px 0 ${color.fg3}`,
   },
   srOnly: {
     position: "absolute",
@@ -342,7 +331,7 @@ const s = stylex.create({
     margin: 0,
     marginTop: "auto",
     display: "grid",
-    gridTemplateColumns: "repeat(3, minmax(0,1fr))",
+    gridTemplateColumns: "repeat(2, minmax(0,1fr))",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,

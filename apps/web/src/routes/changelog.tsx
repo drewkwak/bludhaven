@@ -1,6 +1,7 @@
 // /changelog: what changed and when. Data publishes, corrections, rollbacks and app releases, newest
 // first, read only from pub/changelog.json (C4). A plain server-rendered list with no map.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { decodeChangelog, type ChangelogEntry } from "@bludhaven/schema";
@@ -49,7 +50,7 @@ function Changelog() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>What changed</span>
       </header>
       <main {...stylex.props(s.main)}>
@@ -97,7 +98,6 @@ const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
   top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "760px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },

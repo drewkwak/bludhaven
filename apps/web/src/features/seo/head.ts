@@ -1,6 +1,8 @@
 // Head tags for every page: one title, one description, a canonical URL, Open Graph and Twitter
 // cards, robots, and schema.org JSON-LD. Pure functions, so routes, tests and the sitemap agree.
 
+import { BRAND_NAME } from "@bludhaven/ui/brand";
+
 export interface Site {
   /** The public origin, no trailing slash ("https://example.org"). */
   origin: string;
@@ -8,11 +10,11 @@ export interface Site {
   index: boolean;
 }
 
-export const SITE_NAME = "bludhaven";
+export const SITE_NAME = BRAND_NAME;
 /** The home page's own line: what the app is for, in the words the guide uses. */
-export const HOME_TITLE = "Check any building or neighborhood in New York City";
+export const HOME_TITLE = "New York City's public records, on one map";
 export const HOME_DESCRIPTION =
-  "Look up any address for what the city's own records say: violations, the landlord, rats, noise, crime, heat, flooding, sunlight, the subway and rent.";
+  "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.";
 
 
 export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl: string): Site {
@@ -58,7 +60,7 @@ export const DEFAULT_IMAGE = "/og/default.png";
  * Bumped when the share card's design changes. Apps keep a link preview's image by its URL for days
  * (iMessage, Slack, X), so a new design reaches links already shared only under a new URL.
  */
-export const OG_VERSION = "3";
+export const OG_VERSION = "4";
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 const abs = (site: Site | undefined, p: string) => (/^https?:\/\//.test(p) ? p : `${site?.origin ?? ""}${p}`);

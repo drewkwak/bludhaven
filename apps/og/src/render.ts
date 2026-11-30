@@ -8,7 +8,7 @@
 import satori, { init as initSatori } from "satori/standalone";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import palettes from "@bludhaven/ui/palettes.json";
-import { SITE_NAME } from "../../web/src/features/seo/head";
+import { BRAND_NAME, LOCKUP } from "@bludhaven/ui/brand";
 import type { Card, Tone } from "./card";
 import { FACT_MAX } from "./card";
 import NTA from "./nta.gen.json";
@@ -25,7 +25,7 @@ const C = {
   page: P.region,
   bg: P.water, panel: P.water, land: P.land, coast: P.coast,
   fg: P.chart.fg, fg2: P.chart.fg2, fg3: P.chart.fg3, rule: P.chart.rule, rule2: P.chart.rule2,
-  lit: P.overlay, mark: P.selection,
+  lit: P.overlay, mark: P.selection, deep: P.withinMarginDot,
 };
 const TONE: Record<Tone, string> = { worse: P.change[6]!, better: P.amount[4]!, typical: P.lane };
 const MONO = "Plex Mono";
@@ -148,6 +148,16 @@ function fact(f: Card["facts"][number], size: number, lines: number): Node {
   ]);
 }
 
+/** The Pier lockup, h pixels tall: ink, the pilings under water, the waterline in the overlay ice. */
+function logo(h: number): Node {
+  const k = h / LOCKUP.height;
+  return svg("svg", { width: LOCKUP.width * k, height: h, viewBox: LOCKUP.viewBox, "aria-label": BRAND_NAME }, [
+    svg("path", { d: LOCKUP.paths.fg, fill: C.fg }),
+    svg("path", { d: LOCKUP.paths.deep, fill: C.deep }),
+    svg("path", { d: LOCKUP.paths.ice, fill: C.lit }),
+  ]);
+}
+
 export function cardTree(card: Card): Node {
   const long = card.title.length > 26;
   // Two short facts at 30px, or one longer one at 32px over three lines.
@@ -157,10 +167,7 @@ export function cardTree(card: Card): Node {
     // The frame holds no padding: satori adds padding to a fixed height, so the margins sit on an inner box.
     el("div", { position: "absolute", left: PAD, top: 48, width: TEXT_W, height: HEIGHT - 48 - 52, display: "flex", flexDirection: "column", justifyContent: "space-between" }, [
       el("div", { display: "flex", flexDirection: "column" }, [
-        el("div", { display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }, [
-          el("div", { width: 14, height: 14, backgroundColor: C.fg, boxShadow: `5px 5px 0 ${C.fg3}` }),
-          SITE_NAME,
-        ]),
+        logo(40),
         el("div", { marginTop: 34, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.lit, letterSpacing: 1.5, textTransform: "uppercase", lineClamp: 1, display: "block" }, card.kicker),
         el("div", { marginTop: 10, fontSize: long ? 54 : 66, fontWeight: 600, letterSpacing: long ? -1.4 : -2, lineHeight: 1.04, lineClamp: 2, display: "block" }, card.title),
         el("div", { marginTop: 14, fontSize: 26, color: C.fg2, lineHeight: 1.3, lineClamp: 1, display: "block" }, card.sub),
