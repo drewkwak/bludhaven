@@ -567,7 +567,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const refreshed = boot.datasets.rent?.refreshed_at;
   // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
-  const chip = chipIn ? <a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Chip in<span aria-hidden="true">&nbsp;↗</span></a> : null;
+  const chip = chipIn ? <a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>

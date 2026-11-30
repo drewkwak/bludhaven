@@ -92,5 +92,5 @@ export function insuranceReason(items: { key: string; title: string }[]): string
   return "Renters insurance covers your things after a fire, a theft or a burst pipe, and many leases ask for it.";
 }
 
-/** What Chip in is, for its tooltip and screen readers: a donation, paid on another site. */
+/** What the Donate link is, for its tooltip and screen readers: a donation, paid on another site. */
 export const DONATE_TITLE = `Donate to keep ${BRAND_NAME} free (opens Stripe)`;
