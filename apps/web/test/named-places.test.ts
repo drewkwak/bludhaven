@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findName, indexNames, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
+import { findLeading, findName, indexNames, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
 import { trailingPlace, unknownPlace, parseQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
@@ -66,12 +66,13 @@ test("a park's nearest tract is one where people live, not the park's own", () =
 
 describe("the place a question ends on", () => {
   test("after near, around, close to, next to, outside or in", () => {
-    expect(trailingPlace("is it safe near Grand Central?")).toEqual({ name: "Grand Central", rest: "is it safe" });
+    expect(trailingPlace("is it safe near Grand Central?")).toEqual({ name: "Grand Central", rest: "is it safe", by: "near" });
     expect(trailingPlace("rats close to the Empire State Building")).toEqual({
       name: "the Empire State Building",
       rest: "rats",
+      by: "close to",
     });
-    expect(trailingPlace("noise in Stuy Town")).toEqual({ name: "Stuy Town", rest: "noise" });
+    expect(trailingPlace("noise in Stuy Town")).toEqual({ name: "Stuy Town", rest: "noise", by: "in" });
   });
   test("not words that are no place", () => {
     for (const q of ["rats in the city", "rent in 2024", "noise in my area", "rats in nyc"])
@@ -91,5 +92,15 @@ describe("a place's name beats a word inside it (QA-228)", () => {
     expect(withoutNames("crime at Breukelen Houses", idx)).toBe("crime at");
     expect(withoutNames("smoke shops near Grand Central", idx)).toBe("smoke shops near");
     expect(withoutNames("auction houses in Queens", idx)).toBe("auction houses in Queens");
+  });
+});
+
+describe("a name with more of the question after it (QA-229)", () => {
+  const idx = indexNames([{ n: "Empire State Building", k: "place", x: -73.9857, y: 40.7484, s: "lpc" }]);
+  test("the longest leading name wins and the rest stays the question's", () => {
+    expect(findLeading("the Empire State Building at night", idx)).toMatchObject({ name: "the Empire State Building", extra: "at night" });
+    expect(findLeading("the Empire State Building safe at night", idx)?.extra).toBe("safe at night");
+    expect(findLeading("Empire State Building", idx)?.extra).toBe("");
+    expect(findLeading("the moon at night", idx)).toBeUndefined();
   });
 });
