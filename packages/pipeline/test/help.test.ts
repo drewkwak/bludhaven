@@ -166,3 +166,24 @@ test("cooling centers: weekly hours from the layer, open only in a heat emergenc
   expect(coolingSeason(new Date("2026-07-15T12:00:00Z"))).toBe(true);
   expect(coolingSeason(new Date("2026-11-30T12:00:00Z"))).toBe(false);
 });
+
+test("Family Justice Centers: named by borough, weekday hours from 'M-F - 9 AM - 5 PM'", () => {
+  const p = src("xggi-kgx9").row({
+    boro: "Bronx",
+    name: "Family Justice Center",
+    address: "198 E. 161st Street",
+    phone: "718-508-1220",
+    hours: "M-F - 9 AM - 5 PM",
+    lat: "40.826354",
+    lon: "-73.921024",
+  })!;
+  expect(p.kind).toBe("legal");
+  expect(p.name).toBe("Family Justice Center, Bronx");
+  expect(p.schedules?.[0]?.week?.[1]).toEqual([[540, 1020]]);
+  expect(p.schedules?.[0]?.week?.[0]).toEqual([]);
+  expect(p.schedules?.[0]?.week?.[6]).toEqual([]);
+});
+
+test("hours that name days the parser can't read aren't taken as every day", () => {
+  expect(scheduleOf("Tuesdays and alternate Fridays, 10 AM - 2 PM")).toBeNull();
+});

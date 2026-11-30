@@ -42,3 +42,6 @@ adapters on the same set.
   site as open all year, but the centers open only when the city declares a heat emergency, so they
   are published only June through September and flagged `activated`, which the map labels "heat
   emergencies only".
+- Legal: the five Family Justice Centers (ENDGBV, xggi-kgx9), the city's walk-in centers for
+  domestic and gender-based violence. Hours like "M-F - 9 AM - 5 PM" are read as weekday ranges;
+  hours text that names days the parser can't read leaves the schedule empty rather than every day.

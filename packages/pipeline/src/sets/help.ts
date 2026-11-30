@@ -7,6 +7,7 @@
 //   Shelter:  DHS drop-in centers (bmxf-3rd4); cooling centers from NYC Emergency Management's Cool
 //             Options finder, in summer only (they open in heat emergencies)
 //   Health:   NYC Health + Hospitals hospitals and community health centers (Facilities Database)
+//   Legal:    Family Justice Centers, the city's walk-in centers for domestic and gender-based violence (xggi-kgx9)
 //   Wi-Fi:    public libraries from the Facilities Database (ji82-xba5), live LinkNYC kiosks (s4kf-3yrf)
 //   Food:     Food Help NYC, HRA's list of open pantries and soup kitchens (sets/food.ts)
 // Individual shelters are never listed: their addresses are kept private for the people living there.
@@ -101,11 +102,21 @@ export function phoneOf(v: unknown): string | null {
 }
 
 /** Hours from free text: the whole text if it reads ("Monday-Friday 8:30am to 5:00pm"), else the first time range in it. */
+const SHORT_DAY: Record<string, string> = { m: "Mon", tu: "Tue", w: "Wed", th: "Thu", f: "Fri", sa: "Sat", su: "Sun" };
+
 export function scheduleOf(raw: string | null): HelpSchedule[] | null {
   if (!raw) return null;
-  const whole = parseHours(raw.replace(/[–—]/g, "-"));
+  // One- and two-letter day ranges ("M-F - 9 AM - 5 PM") as the hours parser reads them ("Mon-Fri 9 AM - 5 PM").
+  const tidy = raw
+    .replace(/[–—]/g, "-")
+    .replace(/\b(m|tu|w|th|f|sa|su)\s*-\s*(m|tu|w|th|f|sa|su)\b\s*-?\s*/gi, (_, a: string, b: string) =>
+      `${SHORT_DAY[a.toLowerCase()]}-${SHORT_DAY[b.toLowerCase()]} `,
+    );
+  const whole = parseHours(tidy);
   if (whole) return [{ what: null, week: whole.week, nth: null }];
-  const range = /(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)\s*(?:-|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)/i.exec(raw);
+  // Only a time range: every day, unless the text names days the parser couldn't read.
+  if (/\b(mon|tues?|wed|thu|thur|thurs|fri|sat|sun)(day)?s?\b/i.test(tidy)) return null;
+  const range = /(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)\s*(?:-|to)\s*(\d{1,2}(?::\d{2})?\s*[ap]\.?\s*m\.?)/i.exec(tidy);
   const part = range ? parseHours(`${range[1]!.replace(/\./g, "")} - ${range[2]!.replace(/\./g, "")}`) : null;
   return part ? [{ what: null, week: part.week, nth: null }] : null;
 }
@@ -226,6 +237,32 @@ export const SOURCES: Source[] = [
     row: hhPlace,
     merge: 150,
     rank: (r) => (HH_CLEAN.has(str(r.type).toUpperCase()) ? 0 : 1),
+  },
+  {
+    id: "xggi-kgx9",
+    agency: "ENDGBV",
+    name: "Family Justice Centers",
+    want: {
+      boro: ["borough"],
+      name: ["facility_name"],
+      address: ["street_address"],
+      phone: ["telephone_number"],
+      hours: ["timings"],
+      lat: ["latitude"],
+      lon: ["longitude"],
+    },
+    expect: 5,
+    row: (r) => {
+      const hours = text(r.hours, 120);
+      const boro = text(r.boro, 20);
+      return place("legal", "Family Justice Center", { ...r, name: boro ? `Family Justice Center, ${boro}` : r.name }, {
+        phone: phoneOf(r.phone),
+        hours,
+        schedules: scheduleOf(hours),
+        note: "Free, confidential help with domestic and gender-based violence: legal help, counseling, safety planning. Walk in, any immigration status",
+        flags: HELP_FLAG.walkIn,
+      });
+    },
   },
   {
     id: "s4kf-3yrf",
