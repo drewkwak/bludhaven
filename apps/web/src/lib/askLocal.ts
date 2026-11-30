@@ -549,6 +549,13 @@ export function homeNameIn(q: string): string | undefined {
   return name && !/^(?:the\s+)?(my|our|this|that|a|an|winter|summer|night|the morning|the building|the apartment|nyc|new york)\b/i.test(name) && /[a-z]{3}/i.test(name) ? name : undefined;
 }
 
+/** "Is my car OK here", "alternate side tomorrow": the parking page (features/park). */
+export const parkingQuestion = (q: string) =>
+  /\b(alternate[- ]side|street (cleaning|sweep(ing|er)?)|asp\b|parking rules?|sweeper)/i.test(q) ||
+  // A car and what happens to it where it stands: "can I leave my car parked on the street near Stuy Town
+  // tomorrow", "will my car get towed", "is my car OK here" (QA-243).
+  (/\b(my|the|our|a) (car|vehicle|truck|van|suv)\b(?! (wash|dealer|rental|service|repair|share))/i.test(q) && /\b(park(ed|ing)?|leave|left|move|moved|ok|okay|fine|safe|towed?|ticket(ed)?|sweep\w*|street|curb)\b/i.test(q));
+
 /**
  * Questions a local route answers once the data it reads is published: the datasets, and the
  * route's own word test. The bar sends them to Ask whether or not the data is there, so a missing
@@ -561,6 +568,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["housing-database-project-level"], newHomesQuery],
   [["buildings"], topLotsQuery],
   [["buildings"], ownHomeProblem],
+  [["asp"], parkingQuestion],
   [["bikelanes", "collisions"], bikeLaneQuery],
   [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
@@ -749,8 +757,6 @@ export async function atTheAddress(q: string, query: Query, tractOf: (address: s
 }
 
 /** A question about alternate side parking or where a car may stay. */
-export const parkingQuestion = (q: string) =>
-  /\b(alternate[- ]side|street (cleaning|sweep(ing|er)?)|asp\b|move (my|the) car|(my|the) car (be )?(ok|okay|fine|safe)|park(ed)? (my|the) car|parking rules?|sweeper)/i.test(q);
 
 async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; /** Asked about that building in so many words ("will it flood here"), from its own page. */ about?: boolean; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
