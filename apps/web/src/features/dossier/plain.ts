@@ -17,16 +17,3 @@ export const STABILIZED_MEANS =
 /** Class C, in words, for the first time a report says it. */
 export const CLASS_C_MEANS =
   "Class C is the city's most serious kind, such as no heat, lead paint or a blocked fire exit.";
-
-/** A record lane in a sentence, in words: the agency named by what it does, not its initials (Karen round 29: "403 HPD complaints"). */
-export const LANE_WORDS: Record<string, string> = {
-  hpdviol: "housing code violations",
-  hpdcomp: "tenant complaints to the city's housing agency",
-  dobviol: "Buildings Department violations",
-  ecb: "Buildings Department tickets",
-  dobcomp: "complaints to the Buildings Department",
-  permits: "work permits",
-  filings: "plans filed for construction work",
-  // "161 311 requests" ran two numbers together (QA r60).
-  "311": "requests to 311",
-};

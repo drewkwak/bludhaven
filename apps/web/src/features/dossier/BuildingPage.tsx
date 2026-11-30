@@ -2,7 +2,6 @@
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
 import type { SubwayFacts } from "../../lib/subway";
-import { LANE_WORDS } from "./plain";
 import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
@@ -11,6 +10,7 @@ import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
 import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../lib/pub";
+import { plainCount, plainLane } from "./plainLanes";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
@@ -92,7 +92,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       if (!strong.size) strong = undefined;
     }
     return {
-      key: l.key, label: l.label, group: l.group, cells, ...(strong ? { strong } : {}),
+      key: l.key, label: plainLane(l.key, l.label), title: `${plainLane(l.key, l.label)} (${l.label} in the city's data)`, group: l.group, cells, ...(strong ? { strong } : {}),
       from: m ? Math.max(START, m.first ?? START) : null,
       recent: m ? laneSum(packed, end - 11, end) : null,
       total: m ? laneSum(packed, START, end) : null,
@@ -159,7 +159,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       {recent.length ? (
         <>
           In the twelve months to {monthLong(end)}, {recent.slice(0, 3).map((l, i, a) => (
-            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {LANE_WORDS[l.key] ?? l.label.toLowerCase()}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
+            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {plainCount(l.key, l.label, l.recent!)}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
           ))}{recent.length > 3 ? `, among ${recent.length} kinds of record` : ""}.
         </>
       ) : <>No housing or building records were filed here in the twelve months to {monthLong(end)}.</>}
@@ -243,7 +243,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>Tax lot {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
@@ -301,7 +301,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
                 Every record filed against this lot, one mark per month; taller means more, on a square-root scale so a single record still shows.
-                Brighter HPD marks are class C violations, the most serious kind (immediately hazardous); brighter rodent marks are visits that found rats. Hatching is before a source starts.
+                Brighter housing code marks are the most serious violations, the ones the city calls immediately hazardous (class C); brighter rat marks are inspections that found rats. Hatching is before a source starts.
                 {marks?.length ? " Dashed lines are recorded sales." : ""}
                 {notLoaded.length ? ` Not loaded in this build yet: ${notLoaded.join(", ")}.` : ""}
                 {" "}HPD is the city's housing agency and DOB its Department of Buildings; ECB violations are Buildings tickets judged at the city's hearings office.
@@ -373,8 +373,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           </Panel>}
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
-              caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
+              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
