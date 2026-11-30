@@ -62,7 +62,7 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, drawn }: {
+export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** The answer on its own (ADR 0029): no question chips and no Layers. */
   simple?: boolean;
@@ -76,6 +76,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
   run?: string;
+  /** Told when that question has done what it does here (opened a page, an answer, a note). */
+  onRan?: () => void;
   /** What a panel answer drew on the map (lib/answerMap), which the Measure chip names. */
   drawn?: string;
 }) {
@@ -158,7 +160,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
-    onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+    return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
   const submit = async (text: string, forceAsk = false) => {
@@ -451,7 +453,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!run || !places || ran.current) return;
     ran.current = true;
     setQ(run);
-    void submit(run);
+    void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;

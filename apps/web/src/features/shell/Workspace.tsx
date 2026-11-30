@@ -55,7 +55,7 @@ import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, n
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
-import { pageLoad } from "../../lib/pageLoad";
+import { isLeaving, pageLoad } from "../../lib/pageLoad";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
@@ -77,7 +77,7 @@ import { lowerName } from "../../lib/lowerName";
 import { AnswerHover, AnswerMap, paintOverDataset, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
-import { readHandoff, type Here } from "../../lib/handoff";
+import { readHandoff, VIA, type Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
 
@@ -121,7 +121,7 @@ function readTrail(q: string | undefined): Asked[] {
   }
 }
 
-export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
   const guideRef = useRef(false);
@@ -153,9 +153,21 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // building" typed on /b/{BBL} means that lot. It holds until another place is picked.
   const [here, setHere] = useState<Here | null>(null);
   const [handed, setHanded] = useState<string | undefined>(undefined);
+  // A search typed on a report arrives here first: "Searching…" covers the page, never the home guide,
+  // until the question has opened its page or its answer here (Andrew, Nov 30).
+  const [waiting, setWaiting] = useState(!!handoff);
+  const doneWaiting = useCallback(() => {
+    if (isLeaving()) return;
+    setWaiting(false);
+    const u = new URL(location.href);
+    if (u.searchParams.has(VIA)) {
+      u.searchParams.delete(VIA);
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    }
+  }, []);
   useEffect(() => {
     const h = readHandoff(location.hash);
-    if (!h) return;
+    if (!h) return doneWaiting();
     handing.current = true;
     history.replaceState(history.state, "", location.pathname + location.search);
     if (h.here) setHere(h.here);
@@ -515,7 +527,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
     const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
-    if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
+    // Returned, so a handed-over search keeps "Searching…" up until the building page is on its way.
+    if (p.bin) return bblForBin(boot, p.bin).then(open, toTract);
     toTract();
   };
   // A sentence with one address in it ("is 1 Stuyvesant Oval a good building?") that nothing local
@@ -530,7 +543,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     if (!hit || signal.aborted) return false;
     askCtl.current = null;
     trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined);
-    landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
+    void landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boot, routes, nav]);
@@ -853,7 +866,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
-  const guide = !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
+  const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   guideRef.current = guide;
   // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
   useEffect(() => {
@@ -865,13 +878,14 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
 
   return (
     <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+      {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? `Searching for “${handed}”…` : "Searching…"}</div> : null}
       {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
@@ -1108,6 +1122,7 @@ const s = stylex.create({
     transform: { default: "translateY(-200%)", ":focus-visible": "none" },
   },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
+  waiting: { position: "fixed", inset: 0, zIndex: 40, display: "grid", placeContent: "center", backgroundColor: color.void, color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
 

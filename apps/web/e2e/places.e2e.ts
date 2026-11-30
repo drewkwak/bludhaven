@@ -185,6 +185,9 @@ test("a question typed on a building page is about that building", async ({ page
   await box.press("Enter");
   await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/);
   expect(page.url()).not.toContain("#ask=");
+  // The "Searching…" cover is gone with its flag once the answer is up (Andrew, Nov 30: no flash of home).
+  expect(page.url()).not.toContain("via=");
+  await expect(page.getByRole("status").filter({ hasText: /^Searching/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
 });
 
