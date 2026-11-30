@@ -604,7 +604,14 @@ export { parkingQuestion };
  * route's own word test. The bar sends them to Ask whether or not the data is there, so a missing
  * set says so instead of opening a loosely related map.
  */
+/** "Is Bushwick safer than Greenpoint", "crime in A vs B": a neighborhood judgment asked of places side by side. */
+export const judgedCompare = (q: string) =>
+  /\b(vs\.?|versus|compared?)\b|\b(?:[a-z]+er|more [a-z]+|less [a-z]+) than\b/i.test(q) &&
+  /\b(safe\w*|dangerous|crime|crimes|shootings?|rats?|rodents?|nois\w*|loud\w*|quiet\w*)\b/i.test(q) &&
+  !/\b(rents?)\b/i.test(q) &&
+  !trendQuestion(q);
 const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) => unknown])[] = [
+  [["around", "acs"], judgedCompare],
   [["standouts"], strangeQuery],
   [["landlords"], landlordMeasure],
   [["rentstab"], stabQuery],
@@ -717,11 +724,12 @@ async function dropsCompared(q: string, query: Query, boot: Boot): Promise<boole
 async function whereInPlace(q: string, c: LocalCtx): Promise<string | undefined> {
   const i = q.lastIndexOf(", ");
   if (i < 0 || turnOf(q.slice(i + 2))?.kind !== "where") return undefined;
-  const r = await routeLocal(q.slice(0, i), c).catch(() => undefined);
-  const pv = r?.kind === "query" ? placeVerdictOf(r.query) : undefined;
+  const r = await localRoute(q.slice(0, i), c).catch(() => undefined);
+  // A judgment on one place (its neighborhoods and the city), or on several side by side.
+  const ids = r?.kind === "query" && r.query.op === "compare" ? (placeVerdictOf(r.query)?.ids ?? (r.query.entities.every((e) => e.kind === "nta") ? r.query.entities.map((e) => e.id) : [])) : [];
   const m = r?.kind === "query" ? r.query.measures[0] : undefined;
-  if (!pv?.ids.length || !m || !("dataset" in m) || m.dataset === "rent" || !c.boot.root.datasets[m.dataset]) return undefined;
-  const view = new URLSearchParams({ q, focus: `nta:${pv.ids.join("+")}`, level: "tract", layers: `${m.dataset},boro`, lens: "amount", ...(m.cat ? { cat: m.cat } : {}) });
+  if (!ids.length || !m || !("dataset" in m) || m.dataset === "rent" || !c.boot.root.datasets[m.dataset]) return undefined;
+  const view = new URLSearchParams({ q, focus: `nta:${ids.join("+")}`, level: "tract", layers: `${m.dataset},boro`, lens: "amount", ...(m.cat ? { cat: m.cat } : {}) });
   return `/?${view}`;
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {

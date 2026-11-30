@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { localRoute, type LocalCtx } from "../src/lib/askLocal";
+import { judgedCompare, localRoute, type LocalCtx } from "../src/lib/askLocal";
 
 // A judgment asked of two places ("is Bushwick vs Greenpoint safe", or the follow-up "compare to
 // Greenpoint") opens the side by side on that judgment's measures, and a "where" turn after a
@@ -84,4 +84,29 @@ test('a "where" turn after a judgment maps its measure by tract inside the place
   expect(u.searchParams.get("layers")).toBe("nypd,boro");
   expect(u.searchParams.get("cat")).toBe("felony");
   expect(u.searchParams.get("q")).toBe("is Bushwick safe, where exactly");
+});
+
+test('a "where" turn after a side by side maps its first measure across the places', async () => {
+  serve();
+  const r = await localRoute("is Bushwick vs Greenpoint safe, where exactly", ctx);
+  const u = new URL(r?.kind === "href" ? r.href : "/", "http://x");
+  expect(u.searchParams.get("focus")).toBe("nta:BK0401+BK0402+BK0101");
+  expect(u.searchParams.get("layers")).toBe("nypd,boro");
+});
+
+test("a judgment compared goes to the built-in answers, not the plain map compare", () => {
+  for (const q of [
+    "is Bushwick safer than Greenpoint",
+    "crime in Bushwick vs Greenpoint",
+    "rats in Astoria vs Bushwick",
+    "is Harlem noisier than Astoria",
+  ])
+    expect(judgedCompare(q)).toBe(true);
+  for (const q of [
+    "Bushwick vs Greenpoint",
+    "rent in Bushwick vs Greenpoint",
+    "is crime going up in Bushwick vs Greenpoint",
+    "is Bushwick safe",
+  ])
+    expect(judgedCompare(q)).toBe(false);
 });
