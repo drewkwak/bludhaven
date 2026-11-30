@@ -56,6 +56,16 @@ test("a building going up no taller than this one ranks low", () => {
   expect(p(30)).toBeGreaterThan(75);
 });
 
+test("a lower building next door doesn't say to check the light (QA re-test 52)", () => {
+  const body = (stories: number) =>
+    candidates(base({ planned: { stories, distM: 93, side: "north", status: "approved" } as HomeFacts["planned"] })).find(
+      (h) => h.key === "planned",
+    )!.body;
+  expect(body(4)).not.toContain("check what it would do");
+  expect(body(4)).toContain("lower than this building");
+  expect(body(30)).toContain("check what it would do to your light");
+});
+
 describe("the worst-buildings program", () => {
   const st = { aep: { start: "2024-01-31", status: "AEP Discharged", end: "2024-09-09" } };
   test("let out in the last few years: a headline that says so", () => {

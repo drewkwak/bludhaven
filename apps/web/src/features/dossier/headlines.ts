@@ -764,16 +764,22 @@ export function candidates(f: HomeFacts): Headline[] {
   // A tower going up next door.
   if (f.planned && f.planned.distM <= 250) {
     const p = f.planned;
+    const lower = lot.f != null && p.stories <= lot.f;
     out.push({
       key: "planned",
       tone: "typical",
       tag: "next door",
       title: `A ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
-      body: kind === "none" ? "Expect construction nearby." : "Expect construction nearby, and check what it would do to your light.",
+      body:
+        kind === "none"
+          ? "Expect construction nearby."
+          : lower
+            ? `Expect construction nearby. At ${count(p.stories)} stories it's lower than this building's ${count(lot.f!)}, so it's the noise more than the light.`
+            : "Expect construction nearby, and check what it would do to your light.",
       href: b("#sunlight"),
       go: "See what it would take",
       // No taller than this building: construction noise, not lost light (Lefrak's 4 stories next to its 16).
-      score: 86 - p.distM / 10 - (lot.f != null && p.stories <= lot.f ? 25 : 0),
+      score: 86 - p.distM / 10 - (lower ? 25 : 0),
     });
   }
 
