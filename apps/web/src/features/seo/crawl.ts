@@ -32,7 +32,7 @@ export function urlset(site: Site, urls: Loc[]) {
 }
 
 /** The pages that are not entities: the map, the directory, the catalog and the changelog. */
-export const STATIC_PAGES = ["/", "/places", "/catalog", "/changelog", "/privacy", "/park"];
+export const STATIC_PAGES = ["/", "/places", "/catalog", "/changelog", "/privacy"];
 
 /** The pipeline's sitemap shard list for building pages (buildings `files.sitemap` + "index.json"). */
 export interface BuildingShards {

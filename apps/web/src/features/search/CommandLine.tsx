@@ -38,6 +38,7 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -143,7 +144,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
-    ...(boot.root.datasets.asp ? [{ href: "/park", label: "Is my car OK here? (street cleaning)" }] : []),
+    ...(boot.root.datasets.asp ? [{ href: CURB_MAP_HREF, label: "Is my car OK here? (street cleaning)" }] : []),
     { href: "/places", label: "Every neighborhood and ZIP" },
     { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
   ];
@@ -163,6 +164,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     addRecent(text);
+    // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
+    // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
+    // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
+    if (boot.root.datasets.asp && parkingQuestion(text)) {
+      trackQuestion("parse", text);
+      setNote("Finding the spot…");
+      return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+    }
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
