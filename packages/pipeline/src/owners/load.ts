@@ -3,6 +3,7 @@ import { readdir } from "node:fs/promises";
 import { Duck, q } from "../duck";
 import { lotRaw } from "../buildings/pull";
 import { paths } from "../config";
+import { sqlNoOwner } from "./placeholder";
 import { RULES, type Contact, type LotFact } from "./resolve";
 
 export const ownersRaw = (...p: string[]) => paths.raw("owners", ...p);
@@ -16,7 +17,7 @@ export async function plutoFile() {
 
 export async function loadFacts(d: Duck, file: string) {
   const rows = await d.all<LotFact>(`SELECT ${bbl10("bbl")} bbl, nullif(upper(trim(address)), '') a, nullif(trim(zipcode), '') z,
-      nullif(upper(trim(ownername)), '') o, TRY_CAST(unitsres AS INT) u, CAST(TRY_CAST(landuse AS INT) AS VARCHAR) lu,
+      CASE WHEN NOT ${sqlNoOwner("ownername")} THEN upper(trim(ownername)) END o, TRY_CAST(unitsres AS INT) u, CAST(TRY_CAST(landuse AS INT) AS VARCHAR) lu,
       nullif(upper(trim(bldgclass)), '') c, TRY_CAST(longitude AS DOUBLE) lon, TRY_CAST(latitude AS DOUBLE) lat
     FROM read_csv(${q(file)}, header=true, all_varchar=true)
     QUALIFY row_number() OVER (PARTITION BY bbl ORDER BY address NULLS LAST) = 1`);
