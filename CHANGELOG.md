@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
+
+- When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
+- A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
+- Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+
 ## 2026-11-30 14:40 — Follow-ups compare, map and never dead-end
 
 - "Compare to Greenpoint" after "is Bushwick safe", "is Bushwick safer than Greenpoint" and "rats in Astoria vs Bushwick" open the side by side, led by the measures asked about (QA-282).

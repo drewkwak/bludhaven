@@ -621,16 +621,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             // A place known by its name ("dog parks near Stuyvesant Town"): its neighborhood, framed on the
             // map, so an answer Ask can't write (the daily limit, a subject the data lacks) still lands
             // somewhere, with the closest question about that neighborhood to click (QA-249).
-            const tail = !area(asked) && places ? trailingPlace(q) : undefined;
-            const index = tail ? await names.loadNames(boot).catch(() => undefined) : undefined;
-            const lead = index && tail ? names.findLeading(tail.name, index) : undefined;
+            // Named at the end, mid-sentence ("meeting a friend at Grand Central tonight, …"), or as the
+            // whole question ("Brooklyn Bridge"). A name that holds the area's ("Brooklyn Bridge" holds
+            // "Brooklyn") is the place meant, not the area (QA-275).
+            const tail = places ? trailingPlace(q) : undefined;
+            const index = places ? await names.loadNames(boot).catch(() => undefined) : undefined;
+            const whole = q.replace(/[?.!\s]+$/, "");
+            const found = index ? (tail ? names.findLeading(tail.name, index) : undefined) ?? names.namedPlaceOf(q, index) ?? (whole.split(/\s+/).length <= 4 ? names.findLeading(whole, index) : undefined) : undefined;
+            const hoodName = area(asked)?.toLowerCase();
+            const lead = found && (!hoodName || (found.name.length > hoodName.length && found.name.toLowerCase().includes(hoodName))) ? found : undefined;
             const tract = lead && places ? await names.tractOfName(lead.place, boot, places).catch(() => undefined) : undefined;
             const hoodId = tract ? places?.tract[tract]?.[1] : undefined;
             const hood = hoodId ? places?.nta[hoodId] : undefined;
             if (ctl.signal.aborted) return;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
-            const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            const place = (lead ? undefined : area(asked)) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
             // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
             const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
