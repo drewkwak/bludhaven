@@ -12,9 +12,9 @@ export interface Site {
 
 export const SITE_NAME = BRAND_NAME;
 /** The home page's own line: what the app is for, in the words the guide uses. */
-export const HOME_TITLE = "Check any building or neighborhood in New York City";
+export const HOME_TITLE = "New York City's public records, on one map";
 export const HOME_DESCRIPTION =
-  "Look up any address for what the city's own records say: violations, the landlord, rats, noise, crime, heat, flooding, sunlight, the subway and rent.";
+  "Look up any address, neighborhood or business, or ask in plain words. Violations, landlords, rent, crime, 311, rats, flooding, sunlight, live trains and parking rules from 400+ city datasets.";
 
 
 export function siteFrom(e: { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl: string): Site {
