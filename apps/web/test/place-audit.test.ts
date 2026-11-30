@@ -18,8 +18,8 @@ describe("place audit fixes", () => {
   test("a place with no rate per resident says why (cause J)", () => {
     expect(noRate("Central Park", ["MN6491"], acs)).toMatch(/^Few or no people live in Central Park/);
     expect(noRate("Tiny", ["BK0101"], acs)).toMatch(/^Only about 300 people live in Tiny/);
-    expect(noRate("Midtown", ["MN0502"], acs)).toMatch(/^Midtown has about 10 jobs for every resident/);
-    expect(noRate("Elsewhere", ["BK0102"], acs)).toMatch(/^There aren't records/);
+    expect(noRate("Midtown", ["MN0502"], acs)).toMatch(/^Midtown has about 10 jobs per resident/);
+    expect(noRate("Elsewhere", ["BK0102"], acs)).toMatch(/^No records for/);
   });
 
   test("percentile words never say 100% or 0% (cause D)", () => {
