@@ -493,6 +493,9 @@ export function inPage(bbl: string, hs: Headline[]): Headline[] {
   return hs.map((h) => (h.href.startsWith(self) ? { ...h, href: h.href.slice(self.length - 1) } : h));
 }
 
+/** Homes on one tax lot that make it a complex of many buildings, not one building. */
+const COMPLEX_HOMES = 1000;
+
 export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
@@ -568,6 +571,9 @@ export function candidates(f: HomeFacts): Headline[] {
     const stale = all && years.length === named.length && years.length > 0 && Math.max(...years) <= monthOf(end).year - OLD_RECORD_YEARS;
     // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
     const few = homes >= 200 && c * 200 < homes;
+    // A lot this big is a whole complex (Parkchester's condo lot: 3,857 homes in many buildings), so a
+    // count for the lot says it is for all of them, not for one building (home report audit, Nov 30).
+    const complex = !few && homes >= COMPLEX_HOMES;
     // How many for the building's size: a few open in a big building is routine, and the surprise
     // there is elsewhere; one in a small building, or many for the size, leads.
     const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
@@ -594,8 +600,8 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "hazard",
         tone: "worse",
         tag: "right now",
-        title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} violations are open in all.`,
+        title: few || complex ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : complex ? `The count is for every building on this tax lot, about 1 for every ${count(Math.max(1, Math.round(homes / c)))} homes, so check whether yours is one. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} violations are open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),

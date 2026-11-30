@@ -3,6 +3,7 @@
 // State Building And Home Repairs") or a map of the neighborhood around it.
 import type { Boot } from "./boot";
 import type { Places } from "./data";
+import { COMPLEXES } from "./complexes";
 import { findName, loadNames, looseName, lotOfName, normName, type NameIndex, type PlaceName } from "./namedPlaces";
 
 /** Short forms people type, as the names spell them out. */
@@ -38,6 +39,14 @@ export function buildingNamed(
   const key = normName(t);
   if (!key || neighborhoods.some((n) => normName(n) === key)) return undefined;
   const spelled = SHORT.reduce((s, [re, w]) => s.replace(re, w), key);
+  // A complex the name files don't carry by the name people use (lib/complexes), typo'd or not.
+  const words = key.split(" ");
+  for (const c of COMPLEXES)
+    for (const n of c.names) {
+      const ns = normName(n).split(" ");
+      if (ns.length === words.length && ns.every((w, i) => w === words[i] || editsBetween(words[i]!, w, slips(w)) <= slips(w)) && ns.some((w, i) => w === words[i]))
+        return { bbl: c.bbl, name: n };
+    }
   for (const q of new Set([key, spelled])) {
     const hit = asBuilding(findName(q, index) ?? looseName(q, index));
     if (hit) return hit;
