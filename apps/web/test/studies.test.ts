@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { STUDY_CARDS, studiesFor, studyAsked } from "../src/features/studies/cards";
+import { STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
+import { studyAsked } from "../src/features/studies/asked";
 import { STUDIES, studyOf, studyPath, type EventStudy, type MythStudy, type SeasonStudy } from "../src/features/studies/data.server";
 
 const ev = (slug: string) => studyOf(slug) as EventStudy;

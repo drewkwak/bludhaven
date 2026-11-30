@@ -29,7 +29,8 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
-import { studyAsked, studyHref } from "../studies/cards";
+import { studyHref } from "../studies/cards";
+import { studyAsked } from "../studies/asked";
 import { useCase } from "../../lib/casefile";
 import { openRailOn } from "../shell/railShut";
 
