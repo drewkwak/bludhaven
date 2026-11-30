@@ -21,6 +21,20 @@ export const STUDY_CARDS: StudyCard[] = [
     zip: ["11222"],
   },
   {
+    slug: "you-might-be-rent-stabilized",
+    title: "You might be rent-stabilized",
+    line: "Half the apartments in rental buildings built since 2005 are stabilized, mostly in new towers. Where stabilized homes came and went since 2007, and how to check yours.",
+    nta: ["QN0201", "BX0101", "BK0102", "BK0401", "BK0202", "MN0401", "MN0303", "MN0702", "MN0803", "MN0604"],
+    zip: [],
+  },
+  {
+    slug: "the-building-not-the-block",
+    title: "It's the building, not the block",
+    line: "2% of the city's rental buildings drew about 6 in 10 of its heat complaints in 2025, and the same buildings come back every winter. Why a building's record beats a neighborhood's name.",
+    nta: [],
+    zip: [],
+  },
+  {
     slug: "greenpoint-flood",
     title: "When the water comes: Greenpoint",
     line: "A flood simulation over every building: drag the storm tide up or switch to rain, and see when the water reaches your block, with the odds of each storm.",
