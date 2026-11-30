@@ -72,6 +72,8 @@ export default function Hologram(p: HologramProps) {
   const dots = useRef<SVGCircleElement[]>([]);
   const send = useRef<((m: In) => void) | null>(null);
   const sunSend = useRef<((m: SunMsg | BriefMsg) => void) | null>(null);
+  /** Where the page's brief goes: a worker of its own beside the drawing's, so working it out never freezes the drawing (QA-147). */
+  const briefSend = useRef<((m: BriefMsg) => void) | null>(null);
   const width = useRef(0);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
@@ -196,7 +198,22 @@ export default function Hologram(p: HologramProps) {
         wk.postMessage(init, [off]);
         send.current = (m) => wk.postMessage(m);
         sunSend.current = (m) => wk.postMessage(m);
-        stop = () => wk.terminate();
+        let bw: Worker | null = null;
+        briefSend.current = (m) => {
+          if (!bw) {
+            bw = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+            bw.onmessage = (e: MessageEvent<{ t: string; b?: SunBrief }>) => {
+              if (e.data.t === "brief" && e.data.b) gotBrief(e.data.b);
+            };
+            const { canvas: _, ...rest } = init;
+            bw.postMessage(rest satisfies Init);
+          }
+          bw.postMessage(m);
+        };
+        stop = () => {
+          wk.terminate();
+          bw?.terminate();
+        };
       } else {
         const [{ start }, { sunWork }] = await Promise.all([import("./loop"), import("./sunwork")]);
         if (dead) return;
@@ -304,6 +321,7 @@ export default function Hologram(p: HologramProps) {
 
   // The brief: once the model is up, the same wider ring, and one day worked out for the page.
   const briefDay = p.brief;
+  const briefSent = useRef(false);
   useEffect(() => {
     if (!info || !briefDay) return;
     let dead = false;
@@ -311,6 +329,11 @@ export default function Hologram(p: HologramProps) {
     void outer.current.then((cells) => {
       if (dead) return;
       const m = { t: "brief", day: briefDay, ...(p.briefSummer ? { summer: p.briefSummer } : {}) } as const;
+      if (briefSend.current) {
+        briefSend.current(briefSent.current ? m : { ...m, outer: cells });
+        briefSent.current = true;
+        return;
+      }
       sunSend.current?.(sent.current ? m : { ...m, outer: cells });
       sent.current = true;
     });
@@ -450,7 +473,7 @@ export default function Hologram(p: HologramProps) {
         )}
       </ol>
       {clickable && !drag.current ? (
-        <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
+        <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: tipAt[0] > width.current / 2 ? `translate(calc(${tipAt[0]}px - 100% - ${CLICK_SLOP * 4}px), ${tipAt[1]}px)` : `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
           {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
         </span>
       ) : null}
