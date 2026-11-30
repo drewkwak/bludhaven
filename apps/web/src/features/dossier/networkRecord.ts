@@ -63,3 +63,19 @@ export function portfolioVerdict(r: NetworkRecord, buildings: number): { head: s
   if (r.pct > 25) return { head: m.bld_pv_bit_better_head(), body: lower, bad: null };
   return { head: m.bld_pv_better_head(), body: lower, bad: false };
 }
+
+/**
+ * One building of a landlord's, in a line: its HPD violations over the record's three years and how
+ * its rate compares with the typical landlord's (the index's median rate per 100 homes).
+ */
+export function buildingLine(n: number, homes: number, median: number | null): { text: string; tone: "bad" | "good" | null; rate: number | null } {
+  if (n === 0) return { text: m.bld_bl_none(), tone: "good", rate: homes >= 3 ? 0 : null };
+  const what = m.bld_bl_count({ count: n, n: count(n) });
+  if (homes < 3) return { text: what, tone: null, rate: null };
+  const rate = (n / homes) * 100;
+  if (median == null || median <= 0) return { text: m.bld_bl_per100({ what, rate: per(rate) }), tone: null, rate };
+  const x = rate / median;
+  const text = x >= 1.5 ? m.bld_bl_times({ what, x: String(x >= 10 ? Math.round(x) : Number(x.toFixed(1))) })
+    : x >= 0.67 ? m.bld_bl_typical({ what }) : m.bld_bl_below({ what });
+  return { text, tone: x >= 3 ? "bad" : x < 0.67 ? "good" : null, rate };
+}
