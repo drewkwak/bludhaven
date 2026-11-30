@@ -5,6 +5,18 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 07:40 — "Near" a landmark goes to its neighborhood's answer
+
+- "Is it safe near the Empire State Building" gives Midtown's safety answer. The search box used to open the building's census tract under a map of complaints before Ask could read the question for the neighborhood (QA-220, QA-222).
+- Crime counts by type are whole numbers.
+- "Breukelen Houses" and "Queensbridge Houses" are read as the housing developments the place-name list calls "Breukelen" and "Queensbridge North Houses", never as auction houses. A last word that ends many names in the list ("Houses") may be left off or added, and the words before it may be a name or the start of one (QA-228).
+- A follow-up about crimes, murders or shootings in a place that spans several neighborhoods keeps all of them. "What sort of crimes in Bedford-Stuyvesant" counted only the West half while saying Bedford-Stuyvesant; it counts East too now, as the first answer did.
+
+## 2026-11-30 07:28 — Landmarks with more words after them, and counts where rates mislead
+
+- "Is it safe to walk around the Empire State Building at night" finds the building: the longest name at the start of the phrase wins, and the words after it ("at night", "safe at night") stay part of the question (QA-229).
+- "Rats near Grand Central" answers with a count. Where a rate per resident would mislead (a business district with about three jobs per resident), the answer gives the count over the last full year against every neighborhood's, instead of only explaining why there's no rate.
+
 ## 2026-11-30 07:16 — What kinds of crime, and where the murders were
 
 - "What sort of crimes in Bed-Stuy" lists the crimes reported there by type for the last full year, most first, with the change from the year before. Each type opens on the map.

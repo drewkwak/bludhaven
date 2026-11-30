@@ -55,6 +55,65 @@ export function findName(name: string, index: NameIndex, near?: readonly [number
 }
 
 /**
+ * The place a phrase starts with, and the words after it: "the Empire State Building at night" is
+ * the Empire State Building, with "at night" still part of the question (QA-229). The longest
+ * leading run of words that is a name wins, so no list of trailing words is needed.
+ */
+export function findLeading(phrase: string, index: NameIndex, near?: readonly [number, number]): { place: PlaceName; name: string; extra: string } | undefined {
+  const words = phrase.trim().split(/\s+/).filter(Boolean);
+  for (let n = words.length; n >= 1; n--) {
+    const name = words.slice(0, n).join(" ");
+    if (normName(name).replace(/[^A-Z]/g, "").length < 3) break;
+    const place = findName(name, index, near) ?? looseName(name, index, near);
+    if (place) return { place, name, extra: words.slice(n).join(" ") };
+  }
+  return undefined;
+}
+
+/**
+ * What the index's names share, read from the names themselves: the last words that end many of
+ * them ("Houses" ends hundreds of housing developments), and each name by its leading words and last word.
+ */
+interface NameShape { tails: Set<string>; leads: Map<string, string> }
+const shapes = new WeakMap<NameIndex, NameShape>();
+const TAIL_MIN = 20;
+function shapeOf(index: NameIndex): NameShape {
+  const known = shapes.get(index);
+  if (known) return known;
+  const ends = new Map<string, number>();
+  const leads = new Map<string, string>();
+  for (const key of index.keys()) {
+    const ws = key.split(" ");
+    if (ws.length > 1) ends.set(ws.at(-1)!, (ends.get(ws.at(-1)!) ?? 0) + 1);
+    // By its leading words and its last word: "QUEENSBRIDGE|HOUSES" is Queensbridge North Houses.
+    for (let n = 1; n < ws.length - 1; n++) {
+      const lead = `${ws.slice(0, n).join(" ")}|${ws.at(-1)}`;
+      if (!leads.has(lead)) leads.set(lead, key);
+    }
+  }
+  const shape = { tails: new Set([...ends].filter(([, c]) => c >= TAIL_MIN).map(([w]) => w)), leads };
+  shapes.set(index, shape);
+  return shape;
+}
+
+/**
+ * A name typed the everyday way: "Breukelen Houses" for the index's "Breukelen", "Queensbridge
+ * Houses" for "Queensbridge North Houses" (QA-228). The last word must be one that ends many names
+ * of the index, and the words before it a name or the start of one.
+ */
+export function looseName(name: string, index: NameIndex, near?: readonly [number, number]): PlaceName | undefined {
+  const ws = normName(name).split(" ");
+  if (ws.length < 2) return undefined;
+  const { tails, leads } = shapeOf(index);
+  if (!tails.has(ws.at(-1)!)) return undefined;
+  const head = ws.slice(0, -1).join(" ");
+  const exact = findName(head, index, near);
+  if (exact) return exact;
+  const key = leads.get(`${head}|${ws.at(-1)}`);
+  return key ? findName(key, index, near) : undefined;
+}
+
+/**
  * The text with every place name in it blanked, longest first, two words or more: a word inside a
  * place's name is part of that name, not a word of the question ("Breukelen Houses" is a NYCHA
  * development, never auction houses; QA-228).
@@ -65,7 +124,8 @@ export function withoutNames(text: string, index: NameIndex, longest = 6): strin
   for (let n = Math.min(longest, words.length); n >= 2; n--)
     for (let i = 0; i + n <= words.length; i++) {
       if (!keep.slice(i, i + n).every(Boolean)) continue;
-      if (index.has(normName(words.slice(i, i + n).join(" ")))) for (let j = i; j < i + n; j++) keep[j] = false;
+      const span = words.slice(i, i + n).join(" ");
+      if (index.has(normName(span)) || looseName(span, index)) for (let j = i; j < i + n; j++) keep[j] = false;
     }
   return words.filter((_, i) => keep[i]).join(" ");
 }

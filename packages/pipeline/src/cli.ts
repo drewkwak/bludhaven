@@ -41,6 +41,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:lotrecords": async () => (await import("./sets/lotrecords")).buildLotRecords({ full: args.includes("--full") }),
   "sets:businesses": async () => (await import("./sets/businesses")).buildBusinesses(),
   "sets:footprints": async () => (await import("./sets/footprints")).buildFootprints(),
+  "sets:broadband": async () => (await import("./sets/broadband")).buildBroadband({ accept: args.includes("--accept"), ...(args.includes("--from") ? { from: args[args.indexOf("--from") + 1] } : {}) }),
   "sets:planned": async () => (await import("./sets/planned")).buildPlanned(),
   "sets:asp": async () => (await import("./sets/asp")).buildAsp({ accept: args.includes("--accept"), csv: args.includes("--csv") ? args[args.indexOf("--csv") + 1] : undefined }),
   "sync:r2": async () => (await import("./publish/sync")).syncR2(args[0], args[1]),

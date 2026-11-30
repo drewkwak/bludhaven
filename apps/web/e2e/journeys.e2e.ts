@@ -2,7 +2,7 @@
 // After every step the URL, the command line, the chips and the side panel must describe the same
 // question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, offline, open } from "./helpers";
+import { commandLine, mapReady, offline, open, quiet } from "./helpers";
 
 const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
 const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
@@ -13,7 +13,7 @@ async function search(page: Page, text: string) {
   await commandLine(page).fill(text);
   await commandLine(page).press("Enter");
   await expect.poll(() => page.url()).not.toBe(before);
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
 }
 
 /** The command line shows the URL's question, and the panel never mentions a place it was told to forget. */
@@ -93,7 +93,7 @@ test("a late Ask answer never replaces a newer search", async ({ page }) => {
   release();
   // Give the answer every chance to land; it must not.
   await page.waitForTimeout(1500);
-  await page.waitForLoadState("networkidle");
+  await quiet(page);
   await agree(page, { q: "rent in astoria", panel: /Astoria/ });
   expect(params(page).get("layers")).toBeNull();
   await expect(page.getByRole("region", { name: "Answer" })).toBeHidden();

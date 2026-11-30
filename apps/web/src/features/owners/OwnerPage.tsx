@@ -15,6 +15,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { DossierPage, Empty, Facts, Section, pageStyles as ps } from "../dossier/Page";
 import { NY_DATE, prettyAddress, prettyOwner } from "../dossier/format";
 import type { NetworkView } from "../dossier/types";
+import { portfolioVerdict } from "../dossier/networkRecord";
 import { BORO_NAME, keyHeads, keyText, linkedBy, networkTitle } from "./words";
 
 const PAGE = 40;
@@ -39,13 +40,15 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   const cols = useMemo(() => f.keys.map((k, i) => ({ k, i })).filter(({ k }) => k.n >= 2 || k.k === "deed").slice(0, COLS), [f.keys]);
   const maxU = Math.max(1, ...f.lots.map((l) => l[2] ?? 0));
   const deeds = f.keys.some((k) => k.k === "deed");
+  const verdict = v.record ? portfolioVerdict(v.record, f.n) : null;
+  const worst = v.record?.worst ?? null;
 
   const lede = (
     <>
       <b {...stylex.props(ps.b)}>{count(f.n)}</b> tax lots with <b {...stylex.props(ps.b)}>{count(f.units)}</b> homes
       {where.length ? ` in ${where.length === 1 ? where[0] : `${where.slice(0, -1).join(", ")} and ${where[where.length - 1]}`}` : ""}
       {f.orgs.length > 1 ? <>, under <b {...stylex.props(ps.b)}>{count(f.orgs.length)}</b> owner names</> : null}.
-      {linked ? ` They are joined by ${linked}, on HPD registrations${deeds ? " and ACRIS deeds" : ""}.` : ""}
+      {linked ? ` City records tie them together: ${linked}${deeds ? ", on HPD registrations and ACRIS deeds" : ", on HPD registrations"}.` : ""}
       {biggest?.[2] ? ` The largest is ${prettyAddress(biggest[1]) ?? formatBbl(biggest[0])}, with ${count(biggest[2])} homes.` : ""}
     </>
   );
@@ -53,21 +56,56 @@ export function OwnerPage({ v }: { v: NetworkView }) {
   return (
     <DossierPage
       trail={[{ href: "/", label: "New York City" }, { label: "Owner networks" }, { label: title }]}
-      kind="Owner network" id={`network ${f.id}`} title={title}
-      where={f.office ? <span {...stylex.props(ps.dim)}>Named after the business address that links the most of its lots</span> : undefined}
+      kind="Landlord" id="" title={title}
       lede={lede}
       actions={<>
-        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
+        <a href={`/?net=${f.id}&q=${encodeURIComponent(`Every lot of ${title.replace(/^An /, "an ")}`)}`} {...stylex.props(ps.action)}>Show its lots on the map</a>
         <a href={CORRECTIONS} {...stylex.props(ps.action)} rel="noopener">Report a wrong link</a>
       </>}
       main={
         <>
+          {verdict ? (
+            // Answer first: how this landlord treats its buildings, in words a first-timer reads on a phone.
+            <section aria-label="Its record" {...stylex.props(s.verdict)}>
+              <h2 {...stylex.props(s.vHead, verdict.bad === true && s.vBad, verdict.bad === false && s.vGood)}>{verdict.head}</h2>
+              <p {...stylex.props(s.vBody)}>{verdict.body}</p>
+              {worst ? (
+                <p {...stylex.props(s.vBody)}>
+                  Its worst building is <a href={`/b/${worst.bbl}`} {...stylex.props(s.vA)}>{prettyAddress(worst.address) ?? formatBbl(worst.bbl)}</a>:{" "}
+                  {count(worst.violations)} {worst.violations === 1 ? "violation" : "violations"} in 3 years for {count(worst.homes)} {worst.homes === 1 ? "home" : "homes"}.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           <dl {...stylex.props(s.stats)}>
             {[[count(f.n), "tax lots"], [count(f.units), "homes"], [String(boros.length), boros.length === 1 ? "borough" : "boroughs"],
-              [count(f.orgs.length), f.orgs.length === 1 ? "owner name" : "owner names"], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), "linking keys"]].map(([n, k]) => (
+              [count(f.orgs.length), f.orgs.length === 1 ? "owner name" : "owner names"], [count(f.keys.filter((k) => k.n >= 2 || k.k === "deed").length), "links in city records"]].map(([n, k]) => (
               <div key={k} {...stylex.props(s.stat)}><dt {...stylex.props(s.statK)}>{k}</dt><dd {...stylex.props(s.statN)}>{n}</dd></div>
             ))}
           </dl>
+          {/* On a phone: its buildings as a plain list. The proof sheet needs a wide screen, and the
+              keys that join the lots are listed under "What links them". */}
+          <div {...stylex.props(s.phoneOnly)}>
+            <Section title="Its buildings" id="buildings" aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)}` : count(f.n)}>
+              <ol {...stylex.props(s.list)}>
+                {f.lots.slice(0, shown).map(([b, a, u, , org]) => (
+                  <li key={b} {...stylex.props(s.item)}>
+                    <a href={`/b/${b}`} {...stylex.props(s.itemA)}>
+                      <span {...stylex.props(s.itemMain)}>
+                        <span {...stylex.props(s.addr)}>{prettyAddress(a) ?? formatBbl(b)}</span>
+                        <span {...stylex.props(s.sub)}>{BORO_NAME[b[0]!]?.replace(/^the /, "")}{org >= 0 ? ` · ${prettyOwner(f.orgs[org]![0])}` : ""}</span>
+                      </span>
+                      <span {...stylex.props(s.itemN)}>{u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : "no homes"}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+              {shown < f.lots.length ? (
+                <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>Show {count(Math.min(PAGE * 5, f.lots.length - shown))} more</button>
+              ) : null}
+            </Section>
+          </div>
+          <div {...stylex.props(s.wideOnly)}>
           <Section title="Why these lots are one landlord" id="proof"
             aside={f.lots.length < f.n ? `largest ${count(f.lots.length)} of ${count(f.n)} lots` : `${count(f.n)} lots`}
             caption={`Each row is a lot and each column a key it shares with the others: a filled cell is a public record that says so${deeds ? ", an HPD registration or an ACRIS deed" : ", an HPD registration or PLUTO's owner of record"}. Officers are people who sign the registrations; their names, and business addresses that may be homes, are never shown.`}>
@@ -115,6 +153,7 @@ export function OwnerPage({ v }: { v: NetworkView }) {
               <button type="button" onClick={() => setShown((n) => n + PAGE * 5)} {...stylex.props(s.moreBtn)}>Show {count(Math.min(PAGE * 5, f.lots.length - shown))} more lots</button>
             ) : null}
           </Section>
+          </div>
         </>
       }
       side={
@@ -181,6 +220,20 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
 }
 
 const s = stylex.create({
+  verdict: { paddingBlock: "20px", borderBottom: `1px solid ${color.rule}`, display: "flex", flexDirection: "column", gap: "8px" },
+  vHead: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, letterSpacing: t.trackTitle },
+  vBad: { color: color.worse },
+  vGood: { color: color.better },
+  vBody: { margin: 0, fontSize: t.md, color: color.fg2, lineHeight: t.lh, maxWidth: "64ch" },
+  vA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
+  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
+  wideOnly: { display: { default: "block", [media.phone]: "none" } },
+  list: { listStyle: "none", margin: 0, padding: 0 },
+  item: { borderBottom: `1px solid ${color.rule}` },
+  itemA: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingBlock: "10px", minHeight: "44px",
+    color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  itemMain: { display: "flex", flexDirection: "column", minWidth: 0 },
+  itemN: { flexShrink: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   stats: { display: "grid", gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" }, gap: "16px",
     marginBlock: 0, paddingBlock: "20px", borderBottom: `1px solid ${color.rule}` },
   stat: { display: "flex", flexDirection: "column-reverse", gap: "2px", minWidth: 0 },

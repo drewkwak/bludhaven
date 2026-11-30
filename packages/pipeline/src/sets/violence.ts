@@ -20,6 +20,9 @@ export const VIOLENCE_SOURCES = {
   murders: { id: "qgea-i56i", name: "NYPD Complaint Data Historic" },
   murdersYtd: { id: "5uac-w243", name: "NYPD Complaint Data Current (Year To Date)" },
   shootings: { id: "5ucz-vwe8", name: "NYPD Shooting Incident Data (Historic)" },
+  // The archived copies still carry NYPD's own murder flag; they stop in early 2026.
+  shootingsFlag: { id: "833y-fsy8", name: "ARCHIVED NYPD Shooting Incident Data (Historic)" },
+  shootingsFlagYtd: { id: "98wc-x49t", name: "ARCHIVED NYPD Shooting Incident Data (Year To Date)" },
 } as const;
 
 export const MURDER_OFFENSE = "MURDER & NON-NEGL. MANSLAUGHTER";
@@ -39,10 +42,11 @@ const SHOOTING_WANT: Want = {
   lat: ["latitude"],
   lon: ["longitude"],
   pct: ["precinct"],
-  prem: ["location_desc", "loc_classfctn_desc"],
+  prem: ["location_desc"],
+  prem2: ["loc_classfctn_desc"],
   inout: ["loc_of_occur_desc"],
-  fatal: ["statistical_murder_flag"],
 };
+const FLAG_WANT: Want = { key: ["incident_key"], date: ["occur_date"], fatal: ["statistical_murder_flag"] };
 
 export interface Incident {
   /** murder or shooting. */
@@ -128,15 +132,54 @@ export function murderIncidents(rows: Row[]): Incident[] {
   return out;
 }
 
-/** Shooting rows (one per person shot) into one point per incident. */
-export function shootingIncidents(rows: Row[]): Incident[] {
+const day = (v: unknown) => str(v).match(/^\d{4}-\d\d-\d\d/)?.[0] ?? null;
+const dayNum = (d: string) => Date.parse(`${d}T00:00:00Z`) / 864e5;
+/** About 300 m, in degrees: a murder complaint this close to a shooting, the same day or the next, is that shooting. */
+const NEAR = 0.003;
+
+/**
+ * The shootings someone died in. NYPD's own murder flag decides wherever the archived files carry
+ * the incident (`flagged`: incident key -> fatal). The current file has no flag, so a newer shooting
+ * is fatal when a murder complaint was recorded within NEAR of it on the same day or the day after.
+ */
+export function fatalShootings(shots: Row[], murders: Row[], flagged: Map<string, boolean> = new Map()): Set<string> {
+  const byDay = new Map<number, [number, number][]>();
+  for (const r of murders) {
+    const d = day(r.date);
+    const p = lonLat(r.lat, r.lon);
+    if (!d || !p) continue;
+    const k = dayNum(d);
+    byDay.set(k, [...(byDay.get(k) ?? []), p]);
+  }
+  const out = new Set<string>();
+  for (const r of shots) {
+    const d = day(r.date);
+    const p = lonLat(r.lat, r.lon);
+    const k = str(r.key).trim();
+    if (!k) continue;
+    const known = flagged.get(k);
+    if (known !== undefined) {
+      if (known) out.add(k);
+      continue;
+    }
+    if (!d || !p) continue;
+    const near = [0, 1].some((off) =>
+      (byDay.get(dayNum(d) + off) ?? []).some((m) => Math.abs(m[0] - p[0]) < NEAR && Math.abs(m[1] - p[1]) < NEAR),
+    );
+    if (near) out.add(k);
+  }
+  return out;
+}
+
+/** Shooting rows (one per person shot) into one point per incident; `fatal` names the incidents someone died in. */
+export function shootingIncidents(rows: Row[], fatalKeys: Set<string> = new Set()): Incident[] {
   const by = new Map<string, { i: Incident; n: number }>();
   for (const r of rows) {
     const k = str(r.key).trim();
     const m = month(r.date);
     const p = lonLat(r.lat, r.lon);
     if (!k || !m || !p || Number(m.slice(0, 4)) < VIOLENCE_FROM) continue;
-    const fatal = /^(true|y|1)$/i.test(str(r.fatal).trim());
+    const fatal = fatalKeys.has(k) || /^(true|y|1)$/i.test(str(r.fatal).trim());
     const had = by.get(k);
     if (had) {
       had.n++;
@@ -152,7 +195,7 @@ export function shootingIncidents(rows: Row[]): Incident[] {
 
 function incident(t: Incident["t"], m: string, [x, y]: [number, number], r: Row): Incident {
   const pct = Number.parseInt(str(r.pct), 10);
-  const w = premise(r.prem);
+  const w = premise(r.prem) ?? premise(r.prem2);
   const io = inOut(r.inout);
   return { t, m, x, y, ...(pct > 0 ? { pct } : {}), ...(w ? { w } : {}), ...(io ? { io } : {}) };
 }
@@ -160,7 +203,7 @@ function incident(t: Incident["t"], m: string, [x, y]: [number, number], r: Row)
 export const VIOLENCE_EXPECT: Expectations = {
   murders: { range: [2_500, 8_000], why: "NYC has had about 300-500 murders a year since 2016" },
   shootings: { range: [8_000, 25_000], why: "about 750-1,900 shooting incidents a year since 2016" },
-  fatal_shootings: { range: [1_500, 5_000], why: "about a fifth of shooting incidents are fatal" },
+  fatal_shootings: { range: [1_200, 4_000], why: "about a fifth of shooting incidents are fatal (matched to murder complaints)" },
   placed_share: { range: [0.97, 1], why: "every published point should fall in a 2020 NTA" },
 };
 
@@ -200,7 +243,16 @@ export async function buildViolence(opts: { accept?: boolean } = {}) {
   const hist = await pull(VIOLENCE_SOURCES.murders.id, MURDER_WANT, murderWhere);
   const ytd = await pull(VIOLENCE_SOURCES.murdersYtd.id, MURDER_WANT, murderWhere);
   const shots = await pull(VIOLENCE_SOURCES.shootings.id, SHOOTING_WANT, (c) => `${c.date} >= ${since}`);
-  const incidents = [...murderIncidents([...hist.rows, ...ytd.rows]), ...shootingIncidents(shots.rows)].sort(
+  const flags = [
+    await pull(VIOLENCE_SOURCES.shootingsFlag.id, FLAG_WANT, (c) => `${c.date} >= ${since}`),
+    await pull(VIOLENCE_SOURCES.shootingsFlagYtd.id, FLAG_WANT, (c) => `${c.date} >= ${since}`),
+  ];
+  const flagged = new Map<string, boolean>();
+  for (const r of flags.flatMap((f) => f.rows)) {
+    const k = str(r.key).trim();
+    if (k) flagged.set(k, flagged.get(k) === true || /^(true|y|1)$/i.test(str(r.fatal).trim()));
+  }
+  const incidents = [...murderIncidents([...hist.rows, ...ytd.rows]), ...shootingIncidents(shots.rows, fatalShootings(shots.rows, [...hist.rows, ...ytd.rows], flagged))].sort(
     (a, b) => a.m.localeCompare(b.m) || a.t.localeCompare(b.t) || a.x - b.x,
   );
   await place(incidents);
@@ -220,6 +272,8 @@ export async function buildViolence(opts: { accept?: boolean } = {}) {
     [VIOLENCE_SOURCES.murders.id]: hist.stamp,
     [VIOLENCE_SOURCES.murdersYtd.id]: ytd.stamp,
     [VIOLENCE_SOURCES.shootings.id]: shots.stamp,
+    [VIOLENCE_SOURCES.shootingsFlag.id]: flags[0]!.stamp,
+    [VIOLENCE_SOURCES.shootingsFlagYtd.id]: flags[1]!.stamp,
   };
   const body = JSON.stringify({
     v: 1,
@@ -235,9 +289,9 @@ export async function buildViolence(opts: { accept?: boolean } = {}) {
       pct: "NYPD precinct",
       tract: "2020 census tract",
       nta: "2020 NTA",
-      w: "where: Street, Home, Public housing, Business, Park, Parking lot, Transit, Vehicle, Institution, Other",
+      w: "where: Street, Home, Public housing, Business, Park, Parking lot, Transit, Vehicle, Institution, Other; missing when NYPD recorded no place type",
       io: "inside | outside",
-      f: "1 when someone died in the shooting",
+      f: "1 when someone died: NYPD's murder flag where the archived files have it, else a murder complaint within about 300 m the same day or the next",
       v: "people shot, when more than one",
     },
     note: "A fatal shooting is usually also a murder: count one list at a time. No victim or suspect details.",

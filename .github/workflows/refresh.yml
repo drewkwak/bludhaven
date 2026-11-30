@@ -50,7 +50,9 @@ jobs:
   points:
     if: vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && !inputs.records_only
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # Pull (60 min) and rebuilding every cube (66 min) left the quality check 22 minutes before 150
+    # cut it off on Nov 30 (run 46403428140), and the warehouse wasn't saved.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

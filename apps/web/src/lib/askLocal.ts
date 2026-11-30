@@ -13,7 +13,7 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace } from "./parse";
-import { findName, loadNames, lotOfName, tractOfName } from "./namedPlaces";
+import { findLeading, findName, loadNames, lotOfName, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -651,26 +651,30 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   // name is also a building a route reads on its own ("is it safe near the Empire State Building",
   // QA-220/222: the safety answer for its neighborhood, not the building's tract profile).
   const tail = !around ? trailingPlace(q) : undefined;
-  const nearName = !!tail && new RegExp(`\\b(near|around|close to|next to|outside)\\s+(the\\s+)?${tail.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[?.!]*\\s*$`, "i").test(q);
+  const nearName = !!tail && tail.by !== "in";
   const named = unplaced || nearName ? tail : undefined;
-  if (named && /[a-z]{3}/i.test(named.rest)) {
-    const hood = await neighborhoodOfName(named.name, c).catch(() => undefined);
-    const again = hood ? await routeLocal(`${named.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
+  if (named) {
+    // The words after the name stay part of the question: "safe at night" (QA-229).
+    const at = await neighborhoodOfName(named.name, c).catch(() => undefined);
+    const ask = at && `${named.rest} ${at.extra}`.replace(/[?.!\s]+$/, "").trim();
+    const again = at && ask && /[a-z]{3}/i.test(ask) ? await routeLocal(`${ask} in ${at.hood}`, c).catch(() => undefined) : undefined;
     if (again) return again;
   }
   return r;
 }
 
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
-async function neighborhoodOfName(name: string, c: LocalCtx): Promise<string | undefined> {
+async function neighborhoodOfName(name: string, c: LocalCtx): Promise<{ hood: string; extra: string } | undefined> {
   const index = await loadNames(c.boot);
-  const p = index ? findName(name, index) : undefined;
+  const lead = index ? findLeading(name, index) : undefined;
+  const p = lead?.place;
   const geo = p ? await loadManifest(c.boot.root, c.boot.datasets, "geo") : undefined;
   if (!p || !geo) return undefined;
   const places = await loadPlaces(geo);
   const tract = await tractOfName(p, c.boot, places);
   const nta = tract ? places.tract[tract]?.[1] : undefined;
-  return nta ? places.nta[nta]?.[0] : undefined;
+  const hood = nta ? places.nta[nta]?.[0] : undefined;
+  return hood ? { hood, extra: lead!.extra } : undefined;
 }
 
 /** An address with the borough the question names right after it ("350 5th Ave, Manhattan"), when the address doesn't carry one. */

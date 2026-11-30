@@ -65,6 +65,15 @@ export interface BuildingView {
   subway?: import("../../lib/subway").SubwayFacts | null;
   /** Street cleaning on the curbs out front (asp set): the nearest blocks' sides and their signs. */
   asp?: import("../park/data.server").AspNear | null;
+  /** Internet on the lot's census block (broadband set) and the energy grade, in words (utilityWords.ts); only while shown. */
+  utilities?: {
+    internet: import("./utilityWords").InternetView | null;
+    energy: import("./utilityWords").EnergyView | null;
+    /** NYCHA homes: the city's free internet program is worth asking about. */
+    nycha: boolean;
+    /** Does anyone live here (housingKind is not "none")? */
+    homes: boolean;
+  } | null;
   /** The home report's candidates (headlines.ts), worked out on the server, and the basics row; the page adds sunlight and picks. */
   home?: {
     pool: import("./headlines").Headline[];
@@ -160,6 +169,8 @@ export interface NetworkView {
   city: string | null;
   /** Land, water and borough lines in the same frame, drawn from the map's borough tiles: always there when the map is. */
   ground: string | null;
+  /** Its housing-code record from the landlords index (ADR 0015), when the index has it. */
+  record?: NetworkRecord | null;
 }
 
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */

@@ -9,6 +9,7 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
+import { RouteBullets } from "../subway/RouteBullet";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -19,6 +20,9 @@ export interface Basics {
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
   sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
+  /** The best internet on the block and the energy grade (utilityWords.ts), each linking to the page's #utilities. */
+  internet?: { v: string; sub: string } | null;
+  energy?: { v: string; sub: string } | null;
 }
 
 /** Headlines before the phone's stage slot. */
@@ -76,6 +80,8 @@ export function HomeReport({
     basics.landlord
       ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
       : null,
+    basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
+    basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
   ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
   const list = (part: Headline[], from: number) =>
     part.length ? (
@@ -89,6 +95,12 @@ export function HomeReport({
               </span>
               <div {...stylex.props(s.body)}>
                 <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                {h.routes?.length ? (
+                  <>
+                    {" "}
+                    <RouteBullets routes={h.routes} />
+                  </>
+                ) : null}
                 <h3 {...stylex.props(s.title)}>{h.title}</h3>
                 <p {...stylex.props(s.p)}>{h.body}</p>
                 <a

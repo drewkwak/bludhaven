@@ -8,9 +8,11 @@ import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
-import { ntaRates } from "../../lib/placeFacts";
+import { ntaCounts, ntaRates } from "../../lib/placeFacts";
 import {
+  countStanding,
   noRate,
+  readCount,
   placeCall,
   placeReasons,
   PLACE_TOPICS,
@@ -61,7 +63,19 @@ export function PlaceVerdict({
       }),
     );
     const ok = reads.filter((x): x is NonNullable<typeof x> => !!x);
-    return { ms: ok.map((x) => x.read), period: ok[0]?.period, first: ok[0], acs };
+    // No fair rate per resident here (a business district): the counts, against every neighborhood's.
+    const counts = ok.length
+      ? []
+      : (
+          await Promise.all(
+            t.measures.map(async (m) => {
+              const c = await ntaCounts(boot, places, m).catch(() => null);
+              const r = c ? readCount(m.cat ? `${m.dataset}.${m.cat}` : m.dataset, m.words, c.by, ids) : undefined;
+              return r ? { ...r, period: c!.period } : undefined;
+            }),
+          )
+        ).filter((x): x is NonNullable<typeof x> => !!x);
+    return { ms: ok.map((x) => x.read), period: ok[0]?.period ?? counts[0]?.period, first: ok[0], acs, counts };
   }, [topic, ids.join("+")]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
   const base = ns[0]!.replace(/\s*\(.*\)$/, "");
@@ -98,6 +112,18 @@ export function PlaceVerdict({
       },
       { push: true },
     );
+  const goCount = (key: string) =>
+    nav(
+      {
+        layers: [key.split(".")[0] as LayerId, "boro"],
+        ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
+        level: "nta",
+        cat: key.split(".")[1],
+        query: undefined,
+        steps: [],
+      },
+      { push: true },
+    );
   return (
     <Answer
       label={t.label}
@@ -106,6 +132,10 @@ export function PlaceVerdict({
         call && d ? (
           <>
             {t.calls[call]}: {name} {many ? "have" : "has"} {placeReasons(d.ms)}.
+          </>
+        ) : d?.counts[0] ? (
+          <>
+            {name} had {count(d.counts[0].n)} {d.counts[0].words} in {d.period}, {countStanding(d.counts[0])}.
           </>
         ) : (
           `${t.label.replace(/^Is it/, `Is ${name}`)}?`
@@ -117,7 +147,7 @@ export function PlaceVerdict({
           : d === null
             ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
             : !d.ms.length
-              ? noRate(name, ids, d.acs)
+              ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
               : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
@@ -146,6 +176,32 @@ export function PlaceVerdict({
           <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and in the typical neighborhood">
             {d.ms.map((m) => (
               <Row key={m.key} m={m} go={go} />
+            ))}
+          </ol>
+        </>
+      ) : d?.counts.length ? (
+        <>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
+            <span />
+            <span {...stylex.props(s.hcol, st.end)}>Here</span>
+            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
+          </div>
+          <ol {...stylex.props(s.rows)} aria-label="Counts, here and in the typical neighborhood">
+            {d.counts.map((c) => (
+              <li key={c.key}>
+                <button type="button" onClick={() => goCount(c.key)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.who)}>
+                    <span {...stylex.props(s.name)}>{cap(c.words)}</span>
+                    <span {...stylex.props(s.sub)}>{countStanding(c)}</span>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val)}>{count(c.n)}</span>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val)}>{count(c.typical)}</span>
+                  </span>
+                </button>
+              </li>
             ))}
           </ol>
         </>

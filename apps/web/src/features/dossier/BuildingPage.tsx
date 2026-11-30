@@ -1,6 +1,7 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
+import { LANE_WORDS } from "./plain";
 import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
@@ -48,6 +49,7 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 // The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
+const Utilities = lazy(() => import("./Utilities").then((m) => ({ default: m.Utilities })));
 const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
@@ -64,6 +66,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
   // size in the phone's place, then moves there on a phone.
   const [phone, setPhone] = useState<boolean | null>(null);
+  /** The lot whose row is pointed at in Most active nearby or On this block: lit on the 3D view. */
+  const [mark, setMark] = useState<string | null>(null);
   useEffect(() => {
     const q = matchMedia(PHONE_Q);
     const f = () => setPhone(q.matches);
@@ -138,20 +142,23 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const stab = stabilized(lot);
   const watch = saleWatch(lot, end);
 
+  // An owner spelled "… L.L.C." already ends the sentence (QA r60: "L.L.C..").
+  const ownerDot = !!lot.o && !v.network && !(v.owner && v.owner.n > 1) && prettyOwner(lot.o).endsWith(".");
   const lede = (
     <>
       {kind || lot.y || lot.u != null ? (
         <>
           {lot.y ? `Built in ${lot.y}, ${article(kind ?? "building")}` : titleFirst(article(kind ?? "building"))}{" "}{kind ?? "building"}
-          {lot.u != null ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
+          {/* "An office building with 0 homes" says nothing (QA r60). */}
+          {lot.u ? <> with <b {...stylex.props(ps.b)}>{count(lot.u)}</b> {lot.u === 1 ? "home" : "homes"}</> : null}
           {lot.f ? ` on ${lot.f} ${lot.f === 1 ? "floor" : "floors"}` : ""}
-          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}.{" "}
+          {lot.o ? <>, owned by <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>{v.network ? `, part of a landlord network of ${lotsText(v.network.n)}` : v.owner && v.owner.n > 1 ? `, who owns ${count(v.owner.n - 1)} other ${v.owner.n - 1 === 1 ? "lot" : "lots"} in the city` : ""}</> : null}{ownerDot ? "" : "."}{" "}
         </>
       ) : null}
       {recent.length ? (
         <>
           In the twelve months to {monthLong(end)}, {recent.slice(0, 3).map((l, i, a) => (
-            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {l.label.toLowerCase().replace(/^hpd|^dob|^ecb/i, (x) => x.toUpperCase())}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
+            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {LANE_WORDS[l.key] ?? l.label.toLowerCase()}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
           ))}{recent.length > 3 ? `, among ${recent.length} kinds of record` : ""}.
         </>
       ) : <>No housing or building records were filed here in the twelve months to {monthLong(end)}.</>}
@@ -185,7 +192,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   ];
 
   const sunStage = (
-    <MapColumn stage={<StreetStage v={v} title={title} sun={sun} />}>
+    <MapColumn stage={<StreetStage v={v} title={title} sun={sun} mark={mark} />}>
       {sun.mode === "sun" ? (
         <Suspense fallback={null}>
           <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
@@ -220,7 +227,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       />
     );
 
-  const stage = <StreetStage v={v} title={title} sun={sun} />;
+  const stage = <StreetStage v={v} title={title} sun={sun} mark={mark} />;
   const sunPanel = sun.mode === "sun" ? (
     <Suspense fallback={null}>
       <SunPanel days={sun.days} chosen={sun.key} onDay={sun.setKey} minute={sun.minute} onMinute={sun.setMinute} d={sun.d}
@@ -235,7 +242,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>Tax lot {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
@@ -256,6 +263,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
@@ -363,12 +371,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
               caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              <LinkList onMark={setMark} rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), mark: b, label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
             <Panel title="On this block" aside={`block ${Number(v.bbl.slice(1, 6))}`} id="block">
-              <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
+              <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
           {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
@@ -524,7 +532,7 @@ const sameOwner = (a: string, b: string) => {
   return k(a) === k(b);
 };
 
-function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: SunState }) {
+function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; sun: SunState; mark: string | null }) {
   const net = v.network, own = !net && v.owner && v.owner.n > 1 ? v.owner : null;
   // A map that fails to draw leaves the stage empty with a note, never a broken image.
   const [failed, setFailed] = useState(false);
@@ -532,6 +540,9 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   // An error before hydration has no listener yet; read it off the element.
   useEffect(() => { const el = img.current; if (el?.complete && !el.naturalWidth) setFailed(true); }, []);
   const map = failed ? null : v.map;
+  // The pointed-at row's address, tagged over that building in the 3D view (QA r60).
+  const markRow = mark ? (v.around?.top.find((r) => r[0] === mark) ?? v.block?.find((r) => r[0] === mark)) : undefined;
+  const markName = markRow ? (prettyAddress(markRow[1]) ?? formatBbl(markRow[0])) : null;
   // The 3D view: wanted once the page is idle, or at once on intent (pointer or focus on the stage).
   const { lot } = v;
   const can3d = !!v.footprints && lot.lon != null && lot.lat != null;
@@ -634,7 +645,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
             onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset}
+            onTurned={setTurned} reset={reset} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
