@@ -198,7 +198,8 @@ export const Stage = forwardRef<StageApi, {
       const m = new RentMap({
         container: box.current,
         borough: tl("borough"),
-        ...(geo.tiles!.basemap ? { basemap: tl("basemap") } : {}),
+        // The live map asks for its cut of the basemap: only the layers it draws (tiles handler, MAP_LAYERS).
+        ...(geo.tiles!.basemap ? { basemap: (({ url, ...b }) => ({ ...b, url: url.replace(/\.mvt$/, ".map.mvt") }))(tl("basemap")) } : {}),
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
