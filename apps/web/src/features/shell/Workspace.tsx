@@ -178,12 +178,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
   const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && search.layers.join() === "rent,boro";
 
+  // The level the map is drawn at: a measure published by ZIP (311) is clicked as a ZIP, not as the
+  // tract the rent layer would use. Set below, once the measure's frame is known.
+  const shownLevel = useRef<string | undefined>(undefined);
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map", add = false, question?: Partial<ViewSearch>) => {
       if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
-        const key = `${r?.info.level ?? "tract"}:${id}`;
+        const key = `${shownLevel.current ?? r?.info.level ?? "tract"}:${id}`;
         const same = search.sel.filter((x) => x.split(":")[0] === key.split(":")[0]);
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
@@ -191,13 +194,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       // A searched tract is a new question: the view starts over at the tract level.
       if (question) nav({ ...question, level: "tract", sel: [`tract:${id}`] }, { push: true, fresh: true });
       else {
-        const lv = r?.info.level ?? "tract";
+        const lv = shownLevel.current ?? r?.info.level ?? "tract";
         // An open profile follows the selection: "this tract" is whichever tract is picked. Any other
         // panel answered a question about other places, so a click on the map moves the subject to
         // the clicked place and the panel goes with it, rather than describing something else.
         const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) }
           : search.query && how === "map" ? { query: undefined, q: undefined } : {};
-        nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
+        // The panel reads the place at the map's level, so a ZIP clicked on a ZIP map moves the view there.
+        const level = lv !== r?.info.level && (lv === "tract" || lv === "nta" || lv === "zip") ? { level: lv as "tract" | "nta" | "zip" } : {};
+        nav({ sel: [`${lv}:${id}`], ...level, ...follow }, { push: true });
       }
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
@@ -251,6 +256,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const evRaw = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
+  shownLevel.current = evFrame?.level ?? r?.info.level;
   const paint = search.query && !evRaw ? paintRaw : null;
   // A dataset asked beside rent ("rent and crime in Bushwick"): rent colors the map, the dataset's rings
   // sit on it, and the panel answers both, so its counts load too.
