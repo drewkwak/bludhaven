@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findName, indexNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
+import { findName, indexNames, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
 import { trailingPlace, unknownPlace, parseQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
@@ -77,5 +77,19 @@ describe("the place a question ends on", () => {
     for (const q of ["rats in the city", "rent in 2024", "noise in my area", "rats in nyc"])
       expect(trailingPlace(q)).toBeUndefined();
     expect(unknownPlace("rats in narnia", parseQuestion("rats in narnia", undefined))).toBe("narnia");
+  });
+});
+
+describe("a place's name beats a word inside it (QA-228)", () => {
+  const idx = indexNames([
+    { n: "Queensbridge Houses", k: "residential", x: -73.94, y: 40.756, s: "poi" },
+    { n: "Breukelen Houses", k: "residential", x: -73.89, y: 40.65, s: "poi" },
+    { n: "Grand Central Terminal", a: ["Grand Central"], k: "transport", x: -73.977, y: 40.753, s: "poi" },
+  ]);
+  test("blanks the names, longest first, and keeps the rest of the question", () => {
+    expect(withoutNames("Queensbridge Houses", idx)).toBe("");
+    expect(withoutNames("crime at Breukelen Houses", idx)).toBe("crime at");
+    expect(withoutNames("smoke shops near Grand Central", idx)).toBe("smoke shops near");
+    expect(withoutNames("auction houses in Queens", idx)).toBe("auction houses in Queens");
   });
 });

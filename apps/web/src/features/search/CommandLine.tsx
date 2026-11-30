@@ -273,8 +273,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const kind = await (async () => {
         const f = (await bizFiles.manifest())?.files;
         if (!f?.index || !f.kinds) return undefined;
-        const [{ kindAsked }, index] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index)]);
-        return kindAsked(text, index.kinds);
+        const [{ kindAsked }, index, names] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index), import("../../lib/namedPlaces")]);
+        // A place's name beats a kind word inside it: "Queensbridge Houses" is never auction houses (QA-228).
+        const nameIndex = await names.loadNames(boot).catch(() => undefined);
+        return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
       })().catch(() => undefined);
       if (kind) {
         trackQuestion("parse", text);

@@ -1,6 +1,7 @@
-// Places an answer is about, as dots (ADR 0030): the key that says what the dots are and what they
-// miss, with the area shading as an option, and the card a clicked dot opens. Loaded only with
-// such an answer, so none of it is in the map's first view.
+// Places an answer is about, as dots (ADR 0030): licensed businesses of a kind, or where murders
+// happened. The key says what the dots are and what they miss, with the area shading as an option,
+// and a clicked dot opens its card. Loaded only with such an answer, so none of it is in the map's
+// first view.
 import { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -27,7 +28,7 @@ export function Pins({
   onShade?: (on: boolean) => void;
   onClose: () => void;
 }) {
-  const row = pin ? v.rows[pin.i] : undefined;
+  const card = pin ? v.card(pin.i) : undefined;
   // Folded at first on a phone: open, the key covered most of the short map (QA-214). One press opens it.
   const [open, setOpen] = useState(() => typeof matchMedia !== "function" || !matchMedia("(max-width: 899.98px)").matches);
   return (
@@ -36,21 +37,21 @@ export function Pins({
         <div {...stylex.props(c.headRow)}>
           <span {...stylex.props(c.head)}>{v.label}</span>
           {/* The dots cover the city, so the count says so (QA-195), whatever place the map frames. */}
-          <span {...stylex.props(c.n)}>{n(v.rows.length)} citywide</span>
+          <span {...stylex.props(c.n)}>
+            {n(v.n)} {v.where}
+          </span>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(c.btn, c.fold)}>
             {open ? "Hide" : "Show"}
           </button>
         </div>
         {open ? (
           <>
-            <p {...stylex.props(c.line)}>
-              <i aria-hidden="true" {...stylex.props(c.dot, c.on)} /> License active{" "}
-              <span {...stylex.props(c.n)}>{n(v.active)}</span>
-            </p>
-            <p {...stylex.props(c.line)}>
-              <i aria-hidden="true" {...stylex.props(c.dot, c.off)} /> License lapsed{" "}
-              <span {...stylex.props(c.n)}>{n(v.rows.length - v.active)}</span>
-            </p>
+            {v.legend.map((l) => (
+              <p key={l.label} {...stylex.props(c.line)}>
+                <i aria-hidden="true" {...stylex.props(c.dot, l.on ? c.on : c.off)} /> {l.label}{" "}
+                <span {...stylex.props(c.n)}>{n(l.n)}</span>
+              </p>
+            ))}
             {v.gap ? <p {...stylex.props(c.note)}>{v.gap}</p> : null}
             {onShade ? (
               <label {...stylex.props(c.line, c.toggle)}>
@@ -58,34 +59,39 @@ export function Pins({
                 count
               </label>
             ) : null}
-            <p {...stylex.props(c.note)}>
-              Every business DCWP has licensed in this category, from the city's license records. Click a dot for its
-              card.
-            </p>
+            <p {...stylex.props(c.note)}>{v.note}</p>
           </>
         ) : null}
       </aside>
-      {pin && row ? (
+      {pin && card ? (
         <div
           role="dialog"
-          aria-label={row[1]}
+          aria-label={card.title}
           {...stylex.props(c.card)}
           style={{ left: pin.x, top: under ? pin.y + 30 : pin.y }}
         >
           <div {...stylex.props(c.cardHead)}>
-            <span {...stylex.props(c.head)}>{row[1]}</span>
+            <span {...stylex.props(c.head)}>{card.title}</span>
             <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(c.btn)}>
               Close
             </button>
           </div>
-          {row[2] ? <div {...stylex.props(c.line)}>{row[2]}</div> : null}
-          <div {...stylex.props(c.line)}>
-            <i aria-hidden="true" {...stylex.props(c.dot, row[5] ? c.on : c.off)} />
-            {v.label} license {row[5] ? "active" : "lapsed"}
-          </div>
-          <a href={`/biz/${encodeURIComponent(row[0])}`} {...stylex.props(c.line, c.a)}>
-            Licenses, inspections and complaints
-          </a>
+          {card.lines.map((l) => (
+            <div key={l} {...stylex.props(c.line)}>
+              {l}
+            </div>
+          ))}
+          {card.dot ? (
+            <div {...stylex.props(c.line)}>
+              <i aria-hidden="true" {...stylex.props(c.dot, card.dot.on ? c.on : c.off)} />
+              {card.dot.label}
+            </div>
+          ) : null}
+          {card.link ? (
+            <a href={card.link.href} {...stylex.props(c.line, c.a)}>
+              {card.link.label}
+            </a>
+          ) : null}
         </div>
       ) : null}
     </>

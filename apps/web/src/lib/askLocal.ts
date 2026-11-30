@@ -19,6 +19,7 @@ import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
+import { crimeKindsAsked, violenceAsked } from "./crime";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
@@ -237,6 +238,24 @@ export async function placeTrendQuery(q: string, c: { search: Pick<ViewSearch, "
     : here ? [here] : [];
   if (!entities.length) return undefined;
   return { op: "trend", entities, time: { kind: "series" }, norm: { kind: "raw" }, measures: [p.patch.cat ? { dataset: ds, cat: p.patch.cat } : { dataset: ds }] };
+}
+
+/**
+ * "What sort of crimes in Bed-Stuy" (the crimetypes set by offense) and "where did the murders
+ * happen in Bed-Stuy" (the violence set's murders and shootings, as dots): the neighborhood named, the one on screen for
+ * "here", or the city. A trend ("are murders going up") stays with the yearly counts.
+ */
+export async function crimeQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
+  const kinds = !!c.boot.root.datasets.crimetypes && crimeKindsAsked(q);
+  const violence = !kinds && !!c.boot.root.datasets.violence && !trendQuestion(q) ? violenceAsked(q) : undefined;
+  if (!kinds && !violence) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)) : undefined;
+  const here = !p?.place && /\b(my|our|this|here|near me|around me|nearby|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
+  const entities: EntityRef[] = p?.place?.kind === "nta" ? p.place.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id }))
+    : p?.place?.kind === "borough" ? [{ kind: "borough", id: p.place.id }]
+    : here?.kind === "nta" ? [here] : [{ kind: "city", id: "nyc" }];
+  return { op: "records", entities, time: { kind: "latest" }, norm: { kind: "raw" }, measures: [kinds ? { dataset: "crimetypes" } : { dataset: "violence", cat: violence }] };
 }
 
 /** "Is Bushwick safe?", "is Astoria noisy?": a neighborhood judgment, not a trend ("is crime going up") or a rank. */
@@ -529,6 +548,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["environment"], environmentQuery],
   [["trees"], shareQuery],
   [["precincts", "acs"], precinctQuery],
+  [["crimetypes"], crimeKindsAsked],
+  [["violence"], (q) => !!violenceAsked(q) && !trendQuestion(q)],
   [["rent", "dobbisjobs", "sales"], gentrifyQuery],
   [["rent", "nypd"], affordableQuery],
   [["acs", "nypd"], safetyQuery],
@@ -622,7 +643,12 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   }
   // "Is it safe near Grand Central": a place known by its name, read the same way, for the
   // neighborhood it is in (QA-132). A name no list knows is left as it was.
-  const named = unplaced && !around ? trailingPlace(q) : undefined;
+  // "Near" a name always means the area around it, as near an address does (QA-221), even when the
+  // name is also a building a route reads on its own ("is it safe near the Empire State Building",
+  // QA-220/222: the safety answer for its neighborhood, not the building's tract profile).
+  const tail = !around ? trailingPlace(q) : undefined;
+  const nearName = !!tail && new RegExp(`\\b(near|around|close to|next to|outside)\\s+(the\\s+)?${tail.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[?.!]*\\s*$`, "i").test(q);
+  const named = unplaced || nearName ? tail : undefined;
   if (named && /[a-z]{3}/i.test(named.rest)) {
     const hood = await neighborhoodOfName(named.name, c).catch(() => undefined);
     const again = hood ? await routeLocal(`${named.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
@@ -772,6 +798,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (shq) return { kind: "query", query: shq };
   const pq = c.boot.root.datasets.precincts && c.boot.root.datasets.acs ? precinctQuery(q) : undefined;
   if (pq) return { kind: "query", query: pq };
+  const crq = await crimeQuery(q, c).catch(() => undefined);
+  if (crq) return { kind: "query", query: crq };
   const gq = c.boot.root.datasets.rent ? gentrifyQuery(q) : undefined;
   if (gq) return { kind: "query", query: gq };
   const aq = c.boot.root.datasets.rent ? affordableQuery(q) : undefined;
