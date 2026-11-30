@@ -56,9 +56,19 @@ export const text = (v: unknown, max: number) => {
   return s ? s.slice(0, max) : null;
 };
 
-/** Title case for lists that shout ("FORT WASHINGTON LIBRARY"); mixed-case names are left alone. */
+/**
+ * Title case for lists that shout ("FORT WASHINGTON LIBRARY"); mixed-case names are left alone, and
+ * an abbreviation in parentheses ("(SNFL)") keeps its capitals.
+ */
 export function tidyName(s: string): string {
   if (s !== s.toUpperCase()) return s;
+  return s
+    .split(/(\([A-Z0-9]{2,6}\))/)
+    .map((part, i) => (i % 2 ? part : titleCase(part)))
+    .join("");
+}
+
+function titleCase(s: string): string {
   return s
     .toLowerCase()
     .replace(/\b([a-z])/g, (c) => c.toUpperCase())

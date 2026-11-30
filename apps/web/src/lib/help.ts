@@ -42,10 +42,10 @@ export interface HelpPoint {
   small: boolean;
 }
 
-/** "Open now · until 5 PM", "Closed now · opens Tue 8:30 AM", "Open 24 hours", "Hours: call ahead". */
+/** "Open now · until 5 PM", "Closed now · opens Tue 8:30 AM", "Open 24 hours", "Hours not listed". */
 export function helpText(s: HelpState, at: HelpTime): string {
   if (s.s === "always") return "Open 24 hours";
-  if (s.s === "unknown") return "Hours: call ahead";
+  if (s.s === "unknown") return "Hours not listed";
   if (s.s === "open") return `Open now${s.what ? ` (${s.what.toLowerCase()})` : ""} · until ${clock(s.until)}`;
   if (!s.opens) return "Closed now";
   const o = s.opens;

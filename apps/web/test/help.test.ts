@@ -72,7 +72,7 @@ test("points: help rows numbered after the restrooms, with state in words", () =
   expect(helpText({ s: "closed", opens: { days: 3, dow: 4, min: 510, what: "Pantry" } }, at)).toBe(
     "Closed now · opens Thu 8:30 AM (pantry)",
   );
-  expect(helpText({ s: "unknown" }, at)).toBe("Hours: call ahead");
+  expect(helpText({ s: "unknown" }, at)).toBe("Hours not listed");
   expect(helpText({ s: "closed", opens: { days: 9, dow: 3, min: 600, what: null } }, at)).toBe(
     "Closed now · opens Wed Dec 10, 10 AM",
   );

@@ -63,6 +63,7 @@ test("helpers", () => {
   expect(phoneOf("")).toBeNull();
   expect(scheduleOf("Call for hours")).toBeNull();
   expect(tidyName("Crotona SNAP Center")).toBe("Crotona SNAP Center");
+  expect(tidyName("STAVROS NIARCHOS FOUNDATION LIBRARY (SNFL)")).toBe("Stavros Niarchos Foundation Library (SNFL)");
 });
 
 test("the set indexes kinds, subs and sources, sorted by kind then name", () => {

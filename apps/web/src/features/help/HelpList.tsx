@@ -78,7 +78,9 @@ export default function HelpList({
                     />
                     <span>{p.sub}</span>
                     <span aria-hidden="true">·</span>
-                    <span {...stylex.props(p.tone === 0 ? s.open : p.tone === 1 ? s.unsure : null)}>{p.state}</span>
+                    <span {...stylex.props(p.tone === 0 ? s.open : p.state.endsWith("call ahead") ? s.unsure : null)}>
+                      {p.state}
+                    </span>
                   </span>
                 </button>
               </li>
