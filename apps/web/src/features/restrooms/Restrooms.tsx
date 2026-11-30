@@ -32,8 +32,8 @@ export interface RestroomMap {
 }
 
 /** A list older than this is called out as possibly out of date. */
-const STALE_DAYS = 120;
-const CITY_LIST = "https://data.cityofnewyork.us/d/i7jb-7jku";
+export const STALE_DAYS = 120;
+export const CITY_LIST = "https://data.cityofnewyork.us/d/i7jb-7jku";
 
 let pending: Promise<RestroomSet | undefined> | undefined;
 /** The set, read once per page load. */
@@ -61,7 +61,7 @@ function Sheet({ children }: { children: ReactNode }) {
   return phone ? createPortal(children, document.body) : <>{children}</>;
 }
 
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -69,7 +69,17 @@ const day = (iso: string) =>
     timeZone: "UTC",
   });
 
-export function Restrooms({ boot, m, under }: { boot: Boot; m: RestroomMap; under: boolean }) {
+export function Restrooms({
+  boot,
+  m,
+  under,
+  keyless = false,
+}: {
+  boot: Boot;
+  m: RestroomMap;
+  under: boolean;
+  keyless?: boolean;
+}) {
   const [set, setSet] = useState<RestroomSet | null | undefined>(undefined);
   const picked = usePickedRestroom();
   const now = useNyNow();
@@ -117,38 +127,41 @@ export function Restrooms({ boot, m, under }: { boot: Boot; m: RestroomMap; unde
   const stale = set ? (Date.now() - Date.parse(`${set.as_of}T12:00:00Z`)) / 86_400_000 > STALE_DAYS : false;
   return (
     <>
-      <aside aria-label="Public restrooms" {...stylex.props(k.key, under && k.keyUnder, !!row && k.keyBehind)}>
-        <div {...stylex.props(k.head)}>
-          <span {...stylex.props(k.title)}>Public restrooms</span>
-          {set ? <span {...stylex.props(k.n, k.wide)}>{set.rows.length.toLocaleString("en-US")}</span> : null}
-          {/* A phone's map is short: one line, the rest is a tap away. */}
-          {set ? <span {...stylex.props(k.n, k.narrow)}>{counts[0]!.toLocaleString("en-US")} open now</span> : null}
-        </div>
-        {set === null ? (
-          <p {...stylex.props(k.note)}>The restroom list didn't load. Try again in a minute.</p>
-        ) : !set ? (
-          <p {...stylex.props(k.note)}>Loading…</p>
-        ) : (
-          <>
-            <ul {...stylex.props(k.tones)}>
-              {(["Open now", "Can't tell", "Closed now", "Listed closed"] as const).map((label, i) => (
-                <li key={label} {...stylex.props(k.tone)}>
-                  <i aria-hidden="true" {...stylex.props(k.dot, DOT[i])} />
-                  {label}
-                  <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString("en-US")}</span>
-                </li>
-              ))}
-            </ul>
-            <p {...stylex.props(k.note, k.noteKey)}>
-              <a href={CITY_LIST} target="_blank" rel="noopener" {...stylex.props(k.a)}>
-                City list
-              </a>
-              , {day(set.as_of)}
-              {stale ? ". May be out of date" : ""}. Hours as posted.
-            </p>
-          </>
-        )}
-      </aside>
+      {/* With the layer on alone the side panel (RestroomList) is the key, so the map stays clear. */}
+      {keyless ? null : (
+        <aside aria-label="Public restrooms" {...stylex.props(k.key, under && k.keyUnder, !!row && k.keyBehind)}>
+          <div {...stylex.props(k.head)}>
+            <span {...stylex.props(k.title)}>Public restrooms</span>
+            {set ? <span {...stylex.props(k.n, k.wide)}>{set.rows.length.toLocaleString("en-US")}</span> : null}
+            {/* A phone's map is short: one line, the rest is a tap away. */}
+            {set ? <span {...stylex.props(k.n, k.narrow)}>{counts[0]!.toLocaleString("en-US")} open now</span> : null}
+          </div>
+          {set === null ? (
+            <p {...stylex.props(k.note)}>The restroom list didn't load. Try again in a minute.</p>
+          ) : !set ? (
+            <p {...stylex.props(k.note)}>Loading…</p>
+          ) : (
+            <>
+              <ul {...stylex.props(k.tones)}>
+                {(["Open now", "Can't tell", "Closed now", "Listed closed"] as const).map((label, i) => (
+                  <li key={label} {...stylex.props(k.tone)}>
+                    <i aria-hidden="true" {...stylex.props(k.dot, DOT[i])} />
+                    {label}
+                    <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString("en-US")}</span>
+                  </li>
+                ))}
+              </ul>
+              <p {...stylex.props(k.note, k.noteKey)}>
+                <a href={CITY_LIST} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+                  City list
+                </a>
+                , {day(set.as_of)}
+                {stale ? ". May be out of date" : ""}. Hours as posted.
+              </p>
+            </>
+          )}
+        </aside>
+      )}
       {row && at ? (
         <Sheet>
           <div role="dialog" aria-label={row[2]} {...stylex.props(k.card)}>
