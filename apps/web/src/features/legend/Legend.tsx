@@ -31,7 +31,9 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
-export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false }: {
+export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false, stack }: {
+  /** Stacked measures on one map, in chip order: what each look (color, dots, outline) means. */
+  stack?: { no: number; text: string; color: string }[];
   r: Resolved; fr: Frame | undefined; search: ViewSearch; nav: Nav; rent: DatasetManifest; keys?: LegendKey[]; neutral?: boolean; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerMap): its title and unit, then its classes or the rings key. */
   paint?: AnswerPaint | null;
@@ -43,6 +45,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
+  const dots = enc === "dots" ? encoding?.dots : undefined;
   const fade = enc === "fade" && !eventFrame;
   const [open, setOpen] = useState(false);
   const details = useDetails(!!eventFrame);
@@ -168,11 +171,12 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </span>
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+              : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
               : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
               : `Count per ${per}, ${eventFrame.period}${simple ? ". Lighter is more" : '. Add "rent" to your question to see rent with it'}`}
           </span>
         </div>
-        <div {...stylex.props(s.ramp)}>
+        {dots ? null : <div {...stylex.props(s.ramp)}>
           <Bars areas={hex ? hex.classes : shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
@@ -183,7 +187,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           {breaks.map((b, i) => (
             <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
-        </div>
+        </div>}
         <div {...stylex.props(s.src)}>
           {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
         </div>
@@ -207,7 +211,16 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <b {...stylex.props(s.b)}>{neutralText?.title ?? "NYCHA developments"}</b>
           <span {...stylex.props(s.sub)}>{neutralText?.sub ?? "Tracts are left uncolored until you ask about a measure, such as \"rent around it\""}</span>
         </div>
-        <div />
+        {stack ? (
+          <ol {...stylex.props(s.stack)}>
+            {stack.map((x) => (
+              <li key={x.no} {...stylex.props(s.stackRow)}>
+                <span {...stylex.props(s.stackNo)} style={{ borderColor: x.color }}>{x.no}</span>
+                {x.text}
+              </li>
+            ))}
+          </ol>
+        ) : <div />}
         <div />
         <div {...stylex.props(s.keys)}>
           {keys.map((k) => (
@@ -327,6 +340,9 @@ const s = stylex.create({
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg },
   sub: { color: color.fg2, fontSize: t.md, display: { default: "block", [media.phone]: "none" } },
+  stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
+  stackRow: { display: "flex", alignItems: "center", gap: "6px" },
+  stackNo: { display: "inline-grid", placeItems: "center", width: "20px", height: "20px", borderWidth: "2px", borderStyle: "solid", borderRadius: "50%", fontSize: t.xs, color: color.fg, lineHeight: 1, flexShrink: 0 },
   ramp: { position: "relative", height: "44px" },
   bars: { display: "flex", height: "12px", alignItems: "flex-end" },
   barCell: { height: "100%", display: "flex", alignItems: "flex-end", paddingInline: "1px" },

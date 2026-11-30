@@ -14,6 +14,7 @@ import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
@@ -421,6 +422,9 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
  * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
  * and the panel under it sets the day and the clock.
  */
+/** media.phone's query, for script (StyleX consts are compiled away). */
+const PHONE_Q = "(max-width: 899.98px)";
+
 function useSun() {
   const [mode, setMode] = useState<"3d" | "plan" | "sun">("3d");
   const [days] = useState(() => sunDays());
@@ -452,7 +456,8 @@ function useSun() {
     setKey("dec");
     setPlans(withPlans);
     setAim(withPlans ? "loss" : "sun");
-    document.getElementById("stage")?.scrollIntoView({ block: "nearest" });
+    // On a phone the stage goes to the top, so the floors' sun under it shows too.
+    document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" });
   };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
   useEffect(() => {
@@ -465,6 +470,8 @@ function useSun() {
   return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open };
 }
 type SunState = ReturnType<typeof useSun>;
+
+const PHONE = "(max-width: 899.98px)";
 
 /** The stage: the street map, the network or owner over it, and the key. */
 /** Two spellings of one owner ("EXAMPLE OWNER LLC" and "Example Owner, L.L.C."). */
@@ -499,6 +506,17 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   const show3d = want && ok3d !== false && mode !== "plan";
   const on3d = ok3d === true && mode !== "plan";
   const intent = can3d && !want ? () => setWant(true) : undefined;
+  // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
+  const [card, setCard] = useState<"open" | "shut" | null>(null);
+  const cardEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (card !== "open" || !matchMedia(PHONE).matches) return;
+    // On a phone a tap outside it, or a scroll, folds it again.
+    const away = (e: PointerEvent) => { if (!cardEl.current?.contains(e.target as Node)) setCard("shut"); };
+    const fold = () => setCard("shut");
+    const t = setTimeout(() => { document.addEventListener("pointerdown", away); addEventListener("scroll", fold, { passive: true, once: true }); }, 0);
+    return () => { clearTimeout(t); document.removeEventListener("pointerdown", away); removeEventListener("scroll", fold); };
+  }, [card]);
   return (
     <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
@@ -506,8 +524,16 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
-        <div {...stylex.props(s.over)}>
-          <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span><span>{lotsText((net ?? own)!.n)}</span></div>
+        <>
+        {/* On a phone the card would cover the whole map: it starts as one line to tap open, with a close. */}
+        <button type="button" aria-expanded={false} onClick={() => setCard("open")}
+          {...stylex.props(s.overTab, card === "open" ? s.gone : card === "shut" ? s.shown : s.phoneOnly)}>
+          {net ? "Landlord network" : "Same owner"} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
+        </button>
+        <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : card === "shut" ? s.gone : s.notPhone)}>
+          <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span>
+            <span {...stylex.props(s.overR)}>{lotsText((net ?? own)!.n)}
+              <button type="button" aria-label={`Close ${net ? "Landlord network" : "Same owner"}`} onClick={() => setCard("shut")} {...stylex.props(s.overX)}>×</button></span></div>
           {net ? (
             <>
               <p {...stylex.props(s.overP)}>
@@ -541,6 +567,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
             <p {...stylex.props(s.overP)}><b {...stylex.props(ps.b)}>{prettyOwner(own!.name)}</b> owns {count(own!.units)} {own!.units === 1 ? "home" : "homes"} on {lotsText(own!.n)} in the city.</p>
           )}
         </div>
+        </>
       ) : null}
       {show3d && lot.lon != null && lot.lat != null ? (
         <Suspense fallback={null}>
@@ -698,16 +725,30 @@ const s = stylex.create({
   factsCap: { marginTop: "10px", marginBottom: 0, paddingBottom: "16px", paddingInline: "24px", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
   map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
-  over: { position: "absolute", left: "16px", top: "16px", width: "300px", maxWidth: "calc(100% - 32px)", paddingBlock: "12px", paddingInline: "14px",
-    zIndex: 2, backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
+  // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
+  over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },
+    width: { default: "300px", [media.phone]: "auto" }, maxWidth: "calc(100% - 16px)", maxHeight: { default: null, [media.phone]: "calc(100% - 16px)" }, overflowY: "auto",
+    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
   ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
-  overK: { display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg3 },
+  overK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
+  overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
+  overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, ":hover": color.fg }, font: "inherit", fontSize: t.md,
+    cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
+    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, alignItems: "center", gap: "6px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  shown: { display: "inline-flex" },
+  gone: { display: "none" },
+  block: { display: "block" },
+  phoneOnly: { display: { default: "none", [media.phone]: "inline-flex" } },
+  notPhone: { display: { default: "block", [media.phone]: "none" } },
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
   via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
-  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2,
+  legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
+    display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
     backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
@@ -727,7 +768,7 @@ const s = stylex.create({
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
-  intent: { position: "absolute", inset: 0 },
+  intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd },
   views: { position: "absolute", right: "14px", top: "12px", display: "flex", zIndex: 1, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },

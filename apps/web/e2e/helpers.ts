@@ -25,4 +25,4 @@ export async function mapReady(page: Page) {
 export const commandLine = (page: Page) => page.getByRole("combobox", { name: "Ask about any place or dataset" });
 
 /** Masks for text that changes from run to run (the times casefile steps were taken). */
-export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Casefile" })];
+export const volatile = (page: Page) => [page.getByRole("navigation", { name: "Layers" })];

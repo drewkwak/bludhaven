@@ -14,7 +14,13 @@ export type MythStudy = {
   figureNote: string;
   title: string;
   lede: string;
-  claims: { claim: string; verdict: Verdict; answer: string; evidence: string }[];
+  claims: {
+    claim: string;
+    verdict: Verdict;
+    answer: string;
+    evidence: string;
+    see?: { href: string; label: string };
+  }[];
   /** The place against every other neighborhood: its value, the typical one, and its rank (1 = most). */
   measures: {
     title: string;
@@ -84,6 +90,7 @@ export const MYTH_STUDIES: MythStudy[] = [
         answer:
           "Not the groundwater, which nobody drinks: the floods. 19% of Greenpoint's homes are inside FEMA's 100-year flood zone, against 4% of the city's. Along the creek, flood water can carry overflow sewage. If you rent a basement or ground floor near the water, this is the risk to plan for.",
         evidence: "FEMA flood hazard map, homes from PLUTO.",
+        see: { href: "/s/greenpoint-flood", label: "Watch the water rise, building by building" },
       },
     ],
     measures: {

@@ -57,6 +57,11 @@ export function MythPage({ st }: { st: MythStudy }) {
                 </div>
                 <p {...stylex.props(s.body)}>{c.answer}</p>
                 <p {...stylex.props(s.small3)}>{c.evidence}</p>
+                {c.see ? (
+                  <a href={c.see.href} {...stylex.props(x.see)}>
+                    {c.see.label}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -220,4 +225,5 @@ const x = stylex.create({
     fontSize: t.sm,
     lineHeight: t.lhLede,
   },
+  see: { color: color.ice, fontSize: t.sm },
 });

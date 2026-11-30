@@ -213,6 +213,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:subway; else echo "subway: Mondays only"; fi
+      - name: Sales and mortgages
+        # ACRIS deeds and mortgages since 2003 per lot (sets/lotdeeds.ts). Pulls what was recorded since
+        # the warehouse's newest document every run; publishes weekly.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:lotdeeds
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |
