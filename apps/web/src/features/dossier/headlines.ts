@@ -151,6 +151,8 @@ export interface HomeFacts {
 export interface LotStatus {
   energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null };
   landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
+  /** What people call a residential complex (Stuyvesant Town), from the city's CommonPlace file. */
+  named?: { name?: string | null };
   vacate?: {
     open?: number;
     open_units?: number;

@@ -17,7 +17,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
 import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
-import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
+import { femaOf, femaText, floodLede, safer, stormOf, stormText, type Flood } from "./flood";
 import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
@@ -435,7 +435,7 @@ function FloodFirst({ x }: { x: CompareEntity }) {
   return (
     <section {...stylex.props(s.sec)} aria-label="Flood risk">
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Flood risk</h2><span {...stylex.props(s.secUnit)}>FEMA and city flood maps</span></div>
-      <p {...stylex.props(s.lede, s.ledeTight)}>{rows.map((r) => r.tx.head).join(". ")}.</p>
+      <p {...stylex.props(s.lede, s.ledeTight)}>{floodLede(x.near!.flood!)}</p>
       {rows.map((r) => (
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>

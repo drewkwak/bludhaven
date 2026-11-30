@@ -23,7 +23,7 @@ import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
-import { buildingTitle, headerNames } from "./meta";
+import { buildingTitle, headerNames, lotName } from "./meta";
 import { lastBedbug, openCounts, partialSale, rodents, sales, stabilized, type openViolations, youngPeak } from "./card";
 import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
@@ -115,7 +115,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const typed = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
   // An official landmark goes by its name ("Empire State Building"), not its tax-lot address (QA-206);
   // the address the person typed, or the lot's, sits under it.
-  const named = v.status?.landmark?.landmark?.trim() || undefined;
+  const named = lotName(v.status);
   const { title, under } = headerNames(named, typed, listedAs);
   // The lot's other addresses, never the one the header already names (title or tax-lot listing).
   const shown = [title, typed ?? "", listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
