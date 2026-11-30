@@ -153,10 +153,10 @@ const s = stylex.create({
   dot: { flex: "none", width: space.s2, height: space.s2, borderRadius: "50%", backgroundColor: color.rule },
   v: { fontSize: t.sm, lineHeight: t.lh, color: color.fg, overflowWrap: "anywhere" },
   vQuiet: { color: color.fg2 },
+  // The tabs wrap to a second row on a narrow phone rather than scroll sideways.
   tabs: {
     display: "flex",
-    overflowX: "auto",
-    scrollbarWidth: "none",
+    flexWrap: "wrap",
     paddingInline: space.s3,
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
