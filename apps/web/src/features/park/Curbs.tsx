@@ -298,9 +298,9 @@ function CurbKey({
   };
   return (
     <>
-      {/* A phone's map is short: the time buttons and the colors say it; Near me is in the top bar. */}
+      {/* On a phone the key is one line of colors, since nothing else on the map says what they mean; Near me is in the top bar. */}
       <div {...stylex.props(k.head, k.wideOnly)}>
-        <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
+        <span {...stylex.props(k.title, k.titleKey)}>Street cleaning · can I park here?</span>
       </div>
       <ul {...stylex.props(k.tones)}>
         {(later ? TONES_LATER : TONES).map(([tn, label, short]) => (
@@ -497,7 +497,7 @@ const k = stylex.create({
     overflowY: "auto",
     backgroundColor: color.panel,
     border: `1px solid ${color.rule2}`,
-    paddingBlock: space.s3,
+    paddingBlock: { default: space.s3, [media.phone]: space.s2 },
     paddingInline: space.s3,
     fontSize: t.sm,
     color: color.fg,
@@ -516,6 +516,8 @@ const k = stylex.create({
   boxSheetUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: 0 } },
   wideOnly: { display: { default: null, [media.phone]: "none" } },
   phoneOnly: { display: { default: "none", [media.phone]: "inline" } },
+  // The same size as the subway and camera keys' lines beside it on a phone.
+  titleKey: { fontSize: { default: t.md, [media.phone]: t.sm }, fontWeight: { default: t.w600, [media.phone]: t.w500 } },
   boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
   head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
   chip: {

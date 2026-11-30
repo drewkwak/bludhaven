@@ -111,6 +111,9 @@ export function BusinessSuggest({
   useEffect(() => {
     let live = true;
     setClosed(false);
+    // Nothing chosen for the new text until its own search says so: Enter right after a keystroke
+    // never opens the business chosen for the text before it ("Empire" chose a contractor; QA-292).
+    setActive(nPlacesRef.current ? 0 : -1);
     if (q.trim().length < 3) {
       setHits([]);
       return;
