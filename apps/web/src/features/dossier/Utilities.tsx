@@ -6,7 +6,7 @@ import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
-import { asOfWords, byProvider, shareWords, speed, type EnergyView, type InternetView } from "./utilityWords";
+import { asOfWords, byProvider, shareWords, speed, techLabel, type EnergyView, type InternetView } from "./utilityWords";
 
 const FCC_MAP = "https://broadbandmap.fcc.gov/home";
 const LL84 = "https://data.cityofnewyork.us/d/5zyy-y8am";
@@ -49,7 +49,7 @@ export function Utilities({
                     <span {...stylex.props(s.name)}>{p.brand}</span>
                     {p.techs.map((r) => (
                       <span key={r.tech} {...stylex.props(s.d)}>
-                        {r.tech} {speed(r.down)} / {speed(r.up)}, {shareWords(r.pct)}
+                        {techLabel(r.tech)} · up to {speed(r.down)} · {shareWords(r.pct)}
                       </span>
                     ))}
                   </li>
@@ -62,7 +62,7 @@ export function Utilities({
                 </p>
               ) : null}
               <p {...stylex.props(s.cap)}>
-                As providers report it to the FCC{when ? `, ${when}` : ""}. Advertised top speeds, by block. Check your address on the{" "}
+                As providers report it to the FCC{when ? `, ${when}` : ""}. Fastest advertised download, by block. Check your address on the{" "}
                 <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                   FCC's map
                 </a>{" "}
@@ -109,7 +109,7 @@ export function Utilities({
       <p {...stylex.props(s.cap)}>
         Source:{" "}
         <a href={LL84} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
-          NYC energy and water benchmarking (Local Law 84)
+          NYC building energy reports
         </a>
         . Whole-building data, not your bill.
       </p>

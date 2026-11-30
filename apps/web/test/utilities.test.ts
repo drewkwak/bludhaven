@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   brandWord,
+  techLabel,
   energyCell,
   energyView,
   internetCell,
@@ -54,6 +55,12 @@ describe("internet on the block", () => {
     expect(internetCell(v)).toEqual({ v: "Varies by building", sub: "home internet on this block" });
     expect(internetCell(null)).toEqual({ v: "Not on FCC map", sub: "home internet" });
     expect(internetCell(internetView({ as_of: null, offers: [] }))?.v).toBe("Not on FCC map");
+  });
+
+  test("technology in plain words", () => {
+    expect(techLabel("fixed wireless")).toBe("Wireless");
+    expect(techLabel("fiber")).toBe("Fiber");
+    expect(internetCell(internetView({ as_of: null, offers: [["Starry", 70, 300, 100, 100]] }))?.v).toBe("Wireless · up to 300 Mbps");
   });
 
   test("brands lose their company suffix", () => {

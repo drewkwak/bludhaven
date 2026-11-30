@@ -27,6 +27,11 @@ export function techWord(code: number): TechWord {
   if (code === 10) return "DSL";
   return "other";
 }
+/** The technology as a renter would say it ("fixed wireless" is the FCC's term for 5G home internet). */
+export function techLabel(t: TechWord) {
+  return t === "fixed wireless" ? "Wireless" : t === "DSL" ? "DSL" : t === "other" ? "Other" : cap(t);
+}
+
 /** Better technology first: fiber, then cable, fixed wireless, DSL. */
 const TECH_RANK: Record<TechWord, number> = { fiber: 0, cable: 1, "fixed wireless": 2, DSL: 3, other: 4 };
 
@@ -153,7 +158,7 @@ export function internetCell(v: InternetView | null) {
   if (!v || !v.rows.length) return { v: "Not on FCC map", sub: "home internet" };
   if (!v.best) return { v: "Varies by building", sub: "home internet on this block" };
   return {
-    v: `${v.best.tech === "DSL" ? "DSL" : cap(v.best.tech)} · up to ${speed(v.best.down)}`,
+    v: `${techLabel(v.best.tech)} · up to ${speed(v.best.down)}`,
     sub: v.near ? "best home internet nearby" : "best home internet on this block",
   };
 }
