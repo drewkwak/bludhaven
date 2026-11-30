@@ -227,3 +227,24 @@ describe("lotstatus", () => {
     }
   });
 });
+
+test("certificates of occupancy: legal homes sum each building's latest certificate", () => {
+  const f = factsOf(
+    STATUS_SOURCES.find((s) => s.key === "cofo")!,
+    [
+      { bbl: "1009720001", bin: "1", issued: "2015-01-01T00:00:00.000", units: "100", type: "A1", kind: "Final" },
+      { bbl: "1009720001", bin: "1", issued: "2021-02-19T00:00:00.000", units: "110", type: "A1", kind: "Temporary" },
+      { bbl: "1009720001", bin: "2", issued: "2018-01-01T00:00:00.000", units: "300", type: "A1", kind: "Final" },
+      { bbl: "1009720001", bin: "3", issued: "2019-01-01T00:00:00.000", type: "A2", kind: "Final" },
+    ],
+    new Map(),
+  );
+  expect(f.get("1009720001")).toEqual({
+    issued: "2021-02-19",
+    units: 410,
+    buildings: 3,
+    type: "A1",
+    kind: "Temporary",
+    count: 4,
+  });
+});

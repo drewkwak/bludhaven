@@ -491,19 +491,29 @@ export const STATUS_SOURCES: StatusSource[] = [
     where: (c) => `${c.issued} IS NOT NULL`,
     reduce: (rows) => {
       const r = latest(rows, (x) => day(x.issued));
-      return r
-        ? {
-            issued: day(r.issued),
-            units: num(r.units),
-            type: text(r.type, 30),
-            kind: text(r.kind, 30),
-            count: rows.length,
-          }
-        : null;
+      if (!r) return null;
+      // A lot with several buildings (Stuyvesant Town) has a certificate per building: the legal
+      // homes are each building's latest certificate, summed, not the latest certificate alone.
+      const per = new Map<string, Row>();
+      for (const x of rows) {
+        const k = str(x.bin) || "?";
+        const was = per.get(k);
+        if (!was || str(day(x.issued)) > str(day(was.issued))) per.set(k, x);
+      }
+      const counted = [...per.values()].filter((x) => num(x.units) !== null);
+      return {
+        issued: day(r.issued),
+        units: counted.length ? counted.reduce((n, x) => n + num(x.units)!, 0) : null,
+        buildings: per.size,
+        type: text(r.type, 30),
+        kind: text(r.kind, 30),
+        count: rows.length,
+      };
     },
     fields: {
       issued: "latest certificate of occupancy",
-      units: "legal dwelling units on it",
+      units: "legal dwelling units: each building's latest certificate, summed over the lot's buildings",
+      buildings: "buildings (BINs) with a certificate on record",
       type: "job type (NB new building, A1 major alteration)",
       kind: "final or temporary",
       count: "certificates on record",
