@@ -34,6 +34,8 @@ export type MythStudy = {
     /** extra, when given, fills the third column in place of the rank. */
     rows: { label: string; place: number; typical: number; unit: string; rank?: number; of?: number; extra?: string; note: string }[];
   };
+  /** A link under the lede and in Next, such as the address lookup. */
+  lookup?: { href: string; label: string };
   /** What it means where you live: who it applies to, what it means, and what to do. */
   blocks: { title: string; body: string; rows: { where: string; share: string; means: string; todo: string; see?: { href: string; label: string } }[] };
   history?: { title: string; rows: { when: string; what: string }[] };

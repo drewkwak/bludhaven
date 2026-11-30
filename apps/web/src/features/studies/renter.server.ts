@@ -45,7 +45,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         claim: "Once an apartment is stabilized, it stays stabilized.",
         verdict: "partly true",
         answer:
-          "Since the 2019 rent law closed the old ways out (a high rent on vacancy, a high income), this is close to true for most apartments. The exception is apartments stabilized only by a tax break: of 373 buildings built from 1974 to 2004 that listed 20 or more in 2007, 54 (6,467 apartments) listed none by 2024.",
+          "Since the 2019 rent law closed the old ways out (a high rent on vacancy, a high income), this is close to true for most apartments. The exception is apartments stabilized only by a tax break: of 373 buildings built from 1974 to 2004 that listed 20 or more in 2007, 54 (6,467 apartments) listed none by 2024; 16 of them, about 800 apartments, still listed some in 2019.",
         evidence:
           "DOF tax bills 2007 and 2024; the Housing Stability and Tenant Protection Act of 2019. The bills don't say why a count fell; an expiring tax break is one common reason, a condo conversion another.",
       },
@@ -59,7 +59,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "Long Island City-Hunters Point",
           place: 43.0,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 35,
           of: 197,
@@ -68,7 +68,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "Mott Haven-Port Morris",
           place: 42.2,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 36,
           of: 197,
@@ -77,17 +77,17 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "Williamsburg",
           place: 39.9,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 39,
           of: 197,
           note: "5,450 to 13,780; 62% in buildings built since 2005",
         },
-        { label: "Bushwick (West)", place: 37.8, typical: 21.5, unit: "%", rank: 41, of: 197, note: "7,058 to 9,056" },
+        { label: "Bushwick (West)", place: 37.8, typical: 21.46, unit: "%", rank: 41, of: 197, note: "7,058 to 9,056" },
         {
           label: "Chelsea-Hudson Yards",
           place: 33.4,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 53,
           of: 197,
@@ -96,17 +96,17 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "Downtown Brooklyn-DUMBO-Boerum Hill",
           place: 31.1,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 62,
           of: 197,
           note: "2,090 to 9,074; 78% in buildings built since 2005",
         },
-        { label: "East Village", place: 23.0, typical: 21.5, unit: "%", rank: 89, of: 197, note: "12,786 to 9,274" },
+        { label: "East Village", place: 23.0, typical: 21.46, unit: "%", rank: 89, of: 197, note: "12,786 to 9,274" },
         {
           label: "Upper West Side (Central)",
           place: 21.3,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 102,
           of: 197,
@@ -115,7 +115,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "Upper East Side-Yorkville",
           place: 14.3,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 132,
           of: 197,
@@ -124,7 +124,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         {
           label: "East Midtown-Turtle Bay",
           place: 10.1,
-          typical: 21.5,
+          typical: 21.46,
           unit: "%",
           rank: 146,
           of: 197,
@@ -132,6 +132,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         },
       ],
     },
+    lookup: { href: "/", label: "Look up your building" },
     blocks: {
       title: "What it means for you",
       body: "Stabilization caps your rent increase at each renewal at the rate the city's Rent Guidelines Board sets each year, and gives you the right to renew. Most apartments in buildings with 6 or more homes built before 1974 are covered unless they were deregulated before 2019. Newer buildings are covered usually only if they took a tax break such as 421-a.",
@@ -251,7 +252,7 @@ export const RENTER_STUDIES: MythStudy[] = [
     ],
     measures: {
       title: "The same pattern in five busy rental neighborhoods, and one where it is spread out",
-      body: "For each place, the share of 2025 heat complaints that came from its top 2% of buildings, the share of its apartments those buildings hold, and (None) the share of its apartments in buildings with no heat complaint all year. The note gives complaints per 1,000 homes. Across 178 neighborhoods the top 2% drew from 23% to 97%, 61% in the median one. The pattern is weakest where complaints are highest: in 53 neighborhoods, Crown Heights and much of the Bronx and Upper Manhattan among them, the top 2% drew under half.",
+      body: "For each place, the share of 2025 heat complaints that came from its top 2% of buildings, the share of its apartments those buildings hold, and (None) the share of its apartments in buildings with no heat complaint all year. The note gives complaints per 1,000 homes. Across 178 neighborhoods the top 2% drew from 23% to 97%, 61% in the median one. The pattern is weakest where complaints are highest: in 53 neighborhoods, Crown Heights (South) and much of the Bronx and Upper Manhattan among them, the top 2% drew under half.",
       rowHead: "Place",
       cols: ["Top 2% drew", "Their homes", "None"],
       rows: [
@@ -263,7 +264,7 @@ export const RENTER_STUDIES: MythStudy[] = [
           extra: "54%",
           note: "172,543 buildings with 3 or more homes; 102 complaints per 1,000 homes",
         },
-        { label: "Upper West Side", place: 59.6, typical: 5.5, unit: "%", extra: "65%", note: "46 per 1,000 homes" },
+        { label: "Upper West Side", place: 59.6, typical: 5.48, unit: "%", extra: "65%", note: "46 per 1,000 homes" },
         { label: "Williamsburg", place: 57.8, typical: 5.2, unit: "%", extra: "66%", note: "49 per 1,000 homes" },
         {
           label: "Midtown East",
@@ -285,6 +286,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         },
       ],
     },
+    lookup: { href: "/", label: "Look up your building" },
     blocks: {
       title: "What it means for you",
       body: "The best predictor of next winter is the building's last two years. Every building page here shows its complaints to HPD, the city's housing agency, by month.",
@@ -318,7 +320,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         },
       ],
     },
-    sure: "Every heat complaint the city received is counted, so nothing here is a sample. Checked against NYC Open Data directly: the top 2% of buildings by complaints (3,451) drew 61% of all 315,142 heat complaints received in 2025, close to the 64% here, which leaves out complaints that name no building.",
+    sure: "Every heat complaint that names a building, 93% of the city's total, is counted, so nothing here is a sample. Checked against NYC Open Data directly: the top 2% of buildings by complaints (3,451) drew 61% of all 315,142 heat complaints received in 2025, close to the 64% here, which leaves out complaints that name no building.",
     notShown:
       "A complaint is a tenant's report, not proof the heat was off, and some tenants call more readily than others. One tenant who calls many times can put a building near the top: the counts are complaints, not callers. Calendar years split the heat season, which runs October to May. Big buildings draw more complaints just by size, which is why the table shows how many homes the top 2% hold. Co-op and condo owners may call HPD less than renters.",
     method: [
