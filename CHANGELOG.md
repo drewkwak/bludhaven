@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 11:30 — Building and neighborhood facts, checked against the city
+
+- A transfer for $1,000 or less is never "this building sold for $0"; in a co-op or condo the report card's sale is "Last apartment sale", not the building's deed; "$1000k" reads "$1M".
+- Open violations count real conditions only: registration orders (class I) are noted beside them, not added in.
+- "No complaints or violations in the last year" now also needs no buildings-department complaints or ECB violations.
+- Arrests NYPD records at the station house no longer pile up in the station's tract: a spot counts at most 300 a year in its neighborhood, the rest in the city total.
+- Neighborhood pages say "Problems reported to HPD" (the count is problems, not complaints), give the same rent percentile in both places, and name the rent's dollars.
 ## 2026-11-30 11:25 — Winter sun at the top of the home report
 
 - Every building page opens its report with one short line, "Winter sun: ~9 h top floor · ~7½ h ground", and a "Sun by floor →" link into the Sunlight view on Dec 21, on desktop and phone.

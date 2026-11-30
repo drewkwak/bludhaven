@@ -80,6 +80,11 @@ export interface PointSource {
   whole?: boolean;
   /** Pull each year one month at a time (sources too large to group a year at once). */
   chunk?: "month";
+  /**
+   * A fixed yearly line for one spot, in place of the flood rule's 5x the 99.9th percentile: for a
+   * source whose 99.9th percentile is itself the flood (NYPD records arrests at the station house).
+   */
+  floodLine?: number;
 }
 
 /** NYPD offense types (ofns_desc, cut to 30 characters by NYPD) in plain words. */
@@ -302,6 +307,11 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "arrest_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction", "9": "Unknown", "(null)": "Unknown" },
+    // NYPD records many arrests at the station house: in 2025, 14 of the 15 busiest spots were within
+    // 60 m of their precinct's station (Pct 44's 1,565 made a Bronx tract "4th in felony arrests"),
+    // and spots of 300+ held 40% of all arrests. Their 99.9th percentile (908) is those stations, so
+    // the usual line (4,538) capped nothing.
+    floodLine: 300,
     measures: { arrests: "count" }, from: 2006,
   },
   {
