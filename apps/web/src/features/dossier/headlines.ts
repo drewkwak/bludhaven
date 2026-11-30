@@ -97,6 +97,14 @@ export function housingKind(lot: Pick<Lot, "o" | "c" | "u">): HousingKind {
   if (/^R[0-49DM]/.test(c)) return "condo";
   return "rental";
 }
+/** HPD violations in two years that mark a NYCHA lot as privately managed. */
+const PACT_HPD = 3;
+/**
+ * A NYCHA-owned lot where HPD writes violations: HPD doesn't inspect NYCHA-run buildings, so this is
+ * one handed to a private manager (PACT/RAD), where HPD enforces the housing code (spot-check, Nov 30:
+ * about a quarter of NYCHA's lots).
+ */
+export const privatelyRun = (lot: Pick<Lot, "e">, end: number) => laneSum(lot.e.hpdviol, end - 23, end) >= PACT_HPD;
 /** Who answers for repairs, as the report's sentences say it. */
 const ownerWord = (k: HousingKind) => (k === "public" ? "NYCHA" : k === "coop" || k === "condo" ? "the owner" : "the landlord");
 /** An open record this many years old is a record nobody closed, not news. */
@@ -109,6 +117,8 @@ const CONDO_SOLD_SHARE = 0.25;
 const NOMINAL_DEED = 1000;
 /** A whole-building sale this recent is a headline. */
 const WHOLE_SALE_YEARS = 10;
+/** A buyer is a "new owner" for this long after the sale. */
+const NEW_OWNER_YEARS = 3;
 /** "$870 million", "$4.1 million", "$650,000". */
 const usdWords = (v: number) =>
   v >= 1e9 ? `$${+(v / 1e9).toFixed(2)} billion` : v >= 1e6 ? `$${+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} million` : `$${count(Math.round(v))}`;
@@ -555,6 +565,17 @@ export function candidates(f: HomeFacts): Headline[] {
       go: "See the tax lot facts",
       score: 99,
     });
+  } else if (kind === "public" && privatelyRun(lot, end)) {
+    out.push({
+      key: "kind",
+      tone: "typical",
+      tag: "public housing",
+      title: "This is public housing, managed by a private company for NYCHA (PACT).",
+      body: "Rent stays about 30% of income. Repairs go to the managing company, and the city's housing agency (HPD) inspects here, so its records below count.",
+      href: "https://www.nyc.gov/site/nycha/about/pact.page",
+      go: "About PACT",
+      score: 95,
+    });
   } else if (kind === "public") {
     out.push({
       key: "kind",
@@ -790,19 +811,24 @@ export function candidates(f: HomeFacts): Headline[] {
 
   // The whole building sold in the last ten years (Starrett City in 2018, with 14 other lots): a new owner
   // a renter may not know about. Not for a co-op or condo, where deeds are apartments.
+  // Only where renters live (three homes or more): a one-family house's sale is its owner's own.
   const whole =
-    f.sale || kind === "public" || kind === "coop" || kind === "condo"
+    f.sale || kind === "public" || kind === "coop" || kind === "condo" || homes < 3
       ? undefined
       : f.deeds?.sales?.find(([d, usd, , pct]) => (pct == null || pct >= 100) && usd > NOMINAL_DEED && !partialSale(usd, homes) && yearsTo(d, end) <= WHOLE_SALE_YEARS);
   if (whole) {
     const [d, usd, lots] = whole;
     const recent = yearsTo(d, end) <= WHOLE_SALE_YEARS / 2;
+    // Past about three years the buyer is no longer new: the sale says who owns it, not what may change.
+    const fresh = yearsTo(d, end) <= NEW_OWNER_YEARS;
     out.push({
       key: "sold",
       tone: "typical",
-      tag: "new owner",
+      tag: fresh ? "new owner" : "owner",
       title: `This building sold in ${monthYear(d)} for ${usdWords(usd)}${lots > 1 ? `, together with ${count(lots - 1)} other ${lots === 2 ? "property" : "properties"}` : ""}.`,
-      body: "A new owner can bring new plans for rents and repairs. The deed and any loans since are in the building's timeline.",
+      body: fresh
+        ? "A new owner can bring new plans for rents and repairs. The deed and any loans since are in the building's timeline."
+        : "The deed and any loans since are in the building's timeline.",
       href: b("#life"),
       go: "See the deeds and loans",
       score: recent ? 66 : 58,

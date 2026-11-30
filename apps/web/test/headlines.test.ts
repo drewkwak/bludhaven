@@ -359,3 +359,25 @@ test("open hazards on a lot that is a whole complex say they are for every build
   expect(h.title).toContain("across 3,857 homes");
   expect(h.body).toContain("every building on this lot, about 1 for every 4 homes");
 });
+
+test("a whole-building sale is news only where renters live, and only while the owner is new (spot-check, Nov 30)", () => {
+  const sold = (u: number, d: string) =>
+    candidates(base({ lot: lot({ c: u < 3 ? "A1" : "C1", u, ut: u }), deeds: { sales: [[d, 900_000, 1, null]] } } as unknown as Partial<HomeFacts>)).find((x) => x.key === "sold");
+  expect(sold(1, "2025-03-01")).toBeUndefined();
+  expect(sold(2, "2025-03-01")).toBeUndefined();
+  const fresh = sold(8, "2025-03-01")!;
+  expect(fresh.tag).toBe("new owner");
+  expect(fresh.body).toContain("A new owner");
+  const old = sold(8, "2019-02-01")!;
+  expect(old.tag).toBe("owner");
+  expect(old.body).not.toContain("new owner");
+});
+
+test("a NYCHA lot where HPD writes violations is public housing under private management (PACT)", () => {
+  const kind = (e: Lot["e"]) => candidates(base({ lot: lot({ o: "NYC HOUSING AUTHORITY", e }) })).find((x) => x.key === "kind")!;
+  expect(kind({}).title).toContain("run by the city's Housing Authority");
+  expect(kind({ hpdviol: [END - 30, 9] }).title).toContain("run by the city's Housing Authority");
+  const pact = kind({ hpdviol: [END - 3, 2, END - 1, 4] });
+  expect(pact.title).toContain("PACT");
+  expect(pact.body).toContain("HPD");
+});
