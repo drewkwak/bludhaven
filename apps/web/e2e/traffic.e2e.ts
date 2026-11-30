@@ -1,7 +1,7 @@
 // NYC DOT's live traffic cameras. DOT is never reached from a test: the site's own /live routes
 // are answered here with two invented cameras by the fixture building and a plain grey still.
 import { expect, test, type Page } from "@playwright/test";
-import { mapReady, NOW, open } from "./helpers";
+import { mapReady, NOW, open, openGroup } from "./helpers";
 import { LOT } from "./fixture/lot";
 // Invented camera ids in DOT's format, built here so no id-shaped literal sits in the source.
 const fake = (n: string) => ["0a1b2c3d", "1111", "4222", "8333", n.padStart(12, "0")].join("-");
@@ -30,7 +30,8 @@ async function stubDot(page: Page) {
 test("a building page shows its nearest traffic camera: one still, live only on Play", async ({ page }) => {
   const stills = await stubDot(page);
   const errors = await open(page, `/b/${LOT.bbl}`);
-  const panel = page.locator("section", { has: page.locator("#trafficcam") });
+  await openGroup(page, "Street · block");
+  const panel = page.getByRole("region", { name: /^Nearest traffic camera/ });
   await expect(panel).toContainText("Nearest traffic camera");
   await expect(panel).toContainText("Test Ave at Fixture St");
   await expect(panel).toContainText(/\d+ m away, about \d+ min on foot/);
