@@ -170,6 +170,31 @@ test.describe("phone, 390 px", () => {
     await expect(sheet.getByRole("button", { name: "Collapse", exact: true })).toHaveAttribute("aria-expanded", "true");
   });
 
+  test("pulled all the way up, the sheet reads as a layer over the map, and a tap above it lowers it", async ({ page }) => {
+    // Andrew, Nov 30: fully up it covered the screen in the page's own color, and only the grab line said it was a drawer.
+    await open(page, "/?explore=1");
+    const sheet = page.getByRole("complementary", { name: "Dossier" });
+    await sheet.getByRole("button", { name: "Expand", exact: true }).click();
+    await expect(sheet.getByRole("button", { name: "Collapse", exact: true })).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(500);
+    const box = (await sheet.boundingBox())!;
+    expect(box.y).toBeGreaterThan(844 * 0.2);
+    const [bg, under] = await page.evaluate(() => [
+      getComputedStyle(document.getElementById("dossier")!).backgroundColor,
+      getComputedStyle(document.body).backgroundColor,
+    ]);
+    expect(bg).not.toBe(under);
+    await page.mouse.click(195, box.y / 2);
+    await expect(sheet.getByRole("button", { name: "Expand", exact: true })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the key's play controls sit above the peeking sheet, not under it (QA-216)", async ({ page }) => {
+    await open(page, "/?explore=1");
+    const play = (await page.getByRole("button", { name: "Play years" }).boundingBox())!;
+    const sheet = (await page.getByRole("complementary", { name: "Dossier" }).boundingBox())!;
+    expect(play.y + play.height).toBeLessThanOrEqual(sheet.y);
+  });
+
   test("a building page's column fits the phone", async ({ page }) => {
     // QA-39: the page grid's implicit column grew to its widest child, so the lede, the actions and
     // the report card's answers ran off the right edge inside a panel that hid them.
