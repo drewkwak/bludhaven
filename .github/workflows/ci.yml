@@ -85,10 +85,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      # setup-bun unpacks a zip; Playwright's image has no unzip.
-      - run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.3.8 }
+      # Bun from npm (Playwright's image has Node): setup-bun needs unzip, which the image lacks, and
+      # installing it through apt hung on security.ubuntu.com until three shards hit the 20-minute
+      # limit (run 46422046423, Nov 30).
+      - run: npm install -g --no-audit --no-fund bun@1.3.8 && bun --version
       - run: bun install --frozen-lockfile
       - name: Build the app for the tests
         working-directory: apps/web
