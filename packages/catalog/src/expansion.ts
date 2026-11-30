@@ -30,8 +30,8 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", geography: "Census tracts, NTAs, ZIPs, boroughs", cadence: "Yearly, each December", licence: "Public domain", domain: "social",
     notes: "Residents, housing units, occupied and vacant units, and owner and renter households from the 2020–2024 survey, each with its 90% margin of error. The denominators for rates: complaints per 1,000 residents, permits per 1,000 homes. NTAs sum their tracts; a sum's margin is the root of the summed squares. Small tracts carry wide margins.",
   },
-  restaurants: {
-    id: "restaurants", name: "Restaurant inspections by restaurant", source: "NYC Department of Health and Mental Hygiene",
+  restaurantlists: {
+    id: "restaurantlists", name: "Restaurant inspections by restaurant", source: "NYC Department of Health and Mental Hygiene",
     sourceUrl: NYC("43nn-pn8j"), geography: "Restaurants, by tract, NTA and ZIP", cadence: "Daily", licence: OPEN, domain: "health",
     notes: "Every restaurant's latest inspection: score, letter grade, critical violations and closures. A restaurant fails when the health department closed it, its latest grade is C, or its latest score is 28 or more (the C range). Initial inspections scoring 28+ have no grade until re-inspection, so they count as failing.",
   },

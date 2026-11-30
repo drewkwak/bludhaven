@@ -52,6 +52,17 @@ export function asksAboutAddress(text: string): boolean {
 const NAMED_RE = /\b(?:is|are)\s+(\d+[a-z]?(?:-\d+)?\s+[a-z][a-z' .-]{1,40}?)\s*,?\s+(?:a|an)\s+(?:good|bad|decent|ok|okay|safe|nice|well[- ]run|reasonable)\s+(?:building|apartment|apt|place|landlord)\b/i;
 export const namedBuilding = (text: string): string | undefined => NAMED_RE.exec(text)?.[1]?.trim();
 
+/**
+ * "Who is the landlord of Stuyvesant Town", "who owns the Empire State Building": the owner of a
+ * building asked by its name (QA-210). The city's geocoder decides whether the name is a building.
+ */
+const OWNER_OF_RE = /\b(?:who (?:owns|runs|manages)|who is the (?:owner|landlord|manager) (?:of|for|at)|(?:owner|landlord) (?:of|for|at))\s+(?:the\s+)?([a-z][a-z0-9'.&-]*(?:\s+[a-z0-9'.&-]+){0,5}?)\s*(?:[?.!,]|$)/i;
+const NOT_A_NAME = /\b(it|this|that|my|our|here|there|me|us|them|most|biggest|worst|which)\b/i;
+export function ownerOfName(text: string): string | undefined {
+  const name = OWNER_OF_RE.exec(text.trim())?.[1]?.trim();
+  return name && !/^\d/.test(name) && !NOT_A_NAME.test(name) ? name : undefined;
+}
+
 /** Words after a number that make it a count, a time or a measure, not a house number. */
 const NOT_STREET = /^(?:am|pm|a\.m|p\.m|minutes?|mins?|hours?|hrs?|blocks?|miles?|mi|km|feet|ft|meters?|metres?|m|years?|yrs?|months?|weeks?|days?|people|units?|homes?|apartments?|restaurants?|stores?|shops?|percent|the|of|and|or|to|in|that|which|who|with)\b/i;
 /** "near 444 Lexington", "at 1 Wall": a house number and a street name with no suffix, after a word of place. */

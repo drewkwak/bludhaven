@@ -5,6 +5,30 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 06:09 — Places by the names people call them
+
+- "Rats near Grand Central", "is it safe near the Empire State Building", "noise in Stuy Town": a landmark, park or named building (the placenames set) is read as the census tract it is in, named by the place asked around, in the search box and in Ask. A name no list knows still says so (QA-132).
+- "Who is the landlord of Stuy Town" finds the lot through the same names, before the city's geocoder (QA-210).
+
+## 2026-11-30 05:36 — A neighborhood name covers all of it, and an unknown place is said
+
+- "Astoria" now covers Astoria North, Central and East, and "Midtown" covers Midtown South and
+  Times Square: a name covers every NTA the city splits it into, whether the side is in brackets or
+  after the name. The answer is named by the words typed, not by the first NTA's full name.
+- "The Rockaways" covers the three Rockaway neighborhoods (a word a few NTA names share; one that
+  many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
+- "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
+  (place audit H and I).
+- "444 Lexington" typed without "Ave" now matches the city's 444 Lexington Avenue in each borough,
+  so a two-borough address is caught and asked about (or read as the tower) instead of the address
+  index's one copy (QA-200).
+- "Who is the landlord of Stuyvesant Town" and "who owns the Empire State Building" answer with the
+  owner, through the city geocoder's exact place name; a name that isn't one building asks for the
+  address. A "who" question is never a kind of business ("Landlord or Real Estate Agent" licenses)
+  (QA-210, with the address thread's fix).
+- Restaurant lists (failing near a place, closures, best grades) publish under their own id,
+  restaurantlists. The points pipeline's "restaurants" counts kept replacing their manifest, so every
+  list said "aren't published as a list yet" (QA-192). The list names the address's borough (QA-205).
 ## 2026-11-30 05:20 — On a phone, the 3D building comes right after the top two findings
 
 On a phone, the building page's 3D view (with Sunlight) now sits right after the first two items in "What you might not know", instead of three screens down under the whole report. Wide screens are unchanged.
