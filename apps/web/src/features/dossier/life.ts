@@ -62,8 +62,8 @@ const ym = (d: string): Pick<LifeEvent, "y" | "m"> => ({
   y: Number(d.slice(0, 4)),
   m: Number(d.slice(5, 7)) || undefined,
 });
-const others = (n: number) =>
-  n > 1 ? `, with ${n === 2 ? "1 other lot" : `${count(n - 1)} other lots`} on the same papers` : "";
+// Plain words (QA-185): a deed or loan on several tax lots covers neighbouring properties too.
+const others = (n: number) => (n > 1 ? `, together with ${n === 2 ? "1 other property" : `${count(n - 1)} other properties`}` : "");
 
 export function lifeOf(
   lot: Lot,
@@ -112,8 +112,8 @@ export function lifeOf(
       ...ym(d),
       text:
         kind === "agreement"
-          ? `Its loans were combined or changed, ${bigUsd(amt)} owed in all${others(lots)}.`
-          : `The owner borrowed ${bigUsd(amt)} against it${others(lots)}.`,
+          ? `The owner refinanced${others(lots)}, leaving ${bigUsd(amt)} owed.`
+          : `The owner borrowed ${bigUsd(amt)} against the building${others(lots)}.`,
     });
   }
 

@@ -27,7 +27,7 @@ describe("life of the building", () => {
     expect(t).toEqual([
       "1931 Built, in the Art Deco style.",
       "2008-2 A deed was recorded for $9 million for half of the property.",
-      "2010-5 A deed was recorded for $40 million, with 2 other lots on the same papers.",
+      "2010-5 A deed was recorded for $40 million, together with 2 other properties.",
       "2013-10 A deed was recorded for $111 million.",
       "2020-1 A deed changed hands with no real price, a transfer rather than a sale.",
     ]);
@@ -48,10 +48,10 @@ describe("life of the building", () => {
       n_debt: 11,
     };
     expect(texts(d).slice(1)).toEqual([
-      "2012-1 The owner borrowed $5 million against it.",
-      "2015-12 The owner borrowed $2.84 billion against it.",
-      "2018-10 Its loans were combined or changed, $1.89 million owed in all.",
-      "2025-11 Its loans were combined or changed, $3.15 billion owed in all, with 1 other lot on the same papers.",
+      "2012-1 The owner borrowed $5 million against the building.",
+      "2015-12 The owner borrowed $2.84 billion against the building.",
+      "2018-10 The owner refinanced, leaving $1.89 million owed.",
+      "2025-11 The owner refinanced, together with 1 other property, leaving $3.15 billion owed.",
     ]);
     expect(moreLoans(d)).toBe(11);
     expect(moreLoans({ debt: d.debt!.slice(0, 2) })).toBeNull();
