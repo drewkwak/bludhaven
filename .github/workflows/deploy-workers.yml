@@ -53,6 +53,12 @@ jobs:
       DATA_FROM_BUCKET: ${{ vars.DATA_FROM_BUCKET }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       ASK_SUPPORT_URL: ${{ vars.ASK_SUPPORT_URL }}
+      SPONSOR_TEXT: ${{ vars.SPONSOR_TEXT }}
+      SPONSOR_URL: ${{ vars.SPONSOR_URL }}
+      ETHICALADS_PUBLISHER: ${{ vars.ETHICALADS_PUBLISHER }}
+      ETHICALADS_AD_TYPE: ${{ vars.ETHICALADS_AD_TYPE }}
+      INSURANCE_NAME: ${{ vars.INSURANCE_NAME }}
+      INSURANCE_URL: ${{ vars.INSURANCE_URL }}
       ASK_MONTH_CAP: ${{ vars.ASK_MONTH_CAP }}
       ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
       ACCESS_AUD: ${{ vars.ACCESS_AUD }}
@@ -163,11 +169,12 @@ jobs:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           ANALYTICS_SALT: ${{ secrets.ANALYTICS_SALT }}
+          ETHICALADS_TOKEN: ${{ secrets.ETHICALADS_TOKEN }}
         run: |
           # Ask's pool secrets ride along with the version when they are set; unset ones are left as
           # they are on the Worker. jq builds the JSON so no value is ever echoed.
           secrets=$(mktemp)
-          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT} | with_entries(select(.value != null and .value != ""))' > "$secrets"
+          jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
           if [ -n "$CUSTOM_DOMAIN" ]; then url="https://${CUSTOM_DOMAIN#https://}"; url=${url%/}
