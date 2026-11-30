@@ -12,6 +12,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - On a phone, a neighborhood's record types (housing court cases, crashes and the rest) line up in their rows again instead of running down the side one letter a line.
 - Tabbing into the details sheet on a phone raises it, so what has focus is always on the screen.
 - Screen readers hear each map layer switch by its name, then its line of detail.
+## 2026-11-30 15:55 — Adding measures on a phone
+
+- On a phone, adding a second measure to an answer no longer lowers the sheet, so the next
+  "+ Add a measure" is right there instead of behind Expand.
+
 ## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the

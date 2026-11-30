@@ -23,6 +23,7 @@ const OVERLAY_INFO: Record<MapOverlay, { name: string; sub: string }> = {
   subwaymap: { name: "Subway map", sub: "Lines, stations and next trains" },
   trafficcams: { name: "Live traffic cameras", sub: "NYC DOT stills, every 2 seconds" },
   asp: { name: "Parking: street cleaning", sub: "Can I park here now, curb by curb" },
+  restrooms: { name: "Public restrooms", sub: "City list · open now, hours, access" },
 };
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
@@ -71,7 +72,7 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
   return (
     <div>
       <div {...stylex.props(s.grp)}>On the map</div>
-      {MAP_OVERLAYS.filter((id) => id !== "asp" || live.includes("asp")).map((id) => (
+      {MAP_OVERLAYS.filter((id) => (id !== "asp" && id !== "restrooms") || live.includes(id)).map((id) => (
         <LayerRow key={id} id={id} on={search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
       ))}
       <div {...stylex.props(s.grp)}>Lens</div>

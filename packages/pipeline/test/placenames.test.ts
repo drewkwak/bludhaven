@@ -217,6 +217,15 @@ test("a filed benchmarking name keeps the complex's name, not the manager, addre
     ["Second Section B", undefined],
     ["Tower Owners Corp", undefined],
     ["Not Available", undefined],
+    // Building parts in a chain, and "/" inside brackets (the Nov 30 check of Lefrak City's filings).
+    ["Lefrak City Section 1, Part 2 (La France/Paris)", "Lefrak City"],
+    ["Lefrak City Section 5, Part 2 (Kyoto/Ceylon &amp;amp; Singapore) - Campus", "Lefrak City"],
+    ["Lefrak City Section 1, Part 1 (London)", "Lefrak City"],
+    ["Hope Gardens Buildings 1, 2 and 3", "Hope Gardens"],
+    ["Southbridge Towers (Child/Parent)", "Southbridge Towers"],
+    ["Century - North Shore Towers (Child", "North Shore Towers"],
+    ["3457 Eastchester Road - Section I", undefined],
+    ["Tower One United Nations Park", "Tower One United Nations Park"],
   ];
   for (const [filed, name] of cases) expect([filed, complexName(filed)]).toEqual([filed, name]);
 });

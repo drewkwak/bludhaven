@@ -58,6 +58,7 @@ const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ def
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
 const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
+const RestroomLine = lazy(() => import("../restrooms/RestroomLine"));
 const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
@@ -287,6 +288,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
+          {v.restroom ? <Suspense fallback={null}><RestroomLine near={v.restroom} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <StudyLinks nta={place.nta} />
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />

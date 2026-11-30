@@ -16,7 +16,7 @@ import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
 import { shareText } from "./stand";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
-import type { PlaceView } from "./types";
+import type { PlaceEvents, PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
@@ -134,6 +134,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
                   One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
                   with the median {OF[v.kind]} in the city{v.kind === "nta" ? " (parks, cemeteries and airports left out)" : ""}; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
+                  {cappedNote(v.events, lastFull)}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
                 </>}
               />
@@ -223,3 +224,18 @@ const s = stylex.create({
   attr: { color: color.fg3 },
   boro: { margin: 0, paddingTop: "7px", borderTop: "1px solid", borderTopColor: "inherit", opacity: 0.7, fontSize: "0.8125rem" },
 });
+
+/**
+ * Where one spot's records were capped in the year compared ("311 requests: one spot had 4,834 in 2025,
+ * counted as 3,365"), so a count below the city's own isn't a mystery (neighborhood check, Nov 30).
+ */
+function cappedNote(events: readonly PlaceEvents[], year: number) {
+  const parts = events.flatMap((e) => {
+    const cs = (e.capped ?? []).filter((c) => c.year === year);
+    if (!cs.length) return [];
+    const had = cs.reduce((a, c) => a + c.count, 0), kept = cs.reduce((a, c) => a + c.counted, 0);
+    const spots = cs.length === 1 ? "one spot" : `${cs.length} spots`;
+    return [`${e.label}: ${spots} had ${count(had)} in ${year}, counted as ${count(kept)}`];
+  });
+  return parts.length ? ` Capped where one address books thousands: ${parts.join("; ")}.` : "";
+}
