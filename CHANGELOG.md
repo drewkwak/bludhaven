@@ -25,6 +25,14 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A neighborhood made of several parts goes by the name people use: "Is Astoria noisy" answers for Astoria, not "Astoria (North)-Ditmars-Steinway, Astoria (Central) and Astoria (East)-Woodside (North)" twice before the answer. The parts are named once in the small print (QA-262).
 - A count map's key says what it counts: with the category picker hidden, the title names the category ("Noise: 311 service requests by type"), and the line under it says the numbers are a count, not per resident.
 - A trip question ("how long from Stuyvesant Town to Grand Central by subway") opens where the trip starts on the subway: a building's Subway panel with its nearest station, lines and next trains, or the subway map at a neighborhood, with its nearest station's next trains and the walk to it. It no longer answers with a ridership count of 0, which read as "no subway here", and rider counts are never called common or uncommon (QA-263).
+## 2026-11-30 13:30 — Compare on a phone and a small laptop
+
+- The verdict sits above the map instead of over it, so every pin stays in view. On a phone the
+  verdict and map come first, then each home; under 1,240 px the two homes sit side by side below.
+- A "Comparing" bar names each home with an × to remove it and a "+ Add a home" button, instead of
+  a box at the foot of the second home.
+- Numbers now read as on the building page: the owner of record (with its landlord group), walking
+  minutes counted the same way, and area rates under "The building" say they are for the tract.
 ## 2026-11-30 12:55 — "All day" means all day
 
 - The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).
