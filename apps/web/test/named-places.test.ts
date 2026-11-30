@@ -46,7 +46,7 @@ describe("places by the names people call them", () => {
     expect(findName("stuy town", index)?.n).toBe("Stuyvesant Town");
     expect(findName("the Empire State Building", index)?.n).toBe("Empire State Building");
     expect(findName("Grand Central", index)?.n).toBe("Grand Central Terminal");
-    expect(normName("The Met's  Cloisters")).toBe("MET S CLOISTERS");
+    expect(normName("The Met's  Cloisters")).toBe("METS CLOISTERS");
   });
   test("a name no list knows is nothing, never a guess", () => {
     expect(findName("Narnia", index)).toBeUndefined();

@@ -45,8 +45,10 @@ describe("a follow-up keeps what the last question asked about, not only where",
   const safe = { q: "is Bushwick safe", place: placeOf("is Bushwick safe", places) };
   const crime = { q: "is crime going up in bed stuy", place: placeOf("is crime going up in bed stuy", places) };
   test('"why" asks why of the last question', () => {
-    expect(followUp("why?", safe, places).q).toBe("why is Bushwick safe");
-    expect(followUp("ok but why is that", crime, places).q).toBe("why is crime going up in bed stuy");
+    // "Why is Bushwick safe" would assume the answer was yes: a yes-or-no question gets "why" after it.
+    expect(followUp("why?", safe, places).q).toBe("is Bushwick safe, why");
+    expect(followUp("ok but why is that", crime, places).q).toBe("is crime going up in bed stuy, why is that");
+    expect(followUp("why?", { q: "noise in Williamsburg", place: placeOf("noise in Williamsburg", places) }, places).q).toBe("why noise in Williamsburg");
   });
   test("a turn of conversation is the last question with that turn", () => {
     expect(followUp("what about at night", safe, places).q).toBe("is Bushwick safe, at night");
@@ -63,6 +65,8 @@ describe("a follow-up keeps what the last question asked about, not only where",
     expect(followUp("last year", where, places).q).toBe("is Bushwick safe, last year");
     const why = { q: "why is Bushwick safe", place: safe.place };
     expect(followUp("what about Bed-Stuy", why, places).q).toBe("is Bed-Stuy safe");
+    const why2 = { q: "is Bushwick safe, why", place: safe.place };
+    expect(followUp("what about at night", why2, places).q).toBe("is Bushwick safe, at night");
   });
   test("a place alone swaps the place where it was said, keeping the topic", () => {
     expect(followUp("what about Bed-Stuy?", safe, places).q).toBe("is Bed-Stuy safe");

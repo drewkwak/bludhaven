@@ -46,8 +46,8 @@ export function SubwayMap({
               ? "Drawing the lines…"
               : (
                   <>
-                    <span {...stylex.props(k.wide)}>Tap a white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
-                    <span {...stylex.props(k.narrow)}>Tap a white dot for next trains</span>
+                    <span {...stylex.props(k.wide)}>Tap a solid white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
+                    <span {...stylex.props(k.narrow)}>Tap a solid dot for next trains</span>
                   </>
                 )}
         </p>
