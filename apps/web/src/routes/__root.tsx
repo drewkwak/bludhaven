@@ -63,6 +63,19 @@ export const Route = createRootRoute({
 function Doc({ children }: { children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
+  // A page opened at a section stays on it while the rest of the page draws (QA-281).
+  useEffect(() => {
+    if (!location.hash) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import("../lib/hashLanding").then((m) => {
+      if (!gone) stop = m.holdHashTarget();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
   // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
   const path = useRouterState({ select: (x) => x.location.pathname });
   useEffect(() => trackView(path), [path]);
