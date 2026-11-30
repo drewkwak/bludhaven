@@ -418,7 +418,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           : ranked
             ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
             : focus && inside
-              ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
+              // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
+              ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
+                ? `Outlined: ${focus.name}. Who lives here is in the panel; the census has no map of it here.`
+                : `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
               : undefined;
   const keys: LegendKey[] = [];
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });

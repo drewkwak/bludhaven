@@ -535,12 +535,12 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
         <>
-        {/* On a phone the card would cover the whole map: it starts as one line to tap open, with a close. */}
+        {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
-          {...stylex.props(s.overTab, card === "open" ? s.gone : card === "shut" ? s.shown : s.phoneOnly)}>
+          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown)}>
           {net ? "Landlord network" : "Same owner"} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
         </button>
-        <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : card === "shut" ? s.gone : s.notPhone)}>
+        <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : s.gone)}>
           <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span>
             <span {...stylex.props(s.overR)}>{lotsText((net ?? own)!.n)}
               <button type="button" aria-label={`Close ${net ? "Landlord network" : "Same owner"}`} onClick={() => setCard("shut")} {...stylex.props(s.overX)}>×</button></span></div>
@@ -751,8 +751,6 @@ const s = stylex.create({
   shown: { display: "inline-flex" },
   gone: { display: "none" },
   block: { display: "block" },
-  phoneOnly: { display: { default: "none", [media.phone]: "inline-flex" } },
-  notPhone: { display: { default: "block", [media.phone]: "none" } },
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
