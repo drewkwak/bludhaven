@@ -1093,6 +1093,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
+const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
+
 const s = stylex.create({
   contents: { display: "contents" },
   gone: { display: "none" },
@@ -1156,8 +1158,10 @@ const s = stylex.create({
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
       // above the peeking sheet (QA-216); the legend under it scrolls in
-      // what is left, instead of squeezing the map to nothing.
-      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
+      // what is left, instead of squeezing the map to nothing. On short phones (under about 700 px,
+      // an iPhone SE) a quarter is too little once the strip and the map buttons take their share,
+      // so the floor rises as the screen shrinks: 204 px of stage at 568 tall (QA-304).
+      [media.phone]: STAGE_FLOOR,
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -1185,7 +1189,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
+      [media.phone]: STAGE_FLOOR,
     },
   },
   // On a phone the sheet under the map carries the restrooms' key, so the map gets the legend's room.
