@@ -13,6 +13,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
   leaves the city plain instead of the default rent map, which read as the answer.
 - A question sent closes the business suggestions under the bar (QA-153).
+- A search naming several measures stacks every one: "rats, noise and heat in Bed-Stuy" lines up all
+  three there, not only rats (QA, Re-test 35). Past four, the bar names the ones left off; with no
+  neighborhood named, it says only the first is on and how to see them all.
 
 ## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
 

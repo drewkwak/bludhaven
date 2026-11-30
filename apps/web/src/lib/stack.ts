@@ -37,20 +37,44 @@ export function measureAsked(p: Parsed): MeasureRef | undefined {
   return cat ? { dataset: ds[0]!, cat } : { dataset: ds[0]! };
 }
 
-export type Stacked = { refs: MeasureRef[]; focus: string } | { full: true };
+/**
+ * Every measure a parsed search names ("rats, noise and heat"): the ones the map can line up, in
+ * order. One measure, or none, is not a list.
+ */
+export function measuresAsked(p: Parsed): MeasureRef[] | undefined {
+  const { layers: _l, cat: _c, ...rest } = p.patch;
+  if (!p.measures || p.compare || p.set || p.refersBack) return undefined;
+  if (Object.keys(rest).some((k) => k !== "lens" && k !== "dollars")) return undefined;
+  const refs = p.measures.filter((m) => m.dataset !== "rent" && LAYER_INFO[m.dataset as LayerId]?.overlay) as MeasureRef[];
+  return refs.length > 1 ? refs : undefined;
+}
+
+/** What a search adds: every measure it names, or its one measure. */
+const asked = (p: Parsed): MeasureRef[] => measuresAsked(p) ?? (measureAsked(p) ? [measureAsked(p)!] : []);
+
+/** Measures past the cap, by name, so none is dropped without a word. */
+export type Stacked = { refs: MeasureRef[]; focus: string; dropped?: MeasureRef[] } | { full: true };
 
 /**
  * A new search stacks onto the view when a measure is on the map for a place and the search names one
  * other measure, for no other place. Undefined: it is a new question, as before.
  */
 export function stackOnto(now: Now, p: Parsed, ntaOf: (tract: string) => string | undefined): Stacked | undefined {
-  const next = measureAsked(p);
-  const have = measuresOn(now);
-  const focus = stackPlace(now, ntaOf);
-  if (!next || !have.length || !focus) return undefined;
-  if (p.place && !(p.place.kind === "nta" && focus === `nta:${p.place.id}`)) return undefined;
-  if (have.some((r) => refKey(r) === refKey(next) || (!r.cat && !next.cat && r.dataset === next.dataset)))
-    return undefined;
+  const more = asked(p);
+  const several = more.length > 1;
+  // A search naming several measures for a place lines them all up there, stacked on nothing.
+  const ownNta = p.place?.kind === "nta" ? p.place.id : p.place?.kind === "tract" ? ntaOf(p.place.id) : undefined;
+  const own = several && ownNta ? `nta:${ownNta}` : undefined;
+  const have = own ? [] : measuresOn(now);
+  const focus = own ?? stackPlace(now, ntaOf);
+  if (!more.length || !focus || (!have.length && !several)) return undefined;
+  if (!own && p.place && !(p.place.kind === "nta" && focus === `nta:${p.place.id}`)) return undefined;
+  const same = (a: MeasureRef, b: MeasureRef) => refKey(a) === refKey(b) || (!a.cat && !b.cat && a.dataset === b.dataset);
+  const next = more.filter((m) => !have.some((r) => same(r, m)));
+  if (!next.length) return undefined;
   if (have.length >= MAX_MEASURES) return { full: true };
-  return { refs: [...have, next], focus };
+  const all = [...have, ...next];
+  const refs = all.slice(0, MAX_MEASURES);
+  const dropped = all.slice(MAX_MEASURES);
+  return { refs, focus, ...(dropped.length ? { dropped } : {}) };
 }

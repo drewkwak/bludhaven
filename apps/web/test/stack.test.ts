@@ -67,3 +67,25 @@ describe("a new search stacks on the one on the map", () => {
     expect(stackOnto(now, p("crime"), ntaOf)).toEqual({ full: true });
   });
 });
+
+describe("a search naming several measures stacks every one (QA, Re-test 35)", () => {
+  test("rats, noise and heat in a neighborhood: all three, side by side there", () => {
+    const s = stackOnto(base, p("rats, noise and heat in Astoria"), ntaOf);
+    expect(s).toEqual({
+      refs: [{ dataset: "rodents" }, { dataset: "311x", cat: "noise" }, { dataset: "311x", cat: "heat-hot-water" }],
+      focus: "nta:QN0101",
+    });
+  });
+  test("with a measure on the map for the place, the new ones are added beside it, none twice", () => {
+    const now: Now = { ...base, layers: ["rodents", "boro"], focus: "nta:QN0101" };
+    const s = stackOnto(now, p("rats and bedbugs"), ntaOf);
+    expect(s).toEqual({ refs: [{ dataset: "rodents" }, { dataset: "bedbugs" }], focus: "nta:QN0101" });
+  });
+  test("past four, the rest are named, not dropped silently", () => {
+    const s = stackOnto(base, p("rats, bedbugs, noise, heat and shootings in Astoria"), ntaOf);
+    expect(s && "refs" in s ? [s.refs.length, s.dropped?.length] : s).toEqual([4, 1]);
+  });
+  test("several measures with no neighborhood: not a stack (the bar says how to see them all)", () => {
+    expect(stackOnto(base, p("rats, noise and heat"), ntaOf)).toBeUndefined();
+  });
+});
