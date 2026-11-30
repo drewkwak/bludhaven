@@ -58,10 +58,10 @@ export function linkedBy(keys: NetworkKey[]) {
   const n = { org: 0, addr: 0, person: 0, deed: 0 };
   for (const k of keys) if (k.n >= 2 || (k.k === "deed" && k.n >= 1)) n[k.k]++;
   const parts = [
-    n.org ? `${n.org} owner ${n.org === 1 ? "name" : "names"} on more than one lot` : "",
-    n.addr ? `${n.addr} shared business ${n.addr === 1 ? "address" : "addresses"}` : "",
-    n.person ? `${n.person} head ${n.person === 1 ? "officer or owner" : "officers or owners"} who sign for more than one lot` : "",
-    n.deed ? `${n.deed} nominal ${n.deed === 1 ? "deed" : "deeds"} between its companies` : "",
+    n.org ? (n.org === 1 ? "the same company name on several lots" : `${n.org} company names that each own several lots`) : "",
+    n.addr ? (n.addr === 1 ? "a shared business address" : `${n.addr} shared business addresses`) : "",
+    n.person ? (n.person === 1 ? "one officer who signs for several buildings" : `${n.person} officers who each sign for several buildings`) : "",
+    n.deed ? (n.deed === 1 ? "a sale between its own companies" : `${n.deed} sales between its own companies`) : "",
   ].filter(Boolean);
   return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }

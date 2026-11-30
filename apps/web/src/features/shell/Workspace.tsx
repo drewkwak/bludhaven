@@ -74,7 +74,7 @@ const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
-import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
+import { AnswerHover, AnswerMap, paintOverDataset, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, type Here } from "../../lib/handoff";
@@ -277,7 +277,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
     [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
-  const evRaw = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
+  const paintOver = paintOverDataset(!!search.query, paintRaw);
+  const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
   shownLevel.current = evFrame?.level ?? r?.info.level;
@@ -322,11 +324,12 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const violenceAt = violenceT ? search.query!.entities : undefined;
   const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
   const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
-    const [{ violenceIn }, { ntasOf, placeName }, { violencePins }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
-    const d = await violenceIn(boot, violenceT, ntasOf(violenceAt, places));
-    const name = placeName(violenceAt, places);
+    const [{ violenceIn }, { ntasOf, placeName }, { violencePins, placeAsked }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
+    const at = placeAsked(violenceAt, search.q, places);
+    const d = await violenceIn(boot, violenceT, ntasOf(at, places));
+    const name = placeName(at, places);
     return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
-  } : null, [violenceKey, !!places]).data;
+  } : null, [violenceKey, search.q, !!places]).data;
   const pins0 = useAsync(pinCat ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "businesses");
     const f = m?.files;
@@ -365,20 +368,24 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
   // Per resident, a place whose rate dwarfs every other's (repeat reports from one spot) is set
   // apart from the ranking and named under it (lib/rates setApart).
-  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
+  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; per?: string; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
     if (search.rank && evFrame) {
       // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
       if (!evFrame.rankable) return { rows: [] };
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
-      // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
+      // Per resident, ranked by the rate the list shows (Ask audit: a list ordered by a weighed score
+      // but showing the plain rate read as unsorted). Places too small to carry a rate are left out
+      // (lib/rates), and one that dwarfs the rest is set apart under the list.
       if (rates && rankPer) {
         const all = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
         const { kept, apart } = search.rank === "top" ? rates.m.setApart(all) : { kept: all, apart: [] };
-        const rows = rankTop(kept.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        const rows = rankTop(kept.map(({ id, v, n }) => ({ id, v, n, per: rankPer })), search.rank).rows;
         return apart.length ? { rows, apart: apart.map(({ id, v, n }) => ({ id, v, n })) } : { rows };
       }
+      // Until the residents load, nothing: a list of counts that turns into rates would reorder under the reader.
+      if (boot.root.datasets.acs && rates === undefined) return { rows: [] };
       return { rows: rankTop(xs, search.rank).rows };
     }
     if (!search.rank || !fr || !r) return undefined;
@@ -471,7 +478,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
   // The cameras are pins with their own key on the map, never rings.
   const ov = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
-  if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
+  if (ov && !evFrame && paint?.kind !== "areas") keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const netView = !!search.net && !search.query;
   const neutralView = (search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure")) || netView;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
@@ -517,7 +524,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const { addressesIn } = await import("../../lib/askLocal");
     const [a, more] = addressesIn(q);
     if (!a || more) return false;
-    const hit = await fetch(`/api/v1/search?q=${encodeURIComponent(a)}`, { signal })
+    const hit = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(a)}`, { signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
@@ -781,7 +788,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const hasRail = !!search.rail && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
-  const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
+  // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
+  const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
@@ -938,7 +946,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             <span {...stylex.props(s.bGo)}>{found.caveat} The evidence and the test it passed →</span>
           </a>
         ) : null}
-        {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
+        {search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerHover.Provider></AnswerMap.Provider> : null}
         {simple ? null : addHere}
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). */}

@@ -48,7 +48,8 @@ const sum = (c: Cube, year: number, pos: number[] | null, scale: number) => {
       if (x != null && x !== NO_VALUE) n += x;
     }
   else for (const x of v) if (x !== NO_VALUE) n += x;
-  return n * scale;
+  // Counts are whole: the flood cap can leave a fraction in a cell.
+  return Math.round(n * scale);
 };
 
 export function CrimeKinds({

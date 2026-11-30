@@ -2,7 +2,10 @@
 // a place by NYPD's offense type (the crimetypes set), and murders and shootings as dots at the
 // locations NYPD publishes, which it generalizes to mid-block or the nearest intersection (the
 // violence set). Pure: the question tests, the place's incidents and the dots.
+import type { EntityRef } from "@bludhaven/schema";
+import type { Places } from "./data";
 import { pinPoints, type PinView } from "./kinds";
+import { parseQuestion } from "./parse";
 
 /** "What sort of crimes", "which kinds of crime", "crimes by type": a breakdown by offense. */
 export const crimeKindsAsked = (q: string) =>
@@ -101,4 +104,17 @@ export function violencePins(rows: readonly Incident[], t: Violence, where: stri
       return { title: `${w.title.slice(0, -1)}, ${monthOf(r.m)}`, lines: [placeOf(r), ...(extra ? [extra] : [])] };
     },
   };
+}
+
+/**
+ * The place asked about, whole. A records query carries one entity (C5), so a name over several
+ * neighborhoods ("Bed-Stuy" is West and East) arrives as its first one; the question still names it
+ * all, so when the question's place covers the entity, every neighborhood of it is used (QA, Nov 30).
+ */
+export function placeAsked(at: EntityRef[], q: string | undefined, places: Places | undefined): EntityRef[] {
+  const e = at[0];
+  if (!q || !places || at.length !== 1 || e?.kind !== "nta") return at;
+  const p = parseQuestion(q, places).place;
+  const ids = p?.kind === "nta" ? p.id.split("+") : [];
+  return ids.length > 1 && ids.includes(e.id) ? ids.slice(0, 4).map((id) => ({ kind: "nta" as const, id })) : at;
 }

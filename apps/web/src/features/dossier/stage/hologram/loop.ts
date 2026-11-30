@@ -16,7 +16,9 @@ export type In =
   /** The sun view's layer; the slow turn stops while it is shown. Sent from inside the worker, never posted. */
   | { t: "layer"; layer: SunLayer | null }
   /** What is under a stage point: a hover traces it, a click answers with it; x < 0 clears the trace. */
-  | { t: "pick"; x: number; y: number; id: number; hover: boolean };
+  | { t: "pick"; x: number; y: number; id: number; hover: boolean }
+  /** A lot named in the page's lists, drawn like the building itself while its row is pointed at; null clears it. */
+  | { t: "mark"; bbl: string | null };
 
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 /** The first view: the building's long side toward the viewer, turned a little. */
@@ -52,6 +54,7 @@ export function start(o: {
     dirty = true,
     rise = o.still ? 1 : 0.002,
     hl: Hit | null = null,
+    mark: string | null = null,
     layer: SunLayer | null = null;
   const pitch = pitchFor(o.scene.frameTop ?? o.scene.top);
   const size = () => {
@@ -67,15 +70,16 @@ export function start(o: {
     if (t0 < 0) t0 = now;
     rise = o.still ? 1 : Math.max(0.002, easeOut((now - t0) / o.riseMs));
     const rising = rise < 1;
-    const turning = !o.still && !held && !layer;
+    // The slow turn holds while a lot is pointed at in the lists, so it can't swing behind the tower (QA r60).
+    const turning = !o.still && !held && !layer && !mark;
     if (turning && !rising && last >= 0) yaw += ((now - last) / o.turnMs) * Math.PI * 2;
     last = now;
     const moving = rising || turning;
     if (moving || dirty) {
       dirty = false;
-      const a = draw(ctx, o.scene, { yaw, pitch, w, h: h - top }, o.pal, rise, layer, hl);
+      const a = draw(ctx, o.scene, { yaw, pitch, w, h: h - top }, o.pal, rise, layer, hl, mark);
       const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
-      o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan) } : a);
+      o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan), mark: a.mark && dn(a.mark) } : a);
     }
     if (moving) kick();
   };
@@ -107,6 +111,9 @@ export function start(o: {
         dirty = true;
       }
       o.onPick?.(m.id, hit);
+    } else if (m.t === "mark") {
+      if (m.bbl !== mark) dirty = true;
+      mark = m.bbl;
     } else if (m.t === "hold") held = m.on;
     else if (m.t === "layer") {
       layer = m.layer;

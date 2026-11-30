@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, homeNameIn, ownHomeProblem, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -177,5 +177,19 @@ describe("a fact about a lot, answered in a sentence", () => {
     // The network or the owner's record is a different question.
     expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
     expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
+  });
+});
+
+describe("a problem in the asker's own home (QA-232)", () => {
+  test("is a building question, with the home's name when one is given", () => {
+    const q = "my heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there";
+    expect(ownHomeProblem(q)).toBe(true);
+    expect(homeNameIn(q)).toBe("Stuyvesant Town");
+    expect(homeNameIn("we have no heat in Parkchester")).toBe("Parkchester");
+    expect(homeNameIn("no heat in my apartment")).toBeUndefined();
+  });
+  test("a neighborhood's question is not", () => {
+    expect(ownHomeProblem("is it safe in Bushwick")).toBe(false);
+    expect(ownHomeProblem("heat complaints in Bushwick")).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findLeading, findName, indexNames, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
+import { findLeading, findName, indexNames, looseName, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
 import { trailingPlace, unknownPlace, parseQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
@@ -102,5 +102,27 @@ describe("a name with more of the question after it (QA-229)", () => {
     expect(findLeading("the Empire State Building safe at night", idx)?.extra).toBe("safe at night");
     expect(findLeading("Empire State Building", idx)?.extra).toBe("");
     expect(findLeading("the moon at night", idx)).toBeUndefined();
+  });
+});
+
+describe("names typed the everyday way (QA-228)", () => {
+  const houses = Array.from({ length: 25 }, (_, i) => ({ n: `Example ${i} Houses`, k: "residential", x: -73.9, y: 40.7, s: "poi" }));
+  const idx = indexNames([
+    ...houses,
+    { n: "Breukelen", k: "residential", x: -73.89, y: 40.65, s: "poi" },
+    { n: "Queensbridge Park", k: "park", x: -73.95, y: 40.757, s: "parks" },
+    { n: "Queensbridge North Houses", k: "residential", x: -73.94, y: 40.757, s: "poi" },
+  ]);
+  test("a development's everyday name finds the index's name for it", () => {
+    expect(looseName("Breukelen Houses", idx)?.n).toBe("Breukelen");
+    expect(looseName("Queensbridge Houses", idx)?.n).toBe("Queensbridge North Houses");
+    expect(looseName("auction houses", idx)).toBeUndefined();
+    expect(looseName("Queensbridge Towers", idx)).toBeUndefined();
+  });
+  test("and is blanked before a business kind is read", () => {
+    expect(withoutNames("Breukelen Houses", idx)).toBe("");
+    expect(withoutNames("rats at Queensbridge Houses", idx)).toBe("rats at");
+    expect(withoutNames("auction houses in Queens", idx)).toBe("auction houses in Queens");
+    expect(findLeading("Queensbridge Houses at night", idx)).toMatchObject({ place: { n: "Queensbridge North Houses" }, extra: "at night" });
   });
 });

@@ -10,7 +10,7 @@ import { loadCube, loadIds, loadManifest, useAsync, type Places } from "../../li
 import { pubJson } from "../../lib/pub";
 import { isResidentialNta } from "../../lib/view";
 import { railScale } from "../../lib/rail";
-import { useAnswerMap } from "../../lib/answerPaint";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 
@@ -36,6 +36,7 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
   }, []).data;
   // QA-81: the map draws the answer, each neighborhood that got a lane by how far its cyclist
   // injuries beat or trailed the comparison, instead of leaving rent under it.
+  const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.diff)])),
     title: "Cyclists injured after a new protected lane",
@@ -62,7 +63,7 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
         <ol {...stylex.props(s.rows)}>
           {shown.map((r, i) => (
             <li key={r.id}>
-              <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+              <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                 <span {...stylex.props(s.n)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>

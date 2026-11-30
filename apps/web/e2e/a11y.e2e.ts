@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, open } from "./helpers";
+import { commandLine, mapReady, open, quiet } from "./helpers";
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 /** WCAG 2.0, 2.1 and 2.2 at A and AA, plus axe's best-practice rules. */
@@ -61,7 +61,7 @@ test.describe("axe", () => {
     await commandLine(page).fill("restaurant inspections in queens");
     await page.getByRole("button", { name: /^Ask/ }).click();
     await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     expect(await axe(page)).toEqual([]);
   });
 });
@@ -125,7 +125,7 @@ test.describe("security", () => {
     expect(scripts.every((n) => n === nonce)).toBe(true);
     await mapReady(page);
     await page.mouse.click(520, 420);
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     expect(violations).toEqual([]);
   });
 });

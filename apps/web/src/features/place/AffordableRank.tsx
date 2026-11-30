@@ -17,7 +17,7 @@ import { LINE_WALK_MIN, lineAsked, lineStations, walkToLine } from "../../lib/su
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
-import { useAnswerMap } from "../../lib/answerPaint";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 
 const SHOWN = 12;
 const COLS = "20px minmax(0,1fr) 72px 88px";
@@ -103,6 +103,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
   const go = (id: string) => nav({ layers: ["rent" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
   const shown = d?.rows.slice(0, SHOWN) ?? [];
   // The map shows the neighborhoods the answer kept, by their rent (QA-89), not citywide rent change.
+  const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level: "nta", values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.rent)])),
     title: `Median gross rent${borough ? `, ${borough}` : ""}`, unit: `a month in today's dollars, ${d.period}, the neighborhoods this answer kept`, high: "dearer", low: "cheaper",
@@ -133,7 +134,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: d.hasCrime ? COLS : COLS_RENT }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: d.hasCrime ? COLS : COLS_RENT }}>
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>

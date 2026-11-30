@@ -51,6 +51,8 @@ export interface Anchors {
   floors: XY[];
   base: XY;
   plan: XY | null;
+  /** The roof of the lot pointed at in the page's lists, where its name tag hangs. */
+  mark: XY | null;
 }
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -167,7 +169,7 @@ export function pick(scene: Scene, cam: Camera, rise: number, sun: SunLayer | nu
   return best;
 }
 
-export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number, sun?: SunLayer | null, hl?: Hit | null): Anchors {
+export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: number, sun?: SunLayer | null, hl?: Hit | null, mark?: string | null): Anchors {
   const { P, faces } = projector(scene, cam);
   const poly = (pts: readonly (readonly number[])[]) => {
     ctx.beginPath();
@@ -249,8 +251,10 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
   for (const { p, pi } of order) {
     const z0 = p.z0 * rise,
       z1 = p.z1 * rise,
+      // A lot pointed at in the page's lists is drawn solid, like the building itself, without its floors.
+      M = !p.target && !!mark && p.bbl === mark,
       T = p.target;
-    ctx.globalAlpha = T ? 1 : fade(p.d);
+    ctx.globalAlpha = T || M ? 1 : fade(p.d);
     const walls: { d: number; a: XY; b: XY; key: string }[] = [];
     p.rings.forEach((r, ri) => {
       for (let i = 0; i < r.length; i++) {
@@ -262,7 +266,7 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
     walls.sort((x, y) => y.d - x.d);
     for (const { a, b, key } of walls) {
       poly([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
-      ctx.fillStyle = T ? pal.face : pal.ghostFace;
+      ctx.fillStyle = T || M ? pal.face : pal.ghostFace;
       ctx.fill();
       if (T && sun) {
         for (const i of byWall.get(key) ?? []) {
@@ -294,8 +298,8 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
         ctx.stroke();
       }
       poly([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)]);
-      ctx.strokeStyle = T ? pal.edge : pal.ghostEdge;
-      ctx.lineWidth = T ? 1.1 : 0.7;
+      ctx.strokeStyle = T || M ? pal.edge : pal.ghostEdge;
+      ctx.lineWidth = T || M ? 1.1 : 0.7;
       ctx.stroke();
     }
     ctx.beginPath();
@@ -306,10 +310,10 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
         else ctx.moveTo(v[0], v[1]);
       });
     ctx.closePath();
-    ctx.fillStyle = T ? pal.roof : pal.ghostRoof;
+    ctx.fillStyle = T || M ? pal.roof : pal.ghostRoof;
     ctx.fill("evenodd");
-    ctx.strokeStyle = T ? pal.edge : pal.ghostEdge;
-    ctx.lineWidth = T ? 1.2 : 0.7;
+    ctx.strokeStyle = T || M ? pal.edge : pal.ghostEdge;
+    ctx.lineWidth = T || M ? 1.2 : 0.7;
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -402,10 +406,24 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
     }
   }
   const xy = (v: number[]): XY => [v[0]!, v[1]!];
+  const marked = mark ? scene.prisms.filter((p) => !p.target && p.bbl === mark) : [];
+  let markRoof: XY | null = null;
+  if (marked.length) {
+    const m = marked.reduce((a, b) => (b.z1 > a.z1 ? b : a));
+    const mr = m.rings[0]!;
+    let ax = 0,
+      ay = 0;
+    for (const q of mr) {
+      ax += q[0];
+      ay += q[1];
+    }
+    markRoof = xy(P(ax / mr.length, ay / mr.length, m.z1 * rise));
+  }
   return {
     roof: xy(P(mx, my, tall.z1 * rise)),
     floors: scene.lit.map((f) => xy(P(front[0], front[1], (f.floor - 0.5) * scene.floorM * rise))),
     base: xy(P(front[0], front[1], 0)),
     plan: planRoof,
+    mark: markRoof,
   };
 }
