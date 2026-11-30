@@ -241,7 +241,7 @@ const s = stylex.create({
     letterSpacing: "0.08em",
     textTransform: "uppercase",
   },
-  set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gap: space.s2 },
+  set: { margin: 0, padding: 0, borderWidth: 0, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.s2 },
   goals: { display: "grid", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   goal: {
     position: "relative",

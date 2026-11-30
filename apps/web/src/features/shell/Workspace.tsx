@@ -112,7 +112,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const guideRef = useRef(false);
   const fromGuide = (patch: Partial<ViewSearch>) =>
     guideRef.current && !("explore" in patch) && Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
-  const navUrl = useCallback<Nav>((patch, opts) => navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, opts), [navProp]);
+  // A question handed over from another page (lib/handoff) answers in place of the hand-off entry,
+  // so Back returns to the page it was typed on, not to an empty home page in between.
+  const handing = useRef(false);
+  const navUrl = useCallback<Nav>((patch, opts) => {
+    const step = Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+    const o = handing.current && step && opts?.push ? { ...opts, push: false } : opts;
+    if (step) handing.current = false;
+    navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, o);
+  }, [navProp]);
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws. The card belongs to one
   // question (askFor): when the URL's question is another, the card goes, and a request still
@@ -133,6 +141,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   useEffect(() => {
     const h = readHandoff(location.hash);
     if (!h) return;
+    handing.current = true;
     history.replaceState(history.state, "", location.pathname + location.search);
     if (h.here) setHere(h.here);
     setHanded(h.q);
@@ -464,7 +473,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
     if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
     toTract();
@@ -560,6 +569,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // the answer arrives, and Back returns to the view it was asked from.
     const from = search;
     const keepSimple = search.simple || guideRef.current;
+    // Handed over from another page: a page this opens replaces the hand-off too, so Back returns to the page it was asked on.
+    const handed0 = handing.current;
     if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
     setBuilding(null);
     if (deep) return askModel(q, deep, turnstile, via, from);
@@ -593,7 +604,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple ? withSimple(r.href) : r.href);
+        } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
       });
   }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
   useEffect(() => {
@@ -699,6 +710,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, where, paint?.title]);
 
+  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
+  const noLanes = !!(paint || search.simple || camOnly || liveOnly || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
@@ -787,11 +801,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
+      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
         <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
-        {paint || simple || camOnly || liveOnly || netView || (several && stack) ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        {noLanes ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
@@ -840,7 +854,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           </a>
         ) : null}
         {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
-        {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
+        {simple ? null : addHere}
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). */}
         {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
@@ -876,6 +890,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
         </div>}
+        {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
+            phone the sheet opens half up, and its first lines must be the answer. */}
+        {simple ? addHere : null}
       </Sheet>
       </div>
     </div>
@@ -978,6 +995,7 @@ const s = stylex.create({
       [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
     },
   },
+  lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,

@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
 import type { Life } from "./life";
@@ -223,6 +223,9 @@ const s = stylex.create({
     fontSize: t.sm,
     color: color.ice,
     textDecoration: { default: "none", ":hover": "underline" },
+    // A thumb-sized hit area around one line of small text, without adding space between items.
+    position: "relative",
+    "::after": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc((100% - ${layout.touch}) / 2)` },
   },
   basics: {
     display: "grid",

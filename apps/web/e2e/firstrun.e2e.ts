@@ -191,6 +191,36 @@ test.describe("on a phone", () => {
     await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
+  test("a long recent search stays on the screen, cut short instead of running off it", async ({ page }) => {
+    const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
+    await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);
+    await open(page, "/");
+    const chip = page.getByRole("group", { name: "Your recent searches, on this device" }).getByRole("button", { name: long });
+    await expect(chip).toBeVisible();
+    const box = await chip.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(390);
+  });
+  test("a place question from the guide opens with its answer above Add a measure", async ({ page }) => {
+    await open(page, "/");
+    const guide = page.getByRole("region", { name: "Start here" });
+    await guideBox(guide).fill("noise complaints in Bushwick");
+    await guideBox(guide).press("Enter");
+    const add = page.getByRole("region", { name: "Add a measure" });
+    await expect(add).toHaveCount(1, { timeout: 30_000 });
+    // The answer follows the answer's own links at once; Add a measure comes after it.
+    const next = await page.getByRole("navigation", { name: "This answer" }).evaluate((n) => n.nextElementSibling?.getAttribute("aria-label") ?? "");
+    expect(next).not.toBe("Add a measure");
+  });
+});
+
+test("Back from a question typed on a building page returns to that building", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("noise complaints in Bushwick");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=noise/, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Back one step" }).first().click();
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 30_000 });
 });
 
 test("a shared link with a map position opens the map there, not the guide", async ({ page }) => {
