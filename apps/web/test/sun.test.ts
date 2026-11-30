@@ -155,7 +155,7 @@ test("the winter sun line is short: hours by floor, and when in the day when it'
   expect(winterSunLine({ hours: [7.5, 8, 9], up: 9.25 })).toBe("~9 h top floor · ~7½ h ground");
   expect(winterSunLine({ hours: [5, 6], pm: [4, 4.5], up: 9.25 })).toBe("~6 h top floor, mostly afternoon · ~5 h ground");
   expect(winterSunLine({ hours: [2], pm: [0.4], up: 9.25 })).toBe("~2 h, mostly morning");
-  expect(winterSunLine({ hours: [8, 8.2], pm: [4, 4.1], up: 9.25 })).toBe("~8 h every floor, all day");
+  expect(winterSunLine({ hours: [8, 8.2], pm: [4, 4.1], up: 9.25 })).toBe("~8 h every floor");
   expect(winterSunLine({ hours: [0.1, 0.2], up: 9.25 })).toBe("almost none");
   // QA-268: "all day" only near sunrise to sunset; a balanced 7 h of 9¼ says nothing about when.
   expect(winterSunLine({ hours: [6, 7], pm: [3, 3.5], up: 9.25 })).toBe("~7 h top floor · ~6 h ground");
