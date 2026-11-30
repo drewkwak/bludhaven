@@ -4,7 +4,8 @@
 //
 // The keys are read on the input itself, before the command line's own handler: while the list is
 // open, ↑ ↓ choose a row, Enter opens it and Escape closes the list. The best row is chosen at once
-// when every word typed is in its name ("greenberg's bagels"); otherwise Enter still asks the question.
+// when every word typed is in its name ("greenberg's bagels") and the words are no building's name;
+// otherwise Enter still asks the question.
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -75,6 +76,7 @@ export function BusinessSuggest({
   place,
   places = [],
   onPlace,
+  named,
 }: {
   q: string;
   input: HTMLInputElement;
@@ -88,6 +90,12 @@ export function BusinessSuggest({
    */
   places?: PlaceTyped[];
   onPlace?: (go: string) => void;
+  /**
+   * Whether the text is a building's or landmark's name ("Lefrak City", "MoMA", "Empire Stat
+   * Building"): then no business is chosen ahead, and Enter opens the building, not a business whose
+   * name has the same words.
+   */
+  named?: (q: string) => Promise<boolean>;
 }) {
   const [hits, setHits] = useState<BusinessHit[]>([]);
   const [active, setActive] = useState(-1);
@@ -109,10 +117,12 @@ export function BusinessSuggest({
     }
     const timer = setTimeout(() => {
       void searchBusinesses(q, files.manifest, cached(files), 6).then(
-        (h) => {
+        async (h) => {
+          if (!live) return;
+          const building = h[0]?.whole && !placeRef.current && named ? await named(q).catch(() => false) : false;
           if (!live) return;
           setHits(h);
-          setActive((i) => (nPlacesRef.current ? Math.max(0, Math.min(i, nPlacesRef.current - 1)) : h[0]?.whole && !placeRef.current ? 0 : -1));
+          setActive((i) => (nPlacesRef.current ? Math.max(0, Math.min(i, nPlacesRef.current - 1)) : h[0]?.whole && !placeRef.current && !building ? 0 : -1));
         },
         () => {},
       );

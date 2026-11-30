@@ -157,6 +157,8 @@ export interface LotStatus {
   landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
   /** What people call a residential complex (Stuyvesant Town), from the city's CommonPlace file. */
   named?: { name?: string | null };
+  /** A housing complex's name from its energy benchmarking filings (Lefrak City), where CommonPlace has none. */
+  complex?: { name?: string | null };
   vacate?: {
     open?: number;
     open_units?: number;

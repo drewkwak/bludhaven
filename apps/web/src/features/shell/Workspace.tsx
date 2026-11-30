@@ -536,6 +536,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         nav({ q: asked, level: "tract" }, { push: true, fresh: true });
         void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && navUrl({ sel: [`tract:${id}`] }, { push: false }));
       }
+      // The map goes to the spot itself, a corner or an address with no tax lot, not just its tract's
+      // outline on the whole city (QA-276).
+      stage.current?.fly(p.center, 16, "place");
       // After the fresh navigation, which clears the last address card.
       setBuilding({ label: p.name, ...(q ? { q } : {}) });
     };
