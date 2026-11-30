@@ -106,11 +106,15 @@ function board(
       const [north, south] = c.dl[i] ?? ["Northbound", "Southbound"];
       return (["N", "S"] as const).map((d) => {
         // Trains already gone since the last read are dropped, not shown as "now".
-        const all = a.next.filter((x) => x.dir === d && x.at - now > -30);
+        const all = a.next.filter((x) => x.dir === d && x.at - now > -30).sort((x, y) => x.at - y.at);
         const dir = (d === "N" ? north : south) || (d === "N" ? "Northbound" : "Southbound");
         // A complex has one platform per line group, so its lines go beside the direction: two bare
         // "Uptown" headers can't be told apart.
-        return { key: `${a.station}${d}`, dir, routes: all.map((x) => x.route), trains: all.slice(0, 3) };
+        // Three trains, starting just before the first you could still catch after the walk, so that
+        // one is always on the board (a long walk would otherwise show only trains you'd miss).
+        const first = all.findIndex((x) => (x.at - now) / 60 >= walk);
+        const from = first > 0 ? first - 1 : 0;
+        return { key: `${a.station}${d}`, dir, routes: all.map((x) => x.route), trains: all.slice(from, from + 3) };
       });
     })
     .filter((b) => b.trains.length);
@@ -149,8 +153,8 @@ function board(
             {catchable !== 0 ? (
               <span {...stylex.props(s.catch)}>
                 {catchable > 0
-                  ? `With the ${walk}-minute walk, the first you can catch is the ${bulletOf(b.trains[catchable]!.route).text} at ${clock(b.trains[catchable]!.at)}.`
-                  : `Each of these comes before the ${walk}-minute walk would get you there.`}
+                  ? `Leave now and you'd catch the ${bulletOf(b.trains[catchable]!.route).text} at ${clock(b.trains[catchable]!.at)}.`
+                  : `All of these come before you could walk there (${walk} min).`}
               </span>
             ) : null}
           </li>
@@ -163,7 +167,7 @@ function board(
       {out}
       <p {...stylex.props(s.fine)}>
         Minutes from now, with the time each train pulls in.
-        {early ? " Faded ones come before you could walk there." : ""}
+        {early ? ` Faded ones come before the ${walk}-minute walk would get you there.` : ""}
       </p>
     </>
   );
