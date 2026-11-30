@@ -263,7 +263,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         </button>
       </div>
       {keys.length || fade ? (
-        <div {...stylex.props(s.keys)} aria-label="Also on the map">
+        // On a phone the key folds under "What is this number?", so the answer under the map comes up a screen sooner.
+        <div {...stylex.props(s.keys, !open && s.keysFold)} aria-label="Also on the map">
           {fade ? (
             <span {...stylex.props(s.nc)} title="How sure each estimate is: its 90% margin of error over 1.645, as a share of the value (the coefficient of variation). Under 12% is reliable.">
               <span aria-hidden="true" {...stylex.props(s.fadeKey)}>
@@ -366,6 +367,7 @@ const s = stylex.create({
   lines: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(0deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   nd: { width: "10px", height: "10px", display: "block", backgroundColor: color.raise, backgroundImage: `repeating-linear-gradient(-45deg, ${color.rule2} 0 1px, transparent 1px 4px)` },
   pending: { visibility: "hidden" },
+  keysFold: { display: { default: "flex", [media.phone]: "none" } },
   keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.md, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
   kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
