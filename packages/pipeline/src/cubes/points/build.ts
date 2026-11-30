@@ -115,6 +115,41 @@ function partSql(s: PointSource, files: string[], loc: Loc, meta: PartMeta, boun
     WHERE y BETWEEN ${bounds.from} AND ${bounds.to}`;
 }
 
+/**
+ * One spot can flood a place's count: in 2025 a single Bronx address filed 115,691 residential
+ * noise calls to 311 (3% of the city's), and its tract out-ranked the next by 5x. A located
+ * spot whose yearly count is over FLOOD_TIMES times the dataset's 99.9th-percentile spot (and
+ * over FLOOD_MIN) is counted in its places only up to that line; the rest stays in the city
+ * total, off the map, and is listed in the manifest so pages can say so.
+ */
+export const FLOOD_MIN = 1000;
+export const FLOOD_TIMES = 5;
+export const FLOOD_RULE = `A spot (about 50 m) with more than ${FLOOD_TIMES}x the busiest 0.1% of spots' yearly count, and over ${FLOOD_MIN}, counts in its places only up to that line; the rest stays in the city total.`;
+
+/** The line a spot's yearly count is capped at, from the 99.9th percentile of spot-years. */
+export const floodLine = (p999: number) => Math.max(FLOOD_MIN, Math.ceil(FLOOD_TIMES * p999));
+
+export async function capFloods(d: Duck, s: PointSource, measures: string[], primary: string, hasMedians: boolean) {
+  // Only caller-located sources: a lot-located count (a big complex's HPD record) is the building's own.
+  const kind = s.loc.kind;
+  if (hasMedians || !s.date || (kind !== "latlon" && kind !== "point")) return [];
+  await d.run(`CREATE OR REPLACE TEMP TABLE spotyr AS SELECT round(lat, 6)::DOUBLE lat, round(lon, 6)::DOUBLE lon, y, sum(n_${primary})::DOUBLE t
+    FROM ev WHERE lat IS NOT NULL AND lon IS NOT NULL GROUP BY ALL HAVING sum(n_${primary}) > 0`);
+  const p = await d.one<{ p: number | null }>(`SELECT quantile_cont(t, 0.999)::DOUBLE p FROM spotyr`);
+  if (!p?.p) return [];
+  const line = floodLine(p.p);
+  await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
+  const cells = await d.all<{ lat: number; lon: number; y: number; t: number }>(`SELECT lat, lon, y, t FROM flood ORDER BY t DESC`);
+  if (!cells.length) return [];
+  const keep = (w: string) => measures.map((m) => `n_${m} * ${w} AS n_${m}`).join(", ");
+  await d.run(`CREATE OR REPLACE TEMP TABLE ev AS
+    SELECT e.* REPLACE (${keep("coalesce(f.w, 1)")}) FROM ev e LEFT JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y
+    UNION ALL BY NAME
+    SELECT e.* REPLACE (${keep("(1 - f.w)")}, NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL AS tract, NULL AS nta, NULL AS zip) FROM ev e JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y`);
+  log(`${s.dataset}: ${cells.length} flooded spot-years capped at ${line.toLocaleString()} (99.9th percentile ${Math.round(p.p).toLocaleString()}); largest ${Math.round(cells[0]!.t).toLocaleString()} at ${cells[0]!.lat}, ${cells[0]!.lon} in ${cells[0]!.y}`);
+  return cells.map((c) => ({ lat: c.lat, lon: c.lon, year: c.y, count: Math.round(c.t), counted: line }));
+}
+
 async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openStore>, geo: { ids: Record<string, string> }) {
   const thisYear = new Date().getFullYear();
   const metas: Record<string, PartMeta> = {};
@@ -147,6 +182,8 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   await d.run(`CREATE OR REPLACE TEMP TABLE zipok AS SELECT unnest([${zipIds.map(q).join(",")}]) z`);
   await d.run(`CREATE OR REPLACE TEMP TABLE ev AS SELECT e.*, g.tract, g.nta, coalesce(g.zip, (SELECT z FROM zipok WHERE z = e.zip0)) zip
     FROM ev0 e LEFT JOIN pg g ON g.lat = round(e.lat, 6) AND g.lon = round(e.lon, 6)`);
+  const floods = await capFloods(d, s, measures, primary, meds.length > 0);
+
   const placed = (await d.one<{ t: number; ok: number }>(`SELECT sum(n_${primary})::DOUBLE t, sum(n_${primary}) FILTER (WHERE ${s.loc.kind === "zip" ? "zip" : "tract"} IS NOT NULL)::DOUBLE ok FROM ev`))!;
 
   // Categories: the largest topK, plus any the source always keeps; the rest are "Other".
@@ -317,6 +354,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       throughDate: through,
       snapshot,
       matchedShare: placed.t ? Math.round((placed.ok / placed.t) * 1000) / 1000 : null,
+      ...(floods.length ? { floods: { rule: FLOOD_RULE, cells: floods } } : {}),
     },
     changes: {
       kind: "publish",

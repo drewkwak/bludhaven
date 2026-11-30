@@ -11,6 +11,7 @@ import {
   type RootManifest,
 } from "@bludhaven/schema";
 import { config, paths } from "../config";
+import { driftAccepted, headlineDrift } from "../quality/expect";
 import { pool } from "./pool";
 import { LocalStore, R2Store, type Store } from "./store";
 
@@ -59,8 +60,18 @@ export async function publishDataset(store: Store, m: Omit<DatasetManifest, "sch
   const have = await pool(named, (p) => store.exists(PUB + p));
   const missing = named.filter((_, i) => !have[i]);
   if (missing.length) throw new Error(`manifest names a missing file: ${missing[0]}`);
-  await store.put(PUB + manifestRel(m.dataset, version), JSON.stringify(manifest, null, 1), "application/json");
   const prev = await readControl(store, m.dataset);
+  // Headline counts that halved or doubled since the last build stop the publish (quality/expect.ts).
+  if (prev?.current && m.changes?.kind !== "correction") {
+    const last = await manifestAt(store, manifestRel(m.dataset, prev.current));
+    const moved = headlineDrift(last?.headline, manifest.headline);
+    if (moved.length) {
+      const msg = `${m.dataset}: headline moved too far since ${prev.current}:\n  ${moved.join("\n  ")}\n  (check by hand, then rerun with PUBLISH_ACCEPT_DRIFT=${m.dataset})`;
+      if (!driftAccepted(m.dataset)) throw new Error(`${msg.replace(":\n", ", nothing published:\n")}`);
+      console.warn(msg);
+    }
+  }
+  await store.put(PUB + manifestRel(m.dataset, version), JSON.stringify(manifest, null, 1), "application/json");
   if (prev?.paused) {
     console.warn(`${m.dataset} is paused (rolled back); the new manifest is stored but not made current.`);
     return version;
