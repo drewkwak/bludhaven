@@ -175,6 +175,8 @@ export interface NetworkView {
   ground: string | null;
   /** Its housing-code record from the landlords index (ADR 0015), when the index has it. */
   record?: NetworkRecord | null;
+  /** HPD violations per lot over the record's months; a lot not listed has none. Null before the index has them. */
+  lotViolations?: Record<string, number> | null;
 }
 
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */

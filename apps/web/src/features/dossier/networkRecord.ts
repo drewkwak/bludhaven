@@ -57,3 +57,18 @@ export function portfolioVerdict(r: NetworkRecord, buildings: number): { head: s
   if (r.pct > 25) return { head: "A little better than average", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: null };
   return { head: "Better than most landlords", body: `${body} That rate is lower than ${100 - r.pct}% of ${size}.`, bad: false };
 }
+
+/**
+ * One building of a landlord's, in a line: its HPD violations over the record's three years and how
+ * its rate compares with the typical landlord's (the index's median rate per 100 homes).
+ */
+export function buildingLine(n: number, homes: number, median: number | null): { text: string; tone: "bad" | "good" | null; rate: number | null } {
+  if (n === 0) return { text: "No violations in 3 years", tone: "good", rate: homes >= 3 ? 0 : null };
+  const what = `${count(n)} ${n === 1 ? "violation" : "violations"} in 3 years`;
+  if (homes < 3) return { text: what, tone: null, rate: null };
+  const rate = (n / homes) * 100;
+  if (median == null || median <= 0) return { text: `${what} · ${per(rate)} per 100 homes`, tone: null, rate };
+  const x = rate / median;
+  const vs = x >= 1.5 ? `${x >= 10 ? Math.round(x) : Number(x.toFixed(1))}× the typical rate` : x >= 0.67 ? "about the typical rate" : "below the typical rate";
+  return { text: `${what} · ${vs}`, tone: x >= 3 ? "bad" : x < 0.67 ? "good" : null, rate };
+}

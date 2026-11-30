@@ -529,8 +529,17 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
   const f = await networkFile(o.networks, id);
   if (!f) return { missing: "network" };
   const h = o.m.headline as { networks?: number } | undefined;
-  const [geo, record] = await Promise.all([manifest("geo"), recordOf(f.id).catch(() => null)]);
-  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough), record };
+  const [geo, record, lotViolations] = await Promise.all([manifest("geo"), recordOf(f.id).catch(() => null), lotViolationsOf(f.id).catch(() => null)]);
+  return { file: f, refreshed: o.m.refreshed_at, networks: h?.networks ?? null, city: o.m.files?.city ? `/pub/${o.m.files.city}?type=svg` : null, ground: groundSrc(geo?.tiles?.borough), record, lotViolations };
+}
+
+/** HPD violations on each of a network's lots over the landlords index's window; a lot not listed has none. Null before the index has them. */
+async function lotViolationsOf(id: string): Promise<Record<string, number> | null> {
+  const f = (await manifest("landlords"))?.files;
+  if (!f?.lots) return null;
+  const sh = `${f.lots}${id.slice(0, 2)}.json`;
+  const rows = await immutable(sh, () => json<Record<string, Record<string, number>>>(sh));
+  return rows ? (rows[id] ?? {}) : null;
 }
 
 // Finished place views, by data version: a second visit to a place, or a client navigation back to
