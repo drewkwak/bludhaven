@@ -191,7 +191,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (boot.root.datasets.restrooms && restroomQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding restrooms…");
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+      // A neighborhood, ZIP or borough the question names, at its middle.
+      const areaAt = (t: string) => {
+        const pl = places ? parseQuestion(t, places).place : undefined;
+        if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+      };
+      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
