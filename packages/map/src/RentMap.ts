@@ -137,6 +137,14 @@ function pattern(kind: "dots" | "lines" | "hatch", fg: string, bg?: string) {
   return g.getImageData(0, 0, s, s);
 }
 
+/** The basemap's place names: stations from z14, parks, schools and the like from z15.5. With the
+ * Subway layer on, its own one-per-complex station names replace the basemap's, which name each
+ * entrance and line and so showed "Times Square–42nd Street" three times (QA-278). */
+function poiFilter(stations: boolean): maplibregl.FilterSpecification {
+  const places: maplibregl.ExpressionSpecification = ["all", [">=", ["zoom"], 15.5], ["in", ["get", "kind"], ["literal", ["park", "school", "library", "hospital", "university", "college", "attraction", "museum"]]]];
+  return ["all", ["has", "name"], stations ? ["any", ["==", ["get", "kind"], "station"], places] : places];
+}
+
 export class RentMap {
   readonly map: MLMap;
   private active: string;
@@ -288,9 +296,7 @@ export class RentMap {
         "text-halo-width": 1.6,
       } });
     m.addLayer({ id: "poi-names", type: "symbol", source: "base", "source-layer": "pois", minzoom: 14,
-      filter: ["all", ["has", "name"], ["any",
-        ["==", ["get", "kind"], "station"],
-        ["all", [">=", ["zoom"], 15.5], ["in", ["get", "kind"], ["literal", ["park", "school", "library", "hospital", "university", "college", "attraction", "museum"]]]]]],
+      filter: poiFilter(true),
       layout: {
         "text-field": ["get", "name"],
         "text-font": ["Inter"],
@@ -687,12 +693,25 @@ export class RentMap {
             "circle-stroke-color": P.overlay,
             "circle-stroke-width": 2.5,
           } }, before);
-        // Station and place names over the lines and dots, not under them (QA-271).
+        // One name per station complex, over the lines and dots, beside its dot (QA-271, QA-278).
+        m.addLayer({ id: "sub-names", type: "symbol", source: "sub-s", minzoom: 13.5,
+          layout: {
+            "text-field": ["get", "name"],
+            "text-font": ["Inter"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 10.5, 16, 12.5],
+            "text-variable-anchor": ["left", "right", "top", "bottom"],
+            "text-radial-offset": 0.9,
+            "text-justify": "auto",
+            "text-max-width": 9,
+            "text-padding": 6,
+          },
+          paint: { "text-color": P.labelSolid, "text-opacity": 0.95, "text-halo-color": P.labelHalo, "text-halo-width": 1.6 } }, before);
         if (m.getLayer("poi-names")) m.moveLayer("poi-names", before);
       }
     }
-    for (const l of ["sub-casing", "sub-l", "sub-walk", "sub-st", "sub-home", "sub-here"])
+    for (const l of ["sub-casing", "sub-l", "sub-walk", "sub-st", "sub-home", "sub-here", "sub-names"])
       if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", d ? "visible" : "none");
+    if (m.getLayer("poi-names")) m.setFilter("poi-names", poiFilter(!d));
   }
 
   /** A station ringed and, from a building, the walk to it as a dotted line; null clears them. */
