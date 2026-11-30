@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   bblsIn,
   energyGrade,
+  energyOf,
   factsOf,
   leadClass,
   lotColumn,
@@ -309,4 +310,24 @@ test("a complex is named as people know it, not by its buildings' addresses", as
   expect(complexName(["BELMONT-SUTTER AREA BUILDING 1"])).toBe("Belmont-Sutter Area");
   expect(complexName(["NYS FOOD AUCTION CTR"])).toBeNull();
   expect(complexName(["123 MAIN ST", "#4"])).toBeNull();
+});
+
+describe("energyOf (Nov 30 audit)", () => {
+  const r = (bbl: string, year: string, score: string, gfa: string, name = "") => ({ bbl, year, score, gfa, eui: "80", type: name });
+  test("this lot's own report beats one filed for several lots; the biggest floor area wins", () => {
+    const f = energyOf([
+      r("5000130008", "2025-12-31", "1", "120000", "one building"),
+      r("5000130008", "2025-12-31", "44", "600000", "campus"),
+      r("5000130008;5000130010", "2025-12-31", "90", "900000", "two lots"),
+    ]);
+    expect(f).toMatchObject({ year: "2025", score: 44, grade: "D" });
+    expect(f?.shared).toBeUndefined();
+  });
+  test("a score filed only for several lots says how many", () => {
+    const f = energyOf([
+      r("1003230001", "2025-12-31", "Not Available", "500000"),
+      r("1003230001;1003230002;1003240001;1003250001;1003260001", "2023-12-31", "65", "2000000"),
+    ]);
+    expect(f).toMatchObject({ year: "2023", score: 65, grade: "C", shared: 5 });
+  });
 });

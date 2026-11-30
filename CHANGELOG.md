@@ -15,6 +15,18 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   filings (most of which say "none").
 - With measures side by side, the map caption explains the small maps instead of naming the rent map
   behind them.
+## 2026-11-30 13:30 — Compare on a phone and a small laptop
+
+- The verdict sits above the map instead of over it, so every pin stays in view. On a phone the
+  verdict and map come first, then each home; under 1,240 px the two homes sit side by side below.
+- A "Comparing" bar names each home with an × to remove it and a "+ Add a home" button, instead of
+  a box at the foot of the second home.
+- Numbers now read as on the building page: the owner of record (with its landlord group), walking
+  minutes counted the same way, and area rates under "The building" say they are for the tract.
+## 2026-11-30 12:55 — "All day" means all day
+
+- The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).
+
 ## 2026-11-30 12:15 — Winter sun line matches the floor bars
 
 - The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).

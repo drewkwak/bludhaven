@@ -2,8 +2,6 @@
 // name, its lines as route bullets (pointing at one lights that line on the map) and its next
 // trains, live from the MTA. Loaded only with the layer.
 import * as stylex from "@stylexjs/stylex";
-import { useSyncExternalStore, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -13,20 +11,7 @@ import { bulletOf, distinctLines } from "../../lib/subway";
 import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
-
-const PHONE = "(max-width: 899.98px)";
-const phoneNow = () => matchMedia(PHONE).matches;
-const onPhoneChange = (f: () => void) => {
-  const q = matchMedia(PHONE);
-  q.addEventListener("change", f);
-  return () => q.removeEventListener("change", f);
-};
-
-/** On a phone the card leaves the map's box for the page's (the map is too short to hold it, QA-256). */
-function Sheet({ children }: { children: ReactNode }) {
-  const phone = useSyncExternalStore(onPhoneChange, phoneNow, () => false);
-  return phone ? createPortal(children, document.body) : <>{children}</>;
-}
+import { PhoneSheet as Sheet } from "../shell/PhoneSheet";
 
 export function SubwayMap({
   stations,

@@ -158,7 +158,7 @@ export interface HomeFacts {
 
 /** One lot's facts from the lotstatus set, as the pipeline writes them; every field may be missing. */
 export interface LotStatus {
-  energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null };
+  energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null; shared?: number };
   landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
   /** What people call a residential complex (Stuyvesant Town), from the city's CommonPlace file. */
   named?: { name?: string | null };

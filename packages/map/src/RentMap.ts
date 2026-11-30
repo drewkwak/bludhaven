@@ -265,6 +265,7 @@ export class RentMap {
   private addNames() {
     const m = this.map;
     const major: maplibregl.ExpressionSpecification = ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]];
+    const station: maplibregl.ExpressionSpecification = ["==", ["get", "kind"], "station"];
     m.addLayer({ id: "road-names", type: "symbol", source: "base", "source-layer": "roads", minzoom: 13,
       filter: ["all", ["has", "name"], ["any", major, ["all", ["==", ["get", "kind"], "minor_road"], [">=", ["zoom"], 15]]]],
       layout: {
@@ -290,14 +291,19 @@ export class RentMap {
       layout: {
         "text-field": ["get", "name"],
         "text-font": ["Inter"],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 9.5, 16, 11],
+        // Station names are what people look for on this map: larger and brighter than the parks and
+        // schools, and set beside their point so a station's dot or ring doesn't cover them (QA-271).
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, ["case", station, 10.5, 9.5], 16, ["case", station, 12.5, 11]],
+        "text-variable-anchor": ["left", "right", "top", "bottom"],
+        "text-radial-offset": ["case", station, 0.9, 0],
+        "text-justify": "auto",
         "text-max-width": 9,
         "text-padding": 8,
         "symbol-sort-key": ["match", ["get", "kind"], "station", 0, "park", 1, 2],
       },
       paint: {
-        "text-color": P.labelBoroughSolid,
-        "text-opacity": 0.8,
+        "text-color": ["case", station, P.labelSolid, P.labelBoroughSolid],
+        "text-opacity": ["case", station, 0.95, 0.8],
         "text-halo-color": P.labelHalo,
         "text-halo-width": 1.6,
       } });
@@ -647,10 +653,14 @@ export class RentMap {
         m.addSource("sub-l", { type: "geojson", data: d.lines as GeoJSONData });
         m.addSource("sub-s", { type: "geojson", data: d.stations as GeoJSONData });
         m.addSource("sub-f", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        // Dark line colors (A C E, J Z, 1 2 3, 7, the railway) are under 3:1 on the dark land, so they get
+        // a pale casing; the rest keep a dark one that parts them from the streets.
         m.addLayer({ id: "sub-casing", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": P.water, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 13, 5, 16, 9] } }, before);
+          paint: { "line-color": ["case", ["==", ["get", "dk"], 1], P.labelBoroughSolid, P.water],
+            "line-width": ["interpolate", ["linear"], ["zoom"], 9, 3.2, 13, 5.5, 16, 9.5],
+            "line-opacity": ["case", ["boolean", ["feature-state", "dim"], false], 0.2, ["==", ["get", "dk"], 1], 0.75, 1] } }, before);
         m.addLayer({ id: "sub-l", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
-          paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 13, 3, 16, 6],
+          paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.6, 13, 3, 16, 6],
             "line-opacity": ["case", ["boolean", ["feature-state", "dim"], false], 0.2, 1] } }, before);
         m.addLayer({ id: "sub-walk", type: "line", source: "sub-f", filter: ["==", ["geometry-type"], "LineString"],
           layout: { "line-cap": "round" },
@@ -671,6 +681,8 @@ export class RentMap {
             "circle-stroke-color": P.overlay,
             "circle-stroke-width": 2.5,
           } }, before);
+        // Station and place names over the lines and dots, not under them (QA-271).
+        if (m.getLayer("poi-names")) m.moveLayer("poi-names", before);
       }
     }
     for (const l of ["sub-casing", "sub-l", "sub-walk", "sub-st", "sub-home", "sub-here"])
@@ -694,6 +706,9 @@ export class RentMap {
   setSubwayLine(group: string | null) {
     if (!this.booted || !this.map.getLayer("sub-l")) return;
     this.map.setPaintProperty("sub-l", "line-opacity", group ? ["case", ["==", ["get", "group"], group], 1, 0.15] : 1);
+    // The casing fades with its line, or a pale casing would outline the faded ones.
+    const casing: maplibregl.ExpressionSpecification = ["case", ["==", ["get", "dk"], 1], 0.75, 1];
+    this.map.setPaintProperty("sub-casing", "line-opacity", group ? ["case", ["==", ["get", "group"], group], casing, 0.15] : casing);
   }
 
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */

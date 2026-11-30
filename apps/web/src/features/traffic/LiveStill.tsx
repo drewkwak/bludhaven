@@ -99,10 +99,7 @@ function Caption({ at, playing, onToggle }: { at?: Date; playing: boolean; onTog
   return (
     <figcaption {...stylex.props(s.cap)}>
       <i aria-hidden="true" {...stylex.props(s.dot, !playing && s.dotOff)} />
-      <span>
-        {playing ? "Live" : "Still"}
-        {at ? ` · ${timeOf(at)}` : ""}
-      </span>
+      <span>{playing ? "Live" : "Still"}{at ? ` · ${timeOf(at)}` : ""}</span>
       <button type="button" aria-pressed={playing} onClick={onToggle} {...stylex.props(s.btn)}>
         {playing ? "Pause" : "Play live"}
       </button>
@@ -131,23 +128,12 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
         </button>
       )}
       {state === "ok" && !playing ? (
-        <button
-          type="button"
-          onClick={() => setPlaying(true)}
-          aria-label={`Play the camera at ${label} live`}
-          {...stylex.props(s.play)}
-        >
+        <button type="button" onClick={() => setPlaying(true)} aria-label={`Play the camera at ${label} live`} {...stylex.props(s.play)}>
           <span aria-hidden="true">▶</span> Play live
         </button>
       ) : null}
       <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
-      {big ? (
-        <BigView
-          shots={nearby?.length ? nearby : [{ id, label }]}
-          start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)}
-          onClose={() => setBig(false)}
-        />
-      ) : null}
+      {big ? <BigView shots={nearby?.length ? nearby : [{ id, label }]} start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)} onClose={() => setBig(false)} /> : null}
     </figure>
   );
 }
@@ -174,28 +160,12 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
   }, [shots.length]);
   const many = shots.length > 1;
   return (
-    <dialog
-      ref={ref}
-      aria-label={`Traffic camera at ${shot.label}`}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) ref.current?.close();
-      }}
-      {...stylex.props(s.dialog)}
-    >
+    <dialog ref={ref} aria-label={`Traffic camera at ${shot.label}`} onClose={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }} {...stylex.props(s.dialog)}>
       <div {...stylex.props(s.bigHead)}>
-        <span {...stylex.props(s.bigTitle)}>
-          {shot.label}
-          {shot.away ? <span {...stylex.props(s.away)}> · {shot.away}</span> : null}
-        </span>
-        {many ? (
-          <span {...stylex.props(s.away)}>
-            {i + 1} of {shots.length}
-          </span>
-        ) : null}
-        <button type="button" autoFocus onClick={() => ref.current?.close()} {...stylex.props(s.btn)}>
-          Close
-        </button>
+        <span {...stylex.props(s.bigTitle)}>{shot.label}{shot.away ? <span {...stylex.props(s.away)}> · {shot.away}</span> : null}</span>
+        {many ? <span {...stylex.props(s.away)}>{i + 1} of {shots.length}</span> : null}
+        <button type="button" autoFocus onClick={() => ref.current?.close()} {...stylex.props(s.btn)}>Close</button>
       </div>
       {state === "off" ? (
         <div {...stylex.props(s.empty, s.bigEmpty)}>No picture from this camera right now.</div>
@@ -205,156 +175,52 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
         // On a phone held upright the picture turns sideways to fill the screen (QA-151); turning
         // the phone turns it back.
         <div {...stylex.props(s.bigWrap)}>
-          <img
-            src={src}
-            alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`}
-            {...stylex.props(s.bigImg)}
-          />
+          <img src={src} alt={`NYC DOT traffic camera at ${shot.label}, ${playing ? "now" : "paused"}`} {...stylex.props(s.bigImg)} />
         </div>
       )}
       <div {...stylex.props(s.bigFoot)}>
         <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
         {many ? (
           <span {...stylex.props(s.steps)}>
-            <button
-              type="button"
-              onClick={() => setI((x) => (x - 1 + shots.length) % shots.length)}
-              {...stylex.props(s.btn)}
-            >
-              ← Previous camera
-            </button>
-            <button type="button" onClick={() => setI((x) => (x + 1) % shots.length)} {...stylex.props(s.btn)}>
-              Next camera →
-            </button>
+            <button type="button" onClick={() => setI((x) => (x - 1 + shots.length) % shots.length)} {...stylex.props(s.btn)}>← Previous camera</button>
+            <button type="button" onClick={() => setI((x) => (x + 1) % shots.length)} {...stylex.props(s.btn)}>Next camera →</button>
           </span>
         ) : null}
       </div>
-      <p {...stylex.props(s.note)}>
-        Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.
-      </p>
+      <p {...stylex.props(s.note)}>Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.</p>
     </dialog>
   );
 }
 
 const s = stylex.create({
   fig: { margin: "8px 0 0", position: "relative" },
-  play: {
-    position: "absolute",
-    left: "6px",
-    top: "6px",
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    paddingInline: "10px",
-    paddingBlock: "6px",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.rule2,
-    backgroundColor: color.panel,
-    color: color.fg,
-    fontSize: t.sm,
-    cursor: "pointer",
-    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
-  },
-  open: {
-    display: "block",
-    position: "relative",
-    width: "100%",
-    padding: 0,
-    borderWidth: 0,
-    borderStyle: "none",
-    backgroundColor: "transparent",
-    cursor: "zoom-in",
-    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` },
-  },
-  img: {
-    display: "block",
-    width: "100%",
-    height: "auto",
-    aspectRatio: "352 / 240",
-    objectFit: "cover",
-    backgroundColor: color.void,
-  },
-  grow: {
-    position: "absolute",
-    right: "6px",
-    bottom: "6px",
-    paddingInline: "6px",
-    paddingBlock: "2px",
-    fontSize: t.xs,
-    color: color.fg,
-    backgroundColor: color.panel,
-  },
-  empty: {
-    display: "grid",
-    placeItems: "center",
-    width: "100%",
-    aspectRatio: "352 / 240",
-    backgroundColor: color.void,
-    color: color.fg3,
-    fontSize: t.xs,
-  },
-  cap: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    marginTop: "4px",
-    fontSize: t.xs,
-    color: color.fg3,
-    fontVariantNumeric: "tabular-nums",
-  },
+  // Bottom left: DOT burns the time into the top left of every picture, and the button hid it.
+  play: { position: "absolute", left: "6px", bottom: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
+  open: { display: "block", position: "relative", width: "100%", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", cursor: "zoom-in",
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
+  img: { display: "block", width: "100%", height: "auto", aspectRatio: "352 / 240", objectFit: "cover", backgroundColor: color.void },
+  grow: { position: "absolute", right: "6px", bottom: "6px", paddingInline: "6px", paddingBlock: "2px", fontSize: t.xs, color: color.fg, backgroundColor: color.panel },
+  empty: { display: "grid", placeItems: "center", width: "100%", aspectRatio: "352 / 240", backgroundColor: color.void, color: color.fg3, fontSize: t.xs },
+  cap: { display: "flex", alignItems: "center", gap: "6px", marginTop: "4px", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   dot: { display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: color.fg },
   dotOff: { backgroundColor: color.fg3 },
-  btn: {
-    marginInlineStart: "auto",
-    padding: 0,
-    borderWidth: 0,
-    borderStyle: "none",
-    backgroundColor: "transparent",
-    color: color.ice,
-    fontSize: t.xs,
-    cursor: "pointer",
-    textDecoration: "underline",
-    textDecorationColor: color.rule2,
-    textUnderlineOffset: "3px",
-    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
-  },
-  dialog: {
-    width: { default: "min(960px, 94vw)", [UPRIGHT]: "100vw" },
-    maxWidth: { default: null, [UPRIGHT]: "100vw" },
-    height: { default: null, [UPRIGHT]: "100dvh" },
-    maxHeight: { default: "94vh", [UPRIGHT]: "100dvh" },
-    margin: { default: null, [UPRIGHT]: 0 },
-    padding: "12px",
-    backgroundColor: color.panel,
-    color: color.fg,
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: color.rule2,
-    "::backdrop": { backgroundColor: color.void, opacity: 0.86 },
-  },
+  btn: { marginInlineStart: "auto", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.xs, cursor: "pointer",
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+  dialog: { width: { default: "min(960px, 94vw)", [UPRIGHT]: "100vw" }, maxWidth: { default: null, [UPRIGHT]: "100vw" },
+    height: { default: null, [UPRIGHT]: "100dvh" }, maxHeight: { default: "94vh", [UPRIGHT]: "100dvh" }, margin: { default: null, [UPRIGHT]: 0 }, padding: "12px", backgroundColor: color.panel, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
+    "::backdrop": { backgroundColor: color.void, opacity: 0.86 } },
   bigHead: { display: "flex", alignItems: "baseline", gap: "12px", marginBottom: "8px" },
   bigTitle: { fontWeight: t.w500, fontSize: t.md },
   away: { color: color.fg3, fontSize: t.sm, fontWeight: t.w400 },
-  bigWrap: {
-    position: "relative",
-    overflow: "hidden",
+  bigWrap: { position: "relative", overflow: "hidden",
     // The whole height left under the title, so the turned picture sits in the middle of it.
-    height: { default: null, [UPRIGHT]: "calc(100dvh - 150px)" },
-  },
-  bigImg: {
-    display: "block",
-    width: { default: "100%", [UPRIGHT]: `min(calc(100dvh - 150px), calc((100vw - 24px) * ${352 / 240}))` },
-    maxWidth: "none",
-    height: "auto",
-    maxHeight: { default: "78vh", [UPRIGHT]: "none" },
-    objectFit: "contain",
-    backgroundColor: color.void,
-    position: { default: null, [UPRIGHT]: "absolute" },
-    top: { default: null, [UPRIGHT]: "50%" },
-    left: { default: null, [UPRIGHT]: "50%" },
-    transform: { default: null, [UPRIGHT]: "translate(-50%, -50%) rotate(90deg)" },
-  },
+    height: { default: null, [UPRIGHT]: "calc(100dvh - 150px)" } },
+  bigImg: { display: "block", width: { default: "100%", [UPRIGHT]: `min(calc(100dvh - 150px), calc((100vw - 24px) * ${352 / 240}))` }, maxWidth: "none", height: "auto",
+    maxHeight: { default: "78vh", [UPRIGHT]: "none" }, objectFit: "contain", backgroundColor: color.void,
+    position: { default: null, [UPRIGHT]: "absolute" }, top: { default: null, [UPRIGHT]: "50%" }, left: { default: null, [UPRIGHT]: "50%" },
+    transform: { default: null, [UPRIGHT]: "translate(-50%, -50%) rotate(90deg)" } },
   bigEmpty: { aspectRatio: "352 / 240" },
   bigFoot: { display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" },
   steps: { display: "flex", gap: "16px", marginInlineStart: "auto" },
