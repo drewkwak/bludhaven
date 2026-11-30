@@ -44,7 +44,7 @@ describe("peers", () => {
     expect(cleanName("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY, ")).toBe("HP SAVOY PARK II HOUSING DEVELOPMENT FUN D COMPANY");
   });
   test("measure keys stay URL-safe and keep their words", () => {
-    expect(measureOf("hpdcomp.HEAT/HOT WATER")).toMatchObject({ key: "hpdcomp.heat-hot-water", lane: "hpdcomp", label: "HPD complaints: heat/hot water" });
+    expect(measureOf("hpdcomp.HEAT/HOT WATER")).toMatchObject({ key: "hpdcomp.heat-hot-water", lane: "hpdcomp", label: "Problems reported to HPD: heat/hot water" });
     expect(measureOf("hpdviol.c").lane).toBe("hpdviol");
     expect(slug("UNSANITARY CONDITION")).toBe("unsanitary-condition");
   });
