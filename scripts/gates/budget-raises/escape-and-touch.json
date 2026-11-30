@@ -1,4 +1,4 @@
 {
-  "reason": "Keyboard and touch pass: the shared Escape stack (useEscape) and the layer switch labels ship in the workspace's first load, since the map cards and the phone sheet that use them are on it. CI measured / at 270.1 against 270; the five hand-written Escape listeners it replaced were removed.",
-  "routes": { "/": { "js": 1, "total": 1 } }
+  "reason": "Keyboard and touch pass: the shared Escape stack (useEscape) and the layer switch labels ship in the first load of / and of building pages (the landlord card and the details sheet use it). CI measured / at 270.1 against 270 and /b at a 203.5 total against 203.5; the five hand-written Escape listeners it replaced were removed.",
+  "routes": { "/": { "js": 1, "total": 1 }, "/b/$bbl": { "js": 1, "total": 1 } }
 }
