@@ -270,8 +270,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           </dl>
           <p {...stylex.props(s.factsCap)}>
             From the city's tax lot file (PLUTO{meta.plutoAsOf ? `, ${NY_DATE(meta.plutoAsOf)}` : ""}). Homes are residential units; all units include stores and offices.
-            {kind || lot.lu ? ` ${[kind, lot.lu ? LAND_USE[lot.lu] : null].filter(Boolean).join("; ")}.` : ""}
-            {openMeta ? ` Open violations are HPD violations not yet closed${openMeta.asOf ? `, as of ${NY_DATE(openMeta.asOf)}` : ""}; closed means HPD recorded the fix.` : ""}
+            {kind || lot.lu ? ` ${[kind && lot.c ? `Class ${lot.c} is the city's code for ${kind.toLowerCase()}` : kind, lot.lu ? LAND_USE[lot.lu] : null].filter(Boolean).join("; ")}.` : ""}
+            {openMeta ? ` Open violations are housing code violations from the city's housing agency (HPD) not yet closed${openMeta.asOf ? `, as of ${NY_DATE(openMeta.asOf)}` : ""}; closed means HPD recorded the fix.` : ""}
             {meta.lanes.some((l) => l.key === "bedbug") ? " Bedbug filings are the owner's own yearly report to HPD." : ""}
             {meta.lanes.some((l) => l.key === "rodent") ? " Rat visits are the Health Department's initial and follow-up inspections." : ""}
           </p>
@@ -289,10 +289,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
                 Every record filed against this lot, one mark per month; taller means more, on a square-root scale so a single record still shows.
-                Brighter HPD marks are class C violations, immediately hazardous; brighter rodent marks are visits that found rats. Hatching is before a source starts.
+                Brighter HPD marks are class C violations, the most serious kind (immediately hazardous); brighter rodent marks are visits that found rats. Hatching is before a source starts.
                 {marks?.length ? " Dashed lines are recorded sales." : ""}
                 {notLoaded.length ? ` Not loaded in this build yet: ${notLoaded.join(", ")}.` : ""}
-                {" "}Sources: NYC Open Data (HPD, DOB, DOF, DOHMH, DOI marshals, 311), through {monthShort(end)}.
+                {" "}HPD is the city's housing agency and DOB its Department of Buildings; ECB violations are Buildings tickets judged at the city's hearings office.
+                {" "}Sources: NYC Open Data (HPD; DOB; DOF, the Finance Department, for sales; DOHMH, the Health Department; city marshals for evictions; 311), through {monthShort(end)}.
               </>}
             />
           </div>
@@ -323,6 +324,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
+                Rent-stabilized means the rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew the lease.
                 Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
                 a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
               </>}>
@@ -688,13 +690,13 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   if (openLoaded) {
     const issued = laneSum(lot.e.hpdviol);
     out.push(open.all
-      ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} class C` : ""}</>, bad: open.c > 0,
-          sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "HPD closes a violation when it records the fix" }
-      : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "No HPD violations on file" });
+      ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} immediately hazardous` : ""}</>, bad: open.c > 0,
+          sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "The city's housing agency (HPD) closes one when it records the fix" }
+      : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "No housing code violations on file" });
   }
   if (meta.lanes.some((l) => l.key === "bedbug"))
     out.push(bed
-      ? { q: "Bedbugs?", a: bed.units ? `${count(bed.units)} ${bed.units === 1 ? "unit" : "units"} reported, ${monthShort(bed.m)}` : `None reported, ${monthShort(bed.m)}`, sub: `From the owner's yearly bedbug report to HPD (${count(bed.filings)} ${bed.filings === 1 ? "report" : "reports"} on file)` }
+      ? { q: "Bedbugs?", a: bed.units ? `${count(bed.units)} ${bed.units === 1 ? "unit" : "units"} reported, ${monthShort(bed.m)}` : `None reported, ${monthShort(bed.m)}`, sub: `From the owner's yearly bedbug report to the city (${count(bed.filings)} ${bed.filings === 1 ? "report" : "reports"} on file)` }
       : { q: "Bedbugs?", a: "No filing", dim: true, sub: "Buildings with three or more homes must file each year" });
   if (meta.lanes.some((l) => l.key === "rodent"))
     out.push(rat.n
@@ -744,7 +746,7 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
             <span {...stylex.props(s.openCls, x.cls === "C" && s.openBad)}>{x.cls}</span>
             <span>
               <span {...stylex.props(s.openText)}>{x.text}</span>
-              <span {...stylex.props(s.openMeta)}>{[classWords(x.cls), x.where, x.issued && /^\d{4}-\d{2}/.test(x.issued) ? `issued ${monthShort(monthIndex(+x.issued.slice(0, 4), +x.issued.slice(5, 7)))}` : null, x.rentImpairing ? "rent impairing" : null].filter(Boolean).join(" · ")}</span>
+              <span {...stylex.props(s.openMeta)}>{[classWords(x.cls), x.where, x.issued && /^\d{4}-\d{2}/.test(x.issued) ? `issued ${monthShort(monthIndex(+x.issued.slice(0, 4), +x.issued.slice(5, 7)))}` : null, x.rentImpairing ? "rent impairing (serious enough that tenants may be able to withhold rent)" : null].filter(Boolean).join(" · ")}</span>
             </span>
           </li>
         ))}

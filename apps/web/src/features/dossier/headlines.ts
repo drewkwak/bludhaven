@@ -6,6 +6,7 @@
 // Scores are on one scale: what someone should act on now (open hazards, rats this season) above
 // what to know before signing (a flood zone, a tower going up next door, stabilized apartments lost)
 // above good news and curiosities. A tone says which way the fact cuts for someone living there.
+import { CLASS_C_MEANS, STABILIZED_MEANS, taxBreakIs } from "./plain";
 import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
 import { lastBedbug, openCounts, rodents, stabilized } from "./card";
@@ -267,7 +268,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         tone: "worse",
         tag: "rent",
         title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
-        body: `While it runs, ${owned ? "the rentals it covers" : "the rentals here"} have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.`,
+        body: `${taxBreakIs(prog)}While it runs, ${owned ? "the rentals it covers" : "the rentals here"} have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.`,
         href: src("taxbreak"),
         go: "See the tax break records",
         score: 79,
@@ -280,7 +281,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         title: owned
           ? `A ${name} runs here until ${tb.ends}; rentals it covers must stay rent-stabilized while it does.`
           : `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
-        body: "The owner pays less property tax in exchange. Your lease should have a rider that says so.",
+        body: `${taxBreakIs(prog)}The owner pays less property tax in exchange, and the stabilized rent can only rise by a set amount each year. Your lease should have a rider that says so.`,
         href: src("taxbreak"),
         go: "See the tax break records",
         score: 58,
@@ -331,7 +332,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         : nOpen === 1
           ? `An order to vacate${why} is still in force here, from ${monthYear(day!)}.`
           : `${count(nOpen)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
-      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${nOpen === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
+      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied as unsafe to live in, and shows no date the ${nOpen === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
       href: src("vacate"),
       go: "See the city's vacate orders",
       score: few ? 66 : 90 + Math.min(nOpen, 5),
@@ -345,7 +346,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "worst buildings",
       title: `The city had this building in its program for the worst-kept buildings until ${monthYear(aepEnd)}.`,
-      body: `HPD's Alternative Enforcement Program took it in ${monthYear(st.aep.start)} for its serious violations, and let it out once enough were fixed. Check that repairs have held.`,
+      body: `The city's housing agency (HPD) put it in this program, the Alternative Enforcement Program, in ${monthYear(st.aep.start)} for its serious violations, and let it out once enough were fixed. Check that repairs have held.`,
       href: src("aep"),
       go: "See the program list",
       score: 70,
@@ -357,7 +358,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "worst buildings",
       title: `The city put this building in its program for the worst-kept buildings in ${monthYear(st.aep!.start)}.`,
-      body: "HPD's Alternative Enforcement Program picks buildings with the most serious violations; the city can make repairs itself and bill the owner.",
+      body: "The city's housing agency (HPD) picks the buildings with the most serious violations for this program, the Alternative Enforcement Program; the city can make repairs itself and bill the owner.",
       href: src("aep"),
       go: "See the program list",
       score: 91,
@@ -400,7 +401,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "winter heat",
       title: `The owner had to put heat sensors in apartments here in ${monthYear(st.heat!.start)}.`,
-      body: "HPD orders sensors after repeated no-heat complaints, and they're still required.",
+      body: "The city's housing agency (HPD) orders sensors after repeated no-heat complaints, and they're still required.",
       href: src("heat"),
       go: "See the program list",
       score: 78,
@@ -412,7 +413,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "leaks and mold",
       title: `The city ordered the owner to fix the cause of leaks or mold here in ${monthYear(st.ucp!.issued)}.`,
-      body: "HPD's Underlying Conditions Program is for buildings where patching kept failing; the order is still open.",
+      body: "The city's housing agency (HPD) gives this order, under its Underlying Conditions Program, where patching kept failing; the order is still open.",
       href: src("ucp"),
       go: "See the program list",
       score: 76,
@@ -440,7 +441,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "typical",
       tag: "landlord",
       title: "Before major work here, the owner has to prove it didn't harass tenants.",
-      body: `HPD listed the building for its Certification of No Harassment program in ${monthYear(st.conh.added)}.`,
+      body: `The city's housing agency (HPD) listed it in ${monthYear(st.conh.added)} for its Certification of No Harassment program: to get permits to demolish or rebuild, the owner has to show it didn't pressure tenants to leave.`,
       href: src("conh"),
       go: "See the program list",
       score: 58,
@@ -539,7 +540,7 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "kind",
       tone: "typical",
       tag: "public housing",
-      title: "This is public housing, run by NYCHA.",
+      title: "This is public housing, run by the city's Housing Authority (NYCHA).",
       body: "Rent is set at about 30% of household income, and you apply through NYCHA, not a landlord. Repairs are reported to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's housing-agency records here show only part of what goes wrong.",
       href: "https://www.nyc.gov/site/nycha/residents/mynycha.page",
       go: "See NYCHA's repair line",
@@ -601,7 +602,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "typical",
         tag: "old records",
         title: `${c === 1 ? "An immediately hazardous violation" : `${count(c)} immediately hazardous violations`} from ${lo === hi ? lo : `${lo} to ${hi}`} ${c === 1 ? "is" : "are"} still open on paper.`,
-        body: `HPD never closed ${c === 1 ? "it" : "them"}. Old violations often stay open after a repair because nobody asked for a reinspection, so ask ${who} whether ${c === 1 ? "it was" : "they were"} fixed. ${count(f.open!.all)} violations are open in all.`,
+        body: `The city's housing agency (HPD) never closed ${c === 1 ? "it" : "them"}. Old violations often stay open after a repair because nobody asked for a reinspection, so ask ${who} whether ${c === 1 ? "it was" : "they were"} fixed. ${count(f.open!.all)} violations are open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: 48,
@@ -612,7 +613,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "right now",
         title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
+        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} violations are open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),
@@ -685,7 +686,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "typical",
         tag: "rent",
         title: `${plural(Math.min(last.units, homes || last.units), "apartment")} here ${last.units === 1 ? "is" : "are"} rent-stabilized on the ${last.year} tax bill, down from ${count(peak.units)} on its first bills in ${peak.year}.`,
-        body: "A new building's first tax bills can count stabilized apartments differently, so check yours: ask the state for your apartment's rent history, which is free.",
+        body: `${STABILIZED_MEANS} A new building's first tax bills can count stabilized apartments differently, so check yours: ask the state for your apartment's rent history, which is free.`,
         href: b("#stabilized"),
         go: "See it year by year",
         score: 62,
@@ -699,7 +700,7 @@ export function candidates(f: HomeFacts): Headline[] {
           last.units === 0
             ? `This building had ${plural(peak.units, "rent-stabilized apartment")} in ${peak.year}. The latest tax bill lists none.`
             : `This building has lost ${plural(lost, "rent-stabilized apartment")} since ${peak.year}.`,
-        body: `${count(peak.units)} on the ${peak.year} tax bill, ${count(last.units)} on the ${last.year} bill. If you live here, ask the state for your apartment's rent history to see whether it should still be stabilized.`,
+        body: `${count(peak.units)} on the ${peak.year} tax bill, ${count(last.units)} on the ${last.year} bill. ${STABILIZED_MEANS} If you live here, ask the state for your apartment's rent history to see whether it should still be stabilized.`,
         href: b("#stabilized"),
         go: "See it year by year",
         score: 80 + Math.min(lost / Math.max(peak.units, 1), 1) * 10,
@@ -733,7 +734,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "typical",
       tag: "new owner",
       title: `The building sold ${f.sale.ago <= 1 ? "last month" : `${f.sale.ago} months ago`}.`,
-      body: `In similar rent-stabilized buildings, about ${Math.round(f.sale.odds * 10)} in 10 lost stabilized apartments within two years of a sale${f.sale.construction ? `; ${plural(f.sale.construction, "construction complaint")} came in since this one sold` : ""}.`,
+      body: `In similar rent-stabilized buildings (where rents can only rise by a set amount each year), about ${Math.round(f.sale.odds * 10)} in 10 lost stabilized apartments within two years of a sale${f.sale.construction ? `; ${plural(f.sale.construction, "construction complaint")} came in since this one sold` : ""}.`,
       href: b("#sold"),
       go: "What to watch for",
       score: 74,
