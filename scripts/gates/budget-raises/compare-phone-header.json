@@ -1,0 +1,4 @@
+{
+  "reason": "QA-217 follow-up: /compare's lens line wraps on a phone and drops its slashes (a few bytes of CSS-in-JS); /catalog sat at 143.1 on main after #376 and #370.",
+  "routes": { "/compare": { "js": 1 }, "/catalog": { "js": 1 } }
+}
