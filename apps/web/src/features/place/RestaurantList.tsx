@@ -14,6 +14,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, s } from "./Answer";
 import { day, FAIL, joinPath, titleCase, toRestaurant, worstFirst, type Restaurant, type RestaurantsIndex } from "./failing";
 import { lowerName } from "../../lib/lowerName";
+import { addressAt } from "../../lib/addresses";
 
 const SHOWN = 12;
 const r2 = stylex.create({ end: { textAlign: "end" }, h: { margin: "14px 0 4px" } });
@@ -71,7 +72,9 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
 
   const oneName = (lv: At["level"], id: string) => (lv === "nta" ? places?.nta[id]?.[0] : lv === "zip" ? `ZIP ${id}` : places?.tract[id]?.[0].replace("Census tract", "Tract")) ?? id;
   const placeName = (lv: At["level"], id: string) => id.split("+").map((x) => oneName(lv, x)).join(" and ");
-  const where = at ? placeName(at.level, at.id) : "the city";
+  // "Near 444 Lexington": named by the address the question gave, measured from its tract (QA-192).
+  const address = at?.level === "tract" ? addressAt(q) : undefined;
+  const where = address ? `the census tract at ${titleCase(address)}` : at ? placeName(at.level, at.id) : "the city";
   // "Best Chinese food grades in Flushing": the cleanest list kept to the cuisine named.
   const cuisine = kind === "best" && d ? cuisineOf(q, [...new Set(d.rows.map((r) => r.cuisine).filter(Boolean))]) : undefined;
   const pool = d ? (cuisine ? d.rows.filter((r) => r.cuisine === cuisine) : d.rows) : [];

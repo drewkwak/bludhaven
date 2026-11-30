@@ -191,6 +191,14 @@ test.describe("on a phone", () => {
     await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
+  test("a building page's search box is thumb-sized, doesn't zoom the page, and shows no ⌘K", async ({ page }) => {
+    await open(page, "/b/1009720001");
+    const box = page.getByRole("searchbox", { name: /^Ask about / });
+    const [size, height] = await box.evaluate((e) => [getComputedStyle(e).fontSize, e.closest("form")!.getBoundingClientRect().height]);
+    expect(size).toBe("16px");
+    expect(height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("search").getByText("⌘K")).toBeHidden();
+  });
   test("a long recent search stays on the screen, cut short instead of running off it", async ({ page }) => {
     const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
     await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);

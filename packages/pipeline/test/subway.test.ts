@@ -182,3 +182,9 @@ describe("subway set", () => {
     expect(checkTotals({ ...ok, matchedElevators: 0.5 })[0]).toContain("elevator stations matched");
   });
 });
+
+test("ridership reads the Staten Island Railway too, so its stations aren't zero", async () => {
+  const { RIDERSHIP_MODES } = await import("../src/sets/subway");
+  expect(RIDERSHIP_MODES).toContain("subway");
+  expect(RIDERSHIP_MODES).toContain("staten_island_railway");
+});

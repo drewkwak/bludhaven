@@ -5,6 +5,26 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 04:07 — "Near" an address keeps any measure there
+
+- "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
+  address now open that measure with the address's census tract selected, the same as picking the
+  address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
+  answered for the address's neighborhood. The text stays as typed (QA-198).
+
+## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
+
+- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+  restaurants around that address, not the whole city. Any list that would default to the city
+  (restaurants, plate readers) now keeps the one address the question names, as its census tract,
+  the same place a picked address selects (QA-192).
+- "Is it noisy" no longer opens a café whose name starts with "Noi": a question opens a business
+  only by its whole name, and a longer word matches a name word only as its plural. On a building
+  page, "is it noisy" or "does it flood" is about that building (QA-193).
+- The business dots' key says its count is citywide, and business licenses load again: the city
+  renamed the business license type, so the pull found none and every shop read as unlicensed. The
+  build now stops rather than publish a set with no licenses (QA-195).
+
 ## 2026-11-30 03:05 — The home report no longer reshuffles when the sun is worked out
 
 The sun takes a few seconds to work out on big lots, so its line now joins the bottom of "What you might not know" instead of pushing the other lines around while you read.
