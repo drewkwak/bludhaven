@@ -10,6 +10,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
 - "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
 - The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
+## 2026-11-30 08:40 — "My heat doesn't work" opens your building's heat record
+
+- "My heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there" opens the complex's heat complaints by winter, set against the other apartment buildings on its block, with how to report it to 311 and what HPD can do. It used to show the neighborhood's 311 count with nothing to compare it to. A problem in your own home ("my heat", "our landlord", "we have no hot water") with no address asks for it, and with a building on screen uses that one (QA-232).
+- A neighborhood answered by counts, because jobs outnumber residents there (Midtown, East Midtown), says "by count", not "per person", and the map colors every neighborhood by that count (QA-219).
+- A neighborhood's answer frames that neighborhood on the map. It stayed on the whole city (QA-219).
+- A place's name typed alone opens it right away, with no written answer: "Empire State Building" opens its building page, not "Empire State Building And Home Repairs", a Bronx contractor, and "Breukelen Houses" opens the map around the development (QA-233, QA-237).
+
 ## 2026-11-30 07:40 — "Near" a landmark goes to its neighborhood's answer
 
 - "Is it safe near the Empire State Building" gives Midtown's safety answer. The search box used to open the building's census tract under a map of complaints before Ask could read the question for the neighborhood (QA-220, QA-222).

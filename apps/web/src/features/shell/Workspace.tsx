@@ -74,7 +74,7 @@ const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
-import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
+import { AnswerHover, AnswerMap, paintOverDataset, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
 import { readHandoff, type Here } from "../../lib/handoff";
@@ -277,7 +277,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
     [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
-  const evRaw = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
+  const paintOver = paintOverDataset(!!search.query, paintRaw);
+  const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
   shownLevel.current = evFrame?.level ?? r?.info.level;
@@ -476,7 +478,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
   // The cameras are pins with their own key on the map, never rings.
   const ov = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
-  if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
+  if (ov && !evFrame && paint?.kind !== "areas") keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
   const netView = !!search.net && !search.query;
   const neutralView = (search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure")) || netView;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
@@ -522,7 +524,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const { addressesIn } = await import("../../lib/askLocal");
     const [a, more] = addressesIn(q);
     if (!a || more) return false;
-    const hit = await fetch(`/api/v1/search?q=${encodeURIComponent(a)}`, { signal })
+    const hit = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(a)}`, { signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
@@ -786,7 +788,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const hasRail = !!search.rail && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
-  const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
+  // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
+  const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
@@ -943,7 +946,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             <span {...stylex.props(s.bGo)}>{found.caveat} The evidence and the test it passed →</span>
           </a>
         ) : null}
-        {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
+        {search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerHover.Provider></AnswerMap.Provider> : null}
         {simple ? null : addHere}
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). */}

@@ -39,7 +39,7 @@ async function cityHits(address: string): Promise<GeoCandidate[]> {
 
 interface Hit { label: string; house: string; street: string; boro: number; bin?: string | null }
 async function addressHits(address: string, signal?: AbortSignal): Promise<Hit[]> {
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
+  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(address)}`, { signal });
   return r.ok ? (((await r.json()) as { data?: Hit[] }).data ?? []) : [];
 }
 

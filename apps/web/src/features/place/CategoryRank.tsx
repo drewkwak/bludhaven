@@ -10,6 +10,7 @@ import type { Boot } from "../../lib/boot";
 import { byCountAsked, grainFor, topCategory, type Grain } from "../../lib/categoryRank";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { eventFrame, type EventFrame } from "../../lib/eventFrame";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import { railScale } from "../../lib/rail";
 import { APART_RATIO, loadAcs, ratesPer, setApart } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
@@ -65,6 +66,14 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     const t = topCategory(id, d.byCat, d.total.get(id) ?? 0);
     return t ? `most ${lowerName(t.label)} ${pc(t.share)}` : "";
   };
+  // Per resident, the map shows the same rates as the list, not the dataset's raw counts, which
+  // order places differently. By count, the dataset's own map already shows what the list ranks.
+  useAnswerMap(d?.rows.length && !d.byCount ? {
+    kind: "areas", level, digits: d.typicalRate < 10 ? 1 : 0, over: true,
+    values: Object.fromEntries([...d.rows, ...d.apart].map((r) => [r.id, d.typicalRate < 10 ? Math.round(r.v * 10) / 10 : Math.round(r.v)])),
+    title: `${what[0]!.toUpperCase()}${what.slice(1)} per 1,000 residents`, unit: `${d.period}, by ${ONE[level]}`, high: "more per resident", low: "fewer",
+  } : null, [d, what]);
+  const hover = useRowHover();
   const top = d?.rows[0];
   const topShare = top ? share(top.id) : undefined;
   return (
@@ -93,7 +102,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
           <ol {...stylex.props(s.rows)}>
             {d.rows.slice(0, SHOWN).map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{i + 1}. {name(r.id)}</span>
                   </span>

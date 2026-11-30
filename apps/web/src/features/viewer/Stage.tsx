@@ -428,7 +428,8 @@ export const Stage = forwardRef<StageApi, {
       if (paint.box) m.fitBox(paint.box);
       return;
     }
-    if (!ovLayer || eventFrame) return m.setOverlay(null);
+    // An answer's own areas take the stage: no rings of the dataset over them.
+    if (!ovLayer || eventFrame || paint?.kind === "areas") return m.setOverlay(null);
     let live = true;
     void (async () => {
       const ds = await loadManifest(boot.root, boot.datasets, LAYER_INFO[ovLayer]!.dataset!);
@@ -453,7 +454,7 @@ export const Stage = forwardRef<StageApi, {
     return () => {
       live = false;
     };
-  }, [ovLayer, r.year, ready, !!eventFrame, search.net, paint?.kind === "points" ? paint : null]);
+  }, [ovLayer, r.year, ready, !!eventFrame, search.net, paint?.kind === "points" ? paint : paint?.kind]);
 
   // Focus: dim everything outside the place and outline it.
   useEffect(() => {
@@ -516,7 +517,7 @@ export const Stage = forwardRef<StageApi, {
 
   // The measure's own mark beside plain areas (ADR 0019); choosing areas writes enc=areas to the URL.
   const best = encoding?.options[0];
-  const markBest = best && best !== "areas" && !plain && !(best === "fade" && eventFrame) ? best : undefined;
+  const markBest = best && best !== "areas" && !plain && !paint && !(best === "fade" && eventFrame) ? best : undefined;
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
