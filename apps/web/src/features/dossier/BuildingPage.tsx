@@ -266,7 +266,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} /></Suspense> : null}
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}

@@ -20,8 +20,10 @@ const month = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(
 const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
 
 /** The next trains at each of the station's platforms, by direction, refreshed every 30 seconds. */
-function NextTrains({ f }: { f: SubwayFacts }) {
-  const c = f.home.c;
+/** A station as the live board needs it: from the Subway panel, or a station tapped on the map. */
+export type BoardStation = Pick<SubwayFacts["home"]["c"], "n" | "r" | "lr" | "g" | "dl">;
+
+export function NextTrains({ c, walk = 0 }: { c: BoardStation; walk?: number }) {
   const [live, setLive] = useState<{ at: number; rows: StationArrivals[] } | null>(null);
   const [failed, setFailed] = useState(false);
   // The minutes and "updated Ns ago" count down between reads.
@@ -72,7 +74,7 @@ function NextTrains({ f }: { f: SubwayFacts }) {
         <h3 {...stylex.props(s.liveTitle)}>Next trains at {c.n}</h3>
         {live ? <span {...stylex.props(s.fresh)}>{freshness(live, now)}</span> : null}
       </div>
-      {board(live, failed, c, now, walkMinutes(f.home.m))}
+      {board(live, failed, c, now, walk)}
     </section>
   );
 }
@@ -93,7 +95,7 @@ const clock = (sec: number) =>
 function board(
   live: { at: number; rows: StationArrivals[] } | null,
   failed: boolean,
-  c: SubwayFacts["home"]["c"],
+  c: BoardStation,
   nowMs: number,
   walk: number,
 ) {
@@ -150,9 +152,9 @@ function board(
                 );
               })}
             </span>
-            {catchable !== 0 ? (
+            {walk > 0 ? (
               <span {...stylex.props(s.catch)}>
-                {catchable > 0
+                {catchable >= 0
                   ? `Leave now and you'd catch the ${bulletOf(b.trains[catchable]!.route).text} at ${clock(b.trains[catchable]!.at)}.`
                   : `All of these come before you could walk there (${walk} min).`}
               </span>
@@ -173,7 +175,7 @@ function board(
   );
 }
 
-export default function SubwayPanel({ f }: { f: SubwayFacts }) {
+export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, number] }) {
   const c = f.home.c;
   // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is
   // scrolled here once it's in, and again whenever the hash is set to it. The right column scrolls
@@ -277,7 +279,15 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
       id="subway"
       caption={`From the MTA. Elevators to ${month(`${a.elevators}-01`)}. Delays (extra time waiting and riding, for 500 rush-hour trips a year) to ${month(`${a.delays}-01`)}. Riders ${a.ridership[0]} to ${a.ridership[1]}. Trains from the weekday schedule.`}
     >
-      <NextTrains f={f} />
+      <NextTrains c={c} walk={walkMinutes(f.home.m)} />
+      {at ? (
+        <a
+          href={`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}`}
+          {...stylex.props(s.map)}
+        >
+          See the walk and the lines on the subway map →
+        </a>
+      ) : null}
       <dl {...stylex.props(s.facts)}>
         {rows.map((r) => (
           <div key={r.k} {...stylex.props(s.fact)}>
@@ -325,6 +335,7 @@ const s = stylex.create({
   min: { fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, whiteSpace: "nowrap" },
   at: { fontSize: t.xs, color: color.fg3, whiteSpace: "nowrap" },
   fine: { margin: 0, fontSize: t.xs, color: color.fg3 },
+  map: { display: "inline-block", marginTop: space.s2, fontSize: t.sm, color: color.ice, textDecoration: { default: "none", ":hover": "underline" } },
   lines: { display: "grid", gap: space.s1 },
   line: { display: "flex", alignItems: "center", gap: space.s1, flexWrap: "wrap" },
   facts: { margin: 0, marginTop: space.s4, display: "grid", gap: space.s2 },
