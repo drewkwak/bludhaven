@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 20:41 — "Highest … here" on one tract ranks its neighborhood
+
+A ranking asked with one tract on screen ("highest noise complaints here") now ranks the tracts of that tract's neighborhood and names the neighborhood. It used to rank the whole city under a headline that said "in Tract 23".
+
 ## 2026-11-29 20:24 — "Who owns it" and "what did it sell for" answer in a sentence
 
 "Who owns 1 Stuyvesant Oval?" now answers with the owner of record and its landlord network, and "what did this building last sell for?" answers with the month and price and lists the recent sales. Both used to jump to a section of the building page and leave the reader to find it. An address in two boroughs where one is a landmark ("350 5th Ave", the Empire State Building, against a small Brooklyn building) answers for the landmark instead of asking which borough.
