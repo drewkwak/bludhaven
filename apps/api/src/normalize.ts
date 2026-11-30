@@ -1,5 +1,7 @@
 // Turns what people type into the forms NYC's address points use ("5th Avenue" -> "5 AVE"),
 // then into an FTS5 query: every token required, the last one as a prefix so typing works.
+// Answers are cached a day by URL, so a change here that changes answers bumps the v= the web app
+// sends with every /api/v1/search call (QA-236: "1 center st" kept its old Staten Island answer).
 const WORDS: Record<string, string> = {
   AVENUE: "AVE", AV: "AVE", AVE: "AVE", STREET: "ST", STR: "ST", ROAD: "RD", BOULEVARD: "BLVD", BLV: "BLVD",
   PLACE: "PL", PARKWAY: "PKWY", PKY: "PKWY", DRIVE: "DR", LANE: "LN", COURT: "CT", TERRACE: "TER",
