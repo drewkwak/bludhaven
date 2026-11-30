@@ -21,12 +21,12 @@ export const GOALS: Goal[] = [
   {
     id: "building",
     tab: "A building",
-    short: "complaints, repairs, pests",
-    before: "Is",
-    after: "a good building to rent in?",
+    short: "what you might not know",
+    before: "What should I know about",
+    after: "?",
     example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
-    hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
+    hint: "Open problems, pests, rent stabilization, flooding, sunlight and who owns it, most important first.",
   },
   {
     id: "sun",
@@ -98,12 +98,23 @@ export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
   return GOALS.filter((g) => g.id !== "food" || "businesses" in datasets);
 }
 
+/**
+ * A blank that is already a whole question ("is it safe to walk home at night near …", "rent in a
+ * cheap 2 bedroom near the L train"): it leads with a question word or the goal's own words, so
+ * wrapping it in the goal's sentence would say it twice (QA-132). It is asked as typed.
+ */
+const WHOLE_RE = /^(is|are|was|were|am|how|what|whats|what's|where|which|who|whose|why|when|can|could|does|do|did|should|would|will|any|show|find|list|compare|rent|rents|cheapest|safest|best|worst)\b/i;
+export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
+
 /** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
 export function questionFor(id: GoalId, blank: string): string {
   const b = blank.trim().replace(/[?.!]+$/, "");
+  if (id !== "compare" && id !== "any" && isWholeQuestion(b)) return b;
+  // "walking near Penn Station" is a search, not a place to put in the blank.
+  if (id === "safe" && /\bnear\b/i.test(b)) return /\bsafe/i.test(b) ? b : `is it safe ${b}`;
   switch (id) {
     case "building":
-      return `is ${b} a good building to rent in?`;
+      return b;
     case "sun":
       return `how much sun does ${b} get?`;
     case "safe":

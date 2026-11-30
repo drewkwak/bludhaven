@@ -20,7 +20,7 @@ import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle } from "./meta";
-import { lastBedbug, openCounts, type openViolations, rodents, sales, stabilized } from "./card";
+import { lastBedbug, openCounts, type openViolations, partialSale, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
@@ -30,6 +30,8 @@ import { landlordSub, networkRecordText } from "./networkRecord";
 import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
+import { HomeReport } from "./HomeReport";
+import { pickHeadlines, sunHeadline } from "./headlineSun";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -138,6 +140,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     ["ZIP", lot.z ? <a href={`/z/${lot.z}`} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
   ];
   const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null ? usdShort(x.usd) : "sale" })) : undefined;
+  const report = (() => {
+    const b = sun.brief;
+    const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
+    return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: v.home?.basics ?? {} };
+  })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [
     { label: place.borough },
@@ -197,6 +204,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
+          <HomeReport items={report.items} basics={report.basics} />
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
@@ -207,7 +215,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
             <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(ps.action)}>Compare with another home</a>
           </div>
-          <dl {...stylex.props(s.facts)} aria-label="Tax lot facts">
+          <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
             {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
           </dl>
           <p {...stylex.props(s.factsCap)}>
@@ -590,14 +598,17 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
       : { q: "Rats?", a: "No visits", dim: true, sub: rat.lastRats != null ? `Last found ${monthShort(rat.lastRats)}` : "No Health Department visit in 36 months" });
   if (meta.rentstab)
     out.push(stab
-      ? { q: "Rent-stabilized?", a: `${count(stab.last.units)}${lot.u ? ` of ${count(lot.u)}` : ""} homes`,
-          sub: stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} in ${stab.peak.year}` : `${stab.last.year} tax bill` }
+      ? { q: "Rent-stabilized?", a: lot.u && stab.last.units >= lot.u ? `All ${count(lot.u)} homes` : `${count(stab.last.units)}${lot.u ? ` of ${count(lot.u)}` : ""} homes`,
+          sub: [stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} in ${stab.peak.year}` : `${stab.last.year} tax bill`,
+            lot.u && stab.last.units > lot.u ? `the bill lists ${count(stab.last.units)}` : null].filter(Boolean).join("; ") }
       : { q: "Rent-stabilized?", a: "None on tax bills", dim: true, sub: `${meta.rentstab.first} to ${meta.rentstab.last}` });
   if (salesLoaded) {
     const priced = sold.filter((x) => x.usd != null);
     const last = priced[0], prev = priced[1];
     out.push(last
-      ? { q: "Last sold", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
+      ? partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
+          sub: "Far too low for the whole building: likely a partial share or a transfer between related companies" }
+      : { q: "Last sold", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
           sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, prev && prev.usd! > 0 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
       : { q: "Last sold", a: "No priced sale", dim: true, sub: "Recorded deeds since 2003" });
   }
@@ -639,6 +650,8 @@ function usdShort(v: number) {
 function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number | null) {
   const { first, last, peak } = st;
   const of = homes ? ` of ${count(homes)} homes` : "";
+  if (homes && last.units > homes)
+    return <>Every home here, <b {...stylex.props(ps.b)}>{count(homes)}</b>, is rent-stabilized on the {last.year} tax bill, which lists {count(last.units)} (a bill can count units the city's lot file doesn't).</>;
   if (first.year === last.year) return <><b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} on the {last.year} tax bill.</>;
   const d = last.units - peak.units;
   return (

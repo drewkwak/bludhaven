@@ -10,9 +10,11 @@
 // as-of date, and the fields each fact carries. Person-name columns are never selected.
 import { blockOf } from "@bludhaven/schema/building";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import { openStore, publishDataset, PUB, readControl } from "../publish/publish";
+import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { Duck, q } from "../duck";
+import { contentHash } from "./lotfacts";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 /** Rebuild at most this often unless asked (`--full`): every build rewrites every block file. */
@@ -76,6 +78,21 @@ export function leadClass(material: unknown): (typeof LEAD_RANK)[number] | null 
   if (/lead/.test(m)) return "lead";
   return null;
 }
+
+/** What the agencies' own totals make believable for the headline counts (checked before upload). */
+export const STATUS_EXPECT: Expectations = {
+  lots: { range: [700_000, 900_000], why: "PLUTO has about 857,000 tax lots" },
+  sheds_up: { range: [3_000, 10_000], why: "DOB lists about 8,000 active shed permits, on about 5,700 lots (Nov 2026)" },
+  landmarks: { range: [900, 2_500], why: "LPC has designated about 1,450 individual landmarks" },
+  historic_district: { range: [25_000, 45_000], why: "LPC counts about 38,000 designated properties, most in historic districts" },
+  facade_lots: { range: [8_000, 20_000], why: "FISP covers the roughly 16,000 buildings over six stories" },
+  energy_lots: { range: [20_000, 45_000], why: "Local Law 84 covers about 30,000 properties" },
+  elevator_lots: { range: [20_000, 60_000], why: "DOB tracks about 85,000 elevator devices" },
+  tower_lots: { range: [1_500, 5_000], why: "DOHMH has about 5,000 registered cooling towers" },
+  vacate_open: { range: [500, 10_000], why: "HPD has issued about 9,000 vacate orders in all" },
+  aep_active: { range: [100, 2_000], why: "HPD selects about 250 buildings a year for AEP" },
+  lead_or_galvanized: { range: [50_000, 250_000], why: "DEP's inventory lists on the order of 100,000+ lead or galvanized lines" },
+};
 
 /** Today as an ISO day, for "permit not yet expired". */
 export const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -624,7 +641,7 @@ async function binMap() {
   return m;
 }
 
-export async function buildLotStatus(opts: { full?: boolean } = {}) {
+export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } = {}) {
   const store = openStore();
   const ctl = await readControl(store, "lotstatus");
   if (ctl && !opts.full) {
@@ -672,6 +689,26 @@ export async function buildLotStatus(opts: { full?: boolean } = {}) {
   }
   if (!Object.keys(sources).length) throw new Error("lotstatus: every source failed");
 
+  const count = (k: string, f: (x: Fact) => boolean = () => true) =>
+    [...lots.values()].filter((l) => l[k] && f(l[k]!)).length;
+  const headline = {
+    lots: lots.size,
+        vacate_open: count("vacate", (f) => Number(f.open) > 0),
+    sheds_up: count("shed"),
+    facade_unsafe: count("facade", (f) => /unsafe/i.test(str(f.status))),
+    landmarks: count("landmark", (f) => !!f.landmark),
+    historic_district: count("landmark", (f) => !!f.district),
+    aep_active: count("aep", (f) => /active/i.test(str(f.status)) && !f.end),
+    lead_or_galvanized: count("lead", (f) => f.class === "lead" || f.class === "galvanized"),
+    energy_d: count("energy", (f) => f.grade === "D"),
+    energy_lots: count("energy"),
+    facade_lots: count("facade"),
+    elevator_lots: count("elevator"),
+    tower_lots: count("tower"),
+  };
+  if (failed.length && !opts.accept) throw new Error(`lotstatus: ${failed.join(", ")} failed; nothing uploaded (--accept to publish without them)`);
+  assertExpected("lotstatus", headline, STATUS_EXPECT, opts.accept);
+
   const blocks = new Map<string, Record<string, Record<string, Fact>>>();
   for (const [b, f] of [...lots].sort(([a], [c]) => a.localeCompare(c))) {
     const k = blockOf(b);
@@ -679,11 +716,8 @@ export async function buildLotStatus(opts: { full?: boolean } = {}) {
     o[b] = f;
     blocks.set(k, o);
   }
-  const set = hash8(
-    Object.values(sources)
-      .map((s) => `${s.id}@${s.as_of}:${s.lots}`)
-      .join("|") + `|${lots.size}`,
-  );
+  // The path follows the content, so a rule fix with the same sources gets a new path.
+  const set = contentHash([JSON.stringify(sources)], [...blocks]);
   const base = `lotstatus/${set}/`;
   const list = [...blocks];
   await Promise.all(
@@ -698,20 +732,6 @@ export async function buildLotStatus(opts: { full?: boolean } = {}) {
   );
   const index = { v: 1, sources, failed, every_days: STATUS_EVERY_DAYS };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
-  const count = (k: string, f: (x: Fact) => boolean = () => true) =>
-    [...lots.values()].filter((l) => l[k] && f(l[k]!)).length;
-  const headline = {
-    lots: lots.size,
-    blocks: blocks.size,
-    vacate_open: count("vacate", (f) => Number(f.open) > 0),
-    sheds_up: count("shed"),
-    facade_unsafe: count("facade", (f) => /unsafe/i.test(str(f.status))),
-    landmarks: count("landmark", (f) => !!f.landmark),
-    historic_district: count("landmark", (f) => !!f.district),
-    aep_active: count("aep", (f) => /active/i.test(str(f.status)) && !f.end),
-    lead_or_galvanized: count("lead", (f) => f.class === "lead" || f.class === "galvanized"),
-    energy_d: count("energy", (f) => f.grade === "D"),
-  };
   const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as {
     datasets: Record<string, unknown>;
   };
@@ -725,7 +745,7 @@ export async function buildLotStatus(opts: { full?: boolean } = {}) {
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline,
+    headline: { ...headline, blocks: blocks.size },
     changes: {
       kind: "publish",
       summary: root.datasets.lotstatus

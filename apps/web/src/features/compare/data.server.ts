@@ -276,7 +276,7 @@ function stormOfLot(v: unknown, idx: LotFactsIndex): (number | null)[] | null {
   return keys.map((k, i) => (missing.has(k) ? null : (known?.[i] ?? 0)));
 }
 
-async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
+export async function lotNear(bbl: string, at: [number, number] | null = null): Promise<LotNear | null> {
   const m = await manifest("lotfacts").catch(() => undefined);
   const idxP = m?.files?.index,
     lotsP = m?.files?.lots;

@@ -10,7 +10,8 @@ import { blockOf } from "@bludhaven/schema/building";
 import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
-import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { openStore, publishDataset, PUB } from "../publish/publish";
+import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { FEMA_RANK, femaCode, pullFema, pullStormwater, STORM_SCENARIOS, STORMWATER_ID } from "./flood";
 
@@ -26,6 +27,16 @@ export const LOTFACT_SOURCES = {
 export const PARK_KINDS = ["Flagship Park", "Community Park", "Neighborhood Park", "Playground", "Jointly Operated Playground", "Nature Area", "Recreational Field/Courts", "Garden", "Waterfront Facility", "Historic House Park"];
 /** A "large park" is at least this many acres. */
 export const LARGE_PARK_ACRES = 10;
+/** What the sources' own totals make believable (checked before upload). */
+export const LOTFACT_EXPECT: Expectations = {
+  lots: { range: [700_000, 900_000], why: "PLUTO has about 857,000 tax lots" },
+  stations: { range: [380, 520], why: "the subway has about 420 station complexes" },
+  fema_1pct: { range: [15_000, 150_000], why: "FEMA's 1% zones hold tens of thousands of NYC lots" },
+  storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
+  storm_missing: { range: [0, 1], why: "DEP publishes four scenarios; one (Limited, current sea levels) is in a format GDAL can't read" },
+};
+/** Stormwater polygons are cut on a grid this many degrees wide (~1 km) before the point join. */
+export const STORM_TILE = 0.01;
 /** Nothing farther than this counts as nearest (metres). */
 export const MAX_DISTANCE = 5000;
 
@@ -84,6 +95,14 @@ async function pull(key: keyof typeof LOTFACT_SOURCES) {
   return { file, stamp };
 }
 
+/** Eight hex of the sha256 over some header strings and every block's key and body, in order. */
+export function contentHash(head: string[], blocks: [string, unknown][]) {
+  const h = createHash("sha256");
+  for (const x of head) h.update(x).update("\n");
+  for (const [k, v] of blocks) h.update(k).update("\t").update(JSON.stringify(v)).update("\n");
+  return h.digest("hex").slice(0, 8);
+}
+
 /** Points along every line in a GeoJSON (Multi)LineString's coordinates, no further apart than `step` degrees. */
 export function densify(g: { coordinates: unknown }, step: number): [number, number][] {
   const out: [number, number][] = [];
@@ -132,7 +151,7 @@ export async function stormLayer(d: Duck, gdb: string) {
 /** ST_Read of one layer, or the default layer when name is null. */
 export const stormSource = (gdb: string, name: string | null) => (name ? `ST_Read(${q(gdb)}, layer := ${q(name)})` : `ST_Read(${q(gdb)})`);
 
-export async function buildLotFacts() {
+export async function buildLotFacts(opts: { accept?: boolean } = {}) {
   const src = Object.fromEntries(await Promise.all((Object.keys(LOTFACT_SOURCES) as (keyof typeof LOTFACT_SOURCES)[]).map(async (k) => [k, await pull(k)] as const))) as Record<keyof typeof LOTFACT_SOURCES, { file: string; stamp: string }>;
   const store = openStore();
   const d = await Duck.open();
@@ -213,7 +232,16 @@ export async function buildLotFacts() {
     // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
     await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, "${layer.geom}"::GEOMETRY geom FROM ${src} WHERE "${layer.geom}" IS NOT NULL`);
     const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw1 AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    // Each category is one citywide multipolygon, so a point test walks millions of vertices: split
+    // it into its polygons, then cut those on a ~1 km grid, so the join's R-tree finds small pieces.
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS
+      WITH parts AS (SELECT c, unnest(ST_Dump(geom)).geom geom FROM sw1),
+      tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
+        FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
+      SELECT p.c, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`);
+    await d.run(`DELETE FROM sw WHERE geom IS NULL OR ST_IsEmpty(geom)`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key}: ${(await d.one<{ n: number }>(`SELECT count(*)::INT n FROM sw`))?.n ?? 0} pieces`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
     for (const r of await d.all<{ bbl: string; c: number }>(`SELECT l.bbl, max(s.c) c FROM lots l JOIN sw s ON ST_Contains(s.geom, l.g) GROUP BY l.bbl`)) {
       const a = stormOf.get(r.bbl) ?? STORM_SCENARIOS.map(() => 0);
@@ -240,9 +268,20 @@ export async function buildLotFacts() {
     blocks.set(blockOf(l.bbl), b);
   }
 
-  const set = hash8([...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|") + `|${lots.length}`);
-  const base = `lotfacts/${set}/`;
+  const femaVals = [...femaOf.values()];
+  assertExpected("lotfacts", {
+    lots: lots.length,
+    stations: Object.keys(stations).length,
+    fema_1pct: femaVals.filter((c) => c !== "0.2%").length,
+    storm_any: stormOf.size,
+    storm_missing: stormMissing.length,
+  }, LOTFACT_EXPECT, opts.accept);
+
   const list = [...blocks];
+  // The path follows the content, not just the inputs: a code fix with the same sources must land
+  // on a new path, or a "missing keys only" upload keeps the old files behind the new manifest.
+  const set = contentHash([[...Object.values(src).map((s) => s.stamp), fema.stamp, storm.stamp].join("|"), JSON.stringify([stormCats, stormMissing, stations, parkIndex, zones])], list);
+  const base = `lotfacts/${set}/`;
   await Promise.all(Array.from({ length: 16 }, async (_, w) => {
     for (let i = w; i < list.length; i += 16) await store.put(`${PUB}${base}lots/${list[i]![0]}.json`, JSON.stringify({ v: 1, lots: list[i]![1] }), "application/json");
   }));

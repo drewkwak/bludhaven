@@ -77,7 +77,15 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       const stops = tf ? lineStations(tf.stations, line) : [];
       if (tf && stops.length) {
         lineFound = true;
-        minutes = new Map(rows.flatMap((r) => { const w = walkToLine(stops, [r.x, r.y], tf.walk_m_per_min); return w ? [[r.id, w.minutes] as const] : []; }));
+        // A neighborhood is near the line when any part of it is (QA-133: Bushwick's center is far from
+        // the L, its tracts along Wyckoff aren't): the shortest walk from any of its tracts' centers.
+        const near = new Map<string, number>();
+        for (const [, tr] of Object.entries(places.tract)) {
+          const w = walkToLine(stops, [tr[3], tr[4]], tf.walk_m_per_min);
+          if (w && w.minutes < (near.get(tr[1]) ?? Infinity)) near.set(tr[1], w.minutes);
+        }
+        for (const r of rows) if (!near.has(r.id)) { const w = walkToLine(stops, [r.x, r.y], tf.walk_m_per_min); if (w) near.set(r.id, w.minutes); }
+        minutes = near;
       }
     } else if (near && asked == null) {
       const tm = await loadManifest(boot.root, boot.datasets, "transit");
@@ -111,7 +119,7 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
       headline={headline ?? `Cheapest neighborhoods ${scope}`}
       lede={d === undefined ? "Reading rents, crime and the census…" : d === null ? "Neighborhood rents aren't published yet."
         : !d.rows.length ? `No neighborhood ${scope} meets every condition. ${d.byLine ? "Try another line, or a neighborhood near it." : d.byTransit ? `Try a longer trip ("within ${within + 15} minutes").` : 'Try a wider radius ("within 10 km").'}`
-        : `Median gross rent (rent plus utilities) in today's dollars, cheapest first, among ${d.rows.length} of ${d.considered} neighborhoods ${scope}${safe && d.hasCrime ? `, keeping those at or below the typical ${num(d.cityCrime)} felonies per 1,000 residents` : ""}.${d.byTransit ? " Time is the scheduled weekday-morning subway trip from each neighborhood's center, the wait and transfers included, with the walk at each end; or the walk alone when that is quicker." : d.byLine ? ` The walk is from each neighborhood's center to the nearest ${d.byLine} station.` : near ? " Distance is straight-line from each neighborhood's center, not travel time." : ""}${size ? ` These are medians over every apartment, not only ${size[1] ? `${size[1]}-bedrooms` : "studios"}: the neighborhood figures aren't split by apartment size.` : ""}`}
+        : `Median gross rent (rent plus utilities) in today's dollars, cheapest first, among ${d.rows.length} of ${d.considered} neighborhoods ${scope}${safe && d.hasCrime ? `, keeping those at or below the typical ${num(d.cityCrime)} felonies per 1,000 residents` : ""}.${d.byTransit ? " Time is the scheduled weekday-morning subway trip from each neighborhood's center, the wait and transfers included, with the walk at each end; or the walk alone when that is quicker." : d.byLine ? ` The walk is from the part of each neighborhood nearest the line, a census tract's center, to the nearest ${d.byLine} station.` : near ? " Distance is straight-line from each neighborhood's center, not travel time." : ""}${size ? ` These are medians over every apartment, not only ${size[1] ? `${size[1]}-bedrooms` : "studios"}: the neighborhood figures aren't split by apartment size.` : ""}`}
       note={d ? `${d.period0 ? `Each row's change is its median rent after inflation since ${d.period0}${d.shared ? `, the earliest neighborhood survey on file (the two share ${d.shared === 1 ? "a year" : `${d.shared} years`}, so the change is understated)` : ", the last 5-year survey that shares no year with this one"}. ` : ""}${d.hasCrime ? `Felonies are NYPD complaints, ${d.crimePeriod ?? "latest year"}, per resident, so places with many visitors read high. ` : "Crime per resident needs the census set, which isn't published yet, so this ranks rent only. "}${d.byTransit || d.byLine ? "Walks are 1.3 times the straight line at 80 m a minute; buses and the late-night schedule are not counted. " : ""}A median is the middle apartment: half rent for less. Rents at the survey's cap ($3,500+) sort last.` : undefined}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },

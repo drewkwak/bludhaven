@@ -51,3 +51,13 @@ export function stabilized(lot: Lot) {
   const peak = years.reduce((a, b) => (b.units > a.units ? b : a));
   return { years, first, last, peak };
 }
+
+/**
+ * A recorded price far too low for the whole building: under $20,000 a home on a lot of 10 homes or
+ * more. Those deeds are partial interests, transfers between related companies or a nominal price
+ * (Stuyvesant Town's 8,764 homes show "$600,000" in 2020), so the page says so instead of "$68 a home".
+ */
+export const partialSale = (usd: number | null, homes: number | null) => usd != null && (homes ?? 0) >= 10 && usd / homes! < 20_000;
+
+/** Stabilized units as a share people can read: a tax bill that lists more than the lot's homes reads as all of them. */
+export const stabShown = (units: number, homes: number | null) => (homes && units > homes ? homes : units);
