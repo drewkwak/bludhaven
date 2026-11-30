@@ -192,6 +192,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </nav>
             <header {...stylex.props(s.hd)}>
               <h1 {...stylex.props(s.h1)}>{title}</h1>
+              {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
