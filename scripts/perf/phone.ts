@@ -241,7 +241,9 @@ async function measure(path: string, act: (p: Page) => Promise<void>, shot?: str
       uploadThroughput: (PHONE.upKbps * 1024) / 8,
     });
     await p.addInitScript(OBSERVE);
+    console.log(`  opening ${path}`);
     await p.goto(origin + path, { waitUntil: "load", timeout: 90_000 });
+    console.log(`  loaded ${path}`);
     await settle(p, 6000);
     if (shot) await p.screenshot({ path: `${shot}-loaded.png` });
     await act(p);
@@ -261,7 +263,16 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
   const runs: Probe[] = [];
   for (let i = 0; i < RUNS; i++) {
     try {
-      runs.push(await measure(pg.path, pg.act, i === 0 ? `${out}/${pg.name}` : undefined));
+      const t0 = performance.now();
+      // A run that hangs (a page that never loads, a tap that never lands) is dropped, not waited on.
+      const r = await Promise.race([
+        measure(pg.path, pg.act, i === 0 ? `${out}/${pg.name}` : undefined),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error("run took over 3 minutes")), 180_000)),
+      ]);
+      runs.push(r);
+      console.log(
+        `${pg.name} run ${i + 1}: LCP ${r.lcp} (${r.lcpEl}) INP ${r.inp} (${r.inpEl}) CLS ${r.cls} TBT ${r.tbt}, ${Math.round((performance.now() - t0) / 1000)} s`,
+      );
     } catch (e) {
       console.log(`${pg.name} run ${i + 1} failed: ${String(e).slice(0, 300)}`);
     }
@@ -310,3 +321,4 @@ if (summary)
       .text()
       .catch(() => "")}\n### Phone vitals\n\n${table}\n`,
   );
+process.exit(0); // a dropped run can leave a browser open
