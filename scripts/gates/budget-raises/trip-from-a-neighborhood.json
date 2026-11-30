@@ -1,4 +1,0 @@
-{
-  "reason": "Trips asked from a neighborhood (PRs #515, #531): the subway map's station card plans the trip asked about, and a trip's start resolves a neighborhood by its whole name and the middle of its parts. / measured 279.9 on main after #515 and 280.0 with #531, against 279.",
-  "routes": { "/": { "js": 1.5, "total": 1.5 } }
-}
