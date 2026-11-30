@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-29 19:21 · Building verdict reads as a sentence
+## 2026-11-29 19:21 — Building verdict reads as a sentence
 
 A building with too few neighbors to compare now reads "… has too few neighbors with homes on record to compare it with", not "has the rest of its block has…". A building that matches its block reads "… has records per home about the same as…".
 
