@@ -35,6 +35,8 @@ export const LOTFACT_EXPECT: Expectations = {
   storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
   storm_missing: { range: [0, 1], why: "DEP publishes four scenarios; one (Limited, current sea levels) is in a format GDAL can't read" },
 };
+/** Stormwater polygons are cut on a grid this many degrees wide (~1 km) before the point join. */
+export const STORM_TILE = 0.01;
 /** Nothing farther than this counts as nearest (metres). */
 export const MAX_DISTANCE = 5000;
 
@@ -222,7 +224,16 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     // The maps ship in State Plane feet (EPSG:2263); anything already in degrees is left as is.
     await d.run(`CREATE OR REPLACE TEMP TABLE sw0 AS SELECT TRY_CAST("${cat.column_name}" AS INT) c, "${layer.geom}"::GEOMETRY geom FROM ${src} WHERE "${layer.geom}" IS NOT NULL`);
     const feet = ((await d.one<{ x: number }>(`SELECT max(ST_XMax(geom)) x FROM sw0`))?.x ?? 0) > 1000;
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw1 AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
+    // Each category is one citywide multipolygon, so a point test walks millions of vertices: split
+    // it into its polygons, then cut those on a ~1 km grid, so the join's R-tree finds small pieces.
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS
+      WITH parts AS (SELECT c, unnest(ST_Dump(geom)).geom geom FROM sw1),
+      tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
+        FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
+      SELECT p.c, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`);
+    await d.run(`DELETE FROM sw WHERE geom IS NULL OR ST_IsEmpty(geom)`);
+    log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key}: ${(await d.one<{ n: number }>(`SELECT count(*)::INT n FROM sw`))?.n ?? 0} pieces`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
     for (const r of await d.all<{ bbl: string; c: number }>(`SELECT l.bbl, max(s.c) c FROM lots l JOIN sw s ON ST_Contains(s.geom, l.g) GROUP BY l.bbl`)) {
       const a = stormOf.get(r.bbl) ?? STORM_SCENARIOS.map(() => 0);
