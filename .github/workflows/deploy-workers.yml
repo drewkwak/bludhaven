@@ -177,7 +177,9 @@ jobs:
           jq -n 'env | {TURNSTILE_SECRET, STRIPE_WEBHOOK_SECRET, ANALYTICS_SALT, ETHICALADS_TOKEN} | with_entries(select(.value != null and .value != ""))' > "$secrets"
           bunx wrangler deploy -c dist/server/wrangler.json --message "$GITHUB_SHA" --secrets-file "$secrets" | tee deploy.log
           shred -u "$secrets" 2>/dev/null || true
-          if [ -n "$CUSTOM_DOMAIN" ]; then url="https://${CUSTOM_DOMAIN#https://}"; url=${url%/}
+          # CUSTOM_DOMAIN may list several hostnames; the first is the main one.
+          main=$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')
+          if [ -n "$main" ]; then url="https://${main#https://}"; url=${url%/}
           else url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1); fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test

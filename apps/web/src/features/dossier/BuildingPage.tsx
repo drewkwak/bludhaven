@@ -729,7 +729,10 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });
   if (openLoaded) {
     const issued = laneSum(lot.e.hpdviol);
-    out.push(open.all
+    // HPD doesn't enforce the housing code in NYCHA buildings, so an empty HPD record there is not a clean one.
+    if (v.housing === "public" && !open.all && !issued)
+      out.push({ q: "Violations fixed?", a: "Not in HPD's records", dim: true, sub: "Public housing repairs are NYCHA's; HPD doesn't inspect here" });
+    else out.push(open.all
       ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} immediately hazardous` : ""}</>, bad: open.c > 0,
           sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "The city's housing agency (HPD) closes one when it records the fix" }
       : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "None issued in the years this page covers" });

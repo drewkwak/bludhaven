@@ -11,7 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { Caption } from "./Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
@@ -123,6 +123,8 @@ const s = stylex.create({
   below: { backgroundColor: color.panel },
   blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: { default: space.s5, [media.narrow]: `calc(${layout.cmd} + ${space.s5})` } },
   h2L: { color: color.fg, fontWeight: t.w500 },
 });

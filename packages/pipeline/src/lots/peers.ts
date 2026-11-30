@@ -18,7 +18,7 @@ const HOUSING = 1, BUILDINGS = 0.85;
 /** Whole-lane measures. Rodent inspections on their own count visits, so only failed ones are a measure. */
 const TOTALS: LotMeasure[] = [
   { key: "hpdviol", lane: "hpdviol", label: "HPD violations", relevance: HOUSING, phrase: "HPD violations" },
-  { key: "hpdcomp", lane: "hpdcomp", label: "HPD complaints", relevance: HOUSING, phrase: "HPD complaints" },
+  { key: "hpdcomp", lane: "hpdcomp", label: "Problems reported to HPD", relevance: HOUSING, phrase: "problems reported to HPD" },
   { key: "litig", lane: "litig", label: "Housing court cases brought by HPD or tenants", relevance: HOUSING, phrase: "housing court cases" },
   { key: "bedbug.units", lane: "bedbug", label: "Bedbugs: infested units reported", relevance: HOUSING, phrase: "units reported with bedbugs" },
   { key: "dobviol", lane: "dobviol", label: "DOB violations", relevance: BUILDINGS, phrase: "DOB violations" },
@@ -46,7 +46,7 @@ export function measureOf(key: string): LotMeasure {
   if (key === "hpdviol.c") return { key, lane: "hpdviol", label: "HPD violations: class C, immediately hazardous", relevance: HOUSING, phrase: "class C (immediately hazardous) HPD violations" };
   if (key === "rodent.active") return { key, lane: "rodent", label: "Rodent inspections: rats seen", relevance: HOUSING, phrase: "failed rodent inspections" };
   const cat = key.slice("hpdcomp.".length);
-  return { key: `hpdcomp.${slug(cat)}`, lane: "hpdcomp", label: `HPD complaints: ${cat.toLowerCase()}`, relevance: HOUSING, phrase: `HPD complaints about ${cat.toLowerCase()}` };
+  return { key: `hpdcomp.${slug(cat)}`, lane: "hpdcomp", label: `Problems reported to HPD: ${cat.toLowerCase()}`, relevance: HOUSING, phrase: `${cat.toLowerCase()} problems reported to HPD` };
 }
 
 /** Size bands by homes, lower bounds; a lot below the first is not compared. */

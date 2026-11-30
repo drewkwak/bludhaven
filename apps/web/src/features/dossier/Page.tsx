@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
@@ -188,7 +188,9 @@ const s = stylex.create({
   side: { minWidth: 0 },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: `calc(${layout.cmd} + ${space.s5})` },
   h2L: { color: color.fg, fontWeight: t.w500 },
   cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
   dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },
