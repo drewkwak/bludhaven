@@ -1,0 +1,8 @@
+{
+  "reason": "Compare two neighborhoods: the place page (shared by /n, /t and /z) and the map panel get a 'Compare with another neighborhood' box, and the search box completes the place after 'vs'. Under 1 KB of first-view JS.",
+  "routes": {
+    "/t/$geoid": { "js": 1, "total": 1 },
+    "/n/$nta": { "js": 1, "total": 1 },
+    "/z/$zip": { "js": 1, "total": 1 }
+  }
+}
