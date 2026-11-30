@@ -5,8 +5,8 @@ import {
   EVENT_BLOBS, EVENTS_PER_BEACON, QUESTION_BLOBS, QUESTION_DOUBLES,
   type AskAnswer, type AskVia, type EventBlob, type QuestionBlob, type QuestionDouble, type QuestionOutcome, type QuestionRoute,
 } from "@bludhaven/schema";
-import { coarsePlace, normalizeQuestion, redact } from "./redact";
-import { kindOf, parseEvents } from "./shape";
+import { coarsePlace, normalizeQuestion, redact, stripHouseNumbers } from "./redact";
+import { kindOf, parseEvents, resolvedOk } from "./shape";
 
 interface LogEnv {
   QUESTIONS?: AnalyticsEngineDataset;
@@ -23,6 +23,28 @@ export async function sessionHash(sid: string | undefined, now = new Date()): Pr
   if (!sid) return "";
   const day = now.toISOString().slice(0, 10);
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${sid}|${day}|${e().ANALYTICS_SALT ?? ""}`))).slice(0, 12);
+}
+
+/**
+ * A visitor for a typed search with no Ask session (ADR 0035): the connection's IP address and
+ * browser, hashed with the UTC date and the secret salt. Neither is stored, the hash changes every
+ * day, and without the salt there is no hash (the row then counts toward no visitor threshold).
+ */
+export async function visitorHash(req: Request, now = new Date()): Promise<string> {
+  const salt = e().ANALYTICS_SALT;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!salt || !ip) return "";
+  const day = now.toISOString().slice(0, 10);
+  return `v${hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${req.headers.get("user-agent") ?? ""}|${day}|${salt}`))).slice(0, 11)}`;
+}
+
+/** What a search turned into, as stored: a search that found nothing keeps its words redacted, without house numbers. */
+export function resolvedOf(r: string | undefined): string {
+  if (!r || !resolvedOk(r)) return "";
+  const i = r.indexOf(":");
+  if (r.slice(0, i) !== "none") return r;
+  const words = normalizeQuestion(redact(stripHouseNumbers(r.slice(i + 1))));
+  return `none:${words}`.slice(0, 80);
 }
 
 /** The Ask session id from the request's cookie, if it has one (never set here). */
@@ -75,15 +97,17 @@ export interface QuestionRow {
   cost?: number;
   units?: number;
   followups?: number;
+  /** What a typed search turned into, "kind:name" (ADR 0035). */
+  resolved?: string;
 }
 
 /** The row as Analytics Engine stores it: blobs and doubles in C12 order. Redacts here. */
 export function questionPoint(r: QuestionRow): AnalyticsEngineDataPoint {
-  const display = redact(r.q);
+  const display = stripHouseNumbers(redact(r.q));
   const vals: Record<QuestionBlob, string> = {
     text: normalizeQuestion(display), outcome: r.outcome, route: r.route, reason: r.reason ?? "", template: r.template ?? "", grammar: r.grammar ?? "",
     place: coarsePlace(r.place), models: modelsOf(r.models ?? []), session: r.session ?? "", qid: r.qid ?? "", via: r.via ?? "", deep: r.deep ? "1" : "",
-    version: r.version ?? "", display,
+    version: r.version ?? "", display, resolved: resolvedOf(r.resolved),
   };
   const nums: Record<QuestionDouble, number> = { ms: r.ms ?? 0, cost: r.cost ?? 0, units: r.units ?? 0, followups: r.followups ?? 0 };
   return { indexes: [r.outcome], blobs: QUESTION_BLOBS.map((k) => vals[k]), doubles: QUESTION_DOUBLES.map((k) => nums[k]) };
@@ -119,12 +143,15 @@ export async function eventsResponse(req: Request): Promise<Response> {
   // Counts only, never the values: a sign in the logs that the browser sent something the check refuses.
   if (beacon.dropped.length) console.warn("events: dropped", beacon.dropped.join(","), "kept", beacon.e.length);
   const session = await sessionHash(sidOf(req));
+  // Typed searches without an Ask session count visitors by the daily hash; clicks keep only Ask's.
+  const visitor = session || (beacon.e.some((x) => x.k === "question") ? await visitorHash(req) : "");
   const ds = e().EVENTS;
   for (const ev of beacon.e) {
     if (ev.k === "question") {
       // An address search keeps only its tract (ADR 0017); its words are never stored.
       const q = ev.path === "address" ? "[address]" : ev.q;
-      logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
+      const none = ev.r?.startsWith("none:");
+      logQuestion({ q, outcome: none ? "unanswered" : "answered", reason: none ? "no_match" : "", route: ev.path, place: ev.place, session: visitor, via: "typed", resolved: ev.r });
       continue;
     }
     // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).

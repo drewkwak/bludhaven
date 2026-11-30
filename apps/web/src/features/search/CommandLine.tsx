@@ -137,6 +137,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const [focused, setFocused] = useState(false);
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
+  // What a search turned into, for the search report (ADR 0035): a building only by its neighborhood.
+  const hoodOf = (tract?: string | null, nta?: string | null) => { const id = nta ?? (tract ? places?.tract[tract]?.[1] : undefined); return id ? places?.nta[id]?.[0] ?? "" : ""; };
+  const placeR = (pl: Parsed["place"] | undefined) => !pl ? undefined
+    : pl.kind === "nta" ? `hood:${pl.name}` : pl.kind === "borough" ? `borough:${pl.name}`
+    : pl.kind === "tract" ? `hood:${hoodOf(pl.id)}` : pl.kind === "address" ? `building:${hoodOf(pl.id)}` : undefined;
+  const topicR = (patch: Parsed["patch"]) => `topic:${patch.layers?.length ? patch.layers.join("+") : patch.cat ?? `rent ${patch.lens ?? "amount"}`}`;
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
   // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   const placeTyped = useMemo(() => {
@@ -149,7 +155,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
   const placeRows = useMemo(() => (q.trim().length < 2 || looksLikeAddress(q) ? [] : placesTyped(q, places)), [q, places]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
-  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
+  const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q, undefined, `biz:${id}`); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
@@ -161,7 +167,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const pick = (h: AddressHit) => {
     picked.current = h.label;
     // The question log keeps an address search only as its tract (ADR 0017).
-    trackQuestion("address", "[address]", h.tract ? `tract:${h.tract}` : undefined);
+    trackQuestion("address", "[address]", h.tract ? `tract:${h.tract}` : undefined, `building:${hoodOf(h.tract ?? (h.place?.kind === "address" ? h.place.id : undefined), h.nta)}`);
     setHits([]);
     setQ(h.label);
     setNote(null);
@@ -177,7 +183,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
     if (boot.root.datasets.asp && parkingQuestion(text)) {
-      trackQuestion("parse", text);
+      trackQuestion("parse", text, undefined, "parking:");
       setNote("Finding the spot…");
       return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
     }
@@ -185,12 +191,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
     const study = looksLikeAddress(text) ? undefined : studyAsked(text);
-    if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
+    if (study) { trackQuestion("parse", text, undefined, `study:${study.slug}`); setNote(null); return pageLoad(studyHref(study.slug)); }
     // A building typed by its name alone ("Empire State Building", "Stuy Town", "Barclays"): its home
     // report, before a business with the same words in its name (QA-233) or the neighborhood around it.
     if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
       const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
-      if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+      if (named) { trackQuestion("parse", text, undefined, `landmark:${named.name}`); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
     }
     // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
     // row was chosen: that place, the row the list puts first.
@@ -220,7 +226,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       }
       if (c) {
         const p = at(`${c.spot.label}, ${BORO_LABEL[c.spot.boro] ?? ""}`.replace(/, $/, ""), c.spot.lon, c.spot.lat);
-        trackQuestion("parse", text, p.id ? `tract:${p.id}` : undefined);
+        trackQuestion("parse", text, p.id ? `tract:${p.id}` : undefined, `corner:${BORO_LABEL[c.spot.boro] ?? ""}`);
         setNote(null);
         return onPlace(p, { q: text });
       }
@@ -239,7 +245,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (spot === "which") { setNote(null); return onAsk(text.trim()); }
       const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
       if (spot && p?.understood && !p.compare && !measuresAsked(p)) {
-        trackQuestion("parse", text, `tract:${spot.id}`);
+        trackQuestion("parse", text, `tract:${spot.id}`, topicR(p.patch));
         setNote(null);
         return onPlace(placeOf(p, spot) ?? spot, { ...p.patch, q: text });
       }
@@ -261,7 +267,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
         return setNote(`${zip} is a single-building or PO box ZIP. Type the street address.`);
       if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
-      trackQuestion("parse", text, `zip:${zip}`);
+      trackQuestion("parse", text, `zip:${zip}`, `zip:${zip}`);
       setNote(null);
       return pageLoad(`/z/${zip}`);
     }
@@ -272,7 +278,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const p = parseQuestion(zt.rest, places);
       setNote(null);
       if (!p.understood || p.place || p.compare) return onAsk(text.trim());
-      trackQuestion("parse", text, `zip:${zt.zip}`);
+      trackQuestion("parse", text, `zip:${zt.zip}`, `zip:${zt.zip}`);
       nav({ ...p.patch, q: text, level: "zip", sel: [`zip:${zt.zip}`] }, { push: true, fresh: true });
       const c = places?.zip?.[zt.zip];
       return c ? onCompare([c as [number, number]]) : undefined;
@@ -296,7 +302,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (own && !elsewhere.length) return pick(own);
       // The city's geocoder always answers, with the nearest street it knows: keep only the typed
       // number on the typed street, in the typed borough if one is named.
-      trackQuestion("address", "[address]");
       const typed = text.split(",")[0]!.trim();
       // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
       // measure the parse knows, it goes on as a question below instead of a dead end.
@@ -307,6 +312,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
           .then((j) => j.data ?? [], () => [] as AddressHit[]);
         if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
+        // Kept as the street alone, never the number (ADR 0035), so the report shows what is missing.
+        trackQuestion("address", "[address]", undefined, `none:${typed.replace(/^\s*[\d-]+[a-z]?\s+/i, "")}`);
         return setNote(`No match for ${typed}. Check the number and street, or add the borough.`);
       }
       if (asked) setNote(null);
@@ -322,6 +329,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         return setNote(`There's a ${typed} in ${boroughList([...boros].sort((a, b) => first(a) - first(b)))}. Which one?`);
       } else {
         const a = found[0]!.place;
+        // The city geocoder's place has no tract; its neighborhood is the nearest tract's.
+        const tract = places ? (await import("../../lib/namedPlaces")).nearestTract(a.center, places) : undefined;
+        trackQuestion("address", "[address]", tract ? `tract:${tract}` : undefined, `building:${hoodOf(tract)}`);
         setNote(null);
         return onPlace(a, { q: a.name });
       }
@@ -334,7 +344,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
       const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
-      trackQuestion("parse", text);
+      trackQuestion("parse", text, undefined, "people:");
       setNote(null);
       // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
       if (named?.startsWith("nta:") && named.includes("+")) onPlace(p.place!, { q: text });
@@ -361,7 +371,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         return kindAsked(nameIndex ? names.withoutNames(text, nameIndex) : text, index.kinds);
       })().catch(() => undefined);
       if (kind) {
-        trackQuestion("parse", text);
+        trackQuestion("parse", text, undefined, `kind:${kind[0]}`);
         setNote(null);
         const patch = { layers: ["dcwp", "boro"] as LayerId[], cat: kind[0], q: text };
         if (p.place) return onPlace(p.place, patch);
@@ -375,7 +385,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
     const whole = !p.place && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
     if (whole) {
-      trackQuestion("parse", text);
+      trackQuestion("parse", text, undefined, `landmark:${whole.n}`);
       setNote(null);
       if (whole.b != null) return pageLoad(`/b/${whole.b}`);
       const found = await namedSpot(text, boot, places!).catch(() => undefined);
@@ -391,7 +401,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if (first) { setNote(null); return onAsk(text.trim()); }
     if (p.compare) {
-      trackQuestion("compare", text);
+      trackQuestion("compare", text, undefined, `compare:${p.compare.map((x) => x.name).join(" vs ")}`);
       // "Astoria vs Long Island City": the neighborhoods side by side, the same as shift-clicking them.
       setNote(null);
       nav({ ...p.patch, q: text, level: "nta", sel: p.compare.map((x) => `nta:${x.id}`) }, { push: true, fresh: true });
@@ -401,7 +411,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const stacked = stackOnto(search, p, (t) => places?.tract[t]?.[1]);
     if (stacked && "full" in stacked) return setNote(`Four searches is the most at once. Take one off with its ×, or Start over.`);
     if (stacked) {
-      trackQuestion("parse", text);
+      trackQuestion("parse", text, undefined, topicR(p.patch));
       setNote(null);
       // The box empties for the next search; the chips under it now name each one.
       setQ("");
@@ -413,7 +423,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
     if (steps) {
-      trackQuestion("steps", text);
+      trackQuestion("steps", text, undefined, "topic:steps");
       setNote(null);
       // A step builds on the questions before it, so it keeps the steps and starts the rest over.
       return nav({ steps, q: text, ...(p.patch.lens ? { lens: p.patch.lens } : { lens: "amount" as const }),
@@ -424,7 +434,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       return onAsk(text.trim());
     }
     setNote(null);
-    trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined);
+    trackQuestion("parse", text, p.place && ["tract", "nta", "zip", "borough"].includes(p.place.kind) ? `${p.place.kind}:${p.place.id}` : undefined, placeR(p.place) ?? topicR(p.patch));
     // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
     // With a place, the question and the place are one step in history.
     // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
@@ -447,7 +457,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (asked && qs.asksFirst(inHood, parseQuestion(inHood, places), boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
     }
     if (spot && there?.understood && !there.compare && !measuresAsked(there)) {
-      trackQuestion("parse", text, `tract:${spot.id}`);
+      trackQuestion("parse", text, `tract:${spot.id}`, `landmark:${named!.name}`);
       setNote(null);
       return onPlace(placeOf(there, spot) ?? spot, { ...there.patch, q: text });
     }

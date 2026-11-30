@@ -1,12 +1,13 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { QUESTION_BLOBS, QUESTION_DOUBLES, type AskAnswer } from "@bludhaven/schema";
 import { parseEvents } from "../src/features/analytics/shape";
-import { buildReport, clusterIndex, reportHtml, reportMarkdown, terms, type QuestionRec } from "../src/features/analytics/report";
+import { buildReport, clusterIndex, reportHtml, reportMarkdown, searched, terms, type QuestionRec } from "../src/features/analytics/report";
+import { stripHouseNumbers } from "../src/features/analytics/redact";
 
 // The server module reads its bindings from cloudflare:workers; here they are recorders.
 const written: { q: AnalyticsEngineDataPoint[]; e: AnalyticsEngineDataPoint[] } = { q: [], e: [] };
 void mock.module("cloudflare:workers", () => ({
-  env: { QUESTIONS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.q.push(p) }, EVENTS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.e.push(p) } },
+  env: { ANALYTICS_SALT: "test-salt", QUESTIONS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.q.push(p) }, EVENTS: { writeDataPoint: (p: AnalyticsEngineDataPoint) => written.e.push(p) } },
 }));
 let log: typeof import("../src/features/analytics/log.server");
 beforeAll(async () => { log = await import("../src/features/analytics/log.server"); });
@@ -123,7 +124,7 @@ describe("report", () => {
   ];
 
   test("top questions, trending terms, support-next clusters and rates", () => {
-    const r = buildReport({ questions: qs, events: [{ kind: "followup", route: "/", detail: "ask", qid: "qa", w: 1 }, { kind: "view", route: "/", detail: "/", qid: "", w: 5 }], vitals: [], now });
+    const r = buildReport({ questions: qs, events: [{ kind: "followup", route: "/", detail: "ask", qid: "qa", w: 1 }, { kind: "view", route: "/", detail: "/", qid: "", w: 5 }], vitals: [], now, minVisitors: 3 });
     expect(r.totals.questions).toBe(14);
     expect(r.top[0]).toEqual({ q: "rent in astoria", n: 4, outcome: "answered" });
     expect(r.supportNext[0]!.title).toBe("bike lanes near prospect park");
@@ -138,7 +139,7 @@ describe("report", () => {
   });
 
   test("the page escapes question text", () => {
-    const r = buildReport({ questions: [q("<script>x</script>", "unanswered", now - day)], events: [], vitals: [], now });
+    const r = buildReport({ questions: [q("<script>x</script>", "unanswered", now - day)], events: [], vitals: [], now, minVisitors: 1 });
     expect(reportHtml(r)).not.toContain("<script>x");
   });
 
@@ -147,7 +148,84 @@ describe("report", () => {
     expect(clusterIndex(["bike lanes near prospect park", "bike lanes prospect park", "school ratings"])).toEqual([0, 0, 1]);
   });
 
+  test("five different visitors before a question's words are shown (ADR 0035)", () => {
+    const r = buildReport({ questions: qs, events: [], vitals: [], now });
+    expect(r.minVisitors).toBe(5);
+    expect(r.top).toEqual([]);
+    expect(r.supportNext).toEqual([]);
+    expect(r.trending).toEqual([]);
+    const five = ["a", "b", "c", "d", "e"].map((v) => q("rent in astoria", "answered", now - day, v));
+    expect(buildReport({ questions: [...five, q("my own words", "answered", now - day, "a")], events: [], vitals: [], now }).top.map((x) => x.q)).toEqual(["rent in astoria"]);
+  });
+
   test("terms drop stop words and tags", () => {
     expect(terms("how many evictions near [address] in 2024")).toEqual(["evictions"]);
+  });
+});
+
+describe("what people searched (ADR 0035)", () => {
+  test("house numbers come out; counts, years and ZIPs stay", () => {
+    expect(stripHouseNumbers("12 smith")).toBe("smith");
+    expect(stripHouseNumbers("rent near 12-34 Main")).toBe("rent near Main");
+    expect(stripHouseNumbers("406 st marks")).toBe("st marks");
+    expect(stripHouseNumbers("2 bedroom in astoria")).toBe("2 bedroom in astoria");
+    expect(stripHouseNumbers("311 complaints in 2024")).toBe("311 complaints in 2024");
+    expect(stripHouseNumbers("11211 rent")).toBe("11211 rent");
+  });
+
+  test("a row keeps what the search turned into; nothing found keeps words without the number", () => {
+    const at = (p: AnalyticsEngineDataPoint) => p.blobs![QUESTION_BLOBS.indexOf("resolved")];
+    expect(at(log.questionPoint({ q: "[address]", outcome: "answered", route: "address", resolved: "building:Astoria" }))).toBe("building:Astoria");
+    expect(at(log.questionPoint({ q: "[address]", outcome: "unanswered", route: "address", resolved: "none:77 Smithy Lane" }))).toBe("none:smithy lane");
+    expect(at(log.questionPoint({ q: "x", outcome: "answered", route: "parse", resolved: "lot:3000000001" }))).toBe("");
+    expect(log.questionPoint({ q: "rats near 77 Bedford", outcome: "answered", route: "parse" }).blobs![QUESTION_BLOBS.indexOf("display")]).toBe("rats near Bedford");
+  });
+
+  test("a typed search with no Ask session counts toward a daily visitor; the address words are never kept", async () => {
+    written.q.length = 0;
+    const body = { p: "/", d: "phone", e: [{ k: "question", path: "address", q: "[address]", r: "none:12 Nowhere Pl" }, { k: "question", path: "parse", q: "Astoria", r: "hood:Astoria" }] };
+    const req = () => new Request("https://x/api/v1/events", { method: "POST", body: JSON.stringify(body), headers: { "cf-connecting-ip": "192.0.2.1", "user-agent": "test" } });
+    expect((await log.eventsResponse(req())).status).toBe(204);
+    const col = (i: number, k: (typeof QUESTION_BLOBS)[number]) => written.q[i]!.blobs![QUESTION_BLOBS.indexOf(k)];
+    expect(col(0, "resolved")).toBe("none:nowhere pl");
+    expect(col(0, "outcome")).toBe("unanswered");
+    expect(col(1, "resolved")).toBe("hood:Astoria");
+    expect(col(0, "session")).toMatch(/^v[0-9a-f]{11}$/);
+    expect(JSON.stringify(written.q)).not.toContain("192.0.2.1");
+    expect(await log.visitorHash(req(), new Date("2026-11-30T01:00:00Z"))).not.toBe(await log.visitorHash(req(), new Date("2026-12-01T01:00:00Z")));
+    expect(await log.visitorHash(new Request("https://x"))).toBe("");
+  });
+
+  test("the beacon keeps only known kinds in plain characters", () => {
+    const one = (r: unknown) => parseEvents({ p: "/", d: "desktop", e: [{ k: "question", path: "parse", q: "x", r }] });
+    expect(one("hood:Bedford-Stuyvesant")).toBeTruthy();
+    expect(one("landmark:Empire State Building")).toBeTruthy();
+    expect(one("lot:3000000001")).toBeUndefined();
+    expect(one("hood:<b>")).toBeUndefined();
+  });
+
+  test("the report counts by kind and shows only items five visitors searched", () => {
+    const now = Date.parse("2026-11-30T12:00:00Z");
+    const row = (resolved: string, session: string, extra: Partial<QuestionRec> = {}): QuestionRec => ({
+      text: "", display: "", outcome: "answered", route: "parse", reason: "", template: "", grammar: "", session, qid: "", ms: 0, cost: 0, w: 1, at: now - 3600_000, resolved, ...extra,
+    });
+    const v = ["a", "b", "c", "d", "e"];
+    const rows = [
+      ...v.map((s) => row("building:Astoria", s)), row("building:Astoria", "a"),
+      ...v.slice(0, 4).map((s) => row("hood:Bushwick", s)),
+      ...v.map((s) => row("none:smithy lane", s, { outcome: "unanswered" })),
+      row("hood:Harlem", ""), row("hood:Harlem", ""), row("hood:Harlem", ""), row("hood:Harlem", ""), row("hood:Harlem", ""),
+      ...v.map((s) => row("", s, { route: "decision", grammar: "op=rank;m=rats" })),
+    ];
+    const s = searched(rows);
+    expect(s.top).toEqual([{ kind: "building", name: "Astoria", n: 6, visitors: 5 }, { kind: "ask", name: "rats", n: 5, visitors: 5 }]);
+    expect(s.none).toEqual([{ kind: "none", name: "smithy lane", n: 5, visitors: 5 }]);
+    // Bushwick had four visitors; Harlem's searches carried no visitor at all.
+    expect(s.hidden).toBe(2);
+    expect(s.kinds.find((k) => k.kind === "hood")).toEqual({ kind: "hood", name: "", n: 9, visitors: 4 });
+    const r = buildReport({ questions: rows, events: [], vitals: [], now });
+    expect(reportHtml(r)).toContain("in Astoria");
+    expect(reportHtml(r)).not.toContain("Bushwick");
+    expect(reportMarkdown(r)).toContain("## What people searched");
   });
 });

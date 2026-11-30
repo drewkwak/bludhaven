@@ -43,7 +43,7 @@ const eb = (n: Parameters<typeof blobOf>[1]) => blobOf("event", n);
 const span = 4 * days;
 const [qRows, eRows, vRows] = await Promise.all([
   sql<Record<string, string | number>>(`SELECT ${qb("text")} AS text, ${qb("display")} AS display, ${qb("outcome")} AS outcome, ${qb("route")} AS route, ${qb("reason")} AS reason,
-    ${qb("template")} AS template, ${qb("grammar")} AS grammar, ${qb("session")} AS session, ${qb("qid")} AS qid, ${doubleOf("ms")} AS ms, ${doubleOf("cost")} AS cost,
+    ${qb("template")} AS template, ${qb("grammar")} AS grammar, ${qb("session")} AS session, ${qb("qid")} AS qid, ${qb("resolved")} AS resolved, ${doubleOf("ms")} AS ms, ${doubleOf("cost")} AS cost,
     _sample_interval AS w, toUnixTimestamp(timestamp) AS at FROM ${ds("questions")} WHERE timestamp > NOW() - INTERVAL '${span}' DAY LIMIT 50000`),
   sql<Record<string, string | number>>(`SELECT ${eb("kind")} AS kind, ${eb("route")} AS route, ${eb("detail")} AS detail, ${eb("qid")} AS qid, SUM(_sample_interval) AS w
     FROM ${ds("events")} WHERE timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY kind, route, detail, qid LIMIT 50000`),
@@ -54,6 +54,7 @@ const [qRows, eRows, vRows] = await Promise.all([
 const questions: QuestionRec[] = qRows.map((r) => ({
   text: String(r.text), display: String(r.display || r.text), outcome: String(r.outcome), route: String(r.route), reason: String(r.reason), template: String(r.template),
   grammar: String(r.grammar), session: String(r.session), qid: String(r.qid), ms: Number(r.ms), cost: Number(r.cost), w: Number(r.w) || 1, at: Number(r.at) * 1000,
+  resolved: String(r.resolved ?? ""),
 }));
 const events: EventRec[] = eRows.map((r) => ({ kind: String(r.kind), route: String(r.route), detail: String(r.detail), qid: String(r.qid), w: Number(r.w) || 1 }));
 const vitals: VitalRec[] = vRows.map((r) => ({ route: String(r.route), device: String(r.device), metric: String(r.metric), p75: Number(r.p75), n: Number(r.n) }));
@@ -89,6 +90,6 @@ if (out) {
   await Bun.write(join(out, "latest.md"), md);
 }
 const t = report.totals;
-const counts = `report: ${t.questions} questions, ${t.sessions} sessions, outcomes ${JSON.stringify(t.outcomes)}, ${report.supportNext.length} clusters to support (${clustering}), ${report.trending.length} trending terms`;
+const counts = `report: ${t.questions} questions, ${report.searches?.top.length ?? 0} searched items shown (${report.searches?.hidden ?? 0} under ${report.minVisitors} visitors), ${t.sessions} sessions, outcomes ${JSON.stringify(t.outcomes)}, ${report.supportNext.length} clusters to support (${clustering}), ${report.trending.length} trending terms`;
 if (quiet || out) console.log(counts);
 else console.log(md);

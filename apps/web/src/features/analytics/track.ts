@@ -3,6 +3,7 @@
 // costs a request while someone is using the page. No cookies, no ids: the server adds only a
 // daily hash of Ask's own session, when there is one.
 import { EVENTS_PER_BEACON, type BeaconEvent, type EventKind, type LocalPath } from "@bludhaven/schema";
+import { resolvedOk, resolvedText } from "./shape";
 import { routeShape } from "../perf/shape";
 import { detailOf } from "./shape";
 
@@ -40,11 +41,15 @@ export const trackView = (path: string) => track("view", routeShape(path));
 export const trackArea = (nta: string) => { if (NTA.test(nta)) track("area", `nta:${nta}`); };
 const NTA = /^[A-Z]{2}\d{2,4}$/;
 
-/** A typed question the command line answered without Ask. The server redacts it before storing. */
-export function trackQuestion(path: LocalPath, q: string, place?: string) {
+/**
+ * A typed question the command line answered without Ask. The server redacts it before storing.
+ * r: what it turned into, "kind:name" (ADR 0035); left off when it isn't one the server keeps.
+ */
+export function trackQuestion(path: LocalPath, q: string, place?: string, r?: string) {
   const text = q.trim().slice(0, 300);
   // A neighborhood made of several ("nta:QN0101+QN0102") is kept as its first; anything else the
   // server's check refuses is left off, so the question still counts (QA-154).
   const one = place?.split("+")[0];
-  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(one && /^(tract|nta|zip|borough):[A-Za-z0-9]{1,12}$/.test(one) ? { place: one } : {}) });
+  const res = r ? resolvedText(r) : undefined;
+  if (text) push({ k: "question", path, q: path === "address" ? "[address]" : text, ...(one && /^(tract|nta|zip|borough):[A-Za-z0-9]{1,12}$/.test(one) ? { place: one } : {}), ...(res && resolvedOk(res) ? { r: res } : {}) });
 }

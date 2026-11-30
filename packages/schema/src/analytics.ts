@@ -33,7 +33,10 @@ export const QUESTION_BLOBS = [
   "place",
   /** Models that ran, short names, in order: "clef-flash>muse-ember". */
   "models",
-  /** A hash of the visitor's Ask session that changes every UTC day, so no one is followed across days. */
+  /**
+   * A hash that changes every UTC day, so no one is followed across days: of the visitor's Ask session,
+   * or for a typed search without one, of the connection with a secret salt (ADR 0035). Counts visitors.
+   */
   "session",
   /** The random id the answer carries (AskAnswer.how.qid), joining follow-up and drill events. */
   "qid",
@@ -44,6 +47,12 @@ export const QUESTION_BLOBS = [
   "version",
   /** Redacted, as typed (case kept), for reading in the report. */
   "display",
+  /**
+   * What a typed search turned into, as "kind:name" (ADR 0035): a neighborhood, ZIP or borough by its
+   * public name, a building by the neighborhood it is in (never the building), a landmark, a kind of
+   * business or a business by its public name, a study, a measure, or "none" when nothing matched.
+   */
+  "resolved",
 ] as const;
 export type QuestionBlob = (typeof QUESTION_BLOBS)[number];
 
@@ -79,10 +88,23 @@ export type EventBlob = (typeof EVENT_BLOBS)[number];
 export const LOCAL_PATHS = ["parse", "compare", "steps", "address"] as const;
 export type LocalPath = (typeof LOCAL_PATHS)[number];
 
+/**
+ * What a typed search turned into (ADR 0035). hood, zip and borough name the place; building names
+ * the neighborhood the building is in, never the building or its address; landmark a public building
+ * known by its name; biz a business by its public name; kind a kind of business; study a published
+ * study; topic a measure; corner a street corner by its borough; none a search that found nothing.
+ */
+export const RESOLVED_KINDS = ["hood", "zip", "borough", "building", "landmark", "biz", "kind", "study", "topic", "corner", "parking", "people", "compare", "none"] as const;
+export type ResolvedKind = (typeof RESOLVED_KINDS)[number];
+/** At most this long, the name included. */
+export const RESOLVED_MAX = 80;
+
 export type BeaconEvent =
   | { k: EventKind; x?: string; qid?: string }
   /** A typed question the browser answered itself. The server redacts it before it is stored. */
-  | { k: "question"; path: LocalPath; q: string; place?: string };
+  | { k: "question"; path: LocalPath; q: string; place?: string;
+      /** What it turned into, "kind:name" (RESOLVED_KINDS, ADR 0035). */
+      r?: string };
 
 /** POST /api/v1/events: one beacon per page, sent when it is hidden. */
 export interface EventBeacon {

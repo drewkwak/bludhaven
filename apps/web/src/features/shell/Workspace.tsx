@@ -562,7 +562,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
     askCtl.current = null;
-    trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined);
+    trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined, `building:${(hit.tract && places?.nta[ntaOf(hit.tract) ?? ""]?.[0]) || ""}`);
     void landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps

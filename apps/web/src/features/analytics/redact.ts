@@ -48,3 +48,18 @@ export function coarsePlace(p: string | undefined): string {
   const m = /^(tract|nta|zip|borough|cd|boro):([A-Za-z0-9]{1,12})$/.exec(p.trim());
   return m ? `${m[1]}:${m[2]}` : "";
 }
+
+/** Words that say what a number counts, so "2 bedroom" and "311 complaints" keep their number. */
+const COUNTS = /^(?:bed(?:room)?s?|br|bd|baths?|bathrooms?|rooms?|units?|apartments?|apts|stor(?:y|ies)|floors?|years?|yrs?|months?|weeks?|days?|hours?|hrs?|min(?:ute)?s?|blocks?|miles?|mi|feet|ft|percent|pct|k|grand|dollars?|bucks|complaints?|calls?|violations?|people|kids|dogs?|cats?|train|line|bus|express|local|am|pm|and|or|to|vs|of)$/i;
+
+/**
+ * House numbers out (ADR 0035): a number in front of a word goes, unless the word says what it
+ * counts or the number is a year or a ZIP. "12 smith" is "smith"; "2 bedroom" and "11211 rent" stay.
+ */
+export function stripHouseNumbers(s: string): string {
+  return s
+    .replace(/\b(\d{1,5}(?:-\d{1,4})?)(\s+)([A-Za-z][\w'’]*)/g, (m, n: string, _sp: string, word: string) =>
+      COUNTS.test(word) || /^(?:19|20)\d\d$/.test(n) || /^1[01]\d{3}$/.test(n) ? m : word)
+    .replace(/\s+/g, " ")
+    .trim();
+}

@@ -18,6 +18,8 @@ export interface QuestionRec {
   w: number;
   /** Unix ms. */
   at: number;
+  /** What a typed search turned into, "kind:name" (ADR 0035); empty for Ask and older rows. */
+  resolved?: string;
 }
 
 export interface EventRec { kind: string; route: string; detail: string; qid: string; w: number }
@@ -32,8 +34,24 @@ export interface Cluster {
   examples: string[];
 }
 
+/** One thing people searched for, with how many searches and how many different visitors. */
+export interface Searched { kind: string; name: string; n: number; visitors: number }
+
 export interface Report {
   generated: string;
+  /** The fewest visitors a search, question or cluster needs before the report shows its words (ADR 0035). */
+  minVisitors?: number;
+  /** What people searched for, by what it turned into (ADR 0035). */
+  searches?: {
+    /** Searches and visitors by kind, all counted (no words). */
+    kinds: Searched[];
+    /** Items at least minVisitors visitors searched, most visitors first. */
+    top: Searched[];
+    /** Searches that found nothing, as words without house numbers, at least minVisitors visitors. */
+    none: Searched[];
+    /** Items left out for having fewer visitors. */
+    hidden: number;
+  };
   days: number;
   /** "embeddings" (Workers AI) or "words" (overlap, when embeddings were unavailable). */
   clustering: string;
@@ -51,6 +69,57 @@ export interface Report {
 }
 
 const DAY = 86_400_000;
+
+/** ADR 0035: five different visitors before the report shows what was searched. */
+export const MIN_VISITORS = 5;
+
+const LOCAL = new Set(["parse", "compare", "steps", "address"]);
+
+/** Plain words for each kind of search, for the report. */
+export const KIND_LABEL: Record<string, string> = {
+  hood: "Neighborhood", zip: "ZIP code", borough: "Borough", building: "Building (by neighborhood)", landmark: "Landmark or named place",
+  biz: "Business", kind: "Kind of business", study: "Study", topic: "Topic on the map", corner: "Street corner (by borough)",
+  parking: "Street parking", people: "Who lives here", compare: "Comparison", ask: "Ask (by topic)", none: "Found nothing",
+};
+
+/** What a row turned into: a typed search's own "kind:name", or an Ask question by its measure. */
+export function resolvedKey(q: QuestionRec): [string, string] | undefined {
+  if (q.resolved) {
+    const i = q.resolved.indexOf(":");
+    return i > 0 ? [q.resolved.slice(0, i), q.resolved.slice(i + 1)] : undefined;
+  }
+  if (LOCAL.has(q.route)) return undefined;
+  if (q.outcome === "refused" || q.outcome === "unanswered") return ["ask", "not answered"];
+  const g = Object.fromEntries(q.grammar.split(";").map((x) => x.split("=") as [string, string]));
+  return ["ask", g.m || g.e || g.layers || g.op || "other"];
+}
+
+/** Searches grouped by what they turned into, with their distinct visitors (rows without one count none). */
+export function searched(qs: QuestionRec[], min = MIN_VISITORS): NonNullable<Report["searches"]> {
+  const items = new Map<string, { kind: string; name: string; n: number; v: Set<string> }>();
+  const kinds = new Map<string, { n: number; v: Set<string> }>();
+  for (const q of qs) {
+    const k = resolvedKey(q);
+    if (!k) continue;
+    const [kind, name] = k;
+    const it = items.get(`${kind}|${name}`) ?? { kind, name, n: 0, v: new Set<string>() };
+    it.n += q.w;
+    if (q.session) it.v.add(q.session);
+    items.set(`${kind}|${name}`, it);
+    const kk = kinds.get(kind) ?? { n: 0, v: new Set<string>() };
+    kk.n += q.w;
+    if (q.session) kk.v.add(q.session);
+    kinds.set(kind, kk);
+  }
+  const all = [...items.values()].map((x) => ({ kind: x.kind, name: x.name, n: x.n, visitors: x.v.size }));
+  const shown = all.filter((x) => x.visitors >= min && x.name).sort((a, b) => b.visitors - a.visitors || b.n - a.n);
+  return {
+    kinds: [...kinds].map(([kind, x]) => ({ kind, name: "", n: x.n, visitors: x.v.size })).sort((a, b) => b.n - a.n),
+    top: shown.filter((x) => x.kind !== "none").slice(0, 60),
+    none: shown.filter((x) => x.kind === "none").slice(0, 30),
+    hidden: all.filter((x) => x.visitors < min || !x.name).length,
+  };
+}
 
 const STOP = new Set(
   "a an the of in on at to for from by with and or is are was were be been how what where which who whom whose why when do does did i me my we our you your it its this that these those there here than then much many most more less least near around show me tell give list find all any per vs versus about since between over under into new york nyc city".split(" "),
@@ -126,6 +195,8 @@ export function failedQuestions(qs: QuestionRec[], since: number): { text: strin
 
 export function buildReport(a: {
   questions: QuestionRec[]; events: EventRec[]; vitals: VitalRec[]; now: number; days?: number;
+  /** Visitors needed before words are shown (ADR 0035); MIN_VISITORS unless set. */
+  minVisitors?: number;
   /** Cluster index per failedQuestions() entry, in the same order. */
   clusters?: number[]; clustering?: string;
 }): Report {
@@ -137,21 +208,25 @@ export function buildReport(a: {
   const sessions = new Set(week.map((q) => q.session).filter(Boolean)).size;
 
   // Top questions by their grouping key, shown in their most common redacted wording.
-  const byText = new Map<string, { n: number; display: Map<string, number>; outcomes: Map<string, number> }>();
+  const min = a.minVisitors ?? MIN_VISITORS;
+  const byText = new Map<string, { n: number; display: Map<string, number>; outcomes: Map<string, number>; v: Set<string> }>();
   for (const q of week) {
-    const x = byText.get(q.text) ?? { n: 0, display: new Map(), outcomes: new Map() };
+    const x = byText.get(q.text) ?? { n: 0, display: new Map(), outcomes: new Map(), v: new Set() };
     x.n += q.w;
+    if (q.session) x.v.add(q.session);
     x.display.set(q.display, (x.display.get(q.display) ?? 0) + q.w);
     x.outcomes.set(q.outcome, (x.outcomes.get(q.outcome) ?? 0) + q.w);
     byText.set(q.text, x);
   }
-  const topQs = [...byText.values()].sort((p, q) => q.n - p.n).slice(0, 30)
+  // A wording few people typed could be one person's own words (an address, a name): not shown.
+  const seen = (text: string) => (byText.get(text)?.v.size ?? 0) >= min;
+  const topQs = [...byText.values()].filter((x) => x.v.size >= min).sort((p, q) => q.n - p.n).slice(0, 30)
     .map((x) => ({ q: top(x.display, 1)[0]![0], n: x.n, outcome: top(x.outcomes, 1)[0]![0] }));
 
   // Trending: a term's questions this period against the average of the three before it.
   const now = new Map<string, number>();
   const prev = new Map<string, number>();
-  for (const q of week) for (const t of terms(q.text)) now.set(t, (now.get(t) ?? 0) + q.w);
+  for (const q of week) if (seen(q.text)) for (const t of terms(q.text)) now.set(t, (now.get(t) ?? 0) + q.w);
   for (const q of before) for (const t of terms(q.text)) prev.set(t, (prev.get(t) ?? 0) + q.w / 3);
   const trending = [...now].filter(([, c]) => c >= 3)
     .map(([term, c]) => ({ term, now: c, before: Math.round((prev.get(term) ?? 0) * 10) / 10, isNew: !prev.has(term) }))
@@ -172,14 +247,15 @@ export function buildReport(a: {
   const failedWeek = week.filter((q) => q.outcome === "refused" || q.outcome === "unanswered");
   const supportNext: Cluster[] = [...groups.values()].map((g) => {
     const rows = failedWeek.filter((q) => g.texts.has(q.text));
+    const shown = g.items.filter((x) => seen(x.text));
     return {
-      title: g.items[0]!.display,
+      title: shown[0]?.display ?? `${g.items.length} different wordings`,
       n: g.items.reduce((s, x) => s + x.n, 0),
       sessions: new Set(rows.map((r) => r.session).filter(Boolean)).size,
       reasons: Object.fromEntries(tally(rows, (r) => r.reason || r.outcome, (r) => r.w)),
-      examples: g.items.slice(0, 5).map((x) => x.display),
+      examples: shown.slice(0, 5).map((x) => x.display),
     };
-  }).sort((p, q) => q.sessions - p.sessions || q.n - p.n).slice(0, 25);
+  }).filter((c) => c.sessions >= min).sort((p, q) => q.sessions - p.sessions || q.n - p.n).slice(0, 25);
 
   const answeredQids = new Set(week.filter((q) => q.qid && q.outcome === "answered").map((q) => q.qid));
   const withEvent = (kind: string) => new Set(a.events.filter((e) => e.kind === kind && answeredQids.has(e.qid)).map((e) => e.qid)).size;
@@ -189,6 +265,8 @@ export function buildReport(a: {
   return {
     generated: new Date(a.now).toISOString(),
     days,
+    minVisitors: min,
+    searches: searched(week, min),
     clustering: a.clustering ?? "words",
     totals: {
       questions: n, sessions,
@@ -218,6 +296,34 @@ export function buildReport(a: {
 }
 
 const pct = (x: number, of: number) => (of ? `${Math.round((x / of) * 100)}%` : "–");
+const kindLabel = (k: string) => KIND_LABEL[k] ?? k;
+
+/** A searched item as words: a building by its neighborhood. */
+const itemName = (x: Searched) => (x.kind === "building" ? `in ${x.name || "an unknown neighborhood"}` : x.name || "–");
+
+function searchesMarkdown(r: Report): string[] {
+  const s = r.searches;
+  if (!s) return [];
+  const min = r.minVisitors ?? MIN_VISITORS;
+  return [
+    "## What people searched",
+    "",
+    `By what each search turned into. Words are shown only when at least ${min} different visitors searched them; ${s.hidden} below that are left out. A building is counted only by its neighborhood.`,
+    "",
+    "| Kind | Searches | Visitors |",
+    "|---|---|---|",
+    ...s.kinds.map((x) => `| ${kindLabel(x.kind)} | ${x.n} | ${x.visitors} |`),
+    "",
+    "| Searched | Kind | Searches | Visitors |",
+    "|---|---|---|---|",
+    ...(s.top.length ? s.top.map((x) => `| ${itemName(x)} | ${kindLabel(x.kind)} | ${x.n} | ${x.visitors} |`) : [`| Nothing yet with ${min} or more visitors | | | |`]),
+    "",
+    "### Found nothing (house numbers removed)",
+    "",
+    ...(s.none.length ? s.none.map((x) => `- ${x.name}: ${x.n} searches, ${x.visitors} visitors`) : [`- Nothing yet with ${min} or more visitors.`]),
+    "",
+  ];
+}
 
 /** The report as Markdown, for the terminal and the bucket. */
 export function reportMarkdown(r: Report): string {
@@ -225,9 +331,10 @@ export function reportMarkdown(r: Report): string {
   const lines = [
     `# Questions, last ${r.days} days`,
     "",
-    `Generated ${r.generated}. ${t.questions} questions from ${t.sessions} Ask sessions. Answered ${pct(t.outcomes.answered ?? 0, t.questions)}, refused ${pct(t.outcomes.refused ?? 0, t.questions)}, unanswered ${pct(t.outcomes.unanswered ?? 0, t.questions)}, capped ${pct(t.outcomes.capped ?? 0, t.questions)}, errors ${pct(t.outcomes.error ?? 0, t.questions)}.`,
+    `Generated ${r.generated}. ${t.questions} questions from ${t.sessions} visitors. Answered ${pct(t.outcomes.answered ?? 0, t.questions)}, refused ${pct(t.outcomes.refused ?? 0, t.questions)}, unanswered ${pct(t.outcomes.unanswered ?? 0, t.questions)}, capped ${pct(t.outcomes.capped ?? 0, t.questions)}, errors ${pct(t.outcomes.error ?? 0, t.questions)}.`,
     `Ask latency p50 ${t.p50ms} ms, p95 ${t.p95ms} ms. Model cost $${t.cost}. Follow-up clicked on ${t.followupRate}% of answers, drill-down on ${t.drillRate}%.`,
     "",
+    ...searchesMarkdown(r),
     "## What to support next",
     "",
     `Unanswered and refused questions, clustered by ${r.clustering}, most visitors first.`,
@@ -268,6 +375,24 @@ export function reportMarkdown(r: Report): string {
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+function searchesHtml(r: Report): string {
+  const s = r.searches;
+  if (!s) return "";
+  const min = r.minVisitors ?? MIN_VISITORS;
+  const td = (v: unknown, num = false) => `<td${num ? ' class="n"' : ""}>${esc(v)}</td>`;
+  const rows = (cells: string[][]) => cells.map((c) => `<tr>${c.join("")}</tr>`).join("");
+  const name = (x: Searched) => x.kind === "biz" ? `<td><a href="/biz/${encodeURIComponent(x.name)}">business ${esc(x.name)}</a></td>`
+    : x.kind === "study" ? `<td><a href="/s/${encodeURIComponent(x.name)}">${esc(x.name)}</a></td>` : td(itemName(x));
+  const empty = (cols: number) => `<tr><td class="dim" colspan="${cols}">Nothing yet with ${min} or more visitors.</td></tr>`;
+  return `<h2>What people searched</h2>
+<p class="dim">By what each search turned into. Words are shown only when at least ${min} different visitors searched them (${s.hidden} below that are left out). A building is counted only by its neighborhood; no address is kept.</p>
+<table><tr><th>Kind</th><th class="n">Searches</th><th class="n">Visitors</th></tr>${rows(s.kinds.map((x) => [td(kindLabel(x.kind)), td(x.n, true), td(x.visitors, true)]))}</table>
+<h2>Most searched</h2>
+<table><tr><th>Searched</th><th>Kind</th><th class="n">Searches</th><th class="n">Visitors</th></tr>${s.top.length ? rows(s.top.map((x) => [name(x), td(kindLabel(x.kind)), td(x.n, true), td(x.visitors, true)])) : empty(4)}</table>
+<h2>Searched and found nothing</h2><p class="dim">Words only, with house numbers removed: what the site is missing.</p>
+<table><tr><th>Words</th><th class="n">Searches</th><th class="n">Visitors</th></tr>${s.none.length ? rows(s.none.map((x) => [td(x.name), td(x.n, true), td(x.visitors, true)])) : empty(3)}</table>`;
+}
+
 /** The private page. System colors only (Canvas, CanvasText, GrayText): it follows the OS theme. */
 export function reportHtml(r: Report | undefined): string {
   const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
@@ -280,7 +405,8 @@ th{font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}.dim{co
   const td = (v: unknown, num = false) => `<td${num ? ' class="n"' : ""}>${esc(v)}</td>`;
   return `${head}<h1>Questions, last ${r.days} days</h1>
 <p class="dim">Generated ${esc(r.generated)}. Redacted text only; raw rows expire after three months.</p>
-<p>${t.questions} questions from ${t.sessions} Ask sessions. Answered ${pct(t.outcomes.answered ?? 0, t.questions)}, refused ${pct(t.outcomes.refused ?? 0, t.questions)}, unanswered ${pct(t.outcomes.unanswered ?? 0, t.questions)}, capped ${pct(t.outcomes.capped ?? 0, t.questions)}. Ask p50 ${t.p50ms} ms, p95 ${t.p95ms} ms, model cost $${t.cost}. Follow-ups on ${t.followupRate}% of answers, drill-downs on ${t.drillRate}%.</p>
+<p>${t.questions} questions from ${t.sessions} visitors. Answered ${pct(t.outcomes.answered ?? 0, t.questions)}, refused ${pct(t.outcomes.refused ?? 0, t.questions)}, unanswered ${pct(t.outcomes.unanswered ?? 0, t.questions)}, capped ${pct(t.outcomes.capped ?? 0, t.questions)}. Ask p50 ${t.p50ms} ms, p95 ${t.p95ms} ms, model cost $${t.cost}. Follow-ups on ${t.followupRate}% of answers, drill-downs on ${t.drillRate}%.</p>
+${searchesHtml(r)}
 <h2>What to support next</h2><p class="dim">Unanswered and refused, clustered by ${esc(r.clustering)}.</p>
 <table><tr><th>Cluster</th><th class="n">Questions</th><th class="n">Sessions</th><th>Why</th><th>Also asked</th></tr>${rows(r.supportNext.map((c) => [td(c.title), td(c.n, true), td(c.sessions, true), td(Object.entries(c.reasons).map(([k, v]) => `${k} ${v}`).join(", ")), td(c.examples.slice(1, 4).join(" · "))]))}</table>
 <h2>Top questions</h2><table><tr><th>Question</th><th class="n">Times</th><th>Usually</th></tr>${rows(r.top.map((x) => [td(x.q), td(x.n, true), td(x.outcome)]))}</table>

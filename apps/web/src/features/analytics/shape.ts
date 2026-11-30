@@ -1,5 +1,5 @@
 // The events beacon (C12) as the server checks it: anything this app doesn't send is refused.
-import { ASK_MAX_CHARS, EVENT_KINDS, EVENTS_PER_BEACON, LOCAL_PATHS, type BeaconEvent, type EventBeacon } from "@bludhaven/schema";
+import { ASK_MAX_CHARS, EVENT_KINDS, EVENTS_PER_BEACON, LOCAL_PATHS, RESOLVED_KINDS, RESOLVED_MAX, type BeaconEvent, type EventBeacon } from "@bludhaven/schema";
 
 const ROUTE = /^(\/|\/[a-z]+|\/[a-z]\/:id|other)$/;
 const DETAIL = /^[a-z0-9:_./-]{1,48}$/i;
@@ -13,7 +13,8 @@ function eventOk(x: unknown): x is BeaconEvent {
   if (!ev || typeof ev.k !== "string") return false;
   if (ev.k === "question")
     return (LOCAL_PATHS as readonly string[]).includes(ev.path as string) && typeof ev.q === "string" && ev.q.length > 0 && ev.q.length <= ASK_MAX_CHARS
-      && (ev.place === undefined || (typeof ev.place === "string" && PLACE.test(ev.place)));
+      && (ev.place === undefined || (typeof ev.place === "string" && PLACE.test(ev.place)))
+      && (ev.r === undefined || (typeof ev.r === "string" && resolvedOk(ev.r)));
   if (!(EVENT_KINDS as readonly string[]).includes(ev.k)) return false;
   if (ev.x !== undefined && (typeof ev.x !== "string" || !DETAIL.test(ev.x))) return false;
   if (ev.qid !== undefined && (typeof ev.qid !== "string" || !QID.test(ev.qid))) return false;
@@ -39,6 +40,15 @@ export const kindOf = (x: unknown) => {
   const k = (x as { k?: unknown } | null)?.k;
   return typeof k === "string" && ((EVENT_KINDS as readonly string[]).includes(k) || k === "question") ? k : "?";
 };
+
+/** A resolved "kind:name" (ADR 0035): a known kind and a short public name in plain characters. */
+export function resolvedOk(r: string): boolean {
+  const i = r.indexOf(":");
+  return i > 0 && r.length <= RESOLVED_MAX && (RESOLVED_KINDS as readonly string[]).includes(r.slice(0, i)) && /^[\p{L}\p{N} &'’.,()/+-]*$/u.test(r.slice(i + 1));
+}
+
+/** "kind:name" with the name trimmed to the characters resolvedOk keeps. */
+export const resolvedText = (r: string) => r.replace(/[^\p{L}\p{N} &'’.,()/+:-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, RESOLVED_MAX);
 
 /** A click's detail in the characters the server keeps: anything else becomes "_", at most 48. */
 export const detailOf = (x: string) => x.replace(/[^a-z0-9:_./-]/gi, "_").slice(0, 48);
