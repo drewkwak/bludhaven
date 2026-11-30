@@ -179,7 +179,7 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
     // exact: the same number and street in each borough that has it (one per borough), not a guess.
     type H = { label: string; house: string; street: string; boro: number };
     const pick = (d: H[]) => (exact ? d.filter((h, i) => h.house === d[0]!.house && h.street === d[0]!.street && d.findIndex((x) => x.boro === h.boro) === i) : d);
-    fetch(`/api/v1/search?v=2&${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
+    fetch(`/api/v1/search?v=3&${exact ? "" : "fuzzy=1&"}q=${encodeURIComponent(`${typed} ${boro}`.trim())}`, { signal: ctl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: H[] }>) : { data: [] }))
       .then((j: { data?: H[] }) => setHits([...new Set(pick(j.data ?? []).map((h) => h.label))].slice(0, exact ? 5 : 4)))
       .catch(() => {});

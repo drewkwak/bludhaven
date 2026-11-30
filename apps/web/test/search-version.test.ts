@@ -14,5 +14,5 @@ test("every /api/v1/search call carries the same version", async () => {
     }
   }
   expect(calls).toBeGreaterThan(5);
-  expect([...seen]).toEqual(["2"]);
+  expect([...seen]).toEqual(["3"]);
 });

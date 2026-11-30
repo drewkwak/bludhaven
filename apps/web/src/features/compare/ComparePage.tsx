@@ -687,7 +687,7 @@ function AddHome({
     if (q.trim().length < 4) return setHits([]);
     const ctl = new AbortController();
     const id = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) =>
           r.ok ? (r.json() as Promise<{ data: Hit[] }>) : { data: [] },
         )
