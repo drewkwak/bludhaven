@@ -535,6 +535,28 @@ export function withPlace(q: string, name: string): string {
 }
 
 /**
+ * "My heat doesn't work at Stuyvesant Town", "our landlord at Parkchester ignores repairs": a problem in
+ * the asker's own home, so a building question even without an address (QA-232). The home is the one
+ * named after "at" or "in" when the names index or the city's geocoder knows it as one lot; else Ask
+ * asks for the address, rather than a neighborhood's complaint map.
+ */
+export const ownHomeProblem = (q: string) =>
+  /\b(my|our)\s+(heat|heating|hot water|radiators?|boiler|apartment|apt|building|landlord|super|ceiling|unit)\b|\b(i|we)\s+(have|got|get)\s+no\s+(heat|hot water)\b/i.test(q);
+/** The name a home is asked at: "at Stuyvesant Town and the landlord…" → "Stuyvesant Town". */
+export function homeNameIn(q: string): string | undefined {
+  const m = /\b(?:at|in)\s+((?:the\s+)?[a-z0-9][a-z0-9' .&-]*?)(?=\s+(?:and|but|so|is|are|was|because|since|where|which|who|for|with)\b|\s*[,?.!;]|\s*$)/i.exec(q);
+  const name = m?.[1]?.trim();
+  return name && !/^(?:the\s+)?(my|our|this|that|a|an|winter|summer|night|the morning|the building|the apartment|nyc|new york)\b/i.test(name) && /[a-z]{3}/i.test(name) ? name : undefined;
+}
+
+/** "Is my car OK here", "alternate side tomorrow": the parking page (features/park). */
+export const parkingQuestion = (q: string) =>
+  /\b(alternate[- ]side|street (cleaning|sweep(ing|er)?)|asp\b|parking rules?|sweeper)/i.test(q) ||
+  // A car and what happens to it where it stands: "can I leave my car parked on the street near Stuy Town
+  // tomorrow", "will my car get towed", "is my car OK here" (QA-243).
+  (/\b(my|the|our|a) (car|vehicle|truck|van|suv)\b(?! (wash|dealer|rental|service|repair|share))/i.test(q) && /\b(park(ed|ing)?|leave|left|move|moved|ok|okay|fine|safe|towed?|ticket(ed)?|sweep\w*|street|curb)\b/i.test(q));
+
+/**
  * Questions a local route answers once the data it reads is published: the datasets, and the
  * route's own word test. The bar sends them to Ask whether or not the data is there, so a missing
  * set says so instead of opening a loosely related map.
@@ -545,6 +567,8 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["rentstab"], stabQuery],
   [["housing-database-project-level"], newHomesQuery],
   [["buildings"], topLotsQuery],
+  [["buildings"], ownHomeProblem],
+  [["asp"], parkingQuestion],
   [["bikelanes", "collisions"], bikeLaneQuery],
   [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
@@ -732,8 +756,16 @@ export async function atTheAddress(q: string, query: Query, tractOf: (address: s
   return tract ? { ...query, entities: [{ kind: "tract", id: tract }] } : query;
 }
 
+/** A question about alternate side parking or where a car may stay. */
+
 async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; /** Asked about that building in so many words ("will it flood here"), from its own page. */ about?: boolean; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
+  // "Is my car OK on 1st Ave?", "alternate side parking tomorrow": the parking page, with the address
+  // asked about when there is one (it looks the address up itself).
+  if (c.boot.root.datasets.asp && "/park" in c.routes && parkingQuestion(q)) {
+    const a = addressAt(q);
+    return { kind: "href", href: a ? `/park?${new URLSearchParams({ q: a })}` : "/park" };
+  }
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
@@ -743,6 +775,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (ctx) return { kind: "query", query: needQuery(ctx) };
   // A why-question is for the explanation, not a panel of the numbers.
   if (asksWhy(q)) return undefined;
+  // "My heat doesn't work at Stuyvesant Town": the asker's own building, before any neighborhood reading (QA-232).
+  if (ownHomeProblem(q) && c.boot.root.datasets.buildings) return lotRoute(q, c);
   const season = await seasonQuery(q, c).catch(() => undefined);
   if (season) return { kind: "query", query: season };
   const named = asksProfile(q) ? await namedProfileQuery(q, c.boot).catch(() => undefined) : undefined;
@@ -861,8 +895,17 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     const sq = serializeQuery({ ...lotQuery([]), op: "compare", entities: tracts.map((id): EntityRef => ({ kind: "tract", id: id! })) });
     return { kind: "href", href: `/compare?${new URLSearchParams({ e: sq.e!, n: namesParam(many)! })}` };
   }
-  const plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building, c.about) : undefined;
+  let plan = "/compare" in c.routes && c.boot.root.datasets.buildings ? lotPlan(q, c.building, c.about) : undefined;
   const gone = missingNeed(q, c.boot.root.datasets);
+  // A problem in the asker's own home with no address: the home by its name, else ask for the address (QA-232).
+  if (!plan && !gone && "/compare" in c.routes && c.boot.root.datasets.buildings && ownHomeProblem(q)) {
+    const name = homeNameIn(q);
+    if (name) c.onStep("Finding the building by its name");
+    // No name: the building on screen is the asker's, as "this building" would be.
+    const bbl = name ? await bblOfName(name, c.boot).catch(() => undefined) : c.building;
+    if (!bbl) return { kind: "query", query: needQuery("building") };
+    plan = { bbls: [bbl] };
+  }
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
   let picked: string | undefined;
