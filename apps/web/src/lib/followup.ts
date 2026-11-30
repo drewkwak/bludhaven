@@ -15,6 +15,7 @@ import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
 import { cornerOf, streetShaped } from "./corner";
+import { placeList } from "./placeNames";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -98,6 +99,11 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
   const corner = cornerOf(q);
   if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
   const parsed = parseQuestion(q, places);
+  // A comparison is about all its places ("Williamsburg vs Bushwick"), so a follow-up asks of both.
+  if (parsed.compare && parsed.compare.length > 1) {
+    const both = placeList(parsed.compare.map((x) => x.name));
+    if (both.includes(" vs ")) return both;
+  }
   const p = parsed.place;
   // A loose guess from one word ("Washington" of "Washington Square") is named as the person typed it.
   if (p?.loose && p.kind !== "address") {
@@ -186,8 +192,13 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   const named = !!p.place || !!p.compare || addressesIn(bare, 1).length > 0 || !!trailingPlace(bare);
   const topical = topicNamed(bare, p);
   // A place and nothing else ("what about Bushwick", "and Harlem?", "Bushwick?"): the last topic there.
-  if (named && !topical && placeAlone(bare, p.place?.name))
-    return { q: join(swapPlace(base, ctx.place, bare.replace(/^(?:in|at|near|around|for)\s+/i, "")), kept) };
+  if (named && !topical && placeAlone(bare, p.place?.name)) {
+    const to = bare.replace(/^(?:in|at|near|around|for)\s+/i, "");
+    // After a comparison, a place named alone ("and Greenpoint?") joins it, up to four places.
+    const among = ctx.place?.split(" vs ") ?? [];
+    const add = among.length > 1 && among.length < 4 ? `${ctx.place} vs ${to}` : to;
+    return { q: join(swapPlace(base, ctx.place, add), kept) };
+  }
   // A whole question of its own.
   if (named) return { q: typed };
 

@@ -117,3 +117,21 @@ test("a place found by one of its words is named as typed (QA re-test 76)", () =
   expect(placeOf("rats near Washington Square", wh)).toBe("Washington Square");
   expect(placeOf("Washington Heights", wh)).toBe("Washington Heights");
 });
+
+describe("a follow-up to a comparison asks of every place in it", () => {
+  const cmp = { q: "Bed-Stuy vs Bushwick", place: placeOf("Bed-Stuy vs Bushwick", places) };
+  test("the comparison's places, each named once", () => {
+    expect(cmp.place).toBe("Bedford-Stuyvesant vs Bushwick");
+  });
+  test("a topic alone is asked of both places", () => {
+    const f = followUp("what about noise?", cmp, places);
+    expect(f.q).toBe("noise in Bedford-Stuyvesant vs Bushwick");
+    expect(f.about).toBe(cmp.place);
+    expect(followUp("which is safer", cmp, places).q).toBe("which is safer in Bedford-Stuyvesant vs Bushwick");
+  });
+  test("a place alone joins the comparison", () => {
+    expect(followUp("and Bushwick?", { q: "rats in Bed-Stuy vs Harlem", place: "Bedford-Stuyvesant vs Harlem" }, places).q).toBe(
+      "rats in Bedford-Stuyvesant vs Harlem vs Bushwick",
+    );
+  });
+});

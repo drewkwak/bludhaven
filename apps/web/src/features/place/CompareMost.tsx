@@ -35,6 +35,8 @@ const st = stylex.create({
   // A sentence under a row wraps, so the panel never grows to fit it (QA-191).
   note: { whiteSpace: "normal", margin: 0, paddingBlockEnd: "7px", paddingInline: "2px" },
 });
+/** Where rats are inspected is the city's choice as much as the rats': a gap can be a program's. */
+const RAT_NOTE = "Rat inspections follow complaints and the city's rat zones.";
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
 const perOf = (key: string) => (RENTER_FACTS.find((f) => factKey(f) === key)?.per === "homes" ? "home" : "resident");
@@ -97,6 +99,10 @@ export function CompareMost({
     // Everything else the index ranks: a place's percentile is its parts' average, its count their sum.
     let diffs: ReturnType<typeof differences> = [];
     let counts: Record<string, number>[] = [];
+    // Homes per place, and the datasets ranked per home in every part: those rows show a rate per
+    // 1,000 homes, the figure their percentile ranks, rather than a count a bigger place wins.
+    let homes: (number | null)[] = [];
+    let perHome = new Set<string>();
     if (around?.profiles) {
       const [rows, ranks] = await Promise.all([
         Promise.all(
@@ -116,6 +122,11 @@ export function CompareMost({
           }
           return out;
         });
+        homes = groups.map((g) => {
+          const hs = g.ids.map((id) => ranks[at(id)]!.homes);
+          return hs.every((h) => h != null && h > 0) ? hs.reduce<number>((a, h) => a + (h ?? 0), 0) : null;
+        });
+        perHome = new Set(Object.keys(ranks[0]!.ds).filter((ds) => ranks.every((r) => r!.ds[ds]?.[1] != null)));
         counts = groups.map((g) => {
           const out: Record<string, number> = {};
           for (const id of g.ids) for (const [ds, c] of Object.entries(rows[at(id)]!)) out[ds] = (out[ds] ?? 0) + c[1];
@@ -132,7 +143,7 @@ export function CompareMost({
       }
     }
     const ok = facts.filter((x): x is NonNullable<typeof x> => !!x && x.reads.some((m) => m));
-    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts };
+    return { rent, capped, rentPeriod: rents?.period, facts: ok, diffs, counts, homes, perHome };
   }, [ids.join(), !!places, topic?.key]).data;
   const names = groups.map((g) => g.name.split("-")[0]!.trim());
   const shown = names.map((n, i) => (names.some((o, j) => j !== i && o === n) ? groups[i]!.name : n));
@@ -174,7 +185,8 @@ export function CompareMost({
       }
       note={
         d
-          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.`
+          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.${
+              d.facts.some((x) => x.f.dataset === "rodents") ? ` ${RAT_NOTE}` : ""}`
           : undefined
       }
       next={
@@ -224,7 +236,9 @@ export function CompareMost({
             {d.facts.map((x) => (
               <Fact key={factKey(x.f)} reads={x.reads} per={x.f.per} cols={cols} go={() => go(x.f.dataset, x.f.cat)} />
             ))}
-            {d.diffs.map((x) => (
+            {d.diffs.map((x) => {
+              const per = d.perHome.has(x.ds) && d.homes.every((h) => h != null);
+              return (
               <li key={x.ds}>
                 <button
                   type="button"
@@ -234,17 +248,20 @@ export function CompareMost({
                 >
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name)}>{LAYER_INFO[x.ds as LayerId]?.name ?? x.ds}</span>
-                    <span {...stylex.props(s.sub)}>also differs · {Math.round(x.gap)} percentile points apart</span>
+                    <span {...stylex.props(s.sub)}>{per ? "per 1,000 homes" : "a year"} · also differs</span>
                   </span>
                   {x.pcts.map((p, i) => (
                     <span key={i} {...stylex.props(st.v)}>
-                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>{count(d.counts[i]?.[x.ds] ?? 0)}</span>
-                      <span {...stylex.props(s.sub)}>{ord(p)}</span>
+                      <span {...stylex.props(s.val, i === x.hi && s.strong)}>
+                        {per ? rate(((d.counts[i]?.[x.ds] ?? 0) * 1000) / d.homes[i]!) : count(d.counts[i]?.[x.ds] ?? 0)}
+                      </span>
+                      <span {...stylex.props(s.sub)}>{ord(p)} percentile</span>
                     </span>
                   ))}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </>
       ) : null}

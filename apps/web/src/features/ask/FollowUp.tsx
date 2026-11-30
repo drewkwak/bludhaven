@@ -49,6 +49,9 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   );
 }
 
+/** "Williamsburg vs Bushwick" reads as "Williamsburg and Bushwick" under the box: a follow-up asks of both. */
+const aboutWords = (about: string) => about.split(" vs ").join(", ").replace(/, ([^,]*)$/, " and $1");
+
 /** The box for the next question, about the place named under it. */
 export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (text: string) => void; busy?: boolean }) {
   const [text, setText] = useState("");
@@ -78,7 +81,7 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
       <button type="submit" aria-label="Send the follow-up" disabled={busy || !text.trim()} {...stylex.props(s.go)}>
         Ask
       </button>
-      {about ? <p {...stylex.props(s.about)}>About {about}.</p> : null}
+      {about ? <p {...stylex.props(s.about)}>About {aboutWords(about)}.</p> : null}
     </form>
   );
 }

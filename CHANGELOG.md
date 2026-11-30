@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 17:40 — Compare two neighborhoods from anywhere
+
+- A neighborhood's page and its map panel have "Compare with another neighborhood": type the second place and the side-by-side answer opens.
+- Typing "Williamsburg vs bu" in the search box completes the second place.
+- Follow-ups under a comparison ask about both places ("what about noise" means both), and a place named alone joins the comparison.
+- The other gaps under a comparison show a rate per 1,000 homes, the figure their percentile ranks, instead of a raw count a bigger place wins.
+- A comparison with rats notes that inspections follow complaints and the city's rat zones.
+
 ## 2026-11-30 16:45 — Compare reads straight for a first-timer
 
 - The verdict's "too close to call" count now counts walks and flood maps the way the verdict does, so it no longer reads "22 too close to call" over "better on 2 of the 2".

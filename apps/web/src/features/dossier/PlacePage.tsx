@@ -21,6 +21,8 @@ import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
 import { trackArea } from "../analytics/lazy";
 import { StudyLinks } from "../studies/StudyLinks";
+import { ComparePlace } from "../compare/ComparePlace";
+import { handoffHref } from "../../lib/handoff";
 
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
@@ -114,6 +116,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
             <div {...stylex.props(s.ty)}><span>{KIND[v.kind]}</span><span {...stylex.props(s.id)}>{v.id}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {v.parents.length ? <div {...stylex.props(s.where)}>{v.parents.map((p) => p.name).join(", ")}</div> : null}
+            {/* Answered on the map, as the same words typed in the search box are. */}
+            {v.kind === "nta" ? <ComparePlace name={title.replace(/\s*\(.*\)$/, "")} onCompare={(q) => location.assign(handoffHref(q))} /> : null}
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
