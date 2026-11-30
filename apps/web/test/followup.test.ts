@@ -48,7 +48,9 @@ describe("a follow-up keeps what the last question asked about, not only where",
     // "Why is Bushwick safe" would assume the answer was yes: a yes-or-no question gets "why" after it.
     expect(followUp("why?", safe, places).q).toBe("is Bushwick safe, why");
     expect(followUp("ok but why is that", crime, places).q).toBe("is crime going up in bed stuy, why is that");
-    expect(followUp("why?", { q: "noise in Williamsburg", place: placeOf("noise in Williamsburg", places) }, places).q).toBe("why noise in Williamsburg");
+    expect(
+      followUp("why?", { q: "noise in Williamsburg", place: placeOf("noise in Williamsburg", places) }, places).q,
+    ).toBe("why noise in Williamsburg");
   });
   test("a turn of conversation is the last question with that turn", () => {
     expect(followUp("what about at night", safe, places).q).toBe("is Bushwick safe, at night");
@@ -103,3 +105,19 @@ describe("a corner is the place a follow-up is about (QA-277)", () => {
   });
 });
 
+describe("words that point back at the place asked about", () => {
+  const ctx = { q: "most noise complaints in Bedford-Stuyvesant", place: "Bedford-Stuyvesant" };
+  test("are the last place, not a new one", () => {
+    expect(followUp("by race in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, by race",
+    );
+    expect(followUp("rats there?", ctx, places).q).toBe("rats in Bedford-Stuyvesant");
+    expect(placeOf("by race in these tracts", places)).toBeUndefined();
+  });
+  test("a way to cut the answer after 'in' is not a place", () => {
+    expect(followUp("in ethnic demographic in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, in ethnic demographic",
+    );
+    expect(followUp("in a table", ctx, places).q).toBe("most noise complaints in Bedford-Stuyvesant, in a table");
+  });
+});

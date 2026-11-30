@@ -16,6 +16,8 @@ export interface Share {
   n: number;
   /** Share of everyone, 0–100. */
   pct: number;
+  /** The share's 90% margin of error in points (ACS), when the set has margins. */
+  moe?: number;
   /** The city's share, 0–100. */
   city: number | null;
 }
@@ -33,19 +35,50 @@ export function sharesOf(
   if (!(total > 0)) return undefined;
   const cityRow = acs.city.nyc;
   const cityTotal = all(cityRow);
+  // Margins add in quadrature; a share's margin follows the Census Bureau's formula for a proportion.
+  const moe2 = (fs: AcsFieldName[]) => fs.reduce((a, f) => a + (acsValue(acs, row, f).m ?? 0) ** 2, 0);
+  const totalMoe2 = GROUPS.reduce((a, g) => a + moe2(g.fields), 0);
+  const hasMoe = totalMoe2 > 0;
   return {
     total,
     rows: GROUPS.map((g) => {
       const n = sum(row, g.fields);
+      const p = n / total;
+      const under = moe2(g.fields) - p * p * totalMoe2;
+      const moe = hasMoe
+        ? (Math.sqrt(under > 0 ? under : moe2(g.fields) + p * p * totalMoe2) / total) * 100
+        : undefined;
       return {
         label: g.label,
         n,
-        pct: (n / total) * 100,
+        pct: p * 100,
+        ...(moe !== undefined ? { moe } : {}),
         city: cityTotal > 0 ? (sum(cityRow, g.fields) / cityTotal) * 100 : null,
       };
     }),
   };
 }
 
+/**
+ * A place's mix in one line, largest groups first, each with its margin: "87% Hispanic or Latino
+ * (±9), 5% Asian (±4), 5% Two or more, or another race (±4)". Descriptive only: shown beside a
+ * measure, never used to rank or label a place.
+ */
+export function mixLine(
+  acs: Pick<AcsSet, "fields" | "city">,
+  row: (number | null)[] | undefined,
+  top = 3,
+): string | undefined {
+  const got = sharesOf(acs, row);
+  if (!got) return undefined;
+  const pc = (x: number) => (x < 1 && x > 0 ? "<1%" : `${Math.round(x)}%`);
+  return [...got.rows]
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, top)
+    .map((r) => `${pc(r.pct)} ${r.label}${r.moe !== undefined ? ` (±${Math.max(1, Math.round(r.moe))})` : ""}`)
+    .join(", ");
+}
+
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */
-export const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
+export const PEOPLE_RE =
+  /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;

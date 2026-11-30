@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ACS_FIELD_NAMES } from "@bludhaven/schema";
-import { sharesOf } from "../src/lib/people";
+import { mixLine, sharesOf } from "../src/lib/people";
 
 const fields = [...ACS_FIELD_NAMES];
 // population … median income (8 fields), then hispanic, white, black, asian, aian, nhpi, other, two or more.
@@ -26,4 +26,11 @@ test("a set without the race fields, or a place with no one, shows nothing", () 
   expect(
     sharesOf({ fields, city: { nyc: row([1, 1, 1, 1, 1, 1, 1, 1]) } }, row([0, 0, 0, 0, 0, 0, 0, 0])),
   ).toBeUndefined();
+});
+
+test("a place's mix in one line, largest groups first, each with its margin", () => {
+  const city = row([300, 300, 200, 150, 5, 5, 10, 30]);
+  const line = mixLine({ fields, city: { nyc: city } }, row([500, 100, 300, 50, 0, 0, 10, 40]))!;
+  expect(line).toMatch(/^50% Hispanic or Latino \(±\d+\), 30% Black \(±\d+\), 10% White \(±\d+\)$/);
+  expect(mixLine({ fields: fields.slice(0, 8), city: { nyc: [] } }, [1000, 10])).toBeUndefined();
 });

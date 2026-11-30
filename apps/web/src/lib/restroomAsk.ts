@@ -23,8 +23,13 @@ export async function restroomHref(
   here?: string,
   view?: { zoom: number; lat: number; lon: number },
 ): Promise<string> {
-  const [{ parkPlace }, { addressAt }] = await Promise.all([import("./parkPlace"), import("./addresses")]);
-  const place = parkPlace(q) ?? addressAt(q) ?? here;
+  const [{ parkPlace }, { addressAt }, { trailingPlace }] = await Promise.all([
+    import("./parkPlace"),
+    import("./addresses"),
+    import("./parse"),
+  ]);
+  // "Where can I pee in Union Square": a place after "in" too.
+  const place = parkPlace(q) ?? addressAt(q) ?? trailingPlace(q)?.name ?? here;
   const { findSpot } = await import("../features/park/load");
   const f = place ? await findSpot(boot, place).catch(() => undefined) : undefined;
   if (f && "spot" in f) return restroomMapHref(f.spot);

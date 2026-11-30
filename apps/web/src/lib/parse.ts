@@ -13,7 +13,12 @@ export interface Parsed {
   refersBack?: boolean;
   patch: Partial<ViewSearch>;
   place?: {
-    kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string;
+    kind: "tract" | "nta" | "borough" | "address";
+    id: string;
+    name: string;
+    center: [number, number];
+    bin?: string;
+    bbl?: string;
     /** Found by one word a few neighborhood names share ("Rockaways"), not by a whole name: a place known by its whole name wins. */
     loose?: boolean;
   };
@@ -30,14 +35,23 @@ export interface Parsed {
 /** A word for a dataset, and the category of it the word names, when it names one ("noise" is 311's Noise). */
 export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
-  [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
+  [
+    / (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /,
+    "alpr",
+  ],
   // NYC DOT's live traffic cameras (pictures you can watch), not the plate readers above.
-  [/ (traffic (cams?|cameras?|webcams?)|dot (cams?|cameras?)|live (cams?|cameras?|traffic)|webcams?|street cams?|cctv traffic) /, "trafficcams"],
+  [
+    / (traffic (cams?|cameras?|webcams?)|dot (cams?|cameras?)|live (cams?|cameras?|traffic)|webcams?|street cams?|cctv traffic) /,
+    "trafficcams",
+  ],
   [/ (shooting|shootings|gun|guns) /, "shootings"],
   [/ (crime|crimes|felony|felonies|nypd|police|complaints? to police) /, "nypd"],
   [/ (arrest|arrests) /, "arrests"],
   [/ (crash|crashes|collision|collisions|traffic deaths?|pedestrian|cyclist) /, "collisions"],
-  [/ (restaurant|restaurants|food safety|pizza|pizzeria|diner|deli|cafe|bakery|eatery|takeout|health grade|letter grade) /, "restaurants"],
+  [
+    / (restaurant|restaurants|food safety|pizza|pizzeria|diner|deli|cafe|bakery|eatery|takeout|health grade|letter grade) /,
+    "restaurants",
+  ],
   [/ (sale|sales|home prices?|property prices?|sold) /, "sales"],
   [/ (citi ?bike|bike share|bikes?(?! ?(lane|lanes|route|routes) )) /, "citibike"],
   [/ (subway|ridership|metro|train) /, "subway"],
@@ -55,7 +69,10 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   [/ (eviction|evictions|marshal) /, "evictions"],
   // Affordable housing (the city's subsidized homes) by name only: "most affordable neighborhoods"
   // asks where rent is lowest, not where subsidized homes were built (Ask audit, Nov 30).
-  [/ (affordable (housing|homes|units|apartments|lotter(y|ies))|housing new york|subsidi[sz]ed( housing| homes| units)?|income restricted) /, "affordable"],
+  [
+    / (affordable (housing|homes|units|apartments|lotter(y|ies))|housing new york|subsidi[sz]ed( housing| homes| units)?|income restricted) /,
+    "affordable",
+  ],
   [/ (dob violations?|building violations?) /, "dobviol"],
   [/ (dob complaints?|building complaints?) /, "dobcomplaints"],
   [/ (violation|violations|hpd) /, "hpd"],
@@ -76,17 +93,47 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
 
 /** What New Yorkers type, mapped to the names NTAs use. */
 export const ALIASES: Record<string, string> = {
-  "bed stuy": "bedford stuyvesant", bedstuy: "bedford stuyvesant", "bed-stuy": "bedford stuyvesant",
-  wburg: "williamsburg", billyburg: "williamsburg", les: "lower east side", ues: "upper east side", uws: "upper west side",
-  fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
-  "prospect lefferts": "prospect lefferts gardens", plg: "prospect lefferts gardens", lic: "long island city", "crown hts": "crown heights",
-  "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
-  jfk: "john f kennedy international airport", "jfk airport": "john f kennedy international airport", "kennedy airport": "john f kennedy international airport",
+  "bed stuy": "bedford stuyvesant",
+  bedstuy: "bedford stuyvesant",
+  "bed-stuy": "bedford stuyvesant",
+  wburg: "williamsburg",
+  billyburg: "williamsburg",
+  les: "lower east side",
+  ues: "upper east side",
+  uws: "upper west side",
+  fidi: "financial district",
+  "hells kitchen": "hell s kitchen",
+  "hell's kitchen": "hell s kitchen",
+  dumbo: "dumbo",
+  "prospect lefferts": "prospect lefferts gardens",
+  plg: "prospect lefferts gardens",
+  lic: "long island city",
+  "crown hts": "crown heights",
+  "park slope": "park slope",
+  "the village": "greenwich village",
+  "east village": "east village",
+  "west village": "west village",
+  jfk: "john f kennedy international airport",
+  "jfk airport": "john f kennedy international airport",
+  "kennedy airport": "john f kennedy international airport",
   "midtown east": "east midtown",
-  harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
+  harlem: "harlem",
+  "stuy town": "stuyvesant town",
+  stuytown: "stuyvesant town",
+  bk: "brooklyn",
+  "the bronx": "bronx",
+  staten: "staten island",
+  si: "staten island",
 };
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 let ntaIndex: { key: string; id: string; name: string; part: string; center: [number, number] }[] | undefined;
 // Built once per place list: a different list (another test's fixture) gets its own index.
@@ -100,9 +147,20 @@ function ntas(p: Places) {
       // Each part also without its side ("Astoria (North)" and "Midtown South" are Astoria and Midtown),
       // so a name covers every NTA it is split into (place audit H).
       const split = name.split(/-(?=[A-Z])/);
-      const bare = split.map((x) => x.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, "").trim());
+      const bare = split.map((x) =>
+        x
+          .replace(/\s*\([^)]*\)/g, "")
+          .replace(/\s+(North|South|East|West|Central)$/, "")
+          .trim(),
+      );
       // "Old Astoria" is the oldest part of Astoria, so "Astoria" covers it too (QA-262).
-      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare, ...bare.filter((x) => /^Old\s/.test(x)).map((x) => x.replace(/^Old\s+/, ""))]);
+      const parts = new Set([
+        name,
+        name.replace(/\s*\(.*\)/, ""),
+        ...split,
+        ...bare,
+        ...bare.filter((x) => /^Old\s/.test(x)).map((x) => x.replace(/^Old\s+/, "")),
+      ]);
       for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, part, center: [x, y] });
     }
     ntaIndex.sort((a, b) => b.key.length - a.key.length);
@@ -124,7 +182,8 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
     // "Grand Central" is not Sunset Park and "Empire State Building" is not a state park (QA-219, QA-220).
     for (const [id, [name]] of Object.entries(p.nta)) {
       if (!isResidentialNta(id)) continue;
-      for (const w of new Set(norm(name.replace(/\s*\([^)]*\)/g, "")).split(" "))) if (w.length >= 4) (wordIndex.get(w) ?? wordIndex.set(w, []).get(w)!).push(id);
+      for (const w of new Set(norm(name.replace(/\s*\([^)]*\)/g, "")).split(" ")))
+        if (w.length >= 4) (wordIndex.get(w) ?? wordIndex.set(w, []).get(w)!).push(id);
     }
   }
   for (const typed of s.split(" ")) {
@@ -133,7 +192,13 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
     if (!ids || ids.length >= GENERIC_AT) continue;
     const all = [...ids].sort();
     const first = p.nta[all[0]!]!;
-    return { kind: "nta", id: all.join("+"), name: all.length > 1 ? `${typed[0]!.toUpperCase()}${typed.slice(1)}` : first[0], center: [first[2], first[3]], loose: true };
+    return {
+      kind: "nta",
+      id: all.join("+"),
+      name: all.length > 1 ? `${typed[0]!.toUpperCase()}${typed.slice(1)}` : first[0],
+      center: [first[2], first[3]],
+      loose: true,
+    };
   }
   return undefined;
 }
@@ -142,25 +207,35 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
 /** A ZIP code alone ("10001", "zip 10001", "ZIP code 10001"), which opens its page. */
 /** A ZIP alone, as people type or paste it: "10001", "zip 10001", "11201-1234", "New York, NY 10017", "Brooklyn 11217". */
 export const zipOnly = (text: string): string | undefined =>
-  /^\s*(?:zip(?:\s*code)?:?\s*)?(?:(?:new york city|new york|nyc|manhattan|brooklyn|the bronx|bronx|queens|staten island)\s*,?\s*)?(?:ny\s*,?\s*)?(\d{5})(?:-\d{4})?\s*$/i.exec(text)?.[1];
+  /^\s*(?:zip(?:\s*code)?:?\s*)?(?:(?:new york city|new york|nyc|manhattan|brooklyn|the bronx|bronx|queens|staten island)\s*,?\s*)?(?:ny\s*,?\s*)?(\d{5})(?:-\d{4})?\s*$/i.exec(
+    text,
+  )?.[1];
 
 /**
  * A New York City ZIP code with a topic ("11211 rent", "rent in 11211", "crime zip 10027"): the ZIP
  * and the question without it. A five-digit number before a street name ("11211 Bedford Ave") is an
  * address, not a ZIP; so is anything when the ZIP list (places.zip) doesn't have the number.
  */
-export function zipTopic(text: string, zips: Record<string, unknown> | undefined, isAddress: (t: string) => boolean): { zip: string; rest: string } | undefined {
+export function zipTopic(
+  text: string,
+  zips: Record<string, unknown> | undefined,
+  isAddress: (t: string) => boolean,
+): { zip: string; rest: string } | undefined {
   const m = /(?:^|[\s,(])(?:zip(?:\s*code)?\s*)?(1[01]\d{3})(?=$|[\s,.?!)])/i.exec(text);
   if (!m) return undefined;
   const zip = m[1]!;
   if (zips ? !zips[zip] : !/^1(0[0-4]|1[0-6])/.test(zip)) return undefined;
   if (isAddress(text)) return undefined;
   const rest = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`
-    .replace(/\b(in|for|at|around|near|of|by)\s*([,.?!]*)\s*$/i, "$2").replace(/\s+/g, " ").replace(/\s+([,.?!])/g, "$1").trim();
+    .replace(/\b(in|for|at|around|near|of|by)\s*([,.?!]*)\s*$/i, "$2")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.?!])/g, "$1")
+    .trim();
   return /[a-z]/i.test(rest) ? { zip, rest } : undefined;
 }
 
-export const looksLikeAddress = (text: string) => /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
+export const looksLikeAddress = (text: string) =>
+  /^\s*\d+[a-z]?(-\d+)?\s+[a-z0-9]/i.test(text) && !/^\s*(19|20)\d{2}\b/.test(text);
 
 /**
  * Addresses go to NYC's own geocoder (GeoSearch, the plan's fallback until the D1 index exists).
@@ -170,7 +245,12 @@ export async function geocode(text: string): Promise<Parsed["place"] | undefined
   return (await geocodeAll(text))[0]?.place;
 }
 
-export interface GeoCandidate { place: NonNullable<Parsed["place"]>; house?: string; street?: string; borough?: string }
+export interface GeoCandidate {
+  place: NonNullable<Parsed["place"]>;
+  house?: string;
+  street?: string;
+  borough?: string;
+}
 /** Up to ten candidates from the city's geocoder, most likely first. It always answers, so check them (lib/addressMatch). */
 export async function geocodeAll(text: string): Promise<GeoCandidate[]> {
   const u = new URL("https://geosearch.planninglabs.nyc/v2/search");
@@ -178,21 +258,47 @@ export async function geocodeAll(text: string): Promise<GeoCandidate[]> {
   u.searchParams.set("size", "10");
   const r = await fetch(u, { signal: AbortSignal.timeout(5000) }).catch(() => undefined);
   if (!r?.ok) return [];
-  type F = { geometry: { coordinates: [number, number] }; properties: { label: string; housenumber?: string; street?: string; borough?: string; addendum?: { pad?: { bbl?: string; bin?: string } } } };
+  type F = {
+    geometry: { coordinates: [number, number] };
+    properties: {
+      label: string;
+      housenumber?: string;
+      street?: string;
+      borough?: string;
+      addendum?: { pad?: { bbl?: string; bin?: string } };
+    };
+  };
   const fs = ((await r.json()) as { features?: F[] }).features ?? [];
   return fs.map((f) => {
     const pad = f.properties.addendum?.pad;
-    return { house: f.properties.housenumber, street: f.properties.street, borough: f.properties.borough,
-      place: { kind: "address" as const, id: f.properties.label, name: f.properties.label, center: f.geometry.coordinates,
-        ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}), ...(pad?.bin ? { bin: pad.bin } : {}) } };
+    return {
+      house: f.properties.housenumber,
+      street: f.properties.street,
+      borough: f.properties.borough,
+      place: {
+        kind: "address" as const,
+        id: f.properties.label,
+        name: f.properties.label,
+        center: f.geometry.coordinates,
+        ...(pad?.bbl && /^[1-5]\d{9}$/.test(pad.bbl) ? { bbl: pad.bbl } : {}),
+        ...(pad?.bin ? { bin: pad.bin } : {}),
+      },
+    };
   });
 }
 
-const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods area tract tracts zip zips please manhattan brooklyn queens bronx staten island".split(" "));
+const KNOWN = new Set(
+  "the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods area tract tracts zip zips please manhattan brooklyn queens bronx staten island".split(
+    " ",
+  ),
+);
 /** Words left after removing the place name and words the parser knows. */
 function unknownWords(s: string, placeName: string): string[] {
   const p = ` ${norm(placeName)} `;
-  return s.replace(p, " ").split(" ").filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
+  return s
+    .replace(p, " ")
+    .split(" ")
+    .filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
 }
 
 /**
@@ -206,13 +312,23 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   let understood = false;
   let lens: Lens | undefined;
   // Every form of a move ("rising", "has grown", "declines"), so "where is rent rising fastest" ranks the change.
-  const MOVE = / (chang\w*|since|ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*|climb\w*|jump\w*|soar\w*|fall\w*|fell|drop\w*|declin\w*|decreas\w*|up|down) /;
+  const MOVE =
+    / (chang\w*|since|ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*|climb\w*|jump\w*|soar\w*|fall\w*|fell|drop\w*|declin\w*|decreas\w*|up|down) /;
   const FALL = / (fall\w*|fell|drop\w*|declin\w*|decreas\w*) /;
   if (MOVE.test(s)) lens = "change";
-  else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest|inexpensive) /.test(s) || / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)) lens = "amount";
-  if (lens) { patch.lens = lens; understood = true; }
-  if (/ (nominal|not adjusted|without inflation) /.test(s)) { patch.dollars = "nominal"; understood = true; }
-  else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
+  else if (
+    / (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest|inexpensive) /.test(s) ||
+    / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)
+  )
+    lens = "amount";
+  if (lens) {
+    patch.lens = lens;
+    understood = true;
+  }
+  if (/ (nominal|not adjusted|without inflation) /.test(s)) {
+    patch.dollars = "nominal";
+    understood = true;
+  } else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
   const years = [...s.matchAll(/ (19|20)(\d{2})\b/g)].map((m) => Number(m[1]! + m[2]!));
   if (years.length) {
     understood = true;
@@ -226,18 +342,41 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   // "Most affordable" and "least expensive" are the cheapest, whichever way the superlative points;
   // "noisiest" and "quietest" rank noise the way the word says.
   if (/ (most|more) (affordable|inexpensive|reasonabl\w*) | (least|less) expensive /.test(s)) patch.rank = "bottom";
-  else if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive|noisiest|loudest|worst|dirtiest|most dangerous) /.test(s)) patch.rank = "top";
-  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|fell|quietest|safest|cleanest) /.test(s) || / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)) patch.rank = "bottom";
+  else if (
+    / (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive|noisiest|loudest|worst|dirtiest|most dangerous) /.test(
+      s,
+    )
+  )
+    patch.rank = "top";
+  else if (
+    / (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|fell|quietest|safest|cleanest) /.test(s) ||
+    / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)
+  )
+    patch.rank = "bottom";
   // "Falling fastest" ranks the largest falls first.
-  if (patch.rank === "top" && FALL.test(s) && !/ (ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*) /.test(s)) patch.rank = "bottom";
-  if (MOVE.test(s) && / (ris(?:e|es|en|ing)|rose|grew|increas\w*|chang\w*|fell|fall\w*|drop\w*|declin\w*) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
-  if (/ (3d|relief|extrude|height) /.test(s)) { patch.relief = true; understood = true; }
-  else if (/ (flat|2d) /.test(s)) patch.relief = false;
+  if (patch.rank === "top" && FALL.test(s) && !/ (ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*) /.test(s))
+    patch.rank = "bottom";
+  if (
+    MOVE.test(s) &&
+    / (ris(?:e|es|en|ing)|rose|grew|increas\w*|chang\w*|fell|fall\w*|drop\w*|declin\w*) /.test(s) &&
+    patch.rank &&
+    !patch.from
+  )
+    patch.lens = "change";
+  if (/ (3d|relief|extrude|height) /.test(s)) {
+    patch.relief = true;
+    understood = true;
+  } else if (/ (flat|2d) /.test(s)) patch.relief = false;
   // Dataset words: the first match turns that dataset on as an overlay.
   // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
   const withRent = / (rent|rents|rental) /.test(s);
   for (const [re, ds, cat] of DATASET_WORDS)
-    if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; if (cat) patch.cat = cat; understood = true; break; }
+    if (re.test(s)) {
+      patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"];
+      if (cat) patch.cat = cat;
+      understood = true;
+      break;
+    }
   // Every measure named, each word read once: "noise complaints" is 311's noise, not also all of 311.
   const measures: { dataset: string; cat?: string }[] = [];
   let rest = s;
@@ -245,22 +384,35 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
     const g = new RegExp(re.source, "g");
     if (!g.test(rest)) continue;
     rest = rest.replace(g, "  ");
-    if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat))) measures.push(cat ? { dataset: ds, cat } : { dataset: ds });
+    if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat)))
+      measures.push(cat ? { dataset: ds, cat } : { dataset: ds });
   }
   // "Is rent going up", "where is rent rising fastest": now, so the change over the last two
   // five-year survey periods that don't overlap (2015–19 to 2020–24), not since the first on file
   // (Ask audit, Nov 30). The survey runs about two years behind, so its latest period ends then.
-  if (patch.lens === "change" && !patch.layers?.length && !patch.from && !/ since | from | ever | over the (years|decades?) /.test(s)
-    && / (going (up|down)|ris(es|ing)|climbing|increasing|falling|dropping|declining|lately|recently|these days|now) /.test(s))
+  if (
+    patch.lens === "change" &&
+    !patch.layers?.length &&
+    !patch.from &&
+    !/ since | from | ever | over the (years|decades?) /.test(s) &&
+    / (going (up|down)|ris(es|ing)|climbing|increasing|falling|dropping|declining|lately|recently|these days|now) /.test(
+      s,
+    )
+  )
     patch.from = new Date().getFullYear() - 7;
   // A dataset named both whole and by a category is the category.
   const named = measures.filter((m) => m.cat || !measures.some((x) => x.dataset === m.dataset && x.cat));
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   // "Bedbugs" means units reported with bedbugs: the filing count mostly counts buildings saying none (QA-122).
   if (patch.layers?.includes("bedbugs")) patch.cat = "infested_units";
-  if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
+  if (patch.layers?.includes("nypd") && catWord)
+    patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
-  if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
+  if (
+    / (neighborhood|neighbourhood|nta)s? /.test(s) &&
+    (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))
+  )
+    patch.level = "nta";
   else if (/ (zip|zips|zipcode|zip code) /.test(s)) patch.level = "zip";
   else if (/ tracts? /.test(s)) patch.level = "tract";
 
@@ -273,7 +425,13 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
     for (const n of ntas(places))
       if (s.includes(` ${n.key} `)) {
         // A neighborhood split into several NTAs ("Bedford-Stuyvesant (East)" and "(West)") focuses on all of them.
-        const all = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
+        const all = [
+          ...new Set(
+            ntas(places)
+              .filter((m) => m.key === n.key)
+              .map((m) => m.id),
+          ),
+        ].sort();
         // Named by the words that matched ("Astoria", "Midtown"), not by the first NTA's full name.
         const name = all.length > 1 ? n.part.replace(/\s*\(.*\)$/, "") : n.name;
         place = { kind: "nta", id: all.join("+"), name, center: n.center };
@@ -287,7 +445,9 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
     }
     if (tract) {
       const want = `Census tract ${tract[1]}`;
-      const hits = Object.entries(places.tract).filter(([, t]) => t[0] === want && (!place || place.kind !== "borough" || t[2] === place.name));
+      const hits = Object.entries(places.tract).filter(
+        ([, t]) => t[0] === want && (!place || place.kind !== "borough" || t[2] === place.name),
+      );
       if (hits[0]) {
         const [id, t] = hits[0];
         place = { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
@@ -312,8 +472,21 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
       const at = rest.indexOf(` ${n.key} `);
       if (at < 0) continue;
       rest = rest.slice(0, at) + " " + "_".repeat(n.key.length) + " " + rest.slice(at + n.key.length + 2);
-      const ids = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
-      found.push(ids.map((id) => ({ id, name: places.nta[id]![0], center: [places.nta[id]![2], places.nta[id]![3]] as [number, number], at })));
+      const ids = [
+        ...new Set(
+          ntas(places)
+            .filter((m) => m.key === n.key)
+            .map((m) => m.id),
+        ),
+      ].sort();
+      found.push(
+        ids.map((id) => ({
+          id,
+          name: places.nta[id]![0],
+          center: [places.nta[id]![2], places.nta[id]![3]] as [number, number],
+          at,
+        })),
+      );
     }
     if (found.length >= 2) {
       found.sort((a, b) => a[0]!.at - b[0]!.at);
@@ -336,7 +509,12 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   if (place && !measured && unknownWords(s, place.name).length > 0) understood = false;
   // "Here", "near me", "my block": the place is the one on screen, which the parser can't see, so Ask
   // reads it from the view (QA-146: "highest noise complaints here" ranked the whole city).
-  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) {
+  if (
+    !place &&
+    / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(
+      s,
+    )
+  ) {
     if (here && measured) {
       place = here;
       // A ranking inside one tract has nothing to rank: rank its neighborhood's tracts (QA-146).
@@ -346,7 +524,13 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
       understood = true;
     } else understood = false;
   }
-  const crimeCat = catWord ? (catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation") : undefined;
+  const crimeCat = catWord
+    ? catWord[1]!.startsWith("fel")
+      ? "felony"
+      : catWord[1]!.startsWith("misd")
+        ? "misdemeanor"
+        : "violation"
+    : undefined;
   for (const m of named) if (m.dataset === "nypd" && !m.cat && crimeCat) m.cat = crimeCat;
   if (compare) understood = true;
   return { patch, place, compare, understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
@@ -354,7 +538,10 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
 
 /** The next question stack: start a new one, or build on the current one. */
 export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): Step[] | undefined {
-  const lastSet = [...current].map((s, i) => [s, i] as const).reverse().find(([s]) => s.kind === "set");
+  const lastSet = [...current]
+    .map((s, i) => [s, i] as const)
+    .reverse()
+    .find(([s]) => s.kind === "set");
   if (p.set && !p.rel && !mentionsRent) return [{ kind: "set", set: p.set }];
   if (p.rel || (p.set && mentionsRent)) {
     let base = current;
@@ -370,7 +557,10 @@ export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): St
 }
 
 /** Words after "in" that are not a place: "my area", "the city", "2024", "general". */
-const NOT_A_PLACE = /^(?:my|our|this|that|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d)/i;
+// After "in", a way to cut or show the answer rather than a place: "in ethnic demographic", "in
+// racial terms", "in percent", "in a table", "in detail", "in order".
+const NOT_A_PLACE =
+  /^(?:my|our|this|that|these|those|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d|(?:(?:the|a|an|their|its)\s+)?(?:ethnic\w*|racial\w*|races?|demographic\w*|terms?|percent\w*|proportion\w*|per (?:capita|person|resident)\w*|detail\w*|order|rank\w*|a? ?(?:list|table|chart|graph)s?|numbers?|aggregate|summary|short|brief|plain (?:english|words))\b)/i;
 /**
  * The place a question names that no place matched ("rats in Narnia"): the map then shows the whole
  * city, and the note says so rather than falling back silently (place audit I).
@@ -387,9 +577,16 @@ export function trailingPlace(text: string): { name: string; rest: string; by: s
   const t = text.trim();
   // The name may close a clause rather than the question: "what's being built near the Empire State
   // Building, will there be construction noise" (QA-251). The words after the comma stay in the question.
-  const m = /\b(in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*(?:[,;?!]+\s*([^]*?))?[?.!]*$/i.exec(t);
+  const m =
+    /\b(in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*(?:[,;?!]+\s*([^]*?))?[?.!]*$/i.exec(
+      t,
+    );
   const name = m?.[2]?.trim();
   if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
   const after = m[3]?.trim() ?? "";
-  return { name, rest: [t.slice(0, m.index).replace(/[\s,]+$/, ""), after].filter(Boolean).join(", "), by: m[1]!.toLowerCase() };
+  return {
+    name,
+    rest: [t.slice(0, m.index).replace(/[\s,]+$/, ""), after].filter(Boolean).join(", "),
+    by: m[1]!.toLowerCase(),
+  };
 }

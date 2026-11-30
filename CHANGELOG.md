@@ -5,6 +5,14 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 16:10 — Ask knows the census figures it holds; follow-ups show as typed
+
+- A ranking asked "by race" or "by demographics" now shows each place's census mix (race and Hispanic origin, with margins) under its row, as context. Places are still ranked by the measure, never by race.
+- Ask no longer says census figures are "not available" when the app has them.
+- Ranked lists label their columns ("per 1,000 · all"), and their headlines read plainly ("Most noise requests per 1,000 residents in Corona").
+- A follow-up shows exactly as typed. The question it is read as stays behind the scenes, and words like "in these tracts" or "there" keep the place asked about.
+- "Bathroom near Grand Central" opens the public restrooms map there.
+
 ## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the

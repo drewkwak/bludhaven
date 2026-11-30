@@ -32,6 +32,14 @@ const COMPARE =
   /^\s*(?:(?:how\s+(?:does|do|would)\s+(?:it|that|this|they|those)\s+)?compare(?:d|s)?\s+(?:it\s+|that\s+|this\s+|them\s+)?(?:to|with|against)|(?:stack(?:ed)?\s+up|compared?)\s+(?:to|with|against)|vs\.?|versus|against|(?:is\s+it\s+)?(?:better|worse|safer|cheaper|quieter|noisier)\s+than)\s+(.+?)\s*[?.!]*$/i;
 /** A question answered yes or no ("is Bushwick safe", "does Astoria have rats"). */
 const YES_NO = /^\s*(?:is|are|was|were|does|do|did|has|have|will|would|can|could|should)\b/i;
+/**
+ * Words that point back at the place already asked about ("in these tracts", "there", "in the same
+ * neighborhood"): not a new place, so they are read as the last question's place.
+ */
+const HERE =
+  /(?:\s+|^)(?:(?:in|at|for|of|around|across|near|inside|within)\s+)?(?:(?:these|those|this|that|the same|the)\s+(?:census\s+)?(?:tracts?|places?|areas?|neighbou?rhoods?|blocks?|zips?|zip codes?|spots?|ones?)|here|there)\b/gi;
+const notHere = (s: string) => s.replace(HERE, " ").replace(/\s+/g, " ").trim();
+
 /** Words that point back at the last answer: they add nothing once the last question is kept. */
 const POINT =
   /\b(it|its|it's|that|this|these|those|they|them|there|here|then|the same|one|ones|is|are|was|were|be|so|that's|thats|about|in|of|the|a|an|please|me|us|tell|show|can|you|i|do|does|did)\b/gi;
@@ -97,6 +105,7 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
   // A corner ("Broadway & Wall St") is the place, not a neighborhood that shares a street's name (QA-277).
   const corner = cornerOf(q);
   if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
+  q = notHere(q) || q;
   const p = parseQuestion(q, places).place;
   if (p && p.kind !== "address") return p.name.replace(/\s*\(around .*\)$/, "");
   const a = addressesIn(q, 1)[0];
@@ -171,10 +180,13 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
     return { q: join(city ? base : swapPlace(base, ctx.place, `${ctx.place} vs ${other}`), kept) };
   }
 
-  const bare = said
-    .replace(ABOUT, "")
-    .replace(/[?.!\s]+$/, "")
-    .trim();
+  const bare =
+    notHere(
+      said
+        .replace(ABOUT, "")
+        .replace(/[?.!\s]+$/, "")
+        .trim(),
+    ) || said.replace(/[?.!\s]+$/, "");
   const p = parseQuestion(bare, places);
   const named = !!p.place || !!p.compare || addressesIn(bare, 1).length > 0 || !!trailingPlace(bare);
   const topical = topicNamed(bare, p);

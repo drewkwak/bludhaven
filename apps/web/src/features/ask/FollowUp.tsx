@@ -11,6 +11,8 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 /** A question asked earlier in this thread, and the first line of its answer when it had one. */
 export interface Asked {
   q: string;
+  /** The words typed, when a follow-up was read with the question before it. */
+  typed?: string;
   said?: string;
 }
 
@@ -24,7 +26,7 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   const row = (a: Asked, i: number) => (
     <li key={`${i}:${a.q}`} {...stylex.props(s.was)}>
       <button type="button" onClick={() => onOpen(i)} {...stylex.props(s.wasBtn)}>
-        <span {...stylex.props(s.wasQ)}>{a.q}</span>
+        <span {...stylex.props(s.wasQ)}>{a.typed ?? a.q}</span>
         {a.said ? <span {...stylex.props(s.wasSaid)}>{a.said}</span> : null}
       </button>
     </li>
