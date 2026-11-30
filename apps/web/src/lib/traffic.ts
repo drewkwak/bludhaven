@@ -1,0 +1,83 @@
+// NYC DOT's live traffic cameras: the compact list the Worker serves at /live/trafficcams, the map
+// points, and the nearest camera to a place. Pure, so tests and the server share it.
+
+/** One camera as DOT's list has it (only the fields read here). */
+export interface UpstreamCam {
+  id?: unknown;
+  name?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
+  area?: unknown;
+  isOnline?: unknown;
+}
+
+/** [lon, lat, name, borough, id, online]. */
+export type TrafficCam = [number, number, string, string, string, boolean];
+
+export interface TrafficCamsFile {
+  cams: TrafficCam[];
+  /** When the list was read from DOT. */
+  asOf: string;
+}
+
+export const LIVE_PATH = "/live/trafficcams";
+/** The still a camera serves now, through this site. */
+export const stillUrl = (id: string, tick: number) => `${LIVE_PATH}/${id}.jpg?t=${tick}`;
+
+const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
+
+/** DOT's list, cut to what the map needs; cameras outside the city's box are dropped. */
+export function compactCams(raw: readonly UpstreamCam[], asOf: string): TrafficCamsFile {
+  const cams: TrafficCam[] = [];
+  for (const c of raw) {
+    const lat = Number(c.latitude),
+      lon = Number(c.longitude);
+    if (typeof c.id !== "string" || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (lat < 40.45 || lat > 40.95 || lon < -74.3 || lon > -73.65) continue;
+    const name = (typeof c.name === "string" ? c.name : "").replace(/\s+/g, " ").trim() || "Traffic camera";
+    const online = c.isOnline === true || String(c.isOnline).toLowerCase() === "true";
+    cams.push([r5(lon), r5(lat), name, (typeof c.area === "string" ? c.area : "").trim(), c.id, online]);
+  }
+  return { cams, asOf };
+}
+
+/** DOT's names use "@" between streets ("Atlantic Ave @ Flatbush Ave"): read it as "at". */
+export function camTitle(name: string) {
+  return name.replace(/\s*@\s*/g, " at ").replace(/\s*\/\s*/g, " / ");
+}
+
+/** Metres between two points (equirectangular, fine within the city). */
+export function metres(a: [number, number], b: [number, number]) {
+  const kx = Math.cos(((a[1] + b[1]) / 2) * (Math.PI / 180));
+  return Math.hypot((a[0] - b[0]) * kx, a[1] - b[1]) * 111_320;
+}
+
+/** The nearest working cameras to a point, within `within` metres, nearest first. */
+export function nearestCams(cams: readonly TrafficCam[], at: [number, number], n = 1, within = 1200) {
+  return cams
+    .filter((c) => c[5])
+    .map((c) => ({ cam: c, m: metres(at, [c[0], c[1]]) }))
+    .filter((x) => x.m <= within)
+    .sort((a, b) => a.m - b.m)
+    .slice(0, n);
+}
+
+/** The map's points: one feature per camera, id = its index in the list. */
+export function camPoints(cams: readonly TrafficCam[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: cams.map((c, i) => ({
+      type: "Feature" as const,
+      id: i,
+      properties: { on: c[5] ? 1 : 0 },
+      geometry: { type: "Point" as const, coordinates: [c[0], c[1]] },
+    })),
+  };
+}
+
+/** "120 m" or "1.1 km", and the walk at about 80 m a minute. */
+export function awayText(m: number) {
+  const d = m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`;
+  const min = Math.max(1, Math.round(m / 80));
+  return `${d} away, about ${min} min on foot`;
+}
