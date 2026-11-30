@@ -15,6 +15,7 @@ import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { Duck, q } from "../duck";
 import { contentHash } from "./lotfacts";
+import { benchmarkPlaces, ll84Where, LL84_WANT, PLACE_SOURCES } from "./placenames";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 /** Rebuild at most this often unless asked (`--full`): every build rewrites every block file. */
@@ -104,6 +105,7 @@ export const STATUS_EXPECT: Expectations = {
     why: "DOF's roll lists about 17,000 J-51 and 47,000 421-a lots or condo units",
   },
   named_lots: { range: [500, 4_000], why: "the city's CommonPlace file names about 3,000 residential complexes and buildings" },
+  complex_lots: { range: [300, 15_000], why: "benchmarking names about 400 housing complexes of 300 homes or more, most on a few lots" },
   tree_lots: { range: [150_000, 600_000], why: "the 2015 census counted 683,788 street trees, 98.6% tied to a lot" },
   lead_or_galvanized: {
     range: [50_000, 250_000],
@@ -907,6 +909,29 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
         .join(", ")})`,
     );
   }
+  // A complex the city's benchmarking filings name (Lefrak City, Spring Creek Towers), by the same rule
+  // as the names search, so a complex opened by its name is headed by that name, not a tax-lot address.
+  try {
+    const got = await pull(PLACE_SOURCES.ll84.id, LL84_WANT, ll84Where);
+    let n = 0;
+    for (const p of benchmarkPlaces(got.rows))
+      for (const b of p.lots ?? (p.b ? [p.b] : [])) {
+        const l = lots.get(b) ?? {};
+        l.complex = { name: p.n };
+        lots.set(b, l);
+        n++;
+      }
+    sources.complex = {
+      id: PLACE_SOURCES.ll84.id,
+      name: "Energy and Water Data Disclosure (Local Law 84), housing complexes",
+      as_of: got.stamp,
+      lots: n,
+      fields: { name: "the complex's name as its benchmarking filings give it (300 homes or more, in one place)" },
+    };
+  } catch (e) {
+    log(`lotstatus: complex (${PLACE_SOURCES.ll84.id}) skipped: ${(e as Error).message.slice(0, 200)}`);
+    failed.push("complex");
+  }
   if (!Object.keys(sources).length) throw new Error("lotstatus: every source failed");
 
   const count = (k: string, f: (x: Fact) => boolean = () => true) =>
@@ -929,6 +954,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     j51_lots: count("taxbreak", (f) => JSON.stringify(f.programs).includes("J-51")),
     tree_lots: count("trees"),
     named_lots: count("named"),
+    complex_lots: count("complex"),
   };
   if (failed.length && !opts.accept)
     throw new Error(`lotstatus: ${failed.join(", ")} failed; nothing uploaded (--accept to publish without them)`);
