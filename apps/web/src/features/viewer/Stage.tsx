@@ -103,6 +103,8 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** Stacked searches drawn on this map (features/place/stackLayer): color, dots, outline. */
+  stack?: import("@bludhaven/map").StackLayer | null;
   /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
   live?: { file?: TrafficCamsFile; failed: boolean };
   /** Draw the areas uncolored: cameras asked about alone, or an answer that paints nothing of its own over the rent map (QA-106). */
@@ -111,7 +113,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, live, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, stack, live, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -336,6 +338,12 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready) return;
     m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
   }, [hex, ready]);
+  // Stacked searches (ADR 0028): the measures in one place on this map, over neutral areas.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setStack(stack ?? null);
+  }, [stack, ready]);
   // Dots (ADR 0031): one where each thing happened, for a small located set.
   const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
   useEffect(() => {

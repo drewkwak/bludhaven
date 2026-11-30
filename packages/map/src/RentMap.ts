@@ -58,6 +58,19 @@ export interface DotsLayer {
   fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
 }
 
+/**
+ * Several measures on one map (stacked searches): the first colors its tracts, the second is a dot
+ * at each tract's center sized by its rate, the third outlines the tracts in its top third. Each
+ * carries its own color so the legend's numbered swatches match.
+ */
+export interface StackLayer {
+  /** The tile source the tracts come from ("tract-2020"). */
+  source: string;
+  fill?: { colors: Record<string, string> };
+  dots?: { color: string; points: [lon: number, lat: number, rate: number, id: string][] };
+  outline?: { color: string; ids: string[] };
+}
+
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
@@ -315,6 +328,7 @@ export class RentMap {
   }
 
   private neutral = false;
+  private stackOn = false;
 
   /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
   setNeutral(on: boolean) {
@@ -328,7 +342,7 @@ export class RentMap {
   }
 
   private colorExpr() {
-    if (this.neutral) return P.neutral;
+    if (this.neutral || this.stackOn) return P.neutral;
     // Hex bins carry the measure; the areas under them become land, still there to hover and click.
     if (this.overAreas) return P.land;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
@@ -650,6 +664,51 @@ export class RentMap {
 
   private hexHeight(): maplibregl.ExpressionSpecification | number {
     return this.relief ? ["*", ["min", ["/", ["get", "v"], this.hexTop], 1.1], 1500] : 0;
+  }
+
+  /**
+   * Stacked measures (StackLayer). The areas underneath go neutral while it's up; null takes the
+   * stack away and gives the areas back their own colors.
+   */
+  setStack(st: StackLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    if (!st && !this.stackOn) return;
+    for (const l of ["sk-fill", "sk-line-under", "sk-line", "sk-dot"]) if (m.getLayer(l)) m.removeLayer(l);
+    if (m.getSource("sk-dots")) m.removeSource("sk-dots");
+    this.stackOn = !!st;
+    m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", st || this.neutral || this.relief ? "none" : "visible");
+    if (!st) return;
+    const below = m.getLayer("hov") ? "hov" : undefined;
+    const fillIds = Object.keys(st.fill?.colors ?? {});
+    if (st.fill && fillIds.length) {
+      const color = ["match", ["get", "geo_id"], ...Object.entries(st.fill.colors).flat(), P.neutral];
+      m.addLayer({ id: "sk-fill", type: "fill", source: st.source, "source-layer": "geo",
+        filter: ["in", ["get", "geo_id"], ["literal", fillIds]] as maplibregl.FilterSpecification,
+        paint: { "fill-color": color as unknown as maplibregl.ExpressionSpecification, "fill-opacity": 0.92 } }, below);
+    }
+    if (st.outline?.ids.length) {
+      const filter = ["in", ["get", "geo_id"], ["literal", st.outline.ids]] as maplibregl.FilterSpecification;
+      m.addLayer({ id: "sk-line-under", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": P.water, "line-width": 5, "line-opacity": 0.85 } });
+      m.addLayer({ id: "sk-line", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": st.outline.color, "line-width": 2.5 } });
+    }
+    if (st.dots?.points.length) {
+      const max = Math.max(...st.dots.points.map((p) => p[2]), 0) || 1;
+      m.addSource("sk-dots", { type: "geojson", data: {
+        type: "FeatureCollection",
+        features: st.dots.points.filter((p) => p[2] > 0).map(([x, y, v, id]) => ({ type: "Feature", properties: { v: v / max, id }, geometry: { type: "Point", coordinates: [x, y] } })),
+      } });
+      // Area by rate: the place's highest is about 14 px across at z13.
+      m.addLayer({ id: "sk-dot", type: "circle", source: "sk-dots",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["sqrt", ["get", "v"]], 4], 13, ["*", ["sqrt", ["get", "v"]], 7], 16, ["*", ["sqrt", ["get", "v"]], 14]] as unknown as maplibregl.ExpressionSpecification,
+          "circle-color": st.dots.color, "circle-opacity": 0.95,
+          "circle-stroke-color": P.water, "circle-stroke-width": 1.5,
+        } });
+    }
   }
 
   /**
