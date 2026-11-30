@@ -140,10 +140,6 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <dt {...stylex.props(s.label)}>Updated</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
         </div>
-        <div {...stylex.props(s.metaCell)}>
-          <dt {...stylex.props(s.label)}>Cost</dt>
-          <dd {...stylex.props(s.metaV)}>Free</dd>
-        </div>
       </dl>
     </section>
   );
@@ -335,7 +331,7 @@ const s = stylex.create({
     margin: 0,
     marginTop: "auto",
     display: "grid",
-    gridTemplateColumns: "repeat(3, minmax(0,1fr))",
+    gridTemplateColumns: "repeat(2, minmax(0,1fr))",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
