@@ -3,6 +3,8 @@ export interface Example {
   group: string;
   q: string;
   opens: string;
+  /** Shown only once this dataset is published. */
+  needs?: string;
 }
 
 /** Every example must land somewhere useful on a server with only the core datasets (test/firstRun). */
@@ -16,6 +18,7 @@ export const EXAMPLES: Example[] = [
   { group: "Questions", q: "rats in Bushwick", opens: "Mapped by tract, ranked, with the records behind it" },
   { group: "", q: "evictions in the Bronx", opens: "Where they are, and how 2025 compares" },
   { group: "Compare", q: "Williamsburg vs Bushwick", opens: "Side by side on every dataset we rank" },
+  { group: "Free help", q: "free food near Grand Central", opens: "Food pantries and soup kitchens, open now or next", needs: "help" },
 ];
 
 export const EXAMPLES_ID = "bh-examples";
