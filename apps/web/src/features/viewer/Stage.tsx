@@ -40,6 +40,7 @@ import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 import { pickCurbAt } from "../park/store";
+import { pickRestroomAt } from "../restrooms/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
 
@@ -51,6 +52,7 @@ const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
+const Restrooms = lazy(() => import("../restrooms/Restrooms").then((m) => ({ default: m.Restrooms })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -222,6 +224,7 @@ export const Stage = forwardRef<StageApi, {
         onTrafficCam: setTcam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
+        onRestroom: (c) => pickRestroomAt(c ? c.i : null),
         onStation: (c) => {
           const f = staRef.current;
           setSta(c && f?.stations[c.i] ? stationOf(f.stations[c.i]!) : null);
@@ -364,6 +367,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
   const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
+  // Public restrooms: dots over whatever the map shows, drawn and explained by features/restrooms.
+  const rrOn = search.layers.includes("restrooms") && !!boot.root.datasets.restrooms;
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
@@ -644,6 +649,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
         walk={sta && subwayHash(location.hash).st === sta.id ? subwayHash(location.hash).walk : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Restrooms boot={boot} m={mapRef.current} under={!!cap} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet || search.view === "table" ? null : (
         // Map buttons, so not over the table (they covered its column headers).
@@ -671,6 +677,14 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
             Subway
           </button>
+          {/* Public restrooms over whatever the map shows. */}
+          {boot.root.datasets.restrooms ? (
+            <button type="button" aria-pressed={rrOn}
+              onClick={() => nav({ layers: rrOn ? search.layers.filter((l) => l !== "restrooms") : [...search.layers, "restrooms"] }, { push: true })}
+              aria-label="Public restrooms" {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
+              Restrooms
+            </button>
+          ) : null}
         </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>

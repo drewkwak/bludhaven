@@ -18,6 +18,7 @@ const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
 const SUBWAY_MAP = { name: "Subway map", sub: "Lines, stations and next trains" };
+const RESTROOMS = { name: "Public restrooms", sub: "City list · open now, hours, access" };
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
   const l = info ?? LAYER_INFO[id];
@@ -84,6 +85,11 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
         Layers <span {...stylex.props(s.num)}>{liveIds.length} datasets</span>
       </div>
       {(["rent", "boro"] as const).map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} />)}
+      {/* Restrooms draw over whatever is on, so they toggle on their own, like the subway map. */}
+      {live.includes("restrooms") ? (
+        <LayerRow id="restrooms" on={search.layers.includes("restrooms")} info={RESTROOMS}
+          toggle={() => nav({ layers: search.layers.includes("restrooms") ? search.layers.filter((l) => l !== "restrooms") : [...search.layers, "restrooms"] }, { push: true })} />
+      ) : null}
       {CATALOG.map((c) => {
         const ids = liveIds.filter((id) => domainOfId(id) === c.domain);
         if (!ids.length) return null;

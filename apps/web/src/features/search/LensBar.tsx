@@ -75,6 +75,10 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     if (m("subway map"))
       out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
         run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
+    // Public restrooms: an overlay too.
+    if (live.includes("restrooms") && (m("restroom") || m("bathroom") || m("toilet")))
+      out.push({ title: "Places", items: [{ key: "restrooms", label: "Public restrooms", sub: "Open now, hours, access", on: search.layers.includes("restrooms"), overlay: true,
+        run: () => go({ layers: search.layers.includes("restrooms") ? search.layers.filter((l) => l !== "restrooms") : [...search.layers, "restrooms"] }) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.

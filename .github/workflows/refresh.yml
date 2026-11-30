@@ -229,6 +229,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:asp; else echo "asp: Mondays only"; fi
+      - name: Public restrooms
+        # The city's Public Restrooms list with hours read into a week (sets/restrooms.ts). The list
+        # changes every few weeks, so Mondays only.
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:restrooms; else echo "restrooms: Mondays only"; fi
       - name: Murders and shootings as points
         # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
         if: ${{ !cancelled() }}
