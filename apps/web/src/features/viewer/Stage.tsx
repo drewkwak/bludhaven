@@ -68,7 +68,7 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both", dots: "Dots" };
+const MARK_WORD: Record<string, string> = { hex: "Hexagons", fade: "Faded", bivariate: "Both", dots: "Dots" };
 const MARK_TITLE: Record<string, string> = {
   hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
   dots: "One dot where each one is",
