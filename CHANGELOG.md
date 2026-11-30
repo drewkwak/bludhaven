@@ -14,7 +14,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Is it noisy" no longer opens a café whose name starts with "Noi": a question opens a business
   only by its whole name, and a longer word matches a name word only as its plural. On a building
   page, "is it noisy" or "does it flood" is about that building (QA-193).
-- The business dots' key says its count is citywide (QA-195).
+- The business dots' key says its count is citywide, and business licenses load again: the city
+  renamed the business license type, so the pull found none and every shop read as unlicensed. The
+  build now stops rather than publish a set with no licenses (QA-195).
 
 ## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
 
