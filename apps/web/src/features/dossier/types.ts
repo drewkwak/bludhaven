@@ -68,6 +68,8 @@ export interface BuildingView {
     /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
     better?: { here: number; list: import("./betterNearby").Better[]; vs?: import("./betterNearby").BetterVs } | null;
   } | null;
+  /** The life of the building (life.ts): dated lines, oldest first, from deeds, loans, tax bills and city records. */
+  life?: import("./life").Life | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;
   meta: {

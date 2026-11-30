@@ -7,6 +7,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
 import type { Better, BetterVs } from "./betterNearby";
+import type { Life } from "./life";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -21,10 +22,12 @@ export function HomeReport({
   items,
   basics,
   better,
+  life,
 }: {
   items: Headline[];
   basics: Basics;
   better?: { here: number; list: Better[]; vs?: BetterVs } | null;
+  life?: Life | null;
 }) {
   const cells = [
     basics.station
@@ -128,9 +131,35 @@ export function HomeReport({
           </ul>
         </div>
       ) : null}
+      {life?.events.length ? (
+        <div {...stylex.props(s.better)}>
+          <h3 {...stylex.props(s.h)}>Life of the building</h3>
+          <ol {...stylex.props(s.betterList)}>
+            {life.events.map((e, i) => (
+              <li key={i} {...stylex.props(s.lifeRow)}>
+                <span {...stylex.props(s.cellSub, e.tone === "worse" && s.worseYear)}>
+                  {e.ahead ? `${e.y}, ahead` : e.m ? `${MON3[e.m - 1]} ${e.y}` : e.y}
+                </span>
+                <span>{e.text}</span>
+              </li>
+            ))}
+          </ol>
+          <p {...stylex.props(s.p)}>
+            Deeds and loans from the city's property records (ACRIS) since 2003
+            {life.through ? `, through ${MON3[Number(life.through.slice(5, 7)) - 1]} ${life.through.slice(0, 4)}` : ""}
+            {life.loans ? `; the newest of ${life.loans} loan papers shown` : ""}. A deed's amount isn't always a sale
+            price: lenders and restructurings record deeds too.{" "}
+            <a href="https://data.cityofnewyork.us/d/bnx9-e6tj" target="_blank" rel="noreferrer" {...stylex.props(s.go)}>
+              See the property records
+            </a>
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
+
+const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const s = stylex.create({
   // The sticky header covers the top of a #home-report jump otherwise (QA-144).
@@ -193,6 +222,17 @@ const s = stylex.create({
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   better: { marginTop: space.s3 },
   betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
+  lifeRow: {
+    display: "grid",
+    gridTemplateColumns: "4.5rem minmax(0,1fr)",
+    columnGap: space.s2,
+    paddingBlock: space.s1,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg2,
+  },
+  worseYear: { color: color.worse },
   betterRow: {
     display: "flex",
     justifyContent: "space-between",
