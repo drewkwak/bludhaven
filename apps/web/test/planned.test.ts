@@ -121,6 +121,8 @@ test("a plain call on the winter sun", async () => {
   const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
   expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
   expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
+  // A tall building over darker streets: the headline says upper floors, and so does the box (QA-183).
+  expect(sunVerdict(8, 2, 9.25)).toBe("Sunny on the upper floors in winter, darker lower down.");
   expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
   expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
 });

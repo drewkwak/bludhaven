@@ -59,6 +59,8 @@ export function telling(d: { minutes: readonly number[]; floors: readonly (reado
  * the top and ground floors get, on average.
  */
 export function sunVerdict(top: number, ground: number, up: number): string {
+  // The same lines as the home report's sun headline (headlineSun.ts), so the two never disagree (QA-183).
+  if (up > 0 && top >= up * 0.75) return ground >= up * 0.5 ? "Sunny, even in winter." : "Sunny on the upper floors in winter, darker lower down.";
   const share = up > 0 ? (top + ground) / 2 / up : 0;
   return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
 }
