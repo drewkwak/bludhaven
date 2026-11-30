@@ -53,6 +53,11 @@ export interface PageSeo {
 }
 
 export const DEFAULT_IMAGE = "/og/default.png";
+/**
+ * Bumped when the share card's design changes. Apps keep a link preview's image by its URL for days
+ * (iMessage, Slack, X), so a new design reaches links already shared only under a new URL.
+ */
+export const OG_VERSION = "2";
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 const abs = (site: Site | undefined, p: string) => (/^https?:\/\//.test(p) ? p : `${site?.origin ?? ""}${p}`);
@@ -67,7 +72,8 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
   const title = `${p.title} · ${SITE_NAME}`;
   const description = clip(p.description);
   const url = abs(site, p.path);
-  const image = abs(site, p.image ?? DEFAULT_IMAGE);
+  const image = `${abs(site, p.image ?? DEFAULT_IMAGE)}?v=${OG_VERSION}`;
+  const alt = p.imageAlt ?? p.title;
   const index = !!site?.index && !p.noindex;
   const meta: Meta[] = [
     { title },
@@ -82,11 +88,13 @@ export function seoHead(site: Site | undefined, p: PageSeo) {
     { property: "og:image", content: image },
     { property: "og:image:width", content: String(OG_SIZE.width) },
     { property: "og:image:height", content: String(OG_SIZE.height) },
-    { property: "og:image:alt", content: p.imageAlt ?? p.title },
+    { property: "og:image:type", content: "image/png" },
+    { property: "og:image:alt", content: alt },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: p.title },
     { name: "twitter:description", content: description },
     { name: "twitter:image", content: image },
+    { name: "twitter:image:alt", content: alt },
   ];
   return {
     meta,

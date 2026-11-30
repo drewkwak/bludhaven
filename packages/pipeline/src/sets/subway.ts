@@ -17,6 +17,7 @@ import { config, paths } from "../config";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
 import { parseCsv, secs, type Table } from "./transit";
+import { routeLines } from "./subwayMap";
 
 export const SUBWAY_SOURCES = {
   stations: { id: "39hk-dx4f", name: "MTA Subway Stations" },
@@ -693,6 +694,17 @@ export async function buildSubway() {
   const store = openStore();
   const rel = `subwayfacts/${hash8(body)}/index.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
+  // The Subway map layer: each route's track, and the complexes as points with their GTFS ids (for
+  // the live arrivals a tapped station shows).
+  const map = {
+    v: 1,
+    lines: routeLines(feed),
+    /** [complex id, name, routes, lon, lat, GTFS parent ids, direction labels per id, late-night routes]. */
+    stations: Object.entries(complexes).map(([id, c]) => [id, c.n, c.r, c.x, c.y, c.g, c.dl, c.lr]),
+  };
+  const mapBody = JSON.stringify(map);
+  const mapRel = `subwayfacts/${hash8(mapBody)}/map.json`;
+  if (!(await store.exists(PUB + mapRel))) await store.put(PUB + mapRel, mapBody, "application/json");
   const v = await publishDataset(store, {
     dataset: "subwayfacts",
     refreshed_at: new Date().toISOString(),
@@ -708,7 +720,7 @@ export async function buildSubway() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: rel },
+    files: { index: rel, map: mapRel },
     headline: { complexes: Object.keys(complexes).length, track_cells: cells, weekday_riders: riders },
     changes: {
       kind: "publish",

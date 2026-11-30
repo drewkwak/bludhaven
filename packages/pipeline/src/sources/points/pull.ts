@@ -28,6 +28,8 @@ export interface PartMeta {
   yearCounts?: Record<string, number>;
   /** The source's query revision at the last pull (PointSource.revision); a new one re-pulls every year. */
   revision?: number;
+  /** The columns the pull wrote (queryColumns). A source that gains a category or a measure re-pulls. */
+  columns?: string[];
   /** Records per day of the month (index 0 is the 1st) in the last full year, for the heaping check (ADR 0022). */
   days?: { column: string; year: number; counts: number[] };
   /** Records by year, and how many have no usable location in the columns placed by (ADR 0026). */
@@ -105,6 +107,31 @@ const monthWhere = (d: DateCol, y: number, m: number) => {
   return `${d.col} >= '${a}' and ${d.col} < '${b}'`;
 };
 
+/** The columns a pull of this part writes: lat, lon, c, m, n_records... */
+export function queryColumns(s: PointSource, p: Part): string[] {
+  return [...queryFor(s, p, null).$select.matchAll(/\bas (\w+)\b/g)].map((m) => m[1]!).sort();
+}
+
+/**
+ * Whether raw files pulled before a source's query changed are missing a column it now needs (a
+ * category added to a generated source left 11 sets failing with 'Table "r" does not have a column
+ * named "c"', Nov 30). Meta from before `columns` was kept is checked against a raw file's header.
+ */
+export function columnsChanged(want: readonly string[], had: readonly string[] | undefined, header?: string): boolean {
+  if (had) return want.join(",") !== [...had].sort().join(",");
+  if (header == null) return false;
+  const cols = new Set(header.split(",").map((c) => c.trim().replace(/^"|"$/g, "")));
+  return want.some((c) => !cols.has(c));
+}
+
+async function firstHeader(dir: string): Promise<string | undefined> {
+  const { readdir } = await import("node:fs/promises");
+  const f = (await readdir(dir).catch(() => [] as string[])).find((x) => x.endsWith(".csv"));
+  if (!f) return undefined;
+  const head = await Bun.file(`${dir}/${f}`).slice(0, 4096).text();
+  return head.split("\n")[0];
+}
+
 export function queryFor(s: PointSource, p: Part, year: number | null, month?: number) {
   const loc = locCols(p.loc ?? s.loc);
   const raw = Object.values(s.measures).some((a) => a.startsWith("median:"));
@@ -175,6 +202,11 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
   const prev = (await Bun.file(metaFile).exists()) ? ((await Bun.file(metaFile).json()) as PartMeta) : undefined;
   // A changed query (a new filter for impossible records) re-pulls everything once.
   if ((s.revision ?? 0) !== (prev?.revision ?? 0)) opts = { ...opts, force: true };
+  const columns = queryColumns(s, p);
+  if (prev && columnsChanged(columns, prev.columns, prev.columns ? undefined : await firstHeader(dir))) {
+    log(`${s.dataset}/${p.id}: the query's columns changed (${columns.join(", ")}), re-pulling every year`);
+    opts = { ...opts, force: true };
+  }
   if (prev && prev.rowsUpdatedAt === view.rowsUpdatedAt && !opts.force) {
     log(`${s.dataset}/${p.id}: unchanged since ${new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10)}, skipped`);
     // Meta from before the heaping check: add the day counts once (one small query).
@@ -188,6 +220,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
       const placement = await placementCounts(s, p);
       if (placement) next = { ...next, placement };
     }
+    if (!next.columns) next = { ...next, columns };
     if (next !== prev) await Bun.write(metaFile, JSON.stringify(next, null, 1));
     return next;
   }
@@ -240,6 +273,7 @@ export async function pullPart(s: PointSource, p: Part, opts: { force?: boolean;
     years: [...new Set([...(prev?.years ?? []), ...years.filter((y): y is number => y != null)])].sort((a, b) => a - b),
     ...(s.date ? {} : { snapshotYear: new Date(view.rowsUpdatedAt * 1000).getFullYear() }),
     ...(s.revision ? { revision: s.revision } : {}),
+    columns,
     ...(days ? { days } : {}),
     ...(placement ? { placement } : {}),
     pulledAt: new Date().toISOString(),

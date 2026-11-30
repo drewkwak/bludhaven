@@ -1,7 +1,8 @@
-// One NYC DOT camera's picture now, refreshed every 2 seconds while it's on screen. Each new still
-// loads off screen first and swaps in when ready, so the picture never blinks to empty. It pauses
-// on its own after a few minutes, and starts paused for people who ask for reduced motion; a press
-// on the picture opens it big, with the cameras nearby one key away. Shared by the map card, the
+// One NYC DOT camera's picture. On a page it starts as one still, fetched once, with a Play live
+// button (Andrew, Nov 30: most people don't care, and every refresh costs a proxied request); once
+// played it refreshes every 2 seconds while on screen, and pauses on its own after a few minutes.
+// Each new still loads off screen first and swaps in when ready, so the picture never blinks to
+// empty. A press on the picture opens it big and live, with the cameras nearby one key away. Shared by the map card, the
 // building, place and business pages, and the plate-reader card.
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
@@ -80,9 +81,10 @@ function useLive(id: string, playing: boolean) {
 
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Plays from the start (paused under reduced motion) and pauses itself after a few minutes. */
-function usePlaying() {
-  const [playing, setPlaying] = useState(() => !reduced());
+/** Plays from the start when `auto` (the big view someone opened; never under reduced motion), and
+ *  pauses itself after a few minutes. */
+function usePlaying(auto: boolean) {
+  const [playing, setPlaying] = useState(() => auto && !reduced());
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => setPlaying(false), AUTO_PAUSE_MS);
@@ -97,16 +99,16 @@ function Caption({ at, playing, onToggle }: { at?: Date; playing: boolean; onTog
   return (
     <figcaption {...stylex.props(s.cap)}>
       <i aria-hidden="true" {...stylex.props(s.dot, !playing && s.dotOff)} />
-      <span>{playing ? "Live" : "Paused"}{at ? ` · ${timeOf(at)}` : ""}</span>
-      <button type="button" aria-pressed={!playing} onClick={onToggle} {...stylex.props(s.btn)}>
-        {playing ? "Pause" : "Play"}
+      <span>{playing ? "Live" : "Still"}{at ? ` · ${timeOf(at)}` : ""}</span>
+      <button type="button" aria-pressed={playing} onClick={onToggle} {...stylex.props(s.btn)}>
+        {playing ? "Pause" : "Play live"}
       </button>
     </figcaption>
   );
 }
 
 export function LiveStill({ id, label, nearby }: { id: string; label: string; nearby?: readonly Shot[] }) {
-  const [playing, setPlaying] = usePlaying();
+  const [playing, setPlaying] = usePlaying(false);
   const [big, setBig] = useState(false);
   // Scrolled away, or open big (that view asks for its own): this one stops asking.
   const fig = useRef<HTMLElement>(null);
@@ -125,6 +127,11 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
           <span {...stylex.props(s.grow)}>Open big</span>
         </button>
       )}
+      {state === "ok" && !playing ? (
+        <button type="button" onClick={() => setPlaying(true)} aria-label={`Play the camera at ${label} live`} {...stylex.props(s.play)}>
+          <span aria-hidden="true">▶</span> Play live
+        </button>
+      ) : null}
       <Caption at={state === "ok" ? at : undefined} playing={playing} onToggle={() => setPlaying(!playing)} />
       {big ? <BigView shots={nearby?.length ? nearby : [{ id, label }]} start={Math.max(0, nearby?.findIndex((x) => x.id === id) ?? 0)} onClose={() => setBig(false)} /> : null}
     </figure>
@@ -135,7 +142,7 @@ export function LiveStill({ id, label, nearby }: { id: string; label: string; ne
 export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; start: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [i, setI] = useState(start);
-  const [playing, setPlaying] = usePlaying();
+  const [playing, setPlaying] = usePlaying(true);
   const shot = shots[i] ?? shots[0]!;
   const { src, state, at } = useLive(shot.id, playing);
   useEffect(() => {
@@ -186,7 +193,10 @@ export function BigView({ shots, start, onClose }: { shots: readonly Shot[]; sta
 }
 
 const s = stylex.create({
-  fig: { margin: "8px 0 0" },
+  fig: { margin: "8px 0 0", position: "relative" },
+  play: { position: "absolute", left: "6px", top: "6px", display: "flex", alignItems: "center", gap: "6px", paddingInline: "10px", paddingBlock: "6px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.panel, color: color.fg, fontSize: t.sm, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
   open: { display: "block", position: "relative", width: "100%", padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", cursor: "zoom-in",
     outline: { default: null, ":focus-visible": `2px solid ${color.ice}` } },
   img: { display: "block", width: "100%", height: "auto", aspectRatio: "352 / 240", objectFit: "cover", backgroundColor: color.void },

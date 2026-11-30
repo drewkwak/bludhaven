@@ -7,9 +7,10 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
-import { count, pct, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
+import { count, NO_VALUE, pct, span, usd, type DatasetManifest, type ViewSearch } from "@bludhaven/schema";
 import { loadCube, loadIds, useAsync, type Places } from "../../lib/data";
 import { median, metricOf, rankNtas, trend, type Focus } from "../../lib/stats";
+import { versusCity } from "../../lib/rentChange";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
@@ -36,6 +37,18 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
     const [ids, cube] = await Promise.all([loadIds(r.info.entry.ids), loadCube(r.info.entry.series[r.basis]!)]);
     return trend(cube, ids, inside, focus.boroughId);
   }, [r.info.entry.ids, r.basis, focus.kind, focus.id]).data;
+  // A single neighborhood's rent change comes from the census's own estimate for it, the number its
+  // page quotes, so the two never disagree on a span (QA-223: St. George "fell 15.8%" here, "+5.2%"
+  // on /n/, for the same years). Several NTAs together fall back to the typical tract.
+  const own = useAsync(async () => {
+    const e = focus.kind === "nta" && focus.ids.length === 1 ? Object.values(rent.cubes).find((x) => x.level === "nta") : undefined;
+    const path = e?.series[r.basis];
+    if (!e || !path) return null;
+    const [ids, cube] = await Promise.all([loadIds(e.ids), loadCube(path)]);
+    const j = ids.indexOf(focus.id);
+    if (j < 0) return null;
+    return new Map(cube.years.map((y) => [y.year, y.value[j] === NO_VALUE ? null : y.value[j]!] as const));
+  }, [rent, r.basis, focus.kind, focus.id]).data;
 
   // This place's tracts on the current lens, and the city's, for the distribution.
   const { mine, city, rows } = useMemo(() => {
@@ -77,9 +90,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const withChange = rows.filter((x) => x.a.change != null).length;
   const yi = series ? series.years.indexOf(r.year) : -1;
   const y0 = series ? series.years.indexOf(r.from) : -1;
-  const areaNow = yi >= 0 ? series!.area[yi] : null;
-  const areaThen = y0 >= 0 ? series!.area[y0] : null;
+  const areaAt = (y: number, i: number) => (own ? (own.get(y) ?? null) : i >= 0 ? series!.area[i]! : null);
+  const areaNow = areaAt(r.year, yi);
+  const areaThen = areaAt(r.from, y0);
+  const whose = own ? "the neighborhood's median rent" : "the typical tract's rent";
   const cityNow = yi >= 0 ? series!.city[yi] : null;
+  const tractNow = yi >= 0 ? series!.area[yi] : null;
   const cityThen = y0 >= 0 ? series!.city[y0] : null;
   const areaGrowth = areaNow && areaThen ? (areaNow / areaThen - 1) * 100 : null;
   const cityGrowth = cityNow && cityThen ? (cityNow / cityThen - 1) * 100 : null;
@@ -99,12 +115,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   // typical tract's rent. "Rose 26.7%" beside "changed +16.4%" (the median of each tract's own
   // change) read as two answers, and St. George's even had opposite signs (place audit, cause L).
   if (areaGrowth != null && cityGrowth != null)
-    takeaways.push(`From ${per(r.from)} to ${per(r.year)} the typical tract's rent ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")}${capped || (areaNow != null && capV != null && areaNow >= capV - 0.5) ? " or more" : ""} ${dollars}${Math.abs(areaGrowth - cityGrowth) > 2 ? `, ${areaGrowth > cityGrowth ? "faster" : "slower"} than the city's typical tract (${pct(cityGrowth)})` : ", about as fast as the city's typical tract"}.`);
+    takeaways.push(`From ${per(r.from)} to ${per(r.year)} ${whose} ${areaGrowth >= 0 ? "rose" : "fell"} ${pct(areaGrowth).replace(/^[+−]/, "")}${!own && (capped || (areaNow != null && capV != null && areaNow >= capV - 0.5)) ? " or more" : ""} ${dollars}, ${versusCity(areaGrowth, cityGrowth)}.`);
   // The neighborhood page quotes the latest five years (2016–20 on, its own lines' first estimate);
   // say that span here too, so "fell 7.9% since 2006–10" and "+5.2% since 2016–20" read as two
   // spans of one story, not two answers (QA-223).
   const y5 = series ? series.years.indexOf(r.year - 4) : -1;
-  const area5 = y5 >= 0 && r.from !== r.year - 4 ? series!.area[y5] : null;
+  const area5 = r.from !== r.year - 4 ? areaAt(r.year - 4, y5) : null;
   if (areaNow && area5 && focus.kind === "nta") {
     const g5 = (areaNow / area5 - 1) * 100;
     takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, it ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
@@ -148,7 +164,9 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             format={(v) => usd(v)}
             gaps={[[2000, 2009]]}
             onPick={(y) => nav({ year: y })}
-            summary={`Typical tract's median gross rent ${dollars}. ${areaNow ? `Here ${usd(areaNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
+            // The line drawn is the typical tract (series.area), so the note quotes that, not the
+            // neighborhood-wide median the takeaways use for change (QA-248: "$1,418" above, "Here $1,572" here).
+            summary={`Typical tract's median gross rent ${dollars}. ${tractNow ? `Here ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
         <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>
@@ -276,3 +294,4 @@ export const d = stylex.create({
   pad: { paddingInline: "20px", paddingBlock: "12px", borderBottom: `1px solid ${color.rule}` },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer" },
 });
+

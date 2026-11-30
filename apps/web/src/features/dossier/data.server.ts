@@ -24,6 +24,7 @@ import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
+import type { LotSunFile } from "./stage/hologram/lotsun";
 import { homeOf, housingKind, type LotStatus } from "./headlines";
 import { energyCell, energyView, internetCell, internetView, utilitiesOn, type BlockInternet, type Offer } from "./utilityWords";
 import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
@@ -285,13 +286,14 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
   const showUtil = utilitiesOn(opts.preview);
-  const [planned, near, status, nearby, deeds, internet] = await Promise.all([
+  const [planned, near, status, nearby, deeds, internet, sun] = await Promise.all([
     at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
     import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
     lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
+    at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
   ]);
   const [subway, asp] = await Promise.all([
     at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
@@ -322,6 +324,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,
+    housing: housingKind(lot),
+    sun,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -335,10 +339,22 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const u = view.utilities;
   if (u) {
     // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
-    const net = u.internet ? internetCell(u.internet) : null;
+    const net = u.internet && u.homes ? internetCell(u.internet) : null;
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };
+}
+
+/** The lot's sun worked out ahead (the lotsun set), with the days it is for; null when the set or lot isn't there. */
+async function lotSun(bbl: string): Promise<BuildingView["sun"]> {
+  const m = await manifest("lotsun").catch(() => undefined);
+  const dir = m?.files?.lots;
+  const h = m?.headline as { winter?: string; summer?: string } | undefined;
+  if (!dir || !h?.winter || !h.summer) return null;
+  const path = `${dir}${bbl.slice(0, 6)}.json`;
+  const f = await immutable(path, () => json<LotSunFile>(path));
+  const lot = f?.lots?.[bbl];
+  return lot ? { lot, days: { winter: h.winter, summer: h.summer } } : null;
 }
 
 /** The lot's deeds and loans from the lotdeeds set (one file per tax block), and the day ACRIS records run through. */

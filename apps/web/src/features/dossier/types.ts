@@ -61,6 +61,8 @@ export interface BuildingView {
   near?: import("../compare/data.server").LotNear | null;
   /** The building's standing with the city (lotstatus set), for the home report. */
   status?: import("./headlines").LotStatus | null;
+  /** The lot's sunlight brief worked out ahead (lotsun set), shown before the 3D view could work it out. */
+  sun?: { lot: import("./stage/hologram/lotsun").LotSun; days: import("./stage/hologram/lotsun").LotSunDays } | null;
   /** The subway from this address (subway set): station, trains above ground, elevators, delays, late nights. */
   subway?: import("../../lib/subway").SubwayFacts | null;
   /** Street cleaning on the curbs out front (asp set): the nearest blocks' sides and their signs. */
@@ -81,6 +83,8 @@ export interface BuildingView {
     /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
     better?: { here: number; list: import("./betterNearby").Better[]; vs?: import("./betterNearby").BetterVs } | null;
   } | null;
+  /** Rental, co-op, condo, public or none (headlines.ts housingKind), worked out on the server. */
+  housing?: import("./headlines").HousingKind;
   /** The newest ACRIS deed with a real price (lotdeeds), so the report card and the timeline agree (QA-189). */
   lastDeed?: { d: string; usd: number; lots: number; part: boolean } | null;
   /** The life of the building (life.ts): dated lines, oldest first, from deeds, loans, tax bills and city records. */

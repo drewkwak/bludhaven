@@ -9,7 +9,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -71,6 +70,7 @@ export function Skyline({
     const w = scene.current?.clientWidth ?? 960, h = scene.current?.clientHeight ?? 800;
     return { ...HOME, zoom: HOME.zoom * clamp(w / 960, 0.5, 1), dy: w < 760 ? Math.round(h * 0.12) : 0 };
   }, []);
+  const [topOpen, setTopOpen] = useState(false);
   const [hot, setHot] = useState<{ zip: string; x: number; y: number; flip: boolean } | null>(null);
   const draw = useCallback(() => {
     for (const el of [plane.current, floor.current]) if (el) el.style.transform = tiltOf(view.current);
@@ -291,6 +291,42 @@ export function Skyline({
             {data.lens.money ? "Median rent" : data.lens.noun} by ZIP code · {when}
           </p>
         ) : null}
+        {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
+            a click: a card in the corner covered the Bronx's columns on a MacBook (Andrew, Nov 30). */}
+        {data ? (
+          <section aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
+            <p {...stylex.props(s.readLine)}>
+              <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
+              {data.lens.money ? `typical median rent a month, across ${data.columns.length} ZIP codes` : `city-wide this year, in ${data.columns.length} ZIP codes`}
+            </p>
+            <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
+              {data.lens.money ? "Highest" : "Most"} ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
+            </button>
+            {topOpen ? (
+              <ol {...stylex.props(s.list)}>
+                {data.columns.slice(0, ROWS).map((c) => (
+                  <li key={c.zip}>
+                    <button
+                      type="button"
+                      onClick={() => ask(c.zip)}
+                      onPointerEnter={() => setHot(null)}
+                      onFocus={() => setHot(null)}
+                      {...stylex.props(s.row)}
+                      title={data.lens.ask(c.zip)}
+                    >
+                      <span {...stylex.props(s.zip)}>{c.zip}</span>
+                      <span {...stylex.props(s.near)}>{c.near}</span>
+                      <span {...stylex.props(s.bar)}>
+                        <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
+                      </span>
+                      <span {...stylex.props(s.n)}>{valueOf(data, c.count)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </section>
+        ) : null}
       </div>
 
       {data ? (
@@ -308,37 +344,6 @@ export function Skyline({
             </span>
             <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
           </div>
-          <section data-ui="" aria-label={`${data.lens.money ? "Median rent" : data.lens.noun} by ZIP code`} {...stylex.props(s.read)}>
-            <h2 {...stylex.props(s.readK)}>{data.lens.money ? "Typical ZIP code" : "City-wide this year"}</h2>
-            <p {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</p>
-            <p {...stylex.props(s.readS)}>
-              {data.lens.money
-                ? `Median rent a month, across ${data.columns.length} ZIP codes.`
-                : `${data.lens.noun[0]!.toUpperCase()}${data.lens.noun.slice(1)} in ${data.columns.length} ZIP codes.`}
-              <span {...stylex.props(s.wide)}>{data.lens.money ? " Highest:" : " Most:"}</span>
-            </p>
-            <ol {...stylex.props(s.list)}>
-              {data.columns.slice(0, ROWS).map((c) => (
-                <li key={c.zip}>
-                  <button
-                    type="button"
-                    onClick={() => ask(c.zip)}
-                    onPointerEnter={() => setHot(null)}
-                    onFocus={() => setHot(null)}
-                    {...stylex.props(s.row)}
-                    title={data.lens.ask(c.zip)}
-                  >
-                    <span {...stylex.props(s.zip)}>{c.zip}</span>
-                    <span {...stylex.props(s.near)}>{c.near}</span>
-                    <span {...stylex.props(s.bar)}>
-                      <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
-                    </span>
-                    <span {...stylex.props(s.n)}>{valueOf(data, c.count)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </section>
         </>
       ) : null}
     </div>
@@ -504,7 +509,8 @@ const s = stylex.create({
     zIndex: 2,
     display: "grid",
     rowGap: space.s2,
-    maxWidth: { default: "min(30rem, 60%)", [media.narrow]: `calc(100% - 2 * ${space.s5} - 2 * ${space.s6})` },
+    // The whole width between the corner marks, so the switcher's tabs stay on one row on a laptop.
+    right: `calc(${space.s5} + ${space.s6})`,
     cursor: "default",
   },
   lenses: {
@@ -535,50 +541,29 @@ const s = stylex.create({
     textTransform: "uppercase",
     color: color.fg3,
   },
-  // On a laptop the stage is narrow and the switcher wraps: the card moves down under it, so it
-  // never covers a word of the switcher or its caption (QA-135).
-  read: {
-    position: "absolute",
-    right: { default: space.s8, [media.narrow]: space.s5 },
-    top: { default: space.s8, [media.narrow]: "7.5rem" },
-    width: { default: "18.5rem", [media.narrow]: "16rem" },
-    zIndex: 2,
-    paddingBlock: space.s3,
-    paddingInline: space.s4,
+  read: { display: "grid", justifyItems: "start", rowGap: space.s1 },
+  readLine: { margin: 0, fontSize: t.sm, color: color.fg3 },
+  readV: { fontSize: t.md, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
+  more: {
+    padding: 0,
+    font: "inherit",
+    fontSize: t.sm,
+    color: { default: color.ice, ":hover": color.fg },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
+  },
+  // Open on request only, under the line, on the panel colour so the map behind doesn't show through.
+  list: {
+    listStyle: "none",
+    margin: 0,
+    padding: space.s2,
+    width: "min(20rem, 100%)",
     backgroundColor: color.panel,
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: color.rule2,
-  },
-  readK: {
-    margin: 0,
-    fontSize: t.xs,
-    fontWeight: t.w500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    color: color.fg3,
-  },
-  readV: {
-    margin: 0,
-    marginTop: space.s1,
-    fontSize: t.xl,
-    fontWeight: t.w500,
-    color: color.fg,
-    fontVariantNumeric: "tabular-nums",
-  },
-  readS: { margin: 0, fontSize: t.sm, color: color.fg3 },
-  wide: { display: { default: null, [media.narrow]: "none" } },
-  // On a laptop the card is the total alone: the list would cover the city (hovering a place still names it).
-  list: {
-    display: { default: null, [media.narrow]: "none" },
-    listStyle: "none",
-    margin: 0,
-    marginTop: space.s3,
-    padding: 0,
-    paddingTop: space.s2,
-    borderTopWidth: "1px",
-    borderTopStyle: "solid",
-    borderTopColor: color.rule,
   },
   row: {
     display: "grid",

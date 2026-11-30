@@ -12,6 +12,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const SQR_ID = "dnpx-dfnc";
 export const SCHOOL_POINTS_ID = "a3nt-yts4";
@@ -40,7 +41,7 @@ export const sqrQuery = (sinceYear: number) => ({
 
 async function pull(domain: string, id: string, ext: "csv" | "geojson", params: Record<string, string>) {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${domain}/api/views/${id}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(id, domain);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", `${id}-schools`);
   await mkdir(dir, { recursive: true });

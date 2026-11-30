@@ -17,6 +17,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const INSPECTIONS_ID = "43nn-pn8j";
 export { RESTAURANT_FIELDS };
@@ -56,7 +57,7 @@ export function recentClosures<T extends { last_closed: unknown }>(rows: readonl
 
 async function pull() {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${INSPECTIONS_ID}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(INSPECTIONS_ID);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", `${INSPECTIONS_ID}-restaurants`);
   await mkdir(dir, { recursive: true });

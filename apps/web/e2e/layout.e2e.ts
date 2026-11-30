@@ -133,6 +133,36 @@ for (const size of SIZES) {
   }
 }
 
+// Andrew, Nov 30: on a MacBook the "City-wide this year" box covered the home map, and the measure
+// tabs wrapped under it. The tabs stay on one row at every laptop width, and nothing is drawn over
+// the middle of the map.
+for (const size of [...SIZES, { width: 1920, height: 1080 }]) {
+  test(`the home map's measure tabs stay on one row at ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, "/");
+    const tabs = page.getByRole("radiogroup", { name: "What the city shows" }).getByRole("radio");
+    await expect(tabs.first()).toBeVisible();
+    const tops = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `tab tops ${tops.join(",")}`).toBe(1);
+    const covered = await page.evaluate(() => {
+      let stage = document.querySelector('[role="radiogroup"][aria-label="What the city shows"]');
+      while (stage && !stage.querySelector("canvas")) stage = stage.parentElement;
+      const canvas = stage?.querySelector("canvas");
+      if (!canvas) return "no canvas";
+      const r = canvas.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      // The map's own overlays (tabs, readout, key) are marked data-ui; none may sit on its middle.
+      for (const n of stage!.querySelectorAll<HTMLElement>("[data-ui] *")) {
+        const b = n.getBoundingClientRect();
+        if (b.width && b.left <= x && x <= b.right && b.top <= y && y <= b.bottom)
+          return n.getAttribute("aria-label") ?? n.textContent?.slice(0, 40) ?? n.tagName;
+      }
+      return "";
+    });
+    expect(covered).toBe("");
+  });
+}
+
 test.describe("phone, 390 px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   for (const [name, path] of [["the home page", "/"], ["the landing workspace", "/?explore=1"], ["a building page", "/b/1009720001"]] as const)

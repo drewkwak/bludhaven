@@ -42,3 +42,19 @@ test("lot-located sources are never capped", async () => {
   expect(await capFloods(d, s, ["violations"], "violations", false)).toEqual([]);
   d.close();
 });
+
+test("every measure of a flooded spot is capped by the same share", async () => {
+  const d = await Duck.open();
+  await d.run(`CREATE TEMP TABLE ev AS
+    SELECT 40.7 + i / 10000.0 lat, -73.9 lon, 'NB' c, 2025 y, 10.0 n_records, 5.0 n_net_units, 5.0 n_units_added, '1' tract, 'BX' nta, '10466' zip FROM range(0, 2000) t(i)
+    UNION ALL SELECT 40.892, -73.86, 'NB', 2025, 50000.0, -20000.0, 30000.0, '420', 'BX44', '10466'`);
+  const s = { dataset: "housing", loc: { kind: "latlon" }, date: { col: "d", kind: "date" } } as unknown as PointSource;
+  const cells = await capFloods(d, s, ["records", "net_units", "units_added"], "records", false);
+  expect(cells).toHaveLength(1);
+  const t = await d.one<{ n: number; net: number }>(
+    `SELECT sum(n_records) FILTER (WHERE tract = '420')::DOUBLE n, sum(n_net_units) FILTER (WHERE tract = '420')::DOUBLE net FROM ev`,
+  );
+  expect(t!.n).toBeCloseTo(1000, 6);
+  expect(t!.net).toBeCloseTo(-400, 6);
+  d.close();
+});

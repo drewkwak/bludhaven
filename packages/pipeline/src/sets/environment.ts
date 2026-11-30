@@ -11,6 +11,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const AIR_ID = "c3uy-2p5r";
 export const HVI_ID = "4mhf-duep";
@@ -39,7 +40,7 @@ export const yearOf = (period: string) => (/^\d{4}$/.test(period.trim()) ? Numbe
 
 async function pull(id: string, params: Record<string, string>) {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${id}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(id);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", id);
   await mkdir(dir, { recursive: true });

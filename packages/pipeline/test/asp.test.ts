@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { csvRows, parseBroom, sidesOf, stateplaneToLonLat, type SignRow } from "../src/sets/asp";
+import { cornerKey, cornerShard } from "@bludhaven/schema/asp";
+import { cornersOf, csvRows, parseBroom, sidesOf, stateplaneToLonLat, type SignRow } from "../src/sets/asp";
 
 const MON = 1 << 1,
   TUE = 1 << 2,
@@ -99,4 +100,34 @@ test("block sides group by rule and drop unplaced signs", () => {
 
 test("csv", () => {
   expect([...csvRows('a,b\n"x, ""y""",2\n')]).toEqual([{ a: 'x, "y"', b: "2" }]);
+});
+
+test("corners: where two streets meet, from the signs nearest a cross street", () => {
+  const sign = "NO PARKING (SANITATION BROOM SYMBOL) MONDAY 8:30AM-10AM <->";
+  const row = (on: string, from: string, side: string, dist: string, x: string, y: string): SignRow => ({
+    order_number: "P-1",
+    borough: "Manhattan",
+    on_street: on,
+    from_street: from,
+    to_street: "X",
+    side_of_street: side,
+    sign_description: sign,
+    distance_from_intersection: dist,
+    sign_x_coord: x,
+    sign_y_coord: y,
+  });
+  const shards = cornersOf([
+    row("1 AVENUE", "EAST 16 STREET", "E", "30", "989000", "206000"),
+    row("1 AVENUE", "EAST 16 STREET", "E", "300", "989900", "206900"),
+    row("FIRST AVENUE", "EAST  16 STREET", "W", "40", "988960", "206020"),
+    row("EAST 16 STREET", "1 AVENUE", "N", "500", "990000", "207000"),
+  ]);
+  const k = cornerKey("1st Ave", "E 16th St");
+  const hit = shards[cornerShard(k)]![k]!;
+  expect(hit).toHaveLength(1);
+  expect(hit[0]![0]).toBe(1);
+  // The average of the two signs within 120 ft of the corner; the far ones are left out.
+  const [a, b] = [stateplaneToLonLat(989000, 206000), stateplaneToLonLat(988960, 206020)];
+  expect(hit[0]![1]).toBeCloseTo((a[0] + b[0]) / 2, 4);
+  expect(hit[0]![2]).toBeCloseTo((a[1] + b[1]) / 2, 4);
 });
