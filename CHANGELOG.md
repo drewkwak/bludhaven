@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 12:55 — "All day" means all day
+
+- The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).
+
 ## 2026-11-30 12:15 — Winter sun line matches the floor bars
 
 - The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
