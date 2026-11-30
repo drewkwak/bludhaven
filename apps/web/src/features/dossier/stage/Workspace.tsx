@@ -15,7 +15,6 @@ import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
-import { mark311 } from "../../../lib/pill311";
 
 export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier" }: {
   /** The bar across the top; the dossier trail when absent. */
@@ -69,9 +68,9 @@ export function PhoneStage({ children }: { children: ReactNode }) {
 export function Panel({ title, aside, caption, children, id }: { title: string; aside?: ReactNode; caption?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
-      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{mark311(title)}</span>{aside ? <span>{mark311(aside)}</span> : null}</h2>
-      {mark311(children)}
-      {caption ? <Caption>{mark311(caption)}</Caption> : null}
+      <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
+      {children}
+      {caption ? <Caption>{caption}</Caption> : null}
     </section>
   );
 }

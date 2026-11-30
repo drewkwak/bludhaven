@@ -11,7 +11,6 @@ import { useAsync } from "../../lib/data";
 import type { LayerId } from "@bludhaven/schema";
 import type { Nav } from "../shell/Workspace";
 import { s as as } from "./Answer";
-import { mark311 } from "../../lib/pill311";
 
 /**
  * `at`: where the pair is shown, when it isn't the focus already (a selected tract's neighborhood).
@@ -51,9 +50,9 @@ export function AddMeasure({
         {current ? (
           <>
             See{" "}
-            {mark311(defOf(current, pick).label.toLowerCase().startsWith("hpd")
+            {defOf(current, pick).label.toLowerCase().startsWith("hpd")
               ? defOf(current, pick).label
-              : defOf(current, pick).label.toLowerCase())}{" "}
+              : defOf(current, pick).label.toLowerCase()}{" "}
             vs another record here.
           </>
         ) : (

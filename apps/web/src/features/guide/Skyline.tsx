@@ -12,7 +12,6 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
-import { mark311 } from "../../lib/pill311";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
@@ -257,7 +256,7 @@ export function Skyline({
             {hotCol.zip} · {hotCol.near}
           </b>
           <span {...stylex.props(s.tipV)}>
-            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : mark311(`${fmt(hotCol.count)} ${data.lens.noun}`)}
+            {data.lens.money ? `${money(hotCol.count)} a month, median rent` : `${fmt(hotCol.count)} ${data.lens.noun}`}
           </span>
           <span {...stylex.props(s.tipS)}>
             {data.lens.money
@@ -290,7 +289,7 @@ export function Skyline({
         ) : null}
         {data ? (
           <p {...stylex.props(s.cap)}>
-            {data.lens.money ? "Median rent" : mark311(data.lens.noun)} by ZIP code · {when}
+            {data.lens.money ? "Median rent" : data.lens.noun} by ZIP code · {when}
           </p>
         ) : null}
         {/* The city's figure sits under the switcher as one line, and the top ZIP codes open under it on
@@ -342,7 +341,7 @@ export function Skyline({
                   <i {...stylex.props(s.keyLow)} />
                 </>
               ) : null}
-              <span>{mark311(keyWords)}</span>
+              <span>{keyWords}</span>
             </span>
             <span {...stylex.props(s.hint)}>Drag to turn the city · scroll to zoom · double-click to reset</span>
           </div>

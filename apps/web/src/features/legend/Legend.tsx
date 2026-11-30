@@ -18,7 +18,6 @@ import type { Nav } from "../shell/Workspace";
 import type { EncodingView } from "../../lib/encoding";
 import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
-import { mark311 } from "../../lib/pill311";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -98,7 +97,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             {keys.map((k) => (
               <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-                {mark311(k.label)}
+                {k.label}
               </span>
             ))}
           </div>
@@ -113,8 +112,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   return (
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
-        <b {...stylex.props(s.b)}>{mark311(paint.title)}</b>
-        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub, fold && s.subFold)}>{mark311(paint.unit)}</span>}
+        <b {...stylex.props(s.b)}>{paint.title}</b>
+        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub, fold && s.subFold)}>{paint.unit}</span>}
       </div>
       {pf ? (
         <div {...stylex.props(s.ramp)}>
@@ -162,7 +161,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
             {/* With the category picker hidden, the title names the category drawn (QA-262). */}
-            <b {...stylex.props(s.b)}>{mark311(`${(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}${LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}`)}</b>
+            <b {...stylex.props(s.b)}>{(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
             {eventFrame.categories.length > 1 && !simple ? (
               <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select, fold && s.foldInline)}>
                 <option value="">All</option>
@@ -203,7 +202,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             {keys.map((k) => (
               <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
                 <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-                {mark311(k.label)}
+                {k.label}
               </span>
             ))}
           </div>
@@ -233,7 +232,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           {keys.map((k) => (
             <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline)} />
-              {mark311(k.label)}
+              {k.label}
             </span>
           ))}
           <span {...stylex.props(s.nc)}><i aria-hidden="true" {...stylex.props(s.key, s.kGray)} />Census tract, not colored</span>
@@ -281,7 +280,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           {keys.map((k) => (
             <span key={k.label} aria-hidden={k.pending || undefined} {...stylex.props(s.nc, k.label.length > 28 && s.ncLong, k.pending && s.pending)}>
               <i aria-hidden="true" {...stylex.props(s.key, k.kind === "set" && s.kSet, k.kind === "gray" && s.kGray, k.kind === "rings" && s.kRing, k.kind === "outline" && s.kOutline, k.kind === "lines" && s.lines, k.kind === "hatch" && s.nd)} />
-              {mark311(k.label)}
+              {k.label}
             </span>
           ))}
         </div>

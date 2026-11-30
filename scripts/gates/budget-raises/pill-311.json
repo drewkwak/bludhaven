@@ -1,8 +1,0 @@
-{
-  "reason": "311 as a small badge wherever the UI names the service, so a count and the label never run together. A shared component and a pure matcher, about 0.7 KB, in the chunks every map route loads.",
-  "routes": {
-    "/": { "js": 1, "total": 1 },
-    "/b/$bbl": { "js": 1, "total": 1 },
-    "/compare": { "js": 1, "total": 1 }
-  }
-}

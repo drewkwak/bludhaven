@@ -38,7 +38,6 @@ import { onActivate } from "../../lib/activate";
 import { rateText } from "../../lib/per";
 import { lowerName } from "../../lib/lowerName";
 import { StudyLinks } from "../studies/StudyLinks";
-import { mark311 } from "../../lib/pill311";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -164,13 +163,13 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
   if (pinned) return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{mark311(`${ev.catLabel ?? name}${focusName ? ` in ${focusName}` : ", citywide"}`)}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{ev.catLabel ?? name}{focusName ? ` in ${focusName}` : ", citywide"}</span></h3>
       <p {...stylex.props(s.mth)}>One dot per licensed business, active or lapsed.</p>
     </div>
   );
   return (
     <div {...stylex.props(s.blk, s.answer)}>
-      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{mark311(`${name}${focusName ? ` in ${focusName}` : ", citywide"}`)}</span><span>{ev.period}</span></h3>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
       {noCount ? null : <p {...stylex.props(s.leadNum)}>
         {catNow != null && now != null && ownCube ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}.</>
           : catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
@@ -191,7 +190,7 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
           ))}
         </tbody>
       </table>}
-      <p {...stylex.props(s.mth)}>{mark311(<>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</>)}</p>
+      <p {...stylex.props(s.mth)}>{ranked ? "" : "Most "}{lowerName(name)}{ev.catLabel ? ` (${lowerName(ev.catLabel)})` : ""} by {ev.level === "nta" ? "neighborhood" : ev.level === "zip" ? "ZIP" : "tract"}, {ev.period}. {details?.[ev.dataset]?.notes ?? ""}</p>
     </div>
   );
 }
