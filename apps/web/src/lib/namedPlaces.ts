@@ -1,0 +1,103 @@
+// Names people call places by ("near Grand Central", "Stuy Town", "the Empire State Building"), from the
+// placenames set: landmarks, parks and named buildings, each with a point and, where it has one, its
+// lot or the lots of its complex. Read lazily (the file is large), only once a typed name is no
+// neighborhood, ZIP or address.
+import type { Boot } from "./boot";
+import { loadManifest, type Places } from "./data";
+import { pubJson } from "./pub";
+import { isResidentialNta } from "./view";
+import { blockOf, type BlockFile } from "@bludhaven/schema/building";
+
+export type PlaceName = {
+  n: string;
+  k: string;
+  x: number;
+  y: number;
+  b?: string | number;
+  lots?: (string | number)[];
+  bb?: [number, number, number, number];
+  a?: string[];
+  s: string;
+};
+export type NameIndex = Map<string, PlaceName[]>;
+
+/** A name as the index keys it: capitals, punctuation to spaces, and a leading "The" dropped. */
+export const normName = (s: string) =>
+  s
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^THE /, "");
+
+/** Every place by its name and by each of its short names. */
+export function indexNames(places: readonly PlaceName[]): NameIndex {
+  const by: NameIndex = new Map();
+  for (const p of places)
+    for (const n of [p.n, ...(p.a ?? [])]) {
+      const key = normName(n);
+      if (!key) continue;
+      const list = by.get(key);
+      if (list) {
+        if (!list.includes(p)) list.push(p);
+      } else by.set(key, [p]);
+    }
+  return by;
+}
+
+const far = (p: PlaceName, at: readonly [number, number]) => (p.x - at[0]) ** 2 + ((p.y - at[1]) / 0.76) ** 2;
+
+/** The place a name is, by its whole name or a short name; of several with one name, the nearest `near` (the map's centre), else the first. */
+export function findName(name: string, index: NameIndex, near?: readonly [number, number]): PlaceName | undefined {
+  const list = index.get(normName(name));
+  if (!list?.length) return undefined;
+  return near ? [...list].sort((a, b) => far(a, near) - far(b, near))[0] : list[0];
+}
+
+/** The lot a named place opens: its own, else the first of its complex. */
+export const lotOfName = (p: PlaceName): string | undefined => {
+  const b = p.b ?? p.lots?.[0];
+  return b == null ? undefined : String(b);
+};
+
+/** The census tract whose centre is nearest a point, among tracts where people live (not a park's own tract). */
+export function nearestTract(at: readonly [number, number], places: Places): string | undefined {
+  let best: string | undefined;
+  let d = Infinity;
+  for (const [id, t] of Object.entries(places.tract)) {
+    if (!isResidentialNta(t[1])) continue;
+    const e = (t[3] - at[0]) ** 2 + ((t[4] - at[1]) / 0.76) ** 2;
+    if (e < d) [best, d] = [id, e];
+  }
+  return best;
+}
+
+let loaded: Promise<NameIndex | undefined> | undefined;
+/** The index of place names, read once; undefined where the set isn't published. */
+export function loadNames(boot: Boot): Promise<NameIndex | undefined> {
+  if (!boot.root.datasets.placenames) return Promise.resolve(undefined);
+  loaded ??= (async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "placenames");
+    const f = m?.files?.index;
+    if (!f) return undefined;
+    return indexNames((await pubJson<{ places: PlaceName[] }>(f)).places ?? []);
+  })().catch(() => {
+    loaded = undefined;
+    return undefined;
+  });
+  return loaded;
+}
+
+/** The census tract a named place is in: its lot's, where it has one, else the nearest to its point where people live. */
+export async function tractOfName(p: PlaceName, boot: Boot, places: Places): Promise<string | undefined> {
+  const bbl = lotOfName(p);
+  if (bbl && boot.root.datasets.buildings) {
+    const m = await loadManifest(boot.root, boot.datasets, "buildings").catch(() => undefined);
+    const block = m?.files?.lots
+      ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(bbl)}.json`).catch(() => null)
+      : null;
+    const t = block?.lots[bbl]?.t;
+    if (t && places.tract[t]) return t;
+  }
+  return nearestTract([p.x, p.y], places);
+}

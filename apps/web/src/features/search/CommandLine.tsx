@@ -23,7 +23,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, trailingPlace, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
@@ -331,6 +331,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // With a place, the question and the place are one step in history.
     // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
     // the map, and the note says so and how to see them all, so none is dropped silently.
+    // "Rats near Grand Central", "noise in Stuy Town": a place known by its name (lib/namedPlaces), as
+    // the census tract it is in, named by the place asked around (QA-132). The text stays as typed.
+    const named = places && !p.place && !p.compare ? trailingPlace(text) : undefined;
+    const spot = named && places ? await namedSpot(named.name, boot, places).catch(() => undefined) : undefined;
+    const there = spot ? parseQuestion(named!.rest, places, spot) : undefined;
+    if (spot && there?.understood && !there.compare && !measuresAsked(there)) {
+      trackQuestion("parse", text, `tract:${spot.id}`);
+      setNote(null);
+      return onPlace(placeOf(there, spot) ?? spot, { ...there.patch, q: text });
+    }
     const several = measuresAsked(p);
     // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
     // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
@@ -576,6 +586,16 @@ function showPeople() {
     if (++n < 30) setTimeout(look, 150);
   };
   setTimeout(look, 50);
+}
+
+/** The census tract a place known by its name is in, as a place the map selects, named by that place. */
+async function namedSpot(name: string, boot: Boot, places: Places): Promise<NonNullable<Parsed["place"]> | undefined> {
+  const m = await import("../../lib/namedPlaces");
+  const index = await m.loadNames(boot);
+  const p = index ? m.findName(name, index) : undefined;
+  const tract = p ? await m.tractOfName(p, boot, places) : undefined;
+  const t = tract ? places.tract[tract] : undefined;
+  return p && tract && t ? { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] } : undefined;
 }
 
 /**

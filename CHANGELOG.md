@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 06:09 — Places by the names people call them
+
+- "Rats near Grand Central", "is it safe near the Empire State Building", "noise in Stuy Town": a landmark, park or named building (the placenames set) is read as the census tract it is in, named by the place asked around, in the search box and in Ask. A name no list knows still says so (QA-132).
+- "Who is the landlord of Stuy Town" finds the lot through the same names, before the city's geocoder (QA-210).
+
 ## 2026-11-30 05:36 — A neighborhood name covers all of it, and an unknown place is said
 
 - "Astoria" now covers Astoria North, Central and East, and "Midtown" covers Midtown South and
