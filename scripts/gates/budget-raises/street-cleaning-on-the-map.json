@@ -1,0 +1,4 @@
+{
+  "reason": "Street cleaning on the main map (ADR 0033): the Parking button in the map's corner, the curb layer's draw and tap code in the map, the parking-question check in the search box and the panel and key hooks in the workspace. The curb key, answer card, panel, data loading and corner lookup stay in lazy chunks that load only with the layer.",
+  "routes": { "/": { "js": 2 } }
+}

@@ -5,6 +5,26 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 11:05 — Daylight to the quarter hour
+
+- The sun line and the Sunlight box give the hours of daylight to the quarter hour ("9¼"), so they agree with the sun view's sunrise and sunset clock (QA r67b).
+
+## 2026-11-30 09:25 — The murder map's caption is about murders
+
+- The map under "where did the murders happen" says "one dot per murder, at the spot NYPD publishes", not the business-license caption (QA-246).
+- "What sort of crimes" counts murders the way the murder map does, one per incident, so the two answers give the same number for the year (QA-247).
+- A building's heat answer has "How it compares with other buildings", which opens its home report, where its heat complaints are ranked among every building. Stuyvesant Town is one lot on a superblock, so there was nothing on the block to compare it with (QA-232).
+- A building with no other apartment buildings on its block (Stuyvesant Town) is set against the typical building on the blocks around it, per 100 homes (QA-232).
+- A question Ask can't write an answer to (the daily limit, data it doesn't have) about a place known by its name, like "dog parks near Stuyvesant Town", frames that place on the map and offers the closest question about its neighborhood, rather than a blank city (QA-249).
+## 2026-11-30 09:55 — Sunlight shows with the page
+
+- A home's winter and summer sun, floor by floor, is now worked out ahead for every lot (the lotsun set, about half an hour for the whole city), so the sun line on the home report and the Sunlight box show as the page opens instead of after the 3D view loads. A lot without it, or with planned buildings nearby, is still worked out live, with the same code.
+
+## 2026-11-30 07:00 — The building page speaks plainly
+
+- Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
+- "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
+- The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
 ## 2026-11-30 09:15 — "Can I leave my car parked" opens the parking page
 
 - "Can I leave my car parked on the street near Stuyvesant Town tomorrow morning" opens the street-cleaning page. It used to map street-fair vendor permits, because the search box read "street" as a kind of business before Ask saw the question. Any question about a car and where it stands (parked, left, moved, towed, ticketed, OK) is a parking question; "car wash" and "car crashes" are not (QA-243).

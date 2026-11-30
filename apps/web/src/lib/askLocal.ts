@@ -23,6 +23,7 @@ import { crimeKindsAsked, violenceAsked } from "./crime";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
+import { parkHref, parkingQuestion } from "./parkAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -549,12 +550,8 @@ export function homeNameIn(q: string): string | undefined {
   return name && !/^(?:the\s+)?(my|our|this|that|a|an|winter|summer|night|the morning|the building|the apartment|nyc|new york)\b/i.test(name) && /[a-z]{3}/i.test(name) ? name : undefined;
 }
 
-/** "Is my car OK here", "alternate side tomorrow": the parking page (features/park). */
-export const parkingQuestion = (q: string) =>
-  /\b(alternate[- ]side|street (cleaning|sweep(ing|er)?)|asp\b|parking rules?|sweeper)/i.test(q) ||
-  // A car and what happens to it where it stands: "can I leave my car parked on the street near Stuy Town
-  // tomorrow", "will my car get towed", "is my car OK here" (QA-243).
-  (/\b(my|the|our|a) (car|vehicle|truck|van|suv)\b(?! (wash|dealer|rental|service|repair|share))/i.test(q) && /\b(park(ed|ing)?|leave|left|move|moved|ok|okay|fine|safe|towed?|ticket(ed)?|sweep\w*|street|curb)\b/i.test(q));
+/** "Is my car OK here", "alternate side tomorrow": the street cleaning map (lib/parkAsk). */
+export { parkingQuestion };
 
 /**
  * Questions a local route answers once the data it reads is published: the datasets, and the
@@ -756,16 +753,12 @@ export async function atTheAddress(q: string, query: Query, tractOf: (address: s
   return tract ? { ...query, entities: [{ kind: "tract", id: tract }] } : query;
 }
 
-/** A question about alternate side parking or where a car may stay. */
 
 async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; /** Asked about that building in so many words ("will it flood here"), from its own page. */ about?: boolean; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
-  // "Is my car OK on 1st Ave?", "alternate side parking tomorrow": the parking page, with the address
-  // asked about when there is one (it looks the address up itself).
-  if (c.boot.root.datasets.asp && "/park" in c.routes && parkingQuestion(q)) {
-    const a = addressAt(q);
-    return { kind: "href", href: a ? `/park?${new URLSearchParams({ q: a })}` : "/park" };
-  }
+  // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking tomorrow": the street cleaning
+  // map (ADR 0033), at the place asked about (or the building on screen) when there is one.
+  if (c.boot.root.datasets.asp && parkingQuestion(q)) return { kind: "href", href: await parkHref(c.boot, q, c.buildingName) };
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);

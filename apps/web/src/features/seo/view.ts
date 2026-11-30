@@ -46,6 +46,9 @@ const year = (v: unknown) => {
 export function viewSeo(raw: Record<string, unknown>): PageSeo {
   const path = viewPath(raw);
   if (path === "/") return { title: HOME_TITLE, description: HOME_DESCRIPTION, path };
+  // A map showing other layers (parking, 311, the subway) is not about rent: it gets the home's words.
+  const layers = str(raw.layers);
+  if (layers !== undefined && !layers.split(",").includes("rent") && !raw.q) return { title: "The New York City map", description: HOME_DESCRIPTION, path };
   const level = LEVEL_WORD[str(raw.level) ?? "tract"] ?? "census tract";
   const where = focusName(str(raw.focus));
   const y = year(raw.year), from = year(raw.from);

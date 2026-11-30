@@ -291,7 +291,7 @@ test("tax breaks: the latest roll, one entry per code, units counted once", asyn
   expect(f).toEqual({ year: 2027, programs: [["421-a", "5114", "421A 25 YR NO CAP", 2012, 2036, 2]], ends: 2036 });
 });
 
-test("a complex is named as people know it, not by its buildings' addresses (Karen round 28)", async () => {
+test("a complex is named as people know it, not by its buildings' addresses", async () => {
   const { complexName } = await import("../src/sets/lotstatus");
   expect(
     complexName([

@@ -1,4 +1,4 @@
-// The /park page's search: a point, the curb picked and what the point is.
+// The old /park links' point (routes/park redirects them to the street cleaning map).
 
 /** A point inside New York City, or undefined. */
 export function parseAt(raw: unknown): [number, number] | undefined {
@@ -8,13 +8,4 @@ export function parseAt(raw: unknown): [number, number] | undefined {
   const lon = Number(m[1]);
   const lat = Number(m[2]);
   return lon > -74.27 && lon < -73.68 && lat > 40.49 && lat < 40.92 ? [lon, lat] : undefined;
-}
-
-export interface ParkSearch {
-  /** "lon,lat" to 5 decimals. */
-  at?: string;
-  /** The DOT order number of the curb picked. */
-  o?: string;
-  /** What the point is: the address typed, or "loc" for the phone's location. */
-  q?: string;
 }

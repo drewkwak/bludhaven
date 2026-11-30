@@ -14,12 +14,15 @@ test("a question round-trips through the hash with its place", () => {
     ref: "bbl:1009720001",
     label: "350 5th Avenue",
   });
-  expect(href.startsWith("/#ask=")).toBe(true);
-  expect(readHandoff(href.slice(1))).toEqual({
+  // `via=page` tells the server-drawn page to say "Searching…", not show home; the question stays in the hash.
+  expect(href.startsWith("/?via=page#ask=")).toBe(true);
+  expect(href.split("#")[0]).not.toContain("bedbug");
+  expect(readHandoff(href.slice(href.indexOf("#")))).toEqual({
     q: "Are there bedbug reports at this address?",
     here: { ref: "bbl:1009720001", label: "350 5th Avenue" },
   });
-  expect(readHandoff(handoffHref("rent in bushwick").slice(1))).toEqual({ q: "rent in bushwick" });
+  const h2 = handoffHref("rent in bushwick");
+  expect(readHandoff(h2.slice(h2.indexOf("#")))).toEqual({ q: "rent in bushwick" });
 });
 
 test("a malformed hash hands over nothing, and a bad place is dropped", () => {

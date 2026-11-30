@@ -5,7 +5,7 @@ Status: accepted (2026-11-30)
 ## Context
 
 The Subway panel named lines as plain letters in one accent color, and its live minutes had no
-reference point. Andrew asked for each line to look like the station signs: a blue circle with the
+reference point. Each line should look like the station signs: a blue circle with the
 C inside.
 
 ## Decision
@@ -18,3 +18,8 @@ C inside.
   delays, late night and the home report's subway headlines.
 - Live arrivals name the station, give each train's minutes and clock time, and say how long ago the
   feed was read.
+
+## Addendum: the subway map (2026-11-30)
+
+`LINE_HEX` in the same token file gives the line colors as plain values for the map's Subway layer,
+since MapLibre can't read CSS variables. A unit test keeps it equal to `lines`.

@@ -1,6 +1,8 @@
 // A question typed on a page outside the workspace (/b, /z, /t, /n) is answered in the workspace,
 // about the page it was typed on: the page hands over `/#ask=<question>&on=<bbl:…|zip:…>&label=<name>`
 // and the workspace reads it once on load. A hash, so nothing about it reaches the server or the logs.
+// `?via=page` (no question in it) tells the server-drawn workspace to show "Searching…" rather than
+// the home guide while the question finds its page (otherwise a search from a report flashes the home page).
 
 export interface Here {
   ref: string;
@@ -17,6 +19,8 @@ const PAGE_RE: [RegExp, string][] = [
   [/^\/t\/(\d{11})\b/, "tract"],
   [/^\/n\/([A-Z]{2}\d{2,4})\b/, "nta"],
 ];
+/** The search key a hand-off arrives with. */
+export const VIA = "via";
 const REF_RE = /^(bbl|zip|tract|nta):[A-Za-z0-9]{1,12}$/;
 
 /** The place a page is about, from its path: "bbl:1008350041" for /b/1008350041. */
@@ -34,7 +38,7 @@ export function handoffHref(q: string, here?: Here): string {
     p.set("on", here.ref);
     p.set("label", here.label.slice(0, 80));
   }
-  return `/#${p}`;
+  return `/?${VIA}=page#${p}`;
 }
 
 export function readHandoff(hash: string): Handoff | undefined {

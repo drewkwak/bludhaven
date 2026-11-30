@@ -13,6 +13,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { businessTitle, searchBusinesses, tagText, type BusinessHit } from "../../lib/businessSearch";
+import type { PlaceTyped } from "../../lib/placeTyped";
 
 export const BUSINESS_LIST_ID = "bh-business-list";
 
@@ -72,6 +73,8 @@ export function BusinessSuggest({
   files,
   onPick,
   place,
+  places = [],
+  onPlace,
 }: {
   q: string;
   input: HTMLInputElement;
@@ -79,14 +82,24 @@ export function BusinessSuggest({
   onPick: (id: string) => void;
   /** The neighborhood, borough or ZIP the text names: Enter opens it, so no business is chosen ahead (QA-131). */
   place?: string;
+  /**
+   * The places the text names or starts to name ("bedford-stuy"): rows above every business, the first
+   * chosen, so Enter opens the neighborhood, not a business with its name.
+   */
+  places?: PlaceTyped[];
+  onPlace?: (go: string) => void;
 }) {
   const [hits, setHits] = useState<BusinessHit[]>([]);
   const [active, setActive] = useState(-1);
   const [closed, setClosed] = useState(false);
   const placeRef = useRef(place);
   placeRef.current = place;
-  // A place named after the list came: let go of the business chosen ahead.
-  useEffect(() => { if (place) setActive((i) => (i === 0 ? -1 : i)); }, [place]);
+  const nPlaces = onPlace ? places.length : 0;
+  const nPlacesRef = useRef(nPlaces);
+  nPlacesRef.current = nPlaces;
+  const placesKey = places.map((p) => p.go).join("|");
+  // A place named after the list came: its row is chosen, or nothing when only the exact name is known.
+  useEffect(() => { setActive(nPlaces ? 0 : (i) => (place && i === 0 ? -1 : i)); }, [place, placesKey, nPlaces]);
   useEffect(() => {
     let live = true;
     setClosed(false);
@@ -99,7 +112,7 @@ export function BusinessSuggest({
         (h) => {
           if (!live) return;
           setHits(h);
-          setActive(h[0]?.whole && !placeRef.current ? 0 : -1);
+          setActive((i) => (nPlacesRef.current ? Math.max(0, Math.min(i, nPlacesRef.current - 1)) : h[0]?.whole && !placeRef.current ? 0 : -1));
         },
         () => {},
       );
@@ -111,7 +124,8 @@ export function BusinessSuggest({
     // files is rebuilt on every render of the command line; the query alone decides a search.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
-  const open = hits.length > 0 && !closed;
+  const open = hits.length + nPlaces > 0 && !closed;
+  const rows = nPlaces + hits.length;
 
   useEffect(() => {
     if (!open) return;
@@ -123,16 +137,19 @@ export function BusinessSuggest({
       };
       if (e.key === "ArrowDown") {
         stop();
-        setActive((i) => Math.min(hits.length - 1, i + 1));
+        setActive((i) => Math.min(rows - 1, i + 1));
       } else if (e.key === "ArrowUp") {
         stop();
         setActive((i) => Math.max(-1, i - 1));
       } else if (e.key === "Escape") {
         stop();
         setClosed(true);
-      } else if (e.key === "Enter" && active >= 0 && hits[active]) {
+      } else if (e.key === "Enter" && active >= 0 && active < nPlaces && onPlace) {
         stop();
-        onPick(hits[active].id);
+        onPlace(places[active]!.go);
+      } else if (e.key === "Enter" && active >= nPlaces && hits[active - nPlaces]) {
+        stop();
+        onPick(hits[active - nPlaces]!.id);
       }
     };
     input.addEventListener("keydown", onKey);
@@ -146,7 +163,7 @@ export function BusinessSuggest({
       input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");
     };
-  }, [open, hits, active, input, onPick]);
+  }, [open, hits, active, input, onPick, onPlace, places, nPlaces, rows]);
 
   if (!open) return null;
   const anchor = input.getBoundingClientRect();
@@ -156,15 +173,36 @@ export function BusinessSuggest({
       style={{ left: anchor.left - 8, top: anchor.bottom + 6, width: Math.min(820, Math.max(620, anchor.width * 0.9)) }}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <p {...stylex.props(s.head)}>
-        {place && active < 0
-          ? `↵ opens ${place}. Businesses with that name:`
-          : hits[0] && hits[0].branches > 1 && !hits[0].whole
-          ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
-          : "Businesses"}
-      </p>
-      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label="Businesses" {...stylex.props(s.list)}>
-        {hits.map((h, i) => {
+      <ul id={BUSINESS_LIST_ID} role="listbox" aria-label={nPlaces ? "Places and businesses" : "Businesses"} {...stylex.props(s.list)}>
+        {nPlaces ? <li role="presentation" {...stylex.props(s.head)}>Places</li> : null}
+        {places.slice(0, nPlaces).map((p, i) => (
+          <li
+            key={p.go}
+            id={`${BUSINESS_LIST_ID}-${i}`}
+            role="option"
+            aria-selected={i === active}
+            {...stylex.props(s.row, i === active && s.on)}
+            onMouseDown={() => onPlace?.(p.go)}
+            onMouseEnter={() => setActive(i)}
+          >
+            <span {...stylex.props(s.name)}>{p.name}</span>
+            <span />
+            <span {...stylex.props(s.tag)}>{p.kind}</span>
+          </li>
+        ))}
+        {hits.length ? (
+          <li role="presentation" {...stylex.props(s.head, nPlaces > 0 && s.group)}>
+            {nPlaces
+              ? "Businesses with those words in their name"
+              : place && active < 0
+                ? `↵ opens ${place}. Businesses with that name:`
+                : hits[0] && hits[0].branches > 1 && !hits[0].whole
+                  ? `${businessTitle(hits[0].name)}: ${hits[0].branches} locations. Add a street or borough to narrow it.`
+                  : "Businesses"}
+          </li>
+        ) : null}
+        {hits.map((h, j) => {
+          const i = j + nPlaces;
           const [addr, ...rest] = h.sub.split(", ");
           const where = [addr ? businessTitle(addr) : "", ...rest].filter(Boolean).join(", ");
           return (
@@ -209,6 +247,7 @@ const s = stylex.create({
     animationTimingFunction: motion.easeOut,
   },
   head: { margin: 0, paddingInline: "14px", paddingBlock: "4px 6px", fontSize: t.xs, color: color.fg3 },
+  group: { marginTop: "6px", borderTop: `1px solid ${color.rule}`, paddingTop: "8px" },
   list: { listStyle: "none", margin: 0, padding: 0 },
   row: {
     display: "grid",

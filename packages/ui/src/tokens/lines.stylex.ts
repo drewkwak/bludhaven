@@ -22,3 +22,18 @@ export const lines = stylex.defineVars({
   /** A bigger bullet beside the live minutes. */
   sizeLg: "1.75em",
 });
+
+/** The same line colors as plain values, for the map (MapLibre takes colors, not CSS variables). Keep in step with `lines` above. */
+export const LINE_HEX = {
+  ace: "#0062cf",
+  bdfm: "#eb6800",
+  g: "#799534",
+  jz: "#8e5c33",
+  l: "#a7a9ac",
+  nqrw: "#f6bc26",
+  one: "#d82233",
+  four: "#009952",
+  seven: "#9a38a1",
+  s: "#7c858c",
+  sir: "#08179c",
+} as const;

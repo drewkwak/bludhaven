@@ -91,16 +91,79 @@ test("street names", async () => {
 });
 
 test("parking questions", async () => {
-  const { parkingQuestion } = await import("../src/lib/askLocal");
+  const { parkingQuestion } = await import("../src/lib/parkAsk");
   for (const q of [
     "is my car ok on 1st ave",
+    "can I leave my car parked on the street near Stuyvesant Town tomorrow morning",
+    "alternate side parking",
+    "where can I park tonight",
     "alternate side parking tomorrow",
     "street cleaning 350 5th ave",
     "when do I move my car",
     "ASP suspended today?",
-    "can I leave my car parked on the street near Stuyvesant Town tomorrow morning",
     "will my car get towed",
   ])
     expect(parkingQuestion(q)).toBe(true);
-  for (const q of ["parking garages near me", "rent in astoria", "aspirin", "car crashes in Astoria", "is the car wash on my street open"]) expect(parkingQuestion(q)).toBe(false);
+  for (const q of ["parking garages near me", "rent in astoria", "aspirin", "car crashes in Astoria", "is the car wash on my street open", "garage and parking lot licenses"])
+    expect(parkingQuestion(q)).toBe(false);
+});
+
+test("the place a parking question names", async () => {
+  const { parkPlace } = await import("../src/lib/parkPlace");
+  expect(parkPlace("is my car ok on 1st ave")).toBe("1st ave");
+  expect(parkPlace("is my car ok at 1st Ave & E 17th St?")).toBe("1st Ave & E 17th St");
+  expect(parkPlace("can I leave my car parked on the street near Stuyvesant Town tomorrow morning")).toBe("Stuyvesant Town");
+  expect(parkPlace("street cleaning near 350 5th Ave on Thursday")).toBe("350 5th Ave");
+  expect(parkPlace("is my car ok here")).toBeUndefined();
+  expect(parkPlace("alternate side parking")).toBeUndefined();
+  expect(parkPlace("did I park on the right side")).toBeUndefined();
+});
+
+test("corners as typed", async () => {
+  const { cornerOf, cornerKeys } = await import("../src/lib/parkPlace");
+  const { cornerKey, streetKey } = await import("@bludhaven/schema/asp");
+  expect(cornerOf("1st Ave & E 17th St")).toEqual(["1st Ave", "E 17th St"]);
+  expect(cornerOf("Bedford Ave and N 7th St, Brooklyn")).toEqual(["Bedford Ave", "N 7th St"]);
+  expect(cornerOf("350 5th Ave")).toBeUndefined();
+  expect(cornerOf("Stuyvesant Town")).toBeUndefined();
+  expect(streetKey("1st Ave")).toBe("1 AVENUE");
+  expect(streetKey("FIRST AVENUE")).toBe("1 AVENUE");
+  expect(streetKey("E 17th St")).toBe("EAST 17 STREET");
+  expect(streetKey("St Marks Ave")).toBe("SAINT MARKS AVENUE");
+  expect(streetKey("Avenue N")).toBe("AVENUE N");
+  expect(streetKey("B 70 St")).toBe("BEACH 70 STREET");
+  expect(streetKey("Avenue of the Americas")).toBe("6 AVENUE");
+  expect(cornerKey("E 17th St", "1st Ave")).toBe(cornerKey("FIRST AVENUE", "EAST 17 STREET"));
+  // "1st ave and 17th": the bare number is tried as a street, east and west.
+  expect(cornerKeys("1st ave", "17th")).toContain(cornerKey("1 AVENUE", "EAST 17 STREET"));
+});
+
+test("curbs on the map", async () => {
+  const { curbFeatures, tilesInBox } = await import("../src/lib/curbs");
+  const { nyTime } = await import("../src/lib/asp");
+  // Monday Nov 30 2026, 9:00 AM in New York.
+  const now = nyTime(new Date("2026-11-30T14:00:00Z"));
+  const MON = 1 << 1;
+  const TUE = 1 << 2;
+  const FRI = 1 << 5;
+  const fc = curbFeatures(
+    [
+      ["P-1", 1, "1 AVENUE", "EAST 16 STREET", "EAST 17 STREET", "E", [[MON, 510, 600]], [[-73.98, 40.73], [-73.981, 40.731]]],
+      ["P-2", 1, "1 AVENUE", "EAST 16 STREET", "EAST 17 STREET", "W", [[TUE, 0, 90]], [[-73.982, 40.73]]],
+      ["P-3", 1, "1 AVENUE", "EAST 17 STREET", "EAST 18 STREET", "W", [[FRI, 510, 600]], [[-73.982, 40.732], [-73.983, 40.733]]],
+    ],
+    now,
+  );
+  expect(fc.features.map((f) => f.properties.t)).toEqual([0, 1, 2]);
+  expect(fc.features[1]!.geometry.type).toBe("Point");
+  expect(tilesInBox(-73.99, 40.72, -73.97, 40.74).length).toBeGreaterThan(0);
+  expect(tilesInBox(-74.1, 40.6, -73.8, 40.9)).toEqual([]);
+});
+
+test("the reminder carries New York's time zone", async () => {
+  const { remindIcs } = await import("../src/lib/curbs");
+  const ics = remindIcs({ day: "2026-12-03", dow: 4, start: 690, end: 780 }, "1st Ave, west side", "https://example.test/?layers=asp", new Date(0));
+  expect(ics).toContain("BEGIN:VTIMEZONE");
+  expect(ics).toContain("DTSTART;TZID=America/New_York:20261203T113000");
+  expect(ics).toContain("URL:https://example.test/?layers=asp");
 });

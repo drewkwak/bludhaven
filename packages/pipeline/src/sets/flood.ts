@@ -43,28 +43,8 @@ export const femaQuery = (bbox: string, offset: number) => ({
   f: "geojson",
 });
 
-/**
- * A request and its body read, tried again with backoff. The timeout covers the body too, so a
- * server that sends headers and then stalls, or drops the connection, retries instead of ending
- * the run (lotfacts publishes, Nov 30: a FEMA timeout at 5:00 and an ECONNRESET on cmjf-yawu).
- */
-export async function patiently<T>(what: string, timeoutMs: number, fn: (signal: AbortSignal) => Promise<T>, { attempts = 5, wait = 3000 } = {}): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await fn(AbortSignal.timeout(timeoutMs));
-    } catch (e) {
-      const why = e instanceof Error ? e.message : String(e);
-      if (attempt >= attempts - 1) throw new Error(`${what}: ${why}`);
-      log(`${what}: ${why}; trying again`);
-      await Bun.sleep(wait * 2 ** attempt);
-    }
-  }
-}
-/** The response, or an error that patiently() retries. */
-export const ok = (res: Response) => {
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res;
-};
+export { patiently, ok } from "../sources/socrata/meta";
+import { patiently, ok } from "../sources/socrata/meta";
 
 /** A tile cut into its four quarters, for a tile FEMA's server won't answer whole. */
 export function quarters(bbox: string) {

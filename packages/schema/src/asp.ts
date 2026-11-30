@@ -64,3 +64,83 @@ export interface AspIndex {
   /** Sign texts the parser couldn't read, with how many signs carry each (left out of the tiles). */
   unread: [string, number][];
 }
+
+// Corners: where two streets meet, for "1st Ave & E 17th St" (QA-239). The city's address search
+// finds house numbers, not corners, so the set keeps each pair of streets its signs measure from.
+// Published as `files.corners`, a folder of ASP_CORNER_SHARDS files `<n>.json`, each an AspCorners.
+
+export const ASP_CORNER_SHARDS = 32;
+
+/** Street names as words, both ways: "W 186th St" and "WEST 186 STREET" → "WEST 186 STREET". */
+export function streetKey(name: string): string {
+  const w = name
+    .toUpperCase()
+    .replace(/[.,'’]/g, "")
+    .replace(/\b(\d+)(?:ST|ND|RD|TH)\b/g, "$1")
+    .split(/[\s-]+/)
+    .filter((x) => x && x !== "THE");
+  const out = w.map((x, i) => {
+    const last = i === w.length - 1;
+    if (ORDINAL[x]) return ORDINAL[x];
+    if (x === "ST" || x === "STR") return last && i > 0 ? "STREET" : "SAINT";
+    // A single letter leads a name ("E 17 St", "B 70 St") but is the name after it ("Avenue N").
+    if (i === 0 && !last && LEAD[x]) return LEAD[x];
+    return (i > 0 && TYPE[x]) || x;
+  });
+  const s = out.join(" ");
+  return ALIAS[s] ?? s;
+}
+
+const ORDINAL: Record<string, string> = {
+  FIRST: "1",
+  SECOND: "2",
+  THIRD: "3",
+  FOURTH: "4",
+  FIFTH: "5",
+  SIXTH: "6",
+  SEVENTH: "7",
+  EIGHTH: "8",
+  NINTH: "9",
+  TENTH: "10",
+  ELEVENTH: "11",
+  TWELFTH: "12",
+};
+const LEAD: Record<string, string> = { E: "EAST", W: "WEST", N: "NORTH", S: "SOUTH", B: "BEACH" };
+const TYPE: Record<string, string> = {
+  AVE: "AVENUE",
+  AV: "AVENUE",
+  PL: "PLACE",
+  BLVD: "BOULEVARD",
+  RD: "ROAD",
+  PKWY: "PARKWAY",
+  DR: "DRIVE",
+  LN: "LANE",
+  CT: "COURT",
+  TER: "TERRACE",
+  TERR: "TERRACE",
+  HWY: "HIGHWAY",
+  SQ: "SQUARE",
+};
+const ALIAS: Record<string, string> = {
+  "AVENUE OF AMERICAS": "6 AVENUE",
+  "AVENUE OF THE AMERICAS": "6 AVENUE",
+  "MALCOLM X BOULEVARD": "LENOX AVENUE",
+  "ADAM CLAYTON POWELL JR BOULEVARD": "7 AVENUE",
+  "FREDERICK DOUGLASS BOULEVARD": "8 AVENUE",
+};
+
+/** The key of a pair of streets, either order. */
+export function cornerKey(a: string, b: string): string {
+  const [x, y] = [streetKey(a), streetKey(b)].sort();
+  return `${x}|${y}`;
+}
+
+/** The shard file a corner key is in. */
+export function cornerShard(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return (h >>> 0) % ASP_CORNER_SHARDS;
+}
+
+/** Corner key → where it is in each borough that has it: [borough digit, lon, lat]. */
+export type AspCorners = Record<string, [boro: number, lon: number, lat: number][]>;
