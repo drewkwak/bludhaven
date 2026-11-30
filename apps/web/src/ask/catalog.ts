@@ -105,6 +105,12 @@ function fromManifest(m: DatasetManifest): AskDataset | undefined {
   };
 }
 
+/** A dataset's categories with the license categories the cube doesn't keep, drawn as dots. */
+export function withKinds(cats: AskDataset["categories"], kinds: readonly [string, string, number, number][]) {
+  const have = new Set(cats.map((c) => c.key));
+  return [...cats, ...kinds.filter(([k]) => !have.has(k)).map(([key, label]) => ({ key, label }))];
+}
+
 let cached: { at: string; p: Promise<AskCatalog> } | undefined;
 
 /** Built once per root manifest version. `get` reads a published path ("manifest.json"). */
@@ -122,6 +128,14 @@ export function askCatalog(get: (path: string) => Promise<unknown>): Promise<Ask
       const places = (await get(geo!.files!.places!)) as Places;
       const datasets = ms.map((m) => (m ? fromManifest(m) : undefined)).filter((d): d is AskDataset => !!d)
         .sort((a, b) => (a.id === "rent" ? -1 : b.id === "rent" ? 1 : a.name.localeCompare(b.name)));
+      // Every DCWP license category, not only the dozen the dcwp cube keeps (ADR 0030): the
+      // businesses set's kinds, which an answer draws as dots.
+      const biz = ms.find((m) => m?.dataset === "businesses")?.files?.index;
+      const dcwp = datasets.find((d) => d.id === "dcwp");
+      if (biz && dcwp) {
+        const index = (await get(biz).catch(() => undefined)) as { kinds?: [string, string, number, number][] } | undefined;
+        dcwp.categories = withKinds(dcwp.categories, index?.kinds ?? []);
+      }
       return { version: root.generated_at, datasets, byId: new Map(datasets.map((d) => [d.id, d])), places };
     })();
     cached = { at: root.generated_at, p: build };
