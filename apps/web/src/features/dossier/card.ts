@@ -17,8 +17,10 @@ export function openViolations(lot: Lot) {
 export function openCounts(lot: Lot, live?: Partial<Record<"C" | "B" | "A" | "I", number>> | null) {
   const lane = openViolations(lot);
   if (!live) return lane;
-  const all = Object.values(live).reduce((a: number, b) => a + (b ?? 0), 0);
-  return all ? { all, c: live.C ?? 0, b: live.B ?? 0, a: live.A ?? 0 } : lane;
+  // Class I is an order (registration, lead-paint paperwork), not a condition to fix: counting it made a
+  // building's "open violations" lag what HPD shows as hazards (spot-check, Nov 30).
+  const all = (live.C ?? 0) + (live.B ?? 0) + (live.A ?? 0);
+  return Object.keys(live).length ? { all, c: live.C ?? 0, b: live.B ?? 0, a: live.A ?? 0 } : lane;
 }
 
 /**

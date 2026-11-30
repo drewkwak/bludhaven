@@ -647,7 +647,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
       {show3d && lot.lon != null && lot.lat != null ? (
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
-            onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
+            onFloors={v.openViol?.onFloors ?? []} open={(v.openViol?.open.C ?? 0) + (v.openViol?.open.B ?? 0) + (v.openViol?.open.A ?? 0)}
             onState={(ok) => { setOk3d(ok); if (!ok && !v.sun) sun.setBrief(null); }} onBrief={sun.setBrief}
             {...(!v.sun || v.planned?.length ? { brief: sun.briefDay, briefSummer: sun.summerDay } : {})}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
@@ -711,7 +711,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
     out.push(open.all
       ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} immediately hazardous` : ""}</>, bad: open.c > 0,
           sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "The city's housing agency (HPD) closes one when it records the fix" }
-      : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "No housing code violations on file" });
+      : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "None issued in the years this page covers" });
   }
   if (meta.lanes.some((l) => l.key === "bedbug"))
     out.push(bed
@@ -729,6 +729,9 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
             lot.u && stab.last.units > lot.u ? `the bill lists ${count(stab.last.units)}` : null].filter(Boolean).join("; ") }
       : { q: "Rent-stabilized?", a: "None on tax bills", dim: true, sub: `${meta.rentstab.first} to ${meta.rentstab.last}` });
   const priced = sold.filter((x) => x.usd != null);
+  // In a co-op or condo the city's sales list is apartments: a $1.35M co-op share sale read as the
+  // building's "last deed" (spot-check, Nov 30).
+  const apartments = v.housing === "coop" || v.housing === "condo";
   const last = priced[0], prev = priced[1];
   // The city's deed records (ACRIS) and the timeline say the same, unless a newer full-price sale is on DOF's list (QA-189).
   const deed = v.lastDeed;
@@ -741,7 +744,9 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
         whole && lot.u && lot.u > 1 ? `${usdShort(deed.usd / lot.u)} a home` : null].filter(Boolean).join("; ") || "From the city's property records" });
   } else if (salesLoaded) {
     out.push(last
-      ? partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
+      ? apartments ? { q: "Last apartment sale", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
+          sub: `One ${v.housing === "coop" ? "co-op apartment's shares" : "condo apartment"}, from the city's sales list, not the whole building` }
+      : partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
           sub: "Far too low for the whole building: likely a partial share or a transfer between related companies" }
       : { q: "Last sold", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
           sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, prev && prev.usd! > 0 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
@@ -755,10 +760,11 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
  * first; then B), newest first, each with where in the building and when HPD issued it.
  */
 function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; total: number }) {
-  const n = Object.values(o.open).reduce((a, b) => a + (b ?? 0), 0) || total;
+  // Class I orders (registration, paperwork) are listed but not counted, like the report card.
+  const n = total, orders = o.open.I ?? 0;
   return (
     <section aria-labelledby="still-open" {...stylex.props(s.open)}>
-      <h2 id="still-open" {...stylex.props(s.openH)}><span {...stylex.props(s.openT)}>Still open</span><span>{n > o.worst.length ? `the worst ${o.worst.length} of ${count(n)}` : `${count(n)} open`}</span></h2>
+      <h2 id="still-open" {...stylex.props(s.openH)}><span {...stylex.props(s.openT)}>Still open</span><span>{n > o.worst.length ? `the worst ${o.worst.length} of ${count(n)}` : `${count(n)} open`}{orders ? ` · ${count(orders)} ${orders === 1 ? "order" : "orders"}, not hazards` : ""}</span></h2>
       <ol {...stylex.props(s.openList)}>
         {o.worst.map((x) => (
           <li key={x.id} {...stylex.props(s.openItem)}>
@@ -777,7 +783,8 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
 /** $4.11B, $3.85M, $610k, $9,500. */
 function usdShort(v: number) {
   if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
-  if (v >= 1e6) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
+  // $999,999 is "$1M", not "$1000k" (spot-check, Nov 30).
+  if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
   if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
   return usd(v);
 }
