@@ -1,0 +1,48 @@
+// The renters-insurance referral on a building page (ADR 0030): one labeled line under the home
+// report, worded for what the report found (a fire hazard, a flood zone). Shown only when a referral
+// link is configured. Marked "Sponsored" because we are paid when someone signs up (FTC disclosure).
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { insuranceReason } from "./config";
+import { useMoney } from "./useMoney";
+
+export function InsuranceLine({ items }: { items: { key: string; title: string }[] }) {
+  const ins = useMoney().insurance;
+  if (!ins) return null;
+  return (
+    <aside aria-label="Sponsored" {...stylex.props(s.wrap)} data-insurance="">
+      <span {...stylex.props(s.label)}>Sponsored</span>
+      <p {...stylex.props(s.p)}>
+        {insuranceReason(items)}{" "}
+        <a href={ins.url} target="_blank" rel="sponsored noopener noreferrer" {...stylex.props(s.a)}>
+          Get a quote from {ins.name} →
+        </a>
+      </p>
+      <span {...stylex.props(s.note)}>
+        We earn a fee if you sign up.{" "}
+        <a href="/privacy#ads" {...stylex.props(s.noteA)}>
+          How ads work here
+        </a>
+      </span>
+    </aside>
+  );
+}
+
+const s = stylex.create({
+  wrap: {
+    marginInline: space.s6,
+    marginBottom: space.s3,
+    paddingBlock: space.s2,
+    paddingInline: space.s3,
+    border: `1px solid ${color.rule}`,
+    display: "grid",
+    gap: space.s0,
+  },
+  label: { fontSize: t.xs, fontWeight: t.w500, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3 },
+  p: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2 },
+  a: { color: color.ice, textDecoration: { default: "none", ":hover": "underline" }, whiteSpace: "nowrap" },
+  note: { fontSize: t.xs, color: color.fg3 },
+  noteA: { color: color.fg3 },
+});

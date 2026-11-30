@@ -4,6 +4,8 @@ import { ASK_MAX_CHARS, EVENT_KINDS, EVENTS_PER_BEACON, LOCAL_PATHS, type Beacon
 const ROUTE = /^(\/|\/[a-z]+|\/[a-z]\/:id|other)$/;
 const DETAIL = /^[a-z0-9:_./-]{1,48}$/i;
 const QID = /^[a-f0-9]{16}$/;
+/** An area visit names a neighborhood, nothing finer (ADR 0030). */
+export const AREA = /^nta:[A-Z]{2}\d{2,4}$/;
 const PLACE = /^(tract|nta|zip|borough|cd):[A-Za-z0-9]{1,12}$/;
 
 function eventOk(x: unknown): x is BeaconEvent {
@@ -15,6 +17,7 @@ function eventOk(x: unknown): x is BeaconEvent {
   if (!(EVENT_KINDS as readonly string[]).includes(ev.k)) return false;
   if (ev.x !== undefined && (typeof ev.x !== "string" || !DETAIL.test(ev.x))) return false;
   if (ev.qid !== undefined && (typeof ev.qid !== "string" || !QID.test(ev.qid))) return false;
+  if (ev.k === "area" && (typeof ev.x !== "string" || !AREA.test(ev.x) || ev.qid !== undefined)) return false;
   return true;
 }
 
