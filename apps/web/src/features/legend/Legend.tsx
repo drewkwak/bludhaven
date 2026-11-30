@@ -105,7 +105,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
     <div {...stylex.props(s.legend)}>
       <div {...stylex.props(s.t)}>
         <b {...stylex.props(s.b)}>{paint.title}</b>
-        <span {...stylex.props(s.sub)}>{paint.unit}</span>
+        {paint.kind === "points" && paint.points.length === 1 ? null : <span {...stylex.props(s.sub)}>{paint.unit}</span>}
       </div>
       {pf ? (
         <div {...stylex.props(s.ramp)}>

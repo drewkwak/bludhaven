@@ -71,6 +71,21 @@ test("each row says its comparison in words, with no agency names", async () => 
   for (const w of Object.values(LANE_WORDS)) expect(w).not.toMatch(/\bHPD\b|class [ABC]/);
 });
 
+test("a building that is its whole block is compared with the blocks around it, in words that say so", async () => {
+  const { nearbyBlocks, versusWords } = await import("../src/lib/buildingVerdict");
+  expect(nearbyBlocks("1009720001", 1)).toEqual(["100971", "100973"]);
+  expect(nearbyBlocks("1000010001", 2)).toEqual(["100002", "100003"]);
+  const lots = {
+    "3000000001": lot("1 BAD AVENUE", 10, { hpdviol: [[2025, 15]] }),
+    ...neighbors({ hpdviol: [[2025, 1]] }),
+  };
+  const v = verdictOf(lots, "3000000001", 2024, 2026, "nearby")!;
+  expect(v.scope).toBe("nearby");
+  expect(reasons(v)).toContain("than the buildings around it");
+  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!, "nearby")).toBe("about 15 times nearby buildings, per home");
+  expect(versusWords(v.lanes.find((l) => l.lane === "evict")!, "nearby")).toBe("none here or nearby");
+});
+
 test("a judgment about a building is a verdict question; a count or a neighborhood question is not", async () => {
   const { verdictQuestion } = await import("../src/lib/askLocal");
   expect(verdictQuestion("is 350 5th Ave a good building to rent in?")).toBe(true);

@@ -28,6 +28,11 @@ export interface LaneRead {
   blockByYear: number[];
 }
 export type Call = "yes" | "mixed" | "no" | "thin";
+/**
+ * Who the building is compared with: the rest of its tax block, or, when the block has too few
+ * homes (a complex that is the whole block, like Stuyvesant Town), the blocks around it as well.
+ */
+export type Scope = "block" | "nearby";
 export interface Verdict {
   call: Call;
   address: string | null;
@@ -36,7 +41,21 @@ export interface Verdict {
   lanes: LaneRead[];
   blockHomes: number;
   blockLots: number;
+  scope: Scope;
 }
+
+/** Up to `n` block files on each side of this lot's block, in the same borough (lib's blockOf ids). */
+export function nearbyBlocks(bbl: string, n = 3): string[] {
+  const boro = bbl[0]!, block = Number(bbl.slice(1, 6));
+  const out: string[] = [];
+  for (let d = 1; d <= n; d++)
+    for (const b of [block - d, block + d]) if (b > 0 && b < 100000) out.push(`${boro}${String(b).padStart(5, "0")}`);
+  return out;
+}
+
+/** "the rest of its block" or "the buildings around it", as the comparison was made. */
+export const theirs = (scope: Scope) => (scope === "nearby" ? "the buildings around it" : "the rest of its block");
+const its = (scope: Scope) => (scope === "nearby" ? "nearby buildings" : "its block");
 
 export function readLane(
   lots: Record<string, Lot>,
@@ -60,7 +79,7 @@ export function readLane(
 }
 
 /** Each lane read, and the call: no lane clearly worse is "yes", one is "mixed", two or more "no". */
-export function verdictOf(lots: Record<string, Lot>, bbl: string, from: number, to: number): Verdict | undefined {
+export function verdictOf(lots: Record<string, Lot>, bbl: string, from: number, to: number, scope: Scope = "block"): Verdict | undefined {
   const me = lots[bbl];
   if (!me) return undefined;
   const lanes = VERDICT_LANES.map((l) => readLane(lots, bbl, l, from, to)).filter((x): x is LaneRead => !!x);
@@ -76,6 +95,7 @@ export function verdictOf(lots: Record<string, Lot>, bbl: string, from: number, 
     lanes,
     blockHomes: base.blockUnits,
     blockLots: base.blockLots,
+    scope,
   };
 }
 
@@ -97,32 +117,35 @@ const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -
 
 /** The reasons, in one sentence after the call: what was worse, then what was none or fewer. */
 export function reasons(v: Verdict): string {
+  // Each reads after "{address} has".
   if (v.call === "thin") {
     return v.units
-      ? "the rest of its block has too few homes on record to compare it with."
-      : "the city's records list no homes on this lot, so its records can't be read per home.";
+      ? "too few homes around it on record to compare it with."
+      : "no homes in the city's records, so its records can't be read per home.";
   }
+  const them = theirs(v.scope);
   const span = `in ${v.years[0]}–${v.years.at(-1)}`;
   const none = v.lanes.filter((l) => l.n === 0 && l.side !== "unknown").map((l) => `no ${LANE_WORDS[l.lane]}`);
   const fewer = v.lanes.filter((l) => l.n > 0 && l.side === "better").map((l) => LANE_WORDS[l.lane]);
-  const good = [...none, ...(fewer.length ? [`fewer ${list(fewer)} per home than the rest of its block`] : [])];
+  const good = [...none, ...(fewer.length ? [`fewer ${list(fewer)} per home than ${them}`] : [])];
   const worse = v.lanes.filter((l) => l.side === "worse").map((l) => LANE_WORDS[l.lane]);
   if (!worse.length)
     return good.length
       ? `${list(good)} ${span}, and nothing clearly worse than its neighbors.`
-      : `its records per home are about the same as the rest of its block's ${span}.`;
-  return `more ${list(worse)} per home than the rest of its block ${span}${good.length ? `, though ${list(good)}` : ""}.`;
+      : `about as many records per home as ${them} ${span}.`;
+  return `more ${list(worse)} per home than ${them} ${span}${good.length ? `, though ${list(good)}` : ""}.`;
 }
 
 /** A row's comparison in words: "about 3 times its block, per home", never only a rate. */
-export function versusWords(l: LaneRead): string {
+export function versusWords(l: LaneRead, scope: Scope = "block"): string {
+  const b = its(scope);
   if (l.side === "unknown") return l.per100 == null ? "no homes on record to compare" : "too few neighbors to compare";
   if (l.side === "worse")
     return !l.block100
-      ? "where the rest of its block has none"
+      ? `where ${theirs(scope)} ${scope === "nearby" ? "have" : "has"} none`
       : l.per100! / l.block100 >= 1.95
-        ? `about ${Math.round(l.per100! / l.block100)} times its block, per home`
-        : `about ${Math.round((l.per100! / l.block100 - 1) * 100)}% more than its block, per home`;
-  if (l.side === "better") return l.n === 0 ? "none, where its block has some" : "fewer than its block, per home";
-  return l.n === 0 ? "none here or on its block" : "about the same as its block, per home";
+        ? `about ${Math.round(l.per100! / l.block100)} times ${b}, per home`
+        : `about ${Math.round((l.per100! / l.block100 - 1) * 100)}% more than ${b}, per home`;
+  if (l.side === "better") return l.n === 0 ? `none, where ${b} ${scope === "nearby" ? "have" : "has"} some` : `fewer than ${b}, per home`;
+  return l.n === 0 ? (scope === "nearby" ? "none here or nearby" : "none here or on its block") : `about the same as ${b}, per home`;
 }

@@ -6,7 +6,7 @@ import { count } from "@bludhaven/schema";
 import { blockOf, formatBbl, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "../../lib/boot";
 import { networkOfLot } from "../../lib/building";
-import { LANE_WORDS, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead } from "../../lib/buildingVerdict";
+import { LANE_WORDS, nearbyBlocks, reasons, VERDICT_WORDS, verdictOf, versusWords, type LaneRead, type Scope } from "../../lib/buildingVerdict";
 import { useAnswerMap } from "../../lib/answerPaint";
 import { loadManifest, useAsync } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
@@ -47,8 +47,15 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
       : null;
     if (!block) return null;
     const to = new Date().getFullYear();
-    const v = verdictOf(block.lots, bbl, to - (YEARS - 1), to);
+    let v = verdictOf(block.lots, bbl, to - (YEARS - 1), to);
     if (!v) return null;
+    // A building that is most of its block (Stuyvesant Town) has no neighbors there to compare with:
+    // the blocks on either side join the comparison.
+    if (v.call === "thin" && v.units) {
+      const more = await Promise.all(nearbyBlocks(bbl).map((b) => pubJson<BlockFile>(`${m!.files!.lots}${b}.json`).catch(() => null)));
+      const lots = Object.assign({}, ...more.map((f) => f?.lots ?? {}), block.lots);
+      v = verdictOf(lots, bbl, to - (YEARS - 1), to, "nearby") ?? v;
+    }
     const owner = boot.root.datasets.owners ? await networkOfLot(boot, bbl).catch(() => undefined) : undefined;
     const lot = block.lots[bbl];
     return { v, owner, at: lot?.lon != null && lot.lat != null ? ([lot.lon, lot.lat] as const) : undefined };
@@ -85,8 +92,8 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
           <>
             Each number below is this building's count over {YEARS} years; the words beside it compare that per home
             {v!.units ? ` (it has ${count(v!.units)})` : ""} with the other {count(v!.blockLots)} buildings with homes
-            on its tax block ({count(v!.blockHomes)} homes). A record counts against it only when it is at least half
-            again the block's rate and more than a stray one or two.{" "}
+            {v!.scope === "nearby" ? " on its block and the blocks around it" : " on its tax block"} ({count(v!.blockHomes)} homes). A record counts against it only when it is at least half
+            again their rate and more than a stray one or two.{" "}
             {d.owner ? <>Its owner's network, {titleCase(d.owner.name)}, is one question away.</> : null}
           </>
         )
@@ -118,17 +125,17 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
     >
       {v ? (
         <>
-          <ol {...stylex.props(s.rows)} aria-label={`This building's records over ${YEARS} years, against its block`}>
+          <ol {...stylex.props(s.rows)} aria-label={`This building's records over ${YEARS} years, against ${v.scope === "nearby" ? "nearby buildings" : "its block"}`}>
             {v.lanes.map((l) => (
-              <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} blockHomes={v.blockHomes} />
+              <LaneRow key={l.lane} l={l} bbl={bbl} units={v.units} blockHomes={v.blockHomes} scope={v.scope} />
             ))}
           </ol>
           <details>
-            <summary {...stylex.props(s.sub, st.more)}>Per 100 homes, here and on the block</summary>
+            <summary {...stylex.props(s.sub, st.more)}>Per 100 homes, here and {v.scope === "nearby" ? "nearby" : "on the block"}</summary>
             <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
               <span />
               <span {...stylex.props(s.hcol, st.end)}>Here</span>
-              <span {...stylex.props(s.hcol, st.end)}>Block</span>
+              <span {...stylex.props(s.hcol, st.end)}>{v.scope === "nearby" ? "Nearby" : "Block"}</span>
             </div>
             <ol {...stylex.props(s.rows)} aria-label="Per 100 homes, here and on the rest of the block">
               {v.lanes.map((l) => (
@@ -157,11 +164,13 @@ function LaneRow({
   bbl,
   units,
   blockHomes,
+  scope,
 }: {
   l: LaneRead;
   bbl: string;
   units: number | null;
   blockHomes: number;
+  scope: Scope;
 }) {
   return (
     <li>
@@ -172,7 +181,7 @@ function LaneRow({
       >
         <span {...stylex.props(s.who)}>
           <span {...stylex.props(s.name, l.side === "worse" && s.strong)}>{cap(LANE_WORDS[l.lane])}</span>
-          <span {...stylex.props(s.sub, st.wrap)}>{versusWords(l)}</span>
+          <span {...stylex.props(s.sub, st.wrap)}>{versusWords(l, scope)}</span>
         </span>
         <span {...stylex.props(s.cell)}>
           <span {...stylex.props(s.val, l.side === "worse" && s.strong)}>{count(l.n)}</span>
