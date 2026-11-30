@@ -134,7 +134,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const [exClosed, setExClosed] = useState(false);
   const [ex, setEx] = useState(0);
   const showEx = focused && !exClosed && !q.trim() && !hits.length && !!input.current;
-  // The place the text names on its own ("Bushwick", "11216"): Enter opens it, never a business with it in its name (QA-131).
+  // The place the text names on its own ("Bushwick", "10001"): Enter opens it, never a business with it in its name (QA-131).
   const placeTyped = useMemo(() => {
     const z = zipOnly(q);
     if (z) return `ZIP ${z}`;
@@ -238,7 +238,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const inPlace = places ? addressInPlace(text, places) : undefined;
     if (inPlace) text = inPlace;
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
-    // A ZIP code alone ("11216", "zip 11216") opens its page.
+    // A ZIP code alone ("10001", "zip 10001") opens its page.
     const zip = zipOnly(text);
     if (zip) {
       // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.

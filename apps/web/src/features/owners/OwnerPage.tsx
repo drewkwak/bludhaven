@@ -242,11 +242,14 @@ const s = stylex.create({
   statN: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums", letterSpacing: t.trackTitle },
   statK: { fontSize: t.sm, color: color.fg3 },
   sheetWrap: { overflowX: "auto", marginInline: "-2px" },
-  sheet: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontVariantNumeric: "tabular-nums", minWidth: "560px" },
+  sheet: { width: "100%", borderCollapse: "collapse", tableLayout: "fixed", fontVariantNumeric: "tabular-nums",
+    // Between phone and wide (about 900 to 1240) the column is narrower than seven keys at full width:
+    // the key and Homes columns narrow instead of the table scrolling sideways (QA, Nov 30: 48 px at 900).
+    minWidth: { default: "560px", [media.narrow]: 0 } },
   th: { fontWeight: t.w400, fontSize: t.xs, color: color.fg3, textAlign: "left", paddingBottom: "8px", borderBottom: `1px solid ${color.rule2}`, verticalAlign: "bottom" },
   thLot: { width: "auto" },
-  thNum: { width: "76px", textAlign: "right", paddingRight: "14px" },
-  thKey: { width: "68px", textAlign: "center", cursor: "default", transitionProperty: "color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
+  thNum: { width: { default: "76px", [media.narrow]: "64px" }, textAlign: "right", paddingRight: "14px" },
+  thKey: { width: { default: "68px", [media.narrow]: "48px" }, textAlign: "center", cursor: "default", transitionProperty: "color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
   thOn: { color: color.fg },
   head: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: t.lhTight, color: color.fg2, overflowWrap: "break-word", hyphens: "manual" },
   headN: { display: "block", marginTop: "2px" },

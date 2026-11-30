@@ -23,18 +23,18 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "11216" is the sixth example.
+  // "10001" is the sixth example.
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
+  await expect(page).toHaveURL(/\/z\/10001$/);
 });
 
 test("a ZIP code alone opens its page", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("11216");
+  await commandLine(page).fill("10001");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 11216");
+  await expect(page).toHaveURL(/\/z\/10001$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 10001");
 });
 
 test("an address inside a question opens its building", async ({ page }) => {
