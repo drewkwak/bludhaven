@@ -16,6 +16,8 @@ export type Offer = [brand: string, tech: number, down: number, up: number, pct:
 export interface BlockInternet {
   as_of: string | null;
   offers: Offer[];
+  /** The FCC lists no homes on this lot's own block: these are the surrounding blocks (its block group). */
+  near?: boolean;
 }
 
 export type TechWord = "fiber" | "cable" | "fixed wireless" | "DSL" | "other";
@@ -60,12 +62,31 @@ export interface InternetView {
   fewer: number;
   /** Is there fiber anywhere on the block? */
   fiber: "most" | "some" | "none";
+  /** From the surrounding blocks, not the lot's own (see BlockInternet.near). */
+  near: boolean;
+}
+
+/** One provider with its technologies, best first: "Astound Broadband: cable on nearly every address, fiber on part". */
+export interface ProviderRow {
+  brand: string;
+  techs: InternetRow[];
+}
+export function byProvider(rows: InternetRow[]): ProviderRow[] {
+  const out: ProviderRow[] = [];
+  for (const r of rows) {
+    const p = out.find((x) => x.brand === r.brand);
+    if (p) p.techs.push(r);
+    else out.push({ brand: r.brand, techs: [r] });
+  }
+  return out;
 }
 
 export function internetView(b: BlockInternet): InternetView {
   // One row per brand and technology word (the FCC splits fixed wireless into three codes).
   const merged = new Map<string, InternetRow>();
   for (const [brand, code, down, up, pct] of b.offers) {
+    // Some providers file 0/0 (no advertised speed); a row reading "up to 0 Mbps" helps no one.
+    if (down <= 0) continue;
     const tech = techWord(code);
     const k = `${brand}\t${tech}`;
     const was = merged.get(k);
@@ -91,7 +112,7 @@ export function internetView(b: BlockInternet): InternetView {
     : all.some((r) => r.tech === "fiber")
       ? "some"
       : "none";
-  return { as_of: b.as_of, best, rows, fewer: all.length - rows.length, fiber };
+  return { as_of: b.as_of, best, rows, fewer: new Set(all.map((r) => r.brand)).size - new Set(rows.map((r) => r.brand)).size, fiber, near: !!b.near };
 }
 
 const MONTH = [
@@ -127,7 +148,7 @@ export function internetCell(v: InternetView) {
   if (!v.best) return null;
   return {
     v: `${v.best.tech === "DSL" ? "DSL" : cap(v.best.tech)} · up to ${speed(v.best.down)}`,
-    sub: "best home internet on this block",
+    sub: v.near ? "best home internet nearby" : "best home internet on this block",
   };
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -137,6 +158,8 @@ export interface EnergyFact {
   year?: string | null;
   score?: number | null;
   grade?: string | null;
+  /** The score was filed for this many tax lots together (a campus or several developments). */
+  shared?: number;
 }
 
 export interface EnergyView {
@@ -144,6 +167,8 @@ export interface EnergyView {
   score: number;
   year: string | null;
   line: string;
+  /** Lots reported together, when more than this one. */
+  shared: number | null;
 }
 
 const GRADE_WORDS: Record<EnergyView["grade"], string> = {
@@ -157,7 +182,7 @@ const GRADE_WORDS: Record<EnergyView["grade"], string> = {
 export function energyView(e: EnergyFact | null | undefined): EnergyView | null {
   const g = e?.grade;
   if (!e || (g !== "A" && g !== "B" && g !== "C" && g !== "D") || e.score == null) return null;
-  return { grade: g, score: e.score, year: e.year ?? null, line: GRADE_WORDS[g] };
+  return { grade: g, score: e.score, year: e.year ?? null, line: GRADE_WORDS[g], shared: e.shared && e.shared > 1 ? e.shared : null };
 }
 
 export function energyCell(v: EnergyView) {

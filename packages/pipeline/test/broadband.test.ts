@@ -30,19 +30,21 @@ describe("broadband", () => {
         `1,1,${brand},${loc},${tech},${down},${up},1,${br},NY,${geo},x`;
       // Four locations on the block (satellite reaches all four); fiber at two, cable at all four.
       const sat = [1, 2, 3, 4].map((l) => row("Sky", l, 60, 100, 10));
-      const fiber = [row("Fios", 1, 50, 2300, 2300, "R"), row("Fios", 2, 50, 1000, 1000)];
+      const fiber = [row("Fios", 1, 50, 2300, 2300, "R"), row("Fios", 2, 50, 1000, 1000), row("Zero", 3, 71, 0, 0)];
       const cable = [1, 2, 3, 4].map((l) => row("Spec", l, 40, 1000, 35));
       // A business-only location and a block upstate are left out.
       const other = [row("Biz", 5, 50, 10000, 10000, "B"), row("Up", 9, 50, 500, 500, "X", "360010001001000")];
       await writeFile(join(dir, "a.csv"), [head, ...sat, ...fiber].join("\n"));
       await writeFile(join(dir, "b.csv"), [head, ...cable, ...other].join("\n"));
-      const { byBlock, brands } = await offersFrom([join(dir, "a.csv"), join(dir, "b.csv")]);
+      const { byBlock, byGroup, brands } = await offersFrom([join(dir, "a.csv"), join(dir, "b.csv")]);
       expect([...byBlock.keys()]).toEqual([cb]);
       expect(byBlock.get(cb)).toEqual([
         ["Fios", 50, 2300, 2300, 50],
         ["Spec", 40, 1000, 35, 100],
       ]);
       expect(brands).toBe(2);
+      // The block group (first 12 digits) gets the same offers, for lots whose block has none.
+      expect(byGroup.get(cb.slice(0, 12))).toEqual(byBlock.get(cb));
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
