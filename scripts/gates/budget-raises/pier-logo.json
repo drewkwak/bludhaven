@@ -1,0 +1,10 @@
+{
+  "reason": "The Pier logo in every page header: the mark and drawn wordmark built from packages/ui brand (about 0.8 KB gzip). These five routes sat within a few tenths of a KB of their caps before it.",
+  "routes": {
+    "/places": { "js": 1, "total": 1 },
+    "/catalog": { "js": 1, "total": 1 },
+    "/changelog": { "js": 1, "total": 1 },
+    "/o/$id": { "js": 1, "total": 1 },
+    "/compare": { "js": 1, "total": 1 }
+  }
+}
