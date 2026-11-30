@@ -31,6 +31,8 @@ const DOTS = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 /** pending: keeps the key's line while its data loads, unseen. */
 export type LegendKey = { kind: "set" | "gray" | "rings" | "outline" | "lines" | "hatch"; label: string; pending?: boolean };
 
+const PLAIN: Record<string, string> = { tract: "census tract", ZIP: "ZIP code" };
+
 export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, neutralText, eventFrame, paint, encoding, simple = false, stack }: {
   /** Stacked measures on one map, in chip order: what each look (color, dots, outline) means. */
   stack?: { no: number; text: string; color: string }[];
@@ -172,8 +174,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
-              : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
-              : `Count per ${per}, ${eventFrame.period}${simple ? ". Lighter is more" : '. Add "rent" to your question to see rent with it'}`}
+              : hex ? `How many in each ${hex.width} m square, ${eventFrame.period}. Lighter is more. The squares are all one size, so a big ${per} doesn't look busy just for being big`
+              : `How many in each ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
           </span>
         </div>
         {dots ? null : <div {...stylex.props(s.ramp)}>

@@ -591,8 +591,9 @@ export const Stage = forwardRef<StageApi, {
         // panel and chips are about them, not the rent under them; off goes back to rent.
         <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
-          {...stylex.props(s.modeBtn, s.liveBtn, !!cap && s.liveBtnUnder, liveLayer && s.modeOn)}>
-          ◎ Live cameras
+          aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, !!cap && s.liveBtnUnder, liveLayer && s.modeOn)}>
+          {/* On a phone the map is short: the button says "Live" and covers less of it. */}
+          ◎ Live<span {...stylex.props(s.liveMore)}> cameras</span>
         </button>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
@@ -746,6 +747,7 @@ const s = stylex.create({
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
+  liveMore: { display: { default: "inline", [media.phone]: "none" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
