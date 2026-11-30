@@ -156,8 +156,7 @@ jobs:
     needs: [points, owners]
     if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
     runs-on: ubuntu-24.04
-    # Businesses by name (~18 min) plus the indexes (31-48 min) went past 60 on Nov 30, so the
-    # findings, standouts, releases and alpr steps never ran.
+    # index:around alone ran past 39 minutes on Nov 30 and the job was cut off at 60.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -187,12 +186,14 @@ jobs:
         # ADR 0024: restaurants and DCWP businesses, for ⌘K and /biz pages. Whole pulls, small.
         if: ${{ !cancelled() }}
         run: bun pipeline sets:businesses
+      - name: Landlord records
+        # How each landlord network's record ranks, and its worst building (ADR 0015). First and on
+        # its own: on Nov 30 it never ran, because index:around used the job's whole hour.
+        if: ${{ !cancelled() }}
+        run: bun pipeline index:landlords
       - name: Indexes
-        # Rebuilt from what is published: what each area holds and how it ranks (profiles), and
-        # how each landlord network's record ranks.
-        run: |
-          bun pipeline index:around
-          bun pipeline index:landlords
+        # Rebuilt from what is published: what each area holds and how it ranks (profiles).
+        run: bun pipeline index:around
       - name: Findings
         # ADR 0014: the nightly scan over the monthly panel. Findings someone approved in
         # packages/pipeline/src/discover/approved.json publish; the rest wait in review.

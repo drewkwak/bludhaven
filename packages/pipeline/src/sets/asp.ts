@@ -8,7 +8,18 @@
 // position (about 5%) are left out; a side with none at all can't be placed and is counted instead.
 import { mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { aspTileKey, aspTileOf, type AspIndex, type AspRule, type AspSide, type AspTile } from "@bludhaven/schema/asp";
+import {
+  aspTileKey,
+  aspTileOf,
+  cornerKey,
+  cornerShard,
+  ASP_CORNER_SHARDS,
+  type AspCorners,
+  type AspIndex,
+  type AspRule,
+  type AspSide,
+  type AspTile,
+} from "@bludhaven/schema/asp";
 import { config, paths } from "../config";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
@@ -195,6 +206,43 @@ export function sidesOf(rows: readonly SignRow[]) {
   return { sides, signs, faces: faces.size, unplaced: faces.size - placedFaces.size, unread };
 }
 
+/** How far from its cross street a sign may stand and still mark the corner, feet. */
+const CORNER_FT = 120;
+
+/**
+ * Where each pair of streets meets, from the signs nearest a block side's "from" cross street: the
+ * average of those signs per borough. "1 AVENUE" and "FIRST AVENUE" are one street (streetKey).
+ */
+export function cornersOf(rows: readonly SignRow[]): AspCorners[] {
+  const near = new Map<string, { d: number; lon: number; lat: number }>();
+  for (const r of rows) {
+    const d = Number(r.distance_from_intersection);
+    const x = Number(r.sign_x_coord);
+    const y = Number(r.sign_y_coord);
+    if (!(d >= 0 && d <= CORNER_FT) || !(x > 900_000 && y > 100_000) || !r.from_street?.trim()) continue;
+    const face = [r.borough, street(r.on_street), street(r.from_street), r.side_of_street].join("|");
+    const had = near.get(face);
+    if (had && had.d <= d) continue;
+    const [lon, lat] = stateplaneToLonLat(x, y);
+    near.set(face, { d, lon, lat });
+  }
+  const sum = new Map<string, Map<number, [number, number, number]>>();
+  for (const [face, p] of near) {
+    const [boro, on, from] = face.split("|") as [string, string, string];
+    const b = BORO[boro.toLowerCase()] ?? 0;
+    if (!b) continue;
+    const k = cornerKey(on, from);
+    const per = sum.get(k) ?? new Map<number, [number, number, number]>();
+    sum.set(k, per);
+    const a = per.get(b) ?? [0, 0, 0];
+    per.set(b, [a[0] + p.lon, a[1] + p.lat, a[2] + 1]);
+  }
+  const shards: AspCorners[] = Array.from({ length: ASP_CORNER_SHARDS }, () => ({}));
+  for (const [k, per] of [...sum].sort((a, b) => a[0].localeCompare(b[0])))
+    shards[cornerShard(k)]![k] = [...per].map(([b, [lon, lat, n]]) => [b, round5(lon / n), round5(lat / n)]);
+  return shards;
+}
+
 /** Minimal CSV reader for Socrata's export (quoted fields, doubled quotes, no newlines in cells). */
 export function* csvRows(text: string): Generator<Record<string, string>> {
   const lines = text.split(/\r?\n/);
@@ -272,7 +320,8 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
     tiles.set(k, [...(tiles.get(k) ?? []), s]);
   }
   const store = openStore();
-  const set = createHash("sha256").update(JSON.stringify(sides)).digest("hex").slice(0, 8);
+  // v2: the folder also holds the corners.
+  const set = createHash("sha256").update(`v2${JSON.stringify(sides)}`).digest("hex").slice(0, 8);
   const base = `asp/${set}/`;
   const list = [...tiles];
   await Promise.all(
@@ -291,6 +340,10 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
     unread: [...unread].sort((a, b) => b[1] - a[1]).slice(0, 50),
   };
   await store.put(`${PUB}${base}index.json`, JSON.stringify(index), "application/json");
+  const corners = cornersOf(rows);
+  await Promise.all(
+    corners.map((c, i) => store.put(`${PUB}${base}corners/${i}.json`, JSON.stringify(c), "application/json")),
+  );
   const rootBody = await store.get(PUB + "manifest.json");
   const root = (rootBody ? JSON.parse(new TextDecoder().decode(rootBody)) : { datasets: {} }) as {
     datasets: Record<string, unknown>;
@@ -304,7 +357,7 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, tiles: `${base}tiles/` },
+    files: { index: `${base}index.json`, tiles: `${base}tiles/`, corners: `${base}corners/` },
     headline: { ...headline, tiles: tiles.size },
     changes: {
       kind: "publish",
