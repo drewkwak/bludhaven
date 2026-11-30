@@ -51,3 +51,21 @@ export function asksAboutAddress(text: string): boolean {
  */
 const NAMED_RE = /\b(?:is|are)\s+(\d+[a-z]?(?:-\d+)?\s+[a-z][a-z' .-]{1,40}?)\s*,?\s+(?:a|an)\s+(?:good|bad|decent|ok|okay|safe|nice|well[- ]run|reasonable)\s+(?:building|apartment|apt|place|landlord)\b/i;
 export const namedBuilding = (text: string): string | undefined => NAMED_RE.exec(text)?.[1]?.trim();
+
+/** Words after a number that make it a count, a time or a measure, not a house number. */
+const NOT_STREET = /^(?:am|pm|a\.m|p\.m|minutes?|mins?|hours?|hrs?|blocks?|miles?|mi|km|feet|ft|meters?|metres?|m|years?|yrs?|months?|weeks?|days?|people|units?|homes?|apartments?|restaurants?|stores?|shops?|percent|the|of|and|or|to|in|that|which|who|with)\b/i;
+/** "near 444 Lexington", "at 1 Wall": a house number and a street name with no suffix, after a word of place. */
+const NEAR_RE = /\b(?:near|at|by|around|outside|on|close to)\s+(\d+[A-Za-z]?(?:-\d+)?\s+[A-Za-z][A-Za-z0-9'.-]*(?:\s+[A-Z][A-Za-z0-9'.-]*)?)/g;
+
+/**
+ * The one address a question is asked at: a full address ("444 Lexington Ave"), else a number and a
+ * street name after "near", "at" or "by" ("near 444 Lexington"). The address points decide whether
+ * it is one, so a loose read here costs only a lookup that finds nothing.
+ */
+export function addressAt(q: string): string | undefined {
+  const full = addressesIn(q, 2);
+  if (full.length) return full.length === 1 ? full[0] : undefined;
+  const loose = [...q.matchAll(NEAR_RE)].map((m) => m[1]!.replace(/\s+/g, " ").trim())
+    .filter((a) => !/^(19|20)\d\d\s/.test(a) && !/^311\s/.test(a) && !NOT_STREET.test(a.replace(/^\S+\s+/, "")));
+  return loose.length === 1 ? loose[0] : undefined;
+}

@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
+
+- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+  restaurants around that address, not the whole city. Any list that would default to the city
+  (restaurants, plate readers) now keeps the one address the question names, as its census tract,
+  the same place a picked address selects (QA-192).
+
 ## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
 
 - "Smoke shops in Bed-Stuy", "vape shops in Astoria" or "laundromats" open the licensed
