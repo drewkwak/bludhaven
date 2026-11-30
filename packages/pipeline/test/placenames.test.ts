@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { lpcPlaces, mergePlaces, norm, poiPlaces, titleCase } from "../src/sets/placenames";
+import {
+  EXTRA_PLACES,
+  lpcPlaces,
+  mergePlaces,
+  norm,
+  parkPlaces,
+  poiPlaces,
+  sharedWords,
+  titleCase,
+} from "../src/sets/placenames";
 
 const pt = (x: number, y: number) => ({ type: "Point", coordinates: [x, y] });
 
@@ -70,4 +79,98 @@ test("an LPC landmark and the same place in CommonPlace are one place; short nam
     },
   ]);
   expect(unmatched).toContain("JFK AIRPORT");
+});
+
+test("a complex with no parent row is named by the words its buildings share", () => {
+  expect(sharedWords(["PETER COOPER VILLAGE 1 PCV", "PETER COOPER VILLAGE 2 PCV"])).toBe("PETER COOPER VILLAGE");
+  expect(sharedWords(["PS 12 ANNEX", "PS 12 MAIN"])).toBeNull();
+  const got = poiPlaces(
+    [
+      {
+        name: "PETER COOPER VILLAGE 1 PCV",
+        type: "1",
+        saf: "X",
+        complex: "77",
+        bin: "1000003",
+        geom: pt(-73.978, 40.735),
+      },
+      {
+        name: "PETER COOPER VILLAGE 2 PCV",
+        type: "1",
+        saf: "X",
+        complex: "77",
+        bin: "1000004",
+        geom: pt(-73.976, 40.737),
+      },
+    ],
+    new Map([
+      ["1000003", "1009780001"],
+      ["1000004", "1009780002"],
+    ]),
+  );
+  expect(got).toEqual([
+    {
+      n: "Peter Cooper Village",
+      k: "residential",
+      x: -73.977,
+      y: 40.736,
+      lots: ["1009780001", "1009780002"],
+      s: "poi",
+    },
+  ]);
+});
+
+test("a park of an acre or more is a place at its box's center, and wins over CommonPlace's point for it", () => {
+  const parks = parkPlaces([
+    {
+      name: "PROSPECT PARK",
+      acres: "526",
+      geom: {
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [
+              [-73.98, 40.65],
+              [-73.96, 40.65],
+              [-73.96, 40.67],
+              [-73.98, 40.67],
+            ],
+          ],
+        ],
+      },
+    },
+    {
+      name: "TINY TRIANGLE",
+      acres: "0.1",
+      geom: {
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [
+              [-73.9, 40.7],
+              [-73.9, 40.7],
+            ],
+          ],
+        ],
+      },
+    },
+  ]);
+  expect(parks).toEqual([
+    { n: "Prospect Park", k: "park", x: -73.97, y: 40.66, bb: [-73.98, 40.65, -73.96, 40.67], s: "parks" },
+  ]);
+  const poi = [{ n: "Prospect Park", k: "recreation", x: -73.9695, y: 40.6605, s: "poi" as const }];
+  const { places } = mergePlaces([], poi, parks);
+  expect(places).toHaveLength(1);
+  expect(places[0]!.s).toBe("parks");
+});
+
+test("the same name far apart stays two places; the World Trade Center is listed by hand", () => {
+  const poi = [
+    { n: "PS 1", k: "school", x: -73.99, y: 40.71, s: "poi" as const },
+    { n: "PS 1", k: "school", x: -73.9, y: 40.8, s: "poi" as const },
+  ];
+  const { places, unmatched } = mergePlaces([], poi, [], EXTRA_PLACES);
+  expect(places.filter((p) => p.n === "PS 1")).toHaveLength(2);
+  expect(places.find((p) => p.n === "One World Trade Center")?.a).toBeDefined();
+  expect(unmatched).not.toContain("WORLD TRADE CENTER");
 });

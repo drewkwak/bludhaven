@@ -5,7 +5,9 @@
 //   - LPC's individual landmarks, by their designated name, on their lot;
 //   - a short list of everyday short names (JFK, Stuy Town), each tied to an official name above.
 //
-// One file, index.json: { v, as_of, kinds, places: [{ n, k, x, y, b?, lots?, a?, s }] }. Read lazily
+//   - NYC Parks' properties of an acre or more, by sign name, with their bounding box;
+//   - two places no list carries under their everyday name (the World Trade Center).
+// One file, index.json: { v, as_of, kinds, places: [{ n, k, x, y, b?, lots?, bb?, a?, s }] }. Read lazily
 // by the app when a typed phrase isn't an address. No people's names: places only.
 import { Duck, q } from "../duck";
 import { log } from "../log";
@@ -17,6 +19,7 @@ import { pull, str, type Want } from "./projects";
 export const PLACE_SOURCES = {
   poi: { id: "t95h-5fsr", name: "CommonPlace (Points of Interest)" },
   lpc: { id: "gpmc-yuvp", name: "Individual Landmark and Historic District Building Database" },
+  parks: { id: "enfh-gkve", name: "Parks Properties" },
 } as const;
 
 const POI_WANT: Want = {
@@ -27,18 +30,22 @@ const POI_WANT: Want = {
   complex: ["complexid"],
   geom: ["the_geom"],
 };
+const PARKS_WANT: Want = { name: ["signname", "name311"], acres: ["acres"], geom: ["multipolygon", "the_geom"] };
+/** Parks this size or more are named places of their own; smaller ones come from CommonPlace when it has them. */
+export const PARK_MIN_ACRES = 1;
 const LPC_WANT: Want = { bbl: ["bbl"], lm: ["lm_new", "lm_orig"], build: ["build_nme"], dist: ["hist_dist"] };
 
 /** CommonPlace facility_type codes whose meaning is clear from their rows; others read as "place". */
 export const KINDS: Record<string, string> = {
   "1": "residential",
   "2": "school",
-  "4": "park",
+  "4": "recreation",
   "6": "transportation",
   "7": "business",
   "8": "government",
   "13": "landmark",
   lpc: "landmark",
+  parks: "park",
 };
 
 /**
@@ -50,12 +57,21 @@ export const ALIASES: Record<string, string[]> = {
   "LAGUARDIA AIRPORT": ["LGA", "La Guardia Airport", "La Guardia"],
   "STUYVESANT TOWN": ["Stuy Town", "Stuytown"],
   "GRAND CENTRAL TERMINAL": ["Grand Central", "Grand Central Station"],
-  "PENNSYLVANIA STATION": ["Penn Station"],
+  "PENN STATION": ["Pennsylvania Station"],
   "MADISON SQUARE GARDEN": ["MSG", "The Garden"],
   "METROPOLITAN MUSEUM OF ART": ["The Met", "Met Museum"],
   "WORLD TRADE CENTER": ["WTC"],
   "ONE WORLD TRADE CENTER": ["Freedom Tower", "1 WTC"],
 };
+
+/**
+ * Places the city's lists don't carry under their everyday name, with a point read off the map. Kept
+ * short: anything a source has belongs to the source.
+ */
+export const EXTRA_PLACES: Place[] = [
+  { n: "World Trade Center", k: "landmark", x: -74.0123, y: 40.7115, s: "manual" },
+  { n: "One World Trade Center", k: "landmark", x: -74.0134, y: 40.7127, s: "manual" },
+];
 
 /** Upper case, single spaces, no punctuation, no leading "THE": the key names are matched on. */
 export const norm = (s: string) =>
@@ -122,8 +138,10 @@ export interface Place {
   lots?: string[];
   /** Short names people use for it. */
   a?: string[];
-  /** Source: poi or lpc. */
-  s: "poi" | "lpc";
+  /** A park's bounding box [west, south, east, north]. */
+  bb?: [number, number, number, number];
+  /** Source: poi, lpc, parks or manual. */
+  s: "poi" | "lpc" | "parks" | "manual";
 }
 
 type Row = Record<string, unknown>;
@@ -146,6 +164,31 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
     members.set(cx, m);
   }
   const out: Place[] = [];
+  // A complex with buildings but no parent row (Peter Cooper Village): its name is the words its
+  // members' names share, when that is two words or more and not just numbers.
+  const parents = new Set(
+    rows.filter((r) => str(r.saf).trim().toUpperCase() === "G").map((r) => str(r.complex).trim()),
+  );
+  const orphans = new Map<string, Row[]>();
+  for (const r of rows) {
+    const cx = str(r.complex).trim();
+    if (!cx || parents.has(cx) || str(r.saf).trim().toUpperCase() !== "X") continue;
+    orphans.set(cx, [...(orphans.get(cx) ?? []), r]);
+  }
+  for (const [cx, ms] of orphans) {
+    const name = sharedWords(ms.map((r) => str(r.name)));
+    const pts = ms.map((r) => point(r.geom)).filter((p): p is [number, number] => !!p);
+    if (!name || ms.length < 2 || !pts.length) continue;
+    const lots = [...(members.get(cx) ?? [])].sort();
+    out.push({
+      n: titleCase(name),
+      k: KINDS[str(ms[0]!.type).trim()] ?? "place",
+      x: round(pts.reduce((a, p) => a + p[0], 0) / pts.length),
+      y: round(pts.reduce((a, p) => a + p[1], 0) / pts.length),
+      ...(lots.length === 1 ? { b: lots[0] } : lots.length ? { lots: lots.slice(0, 200) } : {}),
+      s: "poi",
+    });
+  }
   for (const r of rows) {
     const name = str(r.name).trim();
     const p = point(r.geom);
@@ -161,6 +204,47 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
       ...(b ? { b } : {}),
       ...(lots.length > 1 || (lots.length === 1 && lots[0] !== b) ? { lots: lots.slice(0, 200) } : {}),
       s: "poi",
+    });
+  }
+  return out;
+}
+
+/** The leading words every name shares ("PETER COOPER VILLAGE 1 ..." -> "PETER COOPER VILLAGE"), or null when under two words or only numbers. */
+export function sharedWords(names: string[]) {
+  const ws = names.map((n) => n.toUpperCase().replace(/\s+/g, " ").trim().split(" "));
+  const out: string[] = [];
+  for (let i = 0; ws.every((w) => w[i] !== undefined && w[i] === ws[0]![i]); i++) out.push(ws[0]![i]!);
+  while (out.length && /\d/.test(out.at(-1)!)) out.pop();
+  return out.length >= 2 && out.some((w) => /[A-Z]{2}/.test(w)) ? out.join(" ") : null;
+}
+
+/** Parks Properties: each park of PARK_MIN_ACRES or more by its sign name, at its bounding box's center. */
+export function parkPlaces(rows: Row[]): Place[] {
+  const out: Place[] = [];
+  for (const r of rows) {
+    const name = str(r.name).trim();
+    if (!name || !(Number(r.acres) >= PARK_MIN_ACRES)) continue;
+    let w = Infinity,
+      so = Infinity,
+      e = -Infinity,
+      no = -Infinity;
+    const walk = (c: unknown): void => {
+      if (Array.isArray(c) && typeof c[0] === "number" && typeof c[1] === "number") {
+        w = Math.min(w, c[0]);
+        e = Math.max(e, c[0]);
+        so = Math.min(so, c[1]);
+        no = Math.max(no, c[1]);
+      } else if (Array.isArray(c)) for (const x of c) walk(x);
+    };
+    walk((r.geom as { coordinates?: unknown } | null)?.coordinates);
+    if (!Number.isFinite(w)) continue;
+    out.push({
+      n: titleCase(name),
+      k: "park",
+      x: round((w + e) / 2),
+      y: round((so + no) / 2),
+      bb: [round(w), round(so), round(e), round(no)],
+      s: "parks",
     });
   }
   return out;
@@ -182,17 +266,36 @@ export function lpcPlaces(rows: Row[], points: Map<string, [number, number]>): P
   return out;
 }
 
-/** One list: an LPC landmark and a point of interest with the same name on the same lot are one place (LPC's name). Aliases attach. */
-export function mergePlaces(lpc: Place[], poi: Place[]) {
-  const key = (p: Place) => `${norm(p.n)}|${p.b ?? `${p.x},${p.y}`}`;
-  const byKey = new Map<string, Place>();
-  for (const p of [...lpc, ...poi]) {
-    const k = key(p);
-    const had = byKey.get(k);
-    if (!had) byKey.set(k, { ...p });
-    else if (p.lots && !had.lots) had.lots = p.lots;
+/** Places this close (degrees, about 300 m) with the same name and kind family are one place. */
+const NEAR = 0.003;
+const family = (k: string) => (k === "park" || k === "recreation" ? "park" : k);
+
+/**
+ * One list. The same name on the same lot, or the same name and kind family within NEAR, is one place:
+ * the first source wins (manual, LPC, parks, then CommonPlace), keeping any lots, box or lot the others had.
+ * Short names attach to the official name.
+ */
+export function mergePlaces(lpc: Place[], poi: Place[], parks: Place[] = [], extra: Place[] = []) {
+  const kept: Place[] = [];
+  const byName = new Map<string, Place[]>();
+  for (const p of [...extra, ...lpc, ...parks, ...poi]) {
+    const k = norm(p.n);
+    const same = (byName.get(k) ?? []).find(
+      (h) =>
+        (h.b && p.b && h.b === p.b) ||
+        (family(h.k) === family(p.k) && Math.abs(h.x - p.x) < NEAR && Math.abs(h.y - p.y) < NEAR),
+    );
+    if (same) {
+      if (p.lots && !same.lots) same.lots = p.lots;
+      if (p.b && !same.b) same.b = p.b;
+      if (p.bb && !same.bb) same.bb = p.bb;
+      continue;
+    }
+    const c = { ...p };
+    kept.push(c);
+    byName.set(k, [...(byName.get(k) ?? []), c]);
   }
-  const places = [...byKey.values()].sort((a, b) => a.n.localeCompare(b.n) || a.x - b.x);
+  const places = kept.sort((a, b) => a.n.localeCompare(b.n) || a.x - b.x);
   const unmatched: string[] = [];
   for (const [official, short] of Object.entries(ALIASES)) {
     const hits = places.filter((p) => norm(p.n) === official);
@@ -205,6 +308,7 @@ export function mergePlaces(lpc: Place[], poi: Place[]) {
 export const PLACE_EXPECT: Expectations = {
   places: { range: [10_000, 30_000], why: "CommonPlace lists about 15,000 named places outside complex members" },
   landmarks: { range: [900, 2_500], why: "LPC has designated about 1,450 individual landmarks" },
+  parks: { range: [500, 2_500], why: "NYC Parks has about 1,000 properties of an acre or more" },
   aliased: { range: [5, 40], why: "the short-name list's official names, most of which CommonPlace or LPC carry" },
 };
 
@@ -222,11 +326,22 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
 
   const poi = await pull(PLACE_SOURCES.poi.id, POI_WANT, (c) => `${c.name} IS NOT NULL`);
   const lpc = await pull(PLACE_SOURCES.lpc.id, LPC_WANT, (c) => `${c.bbl} IS NOT NULL`);
-  const { places, unmatched } = mergePlaces(lpcPlaces(lpc.rows, points), poiPlaces(poi.rows, bins));
+  const parks = await pull(
+    PLACE_SOURCES.parks.id,
+    PARKS_WANT,
+    (c) => `${c.name} IS NOT NULL AND ${c.acres} >= ${PARK_MIN_ACRES}`,
+  );
+  const { places, unmatched } = mergePlaces(
+    lpcPlaces(lpc.rows, points),
+    poiPlaces(poi.rows, bins),
+    parkPlaces(parks.rows),
+    EXTRA_PLACES,
+  );
   if (unmatched.length) log(`placenames: short names with no official name this build: ${unmatched.join(", ")}`);
   const headline = {
     places: places.length,
     landmarks: places.filter((p) => p.s === "lpc").length,
+    parks: places.filter((p) => p.s === "parks").length,
     with_lot: places.filter((p) => p.b).length,
     complexes: places.filter((p) => p.lots).length,
     aliased: places.filter((p) => p.a).length,
@@ -236,7 +351,11 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
 
   const index = {
     v: 1,
-    as_of: { [PLACE_SOURCES.poi.id]: poi.stamp, [PLACE_SOURCES.lpc.id]: lpc.stamp },
+    as_of: {
+      [PLACE_SOURCES.poi.id]: poi.stamp,
+      [PLACE_SOURCES.lpc.id]: lpc.stamp,
+      [PLACE_SOURCES.parks.id]: parks.stamp,
+    },
     sources: PLACE_SOURCES,
     kinds: KINDS,
     fields: {
@@ -247,7 +366,8 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
       b: "its own tax lot",
       lots: "a complex's member lots",
       a: "short names",
-      s: "poi | lpc",
+      bb: "a park's bounding box [west, south, east, north]",
+      s: "poi | lpc | parks | manual",
     },
     places,
   };
@@ -261,7 +381,11 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
   const v = await publishDataset(store, {
     dataset: "placenames",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: { [PLACE_SOURCES.poi.id]: poi.stamp, [PLACE_SOURCES.lpc.id]: lpc.stamp },
+    source_updated_at: {
+      [PLACE_SOURCES.poi.id]: poi.stamp,
+      [PLACE_SOURCES.lpc.id]: lpc.stamp,
+      [PLACE_SOURCES.parks.id]: parks.stamp,
+    },
     watermark: null,
     inputs: {
       [PLACE_SOURCES.poi.id]: `raw/projects/${PLACE_SOURCES.poi.id}`,
