@@ -26,7 +26,10 @@ test("a follow-up keeps the question before it and its place", async ({ page }) 
   await expect(before).toContainText("what sort of crimes in Bedford-Stuyvesant");
   await page.getByText("1 earlier question").click();
   // An earlier question opens again, and the thread after it goes.
-  await page.getByRole("list", { name: "Asked earlier" }).getByRole("button", { name: /is crime going up in bed stuy/ }).click();
+  await page
+    .getByRole("list", { name: "Asked earlier" })
+    .getByRole("button", { name: /is crime going up in bed stuy/ })
+    .click();
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("is crime going up in bed stuy");
   await expect(page.getByRole("list", { name: "Asked before" })).toHaveCount(0);
 });
