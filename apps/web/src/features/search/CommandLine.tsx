@@ -288,7 +288,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
-    if (!p.place && !p.compare) {
+    // A name the place-name index knows in full ("Empire State Building") is that place, never a business
+    // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor; QA-233).
+    const placeNamed = !p.place && !p.compare && places
+      ? await import("../../lib/namedPlaces").then(async (names) => { const idx = await names.loadNames(boot); return !!idx && !names.withoutNames(text, idx).replace(/[^a-z0-9]+/gi, ""); }).catch(() => false)
+      : false;
+    if (!p.place && !p.compare && !placeNamed) {
       const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
       if (biz && "id" in biz) return openBiz(biz.id);
       // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
