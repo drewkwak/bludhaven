@@ -9,7 +9,7 @@ on:
       origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
       runs: { description: Runs per page, required: false, default: "3" }
   pull_request:
-    paths: [scripts/perf/phone.ts, .github/workflows/phone-vitals.yml]
+    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, .github/workflows/phone-vitals.yml]
 concurrency: { group: "phone-vitals-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
@@ -18,7 +18,7 @@ jobs:
     # Staging's hostname (CUSTOM_DOMAIN) lives in its environment; nothing here deploys.
     environment: { name: staging, deployment: false }
     container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update -qq && apt-get install -y -qq unzip >/dev/null
@@ -36,7 +36,11 @@ jobs:
           url=${ORIGIN:-${main:+https://${main#https://}}}
           if [ -z "$url" ]; then echo "::error::No origin: pass one, or set CUSTOM_DOMAIN"; exit 1; fi
           mkdir -p phone
+          echo "URL=${url%/}" >> "$GITHUB_ENV"
           bun scripts/perf/phone.ts "${url%/}" --runs "$RUNS"
+      - name: Lighthouse scores and console errors
+        if: always() && env.URL != ''
+        run: bun scripts/perf/audit.ts "$URL"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-vitals, path: phone/, retention-days: 7 }
