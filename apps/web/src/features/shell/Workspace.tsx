@@ -687,9 +687,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
-  // On a phone a simple answer opens with its sheet up, so the answer is the first thing read (QA-86).
+  // Any other answer opens half up on a phone: its first lines read above the fold and the map it
+  // drew stays in view (QA-171). Before, a simple answer opened full and covered its own map.
   useEffect(() => {
-    if (search.simple && matchMedia("(max-width: 899.98px)").matches) setSheetFull(true);
+    if (search.simple && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
