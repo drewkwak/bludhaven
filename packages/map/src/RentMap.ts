@@ -864,7 +864,11 @@ export class RentMap {
 
   /** Frame a box. Pointer-triggered moves fly; keyboard and reduced motion jump. */
   fitBox(b: [number, number, number, number]) {
-    const o = { padding: 48, pitch: this.relief ? 42 : 0, bearing: this.relief ? -20 : 0, maxZoom: 14.5 };
+    // A short map (a phone with the legend under it) gets a smaller margin: 48 px on each side of a
+    // 140 px map leaves no room, and the map would not move at all.
+    const c = this.map.getContainer();
+    const padding = Math.max(8, Math.min(48, Math.floor(Math.min(c.clientWidth, c.clientHeight) * 0.12)));
+    const o = { padding, pitch: this.relief ? 42 : 0, bearing: this.relief ? -20 : 0, maxZoom: 14.5 };
     if (this.o.reducedMotion || this.keyboard || !this.booted) this.map.fitBounds(b, { ...o, duration: 0 });
     else this.map.fitBounds(b, { ...o, duration: MOTION_MS.place, easing: EASE_IN_OUT });
   }
