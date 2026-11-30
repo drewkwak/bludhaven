@@ -457,7 +457,7 @@ const headers = (): Record<string, string> =>
   config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
 async function getJson<T>(u: URL): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(600_000) }).catch((e) => e as Error);
+    const res = await fetch(u, { headers: headers(), signal: AbortSignal.timeout(180_000) }).catch((e) => e as Error);
     if (!(res instanceof Error) && res.ok) return (await res.json()) as T;
     if (attempt >= 4) throw new Error(`${String(u).slice(0, 200)}: ${res instanceof Error ? res.message : res.status}`);
     await Bun.sleep(3000 * 2 ** attempt);
@@ -645,12 +645,28 @@ export async function buildSubway() {
   while (endDay.getUTCDay() !== 1) endDay.setUTCDate(endDay.getUTCDate() - 1);
   const to = endDay.toISOString().slice(0, 10);
   const from = daysBack(to, RIDERSHIP_WEEKS * 7);
-  const rd = await soql(src.ridership.id, {
-    $select:
-      "station_complex_id, date_extract_dow(transit_timestamp) AS dow, date_extract_hh(transit_timestamp) AS hh, sum(ridership) AS n",
-    $where: `transit_mode = 'subway' AND transit_timestamp >= '${from}T00:00:00' AND transit_timestamp < '${to}T00:00:00'`,
-    $group: "station_complex_id, dow, hh",
-  });
+  // One query a day: a whole window grouped at once times out on the portal (48 million rows).
+  const days = Array.from({ length: RIDERSHIP_WEEKS * 7 }, (_, i) => daysBack(to, RIDERSHIP_WEEKS * 7 - i));
+  const rdRows: Row[] = [];
+  let rdStamp = "";
+  for (let i = 0; i < days.length; i += 4) {
+    const batch = await Promise.all(
+      days.slice(i, i + 4).map(async (day) => {
+        const r = await soql(src.ridership.id, {
+          $select: "station_complex_id, date_extract_hh(transit_timestamp) AS hh, sum(ridership) AS n",
+          $where: `transit_mode = 'subway' AND transit_timestamp >= '${day}T00:00:00' AND transit_timestamp < '${daysBack(day, -1)}T00:00:00'`,
+          $group: "station_complex_id, hh",
+        });
+        const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+        return { rows: r.rows.map((x) => ({ ...x, dow })), stamp: r.stamp };
+      }),
+    );
+    for (const b of batch) {
+      rdRows.push(...b.rows);
+      rdStamp = b.stamp;
+    }
+  }
+  const rd = { rows: rdRows, stamp: rdStamp };
   const crowd = crowding(rd.rows, RIDERSHIP_WEEKS * 5, RIDERSHIP_WEEKS * 2);
   let riders = 0,
     rdMatched = 0;
