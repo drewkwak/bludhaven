@@ -13,6 +13,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   york"), it says so plainly and your words stay in the box; the closest question it can answer is
   offered as the first suggestion, not run in its place (QA-173, QA-174).
 - "Smoke shops in Bed-Stuy" reaches business licenses again, not cannabis dispensaries (QA-166).
+- "Why is Sunnyside so expensive?" gets its explanation: the reply had too small a budget and came
+  back empty, so the question fell through to a plain rent map.
 
 ## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
 
