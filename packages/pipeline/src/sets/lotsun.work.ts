@@ -7,13 +7,12 @@ import { lotSunCells, lotSunOf } from "../../../../apps/web/src/features/dossier
 import { openStore, PUB } from "../publish/publish";
 
 export type WorkIn =
-  { t: "init"; lotsDir: string; cellsDir: string; days: LotSunDays } | { t: "blocks"; names: string[] };
+  { t: "init"; lotsDir: string; cellsDir: string; days: LotSunDays } | { t: "blocks"; names: string[] } | { t: "stop" };
 export type WorkOut = { t: "block"; name: string; lots: Record<string, LotSun>; none: number } | { t: "done" };
 
 /** Cells kept in memory per worker: about the city's busiest few square kilometres. */
 const KEEP = 1500;
 
-declare const self: Worker;
 const store = openStore();
 let init: Extract<WorkIn, { t: "init" }> | null = null;
 const cells = new Map<string, Promise<FootCell | null>>();
@@ -35,12 +34,14 @@ const cell = (ix: number, iy: number) => {
 const some = async (ks: [number, number][]) =>
   (await Promise.all(ks.map((k) => cell(...k)))).filter((c): c is FootCell => !!c);
 
-self.onmessage = async (e: MessageEvent<WorkIn>) => {
-  const m = e.data;
+const send = (m: WorkOut) => process.send!(m);
+
+process.on("message", async (m: WorkIn) => {
   if (m.t === "init") {
     init = m;
     return;
   }
+  if (m.t === "stop") process.exit(0);
   for (const name of m.names) {
     const raw = await store.get(`${PUB}${init!.lotsDir}${name}`);
     const block = raw ? (JSON.parse(dec.decode(raw)) as BlockFile) : null;
@@ -58,7 +59,7 @@ self.onmessage = async (e: MessageEvent<WorkIn>) => {
       if (x) lots[bbl] = x;
       else none++;
     }
-    self.postMessage({ t: "block", name, lots, none } satisfies WorkOut);
+    send({ t: "block", name, lots, none } satisfies WorkOut);
   }
-  self.postMessage({ t: "done" } satisfies WorkOut);
-};
+  send({ t: "done" } satisfies WorkOut);
+});
