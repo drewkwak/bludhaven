@@ -14,6 +14,7 @@ import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
+import { shareText } from "./stand";
 import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
@@ -26,6 +27,8 @@ const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
 const OFS = { tract: "tracts", nta: "neighborhoods", zip: "ZIP codes" } as const;
+/** Activity, not trouble: many sales or permits aren't a warning, so they aren't drawn as one. */
+const NEUTRAL = new Set(["sales", "dob"]);
 const GROUP: Record<string, string> = {
   hpd: "Housing code", hpdcomplaints: "Housing code", litigations: "Housing code", evictions: "Housing code",
   dobviol: "Buildings", ecb: "Buildings", dob: "Buildings", sales: "Ownership", "311x": "Street", nypd: "Street", collisions: "Street",
@@ -62,7 +65,11 @@ export function PlacePage({ v }: { v: PlaceView }) {
   // quote rent change over the same span (QA-51); a neighborhood's estimates start later.
   const base = pts.find((p) => p.year === 2010) ?? pts.find((p) => p.year === 2014) ?? pts.find((p) => p.year >= 2010);
   const ch = latest && base && base !== latest ? rentChange(base, latest) : null;
-  const above = lanes.filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total);
+  // Largest first, in the lede and the glance alike (the lede took the first three in group order and
+  // left out Midtown's 7.5× crime complaints, place audit cause C).
+  const above = lanes
+    .filter((l) => l.recent != null && l.total != null && l.total > 0 && l.recent >= 2 * l.total)
+    .sort((a, b) => b.recent! / b.total! - a.recent! / a.total!);
 
   const lede = (
     <>
@@ -86,16 +93,16 @@ export function PlacePage({ v }: { v: PlaceView }) {
   const glance: CardRow[] = [];
   const am = v.rent?.stand?.amount, cm = v.rent?.stand?.change;
   if (latest) glance.push({ q: "Median rent", a: <>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</>,
-    sub: am ? `Higher than ${Math.round(am.pct)}% of ${count(am.of)} ${OFS[v.kind]}` : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
+    sub: am ? (latest.top ? `At the census cap, tied with the other top ${OFS[v.kind]}` : shareText(am.pct, am.of, OFS[v.kind])) : latest.m != null ? moeUsd(latest.m, latest.v!) : undefined });
   if (ch && base) glance.push({ q: `Since ${base.period}`, a: pct(ch.pct), dim: !ch.clear,
-    sub: !ch.clear ? "Within the margin of error" : cm ? `Faster than ${Math.round(cm.pct)}% of ${OFS[v.kind]}, after inflation` : "After inflation" });
+    sub: !ch.clear ? "Within the margin of error" : cm ? `${shareText(cm.pct, cm.of, OFS[v.kind], "Faster", "Slower")}, after inflation` : "After inflation" });
   if (v.lots) glance.push({ q: "Homes", a: count(v.lots.units), sub: `On ${count(v.lots.lots)} tax lots` });
   // The drill-down rule: a count opens the records behind it. A place's records are on the map, that
   // dataset drawn and this place selected, where the panel names the buildings behind the count.
   const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
   const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
-  for (const l of above.slice().sort((a, b) => b.recent! / b.total! - a.recent! / a.total!).slice(0, 3))
-    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: true, sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
+  for (const l of above.slice(0, 3))
+    glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: !NEUTRAL.has(l.key), sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
   const mapHref = `/?${placeParam}`;
   return (
     <Workspace

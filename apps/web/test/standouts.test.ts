@@ -7,17 +7,17 @@ const base: Standout = { m: "rodents.active", label: "Rodent inspections: active
 
 describe("worth knowing", () => {
   test("a category reads before its dataset", () => {
-    expect(measureWords("Rodent inspections: active rat signs")).toBe("active rat signs (Rodent inspections)");
+    expect(measureWords("Rodent inspections: active rat signs")).toBe("rodent inspections (active rat signs)");
     expect(measureWords("Evictions")).toBe("evictions");
-    expect(measureWords("DOB complaints: boiler")).toBe("boiler (DOB complaints)");
+    expect(measureWords("DOB complaints: boiler")).toBe("DOB complaints (boiler)");
     expect(standoutSentence({ ...base, borough: "Bronx" }, "nta")).toContain("of the Bronx's 54");
   });
   test("near the top: the rank in the borough", () => {
-    expect(standoutSentence(base, "nta")).toBe("The highest rate of active rat signs (Rodent inspections) of Brooklyn's 54 neighborhoods, 4.2 times the borough's.");
+    expect(standoutSentence(base, "nta")).toBe("The highest rate of rodent inspections (active rat signs) of Brooklyn's 54 neighborhoods, 4.2 times the borough's.");
     expect(standoutSentence({ ...base, rank: 3 }, "tract")).toContain("third highest");
   });
   test("further down: times the borough's rate and the city percentile", () => {
-    expect(standoutSentence({ ...base, rank: 9, ratio: 12.4 }, "zip")).toBe("12 times Brooklyn's rate of active rat signs (Rodent inspections), higher than 99% of ZIP codes in the city.");
+    expect(standoutSentence({ ...base, rank: 9, ratio: 12.4 }, "zip")).toBe("12 times Brooklyn's rate of rodent inspections (active rat signs), higher than 99% of ZIP codes in the city.");
   });
   test("low side", () => {
     expect(standoutSentence({ ...base, m: "trees", label: "Street trees", dir: -1, ratio: 0.25 }, "nta")).toContain("4 times below");
@@ -45,8 +45,8 @@ describe("worth knowing for a building (ADR 0020)", () => {
     expect(peerWords({ homes: [6, 19], built: [null, null] })).toBe("6 to 19 homes");
   });
   test("the sentence and its numbers", () => {
-    expect(lotStandoutSentence(lot)).toBe("The second highest rate of class C, immediately hazardous (HPD violations) of 1,840 Brooklyn buildings with 20 to 49 homes, built before 1940, 10 times theirs.");
-    expect(lotStandoutSentence({ ...lot, rank: 40, ratio: 3.1, pct: 99.6 })).toBe("3.1 times the rate of class C, immediately hazardous (HPD violations) of Brooklyn buildings with 20 to 49 homes, built before 1940, higher than 99% of the city's buildings.");
+    expect(lotStandoutSentence(lot)).toBe("The second highest rate of HPD violations (class C, immediately hazardous) of 1,840 Brooklyn buildings with 20 to 49 homes, built before 1940, 10 times theirs.");
+    expect(lotStandoutSentence({ ...lot, rank: 40, ratio: 3.1, pct: 99.6 })).toBe("3.1 times the rate of HPD violations (class C, immediately hazardous) of Brooklyn buildings with 20 to 49 homes, built before 1940, higher than 99% of the city's buildings.");
     expect(lotStandoutFacts(lot)).toBe("64 in 2025 · 3,200 per 1,000 homes, buildings like it 310");
   });
   test("what shows for one lot of a block", () => {

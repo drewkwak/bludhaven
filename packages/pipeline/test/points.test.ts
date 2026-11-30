@@ -59,3 +59,11 @@ test("category groups join raw values into one cube", () => {
   expect(m.get("Noise - Vehicle")).toEqual({ key: "noise", label: "Noise" });
   expect(m.get("Illegal Parking")!.key).toBe("other");
 });
+
+test("rodent inspections count rats found with another reason as rats found (place audit, cause F)", () => {
+  const src = POINT_SOURCES.find((s) => s.dataset === "rodents")!;
+  const m = catMapping(src, ["Passed", "Failed for Rat Activity", "Failed for Other R", "Failed for Rat Activity and Other Reason"]);
+  expect(m.get("Failed for Rat Activity")!.key).toBe("failed-for-rat-activity");
+  expect(m.get("Failed for Rat Activity and Other Reason")!.key).toBe("failed-for-rat-activity");
+  expect(m.get("Passed")!.key).toBe("passed");
+});

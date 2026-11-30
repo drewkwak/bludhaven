@@ -27,6 +27,9 @@ test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-4
   expect(placeTopicOf("does bed-stuy have rats")?.key).toBe("rats");
   expect(placeTopicOf("are there rats in astoria")?.key).toBe("rats");
   expect(placeTopicOf("restaurants with rats in bushwick")).toBeUndefined();
+  // "Rats in X" is the rats verdict, not every inspection (place audit, cause G).
+  expect(placeTopicOf("rats in mott haven")?.key).toBe("rats");
+  expect(placeTopicOf("rat inspections in mott haven")).toBeUndefined();
   expect(placeTopicOf("is bushwick expensive")?.key).toBe("rent");
   expect(placeTopicOf("how affordable is astoria?")?.key).toBe("rent");
   expect(placeTopicOf("most affordable neighborhoods")).toBeUndefined();
@@ -37,16 +40,20 @@ test("a neighborhood judgment is read; ranks, buildings and trends are not (QA-4
   expect(placeVerdictQuestion("is crime going up in bushwick")).toBeUndefined();
 });
 
-test("a rate well above the city's and in its upper third counts against the place", () => {
+test("a rate well above the typical neighborhood's and in the upper third counts against the place", () => {
   const m = readMeasure("nypd.felony", "serious crimes reported", rows, ["BK0401"])!;
   expect(m.rate).toBe(40);
+  // The typical (median) neighborhood is 20 per 1,000.
+  expect(m.city).toBe(20);
   expect(m.side).toBe("worse");
-  expect(m.pct).toBe(95);
-  expect(versusCity(m)).toMatch(/^about 2 times the city's rate of serious crimes reported$/);
-  expect(standing(m)).toBe("higher than 95% of 21 neighborhoods");
+  expect(m.pct).toBe(100);
+  expect(versusCity(m)).toMatch(/^about 2 times the typical neighborhood's rate of serious crimes reported$/);
+  expect(standing(m)).toBe("the highest of 21 neighborhoods");
+  const mid = readMeasure("nypd.felony", "serious crimes reported", rows, ["N15"])!;
+  expect(standing(mid)).toBe("higher than 75% of 20 other neighborhoods");
   const low = readMeasure("nypd.felony", "serious crimes reported", rows, ["N0"])!;
   expect(low.side).toBe("better");
-  expect(versusCity(low)).toMatch(/^under half the city's rate|^about \d+% fewer/);
+  expect(versusCity(low)).toMatch(/^under half the typical neighborhood's rate|^about \d+% fewer/);
   // A name covering two neighborhoods sums them.
   const two = readMeasure("nypd.felony", "serious crimes reported", rows, ["N0", "N1"])!;
   expect(two.n).toBe(210);
@@ -64,8 +71,12 @@ test("the call: one measure decides alone; with several, two leaning one way do"
   expect(placeCall([w, b, same])).toBe("mixed");
   expect(placeCall([b, b, same])).toBe("yes");
   expect(placeCall([same, same])).toBe("typical");
-  expect(placeReasons([w, same])).toMatch(/^about 2 times the city's rate of a per resident$/);
-  expect(placeReasons([same])).toBe("about the city's rate of c per resident");
+  expect(placeReasons([w, same])).toMatch(/^about 2 times the typical neighborhood's rate of a per resident$/);
+  expect(placeReasons([same])).toBe("about the typical neighborhood's rate of c per resident");
+  // "Mixed" needs something on each side: one worse and two the same is a "no" (St. George, cause R).
+  expect(placeCall([w, same, same])).toBe("no");
+  // Praise needs two better measures; one quiet measure is "typical".
+  expect(placeCall([b, same, same])).toBe("typical");
 });
 
 test("a place-verdict query names its topic and places", () => {
@@ -106,4 +117,29 @@ test("rent leans only when it is well off the typical neighborhood and in the ci
 test("the rats verdict says it counts inspections, which follow complaints, not rats", () => {
   expect(PLACE_TOPICS.rats!.caveat).toMatch(/inspections that found rats, not rats/);
   expect(PLACE_TOPICS.rats!.caveat).toMatch(/complain/);
+});
+
+test("place audit: ties, zeros and the typical neighborhood (causes D and E)", () => {
+  // 30 neighborhoods: 10 with no shootings, 20 with 1 to 20 per 10,000 residents.
+  const sh = [...Array(30)].map((_, i) => ({ id: `S${i}`, n: Math.max(0, i - 9), den: 10000 }));
+  const none = readMeasure("shootings", "shootings", sh, ["S0"])!;
+  expect(none.ties).toBe(9);
+  expect(versusCity(none)).toBe("no shootings");
+  expect(standing(none)).toBe("none, like 9 of 29 other neighborhoods");
+  // Never "lower than 100%": a place is not lower than itself or its ties.
+  expect(standing(none)).not.toMatch(/100%/);
+  // A rate under the pooled mean but above the median reads above typical, not "fewer than the city".
+  const sixth = readMeasure("shootings", "shootings", sh, ["S20"])!;
+  expect(sixth.ratio).toBeGreaterThan(1);
+  expect(standing(sixth)).toMatch(/^higher than/);
+  // A typical neighborhood with none: no ratio, said in words.
+  const sparse = [...Array(20)].map((_, i) => ({ id: `Z${i}`, n: i === 0 ? 3 : 0, den: 10000 }));
+  const one = readMeasure("shootings", "shootings", sparse, ["Z0"])!;
+  expect(one.ratio).toBe(Infinity);
+  expect(versusCity(one)).toBe("shootings, where the typical neighborhood had none");
+  expect(one.side).toBe("worse");
+});
+
+test("the rats measures count inspections that found rats and something else too (cause F)", () => {
+  expect(PLACE_TOPICS.rats!.measures[0]!.also).toEqual(["failed-for-rat-activity-and-other-reason"]);
 });

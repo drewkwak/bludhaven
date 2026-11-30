@@ -8,10 +8,13 @@ import { loadCube, loadIds, loadManifest, type Places } from "./data";
 import { eventFrame } from "./eventFrame";
 import { ratesPer, type Per, type RateRow } from "./rates";
 import { CubeFlag, NO_VALUE } from "@bludhaven/schema";
+import { RATS_AND_OTHER } from "./placeVerdict";
 
 export interface FactSpec {
   dataset: string;
   cat?: string;
+  /** More categories counted with `cat` (rats: "…and other reason" is a quarter of the rat findings). */
+  also?: readonly string[];
   words: string;
   per: Per;
 }
@@ -21,7 +24,7 @@ export const RENTER_FACTS: readonly FactSpec[] = [
   { dataset: "nypd", cat: "felony", words: "serious crimes reported", per: "residents" },
   { dataset: "shootings", words: "shootings", per: "residents" },
   { dataset: "hpd", words: "housing-code violations", per: "homes" },
-  { dataset: "rodents", cat: "failed-for-rat-activity", words: "inspections that found rats", per: "residents" },
+  { dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], words: "inspections that found rats", per: "residents" },
 ];
 
 export const factKey = (f: Pick<FactSpec, "dataset" | "cat">) => (f.cat ? `${f.dataset}.${f.cat}` : f.dataset);
@@ -50,12 +53,19 @@ export async function ntaRates(
     ef = await eventFrame(man, ef.year - 1, f.cat, undefined, level);
   if (!ef || ef.level !== level || (f.cat && ef.cat !== f.cat)) return null;
   const by = new Map<string, number>();
-  ef.frame.ids.forEach((id, i) => {
-    const v = ef.frame.areas[i]!.value;
-    if (v == null) return;
-    const nta = level === "nta" ? id : places!.tract[id]?.[1];
-    if (nta) by.set(nta, (by.get(nta) ?? 0) + v);
-  });
+  const add = (fr: typeof ef.frame) =>
+    fr.ids.forEach((id, i) => {
+      const v = fr.areas[i]!.value;
+      if (v == null) return;
+      const nta = level === "nta" ? id : places!.tract[id]?.[1];
+      if (nta) by.set(nta, (by.get(nta) ?? 0) + v);
+    });
+  add(ef.frame);
+  // The same year of each further category; one the dataset doesn't publish is skipped.
+  for (const c of f.also ?? []) {
+    const more = await eventFrame(man, ef.year, c, undefined, level);
+    if (more && more.cat === c && more.level === level && more.year === ef.year) add(more.frame);
+  }
   return {
     rows: ratesPer(
       acs,

@@ -14,6 +14,7 @@ import { trend, tractsIn } from "../../lib/stats";
 import type { Frame, Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
+import { lastFullYear } from "../../lib/lastFullYear";
 import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
@@ -116,11 +117,12 @@ function AreaTrend({ r, id, nav, places, tractEntry, baseYear }: {
 }
 
 /** Counts summed over the neighborhood's tracts, each against the median neighborhood that year. */
-function AreaCounts({ id, places, year }: { id: string; places: Places; year: number }) {
+function AreaCounts({ id, places, year: rentYear }: { id: string; places: Places; year: number }) {
   const inside = useMemo(() => tractsIn({ kind: "nta", id }, places), [id, places]);
   const peers = useMemo(() => Object.fromEntries(Object.entries(places.tract).map(([tid, x]) => [tid, x[1]])), [places]);
   const events = useEventLanes(PINNED_ONLY, undefined, inside, undefined, peers);
   if (!events.length) return null;
+  const year = lastFullYear(events) ?? rentYear;
   return (
     <div {...stylex.props(s.blk)}>
       <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>counts {year}</span></h3>
