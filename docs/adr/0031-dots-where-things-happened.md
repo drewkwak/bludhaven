@@ -17,8 +17,9 @@ corner where it is.
 1. A new mark, `dots` (C13 `Encoding`): one dot per place where the measure happened, sized by
    how many happened there in the chosen years.
 2. The points pipeline writes `dots` (headline) and `dots.<cat>` (each kept category) beside the
-   hex files, only when a view's whole history has at most `DOTS_MAX` (20,000) places
-   (`packDots`). Coordinates are kept to 1e-5 degrees (about a metre), the same as the source.
+   hex files, for the latest years whose places add up to at most `DOTS_MAX` (20,000)
+   (`packDots`; the file's `periods` lists the years kept, and none is written when even the
+   latest year doesn't fit). An older year takes the hexagons (amended Nov 30, QA-213). Coordinates are kept to 1e-5 degrees (about a metre), the same as the source.
 3. `encodingsFor` puts `dots` first when the file exists and the measure is a count with no
    change and no join: dots, then hex, then areas. `enc=hex` or `enc=areas` still picks the
    others by hand.

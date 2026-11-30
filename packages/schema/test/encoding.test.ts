@@ -120,6 +120,15 @@ describe("dots", () => {
     expect(esb.geometry.coordinates[0]).toBeCloseTo(-73.98571, 5);
     expect(esb.geometry.coordinates[1]).toBeCloseTo(40.74844, 5);
   });
+  test("a long history keeps its latest years that fit, and says which (QA-213)", () => {
+    const year = (p: number, n: number) => Array.from({ length: n }, (_, i) => [-74 + i * 1e-5, 40.7 + p * 1e-3, 1, p] as [number, number, number, number]);
+    const half = Math.floor(DOTS_MAX / 2) - 1;
+    const f = packDots([...year(0, half), ...year(1, half), ...year(2, half)], ["2023", "2024", "2025"])!;
+    expect(f.periods).toEqual(["2024", "2025"]);
+    expect(f.pts.length / 4).toBe(2 * half);
+    expect(dotsFeatures(f, [f.periods.indexOf("2025")]).features).toHaveLength(half);
+    expect(f.periods.indexOf("2023")).toBe(-1);
+  });
   test("too many places, or none, writes no file", () => {
     const many = Array.from({ length: DOTS_MAX + 1 }, (_, i) => [-74 + i * 1e-5, 40.7, 1, 0] as [number, number, number, number]);
     expect(packDots(many, ["2025"])).toBeUndefined();
