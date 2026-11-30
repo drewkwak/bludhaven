@@ -344,10 +344,7 @@ const s = stylex.create({
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
-    containerName: "lens",
-    // On a touch screen it sits above the map's top edge, so the 44 px tap area around its chips (app.css)
-    // isn't covered by the map's place names.
-    position: { default: null, [media.noHover]: "relative" }, zIndex: { default: null, [media.noHover]: 1 } },
+    containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
   chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
@@ -355,7 +352,11 @@ const s = stylex.create({
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
   k: { color: color.fg3, flexShrink: 0 },
-  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  // Its ellipsis needs overflow: hidden, which also clips the touch hit area app.css adds; on a touch
+  // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
+  // the row keeps its height.
+  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0,
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
