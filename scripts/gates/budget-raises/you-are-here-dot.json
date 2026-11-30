@@ -1,0 +1,4 @@
+{
+  "reason": "The you-are-here dot (Andrew: 'show a pin of my location'): the map's dot and accuracy circle and the small location watcher (lib/me) are on every map, so they load with it. About 1 KB.",
+  "routes": { "/": { "js": 1 } }
+}
