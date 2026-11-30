@@ -31,6 +31,7 @@ const M_Y = 111_035;
 const W = 320;
 const H = 190;
 const PAD = 22;
+const SCREEN_COMPASS: Record<string, [number, number]> = { E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] };
 /** How far each curb is drawn from its street's middle line, in the sketch's units. */
 const GAP_PX = 11;
 
@@ -147,7 +148,10 @@ function CurbMap({
   const along = (c: CurbLine) => {
     const a = axisOf(c);
     const ps = c.pts.map(xy);
-    const across = ps.reduce((s, q) => s + (q[0] - a.mx) * -a.uy + (q[1] - a.my) * a.ux, 0);
+    // Which way to push it: toward the side DOT names (east, west, north or south; y runs down here),
+    // not where its signs sit, which on avenues is often the same spot for both sides.
+    const cv = SCREEN_COMPASS[c.side] ?? [0, 0];
+    const across = -a.uy * cv[0] + a.ux * cv[1];
     return { a, ts: ps.map((q) => (q[0] - a.mx) * a.ux + (q[1] - a.my) * a.uy), side: across >= 0 ? 1 : -1 };
   };
   const all = curbs.flatMap((c) => {

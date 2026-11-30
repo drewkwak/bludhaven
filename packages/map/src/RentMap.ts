@@ -523,10 +523,13 @@ export class RentMap {
       m.addSource("curb", { type: "geojson", data: fc as GeoJSONData });
       const lines: maplibregl.FilterSpecification = ["==", ["geometry-type"], "LineString"];
       const dots: maplibregl.FilterSpecification = ["==", ["geometry-type"], "Point"];
+      // Each side is drawn off the street's middle toward its own side (`o`, lib/curbs), wider apart closer in.
+      const offset: maplibregl.DataDrivenPropertyValueSpecification<number> = ["interpolate", ["linear"], ["zoom"],
+        15, ["*", 3, ["get", "o"]], 17, ["*", 8, ["get", "o"]], 19, ["*", 20, ["get", "o"]]];
       m.addLayer({ id: "curb-case", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
-        paint: { "line-color": CURB.casing, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 7, 19, 12] } });
+        paint: { "line-color": CURB.casing, "line-offset": offset, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 7, 19, 12] } });
       m.addLayer({ id: "curb-l", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
-        paint: { "line-color": color, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 8] } });
+        paint: { "line-color": color, "line-offset": offset, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 8] } });
       m.addLayer({ id: "curb-p", type: "circle", source: "curb", filter: dots,
         paint: { "circle-color": color, "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 6],
           "circle-stroke-color": CURB.casing, "circle-stroke-width": 1.5 } });
@@ -545,12 +548,20 @@ export class RentMap {
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["curb-l", "curb-p"] });
     let best: number | undefined;
     let bestD = Infinity;
+    // The lines are drawn pushed off the street's middle (the layer's line-offset): measure to where they're drawn.
+    const z = this.map.getZoom();
+    const px = z <= 15 ? 3 : z <= 17 ? 3 + ((z - 15) / 2) * 5 : Math.min(20, 8 + ((z - 17) / 2) * 12);
     for (const h of hits) {
       const g = h.geometry;
       const cs = (g.type === "LineString" ? g.coordinates : g.type === "Point" ? [g.coordinates] : []) as [number, number][];
+      const o = Number(h.properties.o ?? 0) * px;
       for (let i = 0; i < cs.length; i++) {
-        const a = this.map.project(cs[i]!);
-        const b = this.map.project(cs[i + 1] ?? cs[i]!);
+        const a0 = this.map.project(cs[i]!);
+        const b0 = this.map.project(cs[i + 1] ?? cs[i]!);
+        const len = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
+        const [nx, ny] = [(-(b0.y - a0.y) / len) * o, ((b0.x - a0.x) / len) * o];
+        const a = { x: a0.x + nx, y: a0.y + ny };
+        const b = { x: b0.x + nx, y: b0.y + ny };
         const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
         const t = l ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l)) : 0;
         const d = Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy));

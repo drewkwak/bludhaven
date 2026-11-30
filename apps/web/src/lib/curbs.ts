@@ -39,26 +39,71 @@ export function tilesInBox(w: number, s: number, e: number, n: number, max = CUR
   return out;
 }
 
+const M_X = 84_421;
+const M_Y = 111_035;
+/** Which way each side lies, east and north positive. */
+const COMPASS: Record<string, [number, number]> = { E: [1, 0], W: [-1, 0], N: [0, 1], S: [0, -1] };
+
 /**
- * The curbs as map features: a line through a stretch's signs (a point when it has one sign), with
- * `id` its index in `sides` and `t` its CurbState now.
+ * Where a block's curbs go on a map: the street's middle line (the main axis of every sign on the
+ * block, both sides), each side's stretch along it, and which way to push it off the middle (1 is to
+ * the right of the line's direction, -1 the left), from the side DOT names. DOT's sign positions
+ * can't be trusted for the side: on avenues both sides' signs often sit on the same spot.
+ */
+export function curbGeometry(sides: readonly AspSide[]): { line: [number, number][]; o: 1 | -1 }[] {
+  const blocks = new Map<string, number[]>();
+  sides.forEach((sd, i) => {
+    const k = `${sd[1]}|${sd[2]}|${[sd[3], sd[4]].sort().join("|")}`;
+    blocks.set(k, [...(blocks.get(k) ?? []), i]);
+  });
+  const out: { line: [number, number][]; o: 1 | -1 }[] = [];
+  for (const idx of blocks.values()) {
+    const ps = idx.flatMap((i) => sides[i]![7].map(([lon, lat]) => [lon * M_X, lat * M_Y] as const));
+    const mx = ps.reduce((a, q) => a + q[0], 0) / ps.length;
+    const my = ps.reduce((a, q) => a + q[1], 0) / ps.length;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    for (const [x, y] of ps) {
+      sxx += (x - mx) ** 2;
+      syy += (y - my) ** 2;
+      sxy += (x - mx) * (y - my);
+    }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    const [ux, uy] = [Math.cos(th), Math.sin(th)];
+    for (const i of idx) {
+      const sd = sides[i]!;
+      const ts = sd[7].map(([lon, lat]) => (lon * M_X - mx) * ux + (lat * M_Y - my) * uy);
+      let [lo, hi] = [Math.min(...ts), Math.max(...ts)];
+      // One sign: a short stretch around it, so it can be seen and tapped.
+      if (hi - lo < 8) [lo, hi] = [(lo + hi) / 2 - 6, (lo + hi) / 2 + 6];
+      const at = (t: number): [number, number] => [
+        Math.round(((mx + t * ux) / M_X) * 1e6) / 1e6,
+        Math.round(((my + t * uy) / M_Y) * 1e6) / 1e6,
+      ];
+      // The right of the direction lo → hi is (uy, -ux).
+      const c = COMPASS[sd[5]] ?? [0, 0];
+      const right = uy * c[0] - ux * c[1];
+      out[i] = { line: [at(lo), at(hi)], o: right < 0 ? -1 : 1 };
+    }
+  }
+  return out;
+}
+
+/**
+ * The curbs as map features: a line along the street's middle for each stretch, with `o` the side
+ * to draw it on (RentMap offsets it), `id` its index in `sides` and `t` its CurbState now.
  */
 export function curbFeatures(sides: readonly AspSide[], now: NyTime) {
+  const geo = curbGeometry(sides);
   return {
     type: "FeatureCollection" as const,
-    features: sides.map((sd, i) => {
-      const pts = sd[7];
-      const t = curbState(aspVerdict(sd[6], now), now);
-      return {
-        type: "Feature" as const,
-        id: i,
-        properties: { t },
-        geometry:
-          pts.length > 1
-            ? { type: "LineString" as const, coordinates: pts }
-            : { type: "Point" as const, coordinates: pts[0]! },
-      };
-    }),
+    features: sides.map((sd, i) => ({
+      type: "Feature" as const,
+      id: i,
+      properties: { t: curbState(aspVerdict(sd[6], now), now), o: geo[i]!.o },
+      geometry: { type: "LineString" as const, coordinates: geo[i]!.line },
+    })),
   };
 }
 

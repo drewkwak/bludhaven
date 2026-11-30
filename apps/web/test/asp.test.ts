@@ -155,7 +155,22 @@ test("curbs on the map", async () => {
     now,
   );
   expect(fc.features.map((f) => f.properties.t)).toEqual([0, 1, 2]);
-  expect(fc.features[1]!.geometry.type).toBe("Point");
+  // A one-sign stretch is still a short line, so it can be seen and tapped.
+  expect(fc.features[1]!.geometry.type).toBe("LineString");
+  // The two sides of one block go to their own sides of the street whatever DOT's positions say:
+  // here the west side's sign sits east of the east side's.
+  const { curbGeometry } = await import("../src/lib/curbs");
+  const g = curbGeometry([
+    ["P-1", 1, "1 AVENUE", "A", "B", "E", [], [[-73.9805, 40.7339], [-73.9802, 40.7344]]],
+    ["P-2", 1, "1 AVENUE", "A", "B", "W", [], [[-73.9801, 40.7339], [-73.9798, 40.7344]]],
+  ]);
+  const rightIsEast = (x: { line: [number, number][]; o: 1 | -1 }) => {
+    const [[, y0], [, y1]] = x.line;
+    // The right of the direction, east and north positive, is (dy, -dx); its east part times o.
+    return (y1! - y0!) * x.o > 0;
+  };
+  expect(rightIsEast(g[0]!)).toBe(true);
+  expect(rightIsEast(g[1]!)).toBe(false);
   expect(tilesInBox(-73.99, 40.72, -73.97, 40.74).length).toBeGreaterThan(0);
   expect(tilesInBox(-74.1, 40.6, -73.8, 40.9)).toEqual([]);
 });
