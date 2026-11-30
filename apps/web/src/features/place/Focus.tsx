@@ -174,7 +174,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   return (
     <div>
       <div {...stylex.props(d.dh)}>
-        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} NTAs` : "Neighborhood (NTA 2020)") : "Borough"}</span><span {...stylex.props(d.id)}>{focus.ids.join(" + ")}</span></div>
+        <div {...stylex.props(d.ty)}><span>{focus.kind === "nta" ? (focus.ids.length > 1 ? `Neighborhood, ${focus.ids.length} parts` : "Neighborhood (NTA 2020)") : "Borough"}</span>{focus.ids.length > 1 ? null : <span {...stylex.props(d.id)}>{focus.ids[0]}</span>}</div>
         <h2 {...stylex.props(d.h2)}>{focus.name}</h2>
         <div {...stylex.props(d.where)}>{focus.kind === "nta" ? `${focus.borough} · ` : ""}{inside.size} tracts · {per(r.year)}</div>
       </div>
