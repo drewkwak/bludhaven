@@ -4,7 +4,7 @@ import { Glob } from "bun";
 import { resolve } from "node:path";
 
 const dir = resolve(import.meta.dir, "..", process.env.DATA_DIR ?? ".data", "bucket/pub");
-const files = [...new Glob("subway/*/index.json").scanSync(dir)];
+const files = [...new Glob("subwayfacts/*/index.json").scanSync(dir)];
 if (!files.length) throw new Error(`no subway index under ${dir}`);
 type C = {
   n: string;
@@ -23,7 +23,6 @@ const ix = (await Bun.file(`${dir}/${files.at(-1)}`).json()) as {
   totals: unknown;
   complexes: Record<string, C>;
   lines: Record<string, unknown>;
-  weekends: unknown;
   track: { cells: [number, number, number, number, string][] };
 };
 const all = Object.entries(ix.complexes);
@@ -50,7 +49,6 @@ for (const name of [
 ])
   for (const e of all.filter(([, c]) => c.n.includes(name))) console.log("station", show(e));
 console.log("lines", JSON.stringify(ix.lines));
-console.log("weekends", JSON.stringify(ix.weekends));
 const cells = ix.track.cells;
 console.log("track cells", cells.length, "top", JSON.stringify([...cells].sort((a, b) => b[2] - a[2]).slice(0, 10)));
 console.log(

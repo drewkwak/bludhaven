@@ -127,6 +127,15 @@ export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities
 
 /** "How far is the nearest subway?": the entrance, stations on foot and the half-hour reach (features/place/NearestSubway). */
 export const subwayQuestion = (q: string) => /\b(subway|train|station|metro)s?\b/i.test(q) && /\b(nearest|closest|how far|far from|near(by)?|walk\w*|distance)\b/i.test(q);
+/**
+ * "Are the elevators ever broken?", "how bad are the delays", "next train": what the subway set
+ * knows about the station a building uses, on the building page's Subway panel (features/subway).
+ */
+export const subwayDetailQuestion = (q: string) =>
+  /\b(subway|trains?|stations?|metro|mta)\b/i.test(q) &&
+  /\b(elevators?|escalators?|lifts?|broken|out of service|step[- ]free|accessible|wheelchair|strollers?|stairs|delays?|late|reliab\w*|on time|crowd\w*|busy|packed|rush hour|how bad|next trains?|arrivals?|elevated|el train|overhead|noisy|loud|1 am|2 am|3 am|4 am|overnight|late night)\b/i.test(q);
+export const subwayHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}#subway`;
+
 export const subwayQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "transit", cat: "near" }] });
 
 /** "Has this building had heat complaints in winter?": HPD heat complaints by heat season (features/place/HeatSeason). */
@@ -725,6 +734,8 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   if (bbls.length === 1 && "/b/$bbl" in c.routes && (sunQuestion(q) || (c.boot.root.datasets.planned && plannedQuestion(q))))
     return { kind: "href", href: sunHref(bbls[0]!, asked) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
+  if (bbls.length === 1 && "/b/$bbl" in c.routes && c.boot.root.datasets.subwayfacts && subwayDetailQuestion(q))
+    return { kind: "href", href: subwayHref(bbls[0]!, asked) };
   if (bbls.length === 1 && subwayQuestion(q) && c.boot.root.datasets.lotfacts) return { kind: "query", query: subwayQuery(bbls[0]!) };
   // "Who owns it", "what did it last sell for": the answer as a sentence, not the page to search (features/place/LotFact).
   const fact = bbls.length === 1 ? lotFactAsked(q) : undefined;
