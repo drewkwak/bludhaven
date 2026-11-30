@@ -33,7 +33,7 @@ import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { AnswerPaint } from "../../lib/answerMap";
-import { title as titleCase } from "../place/SetDossier";
+import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
 // The page already preloads this file for its own text; the map sets street names in it too.
