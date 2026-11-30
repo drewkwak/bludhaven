@@ -28,7 +28,7 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   // Arrow keys turn it.
   await model.focus();
   await page.keyboard.press("ArrowRight");
-  await page.getByRole("button", { name: "Plan" }).click();
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
   await expect(model).toBeHidden();
   await expect(page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ })).toBeVisible();
   await page.getByRole("button", { name: "3D" }).click();
@@ -72,6 +72,14 @@ test("the page answers sunlight and the planned building in words, and opens the
   const name = (await lane.getAttribute("aria-label"))!;
   const [now, kept] = [...name.matchAll(/(\d+(?:\.\d)?) h|(\d+) min|none/g)].map((m) => (m[1] ? Number(m[1]) : m[2] ? Number(m[2]) / 60 : 0));
   expect(kept!).toBeLessThan(now!);
+  // The planned building's callout opens its card (Andrew, Nov 30): DOB's job, its lot's page and its record.
+  await page.getByRole("button", { name: /^Planned: 16 stories/ }).click();
+  const card = page.getByRole("region", { name: "Planned building" });
+  await expect(card).toContainText(/Permit issued .*DOB job \S+/);
+  await expect(card).toContainText(/Would cost .* of direct sun on this day/);
+  await expect(card.getByRole("link", { name: "This lot's page" })).toHaveAttribute("href", /^\/b\/\d{10}$/);
+  await card.getByRole("button", { name: "Close" }).click();
+  await expect(card).toBeHidden();
   await plans.click();
   await expect(page.getByRole("img", { name: /^Floor 1: [^,]* of direct sun$/ })).toBeVisible();
   expect(errors).toEqual([]);

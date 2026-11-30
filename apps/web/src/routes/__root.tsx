@@ -9,6 +9,7 @@ import appCss from "../app.css?url";
 // below and the @font-face in app.css name the same URL.
 import interUrl from "../fonts/inter-sub.woff2?url";
 import { getSite } from "../features/seo/site";
+import { getMoney } from "../features/money/money";
 import { startFieldVitals } from "../features/perf/field";
 import { trackView } from "../features/analytics/lazy";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "../features/seo/head";
@@ -17,7 +18,8 @@ import { isChunkError, reloadOnce, watchStaleChunks } from "../lib/staleChunk";
 export const Route = createRootRoute({
   // The deployment's origin and indexing switch, read once on the server and hydrated with the
   // page; client navigations never refetch it.
-  loader: async () => ({ site: await getSite() }),
+  // The money config (ADR 0030) rides along the same way: what is switched on, never per visitor.
+  loader: async () => ({ site: await getSite(), money: await getMoney() }),
   staleTime: Infinity,
   shouldReload: false,
   // Defaults; every route sets its own title, description, canonical and cards (features/seo).

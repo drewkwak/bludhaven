@@ -111,3 +111,30 @@ test("plain topic words open their datasets, and a named dataset still wins", ()
   expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
   expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
 });
+
+describe("a subject the parser doesn't know goes to Ask, never to the place's rent", () => {
+  test("<thing> in <place>, whatever the thing", () => {
+    for (const q of ["smokeshops in bedstuy", "laundromats in Bushwick", "gyms in bed-stuy", "hair salons near Astoria"])
+      expect(parseQuestion(q, places).understood).toBe(false);
+  });
+  test("a place alone, or with its borough, is still the place", () => {
+    for (const q of ["bushwick", "Bushwick, Brooklyn", "the astoria area"]) expect(parseQuestion(q, places).understood).toBe(true);
+  });
+  test("a named measure with a place is understood", () => {
+    expect(parseQuestion("rent in bushwick", places).understood).toBe(true);
+    expect(parseQuestion("rats in bed stuy", places).understood).toBe(true);
+  });
+});
+
+test("the place on screen ('here', 'my block') is Ask's to read, not the parser's (QA-146)", () => {
+  for (const q of ["highest noise complaints here", "rats on my block", "crime near me", "rent in this neighborhood"])
+    expect(parseQuestion(q, places).understood).toBe(false);
+  expect(parseQuestion("highest noise complaints in bushwick", places).understood).toBe(true);
+  expect(parseQuestion("highest noise complaints", places).understood).toBe(true);
+});
+
+test("a word that names a category of its dataset picks it: noise is 311's Noise, not every request (QA-146)", () => {
+  expect(parseQuestion("highest noise complaints in bushwick", places).patch).toMatchObject({ layers: ["311x", "boro"], cat: "noise" });
+  expect(parseQuestion("quietest neighborhoods", places).patch.cat).toBe("noise");
+  expect(parseQuestion("311 complaints in astoria", places).patch.cat).toBeUndefined();
+});

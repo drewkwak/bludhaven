@@ -35,6 +35,10 @@ export function track(k: EventKind, x?: string, qid?: string) {
 /** A page view, by the route's shape (/t/:id), never the place. */
 export const trackView = (path: string) => track("view", routeShape(path));
 
+/** A visit to a place, by its neighborhood (NTA) only, for counts by neighborhood (ADR 0030). */
+export const trackArea = (nta: string) => { if (NTA.test(nta)) track("area", `nta:${nta}`); };
+const NTA = /^[A-Z]{2}\d{2,4}$/;
+
 /** A typed question the command line answered without Ask. The server redacts it before storing. */
 export function trackQuestion(path: LocalPath, q: string, place?: string) {
   const text = q.trim().slice(0, 300);

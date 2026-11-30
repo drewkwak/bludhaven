@@ -12,10 +12,13 @@ import { useCase } from "../../lib/casefile";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
 import { setRailShut, takeRailTab } from "./railShut";
+import { useMoney } from "../money/useMoney";
 
 // The case file's tabs open on a click; their code loads then.
 const CaseTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.CaseTab })));
 const SavedTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.SavedTab })));
+// The sponsor line and "Chip in" (ADR 0030): loaded only when one is switched on.
+const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default: m.SponsorFoot })));
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
@@ -38,6 +41,7 @@ export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r:
   const { steps } = useCase();
   const [tab, setTab] = useState<"case" | "saved" | "data" | null>(takeRailTab);
   const shown = tab ?? (steps.length > 1 ? "case" : "data");
+  const money = useMoney();
   return (
     <nav aria-label="Casefile" {...stylex.props(s.rail, search.rail && s.railOpen)}>
       <div {...stylex.props(s.phoneHead)}>
@@ -58,6 +62,7 @@ export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r:
       </div>
       {shown === "case" ? <Suspense fallback={null}><CaseTab nav={nav} current={current} /></Suspense>
         : shown === "saved" ? <Suspense fallback={null}><SavedTab nav={nav} /></Suspense> : <DataTab search={search} r={r} nav={nav} live={live} />}
+      {money.sponsor || money.chipIn ? <Suspense fallback={null}><SponsorFoot money={money} /></Suspense> : null}
     </nav>
   );
 }

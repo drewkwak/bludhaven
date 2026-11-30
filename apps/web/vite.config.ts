@@ -61,8 +61,9 @@ function localPub(): Plugin {
       res.end(Buffer.from(await r.arrayBuffer()));
     });
     middlewares.use(async (req, res, next) => {
-      // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
-      if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+      // Ask and the sponsor line run in the web Worker itself (bindings, vars, the ledger).
+      const u = req.url ?? "";
+      if (!u.startsWith("/api/v1/") || u.startsWith("/api/v1/ask") || u.startsWith("/api/v1/sponsor")) return next();
       try {
         api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
         const r = await api.fetch(new Request(`http://localhost${req.url}`));

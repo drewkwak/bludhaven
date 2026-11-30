@@ -66,6 +66,8 @@ export const EVENT_KINDS = [
   "deep",
   /** Worth knowing (ADR 0018): a standout shown or opened (detail: "shown:<measure>" or "open:<measure>"), never the place. */
   "worth",
+  /** A place page or building page seen, by its neighborhood only (detail: "nta:BK0302"), with no session (ADR 0030). */
+  "area",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

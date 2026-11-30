@@ -85,3 +85,7 @@ export function lossWords(h: number): string {
   const r = Math.round(h * 2) / 2;
   return `about ${r % 1 ? `${Math.floor(r)}½` : r} ${r === 1 ? "hour" : "hours"}`;
 }
+
+/** DOB's own page for a job: BIS jobs (nine digits) have one; DOB NOW jobs are looked up on its public portal. */
+export const dobJobUrl = (job: string) =>
+  /^\d{9}$/.test(job) ? `https://a810-bisweb.nyc.gov/bisweb/JobsQueryByNumberServlet?passjobnumber=${job}` : /^[A-Z]\d{8}$/.test(job) ? "https://a810-dobnow.nyc.gov/publish/Index.html#!/" : null;
