@@ -24,6 +24,7 @@ import { config, paths } from "../config";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { assertExpected, type Expectations } from "../quality/expect";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const SIGNS_ID = "nfid-uabd";
 
@@ -279,9 +280,7 @@ export function* csvRows(text: string): Generator<Record<string, string>> {
 async function signsCsv(csv?: string): Promise<{ file: string; stamp: string }> {
   if (csv) return { file: csv, stamp: new Date().toISOString().slice(0, 10) };
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${SIGNS_ID}.json`, { headers })).json()) as {
-    rowsUpdatedAt: number;
-  };
+  const meta = await viewMeta(SIGNS_ID);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", SIGNS_ID);
   await mkdir(dir, { recursive: true });
