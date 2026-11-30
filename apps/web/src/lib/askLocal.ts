@@ -272,6 +272,10 @@ export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch,
   const p = parseQuestion(q, await loadPlaces(geo));
   if (p.compare) return undefined;
   const here = !p.place && /\b(my|our|this|here|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
+  // A borough is its neighborhoods summed (features/place/PlaceVerdict), not a dead end (Ask audit Q12).
+  if (p.place?.kind === "borough" && t.key !== "rent")
+    return { op: "compare", entities: [{ kind: "borough", id: p.place.id }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" },
+      measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })) };
   const ids = p.place?.kind === "nta" ? p.place.id.split("+").slice(0, 4) : here?.kind === "nta" ? [here.id] : [];
   if (!ids.length) return undefined;
   return {

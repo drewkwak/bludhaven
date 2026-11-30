@@ -145,6 +145,11 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
   const yi = lane ? lane.years.indexOf(ev.year) : -1;
   const now = yi >= 0 ? lane!.values[yi] : null;
   const prev = yi > 0 ? lane!.values[yi - 1] : null;
+  // The category asked about leads ("heat complaints in Flatbush" led with all 311, 53,257, not its
+  // 8,934 heat complaints; Ask audit Q15): the map's own frame is that category, summed over the place.
+  const catNow = ev.catLabel && ev.level === "tract" && !ev.change
+    ? ev.frame.ids.reduce((a, id, i) => a + (!inside || inside.has(id) ? (ev.frame.areas[i]!.value ?? 0) : 0), 0)
+    : null;
   const rows = ev.frame.ids.map((id, i) => ({ id, v: ev.frame.areas[i]!.value })).filter((x) => x.v != null && (!inside || ev.level !== "tract" || inside.has(x.id)) && rankablePlace(ev.level, x.id, (t) => places.tract[t]?.[1]))
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
   const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
@@ -159,7 +164,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
       {noCount ? null : <p {...stylex.props(s.leadNum)}>
-        {now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
+        {catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
+          : now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
       </p>}
       {lane && !noCount ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
       {ranked ? null : <table {...stylex.props(s.table)}>

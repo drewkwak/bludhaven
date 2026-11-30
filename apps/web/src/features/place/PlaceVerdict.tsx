@@ -36,9 +36,12 @@ export function PlaceVerdict({
   places,
   nav,
   ask,
+  name: named,
 }: {
   topic: string;
   ids: string[];
+  /** A name for many neighborhoods together (a borough), shown in place of their joined names. */
+  name?: string;
   boot: Boot;
   places: Places | undefined;
   nav: Nav;
@@ -62,7 +65,9 @@ export function PlaceVerdict({
   }, [topic, ids.join("+")]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
   const base = ns[0]!.replace(/\s*\(.*\)$/, "");
-  const name = ns.every((n) => n.startsWith(base)) ? base : ns.join(" and ");
+  // Several neighborhoods read as a list that takes "have" ("A, B and C have"), not "A and B and C has" (QA-227).
+  const many = !named && !ns.every((n) => n.startsWith(base));
+  const name = named ?? (many ? (ns.length < 3 ? ns.join(" and ") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`) : base);
   const call = d ? placeCall(d.ms) : undefined;
   const first = d?.first;
   // The map: the first measure per 1,000 residents in every neighborhood, so the place sits among them.
@@ -100,7 +105,7 @@ export function PlaceVerdict({
       headline={
         call && d ? (
           <>
-            {t.calls[call]}: {name} has {placeReasons(d.ms)}.
+            {t.calls[call]}: {name} {many ? "have" : "has"} {placeReasons(d.ms)}.
           </>
         ) : (
           `${t.label.replace(/^Is it/, `Is ${name}`)}?`
@@ -124,7 +129,9 @@ export function PlaceVerdict({
         ask
           ? [
               ...t.more(name).map(([label, q]) => ({ label, go: () => ask(q) })),
-              { label: `Everything about ${name}`, go: () => ask(`everything about ${name}`) },
+              ...(named || t.more(name).some(([, q]) => q === `everything about ${name}`)
+                ? []
+                : [{ label: `Everything about ${name}`, go: () => ask(`everything about ${name}`) }]),
             ]
           : undefined
       }

@@ -45,7 +45,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     ],
     calls: {
       yes: "Safer than most of the city",
-      typical: "About as safe as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "Less safe than most of the city",
     },
@@ -61,7 +61,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     measures: [{ dataset: "311x", cat: "noise", words: "noise complaints" }],
     calls: {
       yes: "Quieter than most of the city",
-      typical: "About as noisy as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "Noisier than most of the city",
     },
@@ -93,7 +93,7 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
     measures: [{ dataset: "rodents", cat: "failed-for-rat-activity", also: [RATS_AND_OTHER], words: "inspections that found rats" }],
     calls: {
       yes: "Fewer rats than most of the city",
-      typical: "About as many rats as the city overall",
+      typical: "Not clearly better or worse than most neighborhoods",
       mixed: "Mixed",
       no: "More rats than most of the city",
     },
@@ -268,17 +268,29 @@ export function standing(m: Pick<MeasureRead, "pct" | "below" | "above" | "ties"
   return m.pct >= 50 ? `higher than ${m.below}% of ${of}` : `lower than ${m.above}% of ${of}`;
 }
 
-/** The topic of a place-verdict query (its first measure), for features/place/QueryPanel. */
-export function placeVerdictOf(query: Query): { topic: string; ids: string[] } | undefined {
+/**
+ * The topic of a place-verdict query (its first measure), for features/place/QueryPanel: its
+ * neighborhoods, or a borough ("is the Bronx dangerous" ended in a loop with no answer, Ask audit
+ * Q12), whose neighborhoods the panel sums.
+ */
+export function placeVerdictOf(query: Query): { topic: string; ids: string[]; borough?: string } | undefined {
   if (query.op !== "compare" || query.entities.at(-1)?.kind !== "city") return undefined;
   const ids = query.entities.filter((e) => e.kind === "nta").map((e) => e.id);
+  const boro = query.entities.length === 2 && query.entities[0]!.kind === "borough" ? query.entities[0]!.id : undefined;
   const m = query.measures[0];
   const t =
     m && "dataset" in m
       ? Object.values(PLACE_TOPICS).find((x) => x.measures[0]!.dataset === m.dataset && x.measures[0]!.cat === m.cat)
       : undefined;
+  if (t && boro) return { topic: t.key, ids: [], borough: boro };
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
 }
+
+/** NTA code prefixes by county FIPS. */
+const NTA_PREFIX: Record<string, string> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
+/** A borough's residential neighborhoods, from the places file's NTA ids. */
+export const boroughNtas = (fips: string, nta: Record<string, unknown>) =>
+  Object.keys(nta).filter((id) => id.startsWith(NTA_PREFIX[fips] ?? "--") && isResidentialNta(id));
 
 /** The rent topic's call: the place's median rent against the typical neighborhood's, and its standing. */
 export function rentSide(ratio: number, pct: number): Side {
@@ -292,12 +304,12 @@ export function rentSide(ratio: number, pct: number): Side {
  */
 export function noRate(name: string, ids: readonly string[], acs: AcsSet): string {
   if (ids.every((id) => !isResidentialNta(id)))
-    return `${name} is a park, cemetery, airport or similar, and few or no people live there, so there is no rate per resident to compare. Its records are still on the map.`;
+    return `Few or no people live in ${name}, so there is no rate per resident to compare with neighborhoods.`;
   const pop = ids.reduce((a, id) => a + (acsValue(acs, acs.nta[id], "population").e ?? 0), 0);
   if (pop < MIN_DENOMINATOR.residents)
-    return `Only about ${count(pop)} people live in ${name}, too few for a fair rate per resident. Its records are still on the map.`;
+    return `Only about ${count(pop)} people live in ${name}, too few for a fair rate per resident.`;
   const jobs = ids.map((id) => jobsPerResident(acs, "nta", id) ?? 0);
   if (jobs.some((j) => j >= BUSY_RATIO))
-    return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there. Its counts are on the map.`;
+    return `${name} has about ${Math.round(Math.max(...jobs))} jobs for every resident, so a rate per resident would count the workers and visitors, not the risk to people who live there.`;
   return `There aren't records for ${name} to compare with other neighborhoods.`;
 }
