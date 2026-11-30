@@ -20,6 +20,7 @@ import { openStore, publishDataset, PUB, readControl } from "../publish/publish"
 import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { contentHash } from "./lotfacts";
+import { pull, str, type Want } from "./projects";
 
 export const DEEDS = {
   master: "bnx9-e6tj",
@@ -65,10 +66,11 @@ export const PCT_SQL = `CASE WHEN try_cast(pct AS DOUBLE) > 0 AND try_cast(pct A
 
 /**
  * One row per lot, list and kept document (the newest PER_LOT), with the list's count, plus one row
- * per condo building for its units. A unit lot (not in PLUTO) on a block with exactly one billing lot
- * (75xx) folds into it; on blocks with several it stays on its own lot.
+ * per condo building for its units. A unit lot (not in PLUTO) folds into its billing lot (75xx) from
+ * DOF's condo table when given (unit, billing), else when its block has exactly one billing lot; a unit
+ * it can't place stays on its own lot.
  */
-export function deedRowsSql(src: { lots: string; docs: string; pluto: string }, today: string) {
+export function deedRowsSql(src: { lots: string; docs: string; pluto: string; condo?: string }, today: string) {
   const kind = `CASE type ${Object.entries(DOC_KINDS)
     .map(([t, k]) => `WHEN '${t}' THEN '${k}'`)
     .join(" ")} END`;
@@ -77,10 +79,11 @@ export function deedRowsSql(src: { lots: string; docs: string; pluto: string }, 
     p AS (SELECT DISTINCT bbl FROM read_parquet(${q(src.pluto)})),
     billing AS (SELECT left(bbl, 6) blk, min(bbl) b FROM p WHERE try_cast(right(bbl, 4) AS INT) BETWEEN 7501 AND 7599
       GROUP BY 1 HAVING count(*) = 1),
+    c AS (${src.condo ? `SELECT DISTINCT ON (unit) unit, billing FROM read_parquet(${q(src.condo)})` : "SELECT NULL::VARCHAR unit, NULL::VARCHAR billing WHERE false"}),
     t AS (SELECT l.bbl, m.doc, ${kind} kind, ${DATE_SQL} date, round(m.amount)::BIGINT amount, ${PCT_SQL} pct, n.lots,
-        CASE WHEN p.bbl IS NULL THEN billing.b END building
+        CASE WHEN p.bbl IS NULL THEN coalesce(c.billing, billing.b) END building
       FROM read_parquet(${q(src.lots)}) l JOIN read_parquet(${q(src.docs)}) m USING (doc) JOIN n USING (doc)
-      LEFT JOIN p ON p.bbl = l.bbl LEFT JOIN billing ON billing.blk = left(l.bbl, 6)),
+      LEFT JOIN p ON p.bbl = l.bbl LEFT JOIN billing ON billing.blk = left(l.bbl, 6) LEFT JOIN c ON c.unit = l.bbl),
     own AS (SELECT bbl, CASE WHEN kind = 'sale' THEN 'sales' ELSE 'debt' END list, doc, kind, date, amount, pct, lots,
         row_number() OVER w rn, count(*) OVER (PARTITION BY bbl, list) total
       FROM t WHERE building IS NULL AND date IS NOT NULL AND kind IS NOT NULL
@@ -257,6 +260,43 @@ export async function pullDeeds(opts: { force?: boolean } = {}) {
   );
 }
 
+/** DOF's Digital Tax Map condo units: each unit lot and its building's billing lot. */
+export const CONDO_UNITS = {
+  id: "eguu-7ie3",
+  want: { unit: ["unit_bbl"], billing: ["condo_billing_bbl", "billing_bbl"] } satisfies Want,
+};
+
+/** The unit -> billing lot table as parquet, or undefined (the one-billing-lot-per-block rule then stands alone). */
+async function condoTable() {
+  try {
+    const got = await pull(
+      CONDO_UNITS.id,
+      CONDO_UNITS.want,
+      (c) => `${c.unit} IS NOT NULL AND ${c.billing} IS NOT NULL`,
+    );
+    const rows = got.rows
+      .map((r) => [str(r.unit).replace(/\.0+$/, ""), str(r.billing).replace(/\.0+$/, "")] as const)
+      .filter(([u, b]) => /^[1-5]\d{9}$/.test(u) && /^[1-5]\d{5}75\d\d$/.test(b));
+    if (!rows.length) throw new Error("no unit and billing lot pairs");
+    const file = deedsDir("condo.ndjson");
+    await Bun.write(file, rows.map(([unit, billing]) => JSON.stringify({ unit, billing })).join("\n") + "\n");
+    const out = deedsDir("condo.parquet");
+    const d = await Duck.open();
+    await d.run(
+      `COPY (SELECT * FROM read_json(${q(file)}, format='newline_delimited', columns={unit:'VARCHAR', billing:'VARCHAR'})) TO ${q(out)} (FORMAT parquet)`,
+    );
+    d.close();
+    await rm(file);
+    log(
+      `lotdeeds: ${rows.length.toLocaleString()} condo units with their billing lot (${CONDO_UNITS.id}, ${got.stamp})`,
+    );
+    return out;
+  } catch (e) {
+    log(`lotdeeds: condo table (${CONDO_UNITS.id}) skipped: ${(e as Error).message.slice(0, 200)}`);
+    return undefined;
+  }
+}
+
 export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; force?: boolean } = {}) {
   const store = openStore();
   const ctl = await readControl(store, "lotdeeds");
@@ -274,9 +314,13 @@ export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; fo
   const meta = (await Bun.file(deedsDir("meta.json")).json()) as { through: string };
   const today = new Date().toISOString().slice(0, 10);
 
+  const condo = await condoTable();
   const d = await Duck.open();
   const rows = await d.all<DeedSqlRow>(
-    deedRowsSql({ lots: deedsDir("lots.parquet"), docs: deedsDir("docs.parquet"), pluto: refPath("pluto_bbl") }, today),
+    deedRowsSql(
+      { lots: deedsDir("lots.parquet"), docs: deedsDir("docs.parquet"), pluto: refPath("pluto_bbl"), condo },
+      today,
+    ),
   );
   const last = String(Number(today.slice(0, 4)) - 1);
   const salesLastYear = Number(
@@ -303,6 +347,7 @@ export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; fo
     condo_buildings: count((f) => !!f.units),
     sales_last_year: salesLastYear,
   };
+  log(`lotdeeds: headline ${JSON.stringify(headline)}`);
   assertExpected("lotdeeds", headline, DEEDS_EXPECT, opts.accept);
 
   const blocks = new Map<string, Record<string, DeedFact>>();

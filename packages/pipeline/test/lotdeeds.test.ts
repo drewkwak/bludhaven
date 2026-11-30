@@ -81,3 +81,25 @@ test("condo unit deeds fold into the building's one billing lot as a summary", a
   expect([...f.keys()]).toEqual(["1000027501"]);
   expect(f.get("1000027501")).toEqual({ units: { sold: 4, last: "2026-01-01", median_2y: 1000000, n_2y: 3 } });
 });
+
+test("with DOF's condo table, units fold into their own building even when the block has several", async () => {
+  // Block 1000030 has two billing lots; the table places 1001 in 7501 and 1002 in 7502.
+  const { d, dir, src } = await fixture(
+    `('V1', 'DEED', '2025-05-01', '2025-05-10T00:00:00', 900000.0, NULL),
+     ('V2', 'DEED', '2025-07-01', '2025-07-10T00:00:00', 700000.0, NULL),
+     ('V3', 'DEED', '2025-08-01', '2025-08-10T00:00:00', 500000.0, NULL)`,
+    `('V1', '1000031001'), ('V2', '1000031002'), ('V3', '1000031003')`,
+    ["1000037501", "1000037502"],
+  );
+  const condo = join(dir, "condo.parquet");
+  await d.run(
+    `COPY (SELECT * FROM (VALUES ('1000031001', '1000037501'), ('1000031002', '1000037502')) t(unit, billing)) TO ${q(condo)} (FORMAT parquet)`,
+  );
+  const f = assemble(await d.all<DeedSqlRow>(deedRowsSql({ ...src, condo }, "2026-11-30")));
+  d.close();
+  await rm(dir, { recursive: true });
+  expect(f.get("1000037501")?.units?.sold).toBe(1);
+  expect(f.get("1000037502")?.units?.sold).toBe(1);
+  // A unit the table doesn't list, on a block with two billing lots, stays on its own lot.
+  expect(f.get("1000031003")?.sales?.[0]).toEqual(["2025-08-01", 500000, 1, null]);
+});
