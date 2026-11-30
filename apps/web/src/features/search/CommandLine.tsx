@@ -41,7 +41,8 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
-import { restroomHref, restroomQuestion } from "../../lib/restroomAsk";
+import { restroomHref } from "../../lib/restroomAsk";
+import { browserPosition, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -90,7 +91,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const input = useRef<HTMLInputElement>(null);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
-  const rows = useMemo(() => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES], [recent]);
+  const rows = useMemo(
+    () => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES.filter((x) => !x.needs || boot.root.datasets[x.needs])],
+    [recent, boot.root.datasets],
+  );
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -191,16 +195,22 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
-    if (boot.root.datasets.restrooms && restroomQuestion(text)) {
+    // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
+    // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
+    const helpKinds = helpKindsOf(text);
+    const helpOn = !!boot.root.datasets.help;
+    if (helpKinds.length && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
       trackQuestion("parse", text);
-      setNote("Finding restrooms…");
+      setNote(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
       // A neighborhood, ZIP or borough the question names, at its middle.
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
         return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
       };
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
+      const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
+      if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));
+      return pageLoad(await helpHref(boot, text, helpKinds, { here: hereLabel, view: search.z, areaAt, whereAmI: browserPosition }));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
