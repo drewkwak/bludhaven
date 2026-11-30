@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { candidates, homeHeadlines, walkMin, type HomeFacts } from "../src/features/dossier/headlines";
+import { candidates, homeHeadlines, inPage, walkMin, type HomeFacts } from "../src/features/dossier/headlines";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
 
 const END = monthIndex(2026, 11);
@@ -220,6 +220,15 @@ describe("home headlines", () => {
     expect(walkMin(190)).toBe(3);
     expect(walkMin(10)).toBe(1);
   });
+});
+
+test("links into the building's own page stay in the page, keeping ?a= (QA-180)", () => {
+  const h = (href: string) => ({ key: "k", tone: "typical", tag: "t", title: "", body: "", href, go: "", score: 1 }) as const;
+  expect(inPage("4001930030", [h("/b/4001930030#subway"), h("/b/4001930031#subway"), h("https://data.cityofnewyork.us/d/x")]).map((x) => x.href)).toEqual([
+    "#subway",
+    "/b/4001930031#subway",
+    "https://data.cityofnewyork.us/d/x",
+  ]);
 });
 
 import { partialSale } from "../src/features/dossier/card";
