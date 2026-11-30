@@ -26,6 +26,7 @@ import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.
 import { lowerName } from "../../lib/lowerName";
 import { walkMinutes } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
+import { Share } from "../findings/Share";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -152,7 +153,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
 
   return (
     <Workspace
-      layout="pair"
+      layout="pair" midFirst={entities.length === 1 && !at}
       header={
         <header {...stylex.props(s.top)}>
           <a href="/" {...stylex.props(s.brand)}><Logo /></a>
@@ -179,13 +180,14 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       midLabel="Map and verdict"
       mid={<>
           <MapStage v={v} p={p} letters={letters} two={two} pick={setOther}
-            bar={entities.length >= 2 ? <HomesBar es={entities} remove={remove} add={entities.length < MAX_ENTITIES ? <AddHome refs={refs} names={names} m={m} compact focus /> : null} /> : null} />
+            bar={entities.length >= 1 && !(entities.length === 1 && at) ? <HomesBar es={entities} remove={remove} add={entities.length < MAX_ENTITIES ? <AddHome refs={refs} names={names} m={m} compact focus /> : null} /> : null} />
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : entities.length ? "Compare with another home" : "Add a home"}
       // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
       // second-home column (QA-208). "Compare with another home" stays on the building's own page.
-      right={entities.length === 1 && at && !gone ? null : <>
+      // One home: the box to add the second sits in the bar over the map, on the first screen of a phone too.
+      right={entities.length === 1 && !gone ? null : <>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
@@ -221,7 +223,8 @@ function Gone({ gone, raw }: { gone: { title: string; why: string }[]; raw?: str
 /** The homes compared, each with a plain way out, and one button to add another (Nov 30: the add box sat
  * at the foot of B's dossier, and Remove was small grey text). Above the map, never over it. */
 function HomesBar({ es, remove, add }: { es: CompareEntity[]; remove: (i: number) => string; add: ReactNode }) {
-  const [adding, setAdding] = useState(false);
+  // With one home the page is waiting for the second, so its box is open.
+  const [adding, setAdding] = useState(es.length === 1);
   return (
     <div role="group" aria-label="Homes compared" {...stylex.props(s.bar)}>
       <span {...stylex.props(s.barT)}>Comparing</span>
@@ -232,8 +235,10 @@ function HomesBar({ es, remove, add }: { es: CompareEntity[]; remove: (i: number
           <a href={remove(k)} aria-label={`Remove ${x.title}`} title={`Remove ${x.title}`} {...stylex.props(s.chipX)}>×</a>
         </span>
       ))}
-      {add ? (adding ? <div {...stylex.props(s.barAdd)}>{add}</div>
-        : <button type="button" onClick={() => setAdding(true)} {...stylex.props(s.addBtn)}>+ Add a home</button>) : null}
+      {add && !adding ? <button type="button" onClick={() => setAdding(true)} {...stylex.props(s.addBtn)}>+ Add a home</button> : null}
+      {/* The link carries the homes, and its preview card names them (apps/og compareCard). */}
+      {es.length >= 2 ? <Share title={es.map((x) => x.title).join(" vs ")} text={`${es.map((x) => x.title).join(" and ")}, side by side from the city's records.`} label="Share" style={s.shareBtn} /> : null}
+      {add && adding ? <div {...stylex.props(s.barAdd)}>{add}</div> : null}
     </div>
   );
 }
@@ -687,7 +692,7 @@ function AddHome({
     if (q.trim().length < 4) return setHits([]);
     const ctl = new AbortController();
     const id = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) =>
           r.ok ? (r.json() as Promise<{ data: Hit[] }>) : { data: [] },
         )
@@ -899,6 +904,8 @@ const s = stylex.create({
   addBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px",
     border: `1px dashed ${color.fg3}`, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   barAdd: { flexBasis: "100%", maxWidth: "28rem" },
+  shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto",
+    borderWidth: 1, borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottom: `1px solid ${color.rule2}` },
   vkPair: { marginTop: "2px" },
   // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
