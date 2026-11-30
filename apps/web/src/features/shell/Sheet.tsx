@@ -10,6 +10,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
 
+/** Fully up, the sheet stops two touch rows short of the old 88dvh, so a strip of the map shows above it
+ * (Andrew, Nov 30: pulled up, it covered the screen and read as the page itself). */
+const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
+
 export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
   const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
@@ -56,6 +60,9 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
   };
 
   return (
+    <>
+    {/* Fully up, the map above it dims, and a tap there lowers the sheet: the usual sign of a layer. */}
+    {full && <button type="button" aria-label="Collapse details" tabIndex={-1} {...stylex.props(s.scrim)} onClick={() => setFull(false)} />}
     <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)} {...peek}>
       <div {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
@@ -66,13 +73,15 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
       </div>
       {children}
     </aside>
+    </>
   );
 }
 
 const s = stylex.create({
   dos: {
     gridArea: "dos",
-    backgroundColor: color.panel,
+    // On a phone the sheet is one step lighter than the map and the page, so it reads as a layer.
+    backgroundColor: { default: color.panel, [media.phone]: color.raise },
     borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
     overflow: { default: "auto", [media.phone]: "hidden" },
     // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
@@ -83,10 +92,10 @@ const s = stylex.create({
     right: { default: null, [media.phone]: 0 },
     bottom: { default: null, [media.phone]: 0 },
     zIndex: { default: null, [media.phone]: 20 },
-    height: { default: null, [media.phone]: layout.sheetFull },
-    borderTop: { default: null, [media.phone]: `1px solid ${color.rule2}` },
+    height: { default: null, [media.phone]: FULL },
+    borderTop: { default: null, [media.phone]: `1px solid ${color.fg3}` },
     "--peek": layout.sheetPeek,
-    transform: { default: null, [media.phone]: `translateY(calc(${layout.sheetFull} - ${layout.sheetPeek}))` },
+    transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${layout.sheetPeek}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
     transitionDuration: motion.sheet,
     transitionTimingFunction: motion.easeOut,
@@ -104,7 +113,7 @@ const s = stylex.create({
     top: 0,
     zIndex: 2,
     height: layout.touch,
-    backgroundColor: color.panel,
+    backgroundColor: color.raise,
     borderBottom: `1px solid ${color.rule}`,
     paddingRight: "8px",
     gap: "4px",
@@ -116,7 +125,20 @@ const s = stylex.create({
     borderWidth: 0,
     padding: 0,
     touchAction: "none",
-    "::after": { content: '""', display: "block", width: "36px", height: "3px", backgroundColor: color.rule2, marginInline: "auto", borderRadius: "999px" },
+    "::after": { content: '""', display: "block", width: layout.touch, height: "4px", backgroundColor: color.fg3, marginInline: "auto", borderRadius: "999px" },
+  },
+  scrim: {
+    display: { default: "none", [media.phone]: "block" },
+    position: "fixed",
+    insetInline: 0,
+    top: 0,
+    bottom: FULL,
+    zIndex: 19,
+    borderWidth: 0,
+    padding: 0,
+    backgroundColor: color.void,
+    opacity: 0.55,
+    cursor: "pointer",
   },
   hb: { minHeight: layout.touch, paddingInline: "10px", borderBottomWidth: 0 },
 });

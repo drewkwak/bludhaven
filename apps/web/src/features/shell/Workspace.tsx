@@ -969,9 +969,10 @@ const s = stylex.create({
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
-      // On a phone the map keeps about a third of the screen; the legend under it scrolls in
+      // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
+      // above the peeking sheet (QA-216); the legend under it scrolls in
       // what is left, instead of squeezing the map to nothing.
-      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -999,7 +1000,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
   },
   lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
