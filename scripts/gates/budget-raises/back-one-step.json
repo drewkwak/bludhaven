@@ -1,0 +1,4 @@
+{
+  "reason": "Back works on every page with a map: sideways trackpad swipes go to the browser, and a '← Back' button takes one step back (Andrew, Nov 30).",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
+}

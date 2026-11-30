@@ -5,6 +5,7 @@
 // place, so nothing jumps. Views the picture can't show (3D, a selection, a turned camera) start
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
+import { letSwipeBack } from "../../lib/swipe";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -154,6 +155,9 @@ export const Stage = forwardRef<StageApi, {
     areaAt: async (lon, lat) => (mapRef.current ? mapRef.current.areaAt(lon, lat) : null),
   }), []);
   const pendingBox = useRef<[number, number, number, number] | null>(null);
+
+  // A sideways trackpad swipe is the browser's Back, not a map move (lib/swipe).
+  useEffect(() => (stageEl.current ? letSwipeBack(stageEl.current) : undefined), []);
 
   // Intent: anything that reaches for the map starts it. So does leaving the pictured view.
   useEffect(() => {
