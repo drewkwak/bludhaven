@@ -471,12 +471,13 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
 
-/** The lot's open HPD violations by name: files.lots + the BBL's first four digits (hpdopen). */
+/** The lot's open HPD violations by name (hpdopen): files.lots5 + the BBL's first five digits, or
+ * files.lots + its first four in sets published before the smaller shards. */
 async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
   const m = await manifest("hpdopen").catch(() => undefined);
-  const p = m?.files?.lots;
+  const [p, n] = m?.files?.lots5 ? [m.files.lots5, 5] : [m?.files?.lots, 4];
   if (!p) return null;
-  const path = `${p}${bbl.slice(0, 4)}.json`;
+  const path = `${p}${bbl.slice(0, n)}.json`;
   const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
   if (!f) return null;
   const onFloors = openViolationsOf(f, 10).flatMap((x) => (x.story != null ? [{ cls: x.cls, story: x.story }] : []));
