@@ -2,7 +2,7 @@
 // the MTA, and what the published numbers say about it (elevators, delays on its lines, late nights,
 // rush-hour crowds, trains running past above ground). The facts come with the page
 // (the subway set, worked out on the server); only the live arrivals are fetched, after the page is up.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -22,12 +22,16 @@ function NextTrains({ f }: { f: SubwayFacts }) {
   const c = f.home.c;
   const [live, setLive] = useState<{ at: number; rows: StationArrivals[] } | null>(null);
   const [failed, setFailed] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let on = true;
     const routes = c.r.split(" ").filter(Boolean).concat(c.lr.split(" ").filter(Boolean));
     const r = [...new Set(routes.flatMap((x) => (x === "S" ? ["GS", "FS", "H"] : [x, `${x}X`])))].join(",");
-    const read = () =>
-      Promise.all(
+    const read = () => {
+      // Only while this panel is on screen in a visible tab: a page left behind, or a tab in the
+      // background, asks nothing (QA: an old page kept polling after navigation).
+      if (!on || document.hidden || !box.current?.getClientRects().length) return;
+      void Promise.all(
         c.g.slice(0, 4).map((g) =>
           fetch(`${SUBWAY_LIVE_PATH}/${g}?r=${encodeURIComponent(r)}`)
             .then((x) => (x.ok ? (x.json() as Promise<StationArrivals>) : null))
@@ -39,13 +43,23 @@ function NextTrains({ f }: { f: SubwayFacts }) {
         if (ok.length) setLive({ at: Date.now(), rows: ok });
         else setFailed(true);
       });
-    void read();
-    const id = setInterval(() => void read(), REFRESH_MS);
+    };
+    read();
+    const id = setInterval(read, REFRESH_MS);
+    const back = () => {
+      if (!document.hidden) read();
+    };
+    document.addEventListener("visibilitychange", back);
     return () => {
       on = false;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [c.g.join(","), c.r, c.lr]);
+  return <div ref={box}>{board(live, failed, c)}</div>;
+}
+
+function board(live: { at: number; rows: StationArrivals[] } | null, failed: boolean, c: SubwayFacts["home"]["c"]) {
   if (failed && !live) return <p {...stylex.props(s.note)}>The MTA's live arrivals aren't answering right now.</p>;
   if (!live) return <p {...stylex.props(s.note)}>Reading the next trains…</p>;
   const now = Date.now() / 1000;
