@@ -17,10 +17,24 @@ import { s as as } from "./Answer";
  * With no `current` (rent on the map, which is not a count), a pick maps that measure in the place,
  * over the rent, and "+ Add a measure" there lines up a second.
  */
-export function AddMeasure({ current: shown, place, nav, at }: { current?: MeasureRef; place: string; nav: Nav; at?: Parameters<Nav>[0] }) {
+export function AddMeasure({
+  current: shown,
+  place,
+  nav,
+  at,
+  kinds,
+}: {
+  current?: MeasureRef;
+  place: string;
+  nav: Nav;
+  at?: Parameters<Nav>[0];
+  /** The map's measure has a category picker (311 by type), so with none picked it means all kinds. */
+  kinds?: boolean;
+}) {
   const pick = useAsync(loadPickable, []).data ?? [];
   // The map's "bedbugs" lines up as the units with bedbugs, so the picker offers no second bedbugs.
-  const current = shown ? canonical(shown, pick) : undefined;
+  // All 311 requests are not the one 311 preset (noise), so a measure with kinds is left as it is.
+  const current = shown ? (kinds && !shown.cat ? shown : canonical(shown, pick)) : undefined;
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const have = current ? refKey(current) : "";
