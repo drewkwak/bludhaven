@@ -219,8 +219,10 @@ test("the home report's basics always give the winter sun, and a tap on it opens
   const basics = page.getByRole("region", { name: "What you might not know" }).getByLabel("The basics");
   const sun = basics.getByRole("button", { name: /^\d+½? h top floor · \d+½? h ground$/ });
   await expect(sun).toBeVisible();
-  await expect(basics).toContainText("direct sun in winter (Dec 21)");
-  await sun.click();
+  // QA-179: the label under the value is part of the target too.
+  const label = await basics.getByText("direct sun in winter (Dec 21)").boundingBox();
+  if (!label) throw new Error("no sun label");
+  await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);

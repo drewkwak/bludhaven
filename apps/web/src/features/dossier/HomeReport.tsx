@@ -108,7 +108,7 @@ export function HomeReport({
       {cells.length ? (
         <dl {...stylex.props(s.basics)} aria-label="The basics">
           {cells.map((c) => (
-            <div key={c.k} {...stylex.props(s.cell)}>
+            <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
               <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
               <dd {...stylex.props(s.cellV)}>
                 {c.on ? (
@@ -221,7 +221,10 @@ const s = stylex.create({
     textDecoration: { default: "underline dotted", ":hover": "underline" },
     textUnderlineOffset: space.s0,
     outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    // QA-179: the whole cell, label too, is the button's target.
+    "::after": { content: '""', position: "absolute", inset: 0 },
   },
+  cellOn: { position: "relative" },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   better: { marginTop: space.s3 },
   betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
