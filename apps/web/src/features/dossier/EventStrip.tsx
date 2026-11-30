@@ -7,6 +7,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from 
 import { count } from "@bludhaven/schema/format";
 import { ratioText } from "./format";
 import { labelSides } from "./markLabels";
+import { Caption } from "./stage/Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { data } from "@bludhaven/ui/tokens/data.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
@@ -114,7 +115,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
     <figure {...stylex.props(s.fig)} aria-label={label}>
       <div {...stylex.props(s.readout)} aria-live="polite">
         {cur == null ? (
-          <span {...stylex.props(s.hint)}>Point at the strip, or focus it and use the arrow keys, to read a {unitWord}.{laneHref ? " Click a record type to see its records." : ""}</span>
+          <span {...stylex.props(s.hint)}>Point at a {unitWord} to read it.</span>
         ) : (
           <>
             <b {...stylex.props(s.when)}>{fmt(cur)}</b>
@@ -184,7 +185,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
           {cur != null ? <i {...stylex.props(s.cursor)} style={{ left: `${((cur - start + 0.5) / n) * 100}%` }} /> : null}
         </div>
       </div>
-      <figcaption {...stylex.props(s.cap)}>{caption}</figcaption>
+      <figcaption {...stylex.props(s.cap)}><Caption>{caption}</Caption></figcaption>
     </figure>
   );
 }
@@ -291,5 +292,5 @@ const s = stylex.create({
   mk: { position: "absolute", top: 0, bottom: 0, width: 0, borderLeft: `1px dashed ${color.ice}`, opacity: 0.55, pointerEvents: "none" },
   mkL: { position: "absolute", bottom: "100%", left: "4px", fontSize: t.xs, color: color.ice, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
   mkLeft: { left: "auto", right: "4px" },
-  cap: { marginTop: "10px", fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
+  cap: { maxWidth: "78ch" },
 });

@@ -11,7 +11,7 @@ import { count, NO_VALUE, pct, span, usd, type DatasetManifest, type ViewSearch 
 import { loadCube, loadIds, useAsync, type Places } from "../../lib/data";
 import { median, metricOf, rankNtas, trend, type Focus } from "../../lib/stats";
 import { versusCity } from "../../lib/rentChange";
-import type { Frame, Resolved } from "../../lib/view";
+import { isResidentialNta, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
 import { People } from "./People";
@@ -47,7 +47,16 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
     const [ids, cube] = await Promise.all([loadIds(e.ids), loadCube(path)]);
     const j = ids.indexOf(focus.id);
     if (j < 0) return null;
-    return new Map(cube.years.map((y) => [y.year, y.value[j] === NO_VALUE ? null : y.value[j]!] as const));
+    const at = new Map(cube.years.map((y) => [y.year, y.value[j] === NO_VALUE ? null : y.value[j]!] as const));
+    // Every neighborhood's own median by year, to compare and rank like with like (QA-265 follow-up:
+    // "the city's typical tract" and "its typical tract ranks" beside the neighborhood's median).
+    const peers = (year: number) => {
+      const row = cube.years.find((y) => y.year === year);
+      const m = new Map<string, number>();
+      if (row) ids.forEach((id, k) => { const v = row.value[k]; if (v != null && v !== NO_VALUE && isResidentialNta(id)) m.set(id, v); });
+      return m;
+    };
+    return { get: (y: number) => at.get(y), peers };
   }, [rent, r.basis, focus.kind, focus.id]).data;
 
   // This place's tracts on the current lens, and the city's, for the distribution.
@@ -107,13 +116,32 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const capV = capVals.length ? Math.min(...capVals) : null;
   const capped = amount && med != null && capV != null && med >= capV - 0.5;
   const takeaways: string[] = [];
+  // A single neighborhood against the others, each by its own median: the level (amount) or its
+  // change over the lens's span.
+  const peerVals = (() => {
+    if (!own) return null;
+    const now = own.peers(r.year);
+    if (amount) return now;
+    const then = own.peers(r.from);
+    const m = new Map<string, number>();
+    for (const [id, v] of now) { const t0 = then.get(id); if (t0) m.set(id, (v / t0 - 1) * 100); }
+    return m;
+  })();
+  const peerOf = (borough?: string) => (peerVals ? median([...peerVals].filter(([id]) => !borough || places.nta[id]?.[1] === borough).map(([, v]) => v)) : null);
+  const cNta = peerOf();
+  const bNta = focus.kind === "nta" ? peerOf(focus.borough) : null;
   // One statistic through the takeaways (place audit #364, QA-265): a single neighborhood speaks of
   // its own census median, which the change sentences below quote, not its typical tract.
   const lead = own && areaNow != null ? areaNow : med;
   const leadCapped = own ? false : capped;
-  if (lead != null && cMed != null && amount) {
+  if (own && lead != null && cNta != null && amount) {
+    const vsCity = (lead / cNta - 1) * 100;
+    const vs = Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`;
+    const boro = bNta == null ? "" : ` and ${Math.abs((lead / bNta - 1) * 100) < 3 ? "in line with" : lead > bNta ? "above" : "below"} ${focus.borough}'s`;
+    takeaways.push(`The neighborhood's median rent is ${usd(lead)} a month (${per(r.year)}), ${vs} the typical neighborhood's${boro}.`);
+  } else if (!own && lead != null && cMed != null && amount) {
     const vsCity = (lead / cMed - 1) * 100;
-    takeaways.push(`${own ? "The neighborhood's median rent is" : "The typical tract here pays"} ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
+    takeaways.push(`The typical tract here pays ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
   }
   // One rent change, said the same way in either lens and on the rent panel: the change of the
   // typical tract's rent. "Rose 26.7%" beside "changed +16.4%" (the median of each tract's own
@@ -130,7 +158,13 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
     takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, ${whose} ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
   }
   if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
-  if (rank?.rank) {
+  const ownRank = peerVals && peerVals.has(focus.id) ? (() => {
+    const mine0 = peerVals.get(focus.id)!;
+    const vs = [...peerVals.values()];
+    return { at: vs.filter((v) => v > mine0 + (amount ? 0.5 : 0.05)).length + 1, of: vs.length };
+  })() : null;
+  if (ownRank) takeaways.push(`By each neighborhood's own median, it ranks ${ordinal(ownRank.at)} of ${ownRank.of} on ${amount ? "rent" : "rent change"}.`);
+  else if (rank?.rank) {
     const mine0 = rank.rows[rank.rank - 1]!.v;
     const tied = rank.rows.filter((x) => Math.abs(x.v - mine0) < 0.5).length - 1;
     const at = rank.rows.filter((x) => x.v > mine0 + 0.5).length + 1;

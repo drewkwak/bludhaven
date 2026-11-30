@@ -96,6 +96,9 @@ function shapeOf(index: NameIndex): NameShape {
   return shape;
 }
 
+/** The last words that end many of the index's names ("Houses", "Plaza", "Towers"). */
+export const nameTails = (index: NameIndex): ReadonlySet<string> => shapeOf(index).tails;
+
 /**
  * A name typed the everyday way: "Breukelen Houses" for the index's "Breukelen", "Queensbridge
  * Houses" for "Queensbridge North Houses" (QA-228). The last word must be one that ends many names
@@ -142,10 +145,19 @@ export async function wholeName(text: string, boot: Boot): Promise<PlaceName | u
  * Building"): the longest name leading the words after "in", "at", "of" or "for", with its lot.
  */
 export function namedLotOf(q: string, index: NameIndex): { bbl: string; name: string } | undefined {
-  for (const m of q.matchAll(/\b(?:at|in|of|for)\s+(?:the\s+)?([a-z0-9][^,?.!;]*)/gi)) {
+  for (const m of q.matchAll(NAMED_AFTER)) {
     const lead = findLeading(m[1]!, index);
     const bbl = lead ? lotOfName(lead.place) : undefined;
     if (bbl) return { bbl, name: lead!.name };
+  }
+  return undefined;
+}
+const NAMED_AFTER = /\b(?:at|in|of|for|near|by|around|outside)\s+(?:the\s+)?([a-z0-9][^,?.!;]*)/gi;
+/** A place a question names by its own name anywhere after "at", "near", "in" ("meeting a friend at Grand Central tonight"). */
+export function namedPlaceOf(q: string, index: NameIndex): { place: PlaceName; name: string } | undefined {
+  for (const m of q.matchAll(NAMED_AFTER)) {
+    const lead = findLeading(m[1]!, index);
+    if (lead) return { place: lead.place, name: lead.name };
   }
   return undefined;
 }

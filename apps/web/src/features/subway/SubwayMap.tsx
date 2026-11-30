@@ -35,16 +35,21 @@ export function SubwayMap({
     <>
       <Docked>
       <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
-        <div {...stylex.props(k.head)}>
+        <div {...stylex.props(k.head, k.wide)}>
           <span {...stylex.props(k.title)}>Subway</span>
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
         </div>
-        <p {...stylex.props(k.note, !failed && k.wideNote)}>
+        <p {...stylex.props(k.note)}>
           {failed
             ? "The subway map didn't load. Try again in a minute."
             : stations == null
               ? "Drawing the lines…"
-              : "Tap a station for its next trains. Lines follow the MTA's published routes."}
+              : (
+                  <>
+                    <span {...stylex.props(k.wide)}>Tap a white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
+                    <span {...stylex.props(k.narrow)}>Tap a white dot for next trains</span>
+                  </>
+                )}
         </p>
       </aside>
       </Docked>
@@ -77,21 +82,24 @@ const k = stylex.create({
   lines: { display: "flex", flexWrap: "wrap", gap: space.s0 },
   n: { marginInlineStart: "auto", color: color.fg3, fontVariantNumeric: "tabular-nums", fontSize: t.xs },
   note: { margin: 0, marginTop: space.s1, fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
-  // On a phone the key is one line, so several overlays' keys fit the short map; a failure still shows.
-  wideNote: { display: { default: "block", [media.phone]: "none" } },
   /** A phone's map is short: the key steps aside while a station card is open. */
   keyBehind: { display: { default: null, [media.phone]: "none" } },
   // In the map's key dock (features/shell/KeyDock), which places it.
-  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
+  docked: { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
+  /** Desktop only: on a phone the key is one short line, so several overlays' keys fit the short map. */
+  wide: { display: { default: null, [media.phone]: "none" } },
+  narrow: { display: { default: "none", [media.phone]: "inline" } },
   key: {
     position: "absolute",
     zIndex: 4,
     right: space.s3,
+    // On a phone the key sat over the middle of the short map and hid the stations under it.
+    top: { default: "auto", [media.phone]: space.s3 },
     bottom: {
       default: `calc(${layout.strip} + ${space.s3})`,
-      [media.phone]: `calc(${layout.stripTouch} + ${space.s3})`,
+      [media.phone]: "auto",
     },
-    maxWidth: layout.rail,
+    maxWidth: { default: layout.rail, [media.phone]: "45%" },
     backgroundColor: color.panel,
     borderWidth: shape.border,
     borderStyle: "solid",

@@ -255,6 +255,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   // A dataset named both whole and by a category is the category.
   const named = measures.filter((m) => m.cat || !measures.some((x) => x.dataset === m.dataset && x.cat));
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
+  // "Bedbugs" means units reported with bedbugs: the filing count mostly counts buildings saying none (QA-122).
+  if (patch.layers?.includes("bedbugs")) patch.cat = "infested_units";
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
   if (/ (neighborhood|neighbourhood|nta)s? /.test(s) && (!/ in /.test(s) || / (neighborhood|neighbourhood|nta)s? (in|of|across) /.test(s))) patch.level = "nta";
