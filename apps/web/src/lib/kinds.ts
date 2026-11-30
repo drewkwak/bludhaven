@@ -15,6 +15,8 @@ export interface PinCard {
 /** Places an answer is about, as dots: their points, the key's lines, and each dot's card. */
 export interface PinView {
   label: string;
+  /** The map's caption for the dots; businesses' when left out (QA-246: a murder map said "license"). */
+  caption?: string;
   /** Where the dots are, as the key says beside the count ("citywide", "in Bedford-Stuyvesant"). */
   where: string;
   /** How many dots there are. */

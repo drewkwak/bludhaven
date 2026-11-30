@@ -20,7 +20,7 @@ describe("studies", () => {
     expect(studyOf("nope")).toBeNull();
     expect(studyPath("a")).toBe("/s/a");
   });
-  test("the sale study stays a draft until Andrew approves it", () => {
+  test("the sale study stays a draft until it is approved", () => {
     expect(studyOf("building-sales-and-construction")?.approved).toBe(false);
   });
   test("the headline ratio matches the chart: bought buildings, year after over year before", () => {
@@ -42,7 +42,7 @@ describe("where the sale study leads", () => {
 
 describe("the cheapest month to rent", () => {
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  test("stays a draft until Andrew approves it", () => {
+  test("stays a draft until it is approved", () => {
     expect(season().approved).toBe(false);
   });
   test("every monthly series has twelve months, and the rent series average to the trend", () => {
@@ -75,7 +75,7 @@ test("the stabilized lead explains the routes and what the data cannot say", () 
 
 describe("is Greenpoint toxic", () => {
   const st = () => studyOf("is-greenpoint-toxic") as MythStudy;
-  test("is listed: Andrew approved it on Nov 30", () => {
+  test("is listed: approved", () => {
     expect(st().kind).toBe("myth");
     expect(st().approved).toBe(true);
   });

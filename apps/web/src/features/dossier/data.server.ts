@@ -324,6 +324,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,
+    housing: housingKind(lot),
     sun,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },

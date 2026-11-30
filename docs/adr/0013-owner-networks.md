@@ -10,7 +10,7 @@ different LLC names are not joined. In New York most rental buildings are owned 
 LLC, so that join misses the landlord. HPD's multiple dwelling registrations (tesw-yqqr) and their
 contacts (feu5-w2e2) name, for each registered building, the corporate owner, its head officer and
 a business address. Who Owns What groups landlords from the same tables with every name in the
-open. Andrew approved (2026-11-29) using people's names as join keys if they are hashed and never
+open. We decided (2026-11-29) to use people's names as join keys if they are hashed and never
 shown.
 
 ## Decision

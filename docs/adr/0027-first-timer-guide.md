@@ -4,7 +4,7 @@ Status: accepted (2026-11-29)
 
 ## Context
 
-A first-time visitor (Karen, round 4) met 35 controls on desktop and 24 on a phone before doing
+In usability testing (round 4), a first-time visitor met 35 controls on desktop and 24 on a phone before doing
 anything, and the first thing she could read was about Census top-coding. The design review asks
 for a home that starts with her goal and hides the analyst's workspace until she asks for it.
 

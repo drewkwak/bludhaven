@@ -9,9 +9,10 @@ import { Duck, q } from "../duck";
 import { latestBoundaries } from "../geo/fetch";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 async function pull(id: string, kind: "geojson" | "json") {
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${id}.json`)).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(id);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", id);
   await mkdir(dir, { recursive: true });

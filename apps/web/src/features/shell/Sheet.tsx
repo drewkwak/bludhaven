@@ -11,7 +11,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
 
 /** Fully up, the sheet stops two touch rows short of the old 88dvh, so a strip of the map shows above it
- * (Andrew, Nov 30: pulled up, it covered the screen and read as the page itself). */
+ * (pulled all the way up, it covered the screen and read as the page itself). */
 const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
 
 /** A sheet that peeks lower, for a view that is about the map (parking): its handle and title. */

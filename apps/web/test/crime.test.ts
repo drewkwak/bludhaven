@@ -60,6 +60,7 @@ describe("murders in a place", () => {
     ]);
     expect(v.points.features.map((f) => f.properties.on)).toEqual([1, 0]);
     expect(v.card(0)).toEqual({ title: "Murder, July 2025", lines: ["Home, inside"] });
+    expect(v.caption).toBe("Murders: one dot per murder, at the spot NYPD publishes, bright for 2025. Click one for its card.");
     expect(violencePins(incidentsIn(rows, "shooting", undefined), "shooting", "citywide", 2016).card(0)?.lines).toEqual(
       ["Kind of place not recorded", "Fatal · 2 people shot"],
     );

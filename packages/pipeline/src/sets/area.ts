@@ -11,6 +11,7 @@ import { Duck, q } from "../duck";
 import { latestBoundaries } from "../geo/fetch";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const PARKS_PROPERTIES = "enfh-gkve";
 /** Square US survey feet in a square kilometre. */
@@ -23,7 +24,7 @@ async function pullParks() {
   const dir = paths.raw("parks", PARKS_PROPERTIES);
   await mkdir(dir, { recursive: true });
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${PARKS_PROPERTIES}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(PARKS_PROPERTIES);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const file = `${dir}/${stamp}.geojson`;
   if (!(await Bun.file(file).exists())) {

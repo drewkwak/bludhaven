@@ -31,7 +31,8 @@ const LEVEL_WORD: Record<string, string> = { tract: "census tracts", nta: "neigh
 const REL_WORD: Record<Relation, string> = { around: "within 400 m of", inside: "inside", outside: "over 800 m from", compare: "near vs away from" };
 const BOROUGHS: [string, string][] = [["36061", "Manhattan"], ["36047", "Brooklyn"], ["36081", "Queens"], ["36005", "Bronx"], ["36085", "Staten Island"]];
 
-export interface Item { key: string; label: string; sub?: string; on?: boolean; run: () => void }
+/** `overlay`: drawn over the measure rather than replacing it (the subway map), so it is a checkbox, not one of the radio choices. */
+export interface Item { key: string; label: string; sub?: string; on?: boolean; overlay?: boolean; run: () => void }
 export interface Section { title?: string; items: Item[] }
 
 export function LensBar({ search, r, nav, places, live, ev, inputRef, here, drawn }: {
@@ -70,6 +71,10 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       liveItems.push({ key: "asp", label: "Street cleaning: can I park here?", sub: "DOT signs", on: search.layers.includes("asp"),
         run: () => go({ layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
     if (liveItems.length) out.push({ title: "Live", items: liveItems });
+    // The subway map: an overlay on whatever is shown, so it toggles rather than replacing the measure.
+    if (m("subway map"))
+      out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
+        run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -284,7 +289,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
     setPos({ left: Math.max(8, Math.min(b.left - 12, innerWidth - 340)), top: b.bottom + 6 });
   }, [anchor]);
   useEffect(() => {
-    (input.current ?? box.current?.querySelector<HTMLElement>("[aria-checked='true'],[role='menuitemradio']"))?.focus();
+    (input.current ?? box.current?.querySelector<HTMLElement>("[role='menuitemradio'][aria-checked='true'],[role='menuitemradio']"))?.focus();
     const down = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node) && !("contains" in anchor && anchor.contains(e.target as Node))) onClose(); };
     addEventListener("mousedown", down);
     return () => removeEventListener("mousedown", down);
@@ -312,7 +317,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
               n++;
               const idx = n;
               return (
-                <button key={it.key} type="button" role="menuitemradio" aria-checked={!!it.on} tabIndex={-1}
+                <button key={it.key} type="button" role={it.overlay ? "menuitemcheckbox" : "menuitemradio"} aria-checked={!!it.on} tabIndex={-1}
                   onMouseEnter={() => setActive(idx)} onClick={() => pick(it)} {...stylex.props(s.item, idx === active && s.itemOn)}>
                   <span {...stylex.props(s.dot, it.on && s.dotOn)} aria-hidden="true" />
                   <span {...stylex.props(s.il)}>{it.label}</span>

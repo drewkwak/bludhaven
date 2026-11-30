@@ -329,4 +329,16 @@ describe("accuracy audit fixes (Nov 30)", () => {
     const h = candidates(base({ lot: lot({ y: 1900 }), status: { landmark: { landmark: "Snug Harbor", built: "1831-1833" } } }));
     expect(h.map((x) => x.key)).not.toContain("age");
   });
+  test("spot-check: a $0 deed is no sale, an equal-height plan says so, and quiet means every agency", () => {
+    const sales = (usd: number) => ({ deeds: { sales: [["2021-05-03", usd, 1, null]] } }) as unknown as Partial<HomeFacts>;
+    expect(candidates(base({ lot: lot({ c: "C1" }), ...sales(0) })).map((x) => x.key)).not.toContain("sold");
+    expect(candidates(base({ lot: lot({ c: "C1" }), ...sales(9_000_000) })).map((x) => x.key)).toContain("sold");
+    const plan = (stories: number) =>
+      candidates(base({ lot: lot({ f: 6 }), planned: { stories, distM: 40, side: "north", status: "approved" } as HomeFacts["planned"] }))
+        .find((x) => x.key === "planned")!.body;
+    expect(plan(6)).toContain("the same height as this building");
+    expect(plan(4)).toContain("lower than this building's 6");
+    expect(keys(base({ lot: lot({ e: { ecb: [END - 2, 3] } }) }))).not.toContain("quiet");
+    expect(keys(base({ lot: lot({ e: { dobcomp: [END - 1, 1] } }) }))).not.toContain("quiet");
+  });
 });

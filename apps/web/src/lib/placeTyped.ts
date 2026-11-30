@@ -1,6 +1,6 @@
 // The places a search box's text names or is on its way to naming ("bedford-stuy", "williamsb",
 // "hells kit", "uws"), so the dropdown shows the place above any business with the words in its name
-// (Andrew, Nov 30). By the city's own names and the nicknames the parser knows, never per word.
+// By the city's own names and the nicknames the parser knows, never per word.
 import type { Places } from "./data";
 import { ALIASES } from "./parse";
 
