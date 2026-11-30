@@ -851,11 +851,17 @@ async function judgedWay(q: string, way: Trip, c: LocalCtx): Promise<{ kind: "qu
     if (nta && !ntas.includes(nta)) ntas.push(nta);
   }
   if (!ntas.length) return undefined;
-  const topic = placeVerdictQuestion(q)?.key === "safety" ? "safe" : (placeVerdictQuestion(q)?.key ?? "safe");
-  const names = ntas.map((id) => places.nta[id]![0]);
-  const asked = names.length > 1 ? `is ${names.join(" vs ")} ${topic}` : `is ${names[0]} ${topic}`;
-  const r = await localRoute(asked, c);
-  return r?.kind === "query" ? r : undefined;
+  // The judgment itself, built straight from the neighborhoods: rewording it as "is A vs B safe" and
+  // reading that back lost the places for long official names (QA-303).
+  const t = placeVerdictQuestion(q) ?? placeVerdictQuestion("is it safe");
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  return {
+    kind: "query",
+    query: {
+      op: "compare", entities: [...ntas.slice(0, 4).map((id): EntityRef => ({ kind: "nta", id })), { kind: "city", id: "nyc" }],
+      time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: t.measures.map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })),
+    },
+  };
 }
 
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
