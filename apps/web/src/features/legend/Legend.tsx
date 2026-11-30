@@ -342,7 +342,8 @@ const s = stylex.create({
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
   b: { fontWeight: t.w500, color: color.fg, fontSize: t.lg },
-  sub: { color: color.fg2, fontSize: t.md, display: { default: "block", [media.phone]: "none" } },
+  // On a phone too: this is the line that says in words what the colors mean.
+  sub: { color: color.fg2, fontSize: { default: t.md, [media.phone]: t.sm }, display: "block" },
   stack: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px", fontSize: t.sm, color: color.fg2 },
   stackRow: { display: "flex", alignItems: "center", gap: "6px" },
   stackNo: { display: "inline-grid", placeItems: "center", width: "20px", height: "20px", borderWidth: "2px", borderStyle: "solid", borderRadius: "50%", fontSize: t.xs, color: color.fg, lineHeight: 1, flexShrink: 0 },

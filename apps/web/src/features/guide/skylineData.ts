@@ -1,8 +1,8 @@
 // The Skyline's numbers (ADR 0027): one measure by ZIP code, from its published cube, placed at
 // each ZIP's center and named after the nearest neighborhood. One small cube (a few hundred bytes)
 // and the places file the home page already loads. Each measure (a lens) is drawn the way its
-// numbers read best: counts of requests rise as columns, crime glows, shootings are one dot each,
-// rat sightings scatter as dots, and rent lies flat as a surface of tiles.
+// numbers read best: counts of requests rise as columns, crime, shootings and rats are dots (never a
+// glow or heatmap: Andrew, Nov 30), and rent lies flat as a surface of tiles.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { NO_VALUE } from "@bludhaven/schema";
 import { loadCube, loadIds, loadManifest, type Places } from "../../lib/data";
@@ -16,8 +16,8 @@ export interface Column {
   near: string;
 }
 
-/** How a lens draws: rising columns, a glow, dots, or flat tiles. */
-export type Form = "columns" | "glow" | "dots" | "tiles";
+/** How a lens draws: rising columns, dots, or flat tiles. */
+export type Form = "columns" | "dots" | "tiles";
 
 export interface Lens {
   id: string;
@@ -39,7 +39,7 @@ export const LENSES: readonly Lens[] = [
   { id: "311", label: "All complaints", dataset: "311", cube: "311.zip.2020", form: "columns", noun: "311 requests", one: "request", ask: (z) => `311 complaints in ${z}` },
   { id: "noise", label: "Noise", dataset: "311x", cube: "311x.zip.2020.noise", form: "columns", noun: "noise complaints", one: "complaint", ask: (z) => `noise complaints in ${z}` },
   { id: "heat", label: "No heat", dataset: "hpdcomplaints", cube: "hpdcomplaints.zip.2020.heat-hot-water", form: "columns", noun: "heat and hot-water complaints", one: "complaint", ask: (z) => `heat complaints in ${z}` },
-  { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "glow", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },
+  { id: "crime", label: "Crime", dataset: "nypd", cube: "nypd.zip.2020", form: "dots", noun: "crimes reported", one: "crime", ask: (z) => `crime in ${z}` },
   { id: "shootings", label: "Shootings", dataset: "shootings", cube: "shootings.zip.2020", form: "dots", noun: "shootings", one: "shooting", ask: (z) => `shootings in ${z}` },
   { id: "rats", label: "Rats", dataset: "rodents", cube: "rodents.zip.2020.failed-for-rat-activity", form: "dots", noun: "inspections that found rats", one: "inspection that found rats", ask: (z) => `rat inspections in ${z}` },
   { id: "rent", label: "Rent", dataset: "rent", cube: "acs5.zip.2020", form: "tiles", noun: "median rent", one: "ZIP", money: true, ask: (z) => `median rent in ${z}` },

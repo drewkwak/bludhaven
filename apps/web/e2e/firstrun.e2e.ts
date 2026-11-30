@@ -165,6 +165,8 @@ test("Explore the data opens the full workspace", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("button", { name: "Explore the data" }).click();
   await expect(page).toHaveURL(/explore=1/);
+  // A first-timer starts on rent in dollars, not its change after inflation with margins of error.
+  await expect(page).toHaveURL(/lens=amount/);
   await expect(commandLine(page)).toBeVisible();
   await expect(page.getByRole("region", { name: "New here" })).toContainText("Every public record about a New York City place");
 });
