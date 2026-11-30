@@ -41,6 +41,7 @@ import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSk
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
 import { laneHref } from "../dossier/links";
+import { MIN_DENOMINATOR } from "../../lib/per";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -590,6 +591,9 @@ export async function loadCompare(
       def.denominator === "homes" || def.denominator === "residents"
         ? def.denominator
         : null;
+    // A lot with no homes has no home to measure: the tract's heat complaints or bedbugs would read as
+    // the building's (QA-201, the Empire State Building's "Heat and hot water problems 22").
+    if (self === "lot" && r.grain !== "lot" && denom === "homes" && b && !(b.lot.u ?? 0)) return null;
     if (r.grain === "lot") {
       const v = laneSum(b!.lot.e[def.lane!], end - 11, end);
       // A building's residents aren't published; its homes are, so a lot rate is always per home.
@@ -622,12 +626,14 @@ export async function loadCompare(
         : dn.homes != null
           ? "homes"
           : null;
-    const base = use ? dn![use] : null;
+    // Too few residents or homes for a rate to mean anything (a tract of offices: "159 felonies per
+    // 1,000 residents", QA-201): the bare count instead, as the area pages do.
+    const base = use && (dn![use] ?? 0) >= MIN_DENOMINATOR[use] ? dn![use] : null;
     return {
       v,
       per: perThousand(v, base),
       base,
-      denom: use,
+      denom: base != null ? use : null,
       grain: r.grain,
       via: r.via,
       area,
