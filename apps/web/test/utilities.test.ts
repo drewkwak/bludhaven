@@ -85,9 +85,9 @@ describe("energy grade", () => {
   });
 });
 
-test("held back until the first-time-visitor test passes, previewable", () => {
-  expect(UTILITIES_LIVE).toBe(false);
-  expect(utilitiesOn()).toBe(false);
+test("shown to everyone; the preview key still works", () => {
+  expect(UTILITIES_LIVE).toBe(true);
+  expect(utilitiesOn()).toBe(true);
   expect(utilitiesOn("utilities")).toBe(true);
 });
 
