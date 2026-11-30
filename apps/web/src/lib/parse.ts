@@ -74,7 +74,7 @@ const ALIASES: Record<string, string> = {
   fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
   "prospect lefferts": "prospect lefferts gardens", plg: "prospect lefferts gardens", lic: "long island city", "crown hts": "crown heights",
   "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
-  harlem: "harlem", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
+  harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
 };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();

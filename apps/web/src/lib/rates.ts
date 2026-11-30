@@ -46,6 +46,21 @@ export function ratesPer(acs: AcsSet, level: "tract" | "nta" | "zip", per: Per, 
   return out;
 }
 
+/**
+ * Rows, in their ranked order, whose own rate is higher than a place ranked above them: a smaller
+ * place, whose rate the rank weighs toward the city's. Without a word, "62 per 1,000" under "48 per
+ * 1,000" reads as a wrong order, so each is named with its residents.
+ */
+export function weighedDown<T extends { id: string; v: number }>(rows: readonly T[]): Set<string> {
+  const out = new Set<string>();
+  let low = Infinity;
+  for (const r of rows) {
+    if (r.v > low) out.add(r.id);
+    low = Math.min(low, r.v);
+  }
+  return out;
+}
+
 /** The ACS set, when published. This module loads only when a rank is asked for. */
 export async function loadAcs(boot: Boot): Promise<AcsSet | null> {
   const m = await loadManifest(boot.root, boot.datasets, "acs");

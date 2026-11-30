@@ -17,6 +17,8 @@ const places = {
     BK0402: ["Bushwick (East)", "Brooklyn", -73.91, 40.69],
     BK0301: ["Bedford-Stuyvesant (West)", "Brooklyn", -73.95, 40.68],
     BK0302: ["Bedford-Stuyvesant (East)", "Brooklyn", -73.93, 40.68],
+    MN0601: ["Stuyvesant Town-Peter Cooper Village", "Manhattan", -73.98, 40.73],
+    MN0303: ["East Village", "Manhattan", -73.98, 40.727],
   },
   zip: {},
 } as unknown as Places;
@@ -149,4 +151,9 @@ test("'here' is the place on screen; a rank on one tract ranks its neighborhood,
   expect(parseQuestion("noise complaints here", withTract, here).place).toMatchObject({ kind: "tract", id: "36047001100" });
   // Nothing named to measure: still Ask's.
   expect(parseQuestion("is it nice here", withTract, here).understood).toBe(false);
+});
+
+test("a compare in a sentence, with a New Yorker's short name, is a compare (QA-182)", () => {
+  const p = parseQuestion("my friend lives in stuy town, is it a good deal compared to the east village?", places);
+  expect(p.compare?.map((x) => x.id)).toEqual(["MN0601", "MN0303"]);
 });

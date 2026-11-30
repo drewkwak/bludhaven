@@ -72,3 +72,8 @@ test("a question about no dataset suggests none (QA-163)", () => {
   expect(namedDatasets(withWords, "who is the mayor of new york", 3)).toEqual([]);
   expect(namedDatasets(withWords, "rats in astoria", 3).length).toBeGreaterThan(0);
 });
+
+test("smoke shops reach business licenses, not cannabis (QA-166)", () => {
+  expect(findDatasets(withWords, "smoke shops in Bed-Stuy", 1).map((d) => d.id)).toEqual(["dcwp"]);
+  expect(listed(withWords, "vape shops in astoria")).toContain("dcwp");
+});
