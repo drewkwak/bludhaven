@@ -15,6 +15,8 @@ import type { Nav } from "../shell/Workspace";
 import { Spark } from "./Spark";
 import { useEventLanes } from "../timeline/events";
 import { onActivate } from "../../lib/activate";
+import { StudyLinks } from "../studies/StudyLinks";
+import { studiesFor } from "../studies/cards";
 
 export interface Linked {
   setHighlight: (ids: Set<string> | null) => void;
@@ -105,6 +107,7 @@ export function FocusDossier({ rent, r, fr, places, focus, inside, nav, onSelect
       <ul {...stylex.props(d.takeaways)}>
         {takeaways.map((x) => <li key={x} {...stylex.props(d.tk)}>{x}</li>)}
       </ul>
+      {focus.kind === "nta" ? <StudyLinks nta={focus.ids.find((id) => studiesFor({ nta: id }).length > 0)} /> : null}
 
       <div {...stylex.props(d.blk)}>
         <h3 {...stylex.props(d.h3)}><span>Typical tract's rent</span>
