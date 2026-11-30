@@ -59,7 +59,31 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box }: {
   );
 }
 
+/** One line near the top of a page, when a camera is near: its corner, and a jump to the picture. */
+export function CamLink({ lon, lat, within = 1200 }: { lon: number; lat: number; within?: number }) {
+  const [near, setNear] = useState<{ cam: TrafficCam; m: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadTrafficCams().then((f) => {
+      if (live && f) setNear(nearestCams(f.cams, [lon, lat], 1, within)[0] ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [lon, lat, within]);
+  if (!near) return null;
+  return (
+    <p {...stylex.props(s.jump)}>
+      <span aria-hidden="true" {...stylex.props(s.dot)} />
+      <a href="#trafficcam" {...stylex.props(s.a)}>Watch the street live</a>
+      <span {...stylex.props(s.away)}> · NYC DOT camera at {camTitle(near.cam[2])}, {shortAway(near.m)}</span>
+    </p>
+  );
+}
+
 const s = stylex.create({
+  jump: { margin: "12px 0 0", fontSize: t.sm, display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "6px" },
+  dot: { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", backgroundColor: color.fg, flexShrink: 0, alignSelf: "center" },
   name: { margin: 0, color: color.fg, fontSize: t.sm },
   more: { margin: "8px 0 0", fontSize: t.sm },
   a: { color: color.ice, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
