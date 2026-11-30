@@ -174,7 +174,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
-              : hex ? `How many in each ${hex.width} m square, ${eventFrame.period}. Lighter is more. The squares are all one size, so a big ${per} doesn't look busy just for being big`
+              : hex ? `How many in each hexagon about ${hex.width} m across, ${eventFrame.period}. Lighter is more. The hexagons are all one size, so a big ${per} doesn't look busy just for being big`
               : `How many in each ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
           </span>
         </div>
