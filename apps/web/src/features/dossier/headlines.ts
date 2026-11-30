@@ -420,6 +420,12 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
 }
 
 /** Every candidate this home has, unsorted. */
+/** A link into this page stays in the page: reloading /b/{bbl} drops ?a= and renames it (QA-143, QA-180). */
+export function inPage(bbl: string, hs: Headline[]): Headline[] {
+  const self = `/b/${bbl}#`;
+  return hs.map((h) => (h.href.startsWith(self) ? { ...h, href: h.href.slice(self.length - 1) } : h));
+}
+
 export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
@@ -699,7 +705,7 @@ export function candidates(f: HomeFacts): Headline[] {
   }
   if (f.status) out.push(...statusCandidates(f.status, end, homes));
   if (f.subway) out.push(...subwayCandidates(f.bbl, f.subway));
-  return out;
+  return inPage(f.bbl, out);
 }
 
 /** The headlines to show, best first (see pickHeadlines). */
