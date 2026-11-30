@@ -126,3 +126,12 @@ describe("names typed the everyday way (QA-228)", () => {
     expect(findLeading("Queensbridge Houses at night", idx)).toMatchObject({ place: { n: "Queensbridge North Houses" }, extra: "at night" });
   });
 });
+
+test("a name that closes a clause keeps the words after it (QA-251)", () => {
+  expect(trailingPlace("what's being built near the Empire State Building, will there be construction noise")).toEqual({
+    name: "the Empire State Building",
+    rest: "what's being built, will there be construction noise",
+    by: "near",
+  });
+  expect(trailingPlace("rats near Grand Central")).toEqual({ name: "Grand Central", rest: "rats", by: "near" });
+});

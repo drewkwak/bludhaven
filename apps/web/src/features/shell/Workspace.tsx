@@ -614,7 +614,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
             const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
-            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
+            // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
+            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
             // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).
             const done = closest && closest.toLowerCase() !== q.toLowerCase() ? { ...a, followups: [closest, ...a.followups.filter((f) => f !== closest)].slice(0, 3) } : a;

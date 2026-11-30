@@ -10,6 +10,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "My heat doesn't work, is that normal in Bushwick", "lots of bed bugs in Bushwick?", "is it normal to have rats in Harlem" set the neighborhood against the typical one, per resident, for the thing named, with a plain call ("More common here than in most neighborhoods"). Heat used to ask which building, and bedbugs went to a written answer.
 - "Is the water safe in Bushwick" is no longer read as a crime question.
 - "Noisy neighbors in Williamsburg?" gets the noise judgment, not only the complaints map.
+- A building's heat answer leads with "is this common": its complaints per 100 homes last winter against the typical apartment building nearby, then the totals (QA-232).
+- "What's being built near the Empire State Building, will there be construction noise" opens the building's block: permits and work around it, with the new tower next door one click away. It used to map every permit in the city (QA-251).
+- A question Ask can't write an answer to about a named place offers that neighborhood's profile when nothing closer fits (QA-249).
 
 ## 2026-11-30 09:25 — The murder map's caption is about murders
 

@@ -143,7 +143,7 @@ export const sunHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${
 
 /** "Is there construction planned next door?": DOB filings and permits on the building's block (features/place/BlockWork). */
 export const blockWorkQuestion = (q: string) =>
-  /\b(construction|permits?|renovat\w*|demoli\w*|scaffold\w*|jackhammer\w*|being built|going up|job filings?)\b/i.test(q) && /\b(next door|nearby|block|street|neighbou?rs?|neighbou?ring|around|adjacent|beside)\b/i.test(q);
+  /\b(construction|permits?|renovat\w*|demoli\w*|scaffold\w*|jackhammer\w*|being built|going up|job filings?)\b/i.test(q) && /\b(next door|nearby|near|block|street|neighbou?rs?|neighbou?ring|around|adjacent|beside)\b/i.test(q);
 export const blockWorkQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: "work" }] });
 
 /** "How far is the nearest subway?": the entrance, stations on foot and the half-hour reach (features/place/NearestSubway). */
@@ -576,6 +576,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["buildings"], ownHomeProblem],
   [["asp"], parkingQuestion],
   [["acs"], commonAsked],
+  [["buildings"], (q) => (blockWorkQuestion(q) || plannedQuestion(q)) && !!trailingPlace(q)],
   [["bikelanes", "collisions"], bikeLaneQuery],
   [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
@@ -682,6 +683,13 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   // name is also a building a route reads on its own ("is it safe near the Empire State Building",
   // QA-220/222: the safety answer for its neighborhood, not the building's tract profile).
   const tail = !around ? trailingPlace(q) : undefined;
+  // "What's being built near the Empire State Building, will there be construction noise": a building
+  // known by its name, and a question about what goes on around it, is that building's block (QA-251).
+  if (tail && c.boot.root.datasets.buildings && (blockWorkQuestion(q) || plannedQuestion(q))) {
+    const bbl = await bblOfName(tail.name, c.boot).catch(() => undefined);
+    if (bbl && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbl) };
+    if (bbl && "/b/$bbl" in c.routes) return { kind: "href", href: sunHref(bbl, namesParam([tail.name])) };
+  }
   const nearName = !!tail && tail.by !== "in";
   const named = unplaced || nearName ? tail : undefined;
   if (named) {
