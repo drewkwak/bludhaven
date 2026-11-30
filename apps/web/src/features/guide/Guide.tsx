@@ -147,7 +147,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
         {chipIn ? (
           <div {...stylex.props(s.metaCell)}>
             <dt {...stylex.props(s.label)}>Support</dt>
-            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Chip in<span aria-hidden="true">&nbsp;↗</span></a></dd>
+            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" title={DONATE_TITLE} aria-label={DONATE_TITLE} {...stylex.props(s.chip)}>Donate<span aria-hidden="true">&nbsp;↗</span></a></dd>
           </div>
         ) : null}
       </dl>
