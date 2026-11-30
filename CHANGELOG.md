@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 16:45 — Compare reads straight for a first-timer
+
+- The verdict's "too close to call" count now counts walks and flood maps the way the verdict does, so it no longer reads "22 too close to call" over "better on 2 of the 2".
+- A home with no homes in it (an office tower) says so under the verdict.
+- Walk lines read "9 min walk to the nearest large park, against 32 min from B".
+- The straight-line distance sits under the map instead of over a pin's name.
+
 ## 2026-11-30 14:42 — Easier to tap, and Escape closes what you opened
 
 - On a phone or tablet every button and link answers a tap anywhere in a thumb-sized box around it, even where it's drawn small (the sentence above the map, Hide, Flat and 3D, Follow).

@@ -24,7 +24,7 @@ import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
-import { lowerName } from "../../lib/lowerName";
+import { countNoun } from "../../lib/countNoun";
 import { LAYER_LANE, layerLaneHref } from "../dossier/links";
 import { titleCase } from "./failing";
 
@@ -39,7 +39,6 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const boot = useContext(BootContext);
   const details = useDetails();
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
-  const lower = lowerName(name);
   const lvl = level;
   const nta = lvl === "tract" ? places?.tract[id]?.[1] : undefined;
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
@@ -96,7 +95,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
   const use = placeUse(lvl, id, places);
-  const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
+  const what = countNoun(name, ev.catLabel);
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>

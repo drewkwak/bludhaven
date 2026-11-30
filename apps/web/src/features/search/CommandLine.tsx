@@ -50,7 +50,9 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
   place?: NonNullable<Parsed["place"]>;
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
-  city?: true }
+  city?: true;
+  /** A page to open instead (a subway station on the Subway map). */
+  href?: string }
 
 const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -169,6 +171,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
+    if (h.href) return pageLoad(h.href);
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
@@ -191,7 +194,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (boot.root.datasets.restrooms && restroomQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding restrooms…");
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+      // A neighborhood, ZIP or borough the question names, at its middle.
+      const areaAt = (t: string) => {
+        const pl = places ? parseQuestion(t, places).place : undefined;
+        if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+      };
+      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
@@ -208,6 +217,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
       const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+    }
+    // A subway station typed by its name ("Flushing Main St", "Atlantic Av", "103 St 6 train"): the
+    // station on the Subway map with its next trains. One name at several stations asks which. A
+    // neighborhood of the same name ("Forest Hills") stays the neighborhood; a measure stays a question.
+    // Enter on a station picked from that list opens it.
+    if (hits[active]?.href) return pick(hits[active]!);
+    if (places && boot.root.datasets.subwayfacts && text.trim().split(/\s+/).length <= 7) {
+      const st = await import("../../lib/stationTyped").then((m) => m.stationAsked(text, boot, places)).catch(() => undefined);
+      if (st?.length === 1) { trackQuestion("parse", text); setNote(null); return pageLoad(st[0]!.href); }
+      if (st && st.length > 1) {
+        setHits(st.map((x, i) => ({ id: -1 - i, label: x.label, lon: x.at[0], lat: x.at[1], tract: null, nta: null, href: x.href })));
+        setActive(0);
+        return setNote(`${st.length} stations go by that name. Which one?`);
+      }
     }
     // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
     // row was chosen: that place, the row the list puts first.
