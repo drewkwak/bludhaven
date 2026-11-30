@@ -33,9 +33,12 @@ const POI_WANT: Want = {
   geom: ["the_geom"],
 };
 const PARKS_WANT: Want = { name: ["signname", "name311"], acres: ["acres"], geom: ["multipolygon", "the_geom"] };
+/** Housing filings from the two latest years: a complex that missed one year's filing still counts. */
+export const ll84Where = (c: Record<string, string>) =>
+  `${c.use} = 'Multifamily Housing' AND ${c.year} >= '${new Date().getUTCFullYear() - 2}'`;
 /** Parks this size or more are named places of their own; smaller ones come from CommonPlace when it has them. */
 export const PARK_MIN_ACRES = 1;
-const LL84_WANT: Want = {
+export const LL84_WANT: Want = {
   year: ["report_year"],
   id: ["property_id"],
   name: ["property_name"],
@@ -475,7 +478,7 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
   const ll84 = await pull(
     PLACE_SOURCES.ll84.id,
     LL84_WANT,
-    (c) => `${c.use} = 'Multifamily Housing' AND ${c.year} >= '${new Date().getUTCFullYear() - 2}'`,
+    ll84Where,
   );
   const { places, unmatched } = mergePlaces(
     lpcPlaces(lpc.rows, points),

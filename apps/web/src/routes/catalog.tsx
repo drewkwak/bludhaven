@@ -7,6 +7,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { getCatalog, PINNED } from "../lib/boot";
 import { BootError } from "../lib/BootError";
+import { freshText } from "../lib/freshness";
 import { graph, seoHead, siteOf } from "../features/seo/head";
 
 export const Route = createFileRoute("/catalog")({
@@ -67,7 +68,7 @@ function Catalog() {
               </div>
               <div {...stylex.props(s.src)}>
                 {d.sourceUrl ? <a href={d.sourceUrl} target="_blank" rel="noreferrer" {...stylex.props(s.srcA)}>{d.source}</a> : <span>{d.source}</span>}
-                <div {...stylex.props(s.sub)}>{d.licence} · refreshed {new Date(d.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
+                <div {...stylex.props(s.sub)}>{d.licence} · {freshText(d.refreshed_at, d.source_at).text}</div>
               </div>
             </section>
           );

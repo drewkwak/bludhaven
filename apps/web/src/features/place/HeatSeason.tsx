@@ -44,11 +44,19 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
     // A complex that is its own block (Stuyvesant Town is one lot on a superblock) has nobody on the block
     // to set it against: the blocks numbered next to it, which the city numbers along the street (QA-232).
     const nearby = others.length < 3 && full;
+    // Widened in steps until there are enough to compare with: a superblock's neighbors can be a
+    // highway, a park or offices.
     if (nearby) {
       const b0 = blockOf(bbl), n = Number(b0.slice(1));
-      const ids = [-3, -2, -1, 1, 2, 3].map((k) => n + k).filter((x) => x > 0).map((x) => `${b0[0]}${String(x).padStart(5, "0")}`);
-      const near = await Promise.all(ids.map((id) => pubJson<BlockFile>(`${m!.files!.lots}${id}.json`).catch(() => null)));
-      others = [...others, ...near.flatMap((x) => (x ? rates(x) : []))];
+      let done = 0;
+      for (const reach of [3, 10, 25]) {
+        const ks = Array.from({ length: reach - done }, (_, i) => done + i + 1).flatMap((k) => [-k, k]);
+        const ids = ks.map((k) => n + k).filter((x) => x > 0).map((x) => `${b0[0]}${String(x).padStart(5, "0")}`);
+        const near = await Promise.all(ids.map((id) => pubJson<BlockFile>(`${m!.files!.lots}${id}.json`).catch(() => null)));
+        others = [...others, ...near.flatMap((x) => (x ? rates(x) : []))];
+        done = reach;
+        if (others.length >= 3) break;
+      }
     }
     return { ...h, open, categorized, address: lot.a, units: lot.u, full, others: others.length >= 3 ? medianOf(others) : undefined, nOthers: others.length, nearby: !!nearby };
   }, [bbl]).data;
@@ -74,7 +82,7 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
         : `Heat complaints at ${here}`}
       lede={d === undefined ? "Reading the building's complaints…" : d === null ? "The building records for this lot aren't published yet."
         : !d.categorized ? "Published HPD complaints here don't say which were about heat."
-        : <>HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required). In all, {count(total)} {total === 1 ? "complaint" : "complaints"} over the last {d.seasons.length} heat seasons{cur ? `, ${count(cur.n)} so far this season` : ""}.</>}
+        : <>HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required).{d.full && d.units && d.others == null ? ` Per 100 homes in ${seasonName(d.full.start)}: ${per100(d.full.n, d.units).toFixed(1)}.` : ""} In all, {count(total)} {total === 1 ? "complaint" : "complaints"} over the last {d.seasons.length} heat seasons{cur ? `, ${count(cur.n)} so far this season` : ""}.</>}
       note={d?.categorized ? `One complaint = one call; an outage can bring dozens.${d.summer ? ` ${count(d.summer)} more off-season.` : ""} No heat now? Call 311.` : undefined}
       next={[
         // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one

@@ -85,8 +85,12 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
     const ids = places ? boroughNtas(pv.borough, places.nta) : [];
     const name = ids.length ? places!.nta[ids[0]!]?.[1] : undefined;
     el = ids.length ? <PlaceVerdict key={`${pv.topic}:${pv.borough}`} topic={pv.topic} ids={ids} name={name === "Bronx" ? "The Bronx" : name} boot={boot} places={places} nav={nav} ask={ask} /> : null;
-  } else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
+  } else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (cmp) {
+    // A judgment asked of both places leads with its measures ("is Bushwick vs Greenpoint safe").
+    const lead = query.measures.flatMap((m) => ("dataset" in m ? [m] : []));
+    el = <CompareMost key={`${cmp.join()}:${lead.map((m) => `${m.dataset}.${m.cat ?? ""}`).join()}`} ids={cmp} lead={lead} boot={boot} places={places} nav={nav} ask={ask} />;
+  }
   else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && query.time.kind === "series" && ds && one && (one.kind === "tract" || one.kind === "nta" || one.kind === "zip") && query.entities.every((e) => e.kind === one.kind)) el = <PlaceTrend key={`${ds.dataset}.${ds.cat}:${query.entities.map((e) => e.id).join()}`} level={one.kind} ids={query.entities.map((e) => e.id)} dataset={ds.dataset} cat={ds.cat} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (area) el = <ProfilePanel key={`${area.level}:${area.id}`} level={area.level} id={area.id} boot={boot} places={places} nav={nav} />;

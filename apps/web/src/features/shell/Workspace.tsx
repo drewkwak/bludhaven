@@ -536,6 +536,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         nav({ q: asked, level: "tract" }, { push: true, fresh: true });
         void stage.current?.areaAt(p.center[0], p.center[1]).then((id) => id && navUrl({ sel: [`tract:${id}`] }, { push: false }));
       }
+      // The map goes to the spot itself, a corner or an address with no tax lot, not just its tract's
+      // outline on the whole city (QA-276).
+      stage.current?.fly(p.center, 16, "place");
       // After the fresh navigation, which clears the last address card.
       setBuilding({ label: p.name, ...(q ? { q } : {}) });
     };
@@ -568,7 +571,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
+  // `kept`: a built-in answer already on screen for a follow-up; when the models can't add to it (the
+  // daily limit, no plan, an error), that answer stays, with no card over it, so a follow-up never dead-ends.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
@@ -580,6 +585,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
+        if (kept && (a.refusal || a.how.route === "fallback")) { askFor.current = undefined; setAsk(null); return; }
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
@@ -640,7 +646,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
-        if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
+        if (kept) { askFor.current = undefined; setAsk(null); }
+        else if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [navUrl, search, places]);
@@ -675,8 +682,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         if (ctl.signal.aborted) return;
         // A follow-up whose added words the built-in answer doesn't read ("…, at night", "why …")
         // would come back as the answer already on screen: the models answer it with those words.
+        // The built-in answer stays on screen meanwhile, and stays if they can't (the daily limit).
         const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
-        if (same) return askModel(q, deep, turnstile, via, ctx);
+        if (same) {
+          const { viewOfQuery } = await qv;
+          if (ctl.signal.aborted) return;
+          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+          return askModel(q, deep, turnstile, via, ctx, true);
+        }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
@@ -803,6 +816,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
+  // On a phone the key under the map starts short (title, words, ramp) so the map gets the screen.
+  const [keyOpen, setKeyOpen] = useState(false);
   // An answer about one building is read, not looked at: on a phone the sheet opens on it, so the
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
@@ -943,13 +958,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
+      {legendOff ? null : <section {...stylex.props(s.lanes, !keyOpen && s.lanesFold, noLanes && s.lanesOne)} aria-label="Legend and timeline">
+        <Legend fold={!keyOpen} r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
           neutral={neutralView || camOnly || liveOnly || aspOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : aspOnly ? ASP_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
-        {noLanes ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <button type="button" aria-expanded={keyOpen} onClick={() => setKeyOpen(!keyOpen)} {...stylex.props(s.keyBtn)}>{keyOpen ? "Less" : "Key details"}</button>
+        {noLanes ? null : <div {...stylex.props(s.lanesWrap, !keyOpen && s.lanesWrapFold)}><Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
-          area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
+          area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} /></div>}
       </section>}
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {simple ? (
@@ -1050,6 +1066,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   );
 }
 
+/** The phone sheet's lowered height, as in Sheet.tsx (StyleX needs it in this file too). */
+const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 const s = stylex.create({
@@ -1124,7 +1142,7 @@ const s = stylex.create({
     },
     paddingLeft: "env(safe-area-inset-left, 0px)",
     paddingRight: "env(safe-area-inset-right, 0px)",
-    paddingBottom: { default: 0, [media.phone]: layout.sheetPeek },
+    paddingBottom: { default: 0, [media.phone]: PEEK },
   },
   // A hidden rail: its column shrinks to the strip that holds the show button. The command line
   // keeps its own columns, so the name and the search box stay where they were.
@@ -1148,12 +1166,24 @@ const s = stylex.create({
     },
   },
   lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
+  // On a phone the key starts short, with "Key details" in its top corner; the timeline joins it when opened.
+  // Defaults repeat the lanes' own, since a null default would clear them off a phone.
+  lanesFold: { gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content" }, overflowY: { default: "visible", [media.phone]: "hidden" } },
+  lanesWrap: { display: { default: "contents", [media.phone]: "block" }, minWidth: 0, minHeight: 0 },
+  lanesWrapFold: { display: { default: "contents", [media.phone]: "none" } },
+  keyBtn: {
+    display: { default: "none", [media.phone]: "inline-flex" }, alignItems: "center", position: "absolute", top: 0, right: 0, zIndex: 1,
+    minHeight: layout.touch, paddingInline: "12px", borderWidth: 0, backgroundColor: "transparent", color: color.fg2, fontSize: t.sm, cursor: "pointer", whiteSpace: "nowrap",
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-4px",
+  },
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
+    position: "relative",
     minWidth: 0,
     minHeight: 0,
     overflowY: { default: null, [media.phone]: "auto" },

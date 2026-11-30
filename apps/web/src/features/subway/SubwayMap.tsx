@@ -11,7 +11,8 @@ import { bulletOf, distinctLines } from "../../lib/subway";
 import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
-import { PhoneSheet as Sheet } from "../shell/PhoneSheet";
+import { MapCard } from "../shell/MapCard";
+import { Docked } from "../shell/KeyDock";
 
 export function SubwayMap({
   stations,
@@ -32,7 +33,8 @@ export function SubwayMap({
 }) {
   return (
     <>
-      <aside aria-label="Subway map" {...stylex.props(k.key, !!open && k.keyBehind)}>
+      <Docked>
+      <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
         <div {...stylex.props(k.head, k.wide)}>
           <span {...stylex.props(k.title)}>Subway</span>
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
@@ -50,30 +52,25 @@ export function SubwayMap({
                 )}
         </p>
       </aside>
+      </Docked>
       {open ? (
-        <Sheet>
-        <div role="dialog" aria-label={`Next trains at ${open.n}`} {...stylex.props(k.card)}>
-          <div {...stylex.props(k.head)}>
-            <span {...stylex.props(k.lines)} onMouseLeave={() => onLine(null)}>
-              {distinctLines(open.r.split(" ")).map((r) => (
-                <span
-                  key={r}
-                  onMouseEnter={() => onLine(bulletOf(r).group)}
-                  onFocus={() => onLine(bulletOf(r).group)}
-                  onBlur={() => onLine(null)}
-                  tabIndex={0}
-                >
-                  <RouteBullet route={r} />
-                </span>
-              ))}
-            </span>
-            <button type="button" aria-label="Close" onClick={onClose} {...stylex.props(k.close)}>
-              Close
-            </button>
-          </div>
+        <MapCard label={`Next trains at ${open.n}`} onClose={onClose} head={
+          <span {...stylex.props(k.lines)} onMouseLeave={() => onLine(null)}>
+            {distinctLines(open.r.split(" ")).map((r) => (
+              <span
+                key={r}
+                onMouseEnter={() => onLine(bulletOf(r).group)}
+                onFocus={() => onLine(bulletOf(r).group)}
+                onBlur={() => onLine(null)}
+                tabIndex={0}
+              >
+                <RouteBullet route={r} />
+              </span>
+            ))}
+          </span>
+        }>
           <NextTrains key={open.id} c={open} {...(walk ? { walk } : {})} />
-        </div>
-        </Sheet>
+        </MapCard>
       ) : null}
     </>
   );
@@ -84,43 +81,12 @@ const k = stylex.create({
   title: { fontWeight: t.w500, color: color.fg },
   lines: { display: "flex", flexWrap: "wrap", gap: space.s0 },
   n: { marginInlineStart: "auto", color: color.fg3, fontVariantNumeric: "tabular-nums", fontSize: t.xs },
-  close: {
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    borderStyle: "none",
-    padding: 0,
-    color: color.fg3,
-    fontSize: t.sm,
-    cursor: "pointer",
-    textDecoration: { default: "none", ":hover": "underline" },
-    outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
-  },
   note: { margin: 0, marginTop: space.s1, fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
-  card: {
-    // Under the map's Live and Subway buttons. On a phone the map is short (about 190 px at 390
-    // wide), too short to hold the card (QA-256), so the card is a sheet over the bottom half of the
-    // screen, below the map, and the station stays in view above it.
-    position: { default: "absolute", [media.phone]: "fixed" },
-    zIndex: { default: 6, [media.phone]: 40 },
-    left: { default: space.s3, [media.phone]: 0 },
-    top: { default: `calc(${space.s3} + ${layout.row} + ${space.s2})`, [media.phone]: "auto" },
-    bottom: { default: "auto", [media.phone]: 0 },
-    width: { default: layout.dossierNarrow, [media.phone]: "100%" },
-    maxHeight: { default: `calc(100% - ${layout.row} - 4 * ${space.s3})`, [media.phone]: "50dvh" },
-    overflowY: "auto",
-    backgroundColor: color.panel,
-    borderWidth: shape.border,
-    borderStyle: "solid",
-    borderColor: color.rule2,
-    paddingBlock: space.s2,
-    paddingInline: space.s3,
-    fontSize: t.sm,
-    display: "grid",
-    gap: space.s2,
-  },
   /** A phone's map is short: the key steps aside while a station card is open. */
   keyBehind: { display: { default: null, [media.phone]: "none" } },
-  /** Desktop only: a phone's map is about 170 px tall, so its key is one line in the top corner. */
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
+  /** Desktop only: on a phone the key is one short line, so several overlays' keys fit the short map. */
   wide: { display: { default: null, [media.phone]: "none" } },
   narrow: { display: { default: "none", [media.phone]: "inline" } },
   key: {

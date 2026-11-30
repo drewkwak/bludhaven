@@ -13,6 +13,9 @@ import { TextButton } from "@bludhaven/ui";
 /** Fully up, the sheet stops two touch rows short of the old 88dvh, so a strip of the map shows above it
  * (pulled all the way up, it covered the screen and read as the page itself). */
 const FULL = `calc(${layout.sheetFull} - 2 * ${layout.touch})`;
+/** Lowered, the sheet shows its handle, its tabs and the first line of the answer, about four touch rows,
+ * so the map above it gets most of a phone's screen (a third of the screen left the map a sliver). */
+export const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 
 export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
@@ -94,8 +97,8 @@ const s = stylex.create({
     zIndex: { default: null, [media.phone]: 20 },
     height: { default: null, [media.phone]: FULL },
     borderTop: { default: null, [media.phone]: `1px solid ${color.fg3}` },
-    "--peek": layout.sheetPeek,
-    transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${layout.sheetPeek}))` },
+    "--peek": PEEK,
+    transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
     transitionDuration: motion.sheet,
     transitionTimingFunction: motion.easeOut,

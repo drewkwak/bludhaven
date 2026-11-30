@@ -2,9 +2,9 @@
 // St Fl 9 New York NY 10007"): the street address and its borough, without the unit, the city, the
 // state or the ZIP, which the address search reads as more words to match (messy round 2, Nov 30).
 
-/** A unit or floor after the street: "#4B", "Apt 4B", "Unit 5", "Fl 9", "Suite 200", "4th Floor". */
+/** A unit or floor after the street: "#4B", "Apt 4B", "Unit 5", "Fl 9", "Suite 200", "4th Floor". Longer words first, so "Floor 86" is never "Fl" and "oor". */
 const UNIT =
-  /(?:,\s*|\s+)(?:#\s*[\w-]+|(?:apt|apartment|unit|fl|flr|floor|ste|suite|rm|room|ph|bsmt|basement)\.?\s*#?\s*[\w-]*|\d+(?:st|nd|rd|th)\s+(?:fl|flr|floor))\b\.?/gi;
+  /(?:,\s*|\s+)(?:#\s*[\w-]+|(?:apartment|apt|unit|floor|flr|fl|suite|ste|room|rm|ph|basement|bsmt)\.?\s*#?\s*[\w-]*|\d+(?:st|nd|rd|th)\s+(?:fl|flr|floor))\b\.?/gi;
 /** The country, the state and a ZIP (with its +4) at the end. */
 const TAIL = /(?:,?\s*(?:usa|us|united states))?\s*$/i;
 const ZIP = /,?\s*\b(1[01]\d{3})(?:-\d{4})?\s*$/;

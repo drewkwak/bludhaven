@@ -63,7 +63,7 @@ export function asOfFromName(name: string): string | null {
 
 /** What a sanity check expects (Nov 2026): the FCC's map shows nearly every NYC location with cable or fiber. */
 export const BROADBAND_EXPECT: Expectations = {
-  near_lots: { range: [0, 40_000], why: "only lots whose own block has no homes on the FCC's map fall back to the block group" },
+  near_lots: { range: [0, 40_000], why: "only lots whose own block has no homes on the FCC's map fall back to the block group or tract" },
   lots: {
     range: [650_000, 880_000],
     why: "PLUTO has about 857,000 tax lots, nearly all in a block with wired service",
@@ -131,7 +131,7 @@ async function csvsIn(dir: string): Promise<string[]> {
 /** Each NYC census block's offers from the FCC's CSVs, best download first. */
 export async function offersFrom(
   csvs: string[],
-): Promise<{ byBlock: Map<string, Offer[]>; byGroup: Map<string, Offer[]>; brands: number }> {
+): Promise<{ byBlock: Map<string, Offer[]>; byGroup: Map<string, Offer[]>; byTract: Map<string, Offer[]>; brands: number }> {
   const d = await Duck.open();
   const counties = Object.values(COUNTY)
     .map((c) => `'${STATE}${c}'`)
@@ -143,9 +143,10 @@ export async function offersFrom(
       TRY_CAST(technology AS INT) tech, TRY_CAST(max_advertised_download_speed AS INT) down, TRY_CAST(max_advertised_upload_speed AS INT) up
     FROM read_csv([${csvs.map(q).join(", ")}], union_by_name = true, all_varchar = true, header = true)
     WHERE substr(CAST(block_geoid AS VARCHAR), 1, 5) IN (${counties}) AND business_residential_code IN ('R', 'X')`);
-  // Per block, and per block group (the first 12 digits): the fallback for a lot whose own block
-  // has no homes on the FCC's map (Nov 30 audit: Manhattan Plaza's block had none).
-  const per = async (len: 12 | 15) => {
+  // Per block, per block group (the first 12 digits) and per tract (11): the fallbacks for a lot
+  // whose own block has no homes on the FCC's map. A superblock complex can be its own block group,
+  // with its addresses placed on a neighboring block, so the tract is the last step.
+  const per = async (len: 11 | 12 | 15) => {
     const rows = await d.all<{ cb: string; brand: string; tech: number; down: number; up: number; pct: number }>(`
       WITH k AS (SELECT substr(cb, 1, ${len}) cb, loc, brand, tech, down, up FROM a),
         tot AS (SELECT cb, count(DISTINCT loc) n FROM k GROUP BY cb)
@@ -165,8 +166,9 @@ export async function offersFrom(
   };
   const block = await per(15);
   const group = await per(12);
+  const tract = await per(11);
   d.close();
-  return { byBlock: block.m, byGroup: group.m, brands: block.brands.size };
+  return { byBlock: block.m, byGroup: group.m, byTract: tract.m, brands: block.brands.size };
 }
 
 export async function buildBroadband(opts: { from?: string; accept?: boolean } = {}) {
@@ -183,7 +185,7 @@ export async function buildBroadband(opts: { from?: string; accept?: boolean } =
   if (!csvs.length) throw new Error(`broadband: no CSV files in ${src.dir}`);
   const as_of = src.as_of ?? csvs.map((c) => asOfFromName(c)).find(Boolean) ?? null;
 
-  const { byBlock, byGroup, brands } = await offersFrom(csvs);
+  const { byBlock, byGroup, byTract, brands } = await offersFrom(csvs);
   // Each lot's census block, from PLUTO.
   const pl = await pull(PLUTO_ID, { bbl: ["bbl"], cb: ["bctcb2020"] }, (c) => `${c.cb} IS NOT NULL`);
   const tax = new Map<string, { cb: Record<string, Offer[]>; lots: Record<string, string> }>();
@@ -193,13 +195,15 @@ export async function buildBroadband(opts: { from?: string; accept?: boolean } =
     const bbl = str(r.bbl).replace(/\.0+$/, "");
     const cb = blockGeoid(r.cb);
     if (!/^[1-5]\d{9}$/.test(bbl) || !cb) continue;
-    // The lot's own block, else its block group (a 12-digit key: the page says "nearby").
-    const key = byBlock.has(cb) ? cb : byGroup.has(cb.slice(0, 12)) ? cb.slice(0, 12) : null;
+    // The lot's own block, else its block group, else its tract (a shorter key: the page says "nearby").
+    const g = cb.slice(0, 12);
+    const tr = cb.slice(0, 11);
+    const key = byBlock.has(cb) ? cb : byGroup.has(g) ? g : byTract.has(tr) ? tr : null;
     if (!key) continue;
-    if (key.length === 12) near++;
+    if (key.length < 15) near++;
     const k = blockOf(bbl);
     const t = tax.get(k) ?? { cb: {}, lots: {} };
-    t.cb[key] = (key.length === 12 ? byGroup : byBlock).get(key)!;
+    t.cb[key] = (key.length === 15 ? byBlock : key.length === 12 ? byGroup : byTract).get(key)!;
     t.lots[bbl] = key;
     tax.set(k, t);
     lots++;

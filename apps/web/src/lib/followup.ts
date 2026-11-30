@@ -14,6 +14,7 @@ import type { Places } from "./data";
 import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
+import { cornerOf, streetShaped } from "./corner";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -29,6 +30,8 @@ const ABOUT = /^\s*(?:what|how)\s+about\s+/i;
 /** "Compare to Greenpoint", "how does it compare with Bushwick", "vs Harlem". */
 const COMPARE =
   /^\s*(?:(?:how\s+(?:does|do|would)\s+(?:it|that|this|they|those)\s+)?compare(?:d|s)?\s+(?:it\s+|that\s+|this\s+|them\s+)?(?:to|with|against)|(?:stack(?:ed)?\s+up|compared?)\s+(?:to|with|against)|vs\.?|versus|against|(?:is\s+it\s+)?(?:better|worse|safer|cheaper|quieter|noisier)\s+than)\s+(.+?)\s*[?.!]*$/i;
+/** A question answered yes or no ("is Bushwick safe", "does Astoria have rats"). */
+const YES_NO = /^\s*(?:is|are|was|were|does|do|did|has|have|will|would|can|could|should)\b/i;
 /** Words that point back at the last answer: they add nothing once the last question is kept. */
 const POINT =
   /\b(it|its|it's|that|this|these|those|they|them|there|here|then|the same|one|ones|is|are|was|were|be|so|that's|thats|about|in|of|the|a|an|please|me|us|tell|show|can|you|i|do|does|did)\b/gi;
@@ -91,6 +94,9 @@ export function turnOf(text: string): { kind: string; once: boolean; said: strin
 
 /** The place a question was asked about, by the name a question can name it by. */
 export function placeOf(q: string, places: Places | undefined): string | undefined {
+  // A corner ("Broadway & Wall St") is the place, not a neighborhood that shares a street's name (QA-277).
+  const corner = cornerOf(q);
+  if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
   const p = parseQuestion(q, places).place;
   if (p && p.kind !== "address") return p.name.replace(/\s*\(around .*\)$/, "");
   const a = addressesIn(q, 1)[0];
@@ -181,7 +187,10 @@ export function followUp(text: string, ctx: Context, places: Places | undefined)
   // A turn of conversation: the last question again, with this turn.
   const turn = topical ? undefined : turnOf(said);
   const about = ctx.place ? { about: ctx.place } : {};
-  if (turn?.kind === "why") return { q: `why ${join(base, kept)}`, ...about };
+  // "Why" of a yes-or-no question ("is Bushwick safe") asks why the answer is what it is, so it is
+  // added after the question: "why is Bushwick safe" would assume the answer was yes.
+  if (turn?.kind === "why")
+    return { q: YES_NO.test(base) ? join(base, [...kept, turn]) : `why ${join(base, kept)}`, ...about };
   if (turn) return { q: join(base, [...kept.filter((k) => k.kind !== turn.kind), turn]), ...about };
   // A topic, in the last place, with any time or hour asked before.
   if (topical) return ctx.place ? { q: join(`${bare} in ${ctx.place}`, kept), ...about } : { q: typed };

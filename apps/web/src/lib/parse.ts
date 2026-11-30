@@ -101,7 +101,8 @@ function ntas(p: Places) {
       // so a name covers every NTA it is split into (place audit H).
       const split = name.split(/-(?=[A-Z])/);
       const bare = split.map((x) => x.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, "").trim());
-      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare]);
+      // "Old Astoria" is the oldest part of Astoria, so "Astoria" covers it too (QA-262).
+      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare, ...bare.filter((x) => /^Old\s/.test(x)).map((x) => x.replace(/^Old\s+/, ""))]);
       for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, part, center: [x, y] });
     }
     ntaIndex.sort((a, b) => b.key.length - a.key.length);
@@ -297,7 +298,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   let set: SetId | undefined;
   if (/ (nycha|public housing|housing projects|the projects|projects) /.test(s)) set = "nycha";
   let rel: Relation | undefined;
-  if (/ (compare|compared|vs|versus) /.test(s)) rel = "compare";
+  // "Is Bushwick safer than Greenpoint", "more expensive than": a comparative names a compare too.
+  if (/ (compare|compared|vs|versus) | (?:[a-z]+er|more [a-z]+|less [a-z]+) than /.test(s)) rel = "compare";
   else if (/ (outside|away from|far from|not near) /.test(s)) rel = "outside";
   else if (/ (inside|within|in nycha|on nycha) /.test(s) && set) rel = "inside";
   else if (/ (around|near|nearby|next to|surrounding|close to|by) /.test(s)) rel = "around";

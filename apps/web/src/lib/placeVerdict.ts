@@ -286,8 +286,21 @@ const list = (xs: string[]) =>
 export function placeReasons(ms: readonly MeasureRead[]): string {
   const lean = ms.filter((m) => m.side !== "same");
   const shown = lean.length ? lean : ms;
-  return `${list(shown.map(versusCity))} per resident`;
+  if (!shown.some(byStanding)) return `${list(shown.map(versusCity))} per resident`;
+  return list(shown.map((m) => (byStanding(m) ? standingReason(m) : `${versusCity(m)} per resident`)));
 }
+
+/**
+ * One measure in the headline. A measure judged "same" whose ratio still reads far from typical
+ * (when rates spread widely above the middle neighborhood, 2.6 times the middle can be only the 60th
+ * percentile) is said by where it stands, so the headline doesn't say "not clearly worse"
+ * beside "2.6 times the typical rate" (QA-284).
+ */
+const byStanding = (m: MeasureRead) => m.side === "same" && (m.ratio >= UP || m.ratio <= DOWN) && m.ratio !== Infinity && m.n > 0;
+const standingReason = (m: MeasureRead) =>
+  m.pct >= 50
+    ? `more ${m.words} per resident than ${m.below}% of ${m.among} other neighborhoods, though not among the highest`
+    : `fewer ${m.words} per resident than ${m.above}% of ${m.among} other neighborhoods, though not among the lowest`;
 
 /**
  * Where the rate falls among the other neighborhoods: "higher than 82% of 196 other neighborhoods",

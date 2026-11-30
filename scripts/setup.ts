@@ -50,8 +50,11 @@ export interface Deployment {
   /** Bind the share-image Worker (apps/og). On unless OG_WORKER=off. */
   og?: boolean;
   /** A hostname on a zone in this Cloudflare account (example.org or www.example.org). The app
-   * Worker is attached to it as a Custom Domain, and its workers.dev address is turned off. */
+   * Worker is attached to it as a Custom Domain, and production's workers.dev address is turned off
+   * (staging keeps it for QA). More hostnames after the first (CUSTOM_DOMAIN="example.org
+   * www.example.org") are attached too, and the app redirects them to SITE_ORIGIN. */
   customDomain?: string;
+  aliasDomains?: string[];
   /** The shared question pool (ADR 0016): Turnstile's public site key, the Stripe Payment Link
    * "Chip in" opens, and the month cap that mirrors the AI Gateway spend limit. All public. */
   turnstileSiteKey?: string;
@@ -87,7 +90,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     siteOrigin: env("SITE_ORIGIN"),
     indexing: env("INDEXING"),
     og: env("OG_WORKER") !== "off",
-    customDomain: hostname(env("CUSTOM_DOMAIN")),
+    ...domains(env("CUSTOM_DOMAIN")),
     turnstileSiteKey: env("TURNSTILE_SITE_KEY"),
     supportUrl: httpsUrl(env("ASK_SUPPORT_URL")),
     money: {
@@ -112,6 +115,12 @@ export function httpsUrl(v: string | undefined, name = "ASK_SUPPORT_URL"): strin
   return v;
 }
 
+/** CUSTOM_DOMAIN: one hostname, or several separated by spaces or commas (the first is the main one). */
+export function domains(v: string | undefined): { customDomain?: string; aliasDomains?: string[] } {
+  const all = (v ?? "").split(/[\s,]+/).filter(Boolean).map((h) => hostname(h)!);
+  return all.length ? { customDomain: all[0], ...(all.length > 1 ? { aliasDomains: all.slice(1) } : {}) } : {};
+}
+
 /** Accepts example.org or https://example.org/ and returns the bare hostname. */
 export function hostname(v: string | undefined): string | undefined {
   if (!v) return undefined;
@@ -128,10 +137,11 @@ export function webConfig(base: Record<string, unknown>, tilesBase: Record<strin
     ...base,
     name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
-    // One public address: with a custom domain the workers.dev copy would be a second origin.
-    workers_dev: !d.customDomain,
+    // One public address in production: with a custom domain the workers.dev copy would be a second
+    // origin. Staging (a suffixed deployment) keeps workers.dev for QA and e2e; it stays noindex.
+    workers_dev: !d.customDomain || !!d.suffix,
     ...observability(d),
-    ...(d.customDomain ? { routes: [{ pattern: d.customDomain, custom_domain: true }] } : {}),
+    ...(d.customDomain ? { routes: [d.customDomain, ...(d.aliasDomains ?? [])].map((pattern) => ({ pattern, custom_domain: true })) } : {}),
     vars: {
       ...(base.vars as object),
       AI_GATEWAY: d.aiGateway ?? "",

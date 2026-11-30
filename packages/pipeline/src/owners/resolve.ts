@@ -4,6 +4,7 @@
 // People's names arrive here only to be hashed by the `hash` the caller passes (salted, kept in
 // memory). Nothing in the result holds a name of a person or a hash of one.
 import { addressKey, orgKey, type KeyKind } from "@bludhaven/schema/owners";
+import { NO_OWNER } from "./placeholder";
 
 export interface LotFact {
   bbl: string;
@@ -53,7 +54,6 @@ export const PUBLIC = /\b(TRANSPORTATION AUTH|NYC HEALTH|HEALTH AND HOSPITALS|NY
 export const TRUSTEE = /\b(BANK|BANCORP|NATIONAL ASSOC|NATIONAL ASSN|SAVINGS|MORTGAGE|AS TRUSTEE|TRUST CO|TRUST COMPANY|FANNIE MAE|FREDDIE MAC|FEDERAL HOME LOAN|SECRETARY OF HOUSING)/
 /** Court-appointed receivers: a person named for a court, who runs many unrelated buildings. */
 export const RECEIVER = /\b(RECEIVER|RECVR)\b/;
-const NO_OWNER = /^(UNAVAILABLE OWNER|NOT ON FILE|UNKNOWN|OWNER UNKNOWN|UNKNOWN OWNER)$/;
 /** Legal-form and filler words: what is left after dropping them must still name something. */
 const FORM = /\b(LLC|INC|CORP|CO|LP|LLP|LTD|ASSOC|PLLC|PC|THE|OF|AND|OWNER|OWNERS|NA|N A|NONE|SAME|AS|ABOVE|SEE|UNKNOWN|TBD)\b/g;
 /** An organization key that names a legal entity, not a filler like "LLC" or "SAME AS ABOVE". */

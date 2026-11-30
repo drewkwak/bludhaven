@@ -37,7 +37,8 @@ import {
 import type { Boot } from "../../lib/boot";
 import { curbsAsOf, curbTiles } from "./load";
 import { useNyNow } from "./now";
-import { PhoneSheet } from "../shell/PhoneSheet";
+import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
@@ -69,6 +70,7 @@ export function Curbs({
   under: boolean;
 }) {
   const v = useCurbView();
+  const phone = usePhone();
   const now = useNyNow();
   // The curbs in view, once the map is close enough to tell a block's two sides apart.
   useEffect(() => {
@@ -113,7 +115,7 @@ export function Curbs({
   // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
   // to show its week (QA-270); the key stays on the map, short.
   const box = (
-    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder)}>
+    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
       {v.picked ? (
         <CurbAnswer side={v.picked} now={now} onClose={() => pickCurb(null)} />
       ) : (
@@ -122,7 +124,8 @@ export function Curbs({
       {v.picked ? <Fine asOf={asOf} /> : <span {...stylex.props(k.wideOnly)}><Fine asOf={asOf} /></span>}
     </aside>
   );
-  return v.picked ? <PhoneSheet>{box}</PhoneSheet> : box;
+  // On a laptop the key and a curb's answer sit in the map's key dock with the other overlays' keys.
+  return v.picked && phone ? <PhoneSheet>{box}</PhoneSheet> : <Docked>{box}</Docked>;
 }
 
 /** Each color, in full for the laptop key and short for a phone's, which shares a short map (QA-270). */
@@ -330,6 +333,8 @@ function Fine({ asOf }: { asOf: string | null }) {
 }
 
 const k = stylex.create({
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   box: {
     position: "absolute",
     zIndex: 5,

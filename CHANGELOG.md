@@ -10,6 +10,24 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
   units-with-bedbugs layer while it loaded. It now maps the units with bedbugs.
 
+## 2026-11-30 14:40 — Follow-ups compare, map and never dead-end
+
+- "Compare to Greenpoint" after "is Bushwick safe", "is Bushwick safer than Greenpoint" and "rats in Astoria vs Bushwick" open the side by side, led by the measures asked about (QA-282).
+- "Why" after a yes-or-no question asks why the answer is what it is, instead of "why is Bushwick safe" when it isn't.
+- "Where exactly" after a neighborhood verdict maps that measure by census tract inside the place (QA-283).
+- Asked "at night", the safety answer says crime counts cover all hours.
+- When Ask is at its daily limit, a follow-up keeps the built-in answer on screen instead of a dead end.
+- A rate far above the middle neighborhood but not in the top third is described by where it ranks, so the headline no longer says "not clearly worse" next to "2.6 times the typical rate" (QA-284).
+## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
+
+- The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
+
+## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
+
+- A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).
+- "Astoria" now covers Old Astoria-Hallets Point too, everywhere the name is read, so the rent view and the side-by-side view draw the same area.
+- The heat answer for a building with no apartment buildings on the blocks next to it looks further along the street until it finds some to compare with, and always says its own rate per 100 homes (QA-232).
+- A follow-up after a corner ("Broadway & Wall St") is about that corner, not a Queens neighborhood with Broadway in its name (QA-277).
 ## 2026-11-30 13:45 — Side-by-side measures: one format, fewer words
 
 - The headline compares each measure with the city over the same three years as the maps, not every
