@@ -52,6 +52,10 @@ export interface HologramProps {
   onTurned?: (turned: boolean) => void;
   /** Bumped by the page's Reset view button. */
   reset?: number;
+  /** A lot pointed at in the page's lists (Most active nearby, On this block): drawn solid while it is. */
+  mark?: string | null;
+  /** The pointed-at lot's address, shown as a tag over it in the drawing. */
+  markName?: string | null;
 }
 
 const PAL: Palette = {
@@ -82,6 +86,7 @@ export default function Hologram(p: HologramProps) {
   const notes = useRef<HTMLOListElement>(null);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
+  const tag = useRef<HTMLSpanElement | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [day, setDay] = useState<DaySummary | null>(null);
   // Click to open (Andrew, Nov 30): what the pointer is over, and the planned building whose card is open.
@@ -109,7 +114,16 @@ export default function Hologram(p: HologramProps) {
   });
 
   // Leader lines from each callout to its point on the model; a callout with no point has none.
+  // The pointed-at lot's tag sits centered just above its roof; it hides when the lot isn't drawn.
+  const placeTag = () => {
+    const el = tag.current,
+      q = lastA.current?.mark;
+    if (!el) return;
+    el.style.visibility = q ? "visible" : "hidden";
+    if (q) el.style.transform = `translate(calc(${q[0]}px - 50%), calc(${q[1]}px - 100% - ${space.s2}))`;
+  };
   const place = () => {
+    placeTag();
     const a = lastA.current;
     if (!a) return;
     lines.current.forEach((l, i) => {
@@ -317,6 +331,11 @@ export default function Hologram(p: HologramProps) {
     // The lot is fixed for the page's life; a new lot mounts a new view.
   }, [p.bbl]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A row pointed at in the page's lists lights its lot here (Andrew, Nov 30); nothing when it is out of view.
+  useEffect(() => {
+    if (info) send.current?.({ t: "mark", bbl: p.mark ?? null });
+  }, [info, p.mark]);
+
   // The sun view: the wider ring of cells is fetched the first time it opens, then each change of
   // day or minute goes to the worker.
   const outer = useRef<Promise<FootCell[]> | null>(null);
@@ -501,6 +520,18 @@ export default function Hologram(p: HologramProps) {
       {clickable && !drag.current ? (
         <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: tipAt[0] > width.current / 2 ? `translate(calc(${tipAt[0]}px - 100% - ${CLICK_SLOP * 4}px), ${tipAt[1]}px)` : `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
           {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
+        </span>
+      ) : null}
+      {p.mark && p.markName ? (
+        <span
+          aria-hidden="true"
+          ref={(x) => {
+            tag.current = x;
+            placeTag();
+          }}
+          {...stylex.props(s.tip, s.tag)}
+        >
+          {p.markName}
         </span>
       ) : null}
       {open ? <PlanCard q={open} day={sunOn && day.kept ? day : null} onClose={() => setCard(null)} /> : null}
@@ -749,6 +780,7 @@ const s = stylex.create({
     color: color.fg,
     fontSize: t.sm,
   },
+  tag: { left: 0, top: 0, visibility: "hidden" },
   cardNote: { color: color.fg3 },
   cardLinks: { display: "flex", gap: space.s3, flexWrap: "wrap" },
   close: { minWidth: space.s8, minHeight: space.s8, marginBlock: `calc(-1 * ${space.s2})`, marginRight: `calc(-1 * ${space.s2})`, borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },

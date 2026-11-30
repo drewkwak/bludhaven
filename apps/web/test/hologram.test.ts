@@ -128,3 +128,34 @@ test("the floor callouts and the rest add up to the open total (QA-52)", () => {
   expect(restOpen(10, lit.slice(0, 2), lit.slice(0, 2))).toEqual({ unplaced: 2, sub: "no floor recorded on these" });
   expect(restOpen(10, lit.slice(0, 2), lit)).toEqual({ unplaced: 2, sub: "on other floors" });
 });
+
+test("a lot pointed at in the page's lists is drawn solid, like the building (Andrew, Nov 30)", () => {
+  const cell = cellWith([
+    { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
+    { bbl: "1009720005", h: 12, ring: box(3, -6, 6, 12) },
+  ]);
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [] })!;
+  const fills = (mark?: string) => {
+    const seen: string[] = [];
+    let style = "";
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_, k) => (k === "fill" ? () => seen.push(style) : String(k).endsWith("Style") || k === "globalAlpha" || k === "lineWidth" ? undefined : () => {}),
+        set: (_, k, v) => ((k === "fillStyle" ? (style = String(v)) : 0), true),
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const pal = { face: "face", roof: "roof", ghostFace: "ghost", ghostRoof: "ghostRoof", edge: "e", ghostEdge: "ge", floor: "f" } as Palette;
+    const a = draw(ctx, s, { yaw: -0.5, pitch: 0.6, w: 760, h: 450 }, pal, 1, null, null, mark);
+    return Object.assign(seen, { a });
+  };
+  const solid = (f: string[]) => f.filter((x) => x === "face" || x === "roof").length;
+  expect(solid(fills())).toBeLessThan(solid(fills("1009720005")));
+  expect(fills("1009720005")).not.toContain("ghostRoof");
+  // Its name tag hangs from its roof (QA r60); nothing to hang it from without a mark, or for an unknown lot.
+  expect(fills().a.mark).toBeNull();
+  expect(fills("1000000000").a.mark).toBeNull();
+  const m = fills("1009720005").a.mark!;
+  expect(m[0]).toBeGreaterThan(0);
+  expect(m[1]).toBeGreaterThan(0);
+});
