@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 20:18 — Ask answers the closest question instead of "couldn't match"
+
+When Ask can't plan a view for a question, it now answers the closest question the app answers from its own data, and the bar shows that question. "Can I sleep with my windows open in Astoria" becomes "how noisy is Astoria at night". The model is told these questions, so it can rephrase messy wording onto them, and the same words-based match works when the model is off or at its daily limit.
+
 ## 2026-11-29 20:09 — "My street at night" right after a neighborhood answer
 
 After an answer about Bushwick, "is my street noisy at night" answers for Bushwick instead of asking which neighborhood. A building's tract reads "240 1st Avenue's census tract", not "240 1 Avenue's".

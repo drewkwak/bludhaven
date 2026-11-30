@@ -279,7 +279,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
         if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
-        else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
+        else if (l.refusal) { const f = fallback(l.message ?? REFUSAL_TEXT[l.refusal]!); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }
     }
