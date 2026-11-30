@@ -122,7 +122,7 @@ const s = stylex.create({
     marginBlock: space.s4,
     marginInline: space.s5,
     paddingBlock: space.s3,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
   },
   kick: {
     margin: 0,
@@ -147,7 +147,7 @@ const s = stylex.create({
     display: "flex",
     flexDirection: "column",
     paddingBlock: space.s1,
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule,
     minWidth: 0,
   },
   name: { fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },

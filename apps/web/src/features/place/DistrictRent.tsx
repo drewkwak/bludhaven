@@ -73,7 +73,7 @@ const lo = (c: PumsCell | null) => (c?.[0] == null ? 0 : Math.max(0, c[0] - (c[1
 const hi = (c: PumsCell | null) => (c?.[0] == null ? 0 : c[0] + (c[1] ?? 0));
 
 const s = stylex.create({
-  wrap: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  wrap: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { display: "flex", justifyContent: "space-between", marginTop: 0, marginBottom: "8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   title: { color: color.fg2 },
   lede: { marginTop: 0, marginBottom: "12px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2 },
@@ -84,7 +84,7 @@ const s = stylex.create({
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", whiteSpace: "nowrap" },
   strong: { color: color.fg },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   track: { position: "relative", display: "block", height: "8px", marginTop: "6px", backgroundColor: color.rule },
   moe: { position: "absolute", top: "2px", bottom: "2px", backgroundColor: color.rule2 },
   dot: { position: "absolute", top: 0, width: "8px", height: "8px", marginLeft: "-4px", borderRadius: "999px", backgroundColor: color.fg },

@@ -310,7 +310,7 @@ const x = stylex.create({
     gap: "16px",
     alignItems: "center",
     minHeight: "36px",
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     fontSize: t.sm,
   },
   axis: {

@@ -36,7 +36,7 @@ const s = stylex.create({
     marginBottom: space.s3,
     paddingBlock: space.s2,
     paddingInline: space.s3,
-    border: `1px solid ${color.rule}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule,
     display: "grid",
     gap: space.s0,
   },

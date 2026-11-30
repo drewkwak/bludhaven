@@ -86,7 +86,7 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
 }
 
 const s = stylex.create({
-  trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottom: `1px solid ${color.rule}` },
+  trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   // Said on screen too, so the gray line reads as the question before, not a stray caption (QA re-test 58).
   cap: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
@@ -118,7 +118,7 @@ const s = stylex.create({
     bottom: 0,
     zIndex: 1,
     backgroundColor: color.panel,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid",
     gridTemplateColumns: "minmax(0,1fr) auto",
     alignItems: "end",

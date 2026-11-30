@@ -74,7 +74,7 @@ const s = stylex.create({
     paddingBlock: "14px",
     paddingInline: "20px",
     color: color.fg,
-    borderBottom: `1px solid ${color.rule2}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2,
   },
   kick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   name: { fontSize: t.md, fontWeight: t.w500 },

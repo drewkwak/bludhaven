@@ -160,7 +160,7 @@ const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: {
 const stepIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(3px)" }, to: { opacity: 1, transform: "none" } });
 
 const s = stylex.create({
-  card: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.raise,
+  card: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: color.raise,
     animationName: slide, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
   top: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   kick: { fontSize: t.sm, color: color.fg3 },

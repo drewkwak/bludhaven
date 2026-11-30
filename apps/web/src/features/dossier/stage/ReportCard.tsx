@@ -31,7 +31,7 @@ const s = stylex.create({
   t: { color: color.fg, fontWeight: t.w500 },
   qs: { margin: 0 },
   q: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", alignItems: "baseline", columnGap: "12px", rowGap: "2px", paddingBlock: "9px",
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" } },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule },
   ql: { color: color.fg3, fontSize: t.sm },
   qa: { margin: 0, textAlign: "right", fontSize: t.md, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums" },
   bad: { color: color.danger, fontWeight: t.w600 },

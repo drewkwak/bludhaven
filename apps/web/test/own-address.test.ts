@@ -51,3 +51,18 @@ test("a building next door reads with the right article", () => {
   expect(title(14)).toMatch(/^A 14-story/);
   expect([18, 80, 110, 7].map(aOrAn)).toEqual(["An", "An", "A", "A"]);
 });
+
+test("evictions lead only when they are many for the building's size", () => {
+  const ev = (n: number, homes = 40): HomeFacts => ({
+    bbl: "2000010001",
+    end: END,
+    lot: lot({ u: homes, ut: homes, e: { evict: [monthIndex(2025, 3), n - 1, monthIndex(2026, 9), 1] } }),
+  });
+  const many = find(ev(6), "evict")!;
+  expect(many.title).toBe("City marshals evicted 6 households here in three years, the latest in September 2026.");
+  expect(many.score).toBeGreaterThanOrEqual(80);
+  expect(find(ev(3), "evict")!.score).toBeLessThan(80);
+  // One in a large building, or two among 100 homes, is routine.
+  expect(find(ev(1), "evict")).toBeUndefined();
+  expect(find(ev(2, 100), "evict")).toBeUndefined();
+});
