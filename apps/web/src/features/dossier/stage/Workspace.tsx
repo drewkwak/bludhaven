@@ -77,8 +77,9 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
 const s = stylex.create({
   // One column that can shrink: an implicit auto column grows to its widest child and pushes the page off a phone.
   page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
-    overflow: { default: "hidden", [media.narrow]: "auto" }, backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflow: { default: "hidden", [media.phone]: "auto" } },
+    // Never sideways (Andrew, Nov 30): a wide child is clipped, not a reason for the page to scroll left and right.
+    overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflowY: { default: "hidden", [media.phone]: "auto" }, overflowX: "hidden" },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
   grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
@@ -93,8 +94,11 @@ const s = stylex.create({
   gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
-  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
-  colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" } },
+  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" },
+    // A column scrolls up and down only: overflow-y auto alone made overflow-x auto too, so one wide line
+    // let the whole panel slide sideways and cut off its left edge (Andrew, Nov 30).
+    overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
+  colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" }, overflowX: { default: "hidden", [media.phone]: "clip" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },
   midPair: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", overflowY: { default: "hidden", [media.phone]: "visible" },
