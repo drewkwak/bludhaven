@@ -239,7 +239,9 @@ const s = stylex.create({
     alignItems: "center", columnGap: "12px" },
   colHead: { fontSize: t.sm, color: color.fg3, paddingBottom: "4px" },
   names: {},
-  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: "112px minmax(0,1fr) 44px 0 0" } },
+  // On a phone the ratio column is display: none, so it takes no track: a fifth track would shift
+  // every row by one cell and squeeze the next row's name into a zero-wide column.
+  gridRatio: { gridTemplateColumns: { default: `${layout.laneNames} minmax(0,1fr) 72px 72px 128px`, [media.phone]: "112px minmax(0,1fr) 44px 0" } },
   ratioCol: { display: { default: "flex", [media.phone]: "none" } },
   ratio: { alignItems: "center", justifyContent: "flex-end", gap: "8px", fontSize: t.md, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioSvg: { display: "block", flexShrink: 0, overflow: "visible" },
@@ -280,7 +282,7 @@ const s = stylex.create({
   // On a phone the total column is 0 wide; its text is hidden rather than spilling past the page.
   totalCol: { overflow: { default: null, [media.phone]: "hidden" }, visibility: { default: null, [media.phone]: "hidden" } },
   span2: { gridColumn: "span 2", fontSize: t.sm },
-  span3: { gridColumn: "span 3", fontSize: t.sm },
+  span3: { gridColumn: { default: "span 3", [media.phone]: "span 2" }, fontSize: t.sm },
   axis: { position: "relative", height: "22px", borderTop: `1px solid ${color.rule2}`, marginTop: "4px" },
   tick: { position: "absolute", top: "4px", transform: "translateX(-50%)", fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap",
     "::before": { content: '""', position: "absolute", left: "50%", top: "-5px", width: "1px", height: "4px", backgroundColor: color.rule2 } },
