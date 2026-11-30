@@ -11,6 +11,9 @@
 //   names   a folder: `${names}${nameKey}.json` -> NameEntry[]. A business sits in the file of each of its
 //           name words' first two letters, so a search reads one small file.
 //   detail  a folder: `${detail}${businessShard(id)}.json` -> Record<id, Business>.
+//   kinds   a folder (ADR 0030): `${kinds}${kindSlug(category)}.json` -> KindRow[], every DCWP
+//           business with a place on the map that holds a license of that category, for the dots
+//           an answer draws ("smoke shops in Bed-Stuy"). BusinessIndex.kinds lists the categories.
 //
 // People are never named: DCWP licenses people too (sightseeing guides, home improvement
 // salespeople), and a sole proprietor's legal name is a person's name. A DCWP business is kept only
@@ -144,6 +147,23 @@ export interface Business {
   same?: string[];
 }
 
+/**
+ * A category's file name: the same key the dcwp cube gives the category ("Tobacco Retail Dealer" ->
+ * "tobacco-retail-dealer"), so an answer about a cube category finds its dots.
+ */
+export const kindSlug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40) || "unknown";
+
+/** [category key, label as DCWP writes it, businesses with a place on the map, of them with an active license]. */
+export type KindEntry = [key: string, label: string, n: number, active: number];
+/** [business id, name, "address, borough" or "", lon, lat, 1 if its license of the category is active]. */
+export type KindRow = [id: string, name: string, address: string, lon: number, lat: number, active: 0 | 1];
+
 export interface BusinessIndex {
   v: 1;
   /** Each source's last update (YYYY-MM-DD), by Socrata id. */
@@ -153,4 +173,6 @@ export interface BusinessIndex {
   /** DOHMH inspection actions, as FoodInspection's action index names them. */
   actions: string[];
   totals: { food: number; dcwp: number; linked: number };
+  /** DCWP license categories with a kinds file, most businesses first (ADR 0030). */
+  kinds?: KindEntry[];
 }
