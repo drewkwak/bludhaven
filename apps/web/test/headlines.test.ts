@@ -182,6 +182,12 @@ describe("home headlines", () => {
     );
     for (const x of ["aep", "heat-sensor", "landmark", "lead", "shed"]) expect(k).not.toContain(x);
     expect(keys(base({ status: { aep: { start: "2024-02-01", status: "Active" } } }))).toContain("aep");
+    expect(keys(base({ status: { ucp: { issued: "2025-03-01", status: "Active" } } }))).toContain("ucp");
+    expect(keys(base({ status: { ucp: { issued: "2021-03-01", status: "Discharged" } } }))).not.toContain("ucp");
+    expect(keys(base({ status: { facade: { status: "UNSAFE", filed: "2026-02-01" } } }))).toContain("facade");
+    expect(
+      keys(base({ status: { energy: { grade: "D", score: 30 }, facade: { status: "SWARMP", prior: "SAFE" } } })),
+    ).not.toContain("energy");
   });
 
   test("walk minutes", () => {
