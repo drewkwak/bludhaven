@@ -18,7 +18,7 @@ const PAGES: [string, string][] = [
   ["a selected tract", "/?sel=tract:36047023300"],
   ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
   ["a focused neighborhood", "/?focus=nta:BK0302"],
-  ["the Casefile open", "/?rail=true"],
+  ["the Layers drawer open", "/?rail=true"],
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],

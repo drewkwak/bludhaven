@@ -29,6 +29,7 @@ import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
 import { lowerName } from "../../lib/lowerName";
+import { StudyLinks } from "../studies/StudyLinks";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
 const AreaDetail = lazy(() => import("./AreaDetail").then((m) => ({ default: m.AreaDetail })));
@@ -340,6 +341,7 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
         <PageLink href={`/t/${id}`} what="tract" />
       </div>
       <People boot={boot} level="tract" id={id} />
+      <StudyLinks nta={t0?.[1]} />
       {ev ? <Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level="tract" places={places} nav={nav} /></Suspense> : rentBlock}
       <div {...stylex.props(s.blk)}>
         <h3 {...stylex.props(s.h3)}><span>Across datasets</span><span>rent {per(r, r.year)}{events.length ? `; counts ${r.year}` : ""}</span></h3>
@@ -559,6 +561,7 @@ function AreaDossier({ boot, r, fr, places, id, selIndex, nav, baseYear, tractEn
         <PageLink href={`/${r.info.level === "zip" ? "z" : "n"}/${id}`} what={r.info.level === "zip" ? "ZIP" : "neighborhood"} />
       </div>
       {r.info.level === "nta" || r.info.level === "zip" ? <People boot={boot} level={r.info.level} id={id} /> : null}
+      <StudyLinks nta={r.info.level === "nta" ? id : undefined} zip={r.info.level === "zip" ? id : undefined} />
       {ev ? <><Suspense fallback={<div {...stylex.props(s.blk)}><div {...stylex.props(s.skChart)} /></div>}><EventPlace ev={ev} id={id} level={r.info.level === "zip" ? "zip" : "nta"} places={places} nav={nav} /></Suspense><h3 {...stylex.props(s.h3, s.ctx)}><span>Rent, for context</span></h3></> : null}
       {r.info.level === "nta" ? <Suspense fallback={null}><DistrictRent level="nta" id={id} /></Suspense> : null}
       <p {...stylex.props(s.lede)}>
