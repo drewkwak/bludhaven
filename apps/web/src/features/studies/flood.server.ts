@@ -314,8 +314,8 @@ export const FLOOD_STUDIES: FloodStudy[] = [
     waters: "the Atlantic Ocean, Rockaway Inlet and Jamaica Bay",
     labels: [
       { x: 8961, y: 777, text: "Atlantic Ocean", water: true },
-      { x: 8961, y: 6213, text: "Jamaica Bay", water: true },
-      { x: 930, y: 888, text: "Breezy Point" },
+      { x: 5600, y: 5600, text: "Jamaica Bay", water: true },
+      { x: 1700, y: 1300, text: "Breezy Point" },
       { x: 6679, y: 2774, text: "Belle Harbor" },
       { x: 8116, y: 3550, text: "Rockaway Park" },
       { x: 11920, y: 4771, text: "Arverne" },
