@@ -20,7 +20,7 @@ import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
-import { addressAt, addressesIn, namedBuilding } from "./addresses";
+import { addressAt, addressesIn, namedBuilding, nearAddress } from "./addresses";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -588,7 +588,28 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const r = await routeLocal(q, c);
-  return r?.kind === "query" ? { kind: "query", query: await atTheAddress(q, r.query, (a) => tractOfAddress(a, c.signal)) } : r;
+  if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, (a) => tractOfAddress(a, c.signal)) };
+  // "Is it safe near 350 5th Ave": a question around an address that found no place of its own is
+  // the same question in the address's neighborhood (QA-198). The words shown stay as typed.
+  const unplaced = !r || (r.kind === "query" && r.query.entities.every((e) => e.kind === "city"));
+  const around = unplaced ? nearAddress(q) : undefined;
+  if (around) {
+    const hood = await neighborhoodOfAddress(around.address, c).catch(() => undefined);
+    const again = hood ? await routeLocal(`${around.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
+    if (again) return again;
+  }
+  return r;
+}
+
+/** The neighborhood name an address sits in, through its census tract (address index, then the places file). */
+async function neighborhoodOfAddress(address: string, c: LocalCtx): Promise<string | undefined> {
+  const tract = await tractOfAddress(address, c.signal);
+  if (!tract) return undefined;
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  if (!geo) return undefined;
+  const places = await loadPlaces(geo);
+  const nta = places.tract[tract]?.[1];
+  return nta ? places.nta[nta]?.[0] : undefined;
 }
 
 /**

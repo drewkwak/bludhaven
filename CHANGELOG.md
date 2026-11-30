@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 04:07 — "Near" an address keeps any measure there
+
+- "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
+  address now open that measure with the address's census tract selected, the same as picking the
+  address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
+  answered for the address's neighborhood. The text stays as typed (QA-198).
+
 ## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
 
 - "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing

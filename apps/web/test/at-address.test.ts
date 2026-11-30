@@ -42,3 +42,20 @@ describe("the one address a question is asked at", () => {
       expect(addressAt(q)).toBeUndefined();
   });
 });
+
+describe("a question asked around an address (QA-198)", () => {
+  test("the address and the question without it", async () => {
+    const { nearAddress } = await import("../src/lib/addresses");
+    expect(nearAddress("rat complaints near 350 5th Ave")).toEqual({ address: "350 5th Ave", rest: "rat complaints" });
+    expect(nearAddress("is it noisy around 444 Lexington Ave, Manhattan at night?")).toEqual({
+      address: "444 Lexington Ave",
+      rest: "is it noisy at night?",
+    });
+    expect(nearAddress("crime near 444 Lexington")).toEqual({ address: "444 Lexington", rest: "crime" });
+  });
+  test("at an address, or an address alone, is not around it", async () => {
+    const { nearAddress } = await import("../src/lib/addresses");
+    for (const q of ["rats at 350 5th Ave", "350 5th Ave", "near 350 5th Ave", "rats near me"])
+      expect(nearAddress(q)).toBeUndefined();
+  });
+});

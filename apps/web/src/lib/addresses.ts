@@ -69,3 +69,21 @@ export function addressAt(q: string): string | undefined {
     .filter((a) => !/^(19|20)\d\d\s/.test(a) && !/^311\s/.test(a) && !NOT_STREET.test(a.replace(/^\S+\s+/, "")));
   return loose.length === 1 ? loose[0] : undefined;
 }
+
+/** Words that put a question around a spot rather than at it: "near", "around", "close to". */
+const NEAR_WORDS = String.raw`(?:near|nearby|around|close to|next to|outside|by)`;
+
+/**
+ * "Rat complaints near 350 5th Ave": the address a question is asked around, and the question
+ * without it ("rat complaints"), so any measure can be read for the place around that address
+ * (QA-198). "At" an address stays a question about the building.
+ */
+export function nearAddress(q: string): { address: string; rest: string } | undefined {
+  const address = addressAt(q);
+  if (!address) return undefined;
+  const esc = address.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(String.raw`\b${NEAR_WORDS}\s+(?:the\s+)?${esc}(?:\s*,?\s*(?:manhattan|brooklyn|queens|the bronx|bronx|staten island|ny|nyc|new york))*`, "i").exec(q);
+  if (!m) return undefined;
+  const rest = (q.slice(0, m.index) + " " + q.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/\s+([?.!,])/g, "$1").trim();
+  return /[a-z]{3}/i.test(rest) ? { address, rest } : undefined;
+}

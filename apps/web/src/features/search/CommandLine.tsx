@@ -25,7 +25,7 @@ import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
-import { addressesIn, asksAboutAddress, namedBuilding } from "../../lib/addresses";
+import { addressesIn, asksAboutAddress, namedBuilding, nearAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
@@ -149,6 +149,18 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
     const study = looksLikeAddress(text) ? undefined : studyAsked(text);
     if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
+    // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
+    // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
+    const around = places ? nearAddress(text) : undefined;
+    if (around && places) {
+      const spot = await tractAt(around.address, places).catch(() => undefined);
+      const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
+      if (spot && p?.understood && !p.compare && !measuresAsked(p)) {
+        trackQuestion("parse", text, `tract:${spot.id}`);
+        setNote(null);
+        return onPlace(placeOf(p, spot) ?? spot, { ...p.patch, q: text });
+      }
+    }
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }
@@ -534,4 +546,13 @@ function showPeople() {
     if (++n < 30) setTimeout(look, 150);
   };
   setTimeout(look, 50);
+}
+
+/** The census tract an address is in, as a place the map selects (address index, then the places file). */
+async function tractAt(address: string, places: Places): Promise<NonNullable<Parsed["place"]> | undefined> {
+  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`);
+  if (!r.ok) return undefined;
+  const id = ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract;
+  const t = id ? places.tract[id] : undefined;
+  return id && t ? { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] } : undefined;
 }
