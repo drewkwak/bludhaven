@@ -43,6 +43,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
 }) {
   const enc = encoding?.enc ?? "areas";
   const hex = enc === "hex" ? encoding?.hex : undefined;
+  const dots = enc === "dots" ? encoding?.dots : undefined;
   const fade = enc === "fade" && !eventFrame;
   const [open, setOpen] = useState(false);
   const details = useDetails(!!eventFrame);
@@ -168,11 +169,12 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           </span>
           <span {...stylex.props(s.sub)}>
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
+              : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
               : hex ? `Count per ${hex.width} m cell, ${eventFrame.period}. Equal cells, so a big ${per} doesn't look busy for being big`
               : `Count per ${per}, ${eventFrame.period}${simple ? ". Lighter is more" : '. Add "rent" to your question to see rent with it'}`}
           </span>
         </div>
-        <div {...stylex.props(s.ramp)}>
+        {dots ? null : <div {...stylex.props(s.ramp)}>
           <Bars areas={hex ? hex.classes : shift ? eventFrame.frame.areas.map((a) => ({ k: a.k < 0 ? a.k : a.k - shift })) : eventFrame.frame.areas} n={cols.length} word={hex ? "cells" : WORD[eventFrame.level]} />
           <div {...stylex.props(s.sw)}>
             {cols.map((c, i) => <span key={i} {...stylex.props(s.cell)} style={{ backgroundColor: c, backgroundImage: ch && i === 3 ? DOTS : undefined }} />)}
@@ -183,7 +185,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
           {breaks.map((b, i) => (
             <span key={i} {...stylex.props(s.tk)} style={{ left: `${((i + 1) / (cols.length + 1.5)) * 100}%` }}>{ch ? `${b > 0 ? "+" : b < 0 ? MINUS : ""}${Math.abs(b)}${i === 0 || i === breaks.length - 1 ? "%" : ""}` : count(b, true)}</span>
           ))}
-        </div>
+        </div>}
         <div {...stylex.props(s.src)}>
           {info ? <a href={info.sourceUrl} target="_blank" rel="noreferrer" title={info.notes} {...stylex.props(s.about)}>Source: {info.source.split(" (")[0]}</a> : null}
         </div>

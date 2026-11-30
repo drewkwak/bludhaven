@@ -55,9 +55,10 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both" };
+const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both", dots: "Dots" };
 const MARK_TITLE: Record<string, string> = {
   hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
+  dots: "One dot where each one is",
   fade: "Fade each area by how sure its estimate is (its margin of error)",
   bivariate: "Both measures in one two-variable color",
   areas: "Color each area by its class, at full strength",
@@ -335,6 +336,13 @@ export const Stage = forwardRef<StageApi, {
     if (!m || !ready) return;
     m.setHex(hex ? { fc: hex.fc, breaks: hex.breaks, width: hex.width } : null);
   }, [hex, ready]);
+  // Dots (ADR 0031): one where each thing happened, for a small located set.
+  const dots = encoding?.enc === "dots" && !paint ? encoding.dots : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setDots(dots ? { fc: dots.fc } : null);
+  }, [dots, ready]);
 
   // An owner network (ADR 0013): its lots as rings sized by homes, framed. It takes the overlay's place.
   const [net, setNet] = useState<{ id: string; n: number; caption: string } | null>(null);
@@ -519,6 +527,8 @@ export const Stage = forwardRef<StageApi, {
           <div {...stylex.props(s.tipB)}>
             {pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
+            ) : eventFrame && dots && hover.cell ? (
+              <>{hover.cell === 1 ? "One here" : `${count(hover.cell)} at this place`}{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame && hex && hover.cell ? (
               <>{count(hover.cell)} in this {hex.width} m cell{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
             ) : eventFrame ? (
