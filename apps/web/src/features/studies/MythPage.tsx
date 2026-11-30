@@ -74,7 +74,7 @@ export function MythPage({ st }: { st: MythStudy }) {
           </div>
           <ol {...stylex.props(s.main8, s.list)}>
             <li aria-hidden="true" {...stylex.props(x.measure, x.head)}>
-              <span>Measure</span>
+              <span>{st.measures.rowHead ?? "Measure"}</span>
               {(st.measures.cols ?? ["Here", "Typical", "Rank"]).map((c) => (
                 <span key={c} {...stylex.props(s.num)}>
                   {c}
@@ -112,6 +112,11 @@ export function MythPage({ st }: { st: MythStudy }) {
                   <span {...stylex.props(s.strong)}>What to do. </span>
                   {b.todo}
                 </p>
+                {b.see ? (
+                  <a href={b.see.href} {...stylex.props(x.see)}>
+                    {b.see.label}
+                  </a>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -210,8 +215,11 @@ const x = stylex.create({
   bad: { color: color.worse, backgroundColor: color.worseTint },
   measure: {
     display: "grid",
-    gridTemplateColumns: { default: "minmax(0,1fr) 72px 72px 88px", [media.phone]: "minmax(0,1fr) 56px 56px 72px" },
-    gap: "16px",
+    gridTemplateColumns: {
+      default: "minmax(0,1fr) repeat(3, minmax(72px, max-content))",
+      [media.phone]: "minmax(0,1fr) repeat(3, minmax(48px, max-content))",
+    },
+    gap: { default: "16px", [media.phone]: "8px" },
     alignItems: "center",
     minHeight: "44px",
     paddingBlock: "6px",
