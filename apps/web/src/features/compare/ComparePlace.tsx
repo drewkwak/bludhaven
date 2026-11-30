@@ -1,6 +1,7 @@
 // "Compare with another neighborhood" on a neighborhood's page and in its map panel: one tap opens a
 // box for the second place, and the comparison runs as "Williamsburg vs Bushwick", the same question
-// typed in the search box answers, so both ways in land on the same side-by-side answer.
+// typed in the search box answers, so both ways in land on the same side-by-side answer (the
+// map panel's CompareMost).
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
