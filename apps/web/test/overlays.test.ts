@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { withOverlay } from "../src/lib/overlays";
+import { streetAlone, withOverlay } from "../src/lib/overlays";
 
 describe("withOverlay", () => {
   test("several overlays stay on together", () => {
@@ -37,5 +37,20 @@ describe("withOverlay", () => {
     const v = withOverlay({ layers: ["rent", "subwaymap", "boro"] }, "trafficcams");
     expect(v.layers).toEqual(["subwaymap", "trafficcams", "boro"]);
     expect(v.steps).toEqual([]);
+  });
+});
+
+describe("streetAlone", () => {
+  test("names the street overlays shown with no measure under them", () => {
+    expect(streetAlone(["asp", "boro"])).toBe("street cleaning");
+    expect(streetAlone(["restrooms", "boro"])).toBe("public restrooms");
+    expect(streetAlone(["subwaymap", "trafficcams", "boro"])).toBe("live traffic cameras");
+    expect(streetAlone(["asp", "restrooms", "boro"])).toBe("street cleaning + public restrooms");
+  });
+  test("a measure on the map, or nothing street-level, is not one", () => {
+    expect(streetAlone(["rent", "asp", "boro"])).toBeUndefined();
+    expect(streetAlone(["alpr", "restrooms", "boro"])).toBeUndefined();
+    expect(streetAlone(["subwaymap", "boro"])).toBeUndefined();
+    expect(streetAlone(["boro"])).toBeUndefined();
   });
 });

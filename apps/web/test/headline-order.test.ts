@@ -93,3 +93,17 @@ describe("the first lines cover different things", () => {
     ).toEqual(["hazard", "vacate", "rats"]);
   });
 });
+
+describe("a lapsed HPD registration", () => {
+  const reg = (end: string) => ({ reg: { end } }) as never;
+  test("a rental whose registration ran out over half a year ago says so", () => {
+    const h = statusCandidates(reg("2025-09-01"), END, 6, "rental").find((x) => x.key === "reg")!;
+    expect(h.title).toContain("September 2025");
+    expect(h.body).toContain("can't evict a tenant for unpaid rent");
+  });
+  test("not in the months after the September 1 renewal date, not for co-ops, not under 3 homes", () => {
+    expect(statusCandidates(reg("2026-09-01"), END, 80, "rental").some((x) => x.key === "reg")).toBe(false);
+    expect(statusCandidates(reg("2017-09-01"), END, 84, "coop").some((x) => x.key === "reg")).toBe(false);
+    expect(statusCandidates(reg("2017-09-01"), END, 2, "rental").some((x) => x.key === "reg")).toBe(false);
+  });
+});
