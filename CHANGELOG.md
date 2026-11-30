@@ -15,6 +15,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A question Ask can't write an answer to about a named place offers that neighborhood's profile when nothing closer fits (QA-249).
 - The home report's "Heat and hot water problems" row counts the building's own HPD heat complaints over the last 12 months, where its records split complaints by type, so it agrees with the heat answer. It used to show the census tract's figure under the building.
 - A neighborhood made of several parts goes by the name people use: "Is Astoria noisy" answers for Astoria, not "Astoria (North)-Ditmars-Steinway, Astoria (Central) and Astoria (East)-Woodside (North)" twice before the answer. The parts are named once in the small print (QA-262).
+- A count map's key says what it counts: with the category picker hidden, the title names the category ("Noise: 311 service requests by type"), and the line under it says the numbers are a count, not per resident.
 ## 2026-11-30 11:05 — Daylight to the quarter hour
 
 - The sun line and the Sunlight box give the hours of daylight to the quarter hour ("9¼"), so they agree with the sun view's sunrise and sunset clock (QA r67b).

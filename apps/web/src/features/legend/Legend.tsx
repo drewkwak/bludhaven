@@ -157,7 +157,8 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
       <div {...stylex.props(s.legend)}>
         <div {...stylex.props(s.t)}>
           <span {...stylex.props(s.titleRow)}>
-            <b {...stylex.props(s.b)}>{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
+            {/* With the category picker hidden, the title names the category drawn (QA-262). */}
+            <b {...stylex.props(s.b)}>{(simple || eventFrame.categories.length < 2) && eventFrame.catLabel ? `${eventFrame.catLabel}: ` : ""}{LAYER_INFO[eventFrame.dataset]?.name ?? eventFrame.dataset}</b>
             {eventFrame.categories.length > 1 && !simple ? (
               <select aria-label="Category" value={eventFrame.cat ?? ""} onChange={(e) => nav({ cat: e.target.value || undefined }, { push: true })} {...stylex.props(s.select)}>
                 <option value="">All</option>
@@ -175,7 +176,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
               : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
               : hex ? `How many in each hexagon about ${hex.width} m across, ${eventFrame.period}. Lighter is more. The hexagons are all one size, so a big ${per} doesn't look busy just for being big`
-              : `How many in each ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
+              : `How many in each ${PLAIN[per] ?? per}, ${eventFrame.period}: a count, not per resident. Lighter is more`}
           </span>
         </div>
         {dots ? null : <div {...stylex.props(s.ramp)}>
