@@ -10,6 +10,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
 - A follow-up whose added words the built-in answer can't read ("…, at night") goes to the models with the whole question, instead of showing the same answer again.
 - A question comparing two neighborhoods never gets an answer about only one of them.
+- On a phone the map key shows every other number, so "$1.4k $1.6k $1.7k $1.9k" no longer runs together (QA-265).
 
 ## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
 
