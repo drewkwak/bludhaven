@@ -136,7 +136,9 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const leadCapped = own ? false : capped;
   if (own && lead != null && cNta != null && amount) {
     const vsCity = (lead / cNta - 1) * 100;
-    takeaways.push(`The neighborhood's median rent is ${usd(lead)} a month (${per(r.year)}), ${Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the typical neighborhood's${bNta != null ? ` and ${Math.abs((lead / bNta - 1) * 100) < 3 ? "in line with" : lead > bNta ? "above" : "below"} ${focus.borough}'s` : ""}.`);
+    const vs = Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`;
+    const boro = bNta == null ? "" : ` and ${Math.abs((lead / bNta - 1) * 100) < 3 ? "in line with" : lead > bNta ? "above" : "below"} ${focus.borough}'s`;
+    takeaways.push(`The neighborhood's median rent is ${usd(lead)} a month (${per(r.year)}), ${vs} the typical neighborhood's${boro}.`);
   } else if (!own && lead != null && cMed != null && amount) {
     const vsCity = (lead / cMed - 1) * 100;
     takeaways.push(`The typical tract here pays ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
