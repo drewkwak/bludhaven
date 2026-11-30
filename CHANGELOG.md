@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:20 — A place named mid-question is the place asked about
+
+- "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).
+- A limit card no longer ends on "Matching datasets:" with nothing listed, and doesn't show the shared pool's count beside a personal limit.
+
 ## 2026-11-30 12:20 — Follow-ups keep what you asked about
 
 - A follow-up keeps the topic as well as the place. "Why?" after "is Bushwick safe" asks "why is Bushwick safe". "At night", "last year", "where exactly", "is that normal" and "more" ask the last question again with those words. "What about Bed-Stuy" asks the same question there, and "compare to Greenpoint" asks it of both places. "Last year" or "at night" stays on for the next follow-ups until another time is asked.
