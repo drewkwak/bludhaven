@@ -46,15 +46,17 @@ jobs:
   # G7 end-to-end and visual tests: the production build on workerd, against the fixture bucket
   # (apps/web/e2e/fixture) with a fake model service, in Playwright's own image so screenshots are
   # drawn with the same browser and fonts every run. No secrets and no network.
-  # The suite runs in three shards side by side: on one runner 270 tests took about 15 minutes
-  # (19 at worst), the longest wait on every PR. Each shard builds the app itself (about 10 s).
+  # The suite runs in five shards side by side: on one runner 270 tests took about 15 minutes
+  # (19 at worst), the longest wait on every PR. Shards split by file order and the slow Ask tests
+  # sit early, so three shards ran 11.5, 5.4 and 3.3 minutes (#324); five even that out. Each shard
+  # builds the app itself (about 10 s).
   e2e-shard:
-    name: e2e shard ${{ matrix.shard }}/3
+    name: e2e shard ${{ matrix.shard }}/5
     runs-on: ubuntu-24.04
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3] }
+      matrix: { shard: [1, 2, 3, 4, 5] }
     timeout-minutes: 20
     env: { CI: "true", WRANGLER_SEND_METRICS: "false" }
     steps:
@@ -89,7 +91,7 @@ jobs:
         run: bun run routes && E2E=1 bunx vite build
       - name: Playwright
         if: steps.app.outputs.run == 'true'
-        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --shard=${{ matrix.shard }}/3
+        run: E2E_SKIP_BUILD=1 bunx playwright test -c apps/web --shard=${{ matrix.shard }}/5
       # The page as each failing test left it, in the log: the report artifact can't always be downloaded.
       - name: Show each failure's page snapshot
         if: failure()
