@@ -86,6 +86,20 @@ describe("networks", () => {
     expect(orgKey(r.networks[0]!.name)).toBe("ACME 5 LLC");
   });
 
+  test("a network is named after the organization with the most homes, not the most lots", () => {
+    const at: [string, string, string] = ["345", "PARK AVE", "10154"];
+    const f = facts(lot("1009720001", 8000), lot("4021610001", 400), lot("4021610002", 400), lot("4021610003", 400));
+    const c = [
+      ...registration("1009720001", "BPP ST OWNER LLC", ["Ann", "Lee"], at),
+      ...registration("4021610001", "BPP TOWER OWNER LLC", ["Ann", "Lee"], at),
+      ...registration("4021610002", "BPP TOWER OWNER LLC", ["Ann", "Lee"], at),
+      ...registration("4021610003", "BPP TOWER OWNER LLC", ["Ann", "Lee"], at),
+    ];
+    const r = run(f, c);
+    expect(lotsOf(r)).toEqual([["1009720001", "4021610001", "4021610002", "4021610003"]]);
+    expect(orgKey(r.networks[0]!.name)).toBe("BPP ST OWNER LLC");
+  });
+
   test("a one- or two-family home joins nothing, even with a matching name", () => {
     const f = facts(lot("3000020001", 2, "ACME LLC"), lot("3000020002", 2, "ACME LLC"), lot("3000020003", 12, "ACME LLC"));
     expect(lotsOf(run(f, []))).toEqual([]);
