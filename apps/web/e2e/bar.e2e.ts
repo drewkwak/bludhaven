@@ -171,6 +171,9 @@ for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", 
     await expect(page).toHaveURL(new RegExp(`/compare\\?.*lot%3A1009720001.*at=${at}`), { timeout: 30_000 });
     // Safety leads with its own section (QA-201). The fixture has no 311 noise, so noise is checked by its URL.
     if (at === "safety") await expect(page.getByRole("main").locator("section[aria-label]").first()).toHaveAttribute("aria-label", "Safety");
+    // The heading names what the page leads with (QA-209).
+    const lead = { flood: "flood risk", schools: "school zones", noise: "noise", safety: "safety" }[at];
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`: ${lead}`);
   });
 
 test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {

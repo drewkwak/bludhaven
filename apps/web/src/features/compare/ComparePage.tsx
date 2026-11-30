@@ -114,6 +114,8 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 
 /** The part of the page a question from Ask asked about, answered first. */
 export type CompareAt = "schools" | "flood" | "noise" | "safety";
+/** What the heading says the page leads with (QA-209). */
+const AT_TITLE: Record<CompareAt, string> = { schools: "school zones", flood: "flood risk", noise: "noise", safety: "safety" };
 /** A question about noise or safety opens the page led by the section holding its rows (QA-201). */
 const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
 const ledBy = (groups: Pair["groups"], at?: CompareAt) => {
@@ -136,7 +138,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
   // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
   const gone = !!v?.notFound?.length || (!!e && !entities.length);
-  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${at === "flood" ? "flood risk" : "school zones"}` : entities[0]!.title) : "Compare two homes";
+  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${AT_TITLE[at]}` : entities[0]!.title) : "Compare two homes";
 
   return (
     <Workspace
