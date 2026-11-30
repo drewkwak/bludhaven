@@ -344,7 +344,10 @@ const s = stylex.create({
   // with an ellipsis, the hint drops out, and the When chip keeps its full text.
   bar: { display: "flex", alignItems: "center", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: "6px", overflow: { default: "hidden", [media.phone]: "visible" },
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
-    containerName: "lens" },
+    containerName: "lens",
+    // On a touch screen it sits above the map's top edge, so the 44 px tap area around its chips (app.css)
+    // isn't covered by the map's place names.
+    position: { default: null, [media.noHover]: "relative" }, zIndex: { default: null, [media.noHover]: 1 } },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
   chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
