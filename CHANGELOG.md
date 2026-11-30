@@ -10,7 +10,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Building pages have "Compare with another home" and "Share" buttons on the first screen, under the address. The compare link used to sit near the bottom of the page.
 - Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
 - A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
-- A comparison has a "Share" button, and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+- A comparison has a "Share" button (the phone's share sheet, or copy the link), and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
 
 ## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
 
