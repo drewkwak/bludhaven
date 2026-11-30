@@ -1,0 +1,4 @@
+{
+  "reason": "Public restrooms: the search box's restroom question test and the map's restroom dot layer. CI measured / at 268.3 against 268; the layer's card, key and data load in lazy chunks.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
