@@ -168,7 +168,9 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : entities.length ? "Compare with another home" : "Add a home"}
-      right={<>
+      // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
+      // second-home column (QA-208). "Compare with another home" stays on the building's own page.
+      right={entities.length === 1 && at && !gone ? null : <>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
@@ -224,8 +226,9 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
         <div {...stylex.props(s.hdRow)}>
-          <span {...stylex.props(s.hdKind)}><Letter l={letters[i]!} />{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
-          <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
+          {/* One home alone (an answer from the search box, QA-208): no letter and no Remove, which read as deleting what was asked. */}
+          <span {...stylex.props(s.hdKind)}>{p.es.length > 1 ? <Letter l={letters[i]!} /> : null}{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
+          {p.es.length > 1 ? <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a> : null}
         </div>
         <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
         {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
