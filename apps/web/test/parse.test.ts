@@ -177,3 +177,9 @@ describe("ranking words and rent changes (Ask audit, Nov 30)", () => {
     expect(parseQuestion("is rent going up", places).patch.from).toBe(new Date().getFullYear() - 7);
   });
 });
+
+test('"bedbugs" maps units reported with bedbugs, not the yearly filings (QA-122)', () => {
+  const p = parseQuestion("bedbugs in bed-stuy", places).patch;
+  expect(p.layers?.[0]).toBe("bedbugs");
+  expect(p.cat).toBe("infested_units");
+});
