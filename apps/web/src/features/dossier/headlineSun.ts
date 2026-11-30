@@ -8,10 +8,11 @@ const half = (h: number) => {
 };
 
 /** Direct sun on the shortest day: news when it's sunny anyway, or when almost none gets in. */
-export function sunHeadline(bbl: string, sun: { top: number; ground: number; up: number }): Headline | null {
+export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up: number }): Headline | null {
   const { top, ground, up } = sun;
   if (!(up > 0)) return null;
-  const href = `/b/${bbl}#sunlight`;
+  // An in-page anchor: a full /b/ link drops ?a= and renames the page (QA-143).
+  const href = "#sunlight";
   if (top >= up * 0.75)
     return {
       key: "sun",

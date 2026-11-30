@@ -24,6 +24,7 @@ import { standingOf } from "../../lib/landlords";
 import { homeOf, type LotStatus } from "./headlines";
 import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
 import { cellsAround, type NearbyRow } from "./betterNearby";
+import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -269,11 +270,12 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   ]);
   const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const [planned, near, status, nearby] = await Promise.all([
+  const [planned, near, status, nearby, deeds] = await Promise.all([
     at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
     import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
     lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
+    lotDeeds(bbl).catch(() => null),
   ]);
   const subway = at ? await subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
@@ -300,7 +302,23 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
-  return { ...view, home: homeOf(view, nearby) };
+  // "Now" is the year the building files were built.
+  const year = new Date(b.m.refreshed_at).getUTCFullYear();
+  const events = lifeOf(lot, status, deeds?.lot, near?.flood?.sandy, year);
+  const life = events.length >= 3 ? { events, through: deeds?.through ?? null, loans: moreLoans(deeds?.lot) } : null;
+  return { ...view, home: homeOf(view, nearby), life };
+}
+
+/** The lot's deeds and loans from the lotdeeds set (one file per tax block), and the day ACRIS records run through. */
+async function lotDeeds(bbl: string): Promise<{ lot: LotDeeds | null; through: string | null } | null> {
+  const files = (await manifest("lotdeeds").catch(() => undefined))?.files;
+  if (!files?.lots) return null;
+  const path = `${files.lots}${bbl.slice(0, 6)}.json`;
+  const [f, idx] = await Promise.all([
+    immutable(path, () => json<{ lots?: Record<string, LotDeeds> }>(path)),
+    files.index ? immutable(files.index, () => json<{ through?: string }>(files.index!)).catch(() => undefined) : undefined,
+  ]);
+  return { lot: f?.lots?.[bbl] ?? null, through: idx?.through ?? null };
 }
 
 /** The rental buildings in the nine nearby-grid cells around a point (betterNearby.ts), or null without the grid. */

@@ -39,7 +39,16 @@ export const Route = createFileRoute("/b/$bbl")({
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) => {
     const site = siteOf(matches);
-    if (loaderData?.ok && loaderData.seo) return seoHead(site, loaderData.seo);
+    if (loaderData?.ok && loaderData.seo) {
+      // The tab says the address the person searched, as the page's name does (QA-165), when the lot is listed under another.
+      const seo = loaderData.seo;
+      // Kept import-free: this file is in every page's bundle. validateSearch already cleaned `a`.
+      const ask = (matches.find((m) => m.routeId === "/b/$bbl")?.search as { a?: string } | undefined)?.a?.trim();
+      const [name, ...rest] = seo.title.split(", ");
+      const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const shown = ask?.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+      return seoHead(site, shown && rest.length && key(ask!) !== key(name!) ? { ...seo, title: `${shown}, ${rest.join(", ")}` } : seo);
+    }
     return seoHead(site, { title: "No such tax lot", description: "There is no New York City tax lot with this number.", path: `/b/${params.bbl}`, noindex: true });
   },
   component: BuildingRoute,
