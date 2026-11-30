@@ -41,7 +41,8 @@ function lighthouse(url: string, desktop: boolean) {
       "--quiet",
       "--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage",
     ],
-    { stdout: "pipe", stderr: "pipe" },
+    // A run that hangs is dropped, not waited on.
+    { stdout: "pipe", stderr: "pipe", timeout: 150_000 },
   );
   if (p.exitCode !== 0) return { scores: "lighthouse failed", errors: [p.stderr.toString().slice(-300)] };
   const r = JSON.parse(readFileSync(out, "utf8")) as {
@@ -100,15 +101,14 @@ const notes: string[] = [];
 for (const desktop of [true, false]) {
   for (const [name, path] of PAGES) {
     const form = desktop ? "desktop" : "phone";
-    console.log(`  ${name} on ${form}`);
+    console.log(`${name} on ${form}`);
     const lh = lighthouse(origin + path, desktop);
     const seen = await browse(path, desktop);
     rows.push(`| ${name} | ${form} | ${lh.scores} | ${lh.errors.length} | ${seen.length} |`);
-    if (lh.errors.length || seen.length) {
-      notes.push(`**${name}, ${form}**`);
-      for (const e of lh.errors) notes.push(`- Lighthouse: ${e}`);
-      for (const e of seen) notes.push(`- ${e}`);
-    }
+    const mine = [...lh.errors.map((e) => `- Lighthouse: ${e}`), ...seen.map((e) => `- ${e}`)];
+    if (mine.length) notes.push(`**${name}, ${form}**`, ...mine);
+    // As it goes, so a run cut short still shows what it found.
+    console.log(`  ${rows.at(-1)}\n${mine.map((x) => `  ${x}`).join("\n")}`);
   }
 }
 const report = [

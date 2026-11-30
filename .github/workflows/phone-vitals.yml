@@ -9,7 +9,7 @@ on:
       origin: { description: "Origin to measure (default: staging's main hostname)", required: false }
       runs: { description: Runs per page, required: false, default: "3" }
   pull_request:
-    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, .github/workflows/phone-vitals.yml]
+    paths: [scripts/perf/phone.ts, scripts/perf/audit.ts, scripts/perf/staging-origin.sh, .github/workflows/phone-vitals.yml]
 concurrency: { group: "phone-vitals-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read, actions: read }
 jobs:
@@ -18,7 +18,7 @@ jobs:
     # Staging's hostname (CUSTOM_DOMAIN) lives in its environment; nothing here deploys.
     environment: { name: staging, deployment: false }
     container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
@@ -34,26 +34,34 @@ jobs:
           RUNS: ${{ inputs.runs || '3' }}
           PHONE_OUT: phone
         run: |
-          main=$(echo "$CUSTOM_DOMAIN" | tr ',' ' ' | awk '{print $1}')
-          url=${ORIGIN:-${main:+https://${main#https://}}}
-          # Not given and not visible here: the address the last good staging deploy printed.
-          if [ -z "$url" ]; then
-            api() { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/$1"; }
-            run=$(api "actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" | jq -r '.workflow_runs[0].id // empty')
-            job=$(api "actions/runs/$run/jobs" | jq -r '.jobs[] | select(.name | test("staging")) | .id' | head -1)
-            log=$(api "actions/jobs/$job/logs" || true)
-            host=$(echo "$log" | grep -oE 'domain [a-z0-9.-]+\.[a-z]+' | grep -v 'workers.dev' | head -1 | cut -d' ' -f2)
-            url=${host:+https://$host}
-            [ -z "$url" ] && url=$(echo "$log" | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)
-            echo "Origin from the last staging deploy: $url"
-          fi
-          if [ -z "$url" ]; then echo "::error::No origin: pass one, or set CUSTOM_DOMAIN"; exit 1; fi
+          url=$(scripts/perf/staging-origin.sh)
+          echo "Measuring $url"
           mkdir -p phone
-          echo "URL=${url%/}" >> "$GITHUB_ENV"
-          bun scripts/perf/phone.ts "${url%/}" --runs "$RUNS"
-      - name: Lighthouse scores and console errors
-        if: always() && env.URL != ''
-        run: bun scripts/perf/audit.ts "$URL"
+          bun scripts/perf/phone.ts "$url" --runs "$RUNS"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-vitals, path: phone/, retention-days: 7 }
+
+  # Lighthouse's four scores and every console error, desktop and phone (scripts/perf/audit.ts).
+  audit:
+    runs-on: ubuntu-24.04
+    environment: { name: staging, deployment: false }
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq unzip jq >/dev/null
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Lighthouse scores and console errors
+        env:
+          ORIGIN: ${{ inputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          export CHROME_PATH="$(ls -d /ms-playwright/chromium-*/chrome-linux*/chrome | head -1)"
+          url=$(scripts/perf/staging-origin.sh)
+          echo "Auditing $url"
+          bun scripts/perf/audit.ts "$url"
