@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
+
+- A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).
+- The heat answer for a building with no apartment buildings on the blocks next to it looks further along the street until it finds some to compare with, and always says its own rate per 100 homes (QA-232).
+- A follow-up after a corner ("Broadway & Wall St") is about that corner, not a Queens neighborhood with Broadway in its name (QA-277).
+
 ## 2026-11-30 13:20 — A place named mid-question is the place asked about
 
 - "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).

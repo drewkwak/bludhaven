@@ -14,6 +14,7 @@ import type { Places } from "./data";
 import { ALIASES, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 import { addressesIn } from "./addresses";
+import { cornerOf, streetShaped } from "./corner";
 
 /** What the last question was about: its place by name, and the question itself. */
 export interface Context {
@@ -91,6 +92,9 @@ export function turnOf(text: string): { kind: string; once: boolean; said: strin
 
 /** The place a question was asked about, by the name a question can name it by. */
 export function placeOf(q: string, places: Places | undefined): string | undefined {
+  // A corner ("Broadway & Wall St") is the place, not a neighborhood that shares a street's name (QA-277).
+  const corner = cornerOf(q);
+  if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
   const p = parseQuestion(q, places).place;
   if (p && p.kind !== "address") return p.name.replace(/\s*\(around .*\)$/, "");
   const a = addressesIn(q, 1)[0];
