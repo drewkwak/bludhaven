@@ -81,6 +81,8 @@ export interface BuildingView {
     /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
     better?: { here: number; list: import("./betterNearby").Better[]; vs?: import("./betterNearby").BetterVs } | null;
   } | null;
+  /** Rental, co-op, condo, public or none (headlines.ts housingKind), worked out on the server. */
+  housing?: import("./headlines").HousingKind;
   /** The newest ACRIS deed with a real price (lotdeeds), so the report card and the timeline agree (QA-189). */
   lastDeed?: { d: string; usd: number; lots: number; part: boolean } | null;
   /** The life of the building (life.ts): dated lines, oldest first, from deeds, loans, tax bills and city records. */
