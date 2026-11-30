@@ -10,6 +10,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "Smoke shops in Bed-Stuy", "vape shops in Astoria" or "laundromats" open the licensed
   businesses of that kind as dots on the map, read from the license categories themselves, with
   no model call, so they work even at Ask's daily limit (QA-187).
+- A question about no dataset, like "who is the mayor of New York", no longer suggests business
+  licenses because a few of its words appear among the license categories (QA-188).
 
 ## 2026-11-30 02:26 — A compare in a sentence opens side by side, even at Ask's daily limit
 
