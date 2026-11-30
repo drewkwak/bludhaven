@@ -16,7 +16,7 @@ const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 export interface Basics {
   /** `panel`: the page has the Subway panel to jump to. */
-  station?: { name: string; routes: string; m: number; panel?: boolean } | null;
+  station?: { name: string; routes: string; m: number; panel?: boolean; trip?: boolean } | null;
   school?: { name: string; above: boolean | null } | null;
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
@@ -68,8 +68,9 @@ export function HomeReport({
       ? {
           k: "subway",
           v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
-          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
-          ...(basics.station.panel ? { href: "#subway" } : {}),
+          // The way to "how long to work from here" starts at the station a person would walk to.
+          sub: `${basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway"}${basics.station.trip ? " · how long to work? →" : ""}`,
+          ...(basics.station.panel ? { href: basics.station.trip ? "#trip" : "#subway" } : {}),
         }
       : null,
     basics.school

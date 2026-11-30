@@ -13,6 +13,7 @@ import { Panel } from "../dossier/stage/Workspace";
 import { bulletOf, hourName, STEP_FREE_EXTRA_MIN, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import { MAX_ALERTS, SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { RouteBullet, RouteBullets } from "./RouteBullet";
+import { Trip } from "./Trip";
 
 const REFRESH_MS = 30_000;
 const TICK_MS = 5_000;
@@ -213,7 +214,7 @@ function board(
   );
 }
 
-export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, number] }) {
+export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [number, number]; trip?: { graph: string; names: string | null; places: string | null } | null }) {
   const c = f.home.c;
   // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is
   // scrolled here once it's in, and again whenever the hash is set to it. The right column scrolls
@@ -317,6 +318,7 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
       id="subway"
       caption={`From the MTA. Elevators to ${month(`${a.elevators}-01`)}. Delays (extra time waiting and riding, for 500 rush-hour trips a year) to ${month(`${a.delays}-01`)}. Riders ${a.ridership[0]} to ${a.ridership[1]}. Trains from the weekday schedule.`}
     >
+      {at && trip ? <Trip from={at} files={trip} /> : null}
       <NextTrains c={c} walk={walkMinutes(f.home.m)} />
       {at ? (
         <a
