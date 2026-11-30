@@ -213,11 +213,8 @@ describe("home headlines", () => {
     expect(tb(2026).find((x) => x.key === "taxbreak-end")!.title).toBe("The building's 421-a tax break runs out in 2026.");
     expect(tb(2032).find((x) => x.key === "taxbreak")!.tone).toBe("better");
     expect(tb(2020).some((x) => x.key.startsWith("taxbreak"))).toBe(false);
-    const t = candidates(base({ status: { trees: { trees: 213, good: 194, dead: 2, species: "honeylocust", widest: 23 } } })).find((x) => x.key === "trees")!;
-    expect(t.title).toBe("213 street trees line this lot, mostly honeylocust.");
-    expect(t.body).toBe(
-      "From the city's last street tree census (2015): 194 in good health. The widest trunk is 23 inches across. Call 311 if one is dead or needs pruning.",
-    );
+    // Street trees are a fact of the lot, not a headline (home report audit, Nov 30).
+    expect(candidates(base({ status: { trees: { trees: 213, good: 194, dead: 2, species: "honeylocust", widest: 23 } } })).some((x) => x.key === "trees")).toBe(false);
   });
 
   test("walk minutes", () => {
@@ -341,4 +338,12 @@ describe("accuracy audit fixes (Nov 30)", () => {
     expect(keys(base({ lot: lot({ e: { ecb: [END - 2, 3] } }) }))).not.toContain("quiet");
     expect(keys(base({ lot: lot({ e: { dobcomp: [END - 1, 1] } }) }))).not.toContain("quiet");
   });
+});
+
+test("rats found on one or two inspections long ago don't lead the report (home report audit, Nov 30)", () => {
+  const rat = (n: number, rats: number, ago: number) => candidates(base({ rat: { n, rats, lastRats: 200 - ago } as HomeFacts["rat"], end: 200 })).some((x) => x.key === "rats");
+  expect(rat(1, 1, 23)).toBe(false);
+  expect(rat(2, 1, 12)).toBe(false);
+  expect(rat(1, 1, 2)).toBe(true);
+  expect(rat(4, 1, 23)).toBe(true);
 });

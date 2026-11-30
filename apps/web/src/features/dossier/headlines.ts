@@ -291,30 +291,8 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         score: 58,
       });
   }
-  // Street trees: a small thing most people never counted.
-  const tr = st.trees;
-  if (tr?.trees && tr.species) {
-    const n = tr.trees;
-    out.push({
-      key: "trees",
-      tone: "better",
-      tag: "street",
-      title:
-        n === 1
-          ? `There's a ${tr.species.toLowerCase()} on the sidewalk out front.`
-          : `${count(n)} street trees line this lot, mostly ${tr.species.toLowerCase()}.`,
-      body: [
-        `From the city's last street tree census (2015)${n > 1 && tr.good ? `: ${count(tr.good)} in good health` : ""}.`,
-        tr.widest ? `The widest trunk is ${tr.widest} inches across.` : "",
-        "Call 311 if one is dead or needs pruning.",
-      ]
-        .filter(Boolean)
-        .join(" "),
-      href: src("trees"),
-      go: "See the tree census",
-      score: 28 + Math.min(n, 20) / 4,
-    });
-  }
+  // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
+  // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;
   // An order with no rescind date from over ten years ago is one HPD never closed (Stuy Town's 2015
   // order), not one in force.
@@ -647,8 +625,10 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // Rats.
-  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null) {
-    const ago = end - f.rat.lastRats;
+  // One or two inspections years ago ("1 of the last 1, in December 2023") is too thin to lead with.
+  const ratAgo = f.rat?.lastRats != null ? end - f.rat.lastRats : Infinity;
+  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null && (f.rat.n >= 3 || ratAgo <= 6)) {
+    const ago = ratAgo;
     out.push({
       key: "rats",
       tone: "worse",
