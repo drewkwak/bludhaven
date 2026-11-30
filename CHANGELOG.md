@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 17:20 — Census questions answered on the page; fewer wrong turns
+
+- "Median income in Washington Heights" and "how many people live in Long Island City" open the place's census block (residents, households, share renting, median household income, with margins), instead of rent or a written answer.
+- "Is Greenpoint cheaper than Williamsburg" opens the side by side, led by rent, with no written answer needed.
+- "Rat complaints near Grand Central" is one measure (rats), so the landmark is kept.
+- "Which neighborhoods in Staten Island have the most crime" lists neighborhoods, not census tracts.
+
 ## 2026-11-30 16:10 — Ask knows the census figures it holds; follow-ups show as typed
 
 - A ranking asked "by race" or "by demographics" now shows each place's census mix (race and Hispanic origin, with margins) under its row, as context. Places are still ranked by the measure, never by race.

@@ -34,3 +34,10 @@ test("a place's mix in one line, largest groups first, each with its margin", ()
   expect(line).toMatch(/^50% Hispanic or Latino \(±\d+\), 30% Black \(±\d+\), 10% White \(±\d+\)$/);
   expect(mixLine({ fields: fields.slice(0, 8), city: { nyc: [] } }, [1000, 10])).toBeUndefined();
 });
+
+test("census questions open the census block; rent and records questions don't", async () => {
+  const { CENSUS_RE } = await import("../src/lib/people");
+  for (const q of ["median income in Washington Heights", "how many people live in Long Island City", "population of Astoria", "who lives in Bushwick", "share of renters in Harlem"])
+    expect(CENSUS_RE.test(q)).toBe(true);
+  for (const q of ["rent in Astoria", "rats in Bushwick", "low income housing lottery", "is Harlem safe"]) expect(CENSUS_RE.test(q)).toBe(false);
+});

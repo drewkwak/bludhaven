@@ -7,7 +7,7 @@ import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
@@ -343,7 +343,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const shown = shownPlace(search, places);
     const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
+    if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
       const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);

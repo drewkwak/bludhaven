@@ -81,3 +81,12 @@ export function mixLine(
 
 /** "Who lives here", "ethnic makeup": a question the People here block answers, with no map of its own. */
 export const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
+
+/**
+ * A question the census block answers: who lives there, or how many people, households, renters,
+ * or their income ("median income in Washington Heights", "how many people live in Long Island City").
+ */
+export const CENSUS_RE = new RegExp(
+  `${PEOPLE_RE.source}|\\b(population|populated|how many (?:people|residents|households|families)|(?:people|residents|families) live|(?:median|household|average|typical) (?:household )?incomes?|incomes? (?:in|of|for|here)|how much do (?:people|residents|households|families) (?:earn|make)|households|(?:share|percent|%|how many) (?:of )?(?:renters|owners|homeowners)|renters (?:vs|or|and) owners)\\b`,
+  "i",
+);

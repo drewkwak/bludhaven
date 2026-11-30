@@ -51,7 +51,7 @@ import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
-import { mixLine, PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, mixLine, PEOPLE_RE } from "../../lib/people";
 import { keepTyped, typedAs } from "../../lib/typed";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
@@ -289,11 +289,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
   // A joined view can be drawn at a coarser level (ZIP codes) than the primary's finest.
   const joinView = search.steps.some((x) => x.kind === "where");
+  // "Which neighborhoods have the most crime": a ranking asked by neighborhood reads the dataset's
+  // neighborhood counts, so the list names neighborhoods, not their tracts.
+  const evAt = joinView || (!!search.rank && search.level === "nta") ? search.level : undefined;
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
-    [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, evAt) : undefined; } : null,
+    [primaryDs, search.year, search.cat, search.lens, search.from, evAt ?? ""],
   ).data;
   // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
   const paintOver = paintOverDataset(!!search.query, paintRaw);
@@ -503,7 +506,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"}.`
             : focus && inside
               // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
-              ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
+              ? search.q && CENSUS_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
                 ? `Outlined: ${focus.name}.`
                 : `${focus.name}: ${inside.size} tracts, by ${measureWord}.`
               : undefined;
@@ -869,7 +872,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
   // stays plain rather than showing rent nobody asked about (QA-172).
-  const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
+  const peopleAsked = !!search.q && CENSUS_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
   const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // The casefile sidebar is gone from the workspace, as clutter: Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the

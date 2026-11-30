@@ -242,7 +242,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const measures: { dataset: string; cat?: string }[] = [];
   let rest = s;
   for (const [re, ds, cat] of DATASET_WORDS) {
-    const g = new RegExp(re.source, "g");
+    // A record word right after a measure is that measure's ("rat complaints" is rats, not also 311).
+    const g = new RegExp(`(?:${re.source})(?:\\s*(?:complaints?|reports?|requests?|calls?|cases?)(?= ))?`, "g");
     if (!g.test(rest)) continue;
     rest = rest.replace(g, "  ");
     if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat))) measures.push(cat ? { dataset: ds, cat } : { dataset: ds });

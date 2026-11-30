@@ -74,6 +74,14 @@ test("a judgment asked of two places is the side by side on its measures", async
   expect(measures(await localRoute("Bushwick vs Greenpoint", ctx))).toEqual(["all"]);
 });
 
+test("a comparative on price is the side by side, which leads with rent", async () => {
+  serve();
+  for (const q of ["is Greenpoint cheaper than Harlem", "is Greenpoint more expensive than Harlem"])
+    expect(measures(await localRoute(q, ctx))).toEqual(["all"]);
+  // A comparative with no judgment the app can read stays the models'.
+  expect(await localRoute("is Harlem bigger than Greenpoint", ctx)).toBeUndefined();
+});
+
 test('a "where" turn after a judgment maps its measure by tract inside the place', async () => {
   serve();
   const r = await localRoute("is Bushwick safe, where exactly", ctx);

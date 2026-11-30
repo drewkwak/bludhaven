@@ -495,9 +495,11 @@ export async function compareQuery(q: string, boot: Boot): Promise<Query | undef
   const p = parseQuestion(q, await loadPlaces(geo));
   if (!p.compare || p.compare.length < 2) return undefined;
   const comparative = /\bthan\b/i.test(q) && !/\b(vs\.?|versus|compared?)\b/i.test(q);
-  const t = p.patch.layers?.length || comparative ? compareTopic(q, p) : undefined;
+  // "Is Greenpoint cheaper than Williamsburg": a comparative on price is the side by side, which leads with rent.
+  const price = comparative && /\b(cheaper|pricier|costlier|more (?:expensive|affordable)|less (?:expensive|affordable))\b/i.test(q);
+  const t = (p.patch.layers?.length || comparative) && !price ? compareTopic(q, p) : undefined;
   // "Is Harlem bigger than Astoria": a comparative with no judgment it can read is the models'.
-  if (comparative && !t) return undefined;
+  if (comparative && !t && !price) return undefined;
   if (p.patch.layers?.length && !t) return undefined;
   const measures = t ? t.measures.filter((m) => boot.root.datasets[m.dataset]).map(({ dataset, cat }) => (cat ? { dataset, cat } : { dataset })) : [];
   if (t && !measures.length) return undefined;
