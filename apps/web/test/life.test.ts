@@ -74,6 +74,9 @@ describe("life of the building", () => {
     expect(e.at(-1)!.ahead).toBe(true);
     expect(e.find((x) => x.text.startsWith("Put in"))!.tone).toBe("worse");
   });
+  test("Sandy on part of a campus says so (QA-207)", () => {
+    expect(lifeOf(lot, null, null, "part", 2026).map((e) => e.text)).toContain("Hurricane Sandy's storm surge reached some of the buildings here.");
+  });
   test("one apartment's vacate order stays out of a big complex's timeline", () => {
     const orders: [string, string, string, number, string | null][] = [
       ["2026-01-05", "Partial", "Fire damage", 1, null],

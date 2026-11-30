@@ -205,6 +205,10 @@ describe("home headlines", () => {
     const fl = candidates(base({ flood: { fema: "AE", storm: null, sandy: true } }));
     expect(fl.map((x) => x.key)).not.toContain("sandy");
     expect(fl.find((x) => x.key === "flood")!.body).toContain("Hurricane Sandy");
+    // A campus whose point stayed dry but a building by the water didn't (QA-207): part of the complex.
+    const part = candidates(base({ flood: { fema: null, storm: [0, 0, 0, 0], sandy: "part" } })).find((x) => x.key === "sandy")!;
+    expect(part.title).toBe("Hurricane Sandy's flood water reached part of this complex in 2012.");
+    expect(part.body).toContain("to some of its buildings");
     const tb = (ends: number) => candidates(base({ status: { taxbreak: { year: 2027, programs: [["421-a", "5116", "421A 20 YR NO CAP", 2007, ends, 1]], ends } } }));
     expect(tb(2026).find((x) => x.key === "taxbreak-end")!.title).toBe("The building's 421-a tax break runs out in 2026.");
     expect(tb(2032).find((x) => x.key === "taxbreak")!.tone).toBe("better");

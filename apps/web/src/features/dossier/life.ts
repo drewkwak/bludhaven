@@ -69,7 +69,7 @@ export function lifeOf(
   lot: Lot,
   status: LotStatus | null | undefined,
   deeds: LotDeeds | null | undefined,
-  sandy: boolean | null | undefined,
+  sandy: boolean | "part" | null | undefined,
   now: number,
 ): LifeEvent[] {
   const out: LifeEvent[] = [];
@@ -79,7 +79,8 @@ export function lifeOf(
     const style = lm?.style ? `, in the ${lm.style} style` : "";
     out.push({ y: lot.y, text: `Built${style}.` });
   }
-  if (sandy) out.push({ y: 2012, m: 10, text: "Hurricane Sandy's storm surge reached this lot.", tone: "worse" });
+  if (sandy)
+    out.push({ y: 2012, m: 10, text: sandy === "part" ? "Hurricane Sandy's storm surge reached some of the buildings here." : "Hurricane Sandy's storm surge reached this lot.", tone: "worse" });
 
   // Deeds: newest first in the file; the page sorts.
   for (const [d, price, lots, pct] of deeds?.sales ?? []) {

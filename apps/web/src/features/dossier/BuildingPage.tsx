@@ -23,7 +23,7 @@ import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
-import { buildingTitle } from "./meta";
+import { buildingTitle, headerNames } from "./meta";
 import { lastBedbug, openCounts, type openViolations, partialSale, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
@@ -101,9 +101,13 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
-  const title = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : listedAs;
+  const typed = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
+  // An official landmark goes by its name ("Empire State Building"), not its tax-lot address (QA-206);
+  // the address the person typed, or the lot's, sits under it.
+  const named = v.status?.landmark?.landmark?.trim() || undefined;
+  const { title, under } = headerNames(named, typed, listedAs);
   // The lot's other addresses, never the one the header already names (title or tax-lot listing).
-  const shown = [title, listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
+  const shown = [title, typed ?? "", listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
   const also = [...new Set((lot.aka ?? []).map((a) => prettyAddress(a) ?? a))]
     .filter((a) => !shown.some((x) => x.startsWith(a.toLowerCase())))
     .slice(0, 3);
@@ -194,7 +198,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </nav>
             <header {...stylex.props(s.hd)}>
               <h1 {...stylex.props(s.h1)}>{title}</h1>
-              {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
+              {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
@@ -214,7 +218,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
-            {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
+            {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
               {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
