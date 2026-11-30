@@ -15,6 +15,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
 import { useRecent } from "../../lib/recent";
+import { useMoney } from "../money/useMoney";
 import { exampleOf, type Goal } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
@@ -38,6 +39,8 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
     }
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
+  // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
+  const chipIn = useMoney().chipIn;
   return (
     <section aria-label="Start here" {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
@@ -140,6 +143,12 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <dt {...stylex.props(s.label)}>Updated</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
         </div>
+        {chipIn ? (
+          <div {...stylex.props(s.metaCell)}>
+            <dt {...stylex.props(s.label)}>Support</dt>
+            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a></dd>
+          </div>
+        ) : null}
       </dl>
     </section>
   );
@@ -189,6 +198,8 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     borderWidth: 0,
   },
+  chip: { color: { default: color.fg, ":hover": color.fg2 },
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   explore: {
     font: "inherit",
     fontSize: t.sm,
@@ -331,7 +342,8 @@ const s = stylex.create({
     margin: 0,
     marginTop: "auto",
     display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0,1fr))",
+    gridAutoFlow: "column",
+    gridAutoColumns: "minmax(0,1fr)",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
