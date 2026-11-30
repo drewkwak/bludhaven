@@ -77,7 +77,7 @@ const s = stylex.create({
     overflow: { default: "auto", [media.phone]: "hidden" },
     // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
     overflowX: "hidden",
-    overscrollBehavior: "contain",
+    overscrollBehaviorY: "contain",
     position: { default: "relative", [media.phone]: "fixed" },
     left: { default: null, [media.phone]: 0 },
     right: { default: null, [media.phone]: 0 },

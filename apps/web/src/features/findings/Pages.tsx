@@ -11,6 +11,7 @@ import { Share } from "./Share";
 import type { PublicFindings } from "./data.server";
 import { byStrength, certainty, headline, KIND_WORDS, mapHref, shortMonth, times } from "./words";
 import { lede, longDate } from "./page-words";
+import { STUDY_CARDS, studyHref } from "../studies/cards";
 
 function Top({ crumb }: { crumb: string }) {
   return (
@@ -50,6 +51,24 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
         {error ? <p {...stylex.props(s.lede)}>The findings could not be read: {error}</p> : null}
         {!error && !live.length ? <p {...stylex.props(s.lede)}>Nothing is published yet.</p> : null}
         <List items={live} />
+        {STUDY_CARDS.length ? (
+          <section id="studies" {...stylex.props(s.related)}>
+            <h2 {...stylex.props(s.label)}>Studies</h2>
+            <ol {...stylex.props(s.list)}>
+              {STUDY_CARDS.map((c) => (
+                <li key={c.slug}>
+                  <a href={studyHref(c.slug)} {...stylex.props(s.item)}>
+                    <span {...stylex.props(s.ratio)}>Study</span>
+                    <span {...stylex.props(s.what)}>
+                      <span {...stylex.props(s.text)}>{c.title}</span>
+                      <span {...stylex.props(s.p)}>{c.line}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
         {changes.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>Changes in the records</h2><List items={changes} /></section> : null}
         {retired.length ? <section {...stylex.props(s.related)}><h2 {...stylex.props(s.label)}>Retired</h2><List items={retired} /></section> : null}
         {v ? <Method fdr={v.fdr} /> : null}

@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
 import { asksHere, type Here } from "../../lib/handoff";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +30,8 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { studyHref } from "../studies/cards";
+import { studyAsked } from "../studies/asked";
 import { useCase } from "../../lib/casefile";
 import { openRailOn } from "../shell/railShut";
 
@@ -132,6 +135,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!text.trim()) return;
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
+    const study = looksLikeAddress(text) ? undefined : studyAsked(text);
+    if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }
@@ -249,6 +255,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.brand)}>
         <i aria-hidden="true" {...stylex.props(s.mark)} />
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
+        <span {...stylex.props(s.back)}><BackButton /></span>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
         {/* A returning visitor's saved cases (QA-56): the rail is hidden on the first view, so name them here. */}
         {level0 && saved.length ? <Link sx={s.lyr} onClick={() => { openRailOn("saved"); nav({ rail: true }, { push: true }); }}>Saved · {saved.length}</Link> : null}
@@ -351,6 +358,7 @@ const s = stylex.create({
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
   name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
+  back: { marginLeft: "16px", display: { default: "inline-flex", [media.phone]: "none" } },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },

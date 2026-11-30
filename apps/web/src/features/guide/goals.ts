@@ -106,6 +106,12 @@ export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
 const WHOLE_RE = /^(is|are|was|were|am|how|what|whats|what's|where|which|who|whose|why|when|can|could|does|do|did|should|would|will|any|show|find|list|compare|rent|rents|cheapest|safest|best|worst)\b/i;
 export const isWholeQuestion = (blank: string) => WHOLE_RE.test(blank.trim());
 
+/** A goal's example as the whole question it puts in the guide's box: "Is Bushwick safe?". */
+export function exampleOf(g: Goal): string {
+  const q = questionFor(g.id, g.example);
+  return `${q.charAt(0).toUpperCase()}${q.slice(1)}${/[?]$/.test(q) || g.id === "compare" || g.id === "building" ? "" : "?"}`;
+}
+
 /** The question a goal sends: the sentence with the blank filled, in the words Ask expects. */
 export function questionFor(id: GoalId, blank: string): string {
   const b = blank.trim().replace(/[?.!]+$/, "");

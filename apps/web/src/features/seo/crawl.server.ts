@@ -4,6 +4,7 @@ import { decodeDataset, decodeRoot, type DatasetManifest } from "@bludhaven/sche
 import { serverPubFetch } from "../../lib/pub.server";
 import type { Places } from "../../lib/data";
 import type { Site } from "./head";
+import { STUDY_CARDS, studyHref } from "../studies/cards";
 import { day, robotsTxt, sitemapIndex, STATIC_PAGES, urlset, type BuildingShards, type Loc } from "./crawl";
 
 async function json<T>(path: string): Promise<T | undefined> {
@@ -53,7 +54,7 @@ export async function crawlResponse(pathname: string, site: Site): Promise<Respo
       ...(b?.idx.shards.map((_, i) => ({ path: `/sitemaps/buildings-${i + 1}.xml`, lastmod: buildingsAt })) ?? []),
     ]));
   }
-  if (pathname === "/sitemaps/pages.xml") return xml(urlset(site, STATIC_PAGES.map((path) => ({ path }))));
+  if (pathname === "/sitemaps/pages.xml") return xml(urlset(site, [...STATIC_PAGES, ...STUDY_CARDS.map((c) => studyHref(c.slug))].map((path) => ({ path }))));
   if (pathname === "/sitemaps/places.xml") {
     const p = (await ds.one("geo"))?.files?.places;
     const pl = p ? await json<Places>(p) : undefined;
