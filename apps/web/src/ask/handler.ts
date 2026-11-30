@@ -10,7 +10,7 @@ import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
-import { ASK_MAX_BODY, cleanProse, cleanWords, contextOf, publicHow, requestProblem } from "./guard";
+import { ASK_MAX_BODY, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
@@ -45,7 +45,7 @@ const REFUSAL_TEXT: Record<string, string> = {
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "13";
+const LOGIC = "14";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -225,6 +225,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       // Its words pass the same gate as every other model sentence (guard.ts); a dropped one still
       // costs what it cost, and the question goes on to the usual path.
       const said = x ? cleanProse(x.text, 900) : undefined;
+      if (x && !said) console.warn("ask explain: reply dropped by the gate", proseProblem(x.text) ?? "empty");
       if (x) cost += costOf(small, x.usage);
       if (x && said) {
         const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
