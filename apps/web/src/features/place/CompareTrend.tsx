@@ -130,7 +130,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
 }
 
 const s = stylex.create({
-  fig: { margin: 0, paddingBlock: "10px", borderTop: `1px solid ${color.rule}` },
+  fig: { margin: 0, paddingBlock: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   title: { fontSize: t.sm, color: color.fg3, marginBottom: "6px" },
   key: { display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: "14px", rowGap: "4px", marginBottom: "10px", fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   when: { color: color.fg, fontWeight: t.w500, flexBasis: "100%" },

@@ -3,7 +3,31 @@
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
-import { withOverlay } from "../../lib/overlays";
+import { helpOn, streetAlone, withOverlay } from "../../lib/overlays";
+import { HELP_KINDS, HELP_LABEL, type HelpKind } from "@bludhaven/schema/help";
+import { setHelpKinds } from "../help/kinds";
+
+/** Words that name each kind of free help in the Measure menu's search. */
+const HELP_WORDS: Record<HelpKind, string[]> = {
+  food: ["food", "pantry", "soup kitchen", "meal"],
+  health: ["health", "clinic", "testing", "condom"],
+  shelter: ["shelter", "drop-in", "homeless", "warming", "cooling"],
+  benefits: ["benefits", "snap", "food stamps", "medicaid", "cash assistance"],
+  wifi: ["wifi", "wi-fi", "internet", "library", "linknyc", "charging"],
+  pets: ["pet", "vet", "spay", "neuter", "rabies"],
+  legal: ["legal", "lawyer", "domestic violence"],
+  restrooms: ["restroom", "bathroom", "toilet"],
+};
+const HELP_SUB: Record<HelpKind, string> = {
+  food: "Pantries, soup kitchens, older adult meals",
+  health: "Clinics, testing",
+  shelter: "Drop-in centers",
+  benefits: "SNAP, cash assistance, Medicaid",
+  wifi: "Libraries, LinkNYC",
+  pets: "Low-cost vet clinics",
+  legal: "Family Justice Centers",
+  restrooms: "Open now, hours, access",
+};
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -76,10 +100,19 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     if (m("subway map"))
       out.push({ title: "Transit", items: [{ key: "subwaymap", label: "Subway map", sub: "Lines, stations and next trains", on: search.layers.includes("subwaymap"), overlay: true,
         run: () => go({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }) }] });
-    // Public restrooms: an overlay too.
-    if (live.includes("restrooms") && (m("restroom") || m("bathroom") || m("toilet")))
-      out.push({ title: "Places", items: [{ key: "restrooms", label: "Public restrooms", sub: "Open now, hours, access", on: search.layers.includes("restrooms"), overlay: true,
-        run: () => go(withOverlay(search, "restrooms")) }] });
+    // Free help: an overlay too. Every kind, or one kind by its words ("food", "wifi", "restroom").
+    if (live.includes("help") || live.includes("restrooms")) {
+      const on = helpOn(search.layers);
+      const items: Item[] = [];
+      if (m("free help")) items.push({ key: "help", label: "Free help", sub: "Food, health, shelter, benefits, Wi-Fi, restrooms", on, overlay: true,
+        run: () => { setHelpKinds(HELP_KINDS.map((_, i) => i)); go(on ? {} : withOverlay(search, "help")); } });
+      if (f) HELP_KINDS.forEach((kind, i) => {
+        if (!HELP_WORDS[kind].some((w) => m(w) || w.includes(f.toLowerCase()))) return;
+        items.push({ key: `help:${kind}`, label: `Free help: ${HELP_LABEL[kind].toLowerCase()}`, sub: HELP_SUB[kind], on, overlay: true,
+          run: () => { setHelpKinds([i]); go(on ? {} : withOverlay(search, "help")); } });
+      });
+      if (items.length) out.push({ title: "Places", items });
+    }
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -176,30 +209,30 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const lotName = lotE ? `${typed ? addressWords(typed) : handed ?? "one building"}, ${BORO_NAME[+lotE[0]!] ?? "NYC"}` : undefined;
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
-  const several = measuresOf(search.query);
-  // NYC DOT's live cameras asked about alone: the chips say so, not the rent map under them (QA-137).
-  const liveCams = search.layers.includes("trafficcams") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
-  // Public restrooms on alone: the chips name the restrooms, not the rent left uncolored under them.
-  const rrAlone = search.layers.includes("restrooms") && !primary && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !search.query && !search.steps.length;
-  const measureLabel = liveCams ? "live traffic cameras" : rrAlone ? "public restrooms" : several
+  // Street-level overlays on with no measure under them: the chips name those, not the uncolored rent
+  // (QA-137, QA-302). Zoomed in to a few blocks, the map view is the place.
+  const street = !primary && !search.steps.length ? streetAlone(search.layers) : undefined;
+  const several = street ? undefined : measuresOf(search.query);
+  const liveCams = street === "live traffic cameras";
+  const measureLabel = street ?? (several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
       `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
-    : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = liveCams || rrAlone ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+    : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent");
+  const whenLabel = street ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (
     <div {...stylex.props(s.bar, several && s.barWrap)} role="group" aria-label="The question, as chips">
       {several ? <StackChips refs={several} nav={nav} />
         : <Chip k="Measure" label={measureLabel} sections={measureSections} filter="Find a dataset"
-        clear={primary || rrAlone || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
+        clear={primary || street || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
       {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
-      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (rrAlone ? "all five boroughs" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (street ? ((search.z?.zoom ?? 0) >= 13 ? "this map view" : "all five boroughs") : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
         clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
       {/* Side by side the years are fixed, and the panel's lede names them. */}
       {several ? null : <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
@@ -354,12 +387,16 @@ const s = stylex.create({
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
   barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
-  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
+  chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", borderWidth: { default: "1px", [media.phone]: 0 }, borderStyle: "solid", borderColor: color.rule2, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
   keep: { flexShrink: 0 },
   give: { flexShrink: 6 },
   k: { color: color.fg3, flexShrink: 0 },
-  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  // Its ellipsis needs overflow: hidden, which also clips the touch hit area app.css adds; on a touch
+  // screen the button is itself a thumb tall instead, the padding taken back by negative margins so
+  // the row keeps its height.
+  v: { borderWidth: 0, backgroundColor: "transparent", padding: 0,
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` }, marginBlock: { default: 0, [media.noHover]: `calc((1lh - ${layout.touch}) / 2)` }, color: color.fg, fontSize: t.sm, maxWidth: "22ch", minWidth: "6ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   vMenu: { cursor: "pointer", "::after": { content: '" ▾"', color: color.fg3 } },
   vOpen: { color: color.ice },
@@ -369,12 +406,12 @@ const s = stylex.create({
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
     display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
-  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
+  menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
-  filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
+  filter: { borderWidth: 0, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",
     "::placeholder": { color: color.fg3 } },
   scroll: { maxHeight: "min(60vh, 440px)", overflowY: "auto", paddingBlock: "4px" },
-  title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
+  title: { fontSize: t.md, color: color.fg, fontWeight: t.w500, paddingInline: "12px", paddingTop: "10px", paddingBottom: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   sec: { fontSize: t.xs, color: color.fg3, paddingInline: "12px", paddingTop: "8px", paddingBottom: "2px" },
   item: { display: "flex", alignItems: "center", gap: "8px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer",
     paddingInline: "12px", minHeight: "28px", fontSize: t.md, color: color.fg2, outline: "none" },

@@ -220,7 +220,7 @@ function Footprint({ v, lot, keyAt }: { v: NetworkView; lot: number | null; keyA
 }
 
 const s = stylex.create({
-  verdict: { paddingBlock: "20px", borderBottom: `1px solid ${color.rule}`, display: "flex", flexDirection: "column", gap: "8px" },
+  verdict: { paddingBlock: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, display: "flex", flexDirection: "column", gap: "8px" },
   vHead: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, letterSpacing: t.trackTitle },
   vBad: { color: color.worse },
   vGood: { color: color.better },
@@ -231,13 +231,13 @@ const s = stylex.create({
   phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   wideOnly: { display: { default: "block", [media.phone]: "none" } },
   list: { listStyle: "none", margin: 0, padding: 0 },
-  item: { borderBottom: `1px solid ${color.rule}` },
+  item: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   itemA: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingBlock: "10px", minHeight: "44px",
     color: color.fg, textDecoration: "none", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   itemMain: { display: "flex", flexDirection: "column", minWidth: 0 },
   itemN: { flexShrink: 0, fontSize: t.sm, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   stats: { display: "grid", gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", [media.phone]: "repeat(2, minmax(0, 1fr))" }, gap: "16px",
-    marginBlock: 0, paddingBlock: "20px", borderBottom: `1px solid ${color.rule}` },
+    marginBlock: 0, paddingBlock: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   stat: { display: "flex", flexDirection: "column-reverse", gap: "2px", minWidth: 0 },
   statN: { margin: 0, fontSize: t.xl, fontWeight: t.w500, color: color.fg, fontVariantNumeric: "tabular-nums", letterSpacing: t.trackTitle },
   statK: { fontSize: t.sm, color: color.fg3 },
@@ -246,7 +246,7 @@ const s = stylex.create({
     // Between phone and wide (about 900 to 1240) the column is narrower than seven keys at full width:
     // the key and Homes columns narrow instead of the table scrolling sideways (QA, Nov 30: 48 px at 900).
     minWidth: { default: "560px", [media.narrow]: 0 } },
-  th: { fontWeight: t.w400, fontSize: t.xs, color: color.fg3, textAlign: "left", paddingBottom: "8px", borderBottom: `1px solid ${color.rule2}`, verticalAlign: "bottom" },
+  th: { fontWeight: t.w400, fontSize: t.xs, color: color.fg3, textAlign: "left", paddingBottom: "8px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, verticalAlign: "bottom" },
   thLot: { width: "auto" },
   thNum: { width: { default: "76px", [media.narrow]: "64px" }, textAlign: "right", paddingRight: "14px" },
   thKey: { width: { default: "68px", [media.narrow]: "48px" }, textAlign: "center", cursor: "default", transitionProperty: "color", transitionDuration: motion.fade, transitionTimingFunction: motion.easeOut },
@@ -254,7 +254,7 @@ const s = stylex.create({
   head: { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: t.lhTight, color: color.fg2, overflowWrap: "break-word", hyphens: "manual" },
   headN: { display: "block", marginTop: "2px" },
   tr: { ":hover": { backgroundColor: color.raise } },
-  td: { borderBottom: `1px solid ${color.rule}`, paddingBlock: "7px", verticalAlign: "middle" },
+  td: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, paddingBlock: "7px", verticalAlign: "middle" },
   tdLot: { fontWeight: t.w400, textAlign: "left", minWidth: 0, overflow: "hidden" },
   lotA: { display: "flex", flexDirection: "column", minWidth: 0, color: color.fg, textDecoration: "none", paddingLeft: "2px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
@@ -269,7 +269,7 @@ const s = stylex.create({
   off: { display: "inline-block", width: "3px", height: "3px", borderRadius: "50%", backgroundColor: color.rule2, verticalAlign: "middle" },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
   moreBtn: { marginTop: "12px", backgroundColor: "transparent", borderWidth: 0, borderStyle: "none", padding: 0, color: color.fg2, fontSize: t.sm, cursor: "pointer",
-    borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, ":hover": { color: color.fg } },
   keys: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "10px" },
   key: { display: "flex", flexDirection: "column", gap: "5px", fontSize: t.sm, color: color.fg2 },
   keyTop: { display: "flex", justifyContent: "space-between", gap: "12px" },

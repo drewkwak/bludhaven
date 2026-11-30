@@ -275,39 +275,45 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const block = await blockFile(`${b.lots}${blockOf(bbl)}.json`);
   const lot = block?.lots[bbl];
   if (!lot) return { missing: "lot" };
-  const [pl, geo] = await Promise.all([places(), manifest("geo")]);
-  const tiles = basemapBase(geo?.tiles?.basemap?.url);
-  const t0 = lot.t ? pl?.tract[lot.t] : undefined;
-  const [rent, owner, around, network, worth, worthLot, openViol, foot] = await Promise.all([
-    lot.t ? rentFor("tract", lot.t, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined) : Promise.resolve(null),
+  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
+  // Every read below starts at once; the few that need another's answer wait on just that one.
+  // (In waves, each wave's slowest read held up the next, which was most of the page's server time.)
+  const plP = places();
+  const footP = manifest("footprints").catch(() => undefined);
+  const nearP = import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null);
+  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
+  const showUtil = utilitiesOn(opts.preview);
+  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom] = await Promise.all([
+    plP,
+    manifest("geo"),
+    lot.t
+      ? plP.then((pl) => {
+          const t0 = pl?.tract[lot.t!];
+          return rentFor("tract", lot.t!, t0 ? { id: t0[1], name: pl?.nta[t0[1]]?.[0] ?? t0[1] } : undefined);
+        })
+      : Promise.resolve(null),
     ownerOf(lot.o, b.owners),
     lot.t && b.places ? json<PlaceLots>(`${b.places}tract/${lot.t}.json`) : Promise.resolve(undefined),
     networkOf(bbl).catch(() => null),
     lot.t ? worthOf("tract", lot.t).catch(() => null) : Promise.resolve(null),
     (lot.u ?? 0) >= STANDOUT_MIN_HOMES ? worthOfLot(bbl).catch(() => null) : Promise.resolve(null),
     openViolationsAt(bbl).catch(() => null),
-    manifest("footprints").catch(() => undefined),
-  ]);
-  const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
-  // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const showUtil = utilitiesOn(opts.preview);
-  const [planned, near, status, nearby, deeds, internet, sun] = await Promise.all([
-    at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
-    import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
+    footP,
+    at ? footP.then((f) => (f ? plannedNear(bbl, at[0], at[1]) : null)).catch(() => null) : Promise.resolve(null),
+    nearP,
     lotStatus(bbl).catch(() => null),
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
-    at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
-  ]);
-  const [subway, asp, transit, placenames, geoM, restroom] = await Promise.all([
-    at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
+    at ? footP.then((f) => (f ? lotSun(bbl) : null)).catch(() => null) : Promise.resolve(null),
+    at ? nearP.then((n) => subwayAt(at, n?.station?.id, n?.station?.m)).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
     at ? manifest("transit").catch(() => undefined) : undefined,
     at ? manifest("placenames").catch(() => undefined) : undefined,
-    at ? manifest("geo").catch(() => undefined) : undefined,
     at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
   ]);
+  const tiles = basemapBase(geo?.tiles?.basemap?.url);
+  const geoM = at ? geo : undefined;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   const view: BuildingView = {
@@ -465,12 +471,13 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }
 
-/** The lot's open HPD violations by name: files.lots + the BBL's first four digits (hpdopen). */
+/** The lot's open HPD violations by name (hpdopen): files.lots5 + the BBL's first five digits, or
+ * files.lots + its first four in sets published before the smaller shards. */
 async function openViolationsAt(bbl: string): Promise<BuildingView["openViol"]> {
   const m = await manifest("hpdopen").catch(() => undefined);
-  const p = m?.files?.lots;
+  const [p, n] = m?.files?.lots5 ? [m.files.lots5, 5] : [m?.files?.lots, 4];
   if (!p) return null;
-  const path = `${p}${bbl.slice(0, 4)}.json`;
+  const path = `${p}${bbl.slice(0, n)}.json`;
   const f = (await immutable(path, () => json<Record<string, OpenViolationsLot>>(path)).catch(() => undefined))?.[bbl];
   if (!f) return null;
   const onFloors = openViolationsOf(f, 10).flatMap((x) => (x.story != null ? [{ cls: x.cls, story: x.story }] : []));

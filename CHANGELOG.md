@@ -19,6 +19,54 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-30 15:40 — The 3D building stops turning on its own
 
 - The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
+
+- A question that ranks neighborhoods by race ("which neighborhood has the fewest Black residents") gets a plain answer: we don't rank or label places by race, with a link to a named place's census mix.
+- The site's owner and its testers can open a private link once to skip Ask's daily per-visitor limit in that browser. The monthly budget still applies.
+
+## 2026-11-30 17:35 — Safety along a walk
+
+- "Is it safe to walk from Grand Central to the Empire State Building at night" answers safety for the neighborhoods at either end, side by side when they differ, instead of opening a subway trip.
+
+## 2026-11-30 17:20 — Census questions answered on the page; fewer wrong turns
+
+- "Median income in Washington Heights" and "how many people live in Long Island City" open the place's census block (residents, households, share renting, median household income, with margins), instead of rent or a written answer.
+- "Is Greenpoint cheaper than Williamsburg" opens the side by side, led by rent, with no written answer needed.
+- "Rat complaints near Grand Central" is one measure (rats), so the landmark is kept.
+- "Which neighborhoods in Staten Island have the most crime" lists neighborhoods, not census tracts.
+
+## 2026-11-30 16:10 — Ask knows the census figures it holds; follow-ups show as typed
+
+- A ranking asked "by race" or "by demographics" now shows each place's census mix (race and Hispanic origin, with margins) under its row, as context. Places are still ranked by the measure, never by race.
+- Ask no longer says census figures are "not available" when the app has them.
+- Ranked lists label their columns ("per 1,000 · all"), and their headlines read plainly ("Most noise requests per 1,000 residents in Corona").
+- A follow-up shows exactly as typed. The question it is read as stays behind the scenes, and words like "in these tracts" or "there" keep the place asked about.
+- "Bathroom near Grand Central" opens the public restrooms map there.
+## 2026-11-30 16:45 — Compare reads straight for a first-timer
+
+- The verdict's "too close to call" count now counts walks and flood maps the way the verdict does, so it no longer reads "22 too close to call" over "better on 2 of the 2".
+- A home with no homes in it (an office tower) says so under the verdict.
+- Walk lines read "9 min walk to the nearest large park, against 32 min from B".
+- The straight-line distance sits under the map instead of over a pin's name.
+
+## 2026-11-30 14:42 — Easier to tap, and Escape closes what you opened
+
+- On a phone or tablet every button and link answers a tap anywhere in a thumb-sized box around it, even where it's drawn small (the sentence above the map, Hide, Flat and 3D, Follow).
+- Escape closes the newest thing you opened and only that: a camera, station or curb card, the map key's explainer, the landlord card, or the details sheet pulled up on a phone.
+- On a phone, a neighborhood's record types (housing court cases, crashes and the rest) line up in their rows again instead of running down the side one letter a line.
+- Tabbing into the details sheet on a phone raises it, so what has focus is always on the screen.
+- Screen readers hear each map layer switch by its name, then its line of detail.
+## 2026-11-30 15:50 — Start a comparison from anywhere, and share it
+
+- Building pages have "Compare with another home" and "Share" buttons on the first screen, under the address. The compare link used to sit near the bottom of the page.
+- Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
+- A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
+- A comparison has a "Share" button (the phone's share sheet, or copy the link), and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+## 2026-11-30 15:55 — Adding measures on a phone
+
+- On a phone, adding a second measure to an answer no longer lowers the sheet, so the next
+  "+ Add a measure" is right there instead of behind Expand.
+
 ## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the

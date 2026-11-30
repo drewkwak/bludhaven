@@ -151,13 +151,13 @@ function AreaCounts({ id, places, year: rentYear }: { id: string; places: Places
 }
 
 const s = stylex.create({
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h3: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
   sk: { height: "170px", backgroundColor: color.raise },
   table: { width: "100%", borderCollapse: "collapse", fontSize: "inherit", color: "inherit" },
   td: { paddingBlock: "6px", paddingInline: 0, textAlign: "left", fontWeight: t.w400, verticalAlign: "middle", color: color.fg2 },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "12px", color: color.fg },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },

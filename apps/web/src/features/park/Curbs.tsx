@@ -40,6 +40,7 @@ import { useNyNow } from "./now";
 import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
 import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
+import { useEscape } from "../shell/useEscape";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -102,16 +103,7 @@ export function Curbs({
   const [asOf, setAsOf] = useState<string | null>(null);
   useEffect(() => void curbsAsOf(boot).then(setAsOf), [boot]);
   // Escape closes the answer, back to the key.
-  useEffect(() => {
-    if (!v.picked) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      pickCurb(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [v.picked]);
+  useEscape(!!v.picked, () => pickCurb(null));
   // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
   // to show its week (QA-270); the key stays on the map, short.
   const box = (
@@ -167,7 +159,9 @@ function CurbKey({
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title, k.titleKey)}>
           <span {...stylex.props(k.wideOnly)}>Street cleaning · can I park here?</span>
-          <span {...stylex.props(k.phoneOnly)}>Parking: tap a curb</span>
+          <span {...stylex.props(k.phoneOnly)}>
+            {far ? "Parking: zoom in to a street" : none ? "No street cleaning here · check meters and signs" : "Parking: tap a curb"}
+          </span>
         </span>
       </div>
       <ul {...stylex.props(k.tones, k.tonesWide)}>
@@ -185,7 +179,7 @@ function CurbKey({
           : loading
             ? "Reading the signs on these streets…"
             : none
-              ? "No street cleaning signs on record in this view."
+              ? "No street cleaning rules on these blocks. Check the meters and posted signs."
               : "Each line is one side of the street, colored for right now. Tap the side your car is on."}
       </p>
       <button type="button" onClick={locate} {...stylex.props(k.primary, k.primaryWide)}>
@@ -350,7 +344,7 @@ const k = stylex.create({
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
     backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingBlock: { default: space.s3, [media.phone]: space.s2 },
     paddingInline: space.s3,
     fontSize: t.sm,
@@ -410,7 +404,7 @@ const k = stylex.create({
   },
   link: { textDecoration: "none" },
   answer: { display: "flex", flexDirection: "column", gap: space.s2 },
-  verdictBox: { padding: space.s3, borderLeft: `${space.s1} solid ${color.rule2}` },
+  verdictBox: { padding: space.s3, borderLeftWidth: space.s1, borderLeftStyle: "solid", borderLeftColor: color.rule2 },
   boxGood: { backgroundColor: color.betterTint, borderLeftColor: color.better },
   boxSoon: { backgroundColor: color.typicalTint, borderLeftColor: color.typical },
   boxBad: { backgroundColor: color.worseTint, borderLeftColor: color.worse },
@@ -424,7 +418,7 @@ const k = stylex.create({
   bgBad: { backgroundColor: color.worse },
   fg3: { color: color.fg3 },
   days: { margin: 0, display: "flex", flexDirection: "column" },
-  day: { display: "flex", gap: space.s3, paddingBlock: space.s1, borderBottom: `1px solid ${color.rule}` },
+  day: { display: "flex", gap: space.s3, paddingBlock: space.s1, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   dayNear: { fontWeight: t.w600 },
   dayLabel: { width: "6.5rem", flexShrink: 0, color: color.fg3 },
   dayText: { margin: 0 },

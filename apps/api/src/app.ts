@@ -2,7 +2,7 @@
 // The database is D1 in production and the same SQLite file through node:sqlite in development.
 import { Hono } from "hono";
 import { MAX_QUERY_CHARS, type Envelope, type Problem } from "../../../packages/schema/src/api";
-import { ftsQuery, fuzzyQuery } from "./normalize";
+import { ftsQuery, fuzzyQuery, normalizeTokens, typedOrder } from "./normalize";
 
 export interface Db {
   all<T>(sql: string, params: unknown[]): Promise<T[]>;
@@ -39,7 +39,7 @@ export function makeApp(getDb: (env: unknown) => Db, version = "dev") {
     const find = (match: string) => getDb(c.env).all<Omit<Hit, "label">>(
       `SELECT a.id, a.house, a.street, a.boro, a.zip, a.bin, a.lon, a.lat, a.tract, a.nta
          FROM addr_fts JOIN addr a ON a.id = addr_fts.rowid
-        WHERE addr_fts MATCH ? ORDER BY rank LIMIT 8`,
+        WHERE addr_fts MATCH ? ORDER BY rank LIMIT 20`,
       [match],
     ).catch(() => []);
     let rows = await find(fts);
@@ -47,6 +47,10 @@ export function makeApp(getDb: (env: unknown) => Db, version = "dev") {
     // forgiving match. Every other caller keeps exact matches, so a guess never stands in for an address.
     const fz = !rows.length && c.req.query("fuzzy") === "1" ? fuzzyQuery(q) : null;
     if (fz) rows = await find(fz);
+    // The address as typed first: the index matches words in any order (stable, so rank breaks ties).
+    const typed = normalizeTokens(q);
+    rows = rows.map((r, i) => [r, typedOrder(typed, r.house, r.street), i] as const)
+      .sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 8).map(([r]) => r);
     const data = rows.map((r) => ({ ...r, label: `${r.house} ${title(r.street)}, ${BORO[r.boro] ?? ""}${r.zip ? ` ${r.zip}` : ""}` }));
     return c.json({ data, meta: { version } } satisfies Envelope<Hit[]>, 200, { "cache-control": "public, max-age=86400" });
   });

@@ -70,3 +70,15 @@ export function fuzzyQuery(q: string): string | null {
   const BOROS = new Set(["BROOKLYN", "BRONX", "MANHATTAN", "QUEENS"]);
   return [...house.map((t) => `"${t}"`), ...words.map((t) => (BOROS.has(t) ? `"${t}"` : `"${stem(t)}"*`))].join(" ");
 }
+
+/**
+ * How many of the typed words, from the start, a found address spells in the same order. The index
+ * matches words in any order, so "43-31 57 St" also finds "31-57 43 St" (the same three numbers);
+ * the address read as typed goes first.
+ */
+export function typedOrder(typed: string[], house: string, street: string): number {
+  const own = normalizeTokens(`${house} ${street}`);
+  let i = 0;
+  while (i < own.length && i < typed.length && own[i] === typed[i]) i++;
+  return i;
+}

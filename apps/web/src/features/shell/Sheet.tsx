@@ -9,6 +9,8 @@ import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { TextButton } from "@bludhaven/ui";
+import { useEscape } from "./useEscape";
+import { usePhone } from "./PhoneSheet";
 
 /** Fully up, the sheet stops two touch rows short of the old 88dvh, so a strip of the map shows above it
  * (pulled all the way up, it covered the screen and read as the page itself). */
@@ -19,8 +21,12 @@ export const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 
 export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v: boolean) => void; children: ReactNode }) {
   const el = useRef<HTMLElement>(null);
+  const headEl = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y0: number; t0: number; base: number; moved: boolean } | null>(null);
   const isPhone = () => matchMedia("(max-width: 899.98px)").matches;
+  const phone = usePhone();
+  // Pulled up, it covers the map: Escape lowers it, as a tap on the dimmed map does.
+  useEscape(full && phone, () => setFull(false));
 
   const down = (e: React.PointerEvent) => {
     if (drag.current || !isPhone() || !el.current) return;
@@ -66,8 +72,10 @@ export function Sheet({ full, setFull, children }: { full: boolean; setFull: (v:
     <>
     {/* Fully up, the map above it dims, and a tap there lowers the sheet: the usual sign of a layer. */}
     {full && <button type="button" aria-label="Collapse details" tabIndex={-1} {...stylex.props(s.scrim)} onClick={() => setFull(false)} />}
-    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)} {...peek}>
-      <div {...stylex.props(s.head)}>
+    {/* Lowered, most of the sheet is below the screen: Tab into it raises it, so focus is never out of sight (a tap, which shows no focus ring, doesn't). */}
+    <aside ref={el} id="dossier" tabIndex={-1} aria-label="Dossier" {...stylex.props(s.dos, full && s.full)} {...peek}
+      onFocus={(e) => { if (!full && phone && e.target !== e.currentTarget && !headEl.current?.contains(e.target) && e.target.matches(":focus-visible")) setFull(true); }}>
+      <div ref={headEl} {...stylex.props(s.head)}>
         <button type="button" aria-label={full ? "Collapse details" : "Expand details"} {...stylex.props(s.grab)}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setFull(!full))} />
@@ -85,7 +93,7 @@ const s = stylex.create({
     gridArea: "dos",
     // On a phone the sheet is one step lighter than the map and the page, so it reads as a layer.
     backgroundColor: { default: color.panel, [media.phone]: color.raise },
-    borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    borderLeftWidth: { default: "1px", [media.phone]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
     overflow: { default: "auto", [media.phone]: "hidden" },
     // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
     overflowX: "hidden",
@@ -96,7 +104,7 @@ const s = stylex.create({
     bottom: { default: null, [media.phone]: 0 },
     zIndex: { default: null, [media.phone]: 20 },
     height: { default: null, [media.phone]: FULL },
-    borderTop: { default: null, [media.phone]: `1px solid ${color.fg3}` },
+    borderTopWidth: { default: 0, [media.phone]: "1px" }, borderTopStyle: "solid", borderTopColor: color.fg3,
     "--peek": PEEK,
     transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
@@ -117,7 +125,7 @@ const s = stylex.create({
     zIndex: 2,
     height: layout.touch,
     backgroundColor: color.raise,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     paddingRight: "8px",
     gap: "4px",
   },

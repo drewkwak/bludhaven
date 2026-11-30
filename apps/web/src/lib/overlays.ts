@@ -1,12 +1,17 @@
 // Map overlays: things drawn over whatever measure the map shows (subway lines, live traffic cameras,
-// street-cleaning curbs, public restrooms). Any number can be on at once; turning one on or off leaves the others alone.
+// street-cleaning curbs, free help with public restrooms among it). Any number can be on at once; turning one on or off leaves the others alone.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
 
 /** The overlays, in the order their buttons and keys appear. */
-export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp", "restrooms"] as const;
+export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp", "help"] as const;
 export type MapOverlay = (typeof MAP_OVERLAYS)[number];
 
-const isOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l);
+/** Links from before free help name the restrooms alone: `restrooms` is the Help layer showing restrooms. */
+export const LEGACY_RESTROOMS = "restrooms";
+/** The Help layer is on (by its key, or by the older restrooms key). */
+export const helpOn = (layers: readonly LayerId[]) => layers.includes("help") || layers.includes(LEGACY_RESTROOMS);
+
+const isOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l) || l === LEGACY_RESTROOMS;
 /** The default base map: plain rent under borough lines, with nothing asked of it. */
 const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "rent" || l === "boro" || isOverlay(l));
 
@@ -17,9 +22,9 @@ const isPlainRent = (layers: readonly LayerId[]) => layers.every((l) => l === "r
  * top. Turning the last overlay off over an empty map brings back rent.
  */
 export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay): Partial<ViewSearch> {
-  const on = search.layers.includes(id);
+  const on = id === "help" ? helpOn(search.layers) : search.layers.includes(id);
   if (on) {
-    const rest = search.layers.filter((l) => l !== id);
+    const rest = search.layers.filter((l) => l !== id && !(id === "help" && l === LEGACY_RESTROOMS));
     return { layers: rest.some((l) => l !== "boro") ? rest : ["rent", "boro"] };
   }
   const base =
@@ -28,4 +33,22 @@ export function withOverlay(search: Pick<ViewSearch, "layers">, id: MapOverlay):
   return id !== "subwaymap" && base !== search.layers
     ? { layers, cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }
     : { layers };
+}
+
+const STREET_NAME: Partial<Record<LayerId, string>> = {
+  trafficcams: "live traffic cameras",
+  asp: "street cleaning",
+  help: "free help",
+  [LEGACY_RESTROOMS]: "public restrooms",
+};
+
+/**
+ * What the map shows when street-level overlays (cameras, curbs, free help) are on with no measure
+ * under them, so the chips name those instead of the rent the map would otherwise default to. A
+ * question kept for the panel ("can I park near Grand Central") doesn't make it a rent map.
+ */
+export function streetAlone(layers: readonly LayerId[]): string | undefined {
+  if (layers.some((l) => l !== "boro" && !isOverlay(l))) return undefined;
+  const names = layers.flatMap((l) => STREET_NAME[l] ?? []);
+  return names.length ? names.join(" + ") : undefined;
 }

@@ -5,6 +5,9 @@
 import { count, pct, usd, parseSearch, serializeSearch, type AskAnswer, type ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
 import type { EventFrame } from "./eventFrame";
+import { countWords } from "./lowerName";
+
+export { countWords };
 import { median, metricOf, quantile } from "./stats";
 import type { Frame, Resolved } from "./view";
 
@@ -65,6 +68,8 @@ export interface PodiumData {
   per?: { of: "residents" | "homes"; unit: string };
   /** Places left out of the ranking because their rate dwarfs every other's: likely repeat reports from one spot. */
   apart?: { id: string; name: string; value: number; n: number }[];
+  /** Each row's census mix in one line, when the question asked about the people there. */
+  mix?: Record<string, string>;
   more: number;
   dir: "top" | "bottom";
 }
@@ -327,6 +332,21 @@ export interface AnswerInput {
   join?: { pairs: { id: string; a: number; b: number }[]; rho: number | null; level: "tract" | "nta" | "zip"; a: { kind: "rent" | "count"; label: string }; b: { kind: "rent" | "count"; label: string } };
 }
 
+/**
+ * The headline a ranking shows. A model's template that names no leader, or fills a slot twice
+ * ("The {place} tracts for {measure} {place} {period}"), reads as garble once filled, so a ranking
+ * falls back to the plain one: "Highest {measure} in {place}: {top}, at {topValue} ({period})."
+ */
+export function rankHeadline(h: string, dir: "top" | "bottom"): string {
+  const slots = [...h.matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]!);
+  const repeated = slots.some((x, i) => slots.indexOf(x) !== i);
+  const leads = slots.includes(dir) || slots.includes(dir === "top" ? "topValue" : "bottomValue");
+  if (!repeated && leads) return h;
+  return dir === "bottom"
+    ? "Lowest {measure} in {place}: {bottom}, at {bottomValue} ({period})."
+    : "Highest {measure} in {place}: {top}, at {topValue} ({period}).";
+}
+
 /** The numbers for a layout's body, or undefined while the data it needs is still loading. */
 export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
   const { search, r, fr, ev, working, places } = a;
@@ -347,9 +367,16 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
     const rate = !!(ev && a.rankPer);
     const capped = a.ranked.filter((x) => x.capped).length;
     return {
-      kind: "podium", unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd", rows, more: Math.max(0, a.ranked.length - rows.length), dir: search.rank ?? "top", ...(capped > 1 ? { capped } : {}),
-      ...(rate ? { per: { of: a.rankPer!, unit: ev!.unit.replace(/[._-]+/g, " ") } } : {}),
-      ...(rate && a.rankApart?.length ? { apart: a.rankApart.map((x) => ({ id: x.id, name: areaName(places, x.id).name, value: x.v, n: x.n })) } : {}),
+      kind: "podium",
+      unit: rate ? "rate" : ev ? "count" : r.lens === "change" ? "pct" : "usd",
+      rows,
+      more: Math.max(0, a.ranked.length - rows.length),
+      dir: search.rank ?? "top",
+      ...(capped > 1 ? { capped } : {}),
+      ...(rate ? { per: { of: a.rankPer!, unit: countWords(ev!) } } : {}),
+      ...(rate && a.rankApart?.length
+        ? { apart: a.rankApart.map((x) => ({ id: x.id, name: areaName(places, x.id).name, value: x.v, n: x.n })) }
+        : {}),
     };
   }
   if (layout === "compare") {

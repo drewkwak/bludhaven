@@ -314,6 +314,18 @@ test("Escape out of measures side by side steps back to the first one in the pla
   await expect(page).not.toHaveURL(/focus=/);
 });
 
+test("on a phone, adding a measure to an answer keeps the sheet open for the next one", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/?layers=bedbugs,boro&simple=1&focus=nta:BK0301&cat=infested_units&q=bedbugs+in+bed-stuy");
+  const sheet = page.locator("#dossier").getByRole("button", { name: /^(Expand|Collapse)$/ });
+  await sheet.click();
+  await expect(sheet).toHaveText("Collapse");
+  await page.getByRole("button", { name: /Add a measure/ }).first().click();
+  await page.getByRole("group", { name: "Measures to add" }).getByRole("button").first().click();
+  await expect(page).toHaveURL(/op=relate/);
+  await expect(sheet).toHaveText("Collapse");
+});
+
 test("a side-by-side link with no place asks for one instead of loading forever", async ({ page }) => {
   await open(page, "/?explore=1&op=relate&m=bedbugs,hpd");
   await expect(page.getByText("Pick a place to line these up in").first()).toBeVisible();

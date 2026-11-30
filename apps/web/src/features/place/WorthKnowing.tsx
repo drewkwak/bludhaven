@@ -135,7 +135,7 @@ const s = stylex.create({
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   item: {
     display: "grid", rowGap: "2px", inlineSize: "100%", textAlign: "start", font: "inherit", cursor: "pointer", color: color.fg,
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
     paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },

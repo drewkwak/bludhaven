@@ -131,7 +131,7 @@ export default function ParkPanel({
       {!at || v.far ? (
         <p {...stylex.props(p.note)}>Zoom the map in to a street, or use your location in the map's corner.</p>
       ) : v.loading ? null : !blocks.length ? (
-        <p {...stylex.props(p.note)}>No street cleaning signs on record near the middle of the map.</p>
+        <p {...stylex.props(p.note)}>No street cleaning rules near the middle of the map. Check the meters and posted signs.</p>
       ) : (
         <div {...stylex.props(p.blocks)}>
           <h3 {...stylex.props(p.h3)}>Near the middle of the map</h3>
@@ -216,7 +216,7 @@ const p = stylex.create({
     fontSize: t.touchInput,
     color: color.fg,
     backgroundColor: color.raise,
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     borderRadius: 0,
   },
   button: {
@@ -226,7 +226,7 @@ const p = stylex.create({
     fontWeight: t.w500,
     color: color.fg,
     backgroundColor: "transparent",
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
     ":disabled": { opacity: 0.6 },
@@ -248,7 +248,7 @@ const p = stylex.create({
     textAlign: "left",
     color: color.fg,
     backgroundColor: color.raise,
-    border: `${layout.hairline} solid ${color.rule2}`,
+    borderWidth: layout.hairline, borderStyle: "solid", borderColor: color.rule2,
     cursor: "pointer",
     fontFamily: t.family,
   },

@@ -18,6 +18,7 @@ import type { Nav } from "../shell/Workspace";
 import type { EncodingView } from "../../lib/encoding";
 import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
+import { useEscape } from "../shell/useEscape";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -53,6 +54,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   const dots = enc === "dots" ? encoding?.dots : undefined;
   const fade = enc === "fade" && !eventFrame;
   const [open, setOpen] = useState(false);
+  useEscape(open, () => setOpen(false));
   const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");
@@ -62,9 +64,11 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   const dollars = r.basis === "nominal" ? "nominal dollars" : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
   let sub = amount
     ? `$ a month, ${dollars}, ${per(r.year)}`
-    : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
+    : `${per(r.from)} to ${per(r.year)}${dim ? "" : ". Violet fell, amber rose, dotted is within the margin of error"}`;
+  // Under any other layer the ramp is gray, so the key says so instead of naming colors it no longer shows.
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
   if (ov) sub += ". Shown in gray under the rings";
+  else if (dim) sub += ". Shown in gray under the layer on top";
   if (search.relief) sub += ". Height, same value";
   if (fade) sub += ". Faded where the survey's margin is wide";
 
@@ -341,7 +345,7 @@ const s = stylex.create({
     paddingInline: "16px",
     paddingBlock: { default: "6px", [media.phone]: "6px 2px" },
     minHeight: { default: "52px", [media.phone]: 0 },
-    borderBottom: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    borderBottomWidth: { default: "1px", [media.phone]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule,
     minWidth: 0,
   },
   t: { minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.35 },
@@ -384,18 +388,18 @@ const s = stylex.create({
   keysFold: { display: { default: "flex", [media.phone]: "none" } },
   keys: { gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", columnGap: "18px", rowGap: "4px", fontSize: t.md, color: color.fg2, paddingBottom: "2px" },
   key: { width: "12px", height: "12px", display: "block", flexShrink: 0 },
-  kSet: { backgroundColor: "rgba(169,220,255,0.4)", border: `1px solid ${color.ice}` }, // tokens-allow: the map's set fill at its alpha
+  kSet: { backgroundColor: "rgba(169,220,255,0.4)", borderWidth: "1px", borderStyle: "solid", borderColor: color.ice }, // tokens-allow: the map's set fill at its alpha
   kGray: { backgroundColor: color.rule2 },
-  kRing: { borderRadius: "999px", border: `1px solid ${color.ice}`, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
-  kOutline: { border: `1.5px solid ${color.ice}` },
+  kRing: { borderRadius: "999px", borderWidth: "1px", borderStyle: "solid", borderColor: color.ice, backgroundColor: "rgba(169,220,255,0.22)" }, // tokens-allow: overlay fill alpha
+  kOutline: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   about: {
-    display: "inline-flex", alignItems: "center", gap: "6px", border: `1px solid ${color.rule2}`, paddingInline: "8px 10px", minHeight: "24px",
+    display: "inline-flex", alignItems: "center", gap: "6px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingInline: "8px 10px", minHeight: "24px",
     backgroundColor: { default: "transparent", ":hover": color.raise }, color: { default: color.fg2, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
   },
   aboutOn: { backgroundColor: color.raise, color: color.fg },
-  q: { width: "14px", height: "14px", borderRadius: "999px", border: `1px solid ${color.fg3}`, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
-  seg: { display: "inline-flex", border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  q: { width: "14px", height: "14px", borderRadius: "999px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, display: "grid", placeItems: "center", fontSize: "10px", fontWeight: t.w600, lineHeight: 1 },
+  seg: { display: "inline-flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
   segBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm,
     color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer", whiteSpace: "nowrap",
@@ -410,11 +414,11 @@ const s = stylex.create({
   biCell: { display: "block" },
   biAxes: { display: "grid", fontSize: t.xs, color: color.fg2, lineHeight: 1.35, minWidth: 0 },
   fadeCell: { width: "8px", height: "10px", display: "block" },
-  select: { backgroundColor: color.raise, color: color.fg, border: `1px solid ${color.rule2}`, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
+  select: { backgroundColor: color.raise, color: color.fg, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, fontSize: t.sm, paddingBlock: "2px", paddingInline: "6px", minHeight: "24px", maxWidth: "180px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   pop: {
     position: "absolute", right: "16px", bottom: "calc(100% + 8px)", width: "min(440px, calc(100vw - 32px))", zIndex: 30,
-    backgroundColor: color.panel, border: `1px solid ${color.rule2}`, paddingBlock: "12px", paddingInline: "16px",
+    backgroundColor: color.panel, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingBlock: "12px", paddingInline: "16px",
     color: color.fg2, fontSize: t.md, lineHeight: t.lhLede,
     transformOrigin: "bottom right", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut,
   },

@@ -9,9 +9,9 @@ import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useId } from "react";
 import { useMoney } from "../money/useMoney";
-import { MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
+import { helpOn, LEGACY_RESTROOMS, MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
 
 // The sponsor line and "Chip in" (ADR 0030): loaded only when one is switched on.
 const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default: m.SponsorFoot })));
@@ -23,18 +23,20 @@ const OVERLAY_INFO: Record<MapOverlay, { name: string; sub: string }> = {
   subwaymap: { name: "Subway map", sub: "Lines, stations and next trains" },
   trafficcams: { name: "Live traffic cameras", sub: "NYC DOT stills, every 2 seconds" },
   asp: { name: "Parking: street cleaning", sub: "Can I park here now, curb by curb" },
-  restrooms: { name: "Public restrooms", sub: "City list · open now, hours, access" },
+  help: { name: "Free help", sub: "Food, health, shelter, benefits, Wi-Fi, restrooms" },
 };
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
+  const uid = useId();
   const l = info ?? LAYER_INFO[id];
   if (!l) return null;
   return (
-    <div role="switch" tabIndex={0} aria-checked={on} onClick={() => toggle(id)} title={notes}
+    // A screen reader says the layer's name and whether it is on, then its line of detail.
+    <div role="switch" tabIndex={0} aria-checked={on} aria-labelledby={`${uid}n`} aria-describedby={`${uid}d`} onClick={() => toggle(id)} title={notes}
       onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(id); } }} {...stylex.props(s.layer)}>
-      <span {...stylex.props(s.box, on && s.boxOn)}>{on ? <span {...stylex.props(s.tick)} /> : null}</span>
-      <span {...stylex.props(on ? s.nOn : s.n)}>{l.name}</span>
-      <span {...stylex.props(s.sub)}>{l.sub}</span>
+      <span aria-hidden="true" {...stylex.props(s.box, on && s.boxOn)}>{on ? <span {...stylex.props(s.tick)} /> : null}</span>
+      <span id={`${uid}n`} {...stylex.props(on ? s.nOn : s.n)}>{l.name}</span>
+      <span id={`${uid}d`} {...stylex.props(s.sub)}>{l.sub}</span>
     </div>
   );
 }
@@ -60,7 +62,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
 
 function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   const details = useDetails();
-  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && !(MAP_OVERLAYS as readonly string[]).includes(id) && LAYER_INFO[id]);
+  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && !(MAP_OVERLAYS as readonly string[]).includes(id) && id !== LEGACY_RESTROOMS && LAYER_INFO[id]);
   const toggle = (id: LayerId) => {
     const on = search.layers.includes(id);
     // One colored layer plus one overlay at a time keeps the map readable.
@@ -70,8 +72,8 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
   return (
     <div>
       <div {...stylex.props(s.grp)}>On the map</div>
-      {MAP_OVERLAYS.filter((id) => (id !== "asp" && id !== "restrooms") || live.includes(id)).map((id) => (
-        <LayerRow key={id} id={id} on={search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
+      {MAP_OVERLAYS.filter((id) => id === "help" ? live.includes("help") || live.includes("restrooms") : id !== "asp" || live.includes(id)).map((id) => (
+        <LayerRow key={id} id={id} on={id === "help" ? helpOn(search.layers) : search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
       ))}
       <div {...stylex.props(s.grp)}>Lens</div>
       <div {...stylex.props(s.tabs)} role="group" aria-label="Lens">
@@ -118,7 +120,7 @@ const s = stylex.create({
   rail: {
     gridArea: "rail",
     backgroundColor: color.panel,
-    borderRight: `1px solid ${color.rule}`,
+    borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.rule,
     overflowY: "auto",
     overflowX: "hidden",
     paddingBlock: "0 24px",
@@ -127,10 +129,10 @@ const s = stylex.create({
   // On phones the rail is a full-screen sheet, opened from the Layers button.
   railOpen: { display: "block", position: { default: "static", [media.phone]: "fixed" }, inset: { default: null, [media.phone]: 0 }, zIndex: { default: null, [media.phone]: 40 } },
   head: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInline: { default: "20px", [media.narrow]: "16px" }, height: "52px", color: color.fg,
-    borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
-  done: { border: `1px solid ${color.rule2}`, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  done: { borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
   grp: { paddingBlock: "22px 8px", paddingInline: { default: "20px", [media.narrow]: "16px" }, fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },
-  gap: { marginTop: "12px", borderTop: `1px solid ${color.rule}` },
+  gap: { marginTop: "12px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   top: { paddingTop: "8px", alignItems: "center", position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   tablist: { display: "flex", gap: { default: "20px", [media.narrow]: "12px" } },
   shut: {
@@ -139,7 +141,7 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   num: { fontVariantNumeric: "tabular-nums", fontSize: t.sm, color: color.fg3 },
-  tabs: { display: "flex", gap: { default: "20px", [media.narrow]: "12px" }, paddingInline: { default: "20px", [media.narrow]: "16px" }, paddingBottom: "10px", borderBottom: `1px solid ${color.rule}`, marginBottom: "6px" },
+  tabs: { display: "flex", gap: { default: "20px", [media.narrow]: "12px" }, paddingInline: { default: "20px", [media.narrow]: "16px" }, paddingBottom: "10px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, marginBottom: "6px" },
   tab: {
     borderWidth: 0, backgroundColor: "transparent", paddingBlock: "6px", paddingInline: 0, color: { default: color.fg2, ":hover": color.fg },
     position: "relative", fontSize: t.md, minHeight: layout.hit, whiteSpace: "nowrap",
@@ -154,13 +156,14 @@ const s = stylex.create({
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-2px",
   },
-  box: { width: "12px", height: "12px", border: `1px solid ${color.rule2}`, marginTop: "3px", display: "grid", placeItems: "center" },
+  // An empty box when off, so the row reads as a switch. Longhands: the shorthand never reached the page.
+  box: { width: "12px", height: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, marginTop: "3px", display: "grid", placeItems: "center" },
   boxOn: { borderColor: color.fg2 },
   tick: { width: "6px", height: "6px", backgroundColor: color.fg },
   n: { color: color.fg2 },
   nOn: { color: color.fg },
   sub: { gridColumn: 2, fontSize: t.sm, color: color.fg3 },
-  domain: { borderTop: `1px solid ${color.rule}` },
+  domain: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   dsum: { listStyle: "none", cursor: "pointer", display: "flex", justifyContent: "space-between", paddingBlock: "12px", paddingInline: { default: "20px", [media.narrow]: "16px" }, color: color.fg2,
     "::-webkit-details-marker": { display: "none" }, ":hover": { color: color.fg, backgroundColor: color.raise },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

@@ -6,9 +6,10 @@
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
 import { letSwipeBack } from "../../lib/swipe";
+import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
-import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, lazy, startTransition, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -24,6 +25,7 @@ import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
 import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
+import type { TripFiles } from "../subway/Trip";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../lib/view";
@@ -38,13 +40,14 @@ import type { EventFrame } from "../../lib/eventFrame";
 import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
-import { lowerName } from "../../lib/lowerName";
+import { countNoun } from "../../lib/countNoun";
 import { pickCurbAt } from "../park/store";
-import { pickRestroomAt } from "../restrooms/store";
+import { pickRestroomAt } from "../help/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
-import { withOverlay } from "../../lib/overlays";
+import { helpOn, withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
+import { useEscape } from "../shell/useEscape";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -54,7 +57,7 @@ const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const SubwayMap = lazy(() => import("../subway/SubwayMap").then((m) => ({ default: m.SubwayMap })));
-const Restrooms = lazy(() => import("../restrooms/Restrooms").then((m) => ({ default: m.Restrooms })));
+const Help = lazy(() => import("../help/Help").then((m) => ({ default: m.Help })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
 export interface StageApi {
@@ -66,7 +69,7 @@ export interface StageApi {
 
 type MapInst = InstanceType<Awaited<ReturnType<typeof import("@bludhaven/map").loadRentMap>>>;
 
-const MARK_WORD: Record<string, string> = { hex: "Cells", fade: "Faded", bivariate: "Both", dots: "Dots" };
+const MARK_WORD: Record<string, string> = { hex: "Hexagons", fade: "Faded", bivariate: "Both", dots: "Dots" };
 const MARK_TITLE: Record<string, string> = {
   hex: "Equal 250 m hexagons: where the events are, whatever an area's size",
   dots: "One dot where each one is",
@@ -137,6 +140,7 @@ export const Stage = forwardRef<StageApi, {
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
+  const pressing = useRef(false);
   const [posterOn, setPosterOn] = useState(!!poster);
   const [shown, setShown] = useState(!poster);
   const firstSrc = useRef(poster?.src);
@@ -187,7 +191,18 @@ export const Stage = forwardRef<StageApi, {
     const el = stageEl.current;
     // Beside the guide the picture is the Skyline, so nothing there starts the live map.
     if (want || !el || quiet) return;
-    const go = () => setWant(true);
+    const go = (e: Event) => {
+      // A press (a tap on a phone) is still going on: the map waits for it to end (afterPress).
+      if (e.type === "pointerdown" || e.type === "touchstart") {
+        pressing.current = true;
+        // Ended before the map's code arrived: nothing to wait for then.
+        const up = () => setTimeout(() => (pressing.current = false), 150);
+        addEventListener("pointerup", up, { once: true, capture: true });
+        addEventListener("pointercancel", up, { once: true, capture: true });
+      }
+      // A transition: the render it starts yields to the press's own paint.
+      startTransition(() => setWant(true));
+    };
     const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => el.removeEventListener(e, go));
@@ -202,6 +217,10 @@ export const Stage = forwardRef<StageApi, {
     let dead = false;
     const start = async () => {
       const [RentMap, labels] = await Promise.all([import("@bludhaven/map").then((m) => m.loadRentMap()), loadLabels(geo)]);
+      if (dead || !box.current) return;
+      // Building the map is one long task (about 250 ms on a mid-range phone). Inside the tap that
+      // asked for it, it is that tap's delay before anything paints (INP); after it, it is not.
+      await afterPress(pressing);
       if (dead || !box.current) return;
       const origin = location.origin;
       const tl = (k: string) => {
@@ -326,16 +345,7 @@ export const Stage = forwardRef<StageApi, {
     m.setPins(pinV ? pinV.points : null, !!plain);
     setPin(null);
   }, [pinV, ready, plain]);
-  useEffect(() => {
-    if (!pin) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setPin(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [pin]);
+  useEscape(!!pin, () => setPin(null));
   // The Subway layer: the lines and stations; a link from a building page (#st=…&from=…) opens its
   // station and draws the walk to it.
   const subFile = subway?.file;
@@ -357,22 +367,28 @@ export const Stage = forwardRef<StageApi, {
 m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) : null);
     if (!sta) m.setSubwayLine(null);
   }, [sta, ready, subFeatures]);
+  useEscape(!!sta, () => setSta(null));
+  // A trip asked about from a place with no building page ("from Park Slope to Midtown") opens the
+  // station nearest its start; the station's card plans the trip from that point.
+  const tripFrom = sta ? (() => { const h = subwayHash(location.hash); return h.st === sta.id ? h.from : undefined; })() : undefined;
+  const [tripFiles, setTripFiles] = useState<TripFiles | null>(null);
   useEffect(() => {
-    if (!sta) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setSta(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [sta]);
+    if (!tripFrom || tripFiles || !boot.root.datasets.transit) return;
+    let live = true;
+    void Promise.all([
+      loadManifest(boot.root, boot.datasets, "transit").catch(() => undefined),
+      loadManifest(boot.root, boot.datasets, "placenames").catch(() => undefined),
+    ]).then(([t, n]) => {
+      if (live && t?.files?.graph) setTripFiles({ graph: t.files.graph, names: n?.files?.index ?? null, places: geo.files?.places ?? null });
+    });
+    return () => { live = false; };
+  }, [tripFrom, tripFiles, boot, geo]);
   const subwayLayer = search.layers.includes("subwaymap");
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
   const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
-  // Public restrooms: dots over whatever the map shows, drawn and explained by features/restrooms.
-  const rrOn = search.layers.includes("restrooms") && !!boot.root.datasets.restrooms;
+  // Free help (public restrooms among it): dots over whatever the map shows, drawn and explained by features/help.
+  const rrOn = helpOn(search.layers) && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // On alone, the side panel carries the key (shell/Workspace restroomsOnly).
   const rrAlone = rrOn && !!plain && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap");
   // Live traffic cameras: rings over everything; a new list closes the open picture.
@@ -384,16 +400,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     m.setTrafficCams(livePoints, !!plain);
     setTcam(null);
   }, [livePoints, ready, plain]);
-  useEffect(() => {
-    if (!tcam) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setTcam(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [tcam]);
+  useEscape(!!tcam, () => setTcam(null));
   // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
   const camFocus = useMemo(
     () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
@@ -402,18 +409,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   useEffect(() => {
     if (ready && cameras) mapRef.current?.setCameraFocus(camFocus);
   }, [camFocus, cameras, ready, plain]);
-  useEffect(() => {
-    if (!cam) return;
-    // Escape closes the card only; caught first and marked handled, so the command line doesn't
-    // also clear the question behind it.
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setCam(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [cam]);
+  useEscape(!!cam, () => setCam(null));
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
   const hex = encoding?.enc === "hex" && !paint ? encoding.hex : undefined;
@@ -657,9 +653,10 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {/* Not over the table (QA-258). */}
       {subway && search.view !== "table" ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
         walk={sta && subwayHash(location.hash).st === sta.id ? subwayHash(location.hash).walk : undefined}
+        trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
-      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Restrooms boot={boot} m={mapRef.current} keyless={rrAlone} /></Suspense> : null}
+      {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       </KeyDockContext.Provider>
       {quiet || search.view === "table" ? null : (
@@ -677,7 +674,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}
               onClick={() => nav(withOverlay(search, "asp"), { push: true })}
-              aria-label="Street cleaning: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              aria-label="Parking rules: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
               Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
             </button>
           ) : null}
@@ -687,12 +684,12 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             aria-label="Subway map" {...stylex.props(s.modeBtn, s.liveBtn, subwayLayer && s.modeOn)}>
             Subway
           </button>
-          {/* Public restrooms over whatever the map shows. */}
-          {boot.root.datasets.restrooms ? (
+          {/* Free help over whatever the map shows: food, health, shelter, benefits, Wi-Fi, restrooms. */}
+          {boot.root.datasets.restrooms || boot.root.datasets.help ? (
             <button type="button" aria-pressed={rrOn}
-              onClick={() => nav(withOverlay(search, "restrooms"), { push: true })}
-              aria-label="Public restrooms" {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
-              Restrooms
+              onClick={() => nav(withOverlay(search, "help"), { push: true })}
+              aria-label="Free help: food, health, shelter, benefits, Wi-Fi, restrooms" {...stylex.props(s.modeBtn, s.liveBtn, rrOn && s.modeOn)}>
+              Help
             </button>
           ) : null}
         </div>
@@ -766,15 +763,14 @@ const STRIP_SHORT_CREDIT = "@container strip (max-width: 579.98px)";
 const STRIP_M_NO_CURSOR = "@container strip (max-width: 959.98px)";
 const STRIP_M_NO_BEARING = "@container strip (max-width: 799.98px)";
 const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
+// The smallest phones (320 px): the switch buttons give up most of their side padding so every
+// button stays on screen; the 44 px tap area around each one is unchanged.
+const STRIP_TIGHT = "@container strip (max-width: 339.98px)";
 
 const AREA_ONE: Record<string, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP code" };
-/** A count's noun where the dataset's name would run into the number ("1,593 311 service requests"). */
-const COUNT_NOUN: Record<string, string> = { "311x": "requests to 311", noise311: "noise complaints to 311" };
-/** "1,593 requests to 311 about noise", or "1,593 · building permits" for the rest. */
+/** "1,593 service requests to 311 about noise", "12 building permits". */
 function counted(ev: EventFrame, n: number): string {
-  const noun = COUNT_NOUN[ev.dataset];
-  if (noun) return `${count(n)} ${noun}${ev.catLabel && ev.dataset === "311x" ? ` about ${lowerName(ev.catLabel)}` : ""}`;
-  return `${count(n)} · ${lowerName(LAYER_INFO[ev.dataset]?.name ?? "")}`;
+  return `${count(n)} ${countNoun(LAYER_INFO[ev.dataset]?.name ?? ev.dataset, ev.catLabel)}`;
 }
 
 const s = stylex.create({
@@ -785,7 +781,7 @@ const s = stylex.create({
   mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
-    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   mapUnderCaption: { top: "30px" },
   // On a phone the caption repeats the key's title right under the map, so it gives its row to
@@ -818,22 +814,22 @@ const s = stylex.create({
   },
   tip: {
     position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
   },
   tipA: { fontWeight: t.w500 },
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   tipHint: { fontSize: t.xs, color: color.fg3, marginTop: "4px" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "8px" }, paddingInline: { default: "14px", [media.phone]: "12px 4px" },
-    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "14px", [media.phone]: "8px 4px" },
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
   scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
-  bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
+  bar: { height: "5px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
@@ -846,14 +842,14 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  mode: { display: "flex", gap: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    paddingInline: { default: "10px", [media.phone]: "9px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    paddingInline: { default: "10px", [media.phone]: "9px", [STRIP_TIGHT]: "4px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
@@ -864,14 +860,17 @@ const s = stylex.create({
   // past the map: with several keys it scrolls rather than reaching the buttons in the top corner.
   dock: {
     position: "absolute", zIndex: 5, right: { default: "12px", [media.phone]: "8px" },
-    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    // On a phone it reaches 6 px past its keys, top and bottom, so its scroll box doesn't clip the
+    // 44 px tap area around a key's one-line Hide (the padding itself lets taps through to the map).
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 2px)` },
+    paddingBlock: { default: 0, [media.phone]: "6px" },
     display: "flex", flexDirection: "column-reverse", alignItems: { default: "stretch", [media.phone]: "flex-end" }, gap: { default: "8px", [media.phone]: "6px" },
     width: { default: "300px", [media.phone]: "auto" }, maxWidth: { default: "340px", [media.phone]: "calc(100% - 16px)" },
-    maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 24px)` },
+    maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 12px)` },
     overflowY: "auto", pointerEvents: "none",
   },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.

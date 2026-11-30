@@ -260,7 +260,7 @@ export default function SunPanel({
 }
 
 const s = stylex.create({
-  wrap: { paddingTop: "4px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
+  wrap: { paddingTop: "4px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: {
     marginTop: "10px",
     marginBottom: "10px",
@@ -330,7 +330,7 @@ const s = stylex.create({
     color: color.fg3,
     paddingBlock: "3px",
     paddingInline: "6px",
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   thL: { textAlign: "left", color: color.fg2, fontWeight: t.w400 },
   td: { textAlign: "right", color: color.fg, paddingBlock: "3px", paddingInline: "6px" },

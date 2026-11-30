@@ -23,7 +23,7 @@ const s = stylex.create({
     paddingInline: 0,
     minHeight: layout.hit,
     color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
-    borderBottom: `1px solid ${color.rule2}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2,
     cursor: "pointer",
     transitionProperty: "transform",
     transitionDuration: motion.press,

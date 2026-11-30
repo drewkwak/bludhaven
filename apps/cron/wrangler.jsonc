@@ -7,11 +7,15 @@
   // Three slots, two hours apart: a later one starts a run only when no run today is queued,
   // running or green (a failed dispatch, a cancelled or failed run). The token is a Worker secret, REFRESH_DISPATCH_TOKEN: a
   // fine-grained GitHub token for this one repository with Actions read and write, nothing else.
+  //
+  // One more slot, RELEASE_CRON (10:47 AM New York, after the refresh's retries), deploys main to
+  // production once a day (deploy-production.yml) when main's latest staging deploy is green. It is
+  // off until RELEASE_WORKFLOW is set (the RELEASE_DAILY=on variable, through setup).
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "bludhaven-cron",
   "compatibility_date": "2026-11-01",
   "main": "./src/worker.ts",
   "workers_dev": false,
-  "triggers": { "crons": ["17 11 * * *", "17 13 * * *", "17 15 * * *"] },
-  "vars": { "REFRESH_REPO": "", "REFRESH_WORKFLOW": "refresh.yml", "REFRESH_REF": "main" }
+  "triggers": { "crons": ["17 11 * * *", "17 13 * * *", "17 15 * * *", "47 15 * * *"] },
+  "vars": { "REFRESH_REPO": "", "REFRESH_WORKFLOW": "refresh.yml", "REFRESH_REF": "main", "RELEASE_CRON": "47 15 * * *", "RELEASE_WORKFLOW": "", "RELEASE_AFTER": "deploy.yml" }
 }

@@ -242,7 +242,8 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const measures: { dataset: string; cat?: string }[] = [];
   let rest = s;
   for (const [re, ds, cat] of DATASET_WORDS) {
-    const g = new RegExp(re.source, "g");
+    // A record word right after a measure is that measure's ("rat complaints" is rats, not also 311).
+    const g = new RegExp(`(?:${re.source})(?:\\s*(?:complaints?|reports?|requests?|calls?|cases?)(?= ))?`, "g");
     if (!g.test(rest)) continue;
     rest = rest.replace(g, "  ");
     if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat))) measures.push(cat ? { dataset: ds, cat } : { dataset: ds });
@@ -370,7 +371,10 @@ export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): St
 }
 
 /** Words after "in" that are not a place: "my area", "the city", "2024", "general". */
-const NOT_A_PLACE = /^(?:my|our|this|that|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d)/i;
+// After "in", a way to cut or show the answer rather than a place: "in ethnic demographic", "in
+// racial terms", "in percent", "in a table", "in detail", "in order".
+const NOT_A_PLACE =
+  /^(?:my|our|this|that|these|those|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d|(?:(?:the|a|an|their|its)\s+)?(?:ethnic\w*|racial\w*|races?|demographic\w*|terms?|percent\w*|proportion\w*|per (?:capita|person|resident)\w*|detail\w*|order|rank\w*|a? ?(?:list|table|chart|graph)s?|numbers?|aggregate|summary|short|brief|plain (?:english|words))\b)/i;
 /**
  * The place a question names that no place matched ("rats in Narnia"): the map then shows the whole
  * city, and the note says so rather than falling back silently (place audit I).

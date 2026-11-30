@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
 // below and the @font-face in app.css name the same URL.
@@ -27,6 +28,8 @@ export const Route = createRootRoute({
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
+      // Ownership-check tags (SITE_VERIFY) are written by the server as the first thing in <head>
+      // (server.ts), since some verifiers read only the first meta tag.
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
       { title: `${HOME_TITLE} · ${SITE_NAME}` },
@@ -100,12 +103,12 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
+  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice, "--bh-touch": layout.touch },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   home: { justifySelf: "start", marginBottom: "12px" },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },
-  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottom: `1px solid ${color.rule2}`, minHeight: "24px" },
+  btn: { justifySelf: "start", borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, minHeight: "24px" },
 });

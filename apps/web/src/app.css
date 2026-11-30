@@ -24,6 +24,22 @@
   body { overflow: hidden; font-feature-settings: "cv11", "ss01", "tnum"; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
+  /* On a touch screen every control answers a tap anywhere in a box at least --bh-touch (44 px)
+     square, centered on it, however small it is drawn: an invisible ::before grows the hit area
+     without moving anything on screen. Links inside running text are left alone (WCAG 2.5.8
+     exempts them, and a grown link would catch taps meant for the words around it). Components'
+     own styles sit in higher layers, so one that sets its position or its ::before wins. */
+  @media (pointer: coarse) {
+    :where(button, a[href], select, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=option], [role=menuitem], [role=menuitemradio]):not(:where(p a)) {
+      position: relative;
+    }
+    :where(button, a[href], [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=option], [role=menuitem], [role=menuitemradio]):not(:where(p a))::before {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - var(--bh-touch)) / 2));
+      inset-inline: min(0px, calc((100% - var(--bh-touch)) / 2));
+    }
+  }
 }
 [hidden] { display: none !important; }
 .maplibregl-map { overflow: hidden; -webkit-tap-highlight-color: transparent; }

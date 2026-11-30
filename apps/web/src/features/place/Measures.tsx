@@ -586,7 +586,7 @@ const s = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: space.s2,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     paddingTop: space.s4,
   },
   linesHead: {
@@ -615,7 +615,7 @@ const s = stylex.create({
     alignItems: "center",
     gap: space.s2,
     minHeight: layout.row,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   itemName: { flex: 1, fontSize: t.md, color: color.fg },
   x: {
@@ -655,7 +655,7 @@ const s = stylex.create({
     alignItems: "flex-start",
     gap: space.s2,
     paddingBlock: space.s3,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
   },
   pairName: { fontSize: t.sm, color: color.fg3 },
   tag: {

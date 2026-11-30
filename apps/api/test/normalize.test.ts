@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ftsQuery, fuzzyQuery, normalizeTokens } from "../src/normalize";
+import { ftsQuery, fuzzyQuery, normalizeTokens, typedOrder } from "../src/normalize";
 
 test("typed addresses become the index's forms", () => {
   expect(normalizeTokens("350 5th Avenue, New York NY")).toEqual(["350", "5", "AVE"]);
@@ -32,4 +32,12 @@ test("a misspelled street number is offered as did-you-mean, not as an answer", 
   expect(fuzzyQuery("350 fith ave")).toBe('"350" "5"');
   expect(fuzzyQuery("350 secnd ave")).toBe('"350" "2"');
   expect(fuzzyQuery("1 fort hamilton pkwy")).toBe('"1" "FOR"* "HAMIL"*');
+});
+
+test("the address as typed outranks one with the same numbers in another order", () => {
+  const typed = normalizeTokens("43-31 57 St, Queens");
+  expect(typedOrder(typed, "43-31", "57 ST")).toBe(4);
+  expect(typedOrder(typed, "31-57", "43 ST")).toBe(0);
+  // A typed avenue still reaches the street name.
+  expect(typedOrder(normalizeTokens("350 Fifth Avenue"), "350", "5 AVENUE")).toBe(3);
 });

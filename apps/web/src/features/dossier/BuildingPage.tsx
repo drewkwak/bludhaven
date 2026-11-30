@@ -3,6 +3,7 @@
 // What: the strip of monthly records is the thing people check first.
 import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
+import { Share } from "../findings/Share";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
@@ -44,6 +45,7 @@ import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
+import { useEscape } from "../shell/useEscape";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -268,6 +270,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {/* One name a renter can read: a second LLC name here read as a second owner (review, Nov 30). */}
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
+            {/* On the first screen: weighing two homes starts here, and the link opens on the same home. */}
+            <div {...stylex.props(s.doRow)}>
+              <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a>
+              <Share title={title} text={`${title}: what the city's own records say about this building.`} label="Share" style={s.doBtn} />
+            </div>
           </header>
           <HomeReport items={report.items} basics={withStation(report.basics, v.subway, !!v.trip)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} sunLine={report.sunLine}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
@@ -295,7 +302,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
-            <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(ps.action)}>Compare with another home</a>
           </div>
           <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
             {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
@@ -612,6 +618,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
   const [card, setCard] = useState<"open" | "shut" | null>(null);
   const cardEl = useRef<HTMLDivElement>(null);
+  useEscape(card === "open", () => setCard("shut"));
   useEffect(() => {
     if (card !== "open" || !matchMedia(PHONE).matches) return;
     // On a phone a tap outside it, or a scroll, folds it again.
@@ -784,12 +791,18 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
         whole && lot.u && lot.u > 1 ? `${usdShort(deed.usd / lot.u)} a home` : null].filter(Boolean).join("; ") || "From the city's property records" });
   } else if (salesLoaded) {
     out.push(last
-      ? apartments ? { q: "Last apartment sale", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
-          sub: `One ${v.housing === "coop" ? "co-op apartment's shares" : "condo apartment"}, from the city's sales list, not the whole building` }
+      // The sales file sums a month's sales: two apartments sold in August read as one $318k sale
+      // (spot-check, Nov 30), so a month with several says how many and their average.
+      ? apartments ? (last.n > 1
+          ? { q: "Last apartment sales", a: `${count(last.n)} · ${monthShort(last.m)}`,
+              sub: `${usdShort(last.usd! / last.n)} on average, ${usdShort(last.usd!)} in all; from the city's sales list` }
+          : { q: "Last apartment sale", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
+              sub: `One ${v.housing === "coop" ? "co-op apartment's shares" : "condo apartment"}, from the city's sales list, not the whole building` })
       : partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
           sub: "Far too low for the whole building: likely a partial share or a transfer between related companies" }
       : { q: "Last sold", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`,
-          sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, prev && prev.usd! > 0 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
+          sub: [lot.u && lot.u > 1 && last.n === 1 ? `${usdShort(last.usd! / lot.u)} a home` : null, last.n > 1 ? `${count(last.n)} sales that month, in all` : null,
+            prev && prev.usd! > 0 && last.n === 1 && prev.n === 1 ? `${(last.usd! / prev.usd!).toFixed(1)}× the ${monthShort(prev.m).slice(-4)} price` : null].filter(Boolean).join("; ") || undefined }
       : { q: "Last sold", a: "No priced sale", dim: true, sub: "Recorded deeds since 2003" });
   }
   return out;
@@ -831,18 +844,23 @@ function usdShort(v: number) {
 
 const s = stylex.create({
   top: { scrollMarginTop: layout.cmd },
-  simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
+  simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, fontSize: t.sm },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
-  hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
+  hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   id: { fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", flexShrink: 0 },
   h1: { marginTop: "10px", marginBottom: "4px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
   lotLine: { color: color.fg3, fontSize: t.sm, marginTop: "10px", marginBottom: "14px" },
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
-  lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
-  actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
-  facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}`,
+  doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
+  doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
+    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", borderWidth: 1, borderStyle: "solid", borderColor: color.rule2,
+    backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  doMain: { borderColor: color.fg3 },
+  lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, textWrap: "pretty" },
+  actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", columnGap: "14px", rowGap: "8px" },
   fk: { fontSize: t.sm, color: color.fg3 },
   fv: { margin: 0, color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
@@ -851,14 +869,14 @@ const s = stylex.create({
   // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
   over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },
     width: { default: "300px", [media.phone]: "auto" }, maxWidth: "calc(100% - 16px)", maxHeight: { default: null, [media.phone]: "calc(100% - 16px)" }, overflowY: "auto",
-    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, border: `1px solid ${color.rule2}`, backdropFilter: "blur(6px)" },
+    paddingBlock: "12px", paddingInline: "14px", zIndex: 3, backgroundColor: { default: color.instrument, [media.phone]: color.panel }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backdropFilter: "blur(6px)" },
   ownerA: { color: color.fg, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   overK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   overR: { display: "inline-flex", alignItems: "center", gap: "8px" },
   overX: { appearance: "none", borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg3, ":hover": color.fg }, font: "inherit", fontSize: t.md,
     cursor: "pointer", minWidth: layout.touch, minHeight: layout.touch, marginBlock: "-12px", marginRight: "-12px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   overTab: { position: "absolute", left: "12px", top: "12px", zIndex: 2, appearance: "none", font: "inherit", fontSize: t.sm, color: color.fg, cursor: "pointer",
-    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, border: `1px solid ${color.rule2}`, alignItems: "center", gap: "6px",
+    minHeight: layout.touch, paddingInline: "12px", backgroundColor: color.instrument, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, alignItems: "center", gap: "6px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   shown: { display: "inline-flex" },
   gone: { display: "none" },
@@ -866,7 +884,7 @@ const s = stylex.create({
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
-  via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
+  via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule2, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
   legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
     display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
@@ -912,15 +930,15 @@ const s = stylex.create({
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },
   viewSun: { color: color.sun },
-  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, scrollMarginTop: "12px" },
+  strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, scrollMarginTop: "12px" },
   stand: { marginTop: "20px" },
   rentLede: { marginTop: 0, marginBottom: "14px", color: "inherit", fontSize: "0.875rem", lineHeight: 1.55 },
-  open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
+  open: { paddingTop: "4px", paddingBottom: "12px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   openH: { marginTop: "10px", marginBottom: "2px", display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   openT: { color: color.fg, fontWeight: t.w500 },
   openList: { listStyle: "none", margin: 0, padding: 0 },
   openItem: { display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", columnGap: "10px", alignItems: "baseline", paddingBlock: "8px",
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" } },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule },
   openCls: { fontSize: t.sm, fontWeight: t.w600, color: color.fg2, fontVariantNumeric: "tabular-nums" },
   openBad: { color: color.danger },
   openText: { display: "block", fontSize: t.md, color: color.fg, lineHeight: t.lh, textWrap: "pretty" },

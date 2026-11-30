@@ -69,8 +69,9 @@ export function HomeReport({
           k: "subway",
           v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
           // The way to "how long to work from here" starts at the station a person would walk to.
-          sub: `${basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway"}${basics.station.trip ? " · how long to work? →" : ""}`,
-          ...(basics.station.panel ? { href: basics.station.trip ? "#trip" : "#subway" } : {}),
+          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+          ...(basics.station.panel ? { href: "#subway" } : {}),
+          ...(basics.station.panel && basics.station.trip ? { go: { t: "how long to work? →", href: "#trip" } } : {}),
         }
       : null,
     basics.school
@@ -88,7 +89,7 @@ export function HomeReport({
       : null,
     basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
     basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
-  ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
+  ].filter((x): x is { k: string; v: string; sub: string; href?: string; go?: { t: string; href: string }; on?: () => void } => !!x);
   const list = (part: Headline[], from: number) =>
     part.length ? (
       <ol start={from + 1} {...stylex.props(s.list)}>
@@ -162,7 +163,17 @@ export function HomeReport({
         <dl {...stylex.props(s.basics)} aria-label="The basics">
           {cells.map((c) => (
             <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
-              <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
+              <dt {...stylex.props(s.cellSub)}>
+                {c.sub}
+                {c.go ? (
+                  <>
+                    {" · "}
+                    <a href={c.go.href} {...stylex.props(s.cellGo)}>
+                      {c.go.t}
+                    </a>
+                  </>
+                ) : null}
+              </dt>
               <dd {...stylex.props(s.cellV)}>
                 {c.on ? (
                   <button type="button" onClick={c.on} {...stylex.props(s.cellBtn)}>
@@ -253,8 +264,8 @@ const s = stylex.create({
     margin: 0,
     marginBottom: space.s3,
     paddingBlock: space.s2,
-    borderTop: `1px solid ${color.rule}`,
-    borderBottom: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
@@ -294,7 +305,7 @@ const s = stylex.create({
     gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
     columnGap: space.s2,
     paddingBlock: space.s3,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
   },
   n: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: space.s0 },
   body: { minWidth: 0 },
@@ -324,14 +335,14 @@ const s = stylex.create({
     gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",
     margin: 0,
     marginTop: space.s2,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
   },
   cell: {
     display: "flex",
     flexDirection: "column-reverse",
     paddingBlock: space.s2,
     paddingInlineEnd: space.s3,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     minWidth: 0,
   },
   cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
@@ -352,14 +363,15 @@ const s = stylex.create({
   },
   cellOn: { position: "relative" },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  cellGo: { color: color.fg2, textDecoration: "underline", textUnderlineOffset: space.s0 },
   better: { marginTop: space.s3 },
-  betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
+  betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   lifeRow: {
     display: "grid",
     gridTemplateColumns: "4.5rem minmax(0,1fr)",
     columnGap: space.s2,
     paddingBlock: space.s1,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
@@ -372,7 +384,7 @@ const s = stylex.create({
     gap: space.s2,
     flexWrap: "wrap",
     paddingBlock: space.s1,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     fontSize: t.sm,
   },
 });

@@ -13,10 +13,10 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { pubJson } from "../../lib/pub";
-import { planTrip, ridesOf, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
+import { planTrip, ridesOf, withHomeWalk, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
 import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { bulletOf } from "../../lib/subway";
-import { isWork, stationNamed } from "../../lib/tripWhere";
+import { isWork, sameName, stationNamed } from "../../lib/tripWhere";
 import { findLeading, indexNames, type NameIndex, type PlaceName } from "../../lib/namedPlaces";
 import { geocodeAll, parseQuestion } from "../../lib/parse";
 import type { Places } from "../../lib/data";
@@ -88,12 +88,16 @@ async function placeTyped(
   const st = stationNamed(stations, x);
   if (st) return { label: st[1], at: [st[2], st[3]] };
   if (!ADDRESS.test(x)) {
+    const pl = await places();
+    const p = pl ? parseQuestion(x, pl).place : undefined;
+    const hood = p && p.kind !== "address" && !p.loose ? p : undefined;
+    // A neighborhood by its own whole name before the name index, which also holds businesses named
+    // after one; a landmark in a neighborhood's name ("Union Square") is where the index puts it.
+    if (hood && sameName(hood.name, x)) return { label: hood.name, at: hood.center };
     const index = await names();
     const hit = index ? findLeading(x, index, near) : undefined;
     if (hit && !hit.extra.trim()) return { label: hit.place.n, at: [hit.place.x, hit.place.y] };
-    const pl = await places();
-    const p = pl ? parseQuestion(x, pl).place : undefined;
-    if (p && p.kind !== "address" && !p.loose) return { label: p.name, at: p.center };
+    if (hood) return { label: hood.name, at: hood.center };
   }
   const named = /\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i.test(x);
   const c = (await geocodeAll(named ? x : `${x}, New York`).catch(() => []))[0];
@@ -108,7 +112,7 @@ type State =
   | { kind: "none"; q: string }
   | { kind: "done"; spot: Spot; plan: TripPlan };
 
-export function Trip({ from, files }: { from: P; files: TripFiles }) {
+export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: { name: string; min: number } }) {
   const [q, setQ] = useState("");
   const [st, setSt] = useState<State>({ kind: "idle" });
   const [saved, setSaved] = useState<Saved>({ recent: [] });
@@ -139,7 +143,7 @@ export function Trip({ from, files }: { from: P; files: TripFiles }) {
     setSt({ kind: "busy" });
     const tg = await load.current!.graph();
     if (!tg) return setSt({ kind: "none", q: spot.label });
-    setSt({ kind: "done", spot, plan: planTrip(tg, from, spot.at) });
+    setSt({ kind: "done", spot, plan: withHomeWalk(planTrip(tg, from, spot.at), home) });
     remember(spot, asWork);
   };
   const go = async (text: string) => {
@@ -168,10 +172,16 @@ export function Trip({ from, files }: { from: P; files: TripFiles }) {
     setSaved(readSaved());
     // "How long to Grand Central from here", asked in the search box, lands here with the place. The
     // place comes off the address bar at once, so a shared link never carries it.
+    // From the subway map the place rides in the hash (#st=…&from=…&to=…), which the map reads too.
     const u = new URL(location.href);
-    const asked = u.searchParams.get("to");
+    const h = new URLSearchParams(u.hash.replace(/^#/, ""));
+    const asked = u.searchParams.get("to") ?? h.get("to");
     if (asked) {
       u.searchParams.delete("to");
+      if (h.has("to")) {
+        h.delete("to");
+        u.hash = h.toString();
+      }
       history.replaceState(history.state, "", u.toString());
       void go(asked);
     }
@@ -183,8 +193,16 @@ export function Trip({ from, files }: { from: P; files: TripFiles }) {
       el?.querySelector("input")?.focus({ preventScroll: true });
     };
     jump();
+    // A second tap on the link leaves the hash as it was, so no hashchange: answer the tap itself.
+    const tap = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('a[href="#trip"]')) setTimeout(jump);
+    };
     addEventListener("hashchange", jump);
-    return () => removeEventListener("hashchange", jump);
+    document.addEventListener("click", tap);
+    return () => {
+      removeEventListener("hashchange", jump);
+      document.removeEventListener("click", tap);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -275,8 +293,12 @@ function TripView({
   isWork: boolean;
   onSaveWork: () => void;
 }) {
-  const first = ridesOf(plan)[0];
-  const walkToFirst = plan.steps[0]?.kind === "walk" ? plan.steps[0].min : 0;
+  // Live trains only for a first ride reached on foot: after a ferry, "leave now" for a train on the
+  // far side would be wrong.
+  const firstAt = plan.steps.findIndex((x) => x.kind === "ride");
+  const before = firstAt < 0 ? [] : plan.steps.slice(0, firstAt);
+  const first = firstAt >= 0 && before.every((x) => x.kind === "walk") ? ridesOf(plan)[0] : undefined;
+  const walkToFirst = before.reduce((a, x) => a + x.min, 0);
   return (
     <div {...stylex.props(s.trip)}>
       <p {...stylex.props(s.total)}>

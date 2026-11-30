@@ -24,7 +24,7 @@ import { ratioText } from "../dossier/format";
 import { stand } from "../dossier/stand";
 import { StandRow } from "../dossier/Standing";
 import { Restaurants } from "./Restaurants";
-import { lowerName } from "../../lib/lowerName";
+import { countNoun } from "../../lib/countNoun";
 import { LAYER_LANE, layerLaneHref } from "../dossier/links";
 import { titleCase } from "./failing";
 
@@ -39,7 +39,6 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const boot = useContext(BootContext);
   const details = useDetails();
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
-  const lower = lowerName(name);
   const lvl = level;
   const nta = lvl === "tract" ? places?.tract[id]?.[1] : undefined;
   const ntaName = nta ? places?.nta[nta]?.[0] : undefined;
@@ -96,7 +95,7 @@ export function EventPlace({ ev, id, level, places, nav }: { ev: EventFrame; id:
   const ch = v != null && prev != null ? countChange(prev, v) : null;
   const partial = ev.partial === ev.year;
   const use = placeUse(lvl, id, places);
-  const what = ev.catLabel ? `${lower} (${lowerName(ev.catLabel)})` : lower;
+  const what = countNoun(name, ev.catLabel);
 
   return (
     <div {...stylex.props(s.blk, s.lead)}>
@@ -294,7 +293,7 @@ const s = stylex.create({
   tableTight: { marginTop: "4px" },
   bldg: { color: { default: color.fg, ":hover": color.ice }, textDecoration: "none" },
   units: { marginLeft: "8px", fontSize: t.sm, color: color.fg3 },
-  grades: { marginTop: "16px", paddingTop: "14px", borderTop: `1px solid ${color.rule}` },
+  grades: { marginTop: "16px", paddingTop: "14px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   gradeLede: { marginTop: 0, marginBottom: "10px", fontSize: t.md, lineHeight: t.lh, color: color.fg2 },
   gradeBars: { display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", alignItems: "center", rowGap: "6px" },
   gk: { fontSize: t.sm, color: color.fg3 },
@@ -302,7 +301,7 @@ const s = stylex.create({
   seg: { display: "block", height: "100%", backgroundColor: color.fg },
   legendItem: { display: "inline-flex", alignItems: "center", gap: "5px", marginRight: "12px" },
   legendSw: { display: "inline-block", width: "8px", height: "8px", backgroundColor: color.fg },
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   lead: { backgroundColor: color.raise },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px" },
   title: { color: color.fg2 },
@@ -316,7 +315,7 @@ const s = stylex.create({
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "10px", whiteSpace: "nowrap" },
   strong: { color: color.fg },
   td: { paddingBlock: "6px", color: color.fg2, verticalAlign: "top" },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   cat: { borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: "inherit", color: { default: color.fg2, ":hover": color.fg }, cursor: "pointer" },
   bar: { position: "relative", display: "block", height: "3px", marginTop: "5px", backgroundColor: color.rule },
   barIn: { position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: color.fg2 },

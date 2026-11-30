@@ -37,6 +37,18 @@ function stormRank(st: (number | null)[] | null): number | null {
   return st.length && st[st.length - 1] != null ? 4 : null;
 }
 const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
+/**
+ * Marshal evictions per 100 homes in three years that few apartment buildings reach. In a citywide sample
+ * (6+ homes, Dec 2023 to Nov 2026) 4 in 5 buildings had none, 1 in 10 had 5 or more and 1 in 20 had 10 or more.
+ */
+const EVICT_MANY = 5;
+/** "An" before a number said with a vowel sound: an 8-story, an 11-story, an 18-story, an 80-story. */
+export const aOrAn = (n: number) => (/^(8|11|18)(\d{3})*$|^8/.test(String(Math.round(n))) ? "An" : "A");
+/**
+ * Heat complaints per 100 homes in one winter that read as "a lot". In a citywide sample of apartment
+ * buildings (6+ homes, winter 2025-26) the median was 0, a quarter had 10 or more, and about 1 in 6 had 20 or more.
+ */
+const HEAT_A_LOT = 20;
 /** The heat season (October to May) a month falls in, named by its starting year; null in summer. */
 const seasonOf = (m: number) => {
   const { year, month } = monthOf(m);
@@ -178,6 +190,8 @@ export interface LotStatus {
   /** DOF's J-51 and 421-a exemptions: [program, code, label, first year, last year, units] and the last benefit year. */
   taxbreak?: { year?: number; programs?: [string, string, string, number | null, number | null, number | null][]; ends?: number | null };
   trees?: { trees?: number; good?: number; fair?: number; poor?: number; dead?: number; species?: string | null; widest?: number | null };
+  /** HPD's yearly registration: the latest end date on the lot. */
+  reg?: { end?: string | null };
 }
 
 const MON = [
@@ -247,8 +261,14 @@ const SRC = {
   landmark: "gpmc-yuvp",
   taxbreak: "muvi-b6kx",
   trees: "uvpi-gqnh",
+  reg: "tesw-yqqr",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
+/**
+ * Years a registration may be past its end before it is news: every registration ends on September 1
+ * and many are renewed weeks late, so only one still lapsed half a year on is said (spot-check, Nov 30).
+ */
+const REG_GRACE_YEARS = 0.5;
 /** Years after leaving HPD's worst-buildings program that it still makes a headline. */
 const AEP_RECENT_YEARS = 5;
 /** Open class C violations per 100 homes at which they lead the report, and the building size below which any do. */
@@ -293,6 +313,19 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         score: 58,
       });
   }
+  // A rental whose landlord let its HPD registration lapse: it can't evict for unpaid rent until it registers.
+  const regEnd = st.reg?.end;
+  if (regEnd && homes >= 3 && kind === "rental" && yearsTo(regEnd, end) >= REG_GRACE_YEARS)
+    out.push({
+      key: "reg",
+      tone: "worse",
+      tag: "landlord",
+      title: `The landlord's registration with the city ran out in ${monthYear(regEnd)}.`,
+      body: "Owners of 3+ homes must register yearly. Until they do, they can't evict a tenant for unpaid rent.",
+      href: src("reg"),
+      go: "See the registrations",
+      score: 62,
+    });
   // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
   // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;
@@ -624,10 +657,32 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "winter heat",
         title: `Tenants made ${plural(n, "heat or hot-water complaint")} last winter.`,
-        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
+        body: `${per100 >= HEAT_A_LOT ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes; most apartment buildings had none"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
         href: b("#lane-hpdcomp"),
         go: "See the complaints by month",
-        score: 70 + Math.min(per100, 40) / 2,
+        // Below HEAT_A_LOT it is true but not news, so it ranks under the building's other facts.
+        score: per100 >= HEAT_A_LOT ? 70 + Math.min(per100, 40) / 2 : 52 + per100,
+      });
+    }
+  }
+
+  // Evictions: city marshals' executed residential evictions here in the last three years, per home.
+  const ev = lot.e.evict;
+  if (ev?.length && homes >= 3 && kind !== "none") {
+    const n = laneSum(ev, end - 35, end);
+    const per100 = (n * 100) / homes;
+    let last = -Infinity;
+    for (let i = 0; i < ev.length; i += 2) if (ev[i + 1]! > 0 && ev[i]! <= end) last = Math.max(last, ev[i]!);
+    if (n >= 2 && per100 >= EVICT_MANY) {
+      out.push({
+        key: "evict",
+        tone: "worse",
+        tag: "evictions",
+        title: `City marshals evicted ${plural(n, "household")} here in three years, the latest ${when(last, end)}.`,
+        body: `${per100 >= EVICT_MANY * 2 ? "About 19 in 20" : "About 9 in 10"} apartment buildings had fewer for their size. Tenants sued for eviction may get a free lawyer: call 311.`,
+        href: b("#lane-evict"),
+        go: "See the evictions",
+        score: per100 >= EVICT_MANY * 2 ? 82 : 72,
       });
     }
   }
@@ -764,7 +819,7 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "planned",
       tone: "typical",
       tag: "next door",
-      title: `A ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
+      title: `${aOrAn(p.stories)} ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
       body:
         kind === "none"
           ? "Expect construction nearby."
