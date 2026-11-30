@@ -56,12 +56,26 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
   };
 }
 
+/** A second headline on a topic already shown counts this much less: the first few lines cover different things. */
+const REPEAT_TOPIC = 20;
+const URGENT = 90;
+/** Best first, a topic's second line ranked below the next topic's first (two "rent" lines at the top read as one). */
+export function diverse(sorted: Headline[]): Headline[] {
+  const seen: Record<string, number> = {};
+  // Something to act on now (a vacate order beside open hazards) keeps its place whatever its topic.
+  const at = (h: Headline) => {
+    const k = (seen[h.tag] = (seen[h.tag] ?? -1) + 1);
+    return h.score >= URGENT ? h.score : h.score - REPEAT_TOPIC * k;
+  };
+  return sorted.map((h) => [h, at(h)] as const).sort((a, b) => b[1] - a[1]).map(([h]) => h);
+}
+
 /**
  * Best first: at most `n`, no more than `maxWorse` of them bad news, and one piece of good news kept
  * when there is any, so a page never reads as a list of alarms alone.
  */
 export function pickHeadlines(all: Headline[], n = 6, maxWorse = 4): Headline[] {
-  const sorted = [...all].sort((a, b) => b.score - a.score);
+  const sorted = diverse([...all].sort((a, b) => b.score - a.score));
   const out: Headline[] = [];
   let worse = 0;
   for (const h of sorted) {

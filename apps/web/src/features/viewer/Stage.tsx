@@ -24,7 +24,7 @@ import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
-import { breaksOf, heightOf, type Frame, type Resolved } from "../../lib/view";
+import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../lib/view";
 import { LABEL_ZOOM, labelStyle } from "@bludhaven/map/labels";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { Skyline } from "../guide/Skyline";
@@ -574,6 +574,11 @@ export const Stage = forwardRef<StageApi, {
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
+          {(() => {
+            // A park, an airport: say why rent is blank, or whose a count is.
+            const use = placeUse(eventFrame?.level ?? r.info.level, hover.id, places);
+            return use ? <div {...stylex.props(s.tipB)}>Few or no residents: {use}</div> : null;
+          })()}
           {bi && bi.classes.has(hover.id) ? (() => {
             const k = bi.classes.get(hover.id)!;
             return <div {...stylex.props(s.tipB)}>{THIRD[Math.floor(k / 3)]} for {bi.a}, {THIRD[k % 3]!.toLowerCase()} for {bi.b}</div>;

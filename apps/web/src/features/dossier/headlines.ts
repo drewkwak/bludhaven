@@ -229,6 +229,11 @@ const SRC = {
   trees: "uvpi-gqnh",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
+/** Years after leaving HPD's worst-buildings program that it still makes a headline. */
+const AEP_RECENT_YEARS = 5;
+/** Open class C violations per 100 homes at which they lead the report, and the building size below which any do. */
+const HAZARD_DENSE = 2;
+const HAZARD_SMALL = 50;
 /** A city program still running: no discharge date and no closed wording. */
 const running = (p: { status?: string | null; end?: string | null } | undefined) =>
   !!p && !p.end && !/discharg|closed|rescind|complete|inactive|removed/i.test(p.status ?? "");
@@ -317,6 +322,20 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       href: src("vacate"),
       go: "See the city's vacate orders",
       score: few ? 66 : 90 + Math.min(nOpen, 5),
+    });
+  }
+  // Let out of the program in the last few years: still a recent mark against how it's kept.
+  const aepEnd = st.aep?.end;
+  if (st.aep?.start && !running(st.aep) && aepEnd && yearsTo(aepEnd, end) <= AEP_RECENT_YEARS) {
+    out.push({
+      key: "aep",
+      tone: "worse",
+      tag: "worst buildings",
+      title: `The city had this building in its program for the worst-kept buildings until ${monthYear(aepEnd)}.`,
+      body: `HPD's Alternative Enforcement Program took it in ${monthYear(st.aep.start)} for its serious violations, and let it out once enough were fixed. Check that repairs have held.`,
+      href: src("aep"),
+      go: "See the program list",
+      score: 70,
     });
   }
   if (running(st.aep) && st.aep!.start) {
@@ -551,6 +570,10 @@ export function candidates(f: HomeFacts): Headline[] {
     const stale = all && years.length === named.length && years.length > 0 && Math.max(...years) <= monthOf(end).year - OLD_RECORD_YEARS;
     // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
     const few = homes >= 200 && c * 200 < homes;
+    // How many for the building's size: a few open in a big building is routine, and the surprise
+    // there is elsewhere; one in a small building, or many for the size, leads.
+    const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
+    const dense = homes < HAZARD_SMALL || per100 >= HAZARD_DENSE;
     const what = topic
       ? c === 1
         ? `An immediately hazardous violation is open here: ${TOPIC[topic]}`
@@ -577,7 +600,7 @@ export function candidates(f: HomeFacts): Headline[] {
         body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
-        score: few ? 70 + Math.min(c, 10) : 92 + Math.min(c, 10) + (topic ? 4 : 0),
+        score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),
       });
   }
 
@@ -699,7 +722,8 @@ export function candidates(f: HomeFacts): Headline[] {
       body: kind === "none" ? "Expect construction nearby." : "Expect construction nearby, and check what it would do to your light.",
       href: b("#sunlight"),
       go: "See what it would take",
-      score: 86 - p.distM / 10,
+      // No taller than this building: construction noise, not lost light (Lefrak's 4 stories next to its 16).
+      score: 86 - p.distM / 10 - (lot.f != null && p.stories <= lot.f ? 25 : 0),
     });
   }
 

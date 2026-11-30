@@ -24,6 +24,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Restaurant lists (failing near a place, closures, best grades) publish under their own id,
   restaurantlists. The points pipeline's "restaurants" counts kept replacing their manifest, so every
   list said "aren't published as a list yet" (QA-192). The list names the address's borough (QA-205).
+## 2026-11-30 05:20 — On a phone, the 3D building comes right after the top two findings
+
+On a phone, the building page's 3D view (with Sunlight) now sits right after the first two items in "What you might not know", instead of three screens down under the whole report. Wide screens are unchanged.
 
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 

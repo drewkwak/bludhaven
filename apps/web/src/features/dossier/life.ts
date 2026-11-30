@@ -164,6 +164,8 @@ export function lifeOf(
       text: "Put in the city's program for the worst-kept buildings.",
       tone: "worse",
     });
+  // Let out again: without this line the timeline reads as if it were still in (Park Hill, 2024).
+  if (status?.aep?.start && status.aep.end) out.push({ ...ym(status.aep.end), text: "Let out of the worst-buildings program after repairs." });
   if (status?.heat?.start)
     out.push({ ...ym(status.heat.start), text: "The owner had to put heat sensors in apartments.", tone: "worse" });
   if (status?.ucp?.issued)

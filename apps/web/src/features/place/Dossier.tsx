@@ -14,7 +14,7 @@ import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
-import { inRank, LEVEL_CUBES, rankablePlace, type Frame, type Resolved } from "../../lib/view";
+import { inRank, LEVEL_CUBES, placeUse, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -320,7 +320,9 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
       <Suspense fallback={null}><DistrictRent level="tract" id={id} /></Suspense>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
-          <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+          placeUse("tract", id, places) ? (
+            <>Few or no people rent here: it's {placeUse("tract", id, places)}, so there is no median rent to publish.</>
+          ) : <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
         ) : top ? (
           <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
         ) : (

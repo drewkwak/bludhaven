@@ -2,6 +2,7 @@
 // ranked, plain headlines about this home (headlines.ts), each with its tag, one sentence and a link to
 // the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
 import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -20,6 +21,9 @@ export interface Basics {
   sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
 }
 
+/** Headlines before the phone's stage slot. */
+const CUT = 2;
+
 const half = (h: number) => {
   const r = Math.round(h * 2) / 2;
   return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
@@ -31,6 +35,7 @@ export function HomeReport({
   better,
   life,
   onSun,
+  slot,
 }: {
   items: Headline[];
   basics: Basics;
@@ -38,6 +43,8 @@ export function HomeReport({
   life?: Life | null;
   /** Opens the 3D view on the sun, for the basics row's winter sun. */
   onSun?: () => void;
+  /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down (Karen r26). */
+  slot?: ReactNode;
 }) {
   const sun = basics.sun;
   const cells = [
@@ -70,7 +77,34 @@ export function HomeReport({
       ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
       : null,
   ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
-  if (!items.length && !cells.length) return null;
+  const list = (part: Headline[], from: number) =>
+    part.length ? (
+      <ol start={from + 1} {...stylex.props(s.list)}>
+        {part.map((h, k) => {
+          const i = from + k;
+          return (
+            <li key={h.key} {...stylex.props(s.item)}>
+              <span aria-hidden="true" {...stylex.props(s.n)}>
+                {i + 1}
+              </span>
+              <div {...stylex.props(s.body)}>
+                <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                <h3 {...stylex.props(s.title)}>{h.title}</h3>
+                <p {...stylex.props(s.p)}>{h.body}</p>
+                <a
+                  href={h.href}
+                  {...(h.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                  {...stylex.props(s.go)}
+                >
+                  {h.go} →
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    ) : null;
+  if (!items.length && !cells.length) return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
   return (
     <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
       {items.length ? (
@@ -81,27 +115,9 @@ export function HomeReport({
             </h2>
             <span {...stylex.props(s.aside)}>most important first</span>
           </div>
-          <ol {...stylex.props(s.list)}>
-            {items.map((h, i) => (
-              <li key={h.key} {...stylex.props(s.item)}>
-                <span aria-hidden="true" {...stylex.props(s.n)}>
-                  {i + 1}
-                </span>
-                <div {...stylex.props(s.body)}>
-                  <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
-                  <h3 {...stylex.props(s.title)}>{h.title}</h3>
-                  <p {...stylex.props(s.p)}>{h.body}</p>
-                  <a
-                    href={h.href}
-                    {...(h.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
-                    {...stylex.props(s.go)}
-                  >
-                    {h.go} →
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ol>
+          {list(items.slice(0, CUT), 0)}
+          {slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
+          {list(items.slice(CUT), CUT)}
         </>
       ) : (
         <h2 id="home-report-h" {...stylex.props(s.h)}>
@@ -130,6 +146,7 @@ export function HomeReport({
           ))}
         </dl>
       ) : null}
+      {!items.length && slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
       {better?.list.length ? (
         <div {...stylex.props(s.better)}>
           <h3 {...stylex.props(s.h)}>Better nearby</h3>
@@ -186,6 +203,9 @@ const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oc
 
 const s = stylex.create({
   wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
+  slotAlone: { marginBlock: space.s3 },
+  // Edge to edge, like the stage in the middle column.
+  slot: { marginInline: `calc(-1 * ${space.s6})`, marginBlock: space.s3 },
   hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
   h: {
     margin: 0,
