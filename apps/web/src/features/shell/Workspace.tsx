@@ -504,7 +504,17 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           // The map frames what the answer is about: the focused place, or the asked tract.
           const f = parseFocus(next.focus, places);
           const tr = next.sel[0]?.startsWith("tract:") ? places?.tract[next.sel[0].slice(6)] : undefined;
+          // Places side by side ("Stuy Town vs the East Village"): frame them all (QA-168).
+          const both = next.sel.length > 1 && places ? next.sel.map((x) => {
+            const [kind, id] = x.split(":") as [string, string];
+            const n = kind === "nta" ? places.nta[id] : undefined, t = kind === "tract" ? places.tract[id] : undefined;
+            return n ? [n[2], n[3]] as const : t ? [t[3], t[4]] as const : kind === "zip" ? places.zip?.[id] : undefined;
+          }).filter((x): x is readonly [number, number] => !!x) : [];
           if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
+          else if (both.length > 1) {
+            const xs = both.map((x) => x[0]), ys = both.map((x) => x[1]);
+            stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
+          }
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
         }
         // No dead ends: when Ask couldn't plan a view, answer the closest question the app answers

@@ -279,9 +279,17 @@ function Compare({ d, onHover, onPick }: { d: CompareData; onHover: (id: string 
           </li>
         ))}
       </ul>
+      {d.missing?.length ? <p {...stylex.props(s.note)}>{missingWords(d)}</p> : null}
       {gapWords(d) ? <p {...stylex.props(s.note)}>{gapWords(d)}</p> : null}
     </div>
   );
+}
+
+/** A place with no estimate is said by name, with where to look instead (QA-168). */
+function missingWords(d: CompareData): string {
+  const who = d.missing!.join(" and ");
+  if (d.unit === "count") return `No records counted for ${who}.`;
+  return `The Census Bureau publishes no median rent for ${who}: too few sampled homes, or rents above its top bracket. Rent for people who moved in recently, by community district, is in the comparison below.`;
 }
 
 function Split({ d }: { d: SplitData }) {

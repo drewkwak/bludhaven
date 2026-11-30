@@ -7,7 +7,9 @@ import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { count, pct, usd, signed } from "@bludhaven/schema";
-import { LAYER_INFO } from "@bludhaven/catalog";
+import { LAYER_INFO, domainOfId } from "@bludhaven/catalog";
+import { acsValue, type AcsSet } from "@bludhaven/schema";
+import { loadAcs } from "../../lib/rates";
 import { comparable } from "./comparable";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
@@ -36,6 +38,16 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
     })().catch(() => { if (!dead) setAround(ids.map(() => null)); });
     return () => { dead = true; };
   }, [key]);
+
+  // Homes and residents in each area, so records read per 1,000 and a bigger place doesn't look worse (QA-170).
+  const [acs, setAcs] = useState<AcsSet | null>(null);
+  useEffect(() => { void loadAcs(boot).then(setAcs, () => setAcs(null)); }, []);
+  const perOf = (ds: string) => (["housing", "buildings"].includes(domainOfId(ds) ?? "") ? "homes" : "residents") as "homes" | "residents";
+  const denOf = (x: { kind: string; id: string }, per: "homes" | "residents") => {
+    const row = acs && (x.kind === "tract" || x.kind === "nta" || x.kind === "zip") ? acs[x.kind][x.id] : undefined;
+    const v = acs && row ? acsValue(acs, row, per === "homes" ? "housing_units" : "population").e : null;
+    return v && v >= 100 ? v : null;
+  };
 
   // Rent without the cap: each tract's or neighborhood's community district, from ACS microdata.
   const [district, setDistrict] = useState<(DistrictRent | null)[]>([]);
@@ -132,9 +144,14 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
             </thead>
             <tbody>
               {datasets.map((ds) => {
-                const ns = around.map((row) => row?.[ds]?.[1] ?? 0);
+                const raw = around.map((row) => row?.[ds]?.[1] ?? 0);
                 const year = around.map((row) => row?.[ds]?.[0]).find((y) => y);
-                const top = Math.max(1, ...ns);
+                const per = perOf(ds);
+                const dens = ids.map((x) => denOf(x, per));
+                // Per 1,000 homes or residents when every area has a count of them; else the raw counts, said so.
+                const rated = dens.every((d) => d != null);
+                const ns = rated ? raw.map((n, i) => (n / dens[i]!) * 1000) : raw;
+                const top = Math.max(rated ? 1e-9 : 1, ...ns);
                 return (
                   <Fragment key={ds}>
                     <tr>
@@ -143,10 +160,10 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
                       </td>
                     </tr>
                     <tr>
-                      <td {...stylex.props(s.td, s.rowh, s.yr)}>{year}</td>
+                      <td {...stylex.props(s.td, s.rowh, s.yr)}>{year}{rated ? ` · per 1,000 ${per}` : ""}</td>
                       {ns.map((n, i) => (
-                        <td key={i} {...stylex.props(s.td, s.v)}>
-                          {count(n)}
+                        <td key={i} {...stylex.props(s.td, s.v)} title={rated ? `${count(raw[i]!)} records` : undefined}>
+                          {rated ? (n < 10 ? n.toFixed(1) : count(Math.round(n))) : count(n)}
                           <i aria-hidden="true" {...stylex.props(s.cbar, n === top && ns.filter((x) => x === top).length === 1 && s.cbarTop)} style={{ width: `${(n / top) * 100}%` }} />
                         </td>
                       ))}
@@ -160,7 +177,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
       ) : null}
       <p {...stylex.props(s.note)}>
         Rent is the ACS 5-year median; the whisker is its 90% margin of error, and a hollow dot with a dashed whisker is a change within its margin. A difference smaller than the two margins combined is no clear difference.
-        {datasets.length ? ` Counts are each dataset's latest full year in that area, with a bar against the largest in the row; areas differ in size, so compare like with like.${ids.some((x) => x.kind === "zip") ? " For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP." : ""}` : ""}
+        {datasets.length ? ` Records are each dataset's latest full year in that area, per 1,000 homes (housing records) or residents (the rest), so a bigger place doesn't look worse for its size; a bar marks the highest in the row.${ids.some((x) => x.kind === "zip") ? " For ZIPs, tract datasets are summed over the tracts whose center is in the ZIP." : ""}` : ""}
       </p>
     </div>
   );
@@ -197,7 +214,7 @@ function Intervals({ title, rows, fmt, fmtM = fmt, zero = false }: {
               </>
             ) : null}
           </span>
-          <span {...stylex.props(s.ivVal)}>{r.text ?? (r.v != null ? fmt(r.v) : "–")}{r.m && !r.text ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
+          <span {...stylex.props(s.ivVal)}>{r.text ?? (r.v != null ? fmt(r.v) : "no estimate")}{r.m && !r.text ? <span {...stylex.props(s.sub)}>± {fmtM(r.m)}</span> : null}</span>
         </div>
       ))}
     </figure>
