@@ -8,6 +8,7 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
+import { viewCode } from "./src/features/dossier/viewcode";
 import { trafficResponse } from "./src/features/traffic/live.server";
 import { subwayResponse } from "./src/features/subway/live.server";
 
@@ -138,6 +139,9 @@ export default defineConfig({
   server: { port: Number(process.env.PORT ?? 5180), strictPort: true },
   resolve: { dedupe: ["react", "react-dom", "@tanstack/react-router"] },
   optimizeDeps: { include: OPTIMIZE },
+  // The place-view code hash (features/dossier/viewcode.ts): precomputed place pages are served only
+  // when they were built by this code.
+  define: { __PLACE_VIEW_CODE__: JSON.stringify(viewCode(__dirname)) },
   environments: { ssr: { optimizeDeps: { include: OPTIMIZE.filter((d) => d !== "maplibre-gl" && d !== "react-dom/client" && d !== "web-vitals") } } },
   plugins: [
     localPub(),

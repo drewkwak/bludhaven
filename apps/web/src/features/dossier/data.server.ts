@@ -295,9 +295,12 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
     at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
   ]);
-  const [subway, asp] = await Promise.all([
+  const [subway, asp, transit, placenames, geoM] = await Promise.all([
     at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+    at ? manifest("transit").catch(() => undefined) : undefined,
+    at ? manifest("placenames").catch(() => undefined) : undefined,
+    at ? manifest("geo").catch(() => undefined) : undefined,
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -320,6 +323,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     near,
     status,
     subway,
+    // Published file paths only: a destination is placed in the browser, so it never reaches the server.
+    trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
@@ -339,7 +344,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const u = view.utilities;
   if (u) {
     // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
-    const net = u.internet && u.homes ? internetCell(u.internet) : null;
+    // Where people live, the internet cell always shows: a plain no-data line rather than a gap.
+    const net = u.homes ? internetCell(u.internet) : null;
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };
@@ -538,6 +544,37 @@ export async function loadNetwork(id: string): Promise<NetworkView | { missing: 
 // it, does no work.
 const views = new Map<string, PlaceView>();
 
+declare const __PLACE_VIEW_CODE__: string | undefined;
+/** The hash of the code that builds a place view (viewcode.ts), set by the app's build. */
+const VIEW_CODE = typeof __PLACE_VIEW_CODE__ === "string" ? __PLACE_VIEW_CODE__ : undefined;
+
+/** Every published dataset a place view reads. The precomputed views record each one's version. */
+export const PLACE_VIEW_INPUTS = ["rent", "geo", "buildings", "standouts", ...PLACE_EVENTS.map((e) => e.ds)];
+
+/** What the placeviews manifest carries (bun pipeline placeviews). */
+export interface PlaceViewsHeadline {
+  code: string;
+  /** Each input dataset's version when the views were built; null when it was not published. */
+  inputs: Record<string, string | null>;
+  counts: Record<string, number>;
+}
+
+/**
+ * The nightly build's view of a place: one small file instead of a dozen cubes, used only when it
+ * was built by this code from exactly the data published now. Anything else is undefined, and the
+ * page is built here as before.
+ */
+export async function precomputedPlace(kind: PlaceKind, id: string, code = VIEW_CODE): Promise<PlaceView | undefined> {
+  if (!code || !/^[0-9A-Z]{5,11}$/.test(id)) return undefined;
+  const r = await root();
+  if (!r.datasets.placeviews) return undefined;
+  const m = (await manifest("placeviews").catch(() => undefined)) as (DatasetManifest & { profiles?: string }) | undefined;
+  const h = m?.headline as PlaceViewsHeadline | undefined;
+  if (!m?.profiles || h?.code !== code) return undefined;
+  if (PLACE_VIEW_INPUTS.some((ds) => (r.datasets[ds]?.version ?? null) !== (h.inputs[ds] ?? null))) return undefined;
+  return json<PlaceView>(`${m.profiles}${kind}/${id}.json`).catch(() => undefined);
+}
+
 export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
   const version = (await root()).generated_at;
   const key = `${version} ${kind} ${id}`;
@@ -547,7 +584,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
     views.set(key, done);
     return done;
   }
-  const v = await buildPlace(kind, id);
+  const v = (await precomputedPlace(kind, id)) ?? (await buildPlace(kind, id));
   if (!("missing" in v)) {
     views.set(key, v);
     if (views.size > 64) views.delete(views.keys().next().value!);
@@ -555,7 +592,7 @@ export async function loadPlace(kind: PlaceKind, id: string): Promise<PlaceView 
   return v;
 }
 
-async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
+export async function buildPlace(kind: PlaceKind, id: string): Promise<PlaceView | { missing: true }> {
   // Everything that does not need the place's name starts now, beside the places file: the reads
   // run side by side rather than one after another. The tract's neighborhood comes from places.
   const plP = places();

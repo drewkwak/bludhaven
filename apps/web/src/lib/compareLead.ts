@@ -21,7 +21,7 @@ export interface Widest {
 }
 
 /** The renter measure where the places' rates are furthest apart (as a ratio), if any clears LEAD_MIN. */
-export function widest(facts: readonly (readonly (MeasureRead | undefined)[])[]): Widest | undefined {
+export function widest(facts: readonly (readonly (MeasureRead | undefined)[])[], ordered = false): Widest | undefined {
   let best: Widest | undefined;
   for (const row of facts) {
     if (!row.length || row.some((m) => !m || m.n < MIN_N)) continue;
@@ -32,6 +32,8 @@ export function widest(facts: readonly (readonly (MeasureRead | undefined)[])[])
     const ratio = rates[hi]! / rates[lo]!;
     if (ratio >= LEAD_MIN && (!best || ratio > best.ratio))
       best = { key: ms[0]!.key, words: ms[0]!.words, hi, lo, ratio };
+    // In order of weight, the first measure that differs leads ("serious crimes" before "pedestrians hurt").
+    if (ordered && best) return best;
   }
   return best;
 }
@@ -42,8 +44,8 @@ export function compareLead(
   rents: readonly (number | null)[] | undefined,
   facts: readonly (readonly (MeasureRead | undefined)[])[],
   per: (key: string) => string,
-  /** What "within a quarter of each other" is about: the measures led with. */
-  on = "crime, housing-code violations and rats",
+  /** What "within a quarter of each other" is about: the measures led with, in order of weight. */
+  on?: string,
 ): string | undefined {
   const parts: string[] = [];
   if (rents && rents.length === names.length && rents.every((v) => v != null)) {
@@ -54,7 +56,7 @@ export function compareLead(
         : `median rents run ${and(names.map((n, i) => `${usd(rs[i]!)} in ${n}`))}`,
     );
   }
-  const w = widest(facts);
+  const w = widest(facts, !!on);
   if (w)
     parts.push(
       w.ratio >= 1.95
@@ -62,7 +64,7 @@ export function compareLead(
         : `${names[w.hi]} has about ${Math.round((w.ratio - 1) * 100)}% more ${w.words} per ${per(w.key)} than ${names[w.lo]}`,
     );
   else if (facts.some((r) => r.length && r.every((m) => m && m.n >= MIN_N)))
-    parts.push(`on ${on} they are within a quarter of each other`);
+    parts.push(`on ${on ?? "crime, housing-code violations and rats"} they are within a quarter of each other`);
   if (!parts.length) return undefined;
   const s = parts.join("; ");
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;

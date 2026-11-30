@@ -268,6 +268,19 @@ test("sets:transit: wait, ride and transfer on a two-line toy schedule", async (
   // A to C: then change at B (2) and wait for line 2 (15, one trip), ride 10.
   expect(m.minutes[ix("A") * n + ix("C")]).toBe(47);
   expect(m.minutes[ix("C") * n + ix("A")]).toBe(255);
+  // The graph the browser plans step-by-step trips on gives the table's time and the lines' signs.
+  const { nodeGraph, tripGraph } = await import("../src/sets/transit");
+  const g = graphOf({ ...feed, trips: feed.trips.map((t) => ({ ...t, trip_headsign: t.route_id === "1" ? "B" : "C, the end" })) });
+  const tg = tripGraph(g, nodeGraph(g));
+  expect(tg.lines).toEqual([["1", "N", "B"], ["2", "N", "C, the end"]]);
+  expect(tg.nodes.length % 3).toBe(0);
+  expect(tg.edges.length % 3).toBe(0);
+  const { planTrip } = await import("../../../apps/web/src/lib/tripPlan");
+  // Stations spread far apart, so walking the whole way never wins.
+  const stations = m.ids.map((id) => [id, id, -74, id === "A" ? 40.7 : id === "B" ? 40.8 : 40.9, ""] as [string, string, number, number, string]);
+  const p = planTrip({ ...tg, stations, walk_m_per_min: 80 } as never, [-74, 40.7], [-74, 40.9]);
+  expect(Math.round(p.minutes)).toBe(47);
+  expect(p.steps.filter((x) => x.kind === "ride").map((x) => (x as { route: string }).route)).toEqual(["1", "2"]);
 });
 
 test("sets:hpdopen: rows from the open violations table, class C first then newest", async () => {

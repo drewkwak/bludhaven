@@ -84,7 +84,8 @@ export function byProvider(rows: InternetRow[]): ProviderRow[] {
 export function internetView(b: BlockInternet): InternetView {
   // One row per brand and technology word (the FCC splits fixed wireless into three codes).
   const merged = new Map<string, InternetRow>();
-  for (const [brand, code, down, up, pct] of b.offers) {
+  for (const [raw, code, down, up, pct] of b.offers) {
+    const brand = brandWord(raw);
     // Some providers file 0/0 (no advertised speed); a row reading "up to 0 Mbps" helps no one.
     if (down <= 0) continue;
     const tech = techWord(code);
@@ -136,16 +137,22 @@ export function asOfWords(d: string | null) {
 }
 
 /** The share of the block's addresses as words a renter reads quickly. */
+/** How much of the block a provider reaches, short enough to sit on one phone line with the speeds. */
 export function shareWords(pct: number) {
-  if (pct >= 95) return "nearly every address on the block";
-  if (pct >= 75) return "most of the block";
-  if (pct >= 50) return "over half the block";
-  return "part of the block";
+  if (pct >= 95) return "whole block";
+  if (pct >= 50) return "most of block";
+  return "part of block";
 }
 
-/** The basics cell: the best internet most of the block can get. */
-export function internetCell(v: InternetView) {
-  if (!v.best) return null;
+/** A provider's brand without its company suffix ("Starry Inc" reads "Starry"). */
+export function brandWord(brand: string) {
+  return brand.replace(/,?\s+(inc\.?|llc|l\.l\.c\.|corp\.?|corporation|co\.?|ltd\.?)$/i, "").trim() || brand;
+}
+
+/** The basics cell: the best internet most of the block can get, or a plain no-data line. */
+export function internetCell(v: InternetView | null) {
+  if (!v || !v.rows.length) return { v: "Not on FCC map", sub: "home internet" };
+  if (!v.best) return { v: "Varies by building", sub: "home internet on this block" };
   return {
     v: `${v.best.tech === "DSL" ? "DSL" : cap(v.best.tech)} · up to ${speed(v.best.down)}`,
     sub: v.near ? "best home internet nearby" : "best home internet on this block",

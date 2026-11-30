@@ -1,0 +1,49 @@
+import { expect, test } from "bun:test";
+import { retryTransient, transient } from "../src/publish/store";
+
+const noWait = async () => {};
+
+test("R2's rate-limit error is retried and the write then succeeds", async () => {
+  let calls = 0;
+  const out = await retryTransient(
+    async () => {
+      if (++calls < 3)
+        throw Object.assign(new Error("Reduce your concurrent request rate for the same object."), {
+          code: "ServiceUnavailable",
+        });
+      return "ok";
+    },
+    "pub/manifest.json",
+    [1, 1, 1],
+    noWait,
+  );
+  expect(out).toBe("ok");
+  expect(calls).toBe(3);
+});
+
+test("a permanent error is thrown at once", async () => {
+  let calls = 0;
+  const p = retryTransient(
+    async () => {
+      calls++;
+      throw Object.assign(new Error("Access Denied"), { code: "AccessDenied" });
+    },
+    "k",
+    [1, 1],
+    noWait,
+  );
+  let msg = "";
+  try {
+    await p;
+  } catch (e) {
+    msg = (e as Error).message;
+  }
+  expect(msg).toBe("Access Denied");
+  expect(calls).toBe(1);
+});
+
+test("transient tells rate limits and dropped connections from other errors", () => {
+  expect(transient({ code: "SlowDown" })).toBe(true);
+  expect(transient(new Error("The socket connection was closed unexpectedly"))).toBe(true);
+  expect(transient({ code: "NoSuchBucket" })).toBe(false);
+});

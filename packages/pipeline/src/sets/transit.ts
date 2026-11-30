@@ -69,10 +69,25 @@ export function graphOf(feed: Feed) {
   const parent = new Map(feed.stops.map((s) => [s.stop_id!, s.parent_station || s.stop_id!]));
   const stations = feed.stops.filter((s) => !s.parent_station && (s.location_type === "1" || !feed.stops.some((c) => c.parent_station === s.stop_id)));
   const weekday = new Set(feed.calendar.filter((c) => c.monday === "1").map((c) => c.service_id!));
-  const tripLine = new Map(feed.trips.filter((t) => weekday.has(t.service_id!)).map((t) => [t.trip_id!, `${t.route_id}|${t.direction_id}`]));
+  const wk = feed.trips.filter((t) => weekday.has(t.service_id!));
+  const tripLine = new Map(wk.map((t) => [t.trip_id!, `${t.route_id}|${t.direction_id}`]));
+  // Where each line runs to, as its trains are signed ("8 Av"): the commonest headsign.
+  const signs = new Map<string, Map<string, number>>();
+  for (const t of wk) {
+    const k = `${t.route_id}|${t.direction_id}`;
+    const m = signs.get(k) ?? signs.set(k, new Map()).get(k)!;
+    if (t.trip_headsign) m.set(t.trip_headsign, (m.get(t.trip_headsign) ?? 0) + 1);
+  }
+  const plat = new Map<string, Map<string, number>>(); // line -> platform suffix (N or S) counts
   const byTrip = new Map<string, { stop: string; dep: number; arr: number; seq: number }[]>();
   for (const st of feed.stopTimes) {
     if (!tripLine.has(st.trip_id!)) continue;
+    const suf = /([NS])$/.exec(st.stop_id!)?.[1];
+    if (suf) {
+      const k = tripLine.get(st.trip_id!)!;
+      const m = plat.get(k) ?? plat.set(k, new Map()).get(k)!;
+      m.set(suf, (m.get(suf) ?? 0) + 1);
+    }
     (byTrip.get(st.trip_id!) ?? byTrip.set(st.trip_id!, []).get(st.trip_id!)!).push({ stop: parent.get(st.stop_id!) ?? st.stop_id!, dep: secs(st.departure_time!), arr: secs(st.arrival_time!), seq: Number(st.stop_sequence) });
   }
   const runs = new Map<string, number[]>(); // line|from|to -> seconds
@@ -98,7 +113,9 @@ export function graphOf(feed: Feed) {
   });
   const wait = new Map([...deps].map(([k, n]) => [k, Math.min(MAX_WAIT_S, (WINDOW[1] - WINDOW[0]) / n / 2)]));
   const transfers = feed.transfers.map((t) => ({ from: parent.get(t.from_stop_id!) ?? t.from_stop_id!, to: parent.get(t.to_stop_id!) ?? t.to_stop_id!, s: Number(t.min_transfer_time) || 180 }));
-  return { stations, ride, wait, transfers };
+  const top = (m: Map<string, number> | undefined) => (m ? [...m].sort((a, b) => b[1] - a[1])[0]?.[0] : undefined) ?? "";
+  const lines = new Map([...tripLine.values()].map((k) => [k, { toward: top(signs.get(k)), dir: top(plat.get(k)) }]));
+  return { stations, ride, wait, transfers, lines };
 }
 
 /**
@@ -107,7 +124,7 @@ export function graphOf(feed: Feed) {
  * line costs half its headway; riding costs the run time; alighting is free; changing at a station costs
  * its transfer time, then boarding again.
  */
-export function travelMatrix(g: ReturnType<typeof graphOf>) {
+export function nodeGraph(g: ReturnType<typeof graphOf>) {
   const ids = g.stations.map((s) => s.stop_id!);
   const at = new Map(ids.map((id, i) => [id, i]));
   const n = ids.length;
@@ -138,6 +155,31 @@ export function travelMatrix(g: ReturnType<typeof graphOf>) {
   for (const [a, b] of FERRY) if (at.has(a) && at.has(b))
     for (const [x, y] of [[a, b], [b, a]] as const) for (const side of ["A", "B"]) edge(node(`${side}|${x}`), node(`A|${y}`), FERRY_S);
 
+  return { ids, at, n, nodes, node, adj };
+}
+
+/**
+ * The node graph as a trip planner reads it in the browser: each node's kind (0 boarding side, 1
+ * arrival side, 2 on a line), station index and line index, and the edges in seconds. A path through
+ * it is the trip: walk to a boarding side, ride, alight, change, ride, walk.
+ */
+export function tripGraph(g: ReturnType<typeof graphOf>, ng: ReturnType<typeof nodeGraph>) {
+  const lineIds = [...new Set([...ng.nodes.keys()].filter((k) => k.startsWith("L|")).map((k) => k.split("|").slice(1, 3).join("|")))].sort();
+  const lineAt = new Map(lineIds.map((l, i) => [l, i]));
+  const nodes: number[] = [];
+  for (const k of ng.nodes.keys()) {
+    const p = k.split("|");
+    if (p[0] === "L") nodes.push(2, ng.at.get(p[3]!)!, lineAt.get(`${p[1]}|${p[2]}`)!);
+    else nodes.push(p[0] === "B" ? 0 : 1, ng.at.get(p[1]!)!, -1);
+  }
+  const edges: number[] = [];
+  ng.adj.forEach((out, a) => { for (const [b, w] of out ?? []) edges.push(a, b, Math.round(w)); });
+  const lines = lineIds.map((l) => { const [route, dir] = l.split("|") as [string, string]; const m = g.lines.get(l); return [route, m?.dir || (dir === "0" ? "N" : "S"), m?.toward ?? ""]; });
+  return { lines, nodes, edges };
+}
+
+export function travelMatrix(g: ReturnType<typeof graphOf>, ng = nodeGraph(g)) {
+  const { ids, n, nodes, node, adj } = ng;
   const out = new Uint8Array(n * n).fill(NO_PATH);
   const N = nodes.size;
   const dist = new Float64Array(N);
@@ -213,7 +255,8 @@ async function readFeed(): Promise<{ feed: Feed; stamp: string; file: string }> 
 export async function buildTransit() {
   const { feed, stamp, file } = await readFeed();
   const g = graphOf(feed);
-  const { ids, minutes } = travelMatrix(g);
+  const ng = nodeGraph(g);
+  const { ids, minutes } = travelMatrix(g, ng);
   const routesAt = new Map<string, Set<string>>();
   for (const r of g.ride) for (const s of [r.from, r.to]) (routesAt.get(s) ?? routesAt.set(s, new Set()).get(s)!).add(r.line.split("|")[0]!);
   const byId = new Map(g.stations.map((s) => [s.stop_id!, s]));
@@ -233,6 +276,11 @@ export async function buildTransit() {
   const store = openStore();
   const rel = `transit/${hash8(body)}/matrix.json`;
   if (!(await store.exists(PUB + rel))) await store.put(PUB + rel, body, "application/json");
+  // The graph behind the table, for step-by-step trips: the stations as in the table, lines as
+  // [route, platform N|S, headsign], nodes as [kind, station, line] triples in matrix station order, edges as [from, to, seconds].
+  const graph = JSON.stringify({ v: 1, feed: stamp, walk_m_per_min: WALK_M_PER_MIN, stations: file_.stations, ...tripGraph(g, ng) });
+  const relG = `transit/${hash8(graph)}/graph.json`;
+  if (!(await store.exists(PUB + relG))) await store.put(PUB + relG, graph, "application/json");
   const v = await publishDataset(store, {
     dataset: "transit",
     refreshed_at: new Date().toISOString(),
@@ -242,7 +290,7 @@ export async function buildTransit() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { matrix: rel },
+    files: { matrix: rel, graph: relG },
     headline: { stations: ids.length, pairs_reachable: reach },
     changes: { kind: "publish", summary: `Weekday morning subway times between all ${ids.length} stations` },
   });

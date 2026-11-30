@@ -621,16 +621,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             // A place known by its name ("dog parks near Stuyvesant Town"): its neighborhood, framed on the
             // map, so an answer Ask can't write (the daily limit, a subject the data lacks) still lands
             // somewhere, with the closest question about that neighborhood to click (QA-249).
-            const tail = !area(asked) && places ? trailingPlace(q) : undefined;
-            const index = tail ? await names.loadNames(boot).catch(() => undefined) : undefined;
-            const lead = index && tail ? names.findLeading(tail.name, index) : undefined;
+            // Named at the end, mid-sentence ("meeting a friend at Grand Central tonight, …"), or as the
+            // whole question ("Brooklyn Bridge"). A name that holds the area's ("Brooklyn Bridge" holds
+            // "Brooklyn") is the place meant, not the area (QA-275).
+            const tail = places ? trailingPlace(q) : undefined;
+            const index = places ? await names.loadNames(boot).catch(() => undefined) : undefined;
+            const whole = q.replace(/[?.!\s]+$/, "");
+            const found = index ? (tail ? names.findLeading(tail.name, index) : undefined) ?? names.namedPlaceOf(q, index) ?? (whole.split(/\s+/).length <= 4 ? names.findLeading(whole, index) : undefined) : undefined;
+            const hoodName = area(asked)?.toLowerCase();
+            const lead = found && (!hoodName || (found.name.length > hoodName.length && found.name.toLowerCase().includes(hoodName))) ? found : undefined;
             const tract = lead && places ? await names.tractOfName(lead.place, boot, places).catch(() => undefined) : undefined;
             const hoodId = tract ? places?.tract[tract]?.[1] : undefined;
             const hood = hoodId ? places?.nta[hoodId] : undefined;
             if (ctl.signal.aborted) return;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
-            const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            const place = (lead ? undefined : area(asked)) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
             // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
             const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
@@ -684,7 +690,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // would come back as the answer already on screen: the models answer it with those words.
         // The built-in answer stays on screen meanwhile, and stays if they can't (the daily limit).
         const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
-        if (same) {
+        // A year, an hour or "is that normal" the built-in answer already speaks to (it names its
+        // year, says crime has no by-hour figure, and sets the place against the typical one) stays
+        // with that answer, so the models can't swap in a view about something else.
+        const turn = same ? (await import("../../lib/followup")).turnOf(q.slice(q.lastIndexOf(", ") + 2))?.kind : undefined;
+        if (same && turn !== "time" && turn !== "hour" && turn !== "normal") {
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
@@ -810,7 +820,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, where, paint?.title]);
 
-  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
   // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
   const noLanes = !!(paint || search.simple || camOnly || liveOnly || aspOnly || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
@@ -1018,7 +1028,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             second lines both up in its neighborhood, block by block (ADR 0028). */}
         {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
           <Suspense fallback={null}>
-            <AddMeasure current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
               place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
               nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
           </Suspense>
