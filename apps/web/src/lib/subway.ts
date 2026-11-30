@@ -1,6 +1,6 @@
 // What the subway is like from one address (the subway set): the station a person would use, the
 // trains running past above ground, the station's elevator, what delays on its lines cost a year,
-// crowding, late nights and weekend work. Pure, so the building page, the home report and the
+// crowding and late nights. Pure, so the building page, the home report and the
 // tests share it. The pipeline's packages/pipeline/src/sets/subway.ts writes the file.
 
 export interface ElevatorStat {
@@ -41,12 +41,10 @@ export interface SubwayIndex {
     elevators: string;
     delays: string;
     ridership: [string, string];
-    alerts: [string, string];
   };
   commute_trips_per_year: number;
   complexes: Record<string, SubwayComplex>;
   lines: Record<string, LineDelay>;
-  weekends: { of: number; routes: Record<string, number> };
   track: { cell_m: number; cells: TrackCell[] };
   totals?: { elevatorAvail?: number };
 }
@@ -73,8 +71,6 @@ export interface SubwayFacts {
   lateAlt: { id: string; c: SubwayComplex; m: number } | null;
   /** The home station's routes with delay figures, worst first, and every route's hours for ranking. */
   delays: { route: string; d: LineDelay; rank: number; of: number }[];
-  /** Weekends with planned work on the home station's routes, most first. */
-  weekends: { route: string; n: number; of: number }[];
   /** The home station's place among all stations by weekday entries (1 = busiest), and its busiest weekday hour. */
   crowd: { rank: number; of: number; day: number; peakHour: number; peak: number; busiest: number } | null;
   /** System-wide elevator availability, for comparison. */
@@ -142,11 +138,6 @@ export function subwayFacts(
     .filter((x): x is NonNullable<typeof x> => x != null)
     .sort((a, b) => b.d.hours - a.d.hours);
 
-  const weekends = routes(home.c.r)
-    .map((route) => ({ route, n: ix.weekends.routes[route] ?? 0, of: ix.weekends.of }))
-    .filter((w) => w.of > 0)
-    .sort((a, b) => b.n - a.n);
-
   let crowd: SubwayFacts["crowd"] = null;
   if (home.c.day != null && home.c.h) {
     const days = Object.values(ix.complexes)
@@ -165,7 +156,6 @@ export function subwayFacts(
     stepFree,
     lateAlt,
     delays,
-    weekends,
     crowd,
     elevatorAvail: ix.totals?.elevatorAvail ?? null,
     asOf: ix.as_of,

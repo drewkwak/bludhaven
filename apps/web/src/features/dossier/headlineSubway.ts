@@ -1,7 +1,7 @@
 // The home report's subway headlines (server only, imported by headlines.ts): from the subway set's
 // facts for one address, the few that would surprise someone about to live there. Each fires only
 // past a threshold (trains in the open next door, no elevator, a line's delays in the worst third,
-// no late-night trains, weekend work most weekends, one of the busiest or quietest stations).
+// no late-night trains, one of the busiest or quietest stations).
 import { count } from "@bludhaven/schema/format";
 import { hourName, routeLabel, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import type { Headline } from "./headlines";
@@ -125,21 +125,6 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       href,
       go: "See the stations near here",
       score: 48,
-    });
-  }
-
-  // Weekend work on the line hit hardest.
-  const w = f.weekends[0];
-  if (w && w.of >= 40 && w.n / w.of >= 0.6) {
-    out.push({
-      key: "subway-weekends",
-      tone: "worse",
-      tag: "weekends",
-      title: `Planned work changed the ${routeLabel(w.route)} on ${count(w.n)} of ${count(w.of)} weekends.`,
-      body: `Reroutes, skipped stops or shuttle buses, by the MTA's service alerts for the year to ${monthYear(f.asOf.alerts[1])}.`,
-      href,
-      go: "See weekend work by line",
-      score: 44,
     });
   }
 
