@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Share } from "../findings/Share";
 import type { Cut, EventStudy, Study } from "./data.server";
+import { MythPage } from "./MythPage";
 import { SeasonPage } from "./SeasonPage";
 import { FloodPage } from "./FloodPage";
 import { s, Top } from "./ui";
@@ -148,6 +149,7 @@ export function StudyPage({ st }: { st: Study | null }) {
   }
   if (st.kind === "season") return <SeasonPage st={st} />;
   if (st.kind === "flood") return <FloodPage st={st} />;
+  if (st.kind === "myth") return <MythPage st={st} />;
   const top = Math.max(...st.categories.map((c) => c.sold));
   return (
     <div {...stylex.props(s.page)}>

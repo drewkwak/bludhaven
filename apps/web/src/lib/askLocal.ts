@@ -2,6 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
+import { lineAsked } from "./subwayLine";
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
@@ -14,6 +15,7 @@ import type { Category } from "./eventFrame";
 import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
+import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 
@@ -77,9 +79,36 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
     : /stabiliz|regulated/.test(s) ? "stabilized"
     : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
     : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
-    : "";
+    : "home-report";
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
+
+/** A building this many times the floors of the next one with the same address is the one meant. */
+const LANDMARK_RATIO = 3;
+const LANDMARK_FLOORS = 10;
+/** Of one address in several boroughs, the lot that towers over the rest, if one does. */
+async function landmarkOf(boot: Boot, labels: string[], signal: AbortSignal): Promise<string | undefined> {
+  const m = await loadManifest(boot.root, boot.datasets, "buildings");
+  if (!m?.files?.lots) return undefined;
+  const lots = await Promise.all(labels.map(async (l) => {
+    const bbl = await bblOfAddress(boot, l, signal).catch(() => undefined);
+    const block = bbl ? await pubJson<BlockFile>(`${m.files!.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
+    return bbl ? { bbl, floors: block?.lots[bbl]?.f ?? 0 } : undefined;
+  }));
+  const known = lots.filter((x): x is { bbl: string; floors: number } => !!x).sort((a, b) => b.floors - a.floors);
+  const [top, next] = known;
+  return top && top.floors >= LANDMARK_FLOORS && (!next || top.floors >= LANDMARK_RATIO * Math.max(1, next.floors)) && known.length === labels.length ? top.bbl : undefined;
+}
+
+/** "Who owns 1 Stuyvesant Oval", "what did this building last sell for": a fact about the lot, answered in a sentence. */
+export function lotFactAsked(q: string): "owner" | "sale" | undefined {
+  const s = q.toLowerCase();
+  if (/\b(violations?|complaints?|evict\w*|network|other buildings|what else)\b/.test(s)) return undefined;
+  if (/\bwho (?:owns|is the owner|is the landlord|is my landlord|runs|manages)\b|\b(?:owner|landlord) of\b|\bowned by\b/.test(s)) return "owner";
+  if (/\b(?:last )?(?:sold|sell|sale price)\b|\bsell for\b|\bwhat did (?:it|this|the) .{0,30}(?:sell|go) for\b/.test(s)) return "sale";
+  return undefined;
+}
+export const lotFactQuery = (bbl: string, kind: "owner" | "sale"): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: kind }] });
 
 /** "How much sun does 350 5th Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
 export const sunQuestion = (q: string) =>
@@ -118,15 +147,35 @@ export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
 export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: "night" }] });
 /** A neighborhood or tract named in a night-noise question; a building's comes through the lot plan. */
-export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus">): Promise<Query | undefined> {
+/**
+ * The places on screen: the one selected, or else the places the answer on screen is about
+ * ("Where: Bushwick" after a Bushwick answer, QA-127), when they are neighborhoods or tracts.
+ */
+export function placesHere(s: Pick<ViewSearch, "sel" | "focus" | "query">): EntityRef[] {
+  const one = profileEntity(s);
+  if (one) return [one];
+  // A place split in parts ("nta:BK0401+BK0402", Bushwick's West and East), selected or in focus.
+  const parts = (v?: string) => {
+    const m = v && /^(tract|nta):([A-Za-z0-9]{1,16}(?:\+[A-Za-z0-9]{1,16}){1,3})$/.exec(v);
+    return m ? m[2]!.split("+").map((id): EntityRef => ({ kind: m[1] as "tract" | "nta", id })) : [];
+  };
+  // Or two to four parts selected together ("sel=nta:BK0401,nta:BK0402" after a Bushwick answer).
+  const each = s.sel.map((v) => /^(tract|nta):([A-Za-z0-9]{1,16})$/.exec(v));
+  if (s.sel.length > 1 && s.sel.length <= 4 && each.every((m) => m && m[1] === each[0]![1])) return each.map((m): EntityRef => ({ kind: m![1] as "tract" | "nta", id: m![2]! }));
+  if (s.sel.length || s.focus) return s.sel.length === 1 ? parts(s.sel[0]) : !s.sel.length ? parts(s.focus) : [];
+  const es = s.query?.entities ?? [];
+  const kind = es[0]?.kind;
+  return es.length && es.length <= 4 && (kind === "nta" || kind === "tract") && es.every((e) => e.kind === kind) ? es : [];
+}
+export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus" | "query">): Promise<Query | undefined> {
   if (!nightNoiseQuestion(q)) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   if (p.place && (p.place.kind === "nta" || p.place.kind === "tract")) return nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id })));
   // "Is my street noisy at night?" with a neighborhood or tract on screen: that place (QA-127).
-  const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? profileEntity(search) : undefined;
-  return here && (here.kind === "nta" || here.kind === "tract") ? nightNoiseQuery([here]) : undefined;
+  const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? placesHere(search).filter((e) => e.kind === "nta" || e.kind === "tract") : [];
+  return here.length ? nightNoiseQuery(here) : undefined;
 }
 /** "Is my street noisy at night?": a street or block is a place for night noise, not a building to name (QA-127). */
 export const asksStreetNoise = (q: string) => nightNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
@@ -301,9 +350,11 @@ export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
  */
 export function affordableQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of|where)\b/.test(s)) return undefined;
+  // A place to rent ("cheap 2 bedroom near the L train", QA-129) asks the same as "cheap neighborhoods".
+  const line = lineAsked(q);
+  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !(line || /\b(neighbou?rhoods?|areas?|places?|parts? of|where|apartments?|apts?|studios?|bedrooms?|\d ?br|\d ?beds?|rentals?)\b/.test(s))) return undefined;
   // A ranking by crime or distance, or "still affordable" (each row's recent change answers "still").
-  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  if (!(line || /\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s)) || /\b(this|my|our)\b/.test(s)) return undefined;
   // A named borough is the answer's place (QA-89), so the map frames it and the Where chip names it.
   const boro = Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`).test(s))?.[1];
   return { op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };
@@ -469,13 +520,15 @@ export const NEED = "ask";
 export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: NEED, cat: need }] });
 
 /** Before any route: a question about "this building" or "my neighborhood" with nothing on screen to read. */
-export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; building?: string }): Need | undefined {
+export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; building?: string }): Need | undefined {
   if (c.building || addressesIn(q).length || namedBuilding(q)) return undefined;
   if (asksLotHere(q) && !asksStreetNoise(q)) return "building";
   // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
-  if ((asksPlaceHere(q) || asksStreetNoise(q)) && !profileEntity(c.search)) return "place";
+  // Night noise reads the places the answer on screen is about too ("my street" after Bushwick, QA-127).
+  if (nightNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
+  if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
   return undefined;
 }
 
@@ -516,7 +569,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
   if (!cats.length) return undefined;
   return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
 }
-export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
+export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
@@ -637,12 +690,19 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   const gone = missingNeed(q, c.boot.root.datasets);
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  let picked: string | undefined;
   // One address, no borough or ZIP, and that number on that street in two boroughs: ask which (QA-85).
   if ("addresses" in plan && plan.addresses.length === 1 && !PLACE_HINT.test(q)) {
     const boros = await boroughsOfAddress(plan.addresses[0]!, c.signal).catch(() => []);
-    if (boros.length > 1) return { kind: "query", query: needQuery("which") };
+    // One of them a landmark ("350 5th Ave" is the Empire State Building, not the Brooklyn one): that
+    // one, by its size, rather than asking (QA, Nov 30). Two ordinary buildings still ask.
+    if (boros.length > 1) {
+      const one = await landmarkOf(c.boot, boros, c.signal).catch(() => undefined);
+      if (!one) return { kind: "query", query: needQuery("which") };
+      picked = one;
+    }
   }
-  const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
+  const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
@@ -658,6 +718,9 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     return { kind: "href", href: sunHref(bbls[0]!, asked) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   if (bbls.length === 1 && subwayQuestion(q) && c.boot.root.datasets.lotfacts) return { kind: "query", query: subwayQuery(bbls[0]!) };
+  // "Who owns it", "what did it last sell for": the answer as a sentence, not the page to search (features/place/LotFact).
+  const fact = bbls.length === 1 ? lotFactAsked(q) : undefined;
+  if (fact) return { kind: "query", query: lotFactQuery(bbls[0]!, fact) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   // The addresses as asked go along, so each page names the home by them, not only by the lot's address.
   const n = asked;

@@ -99,6 +99,11 @@ function Podium({ d, onHover, onPick }: { d: PodiumData; onHover: (id: string | 
           </li>
         ))}
       </ol>
+      {d.apart?.length && d.per ? (
+        <p {...stylex.props(s.note)}>
+          Set apart: {d.apart.map((x) => `${x.name} (${fmt("rate", x.value)} per 1,000 ${d.per!.of}, ${count(x.n)} in all)`).join("; ")}. Its rate is more than five times any other place's, which points to repeat reports from one spot rather than a wider problem.
+        </p>
+      ) : null}
       {d.capped ? <p {...stylex.props(s.note)}>{count(d.capped)} are tied at the Census cap of {fmt(d.unit, d.rows[0]!.value)}+: the survey says only that their median is at least that, so these three are not ahead of the rest.</p> : null}
       <p {...stylex.props(s.note)}>{d.per ? `Per 1,000 ${d.per.of} (ACS), so big places don't lead by size alone; places with too few ${d.per.of} to carry a rate are left out. ` : ""}{d.more ? `And ${count(d.more)} more, all outlined on the map.` : "Outlined on the map."} Hover a row to find it there.</p>
     </div>

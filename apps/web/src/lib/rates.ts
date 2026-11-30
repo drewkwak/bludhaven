@@ -51,3 +51,24 @@ export async function loadAcs(boot: Boot): Promise<AcsSet | null> {
   const m = await loadManifest(boot.root, boot.datasets, "acs");
   return m?.files?.set ? pubJson<AcsSet>(m.files.set) : null;
 }
+
+/** How many times the next place's rate a place must reach to be set apart from a rank. */
+export const APART_RATIO = 5;
+
+/**
+ * Places whose rate dwarfs every other's: a rate more than APART_RATIO times the next-highest place's,
+ * on at least a few hundred records. One tract with 124,000 noise complaints, 85% of its 311, is
+ * repeat reports at one spot (a pile-up the quality step missed), not the loudest part of the city;
+ * ranked first, it would hide the real top. They are named beside the rank instead. At most three.
+ */
+export function setApart<T extends { id: string; v: number; n: number }>(rows: readonly T[]): { kept: T[]; apart: T[] } {
+  const sorted = [...rows].sort((a, b) => b.v - a.v);
+  const apart: T[] = [];
+  while (apart.length < 3 && sorted.length > 2) {
+    const [a, b] = sorted as [T, T];
+    if (!(b.v > 0) || a.v <= APART_RATIO * b.v || a.n < 300) break;
+    apart.push(sorted.shift()!);
+  }
+  const out = new Set(apart.map((x) => x.id));
+  return { kept: rows.filter((x) => !out.has(x.id)), apart };
+}

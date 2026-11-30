@@ -2,6 +2,7 @@
 // numbers. Static data, no fetch. A study stays noindex and unlinked until it is approved
 // (`approved: true`), so a draft can be reviewed on staging by its link alone.
 
+import { MYTH_STUDIES, type MythStudy } from "./myth.server";
 import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
 import { FLOOD_STUDIES, type FloodStudy } from "./flood.server";
 
@@ -44,8 +45,8 @@ export type EventStudy = {
   date: string;
 };
 
-export type Study = EventStudy | SeasonStudy | FloodStudy;
-export type { SeasonStudy, FloodStudy };
+export type Study = EventStudy | SeasonStudy | MythStudy | FloodStudy;
+export type { MythStudy, SeasonStudy, FloodStudy };
 
 const EVENT_STUDIES: EventStudy[] = [
   {
@@ -165,7 +166,7 @@ const EVENT_STUDIES: EventStudy[] = [
   },
 ];
 
-export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...FLOOD_STUDIES];
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...MYTH_STUDIES, ...FLOOD_STUDIES];
 
 export const studyOf = (slug: string) => STUDIES.find((s) => s.slug === slug) ?? null;
 export const studyPath = (slug: string) => `/s/${slug}`;

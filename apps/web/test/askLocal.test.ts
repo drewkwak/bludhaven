@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addressesIn, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
+import { addressesIn, lotFactAsked, lotHref, lotPlan, environmentQuery, intersectionQuery, lotQuery, precinctQuery, responseQuery, safetyQuery, thisLandlordMeasure } from "../src/lib/askLocal";
 import { multiRanked } from "../src/lib/profileRef";
 
 describe("building questions without a model", () => {
@@ -41,7 +41,7 @@ describe("lotHref", () => {
     expect(lotHref("Who owns this building, and what else do they own?", "3018350041", home)).toBe("/b/3018350041#network");
     expect(lotHref("What did this building last sell for?", "3018350041", home)).toBe("/b/3018350041#sales");
     expect(lotHref("Are there bedbug reports at this address?", "3018350041", home)).toBe("/b/3018350041#strip");
-    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
+    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041#home-report");
   });
   test("opens the home view for what is around the building", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(`${home}&at=flood`);
@@ -149,5 +149,17 @@ describe("nearest subway", () => {
     expect(subwayQuestion("closest train station to this building")).toBe(true);
     expect(subwayQuestion("subway ridership by station")).toBe(false);
     expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
+  });
+});
+
+describe("a fact about a lot, answered in a sentence", () => {
+  test("who owns it, and its last sale", () => {
+    expect(lotFactAsked("who owns 1 Stuyvesant Oval")).toBe("owner");
+    expect(lotFactAsked("Who is the landlord of this building?")).toBe("owner");
+    expect(lotFactAsked("What did this building last sell for?")).toBe("sale");
+    expect(lotFactAsked("when was it last sold")).toBe("sale");
+    // The network or the owner's record is a different question.
+    expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
+    expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
   });
 });

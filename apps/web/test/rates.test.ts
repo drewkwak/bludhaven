@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AcsSet } from "@bludhaven/schema";
-import { perFor, ratesPer } from "../src/lib/rates";
+import { perFor, ratesPer, setApart } from "../src/lib/rates";
 
 const acs = {
   fields: ["population", "housing_units"], tract: { a: [2000, 50, 800, 20], b: [100, 10, 40, 5], c: [10000, 90, 4000, 40] }, nta: {}, zip: {},
@@ -26,4 +26,17 @@ test("a small place's burst ranks below a full-size place's larger count", async
   // Places all at one rate keep it.
   const flat = shrunkRates([{ n: 50, den: 1000 }, { n: 50, den: 1000 }, { n: 50, den: 1000 }]);
   expect(flat[0]).toBeCloseTo(50);
+});
+
+describe("setApart", () => {
+  const row = (id: string, v: number, n: number) => ({ id, v, n });
+  test("a rate more than five times the next is set apart", () => {
+    const { kept, apart } = setApart([row("b", 40, 900), row("pile", 26748, 127544), row("c", 30, 500), row("d", 20, 400)]);
+    expect(apart.map((x) => x.id)).toEqual(["pile"]);
+    expect(kept.map((x) => x.id)).toEqual(["b", "c", "d"]);
+  });
+  test("a close leader, or a small count, stays ranked", () => {
+    expect(setApart([row("a", 90, 900), row("b", 40, 900), row("c", 30, 900)]).apart).toEqual([]);
+    expect(setApart([row("a", 900, 40), row("b", 40, 900), row("c", 30, 900)]).apart).toEqual([]);
+  });
 });

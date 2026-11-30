@@ -202,6 +202,11 @@ jobs:
         # One Overpass query for OpenStreetMap's ALPR cameras; publishes only when they changed.
         if: ${{ !cancelled() }}
         run: bun pipeline sets:alpr
+      - name: Building status
+        # Energy grades, landmarks, vacate orders, sheds, facades, boilers, elevators, lead lines
+        # (sets/lotstatus.ts). Weekly: the step skips itself when the last build is under 7 days old.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:lotstatus
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |

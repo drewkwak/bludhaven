@@ -70,6 +70,10 @@ export function resolvePlace(cat: AskCatalog, phrase: string) {
   return p && p.kind !== "address" ? p : undefined;
 }
 
+/** A ranking asked of one tract ranks the tracts of its neighborhood: that neighborhood's id. */
+export const rankNeighborhood = (cat: AskCatalog, spec: Pick<AskSpec, "rank">, place?: { kind: string; id: string }) =>
+  spec.rank && place?.kind === "tract" ? cat.places.tract[place.id]?.[1] : undefined;
+
 const RENT_Q = /\b(rents?|rental|rented|renting|expensive|cheap\w*|pricey|priciest)\b/i;
 const SALE_Q = /\b(sales?|sold|sell|buy|bought|purchase|condos?|co-?ops?|home prices?|property values?|assess\w*|valuations?)\b/i;
 const CHANGE_Q = /\b(rose|rise|risen|rising|grew|grow|growing|fell|fall|falling|drop\w*|chang\w*|increas\w*|decreas\w*|since|over time|trend\w*)\b/i;
@@ -124,7 +128,11 @@ export function compile(cat: AskCatalog, spec0: AskSpec, q: string): Compiled {
   const raw: Record<string, unknown> = { q: q.slice(0, 200) };
   const place = spec.place ? resolvePlace(cat, spec.place) : undefined;
   if (spec.place && !place) return { ok: false, error: `no NYC place matches "${spec.place}"; use resolve_place` };
-  if (place?.kind === "nta" || place?.kind === "borough") raw.focus = `${place.kind}:${place.id}`;
+  // A ranking can't be inside one tract ("highest noise complaints here" on a tract): it ranks the
+  // tracts of that tract's neighborhood, which the headline then names.
+  const nta = rankNeighborhood(cat, spec, place);
+  if (nta) raw.focus = `nta:${nta}`;
+  else if (place?.kind === "nta" || place?.kind === "borough") raw.focus = `${place.kind}:${place.id}`;
   else if (place?.kind === "tract") raw.sel = `tract:${place.id}`;
   // Places side by side: the same as shift-clicking them, so the dossier splits into columns.
   let compared: NonNullable<ReturnType<typeof resolvePlace>>[] = [];

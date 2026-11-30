@@ -9,6 +9,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -321,8 +322,9 @@ export function Skyline({
             <p {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</p>
             <p {...stylex.props(s.readS)}>
               {data.lens.money
-                ? `Median rent a month, across ${data.columns.length} ZIP codes. Highest:`
-                : `${data.lens.noun[0]!.toUpperCase()}${data.lens.noun.slice(1)} in ${data.columns.length} ZIP codes. Most:`}
+                ? `Median rent a month, across ${data.columns.length} ZIP codes.`
+                : `${data.lens.noun[0]!.toUpperCase()}${data.lens.noun.slice(1)} in ${data.columns.length} ZIP codes.`}
+              <span {...stylex.props(s.wide)}>{data.lens.money ? " Highest:" : " Most:"}</span>
             </p>
             <ol {...stylex.props(s.list)}>
               {data.columns.slice(0, ROWS).map((c) => (
@@ -519,7 +521,7 @@ const s = stylex.create({
     zIndex: 2,
     display: "grid",
     rowGap: space.s2,
-    maxWidth: "min(30rem, 60%)",
+    maxWidth: { default: "min(30rem, 60%)", [media.narrow]: `calc(100% - 2 * ${space.s5} - 2 * ${space.s6})` },
     cursor: "default",
   },
   lenses: {
@@ -550,11 +552,13 @@ const s = stylex.create({
     textTransform: "uppercase",
     color: color.fg3,
   },
+  // On a laptop the stage is narrow and the switcher wraps: the card moves down under it, so it
+  // never covers a word of the switcher or its caption (QA-135).
   read: {
     position: "absolute",
-    right: space.s8,
-    top: space.s8,
-    width: "18.5rem",
+    right: { default: space.s8, [media.narrow]: space.s5 },
+    top: { default: space.s8, [media.narrow]: "7.5rem" },
+    width: { default: "18.5rem", [media.narrow]: "16rem" },
     zIndex: 2,
     paddingBlock: space.s3,
     paddingInline: space.s4,
@@ -580,7 +584,10 @@ const s = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   readS: { margin: 0, fontSize: t.sm, color: color.fg3 },
+  wide: { display: { default: null, [media.narrow]: "none" } },
+  // On a laptop the card is the total alone: the list would cover the city (hovering a place still names it).
   list: {
+    display: { default: null, [media.narrow]: "none" },
     listStyle: "none",
     margin: 0,
     marginTop: space.s3,

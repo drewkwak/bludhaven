@@ -38,7 +38,7 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
   lotfacts: {
     id: "lotfacts", name: "School zones, transit, parks and flood risk by lot", source: "NYC Department of Education, MTA, NYC Parks, FEMA, NYC DEP",
     sourceUrl: NYC("cmjf-yawu"), geography: "Tax lots", cadence: "Yearly", licence: OPEN, domain: "education",
-    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios. Straight-line distances and flood zones at the lot's PLUTO point.",
+    notes: "For every tax lot: its zoned elementary, middle and high school for 2024–25 (DOE school zones; some zones are shared or have no zoned school), the nearest subway entrance that admits riders, with its station's daytime routes, and the nearest park and nearest park of 10 acres or more; FEMA's flood zone (1% and 0.2% annual chance) and the city's Stormwater Flood Maps category in four rainfall scenarios; and whether Hurricane Sandy's 2012 surge reached it. Straight-line distances and flood zones at the lot's PLUTO point.",
   },
   schools: {
     id: "schools", name: "Public schools and their quality reports", source: "NYC Department of Education, School Quality Reports",
@@ -100,6 +100,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: "https://data.cityofnewyork.us/d/wvxf-dwi5", geography: "Buildings (BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
     domain: "housing",
     notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
+  },
+  lotstatus: {
+    id: "lotstatus", name: "Building status: energy grade, landmark, vacate orders, sheds, facade, boilers, elevators, lead lines", source: "NYC DOB, HPD, LPC, DOHMH, DEP and the Mayor's Office of Climate and Environmental Justice",
+    sourceUrl: "https://data.cityofnewyork.us/d/xubg-57si", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, DEP's water service line material, J-51 and 421-a tax breaks on DOF's latest roll (both require rent stabilization for rentals while they run; condo units fold into their building's billing lot), and the 2015 street tree census's trees for the lot. A shed is up while DOB shows a shed permit issued and not yet expired. Names of people are never included.",
   },
   businesses: {
     id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",

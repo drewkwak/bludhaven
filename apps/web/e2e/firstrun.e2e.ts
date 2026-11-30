@@ -144,12 +144,12 @@ test("the Sunlight goal opens the building's sunlight on its own, with everythin
   await expect(page.locator("#card")).toBeVisible();
 });
 
-test("an address in the building blank asks for that building's verdict", async ({ page }) => {
+test("an address in the building blank opens that home's report", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByLabel("Address").fill("1 Stuyvesant Oval");
   await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/e=lot%3A1009720001/);
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*#home-report$/);
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {
@@ -178,4 +178,11 @@ test.describe("on a phone", () => {
     await expect(h).toHaveText(/^(Mostly yes|Mixed|Think twice|Hard to say): /, { timeout: 30_000 });
     await expect.poll(async () => (await h.boundingBox())?.y ?? 9999).toBeLessThan(400);
   });
+});
+
+test("a shared link with a map position opens the map there, not the guide", async ({ page }) => {
+  await open(page, "/?z=15.00/40.7318/-73.9772");
+  await expect(page.getByRole("application", { name: /Map of New York City/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Start here" })).toHaveCount(0);
+  await expect(page).toHaveURL(/z=15/);
 });
