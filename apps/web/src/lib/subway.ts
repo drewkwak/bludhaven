@@ -130,10 +130,13 @@ export function subwayFacts(
   const stepFree = home.c.ada === 1 ? null : nearestWhere(ix, p, (c) => c.ada === 1);
   const lateAlt = home.c.late > 0 ? null : nearestWhere(ix, p, (c) => c.late > 0);
 
-  const ranked = Object.entries(ix.lines).sort((a, b) => b[1].hours - a[1].hours);
+  // The J and Z share one row in the MTA's table; rank it once.
+  const ranked = Object.entries(ix.lines)
+    .filter(([r]) => r !== "Z")
+    .sort((a, b) => b[1].hours - a[1].hours);
   const delays = routes(home.c.r)
     .map((route) => {
-      const i = ranked.findIndex(([r]) => r === route);
+      const i = ranked.findIndex(([r]) => r === (route === "Z" ? "J" : route));
       return i < 0 ? null : { route, d: ranked[i]![1], rank: i + 1, of: ranked.length };
     })
     .filter((x): x is NonNullable<typeof x> => x != null)

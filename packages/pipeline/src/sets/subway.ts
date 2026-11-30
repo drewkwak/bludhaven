@@ -296,7 +296,8 @@ export function lineDelays(rows: Row[]): Map<string, LineDelay> {
       att = n(r.additional_train_time),
       o5 = n(r.over_five_mins_perc);
     if (!p || apt == null || att == null) continue;
-    for (const route of routesOfLine(s(r.line))) {
+    // The shuttles run a few stops on a fixed loop; their figures (some below schedule) would only skew the ranking.
+    for (const route of routesOfLine(s(r.line)).filter((x) => !SHUTTLES.has(x))) {
       const a = acc.get(route) ?? acc.set(route, { p: 0, apt: 0, att: 0, o5: 0 }).get(route)!;
       a.p += p;
       a.apt += apt * p;
@@ -311,6 +312,8 @@ export function lineDelays(rows: Row[]): Map<string, LineDelay> {
     ]),
   );
 }
+
+export const SHUTTLES = new Set(["GS", "FS", "H"]);
 
 /** Hours a year a weekday commuter both ways loses to delays on a line: (platform + train extra minutes) x trips / 60. */
 export const hoursLost = (d: LineDelay) => round(((d.apt + d.att) * COMMUTE_TRIPS_PER_YEAR) / 60, 1);
@@ -416,6 +419,7 @@ export interface Totals {
   matchedElevators: number;
   matchedRidership: number;
   lines: number;
+  weekends: number;
 }
 
 /** Problems with a build, empty when every total is near what the MTA publishes. */
@@ -445,7 +449,7 @@ export function checkTotals(t: Totals): string[] {
     `only ${Math.round(t.matchedElevators * 100)}% of elevator stations matched a station`,
   );
   want(t.matchedRidership >= 0.95, `only ${Math.round(t.matchedRidership * 100)}% of ridership rows matched a station`);
-  want(t.lines >= 22, `delays for ${t.lines} routes`);
+  want(t.lines >= 20, `delays for ${t.lines} routes`);
   return bad;
 }
 
@@ -685,7 +689,7 @@ export async function buildSubway() {
   const aFrom = daysBack(aEnd, 364);
   const al = await soql(src.alerts.id, {
     $select: "event_id, alert_id, date, status_label, affected, header, description",
-    $where: `agency = 'NYCT Subway' AND date >= '${aFrom}T00:00:00' AND status_label like '%planned%'`,
+    $where: `agency = 'NYCT Subway' AND date >= '${aFrom}T00:00:00'`,
   });
   const work = weekendWork(al.rows);
 
@@ -701,10 +705,16 @@ export async function buildSubway() {
     matchedElevators: els.size ? elMatched / els.size : 0,
     matchedRidership: crowd.size ? rdMatched / crowd.size : 0,
     lines: delays.size,
+    weekends: work.weekends,
   };
   log(
     `subway totals: ${JSON.stringify(totals)}; weekend work over ${work.weekends} weekends: ${JSON.stringify(Object.fromEntries(work.routes))}`,
   );
+  // Weekend work is left out (not refused) when the alerts table comes back short: it is the stalest source.
+  if (work.weekends < 45 || work.weekends > 53) {
+    log(`subway: weekend work left out, ${work.weekends} weekends in the alerts window (expected about 52)`);
+    work.routes.clear();
+  }
   const bad = checkTotals(totals);
   if (bad.length) throw new Error(`subway: not published, totals are off: ${bad.join("; ")}`);
 

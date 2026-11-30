@@ -155,7 +155,9 @@ describe("subway facts and headlines", () => {
       "About 620 trains pass on a weekday on the 7, 60 of them between 11 pm and 6 am, by the MTA's schedule.",
     );
     expect(by["subway-track"]!.score).toBe(70);
-    expect(by["subway-stairs"]!.title).toBe("Elevated Av, the nearest station, has no elevator.");
+    expect(by["subway-stairs"]!.title).toBe(
+      "Elevated Av, the nearest station, has no elevator; the nearest that does is a 13-minute walk.",
+    );
     expect(by["subway-delays"]!.title).toBe("Delays on the 7 cost a weekday commuter about 30 hours a year.");
     expect(by["subway-late"]!.body).toContain("Step Free St (the 7)");
     expect(by["subway-weekends"]!.title).toBe("Planned work changed the 7 on 40 of 52 weekends.");
@@ -169,6 +171,25 @@ describe("subway facts and headlines", () => {
     expect(h.map((x) => x.key)).toEqual(["subway-delays", "subway-crowd"]);
     expect(h[0]!.tone).toBe("better");
     expect(h[1]!.title).toBe("Big Hub is one of the 20 busiest stations in the city.");
+  });
+  test("an elevator out for weeks is news; a step-free station around the corner keeps stairs quiet", () => {
+    const ix: SubwayIndex = {
+      ...IX,
+      complexes: {
+        ...IX.complexes,
+        "1": { ...IX.complexes["1"]!, ada: 1, el: { n: 3, avail: 0.9, outages: 12, worst: 0.4 } },
+      },
+    };
+    const h = subwayCandidates("4000010001", subwayFacts(ix, [-73.9, 40.75], "1", 120)!);
+    expect(h.find((x) => x.key === "subway-elevator")!.title).toBe(
+      "One of the 3 elevators at Elevated Av was out of service about 219 days in the last year.",
+    );
+    const near: SubwayIndex = { ...IX, complexes: { ...IX.complexes, "2": { ...IX.complexes["2"]!, x: -73.899 } } };
+    expect(
+      subwayCandidates("4000010001", subwayFacts(near, [-73.9, 40.75], "1", 120)!).some(
+        (x) => x.key === "subway-stairs",
+      ),
+    ).toBe(false);
   });
   test("subway headlines join the home report's pool", () => {
     const lot = {

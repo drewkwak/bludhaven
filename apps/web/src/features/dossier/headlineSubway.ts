@@ -24,6 +24,10 @@ const monthYear = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.sl
 const tens = (v: number) => (v >= 100 ? Math.round(v / 10) * 10 : v);
 const mins = (m: number) => `${walkMinutes(m)}-minute walk`;
 const lines = (r: string) => theLines(r.split(" ").filter(Boolean));
+/** A stairs-only station is news only when the nearest step-free one is this far a walk. */
+export const STEP_FREE_FAR_MIN = 8;
+/** An elevator working less than this share of the year (out over five weeks) is news. */
+export const ELEVATOR_OUT = 0.9;
 const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 
 export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
@@ -50,26 +54,30 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
     });
   }
 
-  // The station a person would use: no elevator, or one that's often broken.
-  if (home.ada === 0 && f.stepFree) {
+  // The station a person would use: stairs only with no step-free station close by, or an elevator out for weeks.
+  if (home.ada === 0 && f.stepFree && walkMinutes(f.stepFree.m) >= STEP_FREE_FAR_MIN) {
     out.push({
       key: "subway-stairs",
       tone: "worse",
       tag: "subway",
-      title: `${home.n}, the nearest station, has no elevator.`,
-      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)}), a ${mins(f.stepFree.m)}.`,
+      title: `${home.n}, the nearest station, has no elevator; the nearest that does is a ${mins(f.stepFree.m)}.`,
+      body: `It's stairs only, which matters with a stroller, a suitcase or a bad knee. The nearest step-free station is ${f.stepFree.c.n} (${lines(f.stepFree.c.r)}).`,
       href,
       go: "See the stations near here",
       score: 50,
     });
-  } else if (home.el && home.el.avail < 0.92) {
-    const days = Math.round((1 - home.el.avail) * 365);
+  } else if (home.el && home.el.worst < ELEVATOR_OUT) {
+    const days = Math.round((1 - home.el.worst) * 365);
+    const one = home.el.n === 1 ? "The elevator" : `One of the ${count(home.el.n)} elevators`;
     out.push({
       key: "subway-elevator",
       tone: "worse",
       tag: "subway",
-      title: `The ${home.el.n === 1 ? "elevator" : "elevators"} at ${home.n} ${home.el.n === 1 ? "was" : "were"} out of service about ${count(days)} days in the last year.`,
-      body: `The MTA logged ${count(home.el.outages)} breakdowns it didn't plan${f.elevatorAvail ? `; across the system elevators work about ${Math.round(f.elevatorAvail * 100)}% of the time` : ""}. Through ${monthYear(`${f.asOf.elevators}-01`)}.`,
+      title:
+        days >= 355
+          ? `${one} at ${home.n} has been out of service all year.`
+          : `${one} at ${home.n} was out of service about ${count(days)} days in the last year.`,
+      body: `By the MTA's own count, through ${monthYear(`${f.asOf.elevators}-01`)}${f.elevatorAvail ? `; across the system elevators work about ${Math.round(f.elevatorAvail * 100)}% of the time` : ""}.`,
       href,
       go: "See the station's elevators",
       score: 52,
