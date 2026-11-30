@@ -131,9 +131,11 @@ export function sunHoursShort(h: number): string {
 export function sunWhen(hours: number, pm: number | undefined, up: number): string | null {
   if (pm == null || hours < 0.5) return null;
   const share = pm / hours;
-  if (share >= 0.65) return "mostly afternoon";
-  if (share <= 0.35) return "mostly morning";
-  return hours >= 0.6 * up ? "all day" : "midday";
+  // "All day" only within 45 minutes of sunrise to sunset; a balanced day shorter than that says nothing.
+  if (hours >= up - 0.75) return "all day";
+  if (share >= 0.6) return "mostly afternoon";
+  if (share <= 0.4) return "mostly morning";
+  return null;
 }
 
 /**

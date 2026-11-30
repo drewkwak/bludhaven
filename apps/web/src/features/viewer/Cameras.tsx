@@ -12,6 +12,7 @@ import { streetLine } from "@bludhaven/map/streets";
 import { awayText, camTitle, nearestCams } from "../../lib/traffic";
 import { loadTrafficCams } from "../traffic/load";
 import { BigView, type Shot } from "../traffic/LiveStill";
+import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
 
 export function Cameras({
   v,
@@ -119,12 +120,14 @@ function CameraCard({
 }) {
   const row = v.set.cameras[i]!;
   const maker = v.set.makers[row[4]] ?? "Not recorded";
+  const phone = usePhone();
   return (
+    <PhoneSheet>
     <div
       role="dialog"
       aria-label="License-plate reader"
       {...stylex.props(c.card)}
-      style={{ left: x, top: under ? y + 30 : y }}
+      style={phone ? undefined : { left: x, top: under ? y + 30 : y }}
     >
       <div {...stylex.props(c.camHead)}>
         <span {...stylex.props(c.head)}>License-plate reader</span>
@@ -156,6 +159,7 @@ function CameraCard({
       <LiveNear at={[row[0], row[1]]} />
       <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
     </div>
+    </PhoneSheet>
   );
 }
 
@@ -212,15 +216,22 @@ const c = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   card: {
-    position: "absolute",
-    zIndex: 6,
+    // Beside the dot on a laptop; a sheet over the bottom of the screen on a phone, whose map is too
+    // short to hold it (QA-269).
+    position: { default: "absolute", [media.phone]: "fixed" },
+    zIndex: { default: 6, [media.phone]: 40 },
+    left: { default: null, [media.phone]: 0 },
+    right: { default: null, [media.phone]: 0 },
+    bottom: { default: null, [media.phone]: 0 },
+    maxHeight: { default: null, [media.phone]: "60dvh" },
+    overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
     border: `1px solid ${color.rule2}`,
     paddingBlock: "8px",
     paddingInline: "10px",
-    minWidth: "220px",
-    maxWidth: "300px",
-    transform: "translate(12px,-50%)",
+    minWidth: { default: "220px", [media.phone]: 0 },
+    maxWidth: { default: "300px", [media.phone]: "none" },
+    transform: { default: "translate(12px,-50%)", [media.phone]: "none" },
     fontSize: t.sm,
   },
   camHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" },
