@@ -748,8 +748,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly || liveOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple}
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
+          neutral={neutralView || camOnly || liveOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
           stack={several && stack ? stack.measures : undefined} />
         {paint || simple || camOnly || liveOnly || netView || (several && stack) ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}

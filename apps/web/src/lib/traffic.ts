@@ -59,7 +59,7 @@ export function camTitle(name: string) {
     .replace(/\bBet\b\.?/g, "between")
     .replace(/\bTun\b\.?/g, "Tunnel")
     .replace(/\b(\d+)(Ave?|AVE?|St|ST|Rd|RD|Pl|PL)\b/g, "$1 $2")
-    .replace(/\b([NSEW])(\d)/g, "$1 $2")
+    .replace(/\b([NSEW])\.?(\d)/g, "$1 $2")
     .replace(/\s*@\s*/g, " at ")
     .replace(/\s+/g, " ")
     .trim()
