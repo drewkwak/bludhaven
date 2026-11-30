@@ -123,7 +123,7 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "rank" && ds?.dataset === "standouts") el = <StandoutsTop boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "landlords") el = <LandlordRank key={ds.cat} measure={ds.cat ?? "hpdviol"} boot={boot} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "environment") el = <EnvironmentRank key={ds.cat} cat={ds.cat ?? "pm25"} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={ds.cat} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "rank" && ds?.dataset === "intersections") el = <IntersectionRank key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} by={ds.cat === "cyc" || ds.cat === "ped" ? ds.cat : "severity"} q={q} at={placeAsked(query.entities, q, places)} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "311x" && ds.cat?.startsWith("days_open")) el = <Response311 key={ds.cat} cat={ds.cat.split(".")[1]} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "rank" && ds?.dataset === "precincts") {
     const [measure, cat] = (ds.cat ?? "complaints").split(".");

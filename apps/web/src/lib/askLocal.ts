@@ -1024,7 +1024,13 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
     return { kind: "query", query: e ? { ...camQ, entities: [e] } : camQ };
   }
   const xq = c.boot.root.datasets.intersections ? intersectionQuery(q) : undefined;
-  if (xq) return { kind: "query", query: xq };
+  if (xq) {
+    // A named neighborhood ("in Bushwick") becomes the answer's place, as with crime records.
+    const geo = xq.entities.length ? undefined : await loadManifest(c.boot.root, c.boot.datasets, "geo").catch(() => undefined);
+    const p = geo?.files?.places ? parseQuestion(q, await loadPlaces(geo)).place : undefined;
+    const hood: EntityRef[] = p?.kind === "nta" ? p.id.split("+").slice(0, 4).map((id) => ({ kind: "nta" as const, id })) : [];
+    return { kind: "query", query: hood.length ? { ...xq, entities: hood } : xq };
+  }
   // "Hottest neighborhoods" is a temperature question; the environment set has only heat vulnerability.
   const hot = c.boot.root.datasets.ehdp && /\b(hottest|hotter|coolest|cooler|surface temp\w*)\b/i.test(q) ? await healthQuery(q, c.boot).catch(() => undefined) : undefined;
   if (hot) return { kind: "query", query: hot };
