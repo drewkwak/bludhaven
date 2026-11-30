@@ -19,6 +19,9 @@ import { Answer, s } from "./Answer";
 export type LotFactKind = "owner" | "sale";
 const BORO = ["", "Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"];
 const COLS = "minmax(0,1fr) auto";
+/** Below this much a home, on a lot with at least PARTIAL_HOMES homes, a deed isn't the whole building. */
+const PARTIAL_PER_HOME = 20_000;
+const PARTIAL_HOMES = 20;
 const st = stylex.create({ wrap: { whiteSpace: "normal" } });
 
 export function LotFact({
@@ -96,16 +99,25 @@ export function LotFact({
     );
   }
 
+  // A deed far below what the homes on the lot could sell for is part of the lot (a unit, an air
+  // right) or a transfer, not the building changing hands (QA-132: $600,000 for Stuyvesant Town).
+  const homes = lot?.u ?? 0;
+  const partial = (x: { usd: number | null }) => x.usd != null && homes >= PARTIAL_HOMES && x.usd / homes < PARTIAL_PER_HOME;
   const sold = lot ? sales(lot) : [];
-  const last = sold[0];
-  const priced = sold.find((x) => x.usd != null);
+  const whole = sold.filter((x) => !partial(x));
+  const last = whole[0];
+  const priced = whole.find((x) => x.usd != null);
+  const parts = sold.length - whole.length;
   const headline =
     d === undefined ? (
       `What did ${here} last sell for?`
     ) : !lot ? (
       `The city's records don't list ${here}.`
     ) : !last ? (
-      <>No sale of {where} with a price is on record.</>
+      <>
+        No sale of the whole of {where} with a price is on record
+        {parts ? `; the ${parts === 1 ? "deed" : `${parts} deeds`} on file look like a part of it or a transfer` : ""}.
+      </>
     ) : last.usd != null ? (
       <>
         {where} last sold in {monthLong(last.m)} for {usd(last.usd)}
@@ -127,7 +139,13 @@ export function LotFact({
       label="Last sale"
       kick={`Sales · ${where} · Department of Finance deeds`}
       headline={headline}
-      lede={sold.length > 1 ? `${count(sold.length)} sales are on record; the latest are below.` : undefined}
+      lede={
+        parts
+          ? `${parts === 1 ? "One deed" : `${count(parts)} deeds`} below came in under ${usd(PARTIAL_PER_HOME)} a home on a lot with ${count(homes)} homes, so ${parts === 1 ? "it is" : "they are"} most likely a part of the lot or a transfer, not the building selling.`
+          : sold.length > 1
+            ? `${count(sold.length)} sales are on record; the latest are below.`
+            : undefined
+      }
       note="Deeds the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one, so a complex's price is for all of it; two sales in one month show their total."
       next={[{ label: "Sales on the building page", go: () => window.location.assign(page) }]}
     >
@@ -137,7 +155,11 @@ export function LotFact({
             <li key={x.m} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
               <span {...stylex.props(s.who)}>
                 <span {...stylex.props(s.name)}>{monthLong(x.m)}</span>
-                {x.n > 1 ? <span {...stylex.props(s.sub, st.wrap)}>{x.n} sales that month</span> : null}
+                {partial(x) ? (
+                  <span {...stylex.props(s.sub, st.wrap)}>part of the lot or a transfer</span>
+                ) : x.n > 1 ? (
+                  <span {...stylex.props(s.sub, st.wrap)}>{x.n} sales that month</span>
+                ) : null}
               </span>
               <span {...stylex.props(s.val, s.strong)}>{x.usd != null ? usd(x.usd) : "no price"}</span>
             </li>

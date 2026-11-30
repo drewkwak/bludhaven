@@ -154,7 +154,15 @@ export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entit
 export function placesHere(s: Pick<ViewSearch, "sel" | "focus" | "query">): EntityRef[] {
   const one = profileEntity(s);
   if (one) return [one];
-  if (s.sel.length || s.focus) return [];
+  // A place split in parts ("nta:BK0401+BK0402", Bushwick's West and East), selected or in focus.
+  const parts = (v?: string) => {
+    const m = v && /^(tract|nta):([A-Za-z0-9]{1,16}(?:\+[A-Za-z0-9]{1,16}){1,3})$/.exec(v);
+    return m ? m[2]!.split("+").map((id): EntityRef => ({ kind: m[1] as "tract" | "nta", id })) : [];
+  };
+  // Or two to four parts selected together ("sel=nta:BK0401,nta:BK0402" after a Bushwick answer).
+  const each = s.sel.map((v) => /^(tract|nta):([A-Za-z0-9]{1,16})$/.exec(v));
+  if (s.sel.length > 1 && s.sel.length <= 4 && each.every((m) => m && m[1] === each[0]![1])) return each.map((m): EntityRef => ({ kind: m![1] as "tract" | "nta", id: m![2]! }));
+  if (s.sel.length || s.focus) return s.sel.length === 1 ? parts(s.sel[0]) : !s.sel.length ? parts(s.focus) : [];
   const es = s.query?.entities ?? [];
   const kind = es[0]?.kind;
   return es.length && es.length <= 4 && (kind === "nta" || kind === "tract") && es.every((e) => e.kind === kind) ? es : [];
