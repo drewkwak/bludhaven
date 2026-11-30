@@ -233,5 +233,6 @@ describe("wrong facts on the building page", () => {
   });
   test("L.L.C. stays in capitals", () => {
     expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("Esrt Empire State Building, L.L.C.");
+    expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
   });
 });

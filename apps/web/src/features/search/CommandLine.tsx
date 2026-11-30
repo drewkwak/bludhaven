@@ -257,7 +257,21 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       void submitRef.current(q);
     };
     addEventListener("bh-run", run);
-    return () => removeEventListener("bh-run", run);
+    // The guide's box typing (QA-149): the same address suggestions, shown under that box. Empty text
+    // (the box lost focus or was cleared) closes them.
+    const type = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== "string") return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement && el !== input.current) anchor.current = el;
+      if (!q) return setHits([]);
+      setQ(q);
+    };
+    addEventListener("bh-type", type);
+    return () => {
+      removeEventListener("bh-run", run);
+      removeEventListener("bh-type", type);
+    };
   }, []);
   const ran = useRef(false);
   useEffect(() => {
