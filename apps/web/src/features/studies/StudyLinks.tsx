@@ -30,7 +30,7 @@ const s = stylex.create({
   box: {
     paddingTop: "12px",
     paddingBottom: "14px",
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid",
     rowGap: "6px",
   },

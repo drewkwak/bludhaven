@@ -81,7 +81,7 @@ function Catalog() {
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
-  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
+  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "1040px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
@@ -91,12 +91,12 @@ const s = stylex.create({
   ticks: { position: "relative", fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   tick: { position: "absolute", transform: "translateX(-50%)" },
   row: { display: "grid", gridTemplateColumns: { default: "260px minmax(0,1fr) 300px", [media.phone]: "1fr" }, gap: { default: "24px", [media.phone]: "8px" },
-    alignItems: "center", paddingBlock: "16px", borderTop: `1px solid ${color.rule}` },
+    alignItems: "center", paddingBlock: "16px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, margin: 0 },
   sub: { fontSize: t.sm, color: color.fg3, marginTop: "2px" },
   a: { color: color.fg, textDecoration: "none", ":hover": { textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" } },
   bar: { position: "relative", height: "8px", backgroundColor: color.raise },
-  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRight: `1px solid ${color.panel}` },
+  yr: { position: "absolute", top: 0, bottom: 0, backgroundColor: color.fg2, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.panel },
   partial: { backgroundColor: "transparent", backgroundImage: `repeating-linear-gradient(-45deg, ${color.fg3} 0 1px, transparent 1px 4px)` },
   src: { fontSize: t.md, color: color.fg2 },
   // Set in running text, so it carries a quiet underline, not color alone (WCAG 1.4.1).

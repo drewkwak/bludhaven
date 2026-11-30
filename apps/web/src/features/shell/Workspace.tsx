@@ -1128,6 +1128,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
 const PEEK = `min(${layout.sheetPeek}, calc(4 * ${layout.touch}))`;
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
+const STAGE_FLOOR = "auto minmax(max(24dvh, calc(340px - 24dvh)),1fr) minmax(0,auto)";
+
 const s = stylex.create({
   contents: { display: "contents" },
   gone: { display: "none" },
@@ -1151,19 +1153,19 @@ const s = stylex.create({
   },
   simpleBar: {
     display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "20px",
-    paddingBlock: "8px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, fontSize: t.sm,
+    paddingBlock: "8px", paddingInline: "20px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, fontSize: t.sm,
   },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   building: {
     display: "grid", gap: "2px", paddingBlock: "14px", paddingInline: "20px", textDecoration: "none", color: color.fg,
-    borderBottom: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2, backgroundColor: { default: "transparent", ":hover": color.raise },
     transitionProperty: "background-color", transitionDuration: motion.fade, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut,
   },
   bKick: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   bName: { fontSize: t.md, fontWeight: t.w500 },
   bGo: { fontSize: t.sm, color: color.fg3 },
   strip: {
-    gridArea: "rail", backgroundColor: color.panel, borderRight: `1px solid ${color.rule}`, paddingTop: "8px",
+    gridArea: "rail", backgroundColor: color.panel, borderRightWidth: "1px", borderRightStyle: "solid", borderRightColor: color.rule, paddingTop: "8px",
     display: { default: "flex", [media.phone]: "none" }, flexDirection: "column", alignItems: "center",
   },
   stripBtn: {
@@ -1191,8 +1193,10 @@ const s = stylex.create({
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
       // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
       // above the peeking sheet (QA-216); the legend under it scrolls in
-      // what is left, instead of squeezing the map to nothing.
-      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
+      // what is left, instead of squeezing the map to nothing. On short phones (under about 700 px,
+      // an iPhone SE) a quarter is too little once the strip and the map buttons take their share,
+      // so the floor rises as the screen shrinks: 204 px of stage at 568 tall (QA-304).
+      [media.phone]: STAGE_FLOOR,
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -1220,7 +1224,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
+      [media.phone]: STAGE_FLOOR,
     },
   },
   // On a phone the sheet under the map carries the restrooms' key, so the map gets the legend's room.
@@ -1240,7 +1244,8 @@ const s = stylex.create({
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
-    borderTop: `1px solid ${color.rule}`,
+    // On a phone the strip's own rule already sits right above, and the map keeps the pixel.
+    borderTopWidth: { default: "1px", [media.phone]: 0 }, borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     position: "relative",

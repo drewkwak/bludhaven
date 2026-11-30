@@ -162,8 +162,8 @@ const s = stylex.create({
   scroll: { overflow: "auto", position: "relative" },
   row: { display: "grid", gridTemplateColumns: { default: "8px minmax(70px,0.6fr) minmax(140px,1.4fr) 96px 84px 96px minmax(140px,1.2fr)", [media.phone]: "8px 70px minmax(0,1fr) 84px 0 80px 0" },
     alignItems: "center", columnGap: "12px", paddingInline: "16px", minHeight: "32px", fontSize: t.md },
-  headRow: { borderBottom: `1px solid ${color.rule}`, minHeight: "36px" },
-  body: { position: "absolute", left: 0, right: 0, top: 0, height: "32px", borderBottom: `1px solid ${color.rule}`, cursor: "pointer",
+  headRow: { borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, minHeight: "36px" },
+  body: { position: "absolute", left: 0, right: 0, top: 0, height: "32px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, cursor: "pointer",
     color: color.fg2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-1px" },
   sel: { color: color.fg, backgroundColor: color.raise },
@@ -174,5 +174,5 @@ const s = stylex.create({
   td: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   num: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
   dim: { color: color.fg3 },
-  foot: { fontSize: t.sm, color: color.fg3, paddingInline: "16px", paddingBlock: "8px", borderTop: `1px solid ${color.rule}` },
+  foot: { fontSize: t.sm, color: color.fg3, paddingInline: "16px", paddingBlock: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
 });

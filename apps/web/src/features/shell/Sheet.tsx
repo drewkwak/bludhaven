@@ -93,7 +93,7 @@ const s = stylex.create({
     gridArea: "dos",
     // On a phone the sheet is one step lighter than the map and the page, so it reads as a layer.
     backgroundColor: { default: color.panel, [media.phone]: color.raise },
-    borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: 0 },
+    borderLeftWidth: { default: "1px", [media.phone]: 0 }, borderLeftStyle: "solid", borderLeftColor: color.rule,
     overflow: { default: "auto", [media.phone]: "hidden" },
     // The panel scrolls up and down only; content that is too wide wraps or ends in an ellipsis.
     overflowX: "hidden",
@@ -104,7 +104,7 @@ const s = stylex.create({
     bottom: { default: null, [media.phone]: 0 },
     zIndex: { default: null, [media.phone]: 20 },
     height: { default: null, [media.phone]: FULL },
-    borderTop: { default: null, [media.phone]: `1px solid ${color.fg3}` },
+    borderTopWidth: { default: 0, [media.phone]: "1px" }, borderTopStyle: "solid", borderTopColor: color.fg3,
     "--peek": PEEK,
     transform: { default: null, [media.phone]: `translateY(calc(${FULL} - ${PEEK}))` },
     transitionProperty: { default: null, [media.phone]: "transform" },
@@ -125,7 +125,7 @@ const s = stylex.create({
     zIndex: 2,
     height: layout.touch,
     backgroundColor: color.raise,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
     paddingRight: "8px",
     gap: "4px",
   },

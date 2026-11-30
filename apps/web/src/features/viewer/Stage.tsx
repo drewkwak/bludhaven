@@ -781,7 +781,7 @@ const s = stylex.create({
   mapFree: { overflow: "visible" },
   caption: {
     position: "absolute", top: 0, left: 0, right: 0, zIndex: 4, margin: 0, height: "30px", lineHeight: "30px",
-    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottom: `1px solid ${color.rule}`,
+    paddingInline: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: t.sm, color: color.fg2, backgroundColor: color.panel, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   mapUnderCaption: { top: "30px" },
   // On a phone the caption repeats the key's title right under the map, so it gives its row to
@@ -814,7 +814,7 @@ const s = stylex.create({
   },
   tip: {
     position: "absolute", zIndex: 5, pointerEvents: "none", transform: "translate(14px,14px)", backgroundColor: color.panel,
-    border: `1px solid ${color.rule2}`, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, paddingBlock: "7px", paddingInline: "10px", minWidth: "190px", maxWidth: "320px",
   },
   tipA: { fontWeight: t.w500 },
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
@@ -822,14 +822,14 @@ const s = stylex.create({
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
     display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "4px", [STRIP_TIGHT]: "2px" }, paddingInline: { default: "14px", [media.phone]: "8px 4px" },
-    borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
   // Priority when the strip is short (it narrows with the panels, not only the window): the cursor
   // readout goes first, then the bearing, then the credit shortens to "© OSM"; the view buttons, the
   // scale and the compass always stay.
   scale: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
-  bar: { height: "5px", border: `1px solid ${color.fg3}`, borderTopWidth: 0 },
+  bar: { height: "5px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, borderTopWidth: 0 },
   ro: { color: color.fg3, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: { default: "block", [STRIP_NO_CURSOR]: "none" } },
   brg: { display: { default: "inline", [STRIP_NO_BEARING]: "none" } },
   roM: { display: { default: "block", [STRIP_M_NO_CURSOR]: "none" } },
@@ -842,10 +842,10 @@ const s = stylex.create({
   attrLong: { display: { default: "inline", [STRIP_SHORT_CREDIT]: "none" } },
   compass: { display: { default: "flex", [media.phone]: "none" }, alignItems: "center", gap: "8px", flexShrink: 0 },
   // Instruments read as controls: a 1 px frame, the chosen side filled, labels at body contrast.
-  cmp: { flexShrink: 0, border: `1px solid ${color.rule2}`, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
+  cmp: { flexShrink: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     padding: 0, width: layout.hit, height: layout.hit, display: "grid", placeItems: "center", color: color.fg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  mode: { display: "flex", gap: 0, border: `1px solid ${color.rule2}`, flexShrink: 0 },
+  mode: { display: "flex", gap: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, flexShrink: 0 },
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
@@ -870,7 +870,7 @@ const s = stylex.create({
     overflowY: "auto", pointerEvents: "none",
   },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
-    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
   // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.

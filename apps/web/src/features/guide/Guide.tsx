@@ -275,7 +275,7 @@ const s = stylex.create({
     fontSize: t.sm,
     color: { default: color.fg2, ":hover": color.fg },
     backgroundColor: { default: "transparent", ":hover": color.raise },
-    border: `1px solid ${color.rule2}`,
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2,
     paddingInline: space.s3,
     minHeight: layout.touch,
     maxWidth: "100%",

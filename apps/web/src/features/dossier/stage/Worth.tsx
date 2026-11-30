@@ -38,13 +38,13 @@ export function Worth({ w, name, lead, id = "worth" }: { w: W | null | undefined
 }
 
 const s = stylex.create({
-  box: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "24px", borderTop: `1px solid ${color.rule}`, display: "grid", rowGap: "6px" },
+  box: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "24px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", rowGap: "6px" },
   h: { margin: 0, display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   t: { color: color.fg, fontWeight: t.w500 },
   lead: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
   item: { display: "grid", rowGap: "2px", paddingBlock: "8px", minHeight: layout.hit, textDecoration: "none", color: color.fg,
-    borderTop: `1px solid ${color.rule}`, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, ":hover": { color: color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   text: { fontSize: t.md, lineHeight: t.lh, textWrap: "pretty", textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   facts: { margin: 0, fontSize: t.sm, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   note: { margin: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
