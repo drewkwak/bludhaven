@@ -156,7 +156,9 @@ jobs:
     needs: [points, owners]
     if: ${{ !cancelled() && vars.REFRESH_ENABLED == 'true' && vars.R2_BUCKET != '' && inputs.datasets == '' && !inputs.records_only }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # Businesses by name (~18 min) plus the indexes (31-48 min) went past 60 on Nov 30, so the
+    # findings, standouts, releases and alpr steps never ran.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
