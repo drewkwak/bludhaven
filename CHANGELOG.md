@@ -19,6 +19,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-30 15:40 — The 3D building stops turning on its own
 
 - The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+## 2026-11-30 18:50 — A list's records on the map
+
+- A list of records about a place ("failing restaurants in Bed-Stuy") now frames the place and draws only the listed records, one numbered dot each, instead of a citywide heat map. Pointing at a row lights its dot, picking a row takes the map to it, and pointing at or picking a dot lights its row. "Show all" lists every one. Murders and shootings in a place, and the most dangerous intersections, work the same way.
+
 ## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
 
 - A question that ranks neighborhoods by race ("which neighborhood has the fewest Black residents") gets a plain answer: we don't rank or label places by race, with a link to a named place's census mix.

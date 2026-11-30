@@ -107,6 +107,10 @@ export interface MapOptions {
   onRestroom?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a place pin (setPins): its feature id; null when a click misses. */
   onPin?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a numbered record mark (setMarks): its index in the list; null when a click misses. */
+  onMark?: (i: number | null) => void;
+  /** The record mark under the pointer (setMarks), or null when it leaves one. */
+  onMarkHover?: (i: number | null) => void;
   /** A click on a subway station (setSubway): its index in the map file; null when a click misses. */
   onStation?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
@@ -456,7 +460,13 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
+      const mark = this.camAt(e.point, false, "marks");
+      const mi = mark ? Number(mark.id) : null;
+      if (mi !== this.markOver) {
+        this.markOver = mi;
+        this.o.onMarkHover?.(mi);
+      }
+      const cam = mark ?? this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point) ?? this.camAt(e.point, false, "sub-st");
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
@@ -483,6 +493,10 @@ export class RentMap {
     });
     m.getCanvas().addEventListener("mouseleave", () => {
       last = null;
+      if (this.markOver !== null) {
+        this.markOver = null;
+        this.o.onMarkHover?.(null);
+      }
       if (m.getLayer("hx-hov")) m.setFilter("hx-hov", ["==", ["id"], -1]);
       if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
       this.hovered = null;
@@ -502,6 +516,10 @@ export class RentMap {
       // Points before lines: a live traffic camera first (its pins are drawn over the plate readers),
       // then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
       // camera or station standing on a street with street cleaning on.
+      // A numbered record mark first: it sits over everything and stands for a row of the list beside the map.
+      const mark = this.camAt(e.point, touch, "marks");
+      if (this.marksOn) this.o.onMark?.(mark ? Number(mark.id) : null);
+      if (mark) return;
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       // A restroom next: its dots sit over the areas and the subway.
@@ -663,6 +681,54 @@ export class RentMap {
     if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
   }
 
+  private marksOn = false;
+  private markOver: number | null = null;
+  private markLit: number | null = null;
+
+  /**
+   * The records a list answer names, one numbered mark each (feature id = the row's index, `n` its
+   * number), drawn over everything so each row of the list has its place. null removes them.
+   */
+  setMarks(points: object | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    const fc = points ? (points as GeoJSONData) : null;
+    this.marksOn = !!fc;
+    this.markLit = null;
+    const src = m.getSource("marks") as maplibregl.GeoJSONSource | undefined;
+    if (src && fc) void src.setData(fc);
+    else if (fc) {
+      m.addSource("marks", { type: "geojson", data: fc });
+      const lit: maplibregl.ExpressionSpecification = ["boolean", ["feature-state", "lit"], false];
+      m.addLayer({ id: "marks", type: "circle", source: "marks",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["case", lit, 10, 7], 14, ["case", lit, 12, 9], 16, ["case", lit, 14, 11]],
+          "circle-color": ["case", lit, P.selection, P.overlay],
+          "circle-stroke-color": P.labelHalo,
+          "circle-stroke-width": 1.5,
+        } });
+      m.addLayer({ id: "marks-n", type: "symbol", source: "marks",
+        layout: {
+          "text-field": ["to-string", ["get", "n"]],
+          "text-font": ["Inter"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 10, 9, 14, 11, 16, 12],
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+          "symbol-sort-key": ["get", "n"],
+        },
+        paint: { "text-color": P.labelHalo } });
+    }
+    for (const l of ["marks", "marks-n"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", fc ? "visible" : "none");
+  }
+
+  /** Light one record mark (a row hovered or picked in the list); null puts it back. */
+  lightMark(i: number | null) {
+    if (!this.booted || !this.map.getSource("marks")) return;
+    if (this.markLit !== null) this.map.setFeatureState({ source: "marks", id: this.markLit }, { lit: false });
+    if (i !== null) this.map.setFeatureState({ source: "marks", id: i }, { lit: true });
+    this.markLit = i;
+  }
+
   private rrOn = false;
 
   /**
@@ -797,8 +863,8 @@ export class RentMap {
   }
 
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
-  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" | "rr" = "camp") {
-    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : layer === "rr" ? this.rrOn : this.pinsOn)) return undefined;
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" | "rr" | "marks" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : layer === "rr" ? this.rrOn : layer === "marks" ? this.marksOn : this.pinsOn)) return undefined;
     // A station or restroom on a phone gets a fingertip's reach (about 9 mm): the dots are small and
     // sit close, and a miss used to select the tract under it instead.
     const r = touch ? (layer === "sub-st" || layer === "rr" ? 32 : 22) : 14;
