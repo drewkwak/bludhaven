@@ -72,6 +72,9 @@ export interface StackLayer {
   outline?: { color: string; ids: string[] };
 }
 
+/** A touch screen (a phone or tablet): stations are drawn larger and reached from farther. */
+const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
@@ -667,7 +670,10 @@ export class RentMap {
           paint: { "line-color": P.selection, "line-width": 2.5, "line-dasharray": [1, 2] } }, before);
         m.addLayer({ id: "sub-st", type: "circle", source: "sub-s",
           paint: {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.5, 12, 3, 14, 5, 16, 7],
+            // Bigger on a touch screen, so a station reads as something to tap.
+            "circle-radius": COARSE
+              ? ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 14, 7, 16, 9]
+              : ["interpolate", ["linear"], ["zoom"], 9, 1.5, 12, 3, 14, 5, 16, 7],
             "circle-color": P.selection,
             "circle-stroke-color": P.labelHalo,
             "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1.5],
@@ -714,7 +720,9 @@ export class RentMap {
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
   private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" = "camp") {
     if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : this.pinsOn)) return undefined;
-    const r = touch ? 22 : 14;
+    // A station on a phone gets a fingertip's reach (about 9 mm): the dots are small and the lines
+    // run close, and a miss used to select the tract under it instead.
+    const r = touch ? (layer === "sub-st" ? 32 : 22) : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: [layer] });
     let best: (typeof hits)[number] | undefined;
     let bd = Infinity;

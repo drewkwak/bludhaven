@@ -7,10 +7,11 @@ import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
+import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Panel } from "../dossier/stage/Workspace";
 import { bulletOf, hourName, STEP_FREE_EXTRA_MIN, walkMinutes, type SubwayFacts } from "../../lib/subway";
-import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
+import { MAX_ALERTS, SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { RouteBullet, RouteBullets } from "./RouteBullet";
 
 const REFRESH_MS = 30_000;
@@ -74,9 +75,45 @@ export function NextTrains({ c, walk = 0 }: { c: BoardStation; walk?: number }) 
         <h3 {...stylex.props(s.liveTitle)}>Next trains at {c.n}</h3>
         {live ? <span {...stylex.props(s.fresh)}>{freshness(live, now)}</span> : null}
       </div>
+      {live ? <Changes rows={live.rows} /> : null}
       {board(live, failed, c, now, walk)}
     </section>
   );
+}
+
+/** The MTA's service changes in force now: at this station first, then on its lines. */
+function Changes({ rows }: { rows: StationArrivals[] }) {
+  const seen = new Set<string>();
+  const all = rows
+    .flatMap((r) => r.alerts ?? [])
+    .sort((a, b) => Number(b.here) - Number(a.here))
+    .filter((a) => !seen.has(a.text) && seen.add(a.text))
+    .slice(0, MAX_ALERTS);
+  if (!all.length) return null;
+  return (
+    <div {...stylex.props(s.changes)}>
+      <h4 {...stylex.props(s.changesHead)}>Service changes now</h4>
+      <ul {...stylex.props(s.changeList)}>
+        {all.map((a) => (
+          <li key={a.text} {...stylex.props(s.change)}>
+            <span {...stylex.props(s.kind)}>{a.kind.replace(/^Planned - /, "Planned: ")}</span>
+            <span>{withBullets(firstLine(a.text))}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The headline's first line: some run on into paragraphs of detail. */
+const firstLine = (x: string) => x.split("\n").map((l) => l.trim()).find(Boolean) ?? x;
+
+/** "[A][E] trains are delayed" with the lines drawn as bullets. */
+function withBullets(text: string): ReactNode[] {
+  return text.split(/(\[[0-9A-Z]{1,3}\])/).map((p, i) => {
+    const m = /^\[([0-9A-Z]{1,3})\]$/.exec(p);
+    return m ? <RouteBullet key={i} route={m[1] === "SIR" ? "SI" : m[1]!} /> : p;
+  });
 }
 
 /** "Live, updated 12 s ago", from the feed's own time when it gives one. */
@@ -336,6 +373,11 @@ const s = stylex.create({
   min: { fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, whiteSpace: "nowrap" },
   at: { fontSize: t.xs, color: color.fg3, whiteSpace: "nowrap" },
   fine: { margin: 0, fontSize: t.xs, color: color.fg3 },
+  changes: { display: "grid", gap: space.s1, paddingBlock: space.s2, borderBlockWidth: shape.border, borderBlockStyle: "solid", borderBlockColor: color.rule },
+  changesHead: { margin: 0, fontSize: t.xs, fontWeight: t.w500, color: color.worse },
+  changeList: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.s2 },
+  change: { display: "grid", gap: space.s0, fontSize: t.sm, color: color.fg },
+  kind: { fontSize: t.xs, color: color.fg2 },
   map: { display: "inline-block", marginTop: space.s2, fontSize: t.sm, color: color.ice, textDecoration: { default: "none", ":hover": "underline" } },
   lines: { display: "grid", gap: space.s1 },
   line: { display: "flex", alignItems: "center", gap: space.s1, flexWrap: "wrap" },

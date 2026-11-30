@@ -42,7 +42,8 @@ export default function StackFeed({
       measures: canon.map((r, i) => ({
         no: i + 1,
         color: STACK_COLORS[i]!,
-        text: `${defOf(r, pick).label}: ${series[i] ? ROLE[i] : "no data here"}`,
+        // The unit with each name, so a reader knows what "more" counts (per homes or per residents).
+        text: `${defOf(r, pick).label} per 1,000 ${defOf(r, pick).per}: ${series[i] ? ROLE[i] : "no data here"}`,
       })),
       span: ((m) => (m ? `${m.from} to ${m.to}` : ""))(series.find((m) => m)),
     });
