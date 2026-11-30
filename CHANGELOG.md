@@ -5,7 +5,7 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-30 15:30 — Easier to tap, and Escape closes what you opened
+## 2026-11-30 14:42 — Easier to tap, and Escape closes what you opened
 
 - On a phone or tablet every button and link answers a tap anywhere in a thumb-sized box around it, even where it's drawn small (the sentence above the map, Hide, Flat and 3D, Follow).
 - Escape closes the newest thing you opened and only that: a camera, station or curb card, the map key's explainer, the landlord card, or the details sheet pulled up on a phone.
