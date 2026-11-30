@@ -131,7 +131,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
                 ticks={ticks} fmt={(y) => String(y)}
                 caption={<>
                   One mark per year; taller means more, on a square-root scale. The thin line is the typical {OF[v.kind]} on the same scale, and the readout gives it after the slash. The right-hand columns compare {lastFull}, the last full year,
-                  with the median {OF[v.kind]} in the city; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
+                  with the median {OF[v.kind]} in the city{v.kind === "nta" ? " (parks, cemeteries and airports left out)" : ""}; the bar is the ratio on a doubling scale, bright at twice or half typical and beyond. Hatching is before a source starts; {end} is the year to date.
                   {v.events.some((e) => e.crosswalked) ? " Evictions and some permits are moved onto 2020 tracts from older boundaries by housing units." : ""}
                   {" "}Source: NYC Open Data, refreshed {NY_DATE(v.events.map((e) => e.refreshed).sort().pop()!)}.
                 </>}
