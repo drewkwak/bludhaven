@@ -71,21 +71,6 @@ test("each row says its comparison in words, with no agency names", async () => 
   for (const w of Object.values(LANE_WORDS)) expect(w).not.toMatch(/\bHPD\b|class [ABC]/);
 });
 
-test("a building that is its whole block is compared with the blocks around it, in words that say so", async () => {
-  const { nearbyBlocks, versusWords } = await import("../src/lib/buildingVerdict");
-  expect(nearbyBlocks("1009720001", 1)).toEqual(["100971", "100973"]);
-  expect(nearbyBlocks("1000010001", 2)).toEqual(["100002", "100003"]);
-  const lots = {
-    "3000000001": lot("1 BAD AVENUE", 10, { hpdviol: [[2025, 15]] }),
-    ...neighbors({ hpdviol: [[2025, 1]] }),
-  };
-  const v = verdictOf(lots, "3000000001", 2024, 2026, "nearby")!;
-  expect(v.scope).toBe("nearby");
-  expect(reasons(v)).toContain("than the buildings around it");
-  expect(versusWords(v.lanes.find((l) => l.lane === "hpdviol")!, "nearby")).toBe("about 15 times nearby buildings, per home");
-  expect(versusWords(v.lanes.find((l) => l.lane === "evict")!, "nearby")).toBe("none here or nearby");
-});
-
 test("a judgment about a building is a verdict question; a count or a neighborhood question is not", async () => {
   const { verdictQuestion } = await import("../src/lib/askLocal");
   expect(verdictQuestion("is 350 5th Ave a good building to rent in?")).toBe(true);
@@ -101,4 +86,32 @@ test('asked from a building\'s page, "is this a good building" is about that bui
   expect(lotPlan("should I rent here?", "1009720001")).toEqual({ bbls: ["1009720001"] });
   expect(lotPlan("is it a well run building", "1009720001")).toEqual({ bbls: ["1009720001"] });
   expect(lotPlan("is this neighborhood safe", "1009720001")).toBeUndefined();
+});
+
+test("a big complex alone on its block is read against buildings its size in its borough (QA-126)", async () => {
+  const { versusWords } = await import("../src/lib/buildingVerdict");
+  const lots = { "1009720001": lot("1 STUYVESANT OVAL", 8764, { hpdviol: [[2025, 400]], hpdcomp: [[2025, 900]] }) };
+  // Without peers there is nothing to compare with.
+  expect(verdictOf(lots, "1009720001", 2024, 2026)!.call).toBe("thin");
+  const peers = {
+    v: 1,
+    years: [2024, 2025, 2026],
+    bands: [3, 6, 20, 50, 100],
+    rows: {
+      // 3,000 Manhattan buildings of 100+ homes, 600,000 homes, this one included.
+      "1:100": { lots: 3000, homes: 608764, n: { hpdviol: [20000, 20400, 9000], hpdcomp: [30000, 30900, 15000], litig: [300, 300, 100], "bedbug.units": [500, 500, 200], evict: [400, 400, 200] } },
+    },
+  };
+  const v = verdictOf(lots, "1009720001", 2024, 2026, peers)!;
+  expect(v.call).toBe("yes");
+  expect(v.peers).toBe("Manhattan buildings with 100 or more homes");
+  const hpd = v.lanes.find((l) => l.lane === "hpdviol")!;
+  expect(hpd.vs).toBe("peers");
+  // Its own 400 are taken out of the peers' count.
+  expect(hpd.blockByYear).toEqual([20000, 20000, 9000]);
+  expect(versusWords(hpd)).toBe("fewer than buildings its size, per home");
+  expect(reasons(v)).toContain("than Manhattan buildings with 100 or more homes");
+  // A block with neighbors still compares with its block.
+  const withBlock = verdictOf({ ...lots, ...neighbors({ hpdviol: [[2025, 4]] }) }, "1009720001", 2024, 2026, peers)!;
+  expect(withBlock.lanes[0]!.vs).toBe("block");
 });
