@@ -134,7 +134,7 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
         ? c.el
           ? `Step-free. ${c.el.n === 1 ? "Its elevator worked" : `Its ${c.el.n} elevators worked`} ${Math.round(c.el.avail * 1000) / 10}% of the time over the last year`
           : "Step-free"
-        : `${c.ada === 2 ? "Only some platforms are step-free" : "Stairs only"}${f.stepFree ? `. Nearest step-free: ${f.stepFree.c.n}, a ${walkMinutes(f.stepFree.m)}-minute walk` : ""}`,
+        : `${c.ada === 2 ? "Only some platforms are step-free" : "Stairs only"}${f.stepFree ? `. Nearest step-free: ${f.stepFree.c.n}${f.stepFree.c.ada === 2 ? " (some platforms)" : ""}, a ${walkMinutes(f.stepFree.m)}-minute walk` : ""}`,
   });
   if (f.delays.length)
     rows.push({

@@ -134,7 +134,13 @@ export function subwayFacts(
     track.structure = st?.c.st ?? "Elevated";
   }
 
-  const stepFree = home.c.ada === 1 ? null : nearestWhere(ix, p, (c) => c.ada === 1);
+  // A partly step-free complex counts (Borough Hall/Court St is step-free for some lines): skipping it
+  // sent Red Hook to Jay St, twice the walk.
+  const stepFree = home.c.ada === 1 ? null : nearestWhere(
+          ix,
+          p,
+          (c) => c !== home.c && (c.ada === 1 || (home.c.ada === 0 && c.ada === 2)),
+        );
   const hw = home.c.late > 0 ? home.c.nw : undefined;
   const near = hw == null || hw >= NIGHT_ALT_FROM ? nearestWhere(ix, p, (c) => c.nw != null && (hw == null || c.nw * 1.5 <= hw)) : null;
   const nightAlt = near && near.m <= NIGHT_ALT_M ? near : null;
@@ -152,7 +158,9 @@ export function subwayFacts(
     .sort((a, b) => b.d.hours - a.d.hours);
 
   let crowd: SubwayFacts["crowd"] = null;
-  if (home.c.day != null && home.c.h) {
+  // No entries means the ridership table doesn't cover the station (the Staten Island Railway), not
+  // that nobody rides it.
+  if (home.c.day != null && home.c.day > 0 && home.c.h) {
     const days = Object.values(ix.complexes)
       .map((c) => c.day ?? 0)
       .filter((d) => d > 0);
