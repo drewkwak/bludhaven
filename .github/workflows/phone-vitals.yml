@@ -15,6 +15,8 @@ permissions: { contents: read }
 jobs:
   phone:
     runs-on: ubuntu-24.04
+    # Staging's hostname (CUSTOM_DOMAIN) lives in its environment; nothing here deploys.
+    environment: { name: staging, deployment: false }
     container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: "--ipc=host" }
     timeout-minutes: 30
     steps:
