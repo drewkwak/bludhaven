@@ -5,6 +5,9 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
+
+The building page's 3D drawing can now be clicked. Click the dashed planned building, or its callout, to see a card with its stories and height, address, distance, when DOB approved the plans or issued the permit, the sun it would take on the day shown, the DOB job number, and links to its lot's page and DOB's own record. Click a neighboring building to open its page. The building under the pointer is traced brighter, the pointer turns into a hand, and a hint says what a click will do. Dragging still turns the model.
 ## 2026-11-29 20:47 — Fixes from the staging check of the new Ask answers
 
 - "Near the L train" counts a neighborhood when any part of it is near a station, so Bushwick, Ridgewood and Canarsie are no longer missed (QA-133).

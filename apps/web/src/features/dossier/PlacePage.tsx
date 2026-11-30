@@ -18,7 +18,7 @@ import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
-import { studiesFor } from "../studies/places";
+import { StudyLinks } from "../studies/StudyLinks";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -87,7 +87,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
   // The drill-down rule: a count opens the records behind it. A place's records are on the map, that
   // dataset drawn and this place selected, where the panel names the buildings behind the count.
   const placeParam = v.kind === "tract" ? `sel=tract:${v.id}` : `focus=${v.kind}:${v.id}`;
-  const studies = studiesFor([...(v.kind === "nta" ? [v.id] : []), ...v.parents.filter((p) => p.kind === "nta").map((p) => p.id)]);
   const laneHref = (ds: string) => `/?layers=${encodeURIComponent(ds)},boro&${placeParam}`;
   for (const l of above.slice().sort((a, b) => b.recent! / b.total! - a.recent! / a.total!).slice(0, 3))
     glance.push({ q: l.label, a: <a href={laneHref(l.key)} {...stylex.props(s.glanceA)}>{`${(l.recent! / l.total!).toFixed(1)}× typical`}</a>, bad: true, sub: `${count(l.recent!)} in ${lastFull}; the typical ${OF[v.kind]} had ${count(l.total!)}` });
@@ -104,6 +103,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
+          <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>
@@ -144,11 +144,6 @@ export function PlacePage({ v }: { v: PlaceView }) {
       }
       right={
         <>
-          {studies.length ? (
-            <Panel title="Studies" id="studies" caption={`Written up from the city's records about this ${OF[v.kind]}.`}>
-              <LinkList rows={studies.map((l) => ({ href: `/s/${l.slug}`, label: l.label, sub: l.sub }))} />
-            </Panel>
-          ) : null}
           {v.children.length ? (
             <Panel title="Tracts here" aside={`${v.children.length} · rent ${pts.length ? latest!.period : ""}`} id="tracts"
               caption="Median gross rent in each tract's latest five-year estimate, with its margin of error. Top-coded tracts are at the survey's ceiling, so their true median is higher.">

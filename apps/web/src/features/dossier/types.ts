@@ -152,6 +152,8 @@ export interface NetworkView {
 /** A planned building near a lot (ADR 0025): its filing, how far and which way from the lot, and its outline. */
 export interface PlanNear {
   job: string;
+  /** The planned building's tax lot, for its page. Absent in builds before Nov 30. */
+  bbl?: string;
   address: string | null;
   stories: number;
   /** Permitted height, metres. */

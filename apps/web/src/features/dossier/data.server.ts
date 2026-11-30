@@ -344,7 +344,7 @@ async function plannedNear(bbl: string, lon: number, lat: number): Promise<PlanN
       if (d > Math.min(PLAN_REACH_M, 6 * h)) continue;
       const cx = r.reduce((a, p) => a + p[0], 0) / r.length - x, cy = r.reduce((a, p) => a + p[1], 0) / r.length - y;
       const side = COMPASS[Math.round(((Math.atan2(cx, cy) * 180) / Math.PI + 360) % 360 / 45) % 8]!;
-      out.push({ job, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
+      out.push({ job, bbl: b, address, stories, heightM: h, status, since, distM: Math.round(d), side, cell, rings });
     }
   return out.sort((a, b) => a.distM - b.distM).slice(0, PLAN_MAX);
 }

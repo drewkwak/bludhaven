@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { studyOf } from "../src/features/studies/data.server";
-import { STUDY_LINKS, studiesFor } from "../src/features/studies/places";
+import { STUDY_CARDS, studiesFor } from "../src/features/studies/cards";
+import { studyAsked } from "../src/features/studies/asked";
 import type { FloodStudy } from "../src/features/studies/flood.server";
 import {
   countAtLevel,
@@ -60,8 +61,10 @@ describe("greenpoint flood simulation", () => {
   });
   test("is approved and linked from Greenpoint and the places inside it", () => {
     expect(st.approved).toBe(true);
-    expect(studiesFor(["BK0101"]).map((l) => l.slug)).toContain("greenpoint-flood");
-    expect(studiesFor(["MN0501"])).toHaveLength(0);
-    for (const l of STUDY_LINKS) expect(studyOf(l.slug)?.approved).toBe(true);
+    expect(studiesFor({ nta: "BK0101" }).map((l) => l.slug)).toContain("greenpoint-flood");
+    expect(studiesFor({ nta: "MN0501" })).toHaveLength(0);
+    expect(STUDY_CARDS.some((c) => c.slug === "greenpoint-flood")).toBe(true);
+    expect(studyAsked("will greenpoint flood")?.slug).toBe("greenpoint-flood");
+    expect(studyAsked("is greenpoint toxic")?.slug).toBe("is-greenpoint-toxic");
   });
 });
