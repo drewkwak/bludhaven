@@ -556,7 +556,7 @@ function MapStage({ v, p, letters, two, pick, bar }: { v: CompareView | null; p:
             return bad ? <p {...stylex.props(s.vCaveat)}>But beyond what you asked, <Letter l={letters[lead]!} />’s {OWN[bad.scope]} stands out against it. {bad.text}</p> : null;
           })()}
           {/* With three or more homes the section marks stay in the dossiers, so the card leaves the pins in view. */}
-          {rr ? null : <div {...stylex.props(s.tally)} style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {rr ? null : <div {...stylex.props(s.tally)} style={{ ["--n" as string]: sections.length }}>
             {sections.map((title) => {
               const mk = title === "Getting around" || title === "Flood risk" ? markOf(cs.filter((c) => c.section === title)) : sectionMark(p.groups.find((g) => g.title === title)!.rows, 2);
               return (
@@ -912,7 +912,9 @@ const s = stylex.create({
   vk: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },
   vp: { margin: 0, marginTop: "8px", marginBottom: "14px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, textWrap: "pretty" },
   vb: { fontWeight: t.w600, color: color.fg },
-  tally: { display: "grid", borderTop: `1px solid ${color.rule2}`, paddingTop: "10px", columnGap: "12px" },
+  // Three to a row on a phone: six sections in one row ran "2 of 2" into "Even" (Nov 30).
+  tally: { display: "grid", borderTop: `1px solid ${color.rule2}`, paddingTop: "10px", columnGap: "12px", rowGap: "10px",
+    gridTemplateColumns: { default: "repeat(var(--n), minmax(0, 1fr))", [media.phone]: "repeat(3, minmax(0, 1fr))" } },
   tallyCell: { display: "grid", gap: "4px", minWidth: 0 },
   tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
