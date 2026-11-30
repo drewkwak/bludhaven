@@ -28,7 +28,8 @@ export function byYear(rows: { y: number | null; c: string; km: number }[]) {
   return [...m].sort(([a], [b]) => a - b).map(([y, a]) => [y, ...a.map((v) => Math.round(v * 100) / 100)]);
 }
 
-export async function buildBikeLanes() {
+/** DOT's bike routes as GeoJSON, downloaded once per table update. */
+export async function pullBikeRoutes(): Promise<{ file: string; stamp: string }> {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
   const meta = await viewMeta(BIKE_ID);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
@@ -42,6 +43,11 @@ export async function buildBikeLanes() {
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
+  return { file, stamp };
+}
+
+export async function buildBikeLanes() {
+  const { file, stamp } = await pullBikeRoutes();
   const d = await Duck.open();
   await d.spatial();
   // Current segments only; a segment's class is its facility class, length in metres from State Plane feet.

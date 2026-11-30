@@ -41,6 +41,7 @@ export function HomeReport({
   life,
   onSun,
   slot,
+  sunLine,
 }: {
   items: Headline[];
   basics: Basics;
@@ -50,10 +51,12 @@ export function HomeReport({
   onSun?: () => void;
   /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down. */
   slot?: ReactNode;
+  /** Winter sun in one short line (days.ts winterSunLine), first on the report, with the way into the sun view. */
+  sunLine?: string | null;
 }) {
   const sun = basics.sun;
   const cells = [
-    sun
+    sun && !sunLine
       ? {
           k: "sun",
           v: sun.floors > 1 ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground` : `${half(sun.top)} h`,
@@ -118,9 +121,25 @@ export function HomeReport({
         })}
       </ol>
     ) : null;
-  if (!items.length && !cells.length) return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
+  const sunRow = sunLine ? (
+    <p {...stylex.props(s.sun)}>
+      <span aria-hidden="true" {...stylex.props(s.sunMark)}>
+        ☀
+      </span>
+      <span>
+        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(sunLine)}{" "}
+        {onSun ? (
+          <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
+            Sun by floor →
+          </button>
+        ) : null}
+      </span>
+    </p>
+  ) : null;
+  if (!items.length && !cells.length && !sunRow) return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
   return (
     <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
+      {sunRow}
       {items.length ? (
         <>
           <div {...stylex.props(s.hd)}>
@@ -213,11 +232,46 @@ export function HomeReport({
   );
 }
 
+/** Lines break only between the "·" parts, so "all day" never splits. */
+const keepParts = (line: string) =>
+  line
+    .split(" · ")
+    .map((p) => p.replace(/ /g, "\u00a0"))
+    .join(" · ");
+
 const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const s = stylex.create({
   wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
   slotAlone: { marginBlock: space.s3 },
+  // The one line on winter sun: first on the report, in the sun's color, with a visible way into the sun view.
+  sun: {
+    display: "grid",
+    gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
+    columnGap: space.s2,
+    margin: 0,
+    marginBottom: space.s3,
+    paddingBlock: space.s2,
+    borderTop: `1px solid ${color.rule}`,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg2,
+  },
+  sunMark: { color: color.sun },
+  sunB: { color: color.fg, fontWeight: t.w600 },
+  sunGo: {
+    display: "block",
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    color: color.sun,
+    textAlign: "left",
+    cursor: "pointer",
+    textDecoration: { default: "none", ":hover": "underline" },
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+  },
   // Edge to edge, like the stage in the middle column.
   slot: { marginInline: `calc(-1 * ${space.s6})`, marginBlock: space.s3 },
   hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },

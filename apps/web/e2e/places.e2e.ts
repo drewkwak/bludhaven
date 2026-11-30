@@ -229,15 +229,12 @@ test.describe("on a phone", () => {
   });
 });
 
-test("the home report's basics always give the winter sun, and a tap on it opens the 3D sun view", async ({ page }) => {
+test("the home report opens with a short winter-sun line, and its link opens the sun view on Dec 21", async ({ page }) => {
   const errors = await open(page, "/b/1009720001");
-  const basics = page.getByRole("region", { name: "What you might not know" }).getByLabel("The basics");
-  const sun = basics.getByRole("button", { name: /^\d+½? h top floor · \d+½? h ground$/ });
-  await expect(sun).toBeVisible();
-  // QA-179: the label under the value is part of the target too.
-  const label = await basics.getByText("direct sun in winter (Dec 21)").boundingBox();
-  if (!label) throw new Error("no sun label");
-  await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
+  const report = page.locator("p", { hasText: "Winter sun:" });
+  await expect(report).toBeVisible();
+  await expect(report).toContainText(/Winter sun:\s(~\d*½?\sh\stop\sfloor · ~\d*½?\sh\sground|~\d*½?\sh\severy\sfloor|~\d*½?\sh|almost\snone)/);
+  await report.getByRole("button", { name: "Sun by floor →" }).click();
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
