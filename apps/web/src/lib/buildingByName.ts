@@ -129,8 +129,10 @@ export function buildingNamed(
   // name, so "Bushwick" opens the neighborhood, not Bushwick Houses.
   const key = normName(t);
   // So is each neighborhood an NTA name joins with a hyphen ("Mott Haven-Port Morris", "Chelsea-Hudson
-  // Yards"), unless a housing complex is called exactly that ("Stuyvesant Town" is the homes).
-  const home = index.get(key)?.some((p) => p.k === "residential" && lotOfName(p));
+  // Yards"), unless a housing complex is called exactly that ("Stuyvesant Town" is the homes). A name read
+  // from energy filings (source ll84) is a guess and never outranks the neighborhood: "Mott Haven" filed
+  // for Mott Haven Houses is still Mott Haven-Port Morris.
+  const home = index.get(key)?.some((p) => p.k === "residential" && p.s !== "ll84" && lotOfName(p));
   neighborhoods = [...new Set(neighborhoods.flatMap((n) => [n, baseName(n), ...(home ? [] : nameParts(n))]))];
   // A neighborhood's own name, or that name with a slip ("Co-op Cty"), is the neighborhood.
   const flat = key.replace(/ /g, "");
