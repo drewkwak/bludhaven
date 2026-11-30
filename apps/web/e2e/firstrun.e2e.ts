@@ -225,3 +225,13 @@ test("the browser's Back to the home page opens the guide, even with the map mov
   await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });
+
+test("typed searches stack for the place picked: rats, then noise complaints (QA-156)", async ({ page }) => {
+  await open(page, "/?explore=1&sel=nta:MN0603&level=nta");
+  await commandLine(page).fill("rats");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/focus=nta%3AMN0603|focus=nta:MN0603/);
+  await commandLine(page).fill("noise complaints");
+  await commandLine(page).press("Enter");
+  await expect(page).toHaveURL(/op=relate/);
+});

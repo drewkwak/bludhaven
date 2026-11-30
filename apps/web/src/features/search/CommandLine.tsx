@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { stackListed, stackOnto } from "../../lib/stack";
+import { measureAsked, stackListed, stackOnto, stackPlace } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
@@ -202,6 +202,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       return onPlace(a, { q: a.name });
     }
     const p = parseQuestion(text, places);
+    // Enter answers the question: the business suggestions for the same words close (QA-153, QA-156).
+    picked.current = text;
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
     if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
@@ -209,7 +211,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
       trackQuestion("parse", text);
       setNote(null);
-      if (open && (named || !search.sel.length)) {
+      // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
+      if (named?.startsWith("nta:") && named.includes("+")) onPlace(p.place!, { q: text });
+      else if (open && (named || !search.sel.length)) {
         const [kind] = open.split(":") as [string];
         nav({ sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text }, { push: true, fresh: true });
       }
@@ -271,7 +275,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A new question replaces the view: nothing from an earlier question lingers (lib/viewState).
     // With a place, the question and the place are one step in history.
     if (p.place) return onPlace(p.place, { ...p.patch, q: text });
-    nav({ ...p.patch, q: text }, { push: true, fresh: true });
+    // "rats" with Astoria or a tract picked: rats there, so the next search can stack on it (QA-156).
+    const at = measureAsked(p) ? stackPlace(search, (t) => places?.tract[t]?.[1]) : undefined;
+    nav({ ...p.patch, q: text, ...(at ? { focus: at, sel: [], level: "tract" as const } : {}) }, { push: true, fresh: true });
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
