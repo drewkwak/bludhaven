@@ -1,7 +1,8 @@
 // What leads the home report (Nov 30 sample of 13 buildings): the surprise, not the routine.
 import { describe, expect, test } from "bun:test";
 import { candidates, statusCandidates, type HomeFacts, type Headline } from "../src/features/dossier/headlines";
-import { diverse, pickHeadlines } from "../src/features/dossier/headlineSun";
+import { pickHeadlines } from "../src/features/dossier/headlineSun";
+import { diverse } from "../src/features/dossier/headlines";
 import { lifeOf } from "../src/features/dossier/life";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
 
@@ -53,6 +54,16 @@ test("a building going up no taller than this one ranks low", () => {
     );
   expect(p(4)).toBeLessThan(55);
   expect(p(30)).toBeGreaterThan(75);
+});
+
+test("a lower building next door doesn't say to check the light (QA re-test 52)", () => {
+  const body = (stories: number) =>
+    candidates(base({ planned: { stories, distM: 93, side: "north", status: "approved" } as HomeFacts["planned"] })).find(
+      (h) => h.key === "planned",
+    )!.body;
+  expect(body(4)).not.toContain("check what it would do");
+  expect(body(4)).toContain("lower than this building");
+  expect(body(30)).toContain("check what it would do to your light");
 });
 
 describe("the worst-buildings program", () => {

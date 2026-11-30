@@ -21,7 +21,8 @@ describe("dossier formatting", () => {
 
   test("building classes name the kind of building", () => {
     expect(buildingClass("C1")).toBe("walk-up apartment building");
-    expect(buildingClass("D4")).toBe("elevator apartment building");
+    expect(buildingClass("D1")).toBe("elevator apartment building");
+    expect(buildingClass("D4")).toBe("co-op apartment building");
     expect(buildingClass(null)).toBeNull();
   });
 

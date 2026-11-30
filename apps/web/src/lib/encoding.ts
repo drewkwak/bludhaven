@@ -97,9 +97,25 @@ export function useEncoding(
       };
   const options = encodingsFor(input);
   const enc = encodingOf({ ...input, ...(search.enc ? { asked: search.enc } : {}) });
-  const path = enc === "hex" && key ? m!.files![key]! : undefined;
   const year = ef?.year,
     period = ef?.period ?? "";
+  const dpath = enc === "dots" && dkey ? m!.files![dkey]! : undefined;
+  // The dots load only when the mark is dots, with their own small chunk.
+  const dots = useAsync(
+    dpath && dkey && year != null
+      ? async () => {
+          const [file, { dotsFeatures }] = await Promise.all([loadDots(dpath), import("@bludhaven/schema/dots")]);
+          const p = file.periods.indexOf(String(year));
+          // A dots file keeps the latest years that fit (DOTS_MAX): an older year takes the hexagons.
+          if (p < 0) return { key: dkey, missing: true } as DotsView | { key: string; missing: true };
+          const fc = dotsFeatures(file, [p]);
+          return { key: dkey, period, fc, total: fc.features.reduce((a, f) => a + f.properties.v, 0) } as DotsView | { key: string; missing: true };
+        }
+      : null,
+    [dpath, year, period],
+  ).data;
+  const dotsGone = enc === "dots" && !!dots && "missing" in dots && dots.key === dkey;
+  const path = (enc === "hex" || dotsGone) && key ? m!.files![key]! : undefined;
   // The cells and their math load only when the mark is hex, off the first view's bundle.
   const hex = useAsync(
     path && key && year != null
@@ -110,23 +126,9 @@ export function useEncoding(
       : null,
     [path, year, period],
   ).data;
-  const dpath = enc === "dots" && dkey ? m!.files![dkey]! : undefined;
-  // The dots load only when the mark is dots, with their own small chunk.
-  const dots = useAsync(
-    dpath && dkey && year != null
-      ? async () => {
-          const [file, { dotsFeatures }] = await Promise.all([loadDots(dpath), import("@bludhaven/schema/dots")]);
-          const p = file.periods.indexOf(String(year));
-          if (p < 0) return undefined;
-          const fc = dotsFeatures(file, [p]);
-          return { key: dkey, period, fc, total: fc.features.reduce((a, f) => a + f.properties.v, 0) } satisfies DotsView;
-        }
-      : null,
-    [dpath, year, period],
-  ).data;
   if (enc === "bivariate") return bi ? { enc, options, bi } : { enc: "areas", options };
   // Dots not loaded yet, or no dots in the shown year: the areas carry it meanwhile.
-  if (enc === "dots") return dots && dots.key === dkey ? { enc, options, dots } : { enc: "areas", options };
-  if (enc !== "hex") return { enc, options };
-  return hex && hex.key === key ? { enc, options, hex } : { enc: "areas", options };
+  if (enc === "dots" && !dotsGone) return dots && !("missing" in dots) && dots.key === dkey ? { enc, options, dots } : { enc: "areas", options };
+  if (enc !== "hex" && !dotsGone) return { enc, options };
+  return hex && hex.key === key ? { enc: "hex", options, hex } : { enc: "areas", options };
 }

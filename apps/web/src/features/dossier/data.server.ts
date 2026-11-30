@@ -316,7 +316,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   const life = events.length >= 3 ? { events, through: deeds?.through ?? null, loans: moreLoans(deeds?.lot) } : null;
   const sale = deeds?.lot?.sales?.find((x) => x[1] > 1000);
   const lastDeed = sale ? { d: sale[0], usd: sale[1], lots: sale[2], part: sale[3] != null && sale[3] < 100 } : null;
-  return { ...view, home: homeOf(view, nearby), life, lastDeed };
+  return { ...view, home: homeOf(view, nearby, deeds?.lot ?? null), life, lastDeed };
 }
 
 /** The lot's deeds and loans from the lotdeeds set (one file per tax block), and the day ACRIS records run through. */

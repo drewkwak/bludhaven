@@ -28,7 +28,8 @@ export function Pins({
   onClose: () => void;
 }) {
   const row = pin ? v.rows[pin.i] : undefined;
-  const [open, setOpen] = useState(true);
+  // Folded at first on a phone: open, the key covered most of the short map (QA-214). One press opens it.
+  const [open, setOpen] = useState(() => typeof matchMedia !== "function" || !matchMedia("(max-width: 899.98px)").matches);
   return (
     <>
       <aside aria-label={v.label} {...stylex.props(c.key)}>

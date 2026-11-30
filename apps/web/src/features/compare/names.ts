@@ -12,7 +12,8 @@ export function nameEntities<T extends { ref: EntityRef; title: string; listed?:
   const by = new Map(asked.map((r, i) => [entityStr(r), cleanAsked(names[i])] as const));
   return es.map((e) => {
     const n = by.get(entityStr(e.ref));
-    if (!n || (e.ref.kind === "lot" && sameAddress(n, e.title))) return e;
+    // A landmark keeps its name over the address typed, as its building page does (QA-206).
+    if (!n || e.listed || (e.ref.kind === "lot" && sameAddress(n, e.title))) return e;
     return { ...e, title: askedTitle(n), listed: e.title };
   });
 }
