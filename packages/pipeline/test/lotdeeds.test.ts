@@ -50,7 +50,7 @@ test("a lot's sales and debt, newest first; a portfolio deed says how many lots 
 test("only the newest few documents are listed, with the full count", async () => {
   const docs = Array.from(
     { length: PER_LOT + 4 },
-    (_, i) => `('M${i}', 'MTGE', NULL, '${2005 + i}-01-01T00:00:00', ${1000 * (i + 1)}.0, NULL)`,
+    (_, i) => `('M${i}', 'MTGE', NULL, '${2005 + i}-01-01T00:00:00', ${5000 * (i + 1)}.0, NULL)`,
   );
   const { d, dir, src } = await fixture(docs.join(","), docs.map((_, i) => `('M${i}', '2000010001')`).join(","), [
     "2000010001",
@@ -122,4 +122,17 @@ test("a unit reaches its billing lot through the condo number PLUTO puts on the 
     ["1000041001", "1000047501"],
     ["1000041002", "1000047501"],
   ]);
+});
+
+test("$0 mortgage papers (modifications, spreaders) don't take a place in the debt list", async () => {
+  const { d, dir, src } = await fixture(
+    `('Z1', 'AGMT', NULL, '2024-05-30T00:00:00', 0.0, NULL),
+     ('Z2', 'MTGE', NULL, '2013-08-26T00:00:00', 31000000.0, NULL)`,
+    `('Z1', '1000050001'), ('Z2', '1000050001')`,
+    ["1000050001"],
+  );
+  const f = assemble(await d.all<DeedSqlRow>(deedRowsSql(src, "2026-11-30")));
+  d.close();
+  await rm(dir, { recursive: true });
+  expect(f.get("1000050001")).toEqual({ debt: [["2013-08-26", 31000000, "mortgage", 1]], n_debt: 1 });
 });

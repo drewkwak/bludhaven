@@ -87,6 +87,8 @@ export function deedRowsSql(src: { lots: string; docs: string; pluto: string; co
     own AS (SELECT bbl, CASE WHEN kind = 'sale' THEN 'sales' ELSE 'debt' END list, doc, kind, date, amount, pct, lots,
         row_number() OVER w rn, count(*) OVER (PARTITION BY bbl, list) total
       FROM t WHERE building IS NULL AND date IS NOT NULL AND kind IS NOT NULL
+        -- A $0 mortgage paper is a modification or spreader with no new money: it would crowd out the loans.
+        AND (kind = 'sale' OR amount > ${NOMINAL})
       WINDOW w AS (PARTITION BY bbl, list ORDER BY date DESC, doc DESC)),
     units AS (SELECT building bbl, count(DISTINCT doc)::INT sold, max(date) last,
         list(amount) FILTER (WHERE date >= ${two} AND lots = 1 AND amount > ${NOMINAL} AND pct IS NULL) recent
@@ -405,7 +407,7 @@ export async function buildLotDeeds(opts: { full?: boolean; accept?: boolean; fo
     per_lot: PER_LOT,
     fields: {
       sales: "[date, price, lots on the deed (the price is for all of them), percent conveyed or null]",
-      debt: "[date, amount, mortgage | agreement (a consolidation or modification: the total debt), lots on the document]",
+      debt: "[date, amount, mortgage | agreement (a consolidation or modification: the total debt), lots on the document]; only documents over the nominal amount",
       units:
         "condo building: unit deeds since 2003, the latest, and the median single-unit price in the last two years (3+ sales)",
     },
