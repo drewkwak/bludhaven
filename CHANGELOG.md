@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 06:31 — Follow-up questions under an answer
+
+- Under every answer, a box asks the next question. A follow-up that names no place is about the last question's place, and the box says which ("About Bedford-Stuyvesant"); "what about Bushwick" asks the last question for Bushwick.
+- The questions asked before stay above the answer as a short thread, each one a click back to its answer. A question typed in the search box starts a new thread, and Back trims it.
+
 ## 2026-11-30 06:09 — Places by the names people call them
 
 - "Rats near Grand Central", "is it safe near the Empire State Building", "noise in Stuy Town": a landmark, park or named building (the placenames set) is read as the census tract it is in, named by the place asked around, in the search box and in Ask. A name no list knows still says so (QA-132).
