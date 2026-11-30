@@ -934,7 +934,7 @@ const s = stylex.create({
   tallyCell: { display: "grid", gap: "4px", minWidth: 0 },
   tallyT: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   tallyB: { fontSize: t.md, fontWeight: t.w500, color: color.fg, display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
-  noHomes: { margin: 0, marginTop: "8px", fontSize: t.sm, color: color.fg2, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "6px" },
+  noHomes: { margin: 0, marginTop: "8px", fontSize: t.sm, color: color.fg2, lineHeight: t.lh, textWrap: "pretty" },
   scale: { display: "flex", alignItems: "center", gap: "14px", fontSize: t.sm, color: color.fg2, paddingInline: { default: "20px", [media.phone]: "16px" }, paddingBlock: "6px",
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel },
 
