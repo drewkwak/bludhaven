@@ -89,7 +89,7 @@ export function helpPoints(
       name: r[4],
       sub: help.subs[r[3]] ?? HELP_LABEL[HELP_KINDS[r[2]] ?? "food"],
       tone: toneOfHelp(st),
-      state: helpText(st, at),
+      state: `${helpText(st, at)}${r[11] & HELP_FLAG.check ? " · call ahead" : ""}`,
       small: !!(r[11] & HELP_FLAG.small),
     });
   });

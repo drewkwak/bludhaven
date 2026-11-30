@@ -1,14 +1,58 @@
 import { expect, test } from "bun:test";
 import { HELP_FLAG, HELP_KINDS, type HelpSet } from "@bludhaven/schema/help";
-import { hashWithKinds, HELP_ID, helpFeatures, helpPoints, helpText, helpTimeOf, kindsFromHash, nearestHelp, RESTROOMS } from "../src/lib/help";
+import {
+  hashWithKinds,
+  HELP_ID,
+  helpFeatures,
+  helpPoints,
+  helpText,
+  helpTimeOf,
+  kindsFromHash,
+  nearestHelp,
+  RESTROOMS,
+} from "../src/lib/help";
 
 const set: HelpSet = {
   v: 1,
   subs: ["LinkNYC", "SNAP center"],
   srcs: [{ id: "tc6u-8rnp", agency: "HRA", name: "HRA SNAP centers", url: "u", as_of: "2026-07-01" }],
   rows: [
-    [-73.99, 40.75, 3, 1, "Crotona SNAP Center", null, null, null, [{ what: null, week: [[], [[510, 1020]], [[510, 1020]], [[510, 1020]], [[510, 1020]], [[510, 1020]], []], nth: null }], null, null, 0, 0],
-    [-73.991, 40.751, 4, 0, "LinkNYC, 5th Ave", null, null, null, null, null, null, HELP_FLAG.always | HELP_FLAG.small, 0],
+    [
+      -73.99,
+      40.75,
+      3,
+      1,
+      "Crotona SNAP Center",
+      null,
+      null,
+      null,
+      [
+        {
+          what: null,
+          week: [[], [[510, 1020]], [[510, 1020]], [[510, 1020]], [[510, 1020]], [[510, 1020]], []],
+          nth: null,
+        },
+      ],
+      null,
+      null,
+      0,
+      0,
+    ],
+    [
+      -73.991,
+      40.751,
+      4,
+      0,
+      "LinkNYC, 5th Ave",
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      HELP_FLAG.always | HELP_FLAG.small,
+      0,
+    ],
   ],
 };
 // Monday, December 1, 2026, 10 AM.
@@ -25,7 +69,9 @@ test("points: help rows numbered after the restrooms, with state in words", () =
     [HELP_ID, 0, "Open now · until 5 PM", false],
     [HELP_ID + 1, 0, "Open 24 hours", true],
   ]);
-  expect(helpText({ s: "closed", opens: { days: 3, dow: 4, min: 510, what: "Pantry" } }, at)).toBe("Closed now · opens Thu 8:30 AM (pantry)");
+  expect(helpText({ s: "closed", opens: { days: 3, dow: 4, min: 510, what: "Pantry" } }, at)).toBe(
+    "Closed now · opens Thu 8:30 AM (pantry)",
+  );
   expect(helpText({ s: "unknown" }, at)).toBe("Hours: call ahead");
 });
 

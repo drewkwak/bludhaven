@@ -83,3 +83,24 @@ test("the set indexes kinds, subs and sources, sorted by kind then name", () => 
   expect(set.rows[1]![3]).toBe(1);
   expect(set.rows[0]![12]).toBe(1);
 });
+
+test("a Food Help NYC program: tags lead the note, unsure hours say call ahead", async () => {
+  const { foodPlace } = await import("../src/sets/help");
+  const p = foodPlace({
+    lon: -73.9,
+    lat: 40.8,
+    sub: "Food pantry",
+    name: "St. Paul's Pantry",
+    address: "1 Main St, Bronx",
+    phone: null,
+    link: null,
+    schedules: [{ what: "Pantry", week: [[], [], [], [], [], [], [[600, 720]]], nth: [0, 0, 0, 0, 0, 0, 0b101] }],
+    hours: null,
+    note: "Basement",
+    tags: ["Halal"],
+    unsure: 1,
+  });
+  expect(p.note).toBe("Halal. Basement");
+  expect(p.flags & HELP_FLAG.check).toBeTruthy();
+  expect(p.schedules?.[0]?.nth?.[6]).toBe(0b101);
+});

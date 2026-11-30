@@ -6,6 +6,7 @@
 //   Benefits: HRA SNAP centers (tc6u-8rnp), Benefits Access Centers (9d9t-bmk7), Medicaid offices (ibs4-k445)
 //   Shelter:  DHS drop-in centers (bmxf-3rd4)
 //   Wi-Fi:    public libraries from the Facilities Database (ji82-xba5), live LinkNYC kiosks (s4kf-3yrf)
+//   Food:     Food Help NYC, HRA's list of open pantries and soup kitchens (sets/food.ts)
 // Individual shelters are never listed: their addresses are kept private for the people living there.
 import { log } from "../log";
 import { openStore, publishDataset, putHashed } from "../publish/publish";
@@ -20,6 +21,7 @@ import {
   type HelpSource,
 } from "@bludhaven/schema/help";
 import { pull, str, type Want } from "./projects";
+import { FOOD_HELP_SOURCE, foodHelpRows, type FoodHelpRow } from "./food";
 
 /** One place before the set gives it indexes: what every adapter returns. */
 export interface HelpPlace {
@@ -203,6 +205,25 @@ export function dropIn(r: Record<string, unknown>): HelpPlace | null {
   });
 }
 
+/** A Food Help NYC program as a place: its tags (Halal, Kosher...) lead the note; unsure hours say call ahead. */
+export function foodPlace(r: FoodHelpRow): HelpPlace {
+  const note = [r.tags.join(" · "), r.note].filter(Boolean).join(". ") || null;
+  return {
+    kind: "food",
+    sub: r.sub,
+    lon: r.lon,
+    lat: r.lat,
+    name: r.name,
+    address: r.address,
+    phone: r.phone,
+    link: r.link,
+    schedules: r.schedules.length ? r.schedules.map((s) => ({ what: s.what, week: s.week, nth: s.nth })) : null,
+    hours: r.hours,
+    note,
+    flags: HELP_FLAG.walkIn | (r.unsure ? HELP_FLAG.check : 0),
+  };
+}
+
 /** Places to rows: kinds, subs and sources as indexes, sorted by kind then name. */
 export function toSet(places: { src: number; p: HelpPlace }[], srcs: HelpSource[]): HelpSet {
   const subs = [...new Set(places.map((x) => x.p.sub))].sort();
@@ -231,9 +252,21 @@ export function toSet(places: { src: number; p: HelpPlace }[], srcs: HelpSource[
   return { v: 1, subs, srcs, rows };
 }
 
-export async function buildHelp() {
+export async function buildHelp(opts: { foodJson?: string } = {}) {
   const places: { src: number; p: HelpPlace }[] = [];
   const srcs: HelpSource[] = [];
+  // Food first: the city's own Food Help NYC list (a saved copy with --food-json, for machines that can't reach it).
+  const food = await foodHelpRows({ json: opts.foodJson });
+  const fsrc =
+    srcs.push({
+      id: "foodhelp",
+      agency: "HRA",
+      name: FOOD_HELP_SOURCE.name,
+      url: FOOD_HELP_SOURCE.url,
+      as_of: food.stamp,
+    }) - 1;
+  for (const r of food.rows) places.push({ src: fsrc, p: foodPlace(r) });
+  log(`help: food ${food.rows.length}`);
   for (const s of SOURCES) {
     const got = await pull(s.id, s.want, s.where ?? (() => "1=1"));
     const rows = got.rows.map(s.row).filter((p) => p !== null);
@@ -261,7 +294,7 @@ export async function buildHelp() {
     refreshed_at: new Date().toISOString(),
     source_updated_at: Object.fromEntries(srcs.map((s) => [s.id, s.as_of])),
     watermark: null,
-    inputs: Object.fromEntries(srcs.map((s) => [s.id, s.id])),
+    inputs: Object.fromEntries(srcs.map((s) => [s.id, s.url])),
     years: {},
     breaks: {},
     cubes: {},

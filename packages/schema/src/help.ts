@@ -56,6 +56,8 @@ export const HELP_FLAG = {
   small: 8,
   /** Open around the clock from November through March (drop-in centers that stay open all night in winter). */
   winter24: 16,
+  /** The hours carry a rule the schedules can't hold ("every other Thursday"): call ahead. */
+  check: 32,
 } as const;
 
 /**
