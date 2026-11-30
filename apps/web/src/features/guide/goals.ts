@@ -1,7 +1,7 @@
 // The guide's goals: each is a sentence with one blank, and the question it sends. The sentences
 // are the ones Ask already answers (a building's verdict, its sunlight, crime against the city, typical rent, a
 // business by name, two places side by side), so a goal never leads to a dead end.
-export type GoalId = "building" | "sun" | "safe" | "rent" | "food" | "compare" | "any";
+export type GoalId = "building" | "park" | "sun" | "safe" | "rent" | "food" | "compare" | "any";
 
 export interface Goal {
   id: GoalId;
@@ -27,6 +27,17 @@ export const GOALS: Goal[] = [
     example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
     hint: "Open problems, pests, rent stabilization, flooding, sunlight and who owns it, most important first.",
+  },
+  {
+    // Street cleaning (ADR 0033): opens the map with every curb colored for right now.
+    id: "park",
+    tab: "Parking",
+    short: "which side, until when",
+    before: "Can I park my car at",
+    after: "right now?",
+    example: "1st Ave & E 17th St",
+    label: "Type a corner or an address",
+    hint: "Street cleaning on each side of the street, colored for right now, with holidays.",
   },
   {
     id: "sun",
@@ -92,10 +103,11 @@ export const GOALS: Goal[] = [
 
 /**
  * The goals this deployment can answer. "A restaurant" opens a business page, so it needs the
- * businesses set: without it the question fell to a citywide inspection map (QA-102).
+ * businesses set: without it the question fell to a citywide inspection map (QA-102). "Parking"
+ * needs the street cleaning set.
  */
 export function goalsFor(datasets: Readonly<Record<string, unknown>>): Goal[] {
-  return GOALS.filter((g) => g.id !== "food" || "businesses" in datasets);
+  return GOALS.filter((g) => (g.id !== "food" || "businesses" in datasets) && (g.id !== "park" || "asp" in datasets));
 }
 
 /**
@@ -121,6 +133,8 @@ export function questionFor(id: GoalId, blank: string): string {
   switch (id) {
     case "building":
       return b;
+    case "park":
+      return `can I park my car at ${b} right now?`;
     case "sun":
       return `how much sun does ${b} get?`;
     case "safe":
