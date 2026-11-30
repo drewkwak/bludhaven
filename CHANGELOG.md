@@ -10,6 +10,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.
 - "Tax lot" replaces BBL in the header, and "immediately hazardous" replaces class C.
 - The record-type names on the timeline have a dotted underline, so they look like the links they are. "1 HPD complaints" now reads "1 housing complaint".
+## 2026-11-30 09:15 — "Can I leave my car parked" opens the parking page
+
+- "Can I leave my car parked on the street near Stuyvesant Town tomorrow morning" opens the street-cleaning page. It used to map street-fair vendor permits, because the search box read "street" as a kind of business before Ask saw the question. Any question about a car and where it stands (parked, left, moved, towed, ticketed, OK) is a parking question; "car wash" and "car crashes" are not (QA-243).
+
 ## 2026-11-30 08:40 — "My heat doesn't work" opens your building's heat record
 
 - "My heat doesn't work at Stuyvesant Town and the landlord ignores me, is this common there" opens the complex's heat complaints by winter, set against the other apartment buildings on its block, with how to report it to 311 and what HPD can do. It used to show the neighborhood's 311 count with nothing to compare it to. A problem in your own home ("my heat", "our landlord", "we have no hot water") with no address asks for it, and with a building on screen uses that one (QA-232).

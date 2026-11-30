@@ -39,3 +39,33 @@ export function precinctName(id: string): string {
   const suf = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
   return `${n}${suf} Precinct`;
 }
+
+/**
+ * Precincts where jobs outnumber residents by `ratio` or more (Midtown South, the Financial District)
+ * set apart from a per-resident rank: their rate counts workers and visitors, not the risk to the
+ * people who live there (QA, Re-test 63). Jobs are summed from the tracts in each precinct.
+ */
+export function setApartBusy<T extends PrecinctRow>(
+  rows: readonly T[], set: PrecinctSet, jobsOfTract: (geoid: string) => number | null | undefined, ratio: number,
+): { kept: T[]; busy: (T & { jobs: number })[] } {
+  const jobs = new Map<string, number>();
+  for (const [t, p] of Object.entries(set.tract_pct)) jobs.set(p, (jobs.get(p) ?? 0) + (jobsOfTract(t) ?? 0));
+  const kept: T[] = [], busy: (T & { jobs: number })[] = [];
+  for (const r of rows) {
+    const j = (jobs.get(r.id) ?? 0) / r.residents;
+    if (j >= ratio) busy.push({ ...r, jobs: j });
+    else kept.push(r);
+  }
+  return { kept, busy };
+}
+
+/** Each tract colored by its precinct's rate, for the precincts listed. */
+export function tractValues(set: PrecinctSet, rows: readonly PrecinctRow[]): Record<string, number> {
+  const by = new Map(rows.map((r) => [r.id, r.per1000]));
+  const out: Record<string, number> = {};
+  for (const [t, p] of Object.entries(set.tract_pct)) {
+    const v = by.get(p);
+    if (v != null) out[t] = v;
+  }
+  return out;
+}

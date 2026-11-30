@@ -98,7 +98,9 @@ test("parking questions", async () => {
     "street cleaning 350 5th ave",
     "when do I move my car",
     "ASP suspended today?",
+    "can I leave my car parked on the street near Stuyvesant Town tomorrow morning",
+    "will my car get towed",
   ])
     expect(parkingQuestion(q)).toBe(true);
-  for (const q of ["parking garages near me", "rent in astoria", "aspirin"]) expect(parkingQuestion(q)).toBe(false);
+  for (const q of ["parking garages near me", "rent in astoria", "aspirin", "car crashes in Astoria", "is the car wash on my street open"]) expect(parkingQuestion(q)).toBe(false);
 });
