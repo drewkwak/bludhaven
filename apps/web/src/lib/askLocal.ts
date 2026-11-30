@@ -796,12 +796,26 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
     (addressAt(trip.from) ? await bblOfAddress(c.boot, trip.from, c.signal).catch(() => undefined) : await bblOfName(trip.from, c.boot).catch(() => undefined));
   // From the building, the trip box on its Subway panel plans the trip to the place asked about.
   if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]), trip.to);
+  const at = await tripStart(trip.from, c.boot);
+  if (!at) return SUBWAY_MAP_HREF;
+  // The nearest station opens with its next trains and the walk to it drawn, and its card plans the
+  // trip to the place asked about.
+  const st = await nearestFrom(c.boot, at).catch(() => null);
+  const to = trip.to && !fromHere(trip.to) ? `&to=${encodeURIComponent(trip.to)}` : "";
+  return `${subwayMapHref(at[0], at[1])}${st ? `#st=${encodeURIComponent(st.id)}&from=${at[0].toFixed(5)},${at[1].toFixed(5)}&walk=${st.walk}${to}` : ""}`;
+}
+/** Where a trip asked about starts: a place known by its name, a neighborhood ("Park Slope", whose
+ * name the address search would match to some street elsewhere), or an address. */
+async function tripStart(from: string, boot: Boot): Promise<[number, number] | undefined> {
+  const index = await loadNames(boot).catch(() => undefined);
+  const lead = index && !addressAt(from) ? findLeading(from, index) : undefined;
+  if (lead && !lead.extra.replace(/[^a-z0-9]+/gi, "")) return [lead.place.x, lead.place.y];
+  const geo = await loadManifest(boot.root, boot.datasets, "geo").catch(() => undefined);
+  const p = geo?.files?.places && !addressAt(from) ? parseQuestion(from, await loadPlaces(geo)).place : undefined;
+  if (p && p.kind !== "address" && !p.loose && p.center) return [p.center[0], p.center[1]];
   const { findSpot } = await import("../features/park/load");
-  const f = await findSpot(c.boot, trip.from).catch(() => undefined);
-  if (!f || !("spot" in f)) return SUBWAY_MAP_HREF;
-  // The nearest station opens with its next trains and the walk to it drawn.
-  const st = await nearestFrom(c.boot, [f.spot.lon, f.spot.lat]).catch(() => null);
-  return `${subwayMapHref(f.spot.lon, f.spot.lat)}${st ? `#st=${encodeURIComponent(st.id)}&from=${f.spot.lon.toFixed(5)},${f.spot.lat.toFixed(5)}&walk=${st.walk}` : ""}`;
+  const f = await findSpot(boot, from).catch(() => undefined);
+  return f && "spot" in f ? [f.spot.lon, f.spot.lat] : undefined;
 }
 async function nearestFrom(boot: Boot, at: [number, number]) {
   const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");

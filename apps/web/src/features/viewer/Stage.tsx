@@ -25,6 +25,7 @@ import { LINE_HEX } from "@bludhaven/ui/tokens/lines.stylex";
 import { station as stationOf, subwayFeatures, subwayHash, type MapStation, type SubwayMapFile } from "../../lib/subwayMap";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
+import type { TripFiles } from "../subway/Trip";
 import { headlineCube, loadCube, loadIds, loadLabels, loadManifest, loadPlaces } from "../../lib/data";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { breaksOf, heightOf, placeUse, type Frame, type Resolved } from "../../lib/view";
@@ -367,6 +368,21 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     if (!sta) m.setSubwayLine(null);
   }, [sta, ready, subFeatures]);
   useEscape(!!sta, () => setSta(null));
+  // A trip asked about from a place with no building page ("from Park Slope to Midtown") opens the
+  // station nearest its start; the station's card plans the trip from that point.
+  const tripFrom = sta ? (() => { const h = subwayHash(location.hash); return h.st === sta.id ? h.from : undefined; })() : undefined;
+  const [tripFiles, setTripFiles] = useState<TripFiles | null>(null);
+  useEffect(() => {
+    if (!tripFrom || tripFiles || !boot.root.datasets.transit) return;
+    let live = true;
+    void Promise.all([
+      loadManifest(boot.root, boot.datasets, "transit").catch(() => undefined),
+      loadManifest(boot.root, boot.datasets, "placenames").catch(() => undefined),
+    ]).then(([t, n]) => {
+      if (live && t?.files?.graph) setTripFiles({ graph: t.files.graph, names: n?.files?.index ?? null, places: geo.files?.places ?? null });
+    });
+    return () => { live = false; };
+  }, [tripFrom, tripFiles, boot, geo]);
   const subwayLayer = search.layers.includes("subwaymap");
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
@@ -637,6 +653,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {/* Not over the table (QA-258). */}
       {subway && search.view !== "table" ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
         walk={sta && subwayHash(location.hash).st === sta.id ? subwayHash(location.hash).walk : undefined}
+        trip={tripFrom && tripFiles ? { from: tripFrom, files: tripFiles } : undefined}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
       {rrOn && ready && mapRef.current && search.view !== "table" ? <Suspense fallback={null}><Help boot={boot} m={mapRef.current} keyless={rrAlone} restroomsOnly={search.layers.includes("restrooms") && !search.layers.includes("help")} /></Suspense> : null}
