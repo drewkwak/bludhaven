@@ -2,6 +2,8 @@
 // name, its lines as route bullets (pointing at one lights that line on the map) and its next
 // trains, live from the MTA. Loaded only with the layer.
 import * as stylex from "@stylexjs/stylex";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -12,15 +14,32 @@ import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
 
+const PHONE = "(max-width: 899.98px)";
+const phoneNow = () => matchMedia(PHONE).matches;
+const onPhoneChange = (f: () => void) => {
+  const q = matchMedia(PHONE);
+  q.addEventListener("change", f);
+  return () => q.removeEventListener("change", f);
+};
+
+/** On a phone the card leaves the map's box for the page's (the map is too short to hold it, QA-256). */
+function Sheet({ children }: { children: ReactNode }) {
+  const phone = useSyncExternalStore(onPhoneChange, phoneNow, () => false);
+  return phone ? createPortal(children, document.body) : <>{children}</>;
+}
+
 export function SubwayMap({
   stations,
   open,
   failed,
+  walk,
   onLine,
   onClose,
 }: {
   stations?: number;
   open: MapStation | null;
+  /** Minutes on foot to the open station, when a building page linked here (#walk=); else none. */
+  walk?: number;
   failed: boolean;
   /** A line group pointed at in the card, to light on the map; null when the pointer leaves. */
   onLine: (group: string | null) => void;
@@ -42,6 +61,7 @@ export function SubwayMap({
         </p>
       </aside>
       {open ? (
+        <Sheet>
         <div role="dialog" aria-label={`Next trains at ${open.n}`} {...stylex.props(k.card)}>
           <div {...stylex.props(k.head)}>
             <span {...stylex.props(k.lines)} onMouseLeave={() => onLine(null)}>
@@ -61,8 +81,9 @@ export function SubwayMap({
               Close
             </button>
           </div>
-          <NextTrains key={open.id} c={open} />
+          <NextTrains key={open.id} c={open} {...(walk ? { walk } : {})} />
         </div>
+        </Sheet>
       ) : null}
     </>
   );
@@ -86,15 +107,16 @@ const k = stylex.create({
   },
   note: { margin: 0, marginTop: space.s1, fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
   card: {
-    position: "absolute",
-    zIndex: 6,
+    // Under the map's Live and Subway buttons. On a phone the map is short (about 190 px at 390
+    // wide), too short to hold the card (QA-256), so the card is a sheet over the bottom half of the
+    // screen, below the map, and the station stays in view above it.
+    position: { default: "absolute", [media.phone]: "fixed" },
+    zIndex: { default: 6, [media.phone]: 40 },
     left: { default: space.s3, [media.phone]: 0 },
-    // Under the map's Live and Subway buttons; on a phone, whose map is short, along the bottom
-    // instead, so the station (the camera's center) stays in view above it.
     top: { default: `calc(${space.s3} + ${layout.row} + ${space.s2})`, [media.phone]: "auto" },
     bottom: { default: "auto", [media.phone]: 0 },
     width: { default: layout.dossierNarrow, [media.phone]: "100%" },
-    maxHeight: { default: `calc(100% - ${layout.row} - 4 * ${space.s3})`, [media.phone]: "50%" },
+    maxHeight: { default: `calc(100% - ${layout.row} - 4 * ${space.s3})`, [media.phone]: "50dvh" },
     overflowY: "auto",
     backgroundColor: color.panel,
     borderWidth: shape.border,

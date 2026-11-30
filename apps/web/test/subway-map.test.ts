@@ -47,3 +47,9 @@ test("LINE_HEX matches the line tokens", async () => {
   const vars = src.slice(0, src.indexOf("LINE_HEX"));
   for (const [k, v] of Object.entries(LINE_HEX)) expect(vars).toContain(`${k}: "${v}"`);
 });
+
+test("a building's link carries its walk in minutes", () => {
+  expect(subwayHash("#st=602&from=-73.99,40.75&walk=4").walk).toBe(4);
+  expect(subwayHash("#st=602&from=-73.99,40.75").walk).toBeUndefined();
+  expect(subwayHash("#st=602&walk=nope").walk).toBeUndefined();
+});
