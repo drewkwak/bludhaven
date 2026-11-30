@@ -922,7 +922,9 @@ const s = stylex.create({
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      // On a phone the map keeps about a third of the screen; the legend under it scrolls in
+      // what is left, instead of squeezing the map to nothing.
+      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -950,7 +952,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
     },
   },
   lanes: {
@@ -958,8 +960,10 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
-    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
+    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     minWidth: 0,
+    minHeight: 0,
+    overflowY: { default: null, [media.phone]: "auto" },
   },
   skip: {
     position: "fixed", zIndex: 100, top: "8px", left: "8px", paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm,
