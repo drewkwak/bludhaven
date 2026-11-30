@@ -37,6 +37,11 @@ function stormRank(st: (number | null)[] | null): number | null {
   return st.length && st[st.length - 1] != null ? 4 : null;
 }
 const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
+/**
+ * Marshal evictions per 100 homes in three years that few apartment buildings reach. In a citywide sample
+ * (6+ homes, Dec 2023 to Nov 2026) 4 in 5 buildings had none, 1 in 10 had 5 or more and 1 in 20 had 10 or more.
+ */
+const EVICT_MANY = 5;
 /** "An" before a number said with a vowel sound: an 8-story, an 11-story, an 18-story, an 80-story. */
 export const aOrAn = (n: number) => (/^(8|11|18)(\d{3})*$|^8/.test(String(Math.round(n))) ? "An" : "A");
 /**
@@ -657,6 +662,27 @@ export function candidates(f: HomeFacts): Headline[] {
         go: "See the complaints by month",
         // Below HEAT_A_LOT it is true but not news, so it ranks under the building's other facts.
         score: per100 >= HEAT_A_LOT ? 70 + Math.min(per100, 40) / 2 : 52 + per100,
+      });
+    }
+  }
+
+  // Evictions: city marshals' executed residential evictions here in the last three years, per home.
+  const ev = lot.e.evict;
+  if (ev?.length && homes >= 3 && kind !== "none") {
+    const n = laneSum(ev, end - 35, end);
+    const per100 = (n * 100) / homes;
+    let last = -Infinity;
+    for (let i = 0; i < ev.length; i += 2) if (ev[i + 1]! > 0 && ev[i]! <= end) last = Math.max(last, ev[i]!);
+    if (n >= 2 && per100 >= EVICT_MANY) {
+      out.push({
+        key: "evict",
+        tone: "worse",
+        tag: "evictions",
+        title: `City marshals evicted ${plural(n, "household")} here in three years, the latest ${when(last, end)}.`,
+        body: `${per100 >= EVICT_MANY * 2 ? "About 19 in 20" : "About 9 in 10"} apartment buildings had fewer for their size. Tenants sued for eviction may get a free lawyer: call 311.`,
+        href: b("#lane-evict"),
+        go: "See the evictions",
+        score: per100 >= EVICT_MANY * 2 ? 82 : 72,
       });
     }
   }
