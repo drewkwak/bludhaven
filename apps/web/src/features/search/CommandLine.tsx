@@ -167,8 +167,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
     const around = places ? nearAddress(text) : undefined;
+    // A restaurant list near an address ("failed inspection near 444 Lexington") is Ask's list, not a
+    // map of all inspections (QA-205); so is an address in several boroughs, which Ask resolves or asks.
+    if (around && (await import("../../lib/questions")).restaurantAsk(text)) { setNote(null); return onAsk(text.trim()); }
     if (around && places) {
       const spot = await tractAt(around.address, places).catch(() => undefined);
+      if (spot === "several") { setNote(null); return onAsk(text.trim()); }
       const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
       if (spot && p?.understood && !p.compare && !measuresAsked(p)) {
         trackQuestion("parse", text, `tract:${spot.id}`);
@@ -564,10 +568,14 @@ function showPeople() {
 }
 
 /** The census tract an address is in, as a place the map selects (address index, then the places file). */
-async function tractAt(address: string, places: Places): Promise<NonNullable<Parsed["place"]> | undefined> {
+async function tractAt(address: string, places: Places): Promise<NonNullable<Parsed["place"]> | "several" | undefined> {
   const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`);
   if (!r.ok) return undefined;
-  const id = ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract;
+  const hits = ((await r.json()) as { data?: { tract?: string | null; house?: string; street?: string; boro?: number }[] }).data ?? [];
+  // "444 Lexington" with no borough is in Manhattan and Brooklyn: never the index's first guess (QA-205).
+  const [h0] = hits;
+  if (h0 && !boroughNamed(address) && hits.some((h) => h.house === h0.house && h.street === h0.street && h.boro !== h0.boro)) return "several";
+  const id = h0?.tract;
   const t = id ? places.tract[id] : undefined;
   return id && t ? { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] } : undefined;
 }

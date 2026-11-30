@@ -591,13 +591,22 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const r = await routeLocal(q, c);
-  if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, (a) => tractOfAddress(a, c.signal)) };
+  if (r?.kind === "query" && r.query.op === "records") {
+    let several = false;
+    const query = await atTheAddress(q, r.query, async (a) => {
+      const t = await tractInQuestion(q, a, c);
+      several = t === SEVERAL;
+      return typeof t === "string" ? t : undefined;
+    });
+    // The same number and street in two boroughs, neither a landmark: ask which, never the whole city.
+    return several ? { kind: "query", query: needQuery("which") } : { kind: "query", query };
+  }
   // "Is it safe near 350 5th Ave": a question around an address that found no place of its own is
   // the same question in the address's neighborhood (QA-198). The words shown stay as typed.
   const unplaced = !r || (r.kind === "query" && r.query.entities.every((e) => e.kind === "city"));
   const around = unplaced ? nearAddress(q) : undefined;
   if (around) {
-    const hood = await neighborhoodOfAddress(around.address, c).catch(() => undefined);
+    const hood = await neighborhoodOfAddress(around.address, c, q).catch(() => undefined);
     const again = hood ? await routeLocal(`${around.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
     if (again) return again;
   }
@@ -605,9 +614,9 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
 }
 
 /** The neighborhood name an address sits in, through its census tract (address index, then the places file). */
-async function neighborhoodOfAddress(address: string, c: LocalCtx): Promise<string | undefined> {
-  const tract = await tractOfAddress(address, c.signal);
-  if (!tract) return undefined;
+async function neighborhoodOfAddress(address: string, c: LocalCtx, q = address): Promise<string | undefined> {
+  const tract = await tractInQuestion(q, address, c);
+  if (typeof tract !== "string") return undefined;
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   if (!geo) return undefined;
   const places = await loadPlaces(geo);
@@ -731,7 +740,29 @@ async function tractOfAddress(address: string, signal?: AbortSignal): Promise<st
   return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }
 
-type LocalCtx = Parameters<typeof routeLocal>[1];
+/**
+ * The tract at an address in a question, in the borough the person meant (QA-205): "near 444 Lexington"
+ * is in Manhattan and in Brooklyn, and the index's first hit isn't the answer. A borough in the question
+ * picks that copy; otherwise one that towers over the rest (landmarkOf) does, and two ordinary buildings
+ * are "several", for Ask to ask which.
+ */
+export async function tractInQuestion(q: string, address: string, c: LocalCtx): Promise<string | typeof SEVERAL | undefined> {
+  const boro = BORO_IN.exec(q)?.[0];
+  if (boro) return tractOfAddress(`${address} ${boro}`, c.signal);
+  if (PLACE_HINT.test(q)) return tractOfAddress(address, c.signal);
+  const boros = await boroughsOfAddress(address, c.signal).catch(() => []);
+  if (boros.length < 2) return tractOfAddress(address, c.signal);
+  const one = await landmarkOf(c.boot, boros, c.signal).catch(() => undefined);
+  if (!one) return SEVERAL;
+  const m = await loadManifest(c.boot.root, c.boot.datasets, "buildings");
+  const block = m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(one)}.json`).catch(() => null) : null;
+  return block?.lots[one]?.t ?? SEVERAL;
+}
+/** Several boroughs have the address and none stands out. */
+export const SEVERAL = { several: true } as const;
+const BORO_IN = /\b(manhattan|brooklyn|queens|bronx|staten island)\b/i;
+
+export type LocalCtx = Parameters<typeof routeLocal>[1];
 /** A borough or a ZIP in the question: the address is pinned to one borough. */
 const PLACE_HINT = /\b(manhattan|brooklyn|bklyn|bk|queens|qns|bronx|bx|staten island|si|new york,? ny|ny 1\d{4}|1[01]\d{3})\b/i;
 /** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
