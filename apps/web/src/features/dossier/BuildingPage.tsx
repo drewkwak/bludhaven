@@ -1,6 +1,7 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
+import type { SubwayFacts } from "../../lib/subway";
 import { LANE_WORDS } from "./plain";
 import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
@@ -249,7 +250,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
+          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
@@ -258,6 +259,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
@@ -373,7 +376,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList onMark={setMark} rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, mark: b, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
@@ -879,3 +881,10 @@ const s = stylex.create({
 const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 const titleFirst = (w: string) => w[0]!.toUpperCase() + w.slice(1);
 const lotsText = (n: number) => `${count(n)} ${n === 1 ? "lot" : "lots"}`;
+
+/** The summary's nearest subway from the Subway panel's own station when there is one: the entrance
+ * data joins every line in a complex's neighborhood (Herald Sq listed the 4, 5, 6 and L; QA-234). */
+function withStation<B extends { station?: { name: string; routes: string; m: number; panel?: boolean } | null }>(b: B, f: SubwayFacts | null | undefined): B {
+  if (!f || !b) return b;
+  return { ...b, station: { name: f.home.c.n, routes: f.home.c.r, m: f.home.m, panel: true } };
+}

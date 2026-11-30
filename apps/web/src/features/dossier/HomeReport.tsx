@@ -15,7 +15,8 @@ import { RouteBullets } from "../subway/RouteBullet";
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 export interface Basics {
-  station?: { name: string; routes: string; m: number } | null;
+  /** `panel`: the page has the Subway panel to jump to. */
+  station?: { name: string; routes: string; m: number; panel?: boolean } | null;
   school?: { name: string; above: boolean | null } | null;
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
@@ -62,6 +63,7 @@ export function HomeReport({
           k: "subway",
           v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
           sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+          ...(basics.station.panel ? { href: "#subway" } : {}),
         }
       : null,
     basics.school
