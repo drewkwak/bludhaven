@@ -61,7 +61,9 @@ const fill = (s: Shape, place: string) => s.ask.replace("{place}", place);
  */
 export function closestShape(q: string, place?: string): string | undefined {
   const shapes = place ? PLACE_SHAPES : CITY_SHAPES;
-  const hit = shapes.find((s) => s.words.test(q));
+  // The city's own name is not a topic: "the mayor of new york" is not about what's new (QA-173).
+  const words = q.replace(/\b(new york( city)?|nyc|the city|brooklyn|manhattan|queens|the bronx|bronx|staten island)\b/gi, " ");
+  const hit = shapes.find((s) => s.words.test(words));
   return hit ? fill(hit, place ?? "") : undefined;
 }
 

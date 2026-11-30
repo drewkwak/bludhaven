@@ -418,7 +418,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           : ranked
             ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
             : focus && inside
-              ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
+              // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
+              ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
+                ? `Outlined: ${focus.name}. Who lives here is in the panel; the census has no map of it here.`
+                : `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
               : undefined;
   const keys: LegendKey[] = [];
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });
@@ -485,7 +488,6 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
-  const rewrote = useRef(new Set<string>());
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
     askCtl.current?.abort();
@@ -522,11 +524,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           }
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
         }
-        // No dead ends: when Ask couldn't plan a view, answer the closest question the app answers
+        // No dead ends: when Ask couldn't plan a view, offer the closest question the app answers
         // from its own data (lib/askShapes), named by the model or by the question's words, with
-        // the place asked about or on screen. Once per question, and never about a person.
-        if ((a.refusal || a.how.route === "fallback") && a.refusal !== "private_person" && !rewrote.current.has(q) && !deep) {
-          rewrote.current.add(q);
+        // the place asked about or on screen. Never about a person.
+        if ((a.refusal || a.how.route === "fallback") && a.refusal !== "private_person" && !deep) {
           void Promise.all([import("../../lib/askShapes"), import("../../lib/parse")]).then(([{ closestShape, isShape }, { parseQuestion }]) => {
             if (ctl.signal.aborted) return;
             const asked = parseQuestion(q, places).place;
@@ -534,8 +535,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             const area = (p?: { kind: string; name: string }) => (p && (p.kind === "nta" || p.kind === "borough") ? p.name : undefined);
             const place = area(asked) ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
             const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
-            if (closest && closest.toLowerCase() !== q.toLowerCase()) runAskRef.current?.(closest, false, undefined, "followup");
-            else { answers.current.set(q, { status: "done", answer: a }); setAsk({ status: "done", answer: a }); }
+            // Offered, never swapped in: the question stays as typed, the answer says plainly what
+            // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).
+            const done = closest && closest.toLowerCase() !== q.toLowerCase() ? { ...a, followups: [closest, ...a.followups.filter((f) => f !== closest)].slice(0, 3) } : a;
+            answers.current.set(q, { status: "done", answer: done });
+            setAsk({ status: "done", answer: done });
           });
           return;
         }

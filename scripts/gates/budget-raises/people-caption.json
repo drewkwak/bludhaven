@@ -1,0 +1,4 @@
+{
+  "reason": "QA-172: 'who lives in Astoria' gets its own map caption (the map is plain), not the rent-change one. The shell chunk is shared, so /t/$geoid carries it.",
+  "routes": { "/t/$geoid": { "js": 1 } }
+}

@@ -206,6 +206,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       trail={trail} rightLabel="Connected records"
       left={
         <>
+          {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
+          <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
@@ -218,7 +220,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} onSun={() => sun.open(false)} />
+          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} />
+          </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
@@ -533,12 +536,12 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
         <>
-        {/* On a phone the card would cover the whole map: it starts as one line to tap open, with a close. */}
+        {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
-          {...stylex.props(s.overTab, card === "open" ? s.gone : card === "shut" ? s.shown : s.phoneOnly)}>
+          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown)}>
           {net ? "Landlord network" : "Same owner"} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
         </button>
-        <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : card === "shut" ? s.gone : s.notPhone)}>
+        <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : s.gone)}>
           <div {...stylex.props(s.overK)}><span>{net ? "Landlord network" : "Same owner"}</span>
             <span {...stylex.props(s.overR)}>{lotsText((net ?? own)!.n)}
               <button type="button" aria-label={`Close ${net ? "Landlord network" : "Same owner"}`} onClick={() => setCard("shut")} {...stylex.props(s.overX)}>×</button></span></div>
@@ -715,6 +718,7 @@ function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number 
 }
 
 const s = stylex.create({
+  top: { scrollMarginTop: layout.cmd },
   simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
@@ -748,8 +752,6 @@ const s = stylex.create({
   shown: { display: "inline-flex" },
   gone: { display: "none" },
   block: { display: "block" },
-  phoneOnly: { display: { default: "none", [media.phone]: "inline-flex" } },
-  notPhone: { display: { default: "block", [media.phone]: "none" } },
   overP: { marginTop: "6px", marginBottom: 0, fontSize: t.md, lineHeight: 1.45, color: color.fg2 },
   overA: { color: color.fg, fontWeight: t.w500, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { textDecorationColor: color.fg2 } },
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },

@@ -71,7 +71,10 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             onChange={(e) => {
               setText(e.target.value);
               setNudge(false);
+              // The command line shows its address suggestions under this box (QA-149).
+              dispatchEvent(new CustomEvent("bh-type", { detail: e.target.value }));
             }}
+            onBlur={() => setTimeout(() => dispatchEvent(new CustomEvent("bh-type", { detail: "" })), 150)}
             aria-invalid={nudge || undefined}
             aria-describedby={nudge ? `${id}-nudge` : undefined}
             placeholder="350 5th Ave, Astoria, or rats in Bushwick"

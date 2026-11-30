@@ -28,3 +28,8 @@ describe("the question shapes the app answers from its data", () => {
     expect(isShape("how safe is it")).toBe(false);
   });
 });
+
+test("the city's own name is not a topic (QA-173)", () => {
+  expect(closestShape("who is the mayor of new york")).toBeUndefined();
+  expect(closestShape("which parts of new york are gentrifying")).toBe("which neighborhoods are gentrifying");
+});

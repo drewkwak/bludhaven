@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AcsSet } from "@bludhaven/schema";
-import { perFor, ratesPer, setApart } from "../src/lib/rates";
+import { perFor, ratesPer, setApart, weighedDown } from "../src/lib/rates";
 
 const acs = {
   fields: ["population", "housing_units"], tract: { a: [2000, 50, 800, 20], b: [100, 10, 40, 5], c: [10000, 90, 4000, 40] }, nta: {}, zip: {},
@@ -39,4 +39,10 @@ describe("setApart", () => {
     expect(setApart([row("a", 90, 900), row("b", 40, 900), row("c", 30, 900)]).apart).toEqual([]);
     expect(setApart([row("a", 900, 40), row("b", 40, 900), row("c", 30, 900)]).apart).toEqual([]);
   });
+});
+
+test("a smaller place ranked below one with a lower rate is named, so the order doesn't read as wrong", () => {
+  const rows = [{ id: "a", v: 48 }, { id: "b", v: 62 }, { id: "c", v: 40 }, { id: "d", v: 45 }];
+  expect([...weighedDown(rows)]).toEqual(["b", "d"]);
+  expect(weighedDown([{ id: "a", v: 3 }, { id: "b", v: 2 }]).size).toBe(0);
 });

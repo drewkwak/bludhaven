@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { candidates, homeHeadlines, walkMin, type HomeFacts } from "../src/features/dossier/headlines";
+import { candidates, homeHeadlines, inPage, walkMin, type HomeFacts } from "../src/features/dossier/headlines";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
 
 const END = monthIndex(2026, 11);
@@ -222,6 +222,15 @@ describe("home headlines", () => {
   });
 });
 
+test("links into the building's own page stay in the page, keeping ?a= (QA-180)", () => {
+  const h = (href: string) => ({ key: "k", tone: "typical", tag: "t", title: "", body: "", href, go: "", score: 1 }) as const;
+  expect(inPage("4001930030", [h("/b/4001930030#subway"), h("/b/4001930031#subway"), h("https://data.cityofnewyork.us/d/x")]).map((x) => x.href)).toEqual([
+    "#subway",
+    "/b/4001930031#subway",
+    "https://data.cityofnewyork.us/d/x",
+  ]);
+});
+
 import { partialSale } from "../src/features/dossier/card";
 import { prettyOwner } from "../src/features/dossier/format";
 
@@ -233,5 +242,6 @@ describe("wrong facts on the building page", () => {
   });
   test("L.L.C. stays in capitals", () => {
     expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("Esrt Empire State Building, L.L.C.");
+    expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
   });
 });

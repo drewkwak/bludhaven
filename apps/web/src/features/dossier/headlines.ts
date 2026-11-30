@@ -19,7 +19,7 @@ import { monthOf } from "@bludhaven/schema/building";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
-import { betterNearby, type Better, type NearbyRow } from "./betterNearby";
+import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
 import { prettyAddress } from "./format";
 export { pickHeadlines, sunHeadline };
 
@@ -420,6 +420,12 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
 }
 
 /** Every candidate this home has, unsorted. */
+/** A link into this page stays in the page: reloading /b/{bbl} drops ?a= and renames it (QA-143, QA-180). */
+export function inPage(bbl: string, hs: Headline[]): Headline[] {
+  const self = `/b/${bbl}#`;
+  return hs.map((h) => (h.href.startsWith(self) ? { ...h, href: h.href.slice(self.length - 1) } : h));
+}
+
 export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
@@ -699,7 +705,7 @@ export function candidates(f: HomeFacts): Headline[] {
   }
   if (f.status) out.push(...statusCandidates(f.status, end, homes));
   if (f.subway) out.push(...subwayCandidates(f.bbl, f.subway));
-  return out;
+  return inPage(f.bbl, out);
 }
 
 /** The headlines to show, best first (see pickHeadlines). */
@@ -714,7 +720,7 @@ export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
 export function homeOf(
   v: Omit<BuildingView, "home">,
   nearby: NearbyRow[] | null = null,
-): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[] } | null } {
+): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[]; vs?: BetterVs } | null } {
   const { lot } = v;
   const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
   const near = v.near;
@@ -764,7 +770,11 @@ export function homeOf(
   return {
     pool,
     better: better?.list.length
-      ? { here: better.here, list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })) }
+      ? {
+          here: better.here,
+          vs: better.vs,
+          list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })),
+        }
       : null,
     basics: {
       station: near?.station ?? null,

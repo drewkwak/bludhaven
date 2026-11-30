@@ -11,7 +11,7 @@ import { byCountAsked, grainFor, topCategory, type Grain } from "../../lib/categ
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { eventFrame, type EventFrame } from "../../lib/eventFrame";
 import { railScale } from "../../lib/rail";
-import { APART_RATIO, loadAcs, ratesPer, setApart } from "../../lib/rates";
+import { APART_RATIO, loadAcs, ratesPer, setApart, weighedDown } from "../../lib/rates";
 import type { Nav } from "../shell/Workspace";
 import { Answer, num, Rail, s } from "./Answer";
 import { lowerName } from "../../lib/lowerName";
@@ -40,8 +40,8 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     const { kept: rated, apart } = (() => { const all = ratesPer(acs, level, "residents", [...mine].map(([id, v]) => ({ id, v }))); return byCount ? { kept: all, apart: [] } : setApart(all); })();
     const rateOf = new Map(rated.map((r) => [r.id, r.v]));
     const rows = byCount
-      ? [...mine].filter(([, n]) => n > 0).map(([id, n]) => ({ id, n, v: n, rate: rateOf.get(id) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id))
-      : rated.sort((a, b) => b.score - a.score).map((r) => ({ id: r.id, n: r.n, v: r.v, rate: r.v as number | undefined }));
+      ? [...mine].filter(([, n]) => n > 0).map(([id, n]) => ({ id, n, v: n, rate: rateOf.get(id), den: undefined as number | undefined })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id))
+      : rated.sort((a, b) => b.score - a.score).map((r) => ({ id: r.id, n: r.n, v: r.v, rate: r.v as number | undefined, den: r.den as number | undefined }));
     // With no category asked, what each listed place's records mostly are.
     const byCat = !cat && ef.categories.length
       ? (await Promise.all(ef.categories.map(async (c) => { const f = await eventFrame(man, 9999, c.key, undefined, level); return f?.cat === c.key ? { key: c.key, label: c.label, v: counts(f) } : null; }))).filter((x): x is NonNullable<typeof x> => !!x)
@@ -49,7 +49,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
     const values = rows.map((r) => r.v);
     const rates = rated.map((r) => r.v).sort((a, b) => a - b);
     return {
-      level, rows, byCount, apart, typicalRate: rates.length ? rates[rates.length >> 1]! : 0, total, byCat, period: ef.period, label: ef.catLabel, noun: ef.unit.split(".")[0] || "records",
+      level, rows, byCount, apart, lower: byCount ? new Set<string>() : weighedDown(rows.slice(0, SHOWN)), typicalRate: rates.length ? rates[rates.length >> 1]! : 0, total, byCat, period: ef.period, label: ef.catLabel, noun: ef.unit.split(".")[0] || "records",
       cityShare: cat ? sum(mine) / Math.max(1, sum(total)) : undefined,
       typical: values.length ? values.slice().sort((a, b) => a - b)[values.length >> 1]! : 0, scale: railScale(values),
     };
@@ -97,7 +97,7 @@ export function CategoryRank({ dataset, cat, q = "", boot, places, nav, ask }: {
                   <span {...stylex.props(s.who, st.span)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{i + 1}. {name(r.id)}</span>
                   </span>
-                  <span {...stylex.props(s.sub)}>{[d.byCount ? (r.rate != null ? `${num(r.rate)} per 1,000 residents` : "few residents") : count(r.n), sub(r.id)].filter(Boolean).join(" · ")}</span>
+                  <span {...stylex.props(s.sub)}>{[d.byCount ? (r.rate != null ? `${num(r.rate)} per 1,000 residents` : "few residents") : count(r.n), d.lower.has(r.id) ? `only ${count(r.den ?? 0)} residents, so its rate counts for less` : "", sub(r.id)].filter(Boolean).join(" · ")}</span>
                   <span {...stylex.props(s.cell)}>
                     <span {...stylex.props(s.val, i === 0 && s.strong)}>{d.byCount ? count(r.n) : num(r.v)}</span>
                     <Rail scale={d.scale} value={r.v} strong={i === 0} title={d.byCount ? `${count(r.n)} ${what}; typical ${ONE[level]} ${count(d.typical)}` : `${num(r.v)} per 1,000 residents; typical ${ONE[level]} ${num(d.typical)}`} />

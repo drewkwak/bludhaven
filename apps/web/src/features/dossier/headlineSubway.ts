@@ -32,7 +32,8 @@ const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 
 export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
   const out: Headline[] = [];
-  const href = `/b/${bbl}#subway`;
+  // In-page, so the page keeps the name it was asked by (QA-143, QA-180).
+  const href = "#subway";
   const home = f.home.c;
 
   // Trains running in the open beside the building: the noise nobody mentions at a viewing.
