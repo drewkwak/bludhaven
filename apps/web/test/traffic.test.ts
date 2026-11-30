@@ -35,6 +35,7 @@ describe("traffic cameras", () => {
     expect(camTitle("MADISON @ 34 ST")).toBe("Madison at 34 St");
     expect(camTitle("FDR @ E 23 ST")).toBe("FDR at E 23 St");
     expect(camTitle("C4-WST-07-Med_at_W_23rd_St")).toBe("W 23rd St");
+    expect(camTitle("C4-WST-07-Med_at_W.23rd_St")).toBe("W 23rd St");
     expect(camTitle("Lincoln Tun Approach(Bet 9Ave &amp; 10Ave) at W31 ST")).toBe("Lincoln Tunnel Approach (between 9 Ave & 10 Ave) at W 31 St");
     const f = compactCams(RAW, "");
     // The Brooklyn camera is off, so near it nothing is offered within 1.2 km.

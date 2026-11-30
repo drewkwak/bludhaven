@@ -14,6 +14,11 @@ export interface Parsed {
   place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string };
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
+  /**
+   * Every dataset (and category) the question names, in the order the word list ranks them: "rats,
+   * noise and heat" names three. patch.layers holds the first; a question naming more stacks them all.
+   */
+  measures?: { dataset: string; cat?: string }[];
   understood: boolean;
 }
 
@@ -144,7 +149,11 @@ function unknownWords(s: string, placeName: string): string[] {
   return s.replace(p, " ").split(" ").filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
 }
 
-export function parseQuestion(text: string, places: Places | undefined): Parsed {
+/**
+ * `here` is the place on screen (the selection, else the focus): "here", "my block" and "near me"
+ * mean it. Without one, such a question goes to Ask, which reads the view.
+ */
+export function parseQuestion(text: string, places: Places | undefined, here?: Parsed["place"]): Parsed {
   let s = ` ${norm(text)} `;
   for (const [a, b] of Object.entries(ALIASES)) s = s.replace(` ${norm(a)} `, ` ${b} `);
   const patch: Partial<ViewSearch> = {};
@@ -180,6 +189,17 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   const withRent = / (rent|rents|rental) /.test(s);
   for (const [re, ds, cat] of DATASET_WORDS)
     if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; if (cat) patch.cat = cat; understood = true; break; }
+  // Every measure named, each word read once: "noise complaints" is 311's noise, not also all of 311.
+  const measures: { dataset: string; cat?: string }[] = [];
+  let rest = s;
+  for (const [re, ds, cat] of DATASET_WORDS) {
+    const g = new RegExp(re.source, "g");
+    if (!g.test(rest)) continue;
+    rest = rest.replace(g, "  ");
+    if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat))) measures.push(cat ? { dataset: ds, cat } : { dataset: ds });
+  }
+  // A dataset named both whole and by a category is the category.
+  const named = measures.filter((m) => m.cat || !measures.some((x) => x.dataset === m.dataset && x.cat));
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
@@ -251,9 +271,20 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (place && !measured && unknownWords(s, place.name).length > 0) understood = false;
   // "Here", "near me", "my block": the place is the one on screen, which the parser can't see, so Ask
   // reads it from the view (QA-146: "highest noise complaints here" ranked the whole city).
-  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) understood = false;
+  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) {
+    if (here && measured) {
+      place = here;
+      // A ranking inside one tract has nothing to rank: rank its neighborhood's tracts (QA-146).
+      const t = here.kind === "tract" ? places?.tract[here.id] : undefined;
+      const n = t ? places?.nta[t[1]] : undefined;
+      if (patch.rank && t && n) place = { kind: "nta", id: t[1], name: n[0], center: [n[2], n[3]] };
+      understood = true;
+    } else understood = false;
+  }
+  const crimeCat = catWord ? (catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation") : undefined;
+  for (const m of named) if (m.dataset === "nypd" && !m.cat && crimeCat) m.cat = crimeCat;
   if (compare) understood = true;
-  return { patch, place, compare, understood, set, rel, refersBack };
+  return { patch, place, compare, understood, set, rel, refersBack, ...(named.length > 1 ? { measures: named } : {}) };
 }
 
 /** The next question stack: start a new one, or build on the current one. */

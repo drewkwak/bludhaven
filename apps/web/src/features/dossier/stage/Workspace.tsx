@@ -89,7 +89,7 @@ const s = stylex.create({
     minHeight: { default: 0, [media.phone]: "70vh" } },
   right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
   rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
-  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "300px" }, borderBottom: `1px solid ${color.rule}` },
+  stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottom: `1px solid ${color.rule}` },
   below: { backgroundColor: color.panel },
   blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",

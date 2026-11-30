@@ -204,7 +204,8 @@ const s = stylex.create({
   bigTitle: { fontWeight: t.w500, fontSize: t.md },
   away: { color: color.fg3, fontSize: t.sm, fontWeight: t.w400 },
   bigWrap: { position: "relative", overflow: "hidden",
-    height: { default: null, [UPRIGHT]: `min(calc(100dvh - 150px), calc((100vw - 24px) * ${352 / 240}))` } },
+    // The whole height left under the title, so the turned picture sits in the middle of it.
+    height: { default: null, [UPRIGHT]: "calc(100dvh - 150px)" } },
   bigImg: { display: "block", width: { default: "100%", [UPRIGHT]: `min(calc(100dvh - 150px), calc((100vw - 24px) * ${352 / 240}))` }, maxWidth: "none", height: "auto",
     maxHeight: { default: "78vh", [UPRIGHT]: "none" }, objectFit: "contain", backgroundColor: color.void,
     position: { default: null, [UPRIGHT]: "absolute" }, top: { default: null, [UPRIGHT]: "50%" }, left: { default: null, [UPRIGHT]: "50%" },
