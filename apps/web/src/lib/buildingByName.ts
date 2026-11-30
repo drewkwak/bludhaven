@@ -5,7 +5,10 @@ import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import type { Boot } from "./boot";
 import { loadManifest, type Places } from "./data";
 import { findName, loadNames, looseName, lotOfName, nameTails, normName, type NameIndex, type PlaceName } from "./namedPlaces";
+import { editsBetween } from "./edits";
 import { pubJson } from "./pub";
+
+export { editsBetween };
 
 /** Short forms people type, as the names spell them out. */
 const SHORT: [RegExp, string][] = [
@@ -35,6 +38,40 @@ const asBuilding = (p: PlaceName | undefined): NamedBuilding | undefined => {
  */
 const housingFirst = (q: string, index: NameIndex) =>
   index.get(normName(q))?.find((p) => p.k === "residential" && lotOfName(p)) ?? findName(q, index);
+
+/** A single word needs this many letters to stand for the one name that has it. */
+const RARE_MIN = 6;
+
+/**
+ * The building whose name starts with all the typed words, when only one place's does:
+ * "Metropolitan Museum" is the Metropolitan Museum of Art, "One Vanderbilt" One Vanderbilt Avenue.
+ * Two words or more, and never a business's branch ("Starbucks Coffee"). Every place counts, so "Brooklyn Bridge" (a park and its visitor center) and
+ * "Washington Square" (a park and a hotel) open nothing.
+ */
+function leadingName(q: string, index: NameIndex): NamedBuilding | undefined {
+  if (!q.includes(" ")) return undefined;
+  let found: PlaceName | undefined;
+  for (const [k, ps] of index) {
+    if (!k.startsWith(`${q} `)) continue;
+    for (const p of ps) {
+      if (found && found !== p) return undefined;
+      found = p;
+    }
+  }
+  return found?.k === "business" ? undefined : asBuilding(found);
+}
+
+/**
+ * The building a name is, read each way in turn: the name itself, the name with its kind of building
+ * after it, its bare words, then the start of a longer name (`leading`). A park with the same name ("Brooklyn
+ * Museum" is also the museum's grounds) doesn't stop the search for the building.
+ */
+const lookUp = (q: string, index: NameIndex, leading = true): NamedBuilding | undefined =>
+  asBuilding(housingFirst(q, index)) ??
+  index.get(normName(q))?.map(asBuilding).find(Boolean) ??
+  asBuilding(looseName(q, index)) ??
+  asBuilding(bareName(q, index)) ??
+  (leading ? leadingName(q, index) : undefined);
 
 /**
  * Housing names by their bare words: the house number in front and a common last word dropped, so
@@ -75,10 +112,18 @@ export function buildingNamed(
   const t = text.trim().replace(/[?.!]+$/, "");
   if (!t || t.split(/\s+/).length > 6) return undefined;
   const key = normName(t);
-  if (!key || neighborhoods.some((n) => normName(n) === key)) return undefined;
+  // A neighborhood's own name, or that name with a slip ("Co-op Cty"), is the neighborhood.
+  const flat = key.replace(/ /g, "");
+  const slipped = (n: string) => {
+    const k = normName(n).replace(/ /g, "");
+    return k === flat || (flat.length >= 6 && editsBetween(flat, k, slips(k)) <= slips(k));
+  };
+  if (!key || neighborhoods.some(slipped)) return undefined;
   const spelled = SHORT.reduce((s, [re, w]) => s.replace(re, w), key);
+  // The start of a neighborhood's name ("Upper West", "Bedford") is that neighborhood on its way, never a building's.
+  const leading = !neighborhoods.some((n) => normName(n).startsWith(key));
   for (const q of new Set([key, spelled])) {
-    const hit = asBuilding(housingFirst(q, index) ?? looseName(q, index) ?? bareName(q, index));
+    const hit = lookUp(q, index, leading);
     if (hit) return hit;
   }
   // One word that is the whole name but a kind of building after it ("Barclays" is Barclays Center,
@@ -91,35 +136,20 @@ export function buildingNamed(
     );
     if (ps.size === 1) return asBuilding([...ps][0]);
   }
+  // One word only one name has ("Guggenheim" is the Solomon R Guggenheim Museum, "Chrysler" the
+  // Chrysler Building): that building, never a business's branch ("Starbucks").
+  if (key.length >= RARE_MIN && !key.includes(" ") && vocab(index).get(key) === 1) {
+    const k = [...index.keys()].find((n) => n.split(" ").includes(key));
+    const hit = k ? asBuilding(index.get(k)!.find((p) => p.k !== "business" && asBuilding(p))) : undefined;
+    if (hit) return hit;
+  }
   // A slip in a word ("Empire State Bulding", "Barclay Center", "Queensbrige Houses"): the one building
   // whose name is the same words, each within a letter or two, with one word right (round 2, Nov 30).
   for (const q of new Set([key, spelled])) {
-    const hit = nearName(q, index);
+    const hit = nearName(q, index, leading);
     if (hit) return hit;
   }
   return undefined;
-}
-
-/** Letters added, dropped, changed or swapped between two words, stopping once past `max`. */
-export function editsBetween(a: string, b: string, max: number): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  let prev2: number[] = [];
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    let low = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let v = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2]! + 1);
-      row.push(v);
-      low = Math.min(low, v);
-    }
-    if (low > max) return max + 1;
-    prev2 = prev;
-    prev = row;
-  }
-  return prev[b.length]!;
 }
 
 /** How many slips a word of this length may have: none under 4 letters, one up to 7, two after. */
@@ -158,15 +188,14 @@ function nameWord(w: string, words: Map<string, number>, not?: string): string |
  * name looked up as typed would be ("Queensbrige Houses" is Queensbridge Houses). Two words or more,
  * with at least one spelled right, so a single typo'd word never opens a stranger's building.
  */
-function nearName(key: string, index: NameIndex): NamedBuilding | undefined {
+function nearName(key: string, index: NameIndex, leading = true): NamedBuilding | undefined {
   const ws = key.split(" ");
   if (ws.length < 2) return undefined;
   const words = vocab(index);
   if (!ws.some((w) => words.has(w) && w.length >= 3)) return undefined;
   const fixed = ws.map((w) => nameWord(w, words));
   if (fixed.some((w) => !w)) return undefined;
-  const look = (q: string) =>
-    q === key ? undefined : asBuilding(housingFirst(q, index) ?? looseName(q, index) ?? bareName(q, index));
+  const look = (q: string) => (q === key ? undefined : lookUp(q, index, leading));
   const first = look(fixed.join(" "));
   if (first) return first;
   // A slip that is itself a word ("Barclay" for Barclays): one word at a time, its nearest other word.
@@ -208,11 +237,21 @@ async function homesLot(hit: NamedBuilding, boot: Boot): Promise<string | undefi
   return mostHomes(lots, new Map(keys.map((k, i) => [k, files[i] ?? null])), hit.bbl);
 }
 
+/** Whether the text names a building, read from the names index alone (no lots fetched): for the list as it is typed. */
+export async function namesBuilding(text: string, boot: Boot, places: Places): Promise<boolean> {
+  const index = await loadNames(boot).catch(() => undefined);
+  return !!index && !!buildingNamed(text, index, ownNames(places));
+}
+
+const ownNames = (places: Places) => [
+  ...Object.values(places.nta).map((n) => n[0]),
+  ...Object.values(places.borough).map((b) => b[0]),
+];
+
 /** The building the search box's text names, from the published names index; never a neighborhood's or borough's own name. */
 export async function buildingTyped(text: string, boot: Boot, places: Places) {
   const index = await loadNames(boot).catch(() => undefined);
-  const own = [...Object.values(places.nta).map((n) => n[0]), ...Object.values(places.borough).map((b) => b[0])];
-  const hit = index ? buildingNamed(text, index, own) : undefined;
+  const hit = index ? buildingNamed(text, index, ownNames(places)) : undefined;
   if (!hit?.housing) return hit;
   const bbl = await homesLot(hit, boot).catch(() => undefined);
   return { bbl: bbl ?? hit.bbl, name: hit.name };

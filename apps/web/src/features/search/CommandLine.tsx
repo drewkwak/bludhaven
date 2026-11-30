@@ -554,7 +554,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped}
-            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }} /></Suspense> : null}
+            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }}
+            named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
+              ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}

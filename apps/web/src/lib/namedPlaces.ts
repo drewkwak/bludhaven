@@ -30,11 +30,21 @@ export const normName = (s: string) =>
     .trim()
     .replace(/^THE /, "");
 
+/**
+ * A name's short form in brackets, and the name without it: "Museum of Modern Art (Moma)" is also
+ * "Moma" and "Museum of Modern Art". A bracket holding a number or a single letter is no name.
+ */
+export function inParens(n: string): string[] {
+  const m = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(n);
+  if (!m || /\d/.test(m[2]!) || m[2]!.replace(/[^a-z]/gi, "").length < 3) return [];
+  return [m[1]!, m[2]!];
+}
+
 /** Every place by its name and by each of its short names. */
 export function indexNames(places: readonly PlaceName[]): NameIndex {
   const by: NameIndex = new Map();
   for (const p of places)
-    for (const n of [p.n, ...(p.a ?? [])]) {
+    for (const n of [p.n, ...(p.a ?? []), ...inParens(p.n)]) {
       const key = normName(n);
       if (!key) continue;
       const list = by.get(key);
