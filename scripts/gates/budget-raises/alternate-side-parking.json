@@ -1,0 +1,4 @@
+{
+  "reason": "#396, alternate side parking: the /park route in the shared route tree and its search-box link. /compare measured 140.1 against 140; the parking page, its sketch and the sign rules stay in /park's own chunk and the building page's lazy panel.",
+  "routes": { "/compare": { "js": 1, "total": 1 } }
+}
