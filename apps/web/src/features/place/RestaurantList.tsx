@@ -2,9 +2,10 @@
 // Health Department closed in the last year, open again or not (or, before closures.json is
 // published, those closed today), those failing in a place, and the cleanest
 // A grades in a place. A place comes from the selection ("near me") or the question ("in the East
-// Village"); closures without a place are citywide. Rows open the restaurant's place on the map.
+// Village"); closures without a place are citywide. Each listed restaurant is a numbered mark on the
+// map; a row and its mark light each other, and picking a row takes the map to it.
 import * as stylex from "@stylexjs/stylex";
-import { count, type LayerId } from "@bludhaven/schema";
+import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { parseQuestion } from "../../lib/parse";
@@ -15,8 +16,13 @@ import { Answer, s } from "./Answer";
 import { day, FAIL, joinPath, titleCase, toRestaurant, worstFirst, type Restaurant, type RestaurantsIndex } from "./failing";
 import { lowerName } from "../../lib/lowerName";
 import { addressAt } from "../../lib/addresses";
+import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
+import { AnswerMarks } from "../../lib/answerMap";
+import { useContext, useEffect, useState } from "react";
 
 const SHOWN = 12;
+/** The most rows drawn as marks: past this a citywide list is a map of the city, not of these. */
+const MARKED = 300;
 const r2 = stylex.create({ end: { textAlign: "end" }, h: { margin: "14px 0 4px" } });
 const COLS = "20px minmax(0,1fr) 96px";
 type At = { level: "nta" | "tract" | "zip"; id: string };
@@ -27,7 +33,7 @@ const SHARD_KM = 3;
 const CLOSURE_MONTHS = 12;
 const monthsBefore = (iso: string, n: number) => { const x = new Date(`${iso}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() - n); return x.toISOString().slice(0, 10); };
 
-export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask }: { kind: RestaurantAsk; at?: At; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
+export function RestaurantList({ kind, at: given, q = "", boot, places, ask }: { kind: RestaurantAsk; at?: At; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const named = !given && places ? parseQuestion(q, places).place : undefined;
   const at: At | undefined = given ?? (named?.kind === "nta" ? { level: "nta", id: named.id } : named?.kind === "tract" ? { level: "tract", id: named.id } : undefined);
   // "Near me" with a place on screen: by distance from the place's centre, not by its boundary.
@@ -87,15 +93,26 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
   const pest = kind === "pests" ? pestCodes(q) : undefined;
   const hasPest = (r: Row) => !!pest && r.codes.some((c) => pest.codes.includes(c));
   const list = !d ? [] : near ? d.rows : pest ? d.rows.filter(hasPest).sort(worstFirst) : kind === "closed" ? (history ? closures : closedFirst(d.rows)) : kind === "best" ? bestFirst(pool) : d.rows.filter((r) => r.failed > 0).sort(worstFirst);
-  const shown = list.slice(0, SHOWN);
+  // Every listed restaurant is a numbered mark on the map, so the list can show them all.
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, SHOWN);
   const top = shown[0];
-  const go = (r: Row) => {
-    const id = at?.level === "nta" || !at || near ? r.nta : undefined;
-    if (id) nav({ layers: ["restaurants" as LayerId, "boro"], sel: [`nta:${id}`], level: "nta", rank: undefined, steps: [], query: undefined }, { push: true });
-  };
   const asOf = d?.index.as_of ? ` · as of ${day(d.index.as_of)}` : "";
   const metres = (m: number) => (m < 100 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / 50) * 50} m`);
   const title = near ? "Failing restaurants nearby" : pest ? `Restaurants cited for ${pest.words}` : kind === "closed" ? "Restaurants closed by the Health Department" : kind === "best" ? "Cleanest restaurants" : "Failing restaurants";
+  const marked = list.slice(0, MARKED);
+  useAnswerMap(d && marked.length ? {
+    kind: "marks",
+    marks: marked.map((r) => (r.lon != null && r.lat != null ? { lon: r.lon, lat: r.lat } : null)),
+    title,
+    unit: `${count(marked.length)} ${near ? `within ${metres(near.radius)} of ${where}` : at ? `in ${where}` : "citywide"}`,
+  } : null, [d, marked.length, list[0]?.camis, title, where]);
+  const mk = useMarkRow();
+  // A mark picked on the map past the first rows opens the whole list, so its row is there.
+  const picked = useContext(AnswerMarks).picked;
+  useEffect(() => {
+    if (picked && picked.i >= SHOWN) setAll(true);
+  }, [picked]);
   const headline = !d ? undefined
     : near ? (top?.m != null ? <>{count(list.length)} of {count(near.total)} restaurants within {metres(near.radius)} of {where} are failing on their latest inspection; the nearest, {titleCase(top.name)}, is {metres(top.m)} away{top.failed & FAIL.closed ? " and closed" : top.score != null ? ` with ${top.score} points` : ""}.</> : <>None of the {count(near.total)} restaurants within {metres(near.radius)} of {where} is failing on its latest inspection.</>)
     : pest ? (list.length ? <>{count(list.length)} {at ? `of ${count(d.rows.length)} restaurants in ${where}` : "of the failing restaurants citywide"} {list.length === 1 ? "was" : "were"} cited for {pest.words} on {list.length === 1 ? "its" : "their"} latest inspection.</> : at ? <>None of the {count(d.rows.length)} restaurants in {where} was cited for {pest.words} on its latest inspection.</> : undefined)
@@ -132,8 +149,8 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
         <ol {...stylex.props(s.rows)}>
           {shown.map((r, i) => (
             <li key={r.camis}>
-              <button type="button" onClick={() => go(r)} title={why(r)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
-                <span {...stylex.props(s.n)}>{i + 1}</span>
+              <button type="button" {...mk.row(i)} title={why(r)} {...stylex.props(s.row, s.button, mk.lit === i && s.lit)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(s.n, mk.lit === i && s.nLit)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{titleCase(r.name)}</span>
                   <span {...stylex.props(s.sub)}>{kind !== "best" && !near && why(r) ? why(r) : sub(r)}</span>
@@ -147,6 +164,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
           ))}
         </ol>
       ) : null}
+      {list.length > SHOWN ? <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? "Show fewer" : `Show all ${count(list.length)}`}</button> : null}
       {byCuisine.length > 1 ? (
         <>
           <p {...stylex.props(s.kick, r2.h)}>Cleanest of each cuisine</p>

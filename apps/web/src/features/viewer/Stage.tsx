@@ -37,7 +37,7 @@ import type { Focus } from "../../lib/stats";
 import type { Places } from "../../lib/data";
 import type { SetFile } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
-import type { AnswerPaint } from "../../lib/answerMap";
+import type { AnswerPaint, MarkLight } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { countNoun } from "../../lib/countNoun";
@@ -111,6 +111,8 @@ export const Stage = forwardRef<StageApi, {
   places?: Places; onListHover: (id: string | null) => void; setFile?: SetFile; caption?: string; eventFrame?: EventFrame;
   /** A panel answer's own map (lib/answerPaint), when no dataset layer draws the question. */
   paint?: AnswerPaint | null;
+  /** The lit record of a marks answer, shared with its list (lib/answerMap AnswerMarks). */
+  marks?: MarkLight;
   /** Right-click on an area, in page coordinates: the Around menu. */
   onAround?: (a: { id: string; x: number; y: number }) => void;
   /** The mark (ADR 0019): hex bins, the margin fade, the two-variable color, or plain areas. */
@@ -131,7 +133,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, marks, onAround, encoding, cameras, pins, stack, live, subway, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -160,6 +162,8 @@ export const Stage = forwardRef<StageApi, {
   frRef.current = fr;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  const marksRef = useRef(marks);
+  marksRef.current = marks;
   const aroundRef = useRef(onAround);
   aroundRef.current = onAround;
   const navRef = useRef(nav);
@@ -247,6 +251,8 @@ export const Stage = forwardRef<StageApi, {
         onTrafficCam: setTcam,
         onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
+        onMark: (i) => { if (i !== null) marksRef.current?.pick(i, "map"); },
+        onMarkHover: (i) => marksRef.current?.light(i),
         onRestroom: (c) => pickRestroomAt(c ? c.i : null),
         onStation: (c) => {
           const f = staRef.current;
@@ -309,7 +315,7 @@ export const Stage = forwardRef<StageApi, {
   const pf = !eventFrame && paint?.kind === "areas" ? paint.frame : undefined;
   const pLevel = pf && paint?.kind === "areas" ? paint.level : undefined;
   const F = eventFrame?.frame ?? pf ?? fr;
-  const dim = !eventFrame && !pf && (paint?.kind === "points" || search.layers.some((l) => l !== "rent" && l !== "boro"));
+  const dim = !eventFrame && !pf && (paint?.kind === "points" || paint?.kind === "marks" || search.layers.some((l) => l !== "rent" && l !== "boro"));
   // An answer's own map (paint) takes the stage; the marks of ADR 0019 apply to the view's measure.
   const fade = encoding?.enc === "fade" && !eventFrame && !paint;
   const bi = encoding?.enc === "bivariate" && !paint ? encoding.bi : undefined;
@@ -337,6 +343,29 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // A list answer's records as numbered marks, framed; nothing else of the dataset is drawn.
+  const markSet = paint?.kind === "marks" ? paint : undefined;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setMarks(markSet ? {
+      type: "FeatureCollection",
+      features: markSet.marks.flatMap((p, i) => (p ? [{ type: "Feature", id: i, properties: { n: i + 1 }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } }] : [])),
+    } : null);
+    if (markSet?.box) m.fitBox(markSet.box);
+  }, [markSet, ready]);
+  const markLit = markSet ? marks?.lit ?? null : null;
+  useEffect(() => {
+    if (ready) mapRef.current?.lightMark(markLit);
+  }, [markLit, markSet, ready]);
+  // A row picked in the list: the map goes to its mark, close enough to see the street.
+  const markPick = marks?.picked;
+  useEffect(() => {
+    const m = mapRef.current;
+    const p = markPick && markSet?.marks[markPick.i];
+    if (!m || !ready || !p || markPick.from !== "list") return;
+    m.fly({ center: [p.lon, p.lat], zoom: Math.max(m.map.getZoom(), 16) }, "place");
+  }, [markPick, ready]);
   // Places as dots: a new list closes any open card.
   const pinV = pins?.v;
   useEffect(() => {
@@ -477,6 +506,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     const m = mapRef.current;
     if (!m || !ready || search.net) return;
     // A panel's points (the worst intersections): rings sized by its count, framed.
+    if (paint?.kind === "marks") return m.setOverlay(null);
     if (paint?.kind === "points" && !eventFrame) {
       m.setOverlay(paint.points);
       m.rescaleOverlay(Math.max(1, ...paint.points.map((p) => p[2])));

@@ -140,7 +140,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         <div {...stylex.props(s.keys, fold && s.foldFlex)}>
           <span {...stylex.props(s.nc)}>
             <i aria-hidden="true" {...stylex.props(s.key, s.kRing)} />
-            {paint.kind === "points" && paint.points.length === 1 ? paint.unit : `Sized by ${paint.unit.split(",")[0]}`}
+            {paint.kind === "marks" ? "Numbered as in the list" : paint.kind === "points" && paint.points.length === 1 ? paint.unit : `Sized by ${paint.unit.split(",")[0]}`}
           </span>
         </div>
       )}
