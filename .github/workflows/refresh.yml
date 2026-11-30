@@ -207,6 +207,12 @@ jobs:
         # (sets/lotstatus.ts). Weekly: the step skips itself when the last build is under 7 days old.
         if: ${{ !cancelled() }}
         run: bun pipeline sets:lotstatus
+      - name: Subway
+        # Stations, elevators, delays, crowding, late nights, weekend work and trains above ground
+        # (sets/subway.ts). The MTA's tables update monthly, so Mondays only.
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:subway; else echo "subway: Mondays only"; fi
       - name: Save the warehouse
         if: ${{ !cancelled() }}
         run: |
