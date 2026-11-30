@@ -63,7 +63,8 @@ export const s = stylex.create({
   },
   head: { display: "grid", columnGap: "10px", paddingInline: "2px", marginBottom: "2px" },
   hcol: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-  rows: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
+  // One column no wider than the panel: a long line inside a row wraps or ends in "…" (QA-191).
+  rows: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
   row: {
     display: "grid", columnGap: "10px", alignItems: "center", inlineSize: "100%", textAlign: "start", font: "inherit", color: color.fg2,
     borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },

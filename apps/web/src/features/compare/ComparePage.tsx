@@ -11,17 +11,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { count, usd } from "@bludhaven/schema/format";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { lotOfBin } from "../../routes/compare";
 import { ordinal } from "../dossier/stand";
 import { highlights, outcome, sectionMark, tournament, type Highlight, type Mark } from "./digest";
-import { femaOf, femaText, safer, stormOf, stormText, type Flood } from "./flood";
+import { femaOf, femaText, floodLede, safer, stormOf, stormText, type Flood } from "./flood";
 import { acsRentCap } from "../place/pumsRent";
 import { periodYear } from "./extras";
 import { entityStr, MAX_ENTITIES, type EntityRef } from "./grammar";
 import type { CompareEntity, CompareRow, CompareView, SchoolInfo } from "./data.server";
 import { lowerName } from "../../lib/lowerName";
+import { BackButton } from "../shell/BackButton";
 
 const LETTERS = ["A", "B", "C", "D"];
 const REGISTRY = "https://criminaljustice.ny.gov/sex-offender-registry-search";
@@ -45,8 +47,8 @@ const AROUND = [
 ] as const;
 type AroundKey = (typeof AROUND)[number]["key"];
 const FLOOD = [
-  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema) },
-  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm) },
+  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema, f.sandy) },
+  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm, f.sandy) },
 ] as const;
 const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
@@ -113,7 +115,17 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 }
 
 /** The part of the page a question from Ask asked about, answered first. */
-export type CompareAt = "schools" | "flood";
+export type CompareAt = "schools" | "flood" | "noise" | "safety";
+/** What the heading says the page leads with (QA-209). */
+const AT_TITLE: Record<CompareAt, string> = { schools: "school zones", flood: "flood risk", noise: "noise", safety: "safety" };
+/** A question about noise or safety opens the page led by the section holding its rows (QA-201). */
+const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
+const ledBy = (groups: Pair["groups"], at?: CompareAt) => {
+  const re = at ? AT_ROWS[at] : undefined;
+  const g = re ? groups.find((x) => x.rows.some((r) => re.test(r.def.label))) : undefined;
+  // Its asked rows first: "311 noise complaints" before the crashes in Streets.
+  return g ? { g, lead: { ...g, rows: [...g.rows.filter((r) => re!.test(r.def.label)), ...g.rows.filter((r) => !re!.test(r.def.label))] } } : undefined;
+};
 
 export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: CompareAt }) {
   const entities = v?.entities ?? [];
@@ -128,7 +140,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
   // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
   const gone = !!v?.notFound?.length || (!!e && !entities.length);
-  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${at === "flood" ? "flood risk" : "school zones"}` : entities[0]!.title) : "Compare two homes";
+  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${AT_TITLE[at]}` : entities[0]!.title) : "Compare two homes";
 
   return (
     <Workspace
@@ -144,13 +156,17 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
               <i aria-hidden="true" {...stylex.props(s.slash)}>/</i><span>Areas <b {...stylex.props(s.chipB)}>their tracts, latest full year</b></span>
             </div>
           </div>
-          <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+          {/* "← Back" as on every other page (QA-217): on a phone this page has no drawer to close. */}
+          <nav aria-label="This page" {...stylex.props(s.topNav)}>
+            <BackButton />
+            <a href="/" {...stylex.props(s.topLink)}>Search the city</a>
+          </nav>
         </header>
       }
       leftLabel={p?.es[0]?.title ?? "First home"}
       left={<>
           {p ? <Dossier p={p} i={0} letters={letters} lotMonths={v!.lotMonths} remove={remove(0)} at={at} />
-            : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>Pick two addresses. Every record the city publishes about each building and the blocks around it, side by side, with the records behind each number one click away.</p>}</div>}
+            : <div {...stylex.props(s.addPanel)}>{gone ? <Gone gone={v?.notFound ?? []} raw={e} /> : null}<AddHome refs={refs} names={names} m={m} />{gone ? null : <p {...stylex.props(s.p)}>Pick two addresses to compare every city record, side by side.</p>}</div>}
       </>}
       midLabel="Map and verdict"
       mid={<>
@@ -158,7 +174,9 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : entities.length ? "Compare with another home" : "Add a home"}
-      right={<>
+      // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
+      // second-home column (QA-208). "Compare with another home" stays on the building's own page.
+      right={entities.length === 1 && at && !gone ? null : <>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
@@ -170,9 +188,9 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
             </div>
           ) : null}
           {two && p ? <Dossier p={p} i={1} letters={letters} lotMonths={v!.lotMonths} remove={remove(vs)} at={at} />
-            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Optional: add a second address to set it beside this one. Each home gets a dossier like this, and the map says which reads better, measure by measure.</p></div>
+            : entities.length ? <div {...stylex.props(s.addPanel)}><AddHome refs={refs} names={names} m={m} /><p {...stylex.props(s.p)}>Add a second address to compare.</p></div>
             // One address box at a time: the second opens once the first is picked.
-            : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> The second home goes here once the first is picked.</p></div>}
+            : <div {...stylex.props(s.addPanel)}><p {...stylex.props(s.p)}><Letter l="B" ghost /> Second home.</p></div>}
           {two && entities.length < MAX_ENTITIES ? <div {...stylex.props(s.addMore)}><AddHome refs={refs} names={names} m={m} compact /></div> : null}
       </>}
     />
@@ -208,12 +226,15 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   const other = two ? p.es[1 - i] : undefined;
   const facts = x.lot ? [x.lot.homes != null ? `${count(x.lot.homes)} ${x.lot.homes === 1 ? "home" : "homes"}` : null, x.lot.year ? `built ${x.lot.year}` : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
   const hs = two ? standsOut(p, i, letters) : [];
+  const led = ledBy(p.groups, at);
+  const lead = led?.lead;
   return (
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
         <div {...stylex.props(s.hdRow)}>
-          <span {...stylex.props(s.hdKind)}><Letter l={letters[i]!} />{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
-          <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
+          {/* One home alone (an answer from the search box, QA-208): no letter and no Remove, which read as deleting what was asked. */}
+          <span {...stylex.props(s.hdKind)}>{p.es.length > 1 ? <Letter l={letters[i]!} /> : null}{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
+          {p.es.length > 1 ? <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a> : null}
         </div>
         <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
         {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
@@ -222,6 +243,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       </div>
       {at === "schools" ? (x.near ? <Schools x={x} /> : <NotRead label="School zones" text="The DOE's school zones couldn't be read for this address just now. Its building page has the rest." />) : null}
       {at === "flood" ? (x.near?.flood ? <FloodFirst x={x} /> : <NotRead label="Flood risk" text="The flood maps couldn't be read for this address just now. Its building page has the rest." />) : null}
+      {lead ? <DosSection g={lead} i={i} two={two} lotMonths={lotMonths} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
           {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
@@ -229,7 +251,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
           {two && !hs.length ? <>Nothing sets it apart from {letters[1 - i]}: every gap is within chance.</> : null}
         </p>
       ) : null}
-      {p.groups.map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
+      {p.groups.filter((g) => g !== led?.g).map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
       {x.near ? <WhereItSits p={p} i={i} schools={at !== "schools"} flood={at !== "flood"} /> : null}
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (
@@ -314,7 +336,16 @@ function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: Compar
   const open = g.rows.filter((r) => !two || outcome(r).differs);
   const folded = two ? g.rows.filter((r) => !outcome(r).differs) : [];
   const c0 = g.rows.map((r) => r.cells[i]).find((c) => c);
-  const unit = !c0 ? "" : c0.grain === "lot" ? "last 12 months" : c0.per != null ? `per 1,000 ${c0.denom}, ${c0.area.name}` : c0.area.name;
+  const busy = g.rows.map((r) => r.cells[i]?.busy).find((b) => b);
+  const unit = !c0
+    ? ""
+    : c0.grain === "lot"
+      ? "last 12 months"
+      : c0.per != null
+        ? `per 1,000 ${c0.denom}, ${c0.area.name}`
+        : busy
+          ? `${c0.area.name}: about ${count(Math.round(busy))} jobs for every resident, so counts, not rates per resident`
+          : c0.area.name;
   return (
     <section {...stylex.props(s.sec)} aria-label={g.title}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{g.title}</h2><span {...stylex.props(s.secUnit)}>{unit}</span></div>
@@ -404,7 +435,7 @@ function FloodFirst({ x }: { x: CompareEntity }) {
   return (
     <section {...stylex.props(s.sec)} aria-label="Flood risk">
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>Flood risk</h2><span {...stylex.props(s.secUnit)}>FEMA and city flood maps</span></div>
-      <p {...stylex.props(s.lede, s.ledeTight)}>{rows.map((r) => r.tx.head).join(". ")}.</p>
+      <p {...stylex.props(s.lede, s.ledeTight)}>{floodLede(x.near!.flood!)}</p>
       {rows.map((r) => (
         <div key={r.label} {...stylex.props(s.row, s.rowText)}>
           <span {...stylex.props(s.rowLabel)}>{r.label}</span>
@@ -614,7 +645,7 @@ function AddHome({
     if (q.trim().length < 4) return setHits([]);
     const ctl = new AbortController();
     const id = setTimeout(() => {
-      fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) =>
           r.ok ? (r.json() as Promise<{ data: Hit[] }>) : { data: [] },
         )
@@ -724,15 +755,18 @@ function AddHome({
 
 // Legibility: readable text is fg or fg2 at t.md or larger; fg3 is kept for quiet marks.
 const s = stylex.create({
-  top: { display: "grid", gridTemplateColumns: `${layout.dossier} minmax(0, 1fr) auto`, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
-  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: `1px solid ${color.rule}` },
+  // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
+  top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
+  brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
-  cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: "24px", minWidth: 0 },
+  cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-  chips: { display: "flex", gap: "10px", fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
+  // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).
+  chips: { display: "flex", flexWrap: { default: "nowrap", [media.phone]: "wrap" }, gap: { default: "10px", [media.phone]: "2px 10px" }, fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", overflow: "hidden" },
   chipB: { fontWeight: t.w400, color: color.fg2 },
-  slash: { fontStyle: "normal", color: color.rule2 },
-  topLink: { alignSelf: "center", marginInline: "20px", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
+  slash: { fontStyle: "normal", color: color.rule2, display: { default: null, [media.phone]: "none" } },
+  topNav: { display: "flex", alignItems: "center", gap: "16px", marginInline: { default: "20px", [media.phone]: "16px" } },
+  topLink: { alignSelf: "center", color: color.fg2, textDecoration: "none", fontSize: t.md, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg } },
 
   addPanel: { padding: "22px", display: "grid", gap: "14px" },
   addMore: { padding: "16px 22px 28px", borderTop: `1px solid ${color.rule}` },

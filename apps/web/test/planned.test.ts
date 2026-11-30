@@ -80,28 +80,28 @@ test("the sun work reports kept sun only with plans on, and marks lost cells in 
 test("sunlight and new-building questions about a building open its Sunlight section", async () => {
   const { sunQuestion, plannedQuestion, sunHref } = await import("../src/lib/askLocal");
   for (const q of [
-    "how much sun does 475 Tompkins Ave get",
+    "how much sun does 350 5th Ave get",
     "is this apartment sunny",
-    "does 475 Tompkins get natural light",
-    "is 475 tompkins ave dark",
+    "does 1 Stuyvesant Oval get natural light",
+    "is 1 stuyvesant oval dark",
   ])
     expect([q, sunQuestion(q)]).toEqual([q, true]);
-  for (const q of ["who owns 475 Tompkins Ave", "rats in Sunset Park", "is 475 Tompkins a good building"])
+  for (const q of ["who owns 350 5th Ave", "rats in Sunset Park", "is 1 Stuyvesant Oval a good building"])
     expect([q, sunQuestion(q)]).toEqual([q, false]);
   for (const q of [
-    "is anything being built near 475 Tompkins Ave?",
+    "is anything being built near 350 5th Ave?",
     "is a tower going up next to me",
-    "new buildings near 475 Tompkins Ave",
+    "new buildings near 350 5th Ave",
   ])
     expect([q, plannedQuestion(q)]).toEqual([q, true]);
   // The block's DOB filings answer these, as before; and a rising count is not a building.
   for (const q of [
     "is there construction planned next door",
-    "is crime going up near 475 Tompkins Ave",
+    "is crime going up near 350 5th Ave",
     "is rent going up on this block",
   ])
     expect([q, plannedQuestion(q)]).toEqual([q, false]);
-  expect(sunHref("3018520001", "475 Tompkins Ave")).toBe("/b/3018520001?a=475+Tompkins+Ave#sunlight");
+  expect(sunHref("1009720001", "350 5th Ave")).toBe("/b/1009720001?a=350+5th+Ave#sunlight");
 });
 
 test("the sun view opens on the moment that shows the point", async () => {
@@ -121,8 +121,10 @@ test("a plain call on the winter sun", async () => {
   const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
   expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
   expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
-  expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
-  expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
+  expect(sunVerdict(1.5, 0, 9.25)).toBe("Little direct sun in winter.");
+  // QA-183: sunny at the top, dark below says so, as the report's headline does.
+  expect(sunVerdict(9, 1, 9.25)).toBe("Sunny upstairs in winter, darker lower down.");
+  expect(sunVerdict(0.2, 0, 9.25)).toBe("Almost no direct sun in winter.");
 });
 
 test("the Sunlight box and the 3D label share one answer for what a planned building takes (QA-115)", async () => {
@@ -138,4 +140,60 @@ test("the Sunlight box and the 3D label share one answer for what a planned buil
   expect(lossWords(1)).toBe("about 1 hour");
   expect(floorWords(1)).toBe("the ground floor");
   expect(floorWords(4)).toBe("floor 4");
+});
+
+test("a click on the stage lands on the planned building, a neighbor (with its lot) or the building itself", async () => {
+  const { pick } = await import("../src/features/dossier/stage/hologram/draw");
+  const { dobJobUrl } = await import("../src/features/dossier/stage/hologram/days");
+  const withNext: FootCell[] = [{ ...cells[0]!, b: [...cells[0]!.b, ["3051050020", 90, 0, [encodeRing(box(20, -8, 12, 16), c)]]] }];
+  const s = buildScene(withNext, { ...lot, planned })!;
+  const cam = { yaw: -0.5, pitch: 0.5, w: 800, h: 500 };
+  const seen = new Set<string>();
+  for (let x = 0; x < cam.w; x += 4)
+    for (let y = 0; y < cam.h; y += 4) {
+      const h = pick(s, cam, 1, null, x, y);
+      seen.add(!h ? "none" : h.k === "plan" ? `plan ${h.i}` : h.target ? "self" : `lot ${h.bbl}`);
+    }
+  expect([...seen].sort()).toEqual(["lot 3051050020", "none", "plan 0", "self"]);
+  // The sun view with planned buildings switched off: they cannot be clicked.
+  const layer = { sun: { alt: 0.3, az: 3 }, cells: [], lit: new Uint8Array(), casters: [], plans: null };
+  for (let x = 0; x < cam.w; x += 8) for (let y = 0; y < cam.h; y += 8) expect(pick(s, cam, 1, layer as never, x, y)?.k).not.toBe("plan");
+  expect(dobJobUrl("321234567")).toContain("passjobnumber=321234567");
+  expect(dobJobUrl("B01249710")).toContain("dobnow");
+  expect(dobJobUrl("x")).toBeNull();
+});
+
+test("a home with middling winter sun still gets one plain sun line, ranked low", async () => {
+  const { sunHeadline } = await import("../src/features/dossier/headlineSun");
+  const h = sunHeadline("1009720001", { top: 6, ground: 1.5, up: 9.5 })!;
+  expect(h).toMatchObject({ tone: "typical", tag: "sun", href: "#sunlight" });
+  expect(h.title).toBe("About 6 hours of direct sun in winter on the top floor, 1½ on the ground floor.");
+  expect(h.score).toBeLessThan(sunHeadline("1009720001", { top: 9, ground: 8, up: 9.5 })!.score);
+});
+
+test("the sun headline and the Sunlight box grade a home the same way, and a many-building lot says what it measured", async () => {
+  const { sunHeadline } = await import("../src/features/dossier/headlineSun");
+  const { sunLevel, sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  const tone = { sunny: "better", upper: "better", fair: "typical", little: "worse", none: "worse" } as const;
+  for (const [top, ground] of [[9, 1], [9, 8], [6, 1.5], [2, 0], [1.5, 0], [0.2, 0]] as const) {
+    const h = sunHeadline("1009720001", { top, ground, up: 9.25 })!;
+    expect(h.tone).toBe(tone[sunLevel(top, ground, 9.25)]);
+    // QA-183: "the upper floors get sun" goes with "Sunny upstairs", never with "Fair winter sun".
+    if (h.title.startsWith("The upper floors")) expect(sunVerdict(top, ground, 9.25)).toStartWith("Sunny upstairs");
+  }
+  expect(sunHeadline("1009720001", { top: 9, ground: 8, up: 9.25, buildings: 110 })!.body).toEndWith(
+    "Measured at the sunniest wall of the lot's 110 buildings.",
+  );
+  expect(sunHeadline("1008350041", { top: 9, ground: 8, up: 9.25, buildings: 1 })!.body).not.toContain("Measured");
+});
+
+test("the sun line, worked out late, goes last and never reorders the report (QA-190)", async () => {
+  const { pickHeadlines, sunHeadline, withSun } = await import("../src/features/dossier/headlineSun");
+  const row = (key: string, score: number) => ({ key, tone: "worse" as const, tag: key, title: key, body: "", score });
+  const before = pickHeadlines([row("rats", 90), row("hazards", 80), row("vacate", 70)]);
+  const sunny = sunHeadline("1009720001", { top: 9, ground: 8, up: 9.25 })!;
+  expect(withSun(before, sunny).map((h) => h.key)).toEqual(["rats", "hazards", "vacate", "sun"]);
+  const full = pickHeadlines(["a", "b", "c", "d", "e", "f"].map((k, i) => ({ ...row(k, 90 - i), tone: "typical" as const })));
+  expect(withSun(full, sunHeadline("1009720001", { top: 6, ground: 1.5, up: 9.5 }))).toEqual(full);
+  expect(withSun(full, null)).toEqual(full);
 });

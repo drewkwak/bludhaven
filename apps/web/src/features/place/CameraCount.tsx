@@ -127,13 +127,11 @@ export function CameraCount({
   const flock = asksFlock(q);
   const nFlock = makers.find((m) => /flock/i.test(m.name))?.n ?? 0;
   const wider = asksAllCameras(q)
-    ? " Only license-plate readers are mapped here, not other surveillance or security cameras."
+    ? " License-plate readers only, not other cameras."
     : "";
   const credit = (
     <>
-      Community-mapped: volunteers on OpenStreetMap, much of it the DeFlock project, add readers as they find them. Not
-      complete, so a place with none may have readers nobody has mapped, and the city publishes no list of its own. Map
-      data{" "}
+      Volunteer-mapped (OpenStreetMap, DeFlock); incomplete, and the city publishes no list. Map data{" "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" {...stylex.props(s.link)}>
         {set.attribution}
       </a>
@@ -157,12 +155,12 @@ export function CameraCount({
       }
       lede={
         (flock && rows
-          ? `Of ${n.toLocaleString("en-US")} license-plate readers mapped ${place}, by every maker. Flock is one maker; below, who runs them and who made them.`
+          ? `Of ${n.toLocaleString("en-US")} license-plate readers mapped ${place}: by operator and maker.`
           : flock
-            ? `Flock is one maker of these. Makers are counted citywide and near an address; here, by who runs them.`
+            ? `By operator.`
             : n === 0
               ? "None mapped here yet. That is not the same as none here."
-              : "By who runs them. The map shows each one, the way it faces from street zoom, and its OpenStreetMap page.") +
+              : "By operator.") +
         wider
       }
       note={credit}

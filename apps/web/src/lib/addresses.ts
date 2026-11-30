@@ -1,10 +1,10 @@
 // Addresses inside a question, kept small so the command line can tell an address question from a
-// map question before it loads Ask (lib/askLocal): "compare 475 Tompkins Ave with 1200 Bedford Ave",
+// map question before it loads Ask (lib/askLocal): "compare 350 5th Ave with 1 Stuyvesant Oval",
 // "who owns 1 Broadway", "650 W 42nd St heat complaints".
 
 const SUFFIX =
-  "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent";
-/** A house number and a street: "475 Tompkins Ave", "30-12 31st St", "1 Broadway". */
+  "st|street|ave|avenue|av|blvd|boulevard|rd|road|pl|place|dr|drive|ln|lane|ct|court|ter|terrace|pkwy|parkway|way|sq|square|plaza|tpke|turnpike|hwy|highway|loop|row|walk|crescent|oval";
+/** A house number and a street: "350 5th Ave", "30-12 31st St", "1 Broadway". */
 const ADDRESS_RE = new RegExp(
   String.raw`\b(\d+[A-Za-z]?(?:-\d+)?\s+(?:(?:[NSEW]\.?|north|south|east|west)\s+)?(?:broadway|bowery|(?:[A-Za-z0-9.'-]+\s+){1,4}?(?:${SUFFIX})))\b\.?`,
   "gi",
@@ -51,3 +51,50 @@ export function asksAboutAddress(text: string): boolean {
  */
 const NAMED_RE = /\b(?:is|are)\s+(\d+[a-z]?(?:-\d+)?\s+[a-z][a-z' .-]{1,40}?)\s*,?\s+(?:a|an)\s+(?:good|bad|decent|ok|okay|safe|nice|well[- ]run|reasonable)\s+(?:building|apartment|apt|place|landlord)\b/i;
 export const namedBuilding = (text: string): string | undefined => NAMED_RE.exec(text)?.[1]?.trim();
+
+/**
+ * "Who is the landlord of Stuyvesant Town", "who owns the Empire State Building": the owner of a
+ * building asked by its name (QA-210). The city's geocoder decides whether the name is a building.
+ */
+const OWNER_OF_RE = /\b(?:who (?:owns|runs|manages)|who is the (?:owner|landlord|manager) (?:of|for|at)|(?:owner|landlord) (?:of|for|at))\s+(?:the\s+)?([a-z][a-z0-9'.&-]*(?:\s+[a-z0-9'.&-]+){0,5}?)\s*(?:[?.!,]|$)/i;
+const NOT_A_NAME = /\b(it|this|that|my|our|here|there|me|us|them|most|biggest|worst|which)\b/i;
+export function ownerOfName(text: string): string | undefined {
+  const name = OWNER_OF_RE.exec(text.trim())?.[1]?.trim();
+  return name && !/^\d/.test(name) && !NOT_A_NAME.test(name) ? name : undefined;
+}
+
+/** Words after a number that make it a count, a time or a measure, not a house number. */
+const NOT_STREET = /^(?:am|pm|a\.m|p\.m|minutes?|mins?|hours?|hrs?|blocks?|miles?|mi|km|feet|ft|meters?|metres?|m|years?|yrs?|months?|weeks?|days?|people|units?|homes?|apartments?|restaurants?|stores?|shops?|percent|the|of|and|or|to|in|that|which|who|with)\b/i;
+/** "near 100 Broadway", "at 1 Wall": a house number and a street name with no suffix, after a word of place. */
+const NEAR_RE = /\b(?:near|at|by|around|outside|on|close to)\s+(\d+[A-Za-z]?(?:-\d+)?\s+[A-Za-z][A-Za-z0-9'.-]*(?:\s+[A-Z][A-Za-z0-9'.-]*)?)/g;
+
+/**
+ * The one address a question is asked at: a full address ("350 5th Ave"), else a number and a
+ * street name after "near", "at" or "by" ("near 100 Broadway"). The address points decide whether
+ * it is one, so a loose read here costs only a lookup that finds nothing.
+ */
+export function addressAt(q: string): string | undefined {
+  const full = addressesIn(q, 2);
+  if (full.length) return full.length === 1 ? full[0] : undefined;
+  const loose = [...q.matchAll(NEAR_RE)].map((m) => m[1]!.replace(/\s+/g, " ").trim())
+    .filter((a) => !/^(19|20)\d\d\s/.test(a) && !/^311\s/.test(a) && !NOT_STREET.test(a.replace(/^\S+\s+/, "")));
+  return loose.length === 1 ? loose[0] : undefined;
+}
+
+/** Words that put a question around a spot rather than at it: "near", "around", "close to". */
+const NEAR_WORDS = String.raw`(?:near|nearby|around|close to|next to|outside|by)`;
+
+/**
+ * "Rat complaints near 350 5th Ave": the address a question is asked around, and the question
+ * without it ("rat complaints"), so any measure can be read for the place around that address
+ * (QA-198). "At" an address stays a question about the building.
+ */
+export function nearAddress(q: string): { address: string; rest: string } | undefined {
+  const address = addressAt(q);
+  if (!address) return undefined;
+  const esc = address.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(String.raw`\b${NEAR_WORDS}\s+(?:the\s+)?${esc}(?:\s*,?\s*(?:manhattan|brooklyn|queens|the bronx|bronx|staten island|ny|nyc|new york))*`, "i").exec(q);
+  if (!m) return undefined;
+  const rest = (q.slice(0, m.index) + " " + q.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/\s+([?.!,])/g, "$1").trim();
+  return /[a-z]{3}/i.test(rest) ? { address, rest } : undefined;
+}

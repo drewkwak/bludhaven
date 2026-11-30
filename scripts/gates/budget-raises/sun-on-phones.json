@@ -1,0 +1,4 @@
+{
+  "reason": "#299 (sunlight and 3D on phones, QA-147): the phone stage height and scroll in the shared workspace and building route put / at 288.2 against 288 total. The 3D view, its workers and the sun panel stay lazy.",
+  "routes": { "/": { "total": 1 } }
+}

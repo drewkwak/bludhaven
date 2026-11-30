@@ -54,7 +54,7 @@ function Changelog() {
       </header>
       <main {...stylex.props(s.main)}>
         <h1 {...stylex.props(s.h1)}>What changed and when</h1>
-        <p {...stylex.props(s.lede)}>Every data refresh, correction and rollback, and every app release, newest first. Times are New York time.</p>
+        <p {...stylex.props(s.lede)}>Data refreshes, corrections, rollbacks and releases, newest first. New York time.</p>
         <div {...stylex.props(s.filters)} role="group" aria-label="Filter">
           {(["all", "data", "app"] as const).map((k) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => nav({ search: (p) => ({ ...p, kind: k === "all" ? undefined : k }) })}

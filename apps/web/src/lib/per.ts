@@ -6,6 +6,21 @@ export type Per = "residents" | "homes";
 /** Below this, a rate per 1,000 swings on a handful of records. */
 export const MIN_DENOMINATOR: Record<Per, number> = { residents: 500, homes: 200 };
 
+/**
+ * Jobs for every resident at or above which a place is a business district (ADR 0032): a rate per
+ * resident there counts the commuters and visitors, not the risk to someone who lives there (a
+ * Midtown tract of 2,362 residents read "159 felony complaints per 1,000 residents", QA-201).
+ */
+export const BUSY_RATIO = 2;
+
+/** Jobs located here for every resident, from the acs set's LODES block; null when either is unknown. */
+export function jobsPerResident(acs: AcsSet, level: "tract" | "nta" | "zip", id: string): number | null {
+  const j = acs.jobs?.[level]?.[id];
+  const p = acsValue(acs, acs[level][id], "population").e;
+  return j == null || !p ? null : j / p;
+}
+export const isBusy = (acs: AcsSet, level: "tract" | "nta" | "zip", id: string) => (jobsPerResident(acs, level, id) ?? 0) >= BUSY_RATIO;
+
 /** Housing records are counted per home; everything else per resident. */
 export const perFor = (domain: string): Per => (domain === "housing" || domain === "buildings" ? "homes" : "residents");
 
@@ -18,6 +33,7 @@ export function perThousand(acs: AcsSet, level: "tract" | "nta" | "zip", id: str
   const field = per === "homes" ? "housing_units" : "population";
   const den = acsValue(acs, acs[level][id], field).e;
   if (den == null || den < MIN_DENOMINATOR[per]) return null;
+  if (per === "residents" && isBusy(acs, level, id)) return null;
   const cden = acsValue(acs, acs.city.nyc, field).e;
   return { here: (here * 1000) / den, city: city != null && cden ? (city * 1000) / cden : null, per: per === "homes" ? "homes" : "residents" };
 }

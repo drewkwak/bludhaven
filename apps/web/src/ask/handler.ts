@@ -4,13 +4,13 @@
 import { env } from "cloudflare:workers";
 import { ASK_MAX_CHARS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
 import { serverPubFetch } from "../lib/pub.server";
-import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
+import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
-import { ASK_MAX_BODY, cleanProse, cleanWords, contextOf, publicHow, requestProblem } from "./guard";
+import { ASK_MAX_BODY, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
 import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
@@ -39,18 +39,19 @@ const problem = (status: number, title: string, detail?: string) =>
 const REFUSAL_TEXT: Record<string, string> = {
   no_data: "None of our datasets covers that yet.",
   private_person: "Ask covers places, not people, so it can't answer questions about a specific person.",
-  advice: "Ask shows public data and doesn't make predictions or give advice, but the datasets below may help.",
+  advice: "Ask shows public data, not predictions or advice. These datasets may help.",
   outside_nyc: "Ask only covers New York City.",
   not_data: "Ask answers questions about New York City's public data.",
 };
 
 /** Bump when the decision or compile logic changes, so cached answers from the old logic retire. */
-const LOGIC = "13";
+const LOGIC = "15";
 
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 function suggestions(cat: AskCatalog, q: string): string[] {
-  return findDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
+  // None beats three unrelated datasets (QA-163).
+  return namedDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
 }
 
 
@@ -182,9 +183,12 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     return { answer: { ...a, how: { ...a.how, route: "cache", cost: 0, ms: Date.now() - t0 } }, version: `${LOGIC}|${cat.version}` };
   }
 
-  const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => ({
-    search: {}, headline: "", assumptions: [], followups: suggestions(cat, q), message, how: { route, models: [], cost: 0, ms: Date.now() - t0 },
-  });
+  const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => {
+    const followups = suggestions(cat, q);
+    // Never a promise of a list that isn't there (QA-182): with no dataset named, a plain next step.
+    const said = followups.length ? message : message.replace(/\s*Here are the datasets that match your words\.?$/, " Type a neighborhood, like \"Astoria\", or two to compare, like \"Astoria vs Harlem\".");
+    return { search: {}, headline: "", assumptions: [], followups, message: said, how: { route, models: [], cost: 0, ms: Date.now() - t0 } };
+  };
   if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };
 
   const sid = sidIn ?? sessionOf(req);
@@ -193,10 +197,13 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const seat = await ledger.reserve(sid, ip);
   if (!seat.ok) {
     if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
-    const why = seat.reason === "month" ? "Ask has used this month's budget" : seat.reason === "day" ? "Ask has used today's share of the shared pool"
-      : seat.reason === "ip" ? "Ask has answered a lot of questions from your network today, and it shares a small daily budget with everyone"
-      : "Thanks for all the questions! Ask shares a small daily budget with everyone, and you've used today's share";
-    return { answer: fallback(`${why}. Here are the datasets that match your words; the map, building pages and typed searches all still work, and Ask is back tomorrow.`), headers, why: seat.reason };
+    // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the
+    // two don't read as a contradiction, and what still answers without Ask.
+    const why = seat.reason === "month" ? "Ask is out of this month's budget until the 1st"
+      : seat.reason === "day" ? "Today's share of the pool is used up; the rest is for later this month"
+      : seat.reason === "ip" ? "Your network hit today's limit. It resets tomorrow"
+      : "You've hit today's limit for written answers. It resets tomorrow";
+    return { answer: fallback(`${why}. Rent, safety, building and neighborhood questions still answer, and the map and search still work. Matching datasets:`), headers, why: seat.reason };
   }
 
   const models: string[] = [];
@@ -222,6 +229,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
       // Its words pass the same gate as every other model sentence (guard.ts); a dropped one still
       // costs what it cost, and the question goes on to the usual path.
       const said = x ? cleanProse(x.text, 900) : undefined;
+      if (x && !said) console.warn("ask explain: reply dropped by the gate", proseProblem(x.text) ?? "empty");
       if (x) cost += costOf(small, x.usage);
       if (x && said) {
         const search: Record<string, string> = why.kind === "tract" ? { sel: `tract:${why.id}` } : { focus: `${why.kind}:${why.id}` };
@@ -276,7 +284,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
         steps = [...steps, ...(l.trace ?? [])];
         for (const u of l.calls) cost += costOf(small, u);
         if (l.compiled) answer = { ...l.compiled, ...(l.message ? { message: l.message } : {}), how: { route: "model", ...how() } };
-        else if (l.refusal) answer = { ...fallback(l.message ?? REFUSAL_TEXT[l.refusal]!), refusal: l.refusal, how: { route: "model", ...how() } };
+        else if (l.refusal) { const f = fallback(l.message ?? REFUSAL_TEXT[l.refusal]!); answer = { ...f, followups: [...new Set([...(l.followups ?? []), ...f.followups])].slice(0, 3), refusal: l.refusal, how: { route: "model", ...how() } }; }
         else answer = { ...fallback("I couldn't match that to our data. These datasets come closest."), how: { route: "model", ...how() } };
       }
     }

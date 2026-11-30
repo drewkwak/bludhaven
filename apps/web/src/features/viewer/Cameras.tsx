@@ -1,13 +1,17 @@
 // The license-plate reader layer's words on the map (alpr set): who runs the readers and where the
 // map comes from, always on screen with the pins, and the card a clicked pin opens. Loaded only
 // with the layer, so none of it is in the map's first view.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { compass, osmUrl, type CameraView } from "../../lib/cameras";
+import { streetLine } from "@bludhaven/map/streets";
+import { awayText, camTitle, nearestCams } from "../../lib/traffic";
+import { loadTrafficCams } from "../traffic/load";
+import { BigView, type Shot } from "../traffic/LiveStill";
 
 export function Cameras({
   v,
@@ -15,19 +19,22 @@ export function Cameras({
   under,
   focus = [],
   onClose,
+  onStreet,
 }: {
   v: CameraView;
-  cam: { i: number; x: number; y: number } | null;
+  cam: { i: number; x: number; y: number; streets?: string[] } | null;
   under: boolean;
   /** Makers the question names, drawn bright while the rest dim. */
   focus?: readonly number[];
   onClose: () => void;
+  /** Takes the map to street level at this camera. */
+  onStreet: (i: number) => void;
 }) {
   return (
     <>
       <CameraKey v={v} focus={focus} />
       {cam && v.set.cameras[cam.i] ? (
-        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} under={under} onClose={onClose} />
+        <CameraCard v={v} i={cam.i} x={cam.x} y={cam.y} streets={cam.streets ?? []} under={under} onClose={onClose} onStreet={onStreet} />
       ) : null}
     </>
   );
@@ -95,15 +102,20 @@ function CameraCard({
   i,
   x,
   y,
+  streets,
   under,
   onClose,
+  onStreet,
 }: {
   v: CameraView;
   i: number;
+  /** The street it is on and the cross street, from the map (may be empty). */
+  streets: readonly string[];
   x: number;
   y: number;
   under: boolean;
   onClose: () => void;
+  onStreet: (i: number) => void;
 }) {
   const row = v.set.cameras[i]!;
   const maker = v.set.makers[row[4]] ?? "Not recorded";
@@ -120,6 +132,13 @@ function CameraCard({
           Close
         </button>
       </div>
+      {streets.length > 1 ? (
+        <div {...stylex.props(c.line, c.where)}>{streetLine(streets)}</div>
+      ) : (
+        <button type="button" onClick={() => onStreet(i)} {...stylex.props(c.line, c.a, c.streetBtn)}>
+          {streets.length ? `${streetLine(streets)} · ` : ""}Zoom to the street
+        </button>
+      )}
       <div {...stylex.props(c.line)}>
         <i aria-hidden="true" {...stylex.props(c.camDot)} style={{ backgroundColor: v.colors[row[3]] }} />
         Run by {v.set.operators[row[3]] === "Not recorded" ? "an operator not recorded" : v.set.operators[row[3]]}
@@ -134,14 +153,41 @@ function CameraCard({
       <a href={osmUrl(row[5])} target="_blank" rel="noreferrer" {...stylex.props(c.line, c.a, c.camLink)}>
         Check or fix on OpenStreetMap
       </a>
+      <LiveNear at={[row[0], row[1]]} />
       <div {...stylex.props(c.camNote)}>{v.set.attribution} · community-mapped, not complete</div>
     </div>
+  );
+}
+
+/** NYC DOT's live cameras within a block or two of a plate reader: watch the corner it reads. */
+function LiveNear({ at }: { at: [number, number] }) {
+  const [shots, setShots] = useState<Shot[] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadTrafficCams().then((f) => {
+      if (live && f) setShots(nearestCams(f.cams, at, 4, 400).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: awayText(m).replace(/, about .*$/, "") })));
+    });
+    return () => {
+      live = false;
+    };
+  }, [at[0], at[1]]);
+  if (!shots?.length) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} {...stylex.props(c.line, c.a, c.streetBtn)}>
+        Watch NYC DOT's live camera at {shots[0]!.label} ({shots[0]!.away})
+      </button>
+      {open ? <BigView shots={shots} start={0} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 
 const c = stylex.create({
   head: { fontWeight: t.w500, color: color.fg },
   headRow: { display: "flex", alignItems: "baseline" },
+  where: { color: color.fg },
+  streetBtn: { display: "block", padding: 0, borderStyle: "none", backgroundColor: "transparent", font: "inherit", cursor: "pointer", textAlign: "start" },
   fold: { marginInlineStart: "10px" },
   title: { whiteSpace: "nowrap" },
   lit: { color: color.fg2 },

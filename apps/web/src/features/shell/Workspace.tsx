@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { BackButton } from "./BackButton";
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,13 +12,15 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
 import { useEncoding } from "../../lib/encoding";
 import { bivariate } from "../../lib/bivariate";
 import type { CameraSet } from "../../lib/cameras";
+import { LIVE_PATH, type TrafficCamsFile } from "../../lib/traffic";
+import type { SubwayMapFile } from "../../lib/subwayMap";
 import { pubJson } from "../../lib/pub";
 import { frame, inRank, rankablePlace, resolve, type Frame } from "../../lib/view";
 import { metricOf, parseFocus, tractsIn, trend } from "../../lib/stats";
@@ -27,8 +30,7 @@ import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../l
 import { anyShare, fitCounts } from "../../lib/countScale";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
-import { PanelIcon, Rail } from "./Rail";
-import { isRailKey, setRailShut, toggleRail, useRailShut } from "./railShut";
+import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
 import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
@@ -39,34 +41,58 @@ import type { Parsed } from "../../lib/parse";
 
 type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
-import { Brief } from "../brief/Brief";
+import { Brief, RUN_EVENT } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
+import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
+import type { FindingCard } from "@bludhaven/schema";
+import { Spark } from "../place/Spark";
+import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
+import { PEOPLE_RE } from "../../lib/people";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
 import { useRouter } from "@tanstack/react-router";
-import { pageLoad } from "../../lib/pageLoad";
+import { isLeaving, pageLoad } from "../../lib/pageLoad";
 import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
+const LiveList = lazy(() => import("../traffic/LiveList"));
+const ParkPanel = lazy(() => import("../park/ParkPanel"));
+const StackFeed = lazy(() => import("../place/StackFeed"));
+const STACK_SIDE = false;
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
 const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
 // Shown only after a question or a right-click, so they stay out of the first view: the chunk loads
 // beside the question's own request.
 const AnswerCard = lazy(() => import("../ask/AnswerCard").then((m) => ({ default: m.AnswerCard })));
+const Thread = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.Thread })));
+const FollowUpBox = lazy(() => import("../ask/FollowUp").then((m) => ({ default: m.FollowUpBox })));
 const ReportView = lazy(() => import("../ask/Report").then((m) => ({ default: m.ReportView })));
 const AroundMenu = lazy(() => import("../around/Around").then((m) => ({ default: m.AroundMenu })));
 import { bblForBin, type Building } from "../../lib/building";
 import { lowerName } from "../../lib/lowerName";
-import { AnswerMap, type AnswerPaint } from "../../lib/answerMap";
+import { AnswerHover, AnswerMap, paintOverDataset, type AnswerPaint } from "../../lib/answerMap";
 import { Guide } from "../guide/Guide";
 import { goalsFor } from "../guide/goals";
-import { asksHere, readHandoff, type Here } from "../../lib/handoff";
+import { readHandoff, VIA, type Here } from "../../lib/handoff";
+import { aboutPage } from "../../lib/aboutPage";
+const NetLots = lazy(() => import("../owners/NetLots").then((m) => ({ default: m.NetLots })));
+
+/** A finding's last 24 months under its sentence, so the panel shows the jump it claims (QA-66). */
+function FoundMonths({ f }: { f: FindingCard }) {
+  if (f.values.length < 2) return null;
+  return (
+    <span {...stylex.props(s.bGo)}>
+      <Spark values={f.values} typical={f.typical} w={300} h={36} />
+      Last {f.values.length} months. Solid: recorded. Dotted: expected from its earlier share.
+    </span>
+  );
+}
 
 interface AddressHit { label: string; lon: number; lat: number; tract: string | null; bin?: string | null }
 
@@ -80,15 +106,39 @@ export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: 
 
 type Place = NonNullable<Parsed["place"]>;
 
-const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
+/** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
+const NET_TEXT = { title: "One landlord's lots", sub: "One ring per tax lot, sized by homes" };
+const ASP_TEXT = { title: "Street cleaning", sub: "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now" };
+const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
+const CAM_TEXT = { title: "License-plate readers", sub: "One dot per reader, from OpenStreetMap" };
 
-export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
+type Asked = { q: string; said?: string; search: ViewSearch };
+const TRAIL_KEY = "bh-thread";
+/** The thread kept for this tab, when the question on screen is the one it was kept for. */
+function readTrail(q: string | undefined): Asked[] {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? "null") as { at?: string; trail?: Asked[] } | null;
+    return q && j?.at === q && Array.isArray(j.trail) ? j.trail : [];
+  } catch {
+    return [];
+  }
+}
+
+export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot; search: ViewSearch; nav: Nav; handoff?: boolean }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
   const guideRef = useRef(false);
   const fromGuide = (patch: Partial<ViewSearch>) =>
     guideRef.current && !("explore" in patch) && Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
-  const navUrl = useCallback<Nav>((patch, opts) => navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, opts), [navProp]);
+  // A question handed over from another page (lib/handoff) answers in place of the hand-off entry,
+  // so Back returns to the page it was typed on, not to an empty home page in between.
+  const handing = useRef(false);
+  const navUrl = useCallback<Nav>((patch, opts) => {
+    const step = Object.keys(patch).some((k) => k !== "z" && k !== "pitch" && k !== "bearing");
+    const o = handing.current && step && opts?.push ? { ...opts, push: false } : opts;
+    if (step) handing.current = false;
+    navProp(fromGuide(patch) ? { ...patch, simple: true } : patch, o);
+  }, [navProp]);
   // Ask: questions the local parser can't read go to the server; the answer is a view plus a
   // headline whose slots are filled here, from what the map draws. The card belongs to one
   // question (askFor): when the URL's question is another, the card goes, and a request still
@@ -106,9 +156,22 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // building" typed on /b/{BBL} means that lot. It holds until another place is picked.
   const [here, setHere] = useState<Here | null>(null);
   const [handed, setHanded] = useState<string | undefined>(undefined);
+  // A search typed on a report arrives here first: "Searching…" covers the page, never the home guide,
+  // until the question has opened its page or its answer here.
+  const [waiting, setWaiting] = useState(!!handoff);
+  const doneWaiting = useCallback(() => {
+    if (isLeaving()) return;
+    setWaiting(false);
+    const u = new URL(location.href);
+    if (u.searchParams.has(VIA)) {
+      u.searchParams.delete(VIA);
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    }
+  }, []);
   useEffect(() => {
     const h = readHandoff(location.hash);
-    if (!h) return;
+    if (!h) return doneWaiting();
+    handing.current = true;
     history.replaceState(history.state, "", location.pathname + location.search);
     if (h.here) setHere(h.here);
     setHanded(h.q);
@@ -154,12 +217,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const sel = search.sel.map(parseSel).filter((x) => x !== undefined)[0];
   const level0 = !search.rail && search.sel.length === 0 && !search.q && !search.focus && !search.steps.length && search.layers.join() === "rent,boro";
 
+  // The level the map is drawn at: a measure published by ZIP (311) is clicked as a ZIP, not as the
+  // tract the rent layer would use. Set below, once the measure's frame is known.
+  const shownLevel = useRef<string | undefined>(undefined);
   const select = useCallback(
     (id: string | null, how: "map" | "list" | "search" = "map", add = false, question?: Partial<ViewSearch>) => {
       if (!id) return add ? undefined : nav({ sel: [], ...(search.query?.op === "profile" ? { query: undefined } : {}) }, { push: true });
       // Shift-click: add the area to a comparison (up to four), or take it out again.
       if (add && !id.startsWith("nycha:")) {
-        const key = `${r?.info.level ?? "tract"}:${id}`;
+        const key = `${shownLevel.current ?? r?.info.level ?? "tract"}:${id}`;
         const same = search.sel.filter((x) => x.split(":")[0] === key.split(":")[0]);
         return nav({ sel: same.includes(key) ? same.filter((x) => x !== key) : [...same, key].slice(-4) }, { push: true });
       }
@@ -167,13 +233,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       // A searched tract is a new question: the view starts over at the tract level.
       if (question) nav({ ...question, level: "tract", sel: [`tract:${id}`] }, { push: true, fresh: true });
       else {
-        const lv = r?.info.level ?? "tract";
+        const lv = shownLevel.current ?? r?.info.level ?? "tract";
         // An open profile follows the selection: "this tract" is whichever tract is picked. Any other
         // panel answered a question about other places, so a click on the map moves the subject to
         // the clicked place and the panel goes with it, rather than describing something else.
         const follow = search.query?.op === "profile" && (lv === "tract" || lv === "nta" || lv === "zip") ? { query: profileQuery({ kind: lv, id }) }
           : search.query && how === "map" ? { query: undefined, q: undefined } : {};
-        nav({ sel: [`${lv}:${id}`], ...follow }, { push: true });
+        // The panel reads the place at the map's level, so a ZIP clicked on a ZIP map moves the view there.
+        const level = lv !== r?.info.level && (lv === "tract" || lv === "nta" || lv === "zip") ? { level: lv as "tract" | "nta" | "zip" } : {};
+        nav({ sel: [`${lv}:${id}`], ...level, ...follow }, { push: true });
       }
       if (how !== "map" && places) {
         const t = places.tract[id] ?? null;
@@ -224,9 +292,12 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
     [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
   ).data;
-  const evRaw = primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
+  const paintOver = paintOverDataset(!!search.query, paintRaw);
+  const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
+  shownLevel.current = evFrame?.level ?? r?.info.level;
   const paint = search.query && !evRaw ? paintRaw : null;
   // A dataset asked beside rent ("rent and crime in Bushwick"): rent colors the map, the dataset's rings
   // sit on it, and the panel answers both, so its counts load too.
@@ -251,15 +322,60 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const encoding = useEncoding(boot, search, r, fr, evFrame, bi);
   // Cameras asked about alone: the tracts stay uncolored under them, as for NYCHA developments.
   const camOnly = search.layers.includes("alpr") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
+  const liveOnly = search.layers.includes("trafficcams") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
+  const subwayOnly = search.layers.includes("subwaymap") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
+  // Street cleaning curbs (ADR 0033): the curbs are the question, so the areas under them stay plain.
+  const aspOnly = search.layers.includes("asp") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.asp;
   // License-plate readers: a layer of pins, not areas, so it draws over whatever the map shows.
   const camOn = search.layers.includes("alpr") && !!boot.root.datasets.alpr;
   const cameras = useAsync(camOn ? async () => {
     const [{ cameraView }, m] = await Promise.all([import("../../lib/cameras"), loadManifest(boot.root, boot.datasets, "alpr")]);
     return m?.files?.set ? cameraView(await pubJson<CameraSet>(m.files.set)) : undefined;
   } : null, [camOn]).data;
+  // A DCWP license category asked about ("smoke shops in Bed-Stuy") is a list of places, so its
+  // businesses draw as dots and the areas stay plain unless shading is asked for (ADR 0030).
+  const pinCat = search.layers[0] === "dcwp" && search.cat && boot.root.datasets.businesses ? search.cat : undefined;
+  const [pinShade, setPinShade] = useState(false);
+  // Murders or shootings asked about ("where did the murders happen in Bed-Stuy") draw as dots the same way.
+  const m0 = search.query?.op === "records" ? search.query.measures[0] : undefined;
+  const violenceT = m0 && "dataset" in m0 && m0.dataset === "violence" && (m0.cat === "murder" || m0.cat === "shooting") ? m0.cat : undefined;
+  const violenceAt = violenceT ? search.query!.entities : undefined;
+  const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
+  const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
+    const [{ violenceIn }, { ntasOf, placeName }, { violencePins, placeAsked }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
+    const at = placeAsked(violenceAt, search.q, places);
+    const d = await violenceIn(boot, violenceT, ntasOf(at, places));
+    const name = placeName(at, places);
+    return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
+  } : null, [violenceKey, search.q, !!places]).data;
+  const pins0 = useAsync(pinCat ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "businesses");
+    const f = m?.files;
+    if (!f?.index || !f.kinds) return undefined;
+    const [{ kindOf, pinView }, index] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index)]);
+    const k = kindOf(index.kinds, pinCat);
+    return k ? pinView(k[1], await pubJson<KindRow[]>(`${f.kinds}${k[0]}.json`)) : undefined;
+  } : null, [pinCat]).data;
+  const pins = pinCat ? pins0 : violenceAt ? violencePinsV : undefined;
+  const pinsOn = (!!pinCat || !!violenceAt) && !!pins;
+  // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
+  const liveOn = search.layers.includes("trafficcams");
+  const live = useAsync(liveOn ? async () => {
+    const r = await fetch(LIVE_PATH);
+    if (!r.ok) throw new Error("NYC DOT's cameras didn't answer");
+    return (await r.json()) as TrafficCamsFile;
+  } : null, [liveOn]);
+  // The Subway layer: the subway set's map file (lines and stations), drawn over whatever the map shows.
+  const subwayOn = search.layers.includes("subwaymap");
+  const subwayMap = useAsync(subwayOn ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "subwayfacts");
+    if (!m?.files?.map) throw new Error("no subway map in this build");
+    return pubJson<SubwayMapFile>(m.files.map);
+  } : null, [subwayOn]);
   const working = joinLit ?? inside ?? stepTracts;
   // Several measures lined up in one place (ADR 0028): small maps take the stage, the panel says how they pair.
   const several = measuresOf(search.query);
+  const [stack, setStack] = useState<StackView | null>(null);
   const severalAt = several ? (search.focus ?? (search.query!.entities[0] && search.query!.entities[0].kind === "nta" ? `nta:${search.query!.entities[0].id}` : undefined)) : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
@@ -275,19 +391,27 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     return acs ? { acs, m } : null;
   } : null, [!!search.rank && !!evFrame]).data;
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
-  const ranked = useMemo((): { id: string; v: number | null; n?: number; capped?: boolean }[] | undefined => {
+  // Per resident, a place whose rate dwarfs every other's (repeat reports from one spot) is set
+  // apart from the ranking and named under it (lib/rates setApart).
+  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; per?: string; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
     if (search.rank && evFrame) {
       // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
-      if (!evFrame.rankable) return [];
+      if (!evFrame.rankable) return { rows: [] };
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
-      // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
+      // Per resident, ranked by the rate the list shows (Ask audit: a list ordered by a weighed score
+      // but showing the plain rate read as unsorted). Places too small to carry a rate are left out
+      // (lib/rates), and one that dwarfs the rest is set apart under the list.
       if (rates && rankPer) {
-        const rs = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
-        return rankTop(rs.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        const all = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
+        const { kept, apart } = search.rank === "top" ? rates.m.setApart(all) : { kept: all, apart: [] };
+        const rows = rankTop(kept.map(({ id, v, n }) => ({ id, v, n, per: rankPer })), search.rank).rows;
+        return apart.length ? { rows, apart: apart.map(({ id, v, n }) => ({ id, v, n })) } : { rows };
       }
-      return rankTop(xs, search.rank).rows;
+      // Until the residents load, nothing: a list of counts that turns into rates would reorder under the reader.
+      if (boot.root.datasets.acs && rates === undefined) return { rows: [] };
+      return { rows: rankTop(xs, search.rank).rows };
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
@@ -295,8 +419,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const lv = r.info.level;
     const within = lv === "nta" || lv === "zip" ? withinAt(lv, inside, places) : inside;
     const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!within || within.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
-    return rankTop(xs, search.rank).rows;
+    return { rows: rankTop(xs, search.rank).rows };
   }, [search.rank, fr, inside, r?.lens, r?.info.level, evFrame, evWorking, rates, rankPer, places]);
+  const ranked = rankedAll?.rows;
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -328,36 +453,51 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // A mostly empty map says so in words: blank tracts read as missing data, not as none.
   const share = evFrame && !evFrame.change ? anyShare(evFrame, withinAt(evFrame.level, inside, places)) : undefined;
   const areaPl = evFrame?.level === "nta" ? "neighborhoods" : evFrame?.level === "zip" ? "ZIP codes" : "tracts";
-  const emptyWords = evFrame?.before ? `No records for ${evFrame.year}: this dataset starts in ${evFrame.before}, so nothing is drawn.`
+  const emptyWords = evFrame?.before ? `No records for ${evFrame.year}. Data starts ${evFrame.before}.`
     : !share || !share.of ? undefined
     : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
-    : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
+    : share.any / share.of < 0.4 ? `${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} ${areaPl} have any. Gray is 0.`
     : undefined;
+  // Dots alone: the caption and legend are about the dots, not a tract shading that isn't drawn (QA-167).
+  const pinsAlone = pinsOn && (!pinShade || !evRaw);
   const caption = !r ? undefined
+    : pinsAlone
+      ? pins!.caption ?? `${pins!.label}: one dot per business, bright if licensed now.`
+    : several && stack
+      ? `${stack.measures.length} measures, by tract.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+    : aspOnly
+      ? "Street cleaning by curb, right now."
+    : liveOnly && !camOnly
+      ? "NYC DOT traffic cameras · live still, every 2s"
     : camOnly
-      ? "License-plate readers as volunteers have mapped them on OpenStreetMap, one dot each, colored by who runs it. Zoom in for the way each faces; click one to check or fix it."
+      ? "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator."
     : paint
       ? paint.kind === "points"
-        ? paint.points.length === 1 ? `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
+        ? paint.points.length === 1 ? search.simple ? `${paint.title}, ringed on the map.` : `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
         : `${[paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", ")}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs" && encoding.bi
-        ? `Each ${areaWord(joined.level)} colored by both: amber for more ${encoding.bi.a}, ice for more ${encoding.bi.b}, near white where both are high${joined.rho != null ? `. Rank correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `Amber: more ${encoding.bi.a}. Ice: more ${encoding.bi.b}. White: both high${joined.rho != null ? `. Correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : join.cmp === "vs"
-        ? `Colored by ${primaryWord}, compared with ${second?.label ?? lowerName(joinName)} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `${primaryWord} vs ${second?.label ?? lowerName(joinName)}, by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
-      ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      ? `${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from NYCHA" : "within 400 m of NYCHA"}, by ${primaryWord}. Blue: NYCHA.`
+      : evFrame && evName && encoding.dots
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. Bigger dot: several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${encoding.hex ? `${encoding.hex.width} m cell` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal cells: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "how many"} in each ${encoding.hex ? `hexagon about ${encoding.hex.width} m across` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP code" : "census tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal hexagons: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
-        ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
+        ? `Blue: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments.`
         : ranked && focus
-          ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}.`
           : ranked
-            ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"}.`
             : focus && inside
-              ? `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
+              // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
+              ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
+                ? `Outlined: ${focus.name}.`
+                : `${focus.name}: ${inside.size} tracts, by ${measureWord}.`
               : undefined;
   const keys: LegendKey[] = [];
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });
@@ -365,13 +505,14 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   if (ranked) keys.push({ kind: "outline", label: `${search.rank === "top" ? "Highest" : "Lowest"} ${ranked.length}` });
   // The cameras are pins with their own key on the map, never rings.
   const ov = search.layers.find((l) => l !== "alpr" && LAYER_INFO[l]?.overlay && boot.root.datasets[LAYER_INFO[l]!.dataset!]);
-  if (ov && !evFrame) keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
-  const neutralView = search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure");
+  if (ov && !evFrame && paint?.kind !== "areas") keys.push({ kind: "rings", label: `${LAYER_INFO[ov]!.name}, sized by count` });
+  const netView = !!search.net && !search.query;
+  const neutralView = (search.steps.some((x) => x.kind === "set") && !search.steps.some((x) => x.kind === "measure")) || netView;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
-  if (!neutralView && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
-  if (!neutralView && !camOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
+  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
 
   const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
@@ -399,30 +540,32 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // Only when building pages are published, so the page never says "not built yet".
     if (!boot.root.datasets.buildings || !("/b/$bbl" in routes)) return toTract();
     // The address as picked goes along: the page names the building by it when the lot is listed under another.
-    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}`) : toTract());
+    const open = (bbl: string | undefined) => (bbl ? pageLoad(`/b/${bbl}?a=${encodeURIComponent(p.name)}#home-report`, handing.current) : toTract());
     if (p.bbl) return open(p.bbl);
-    if (p.bin) return void bblForBin(boot, p.bin).then(open, toTract);
+    // Returned, so a handed-over search keeps "Searching…" up until the building page is on its way.
+    if (p.bin) return bblForBin(boot, p.bin).then(open, toTract);
     toTract();
   };
-  // A sentence with one address in it ("is 475 Tompkins Ave a good building?") that nothing local
+  // A sentence with one address in it ("is 1 Stuyvesant Oval a good building?") that nothing local
   // answers still lands on the address, rather than on a model guess about the whole city.
   const addressFallback = useCallback(async (q: string, signal: AbortSignal) => {
     const { addressesIn } = await import("../../lib/askLocal");
     const [a, more] = addressesIn(q);
     if (!a || more) return false;
-    const hit = await fetch(`/api/v1/search?q=${encodeURIComponent(a)}`, { signal })
+    const hit = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(a)}`, { signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
     askCtl.current = null;
     trackQuestion("address", "[address]", hit.tract ? `tract:${hit.tract}` : undefined);
-    landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
+    void landAddress({ id: hit.tract ?? "", name: hit.label, center: [hit.lon, hit.lat], ...(hit.bin ? { bin: hit.bin } : {}) }, q);
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boot, routes, nav]);
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
+  const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
@@ -445,8 +588,49 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           // The map frames what the answer is about: the focused place, or the asked tract.
           const f = parseFocus(next.focus, places);
           const tr = next.sel[0]?.startsWith("tract:") ? places?.tract[next.sel[0].slice(6)] : undefined;
+          // Places side by side ("Stuy Town vs the East Village"): frame them all (QA-168).
+          const both = next.sel.length > 1 && places ? next.sel.map((x) => {
+            const [kind, id] = x.split(":") as [string, string];
+            const n = kind === "nta" ? places.nta[id] : undefined, t = kind === "tract" ? places.tract[id] : undefined;
+            return n ? [n[2], n[3]] as const : t ? [t[3], t[4]] as const : kind === "zip" ? places.zip?.[id] : undefined;
+          }).filter((x): x is readonly [number, number] => !!x) : [];
           if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
+          else if (both.length > 1) {
+            const xs = both.map((x) => x[0]), ys = both.map((x) => x[1]);
+            stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
+          }
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
+        }
+        // No dead ends: when Ask couldn't plan a view, offer the closest question the app answers
+        // from its own data (lib/askShapes), named by the model or by the question's words, with
+        // the place asked about or on screen. Never about a person.
+        if ((a.refusal || a.how.route === "fallback") && a.refusal !== "private_person" && !deep) {
+          void Promise.all([import("../../lib/askShapes"), import("../../lib/parse"), import("../../lib/namedPlaces")]).then(async ([{ closestShape, isShape }, { parseQuestion, trailingPlace }, names]) => {
+            if (ctl.signal.aborted) return;
+            const asked = parseQuestion(q, places).place;
+            const shown = from.sel.length === 1 ? parseFocus(from.sel[0], places) : parseFocus(from.focus, places);
+            const area = (p?: { kind: string; name: string }) => (p && (p.kind === "nta" || p.kind === "borough") ? p.name : undefined);
+            // A place known by its name ("dog parks near Stuyvesant Town"): its neighborhood, framed on the
+            // map, so an answer Ask can't write (the daily limit, a subject the data lacks) still lands
+            // somewhere, with the closest question about that neighborhood to click (QA-249).
+            const tail = !area(asked) && places ? trailingPlace(q) : undefined;
+            const index = tail ? await names.loadNames(boot).catch(() => undefined) : undefined;
+            const lead = index && tail ? names.findLeading(tail.name, index) : undefined;
+            const tract = lead && places ? await names.tractOfName(lead.place, boot, places).catch(() => undefined) : undefined;
+            const hoodId = tract ? places?.tract[tract]?.[1] : undefined;
+            const hood = hoodId ? places?.nta[hoodId] : undefined;
+            if (ctl.signal.aborted) return;
+            if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
+            else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
+            const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
+            // Offered, never swapped in: the question stays as typed, the answer says plainly what
+            // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).
+            const done = closest && closest.toLowerCase() !== q.toLowerCase() ? { ...a, followups: [closest, ...a.followups.filter((f) => f !== closest)].slice(0, 3) } : a;
+            answers.current.set(q, { status: "done", answer: done });
+            setAsk({ status: "done", answer: done });
+          });
+          return;
         }
         answers.current.set(q, { status: "done", answer: a });
         setAsk({ status: "done", answer: a });
@@ -458,12 +642,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       });
   }, [navUrl, search, places]);
   const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+    runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via);
     // A new question replaces the view at once: the old place, layers and panel go now, not when
     // the answer arrives, and Back returns to the view it was asked from.
     const from = search;
     const keepSimple = search.simple || guideRef.current;
+    // Handed over from another page: a page this opens replaces the hand-off too, so Back returns to the page it was asked on.
+    const handed0 = handing.current;
     if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
     setBuilding(null);
     if (deep) return askModel(q, deep, turnstile, via, from);
@@ -472,14 +659,14 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // (lib/askLocal, loaded on the first question). Anything else goes to the models.
     // A question about the page it was typed on reads that place as the one on screen.
     const lot = here?.ref.startsWith("bbl:") ? here.ref.slice(4) : undefined;
-    const ctx = here && asksHere(q) ? { ...from, sel: [here.ref], focus: undefined } : from;
+    const ctx = here && aboutPage(q, here, places) ? { ...from, sel: [here.ref], focus: undefined } : from;
     const ctl = (askCtl.current = new AbortController());
     askFor.current = q;
     const onStep = (text: string) => { if (!ctl.signal.aborted) setAsk({ status: "asking", q, deep, steps: [text] }); };
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
@@ -497,9 +684,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
-        } else pageLoad(keepSimple ? withSimple(r.href) : r.href);
+        } else pageLoad(keepSimple ? withSimple(r.href) : r.href, handed0);
       });
-  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot]);
+  }, [navUrl, search, building, here, askModel, routes, addressFallback, boot, places]);
   useEffect(() => {
     // The card belongs to one question. When the URL's question is another (a new search, Back,
     // Forward, a click that moves the subject), the card goes and anything still asking is
@@ -550,7 +737,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankApart: rankedAll?.apart, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
   const askNext = useMemo((): Next[] => {
@@ -603,6 +790,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, where, paint?.title]);
 
+  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
+  const noLanes = !!(paint || search.simple || camOnly || liveOnly || aspOnly || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
   useEffect(() => { if (building && search.q !== (building.q ?? building.label)) setBuilding(null); }, [search.q]);
   const [sheetFull, setSheetFull] = useState(false);
@@ -610,45 +800,121 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
-  // On a phone a simple answer opens with its sheet up, so the answer is the first thing read (QA-86).
+  // Any other answer opens half up on a phone: its first lines read above the fold and the map it
+  // drew stays in view (QA-171). Before, a simple answer opened full and covered its own map.
   useEffect(() => {
-    if (search.simple && matchMedia("(max-width: 899.98px)").matches) setSheetFull(true);
+    if (search.simple && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
-  const railShut = useRailShut();
   // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
   const simple = search.simple;
   // Under a simple answer the map's rent legend would describe something nobody asked about (QA-86):
   // a panel answer that draws nothing of its own over the default rent map shows no legend.
-  const legendOff = simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  const hasRail = !(level0 && !search.rail) && !simple;
+  // A simple answer about one place draws that place on a plain map: no rent under it, no legend
+  // repeating the caption.
+  const onePlace = paint?.kind === "points" && paint.points.length === 1;
+  // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  // leaves the city plain, not the default rent map, which read as the answer.
+  const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
+  // stays plain rather than showing rent nobody asked about (QA-172).
+  const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
+  const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  // The casefile sidebar is gone from the workspace, as clutter: Back
+  // undoes one step and the map's chips show what is on it. It opens only when asked for (the
+  // "Layers" link, a phone's sheet), for the data catalog and saved cases.
+  const hasRail = !!search.rail && !simple;
+  // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
+  // outlines them on the map, so the place is plain to see without picking it (QA-128).
+  // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
+  const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
+  const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
+  const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
+  // Follow-ups: the questions asked before stay above the answer as a short thread,
+  // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).
+  // A question typed in the search box starts a new thread; Back to an earlier question trims it.
+  // Kept for the tab's session, so a reload on a follow-up keeps the questions before it (QA re-test 58).
+  const [trail, setTrail] = useState<Asked[]>([]);
+  const following = useRef<string | null>(null);
+  // Read after the first paint, so the server's page and the first client render agree.
   useEffect(() => {
-    if (!hasRail) return;
-    const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [hasRail]);
-  // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
-  const shut = railShut && hasRail && !search.rail;
+    const kept = readTrail(search.q);
+    if (kept.length) { following.current = search.q ?? null; setTrail(kept); }
+  }, []);
+  useEffect(() => {
+    try {
+      if (trail.length && search.q) sessionStorage.setItem(TRAIL_KEY, JSON.stringify({ at: search.q, trail }));
+      else sessionStorage.removeItem(TRAIL_KEY);
+    } catch { /* storage off: the thread lasts until a reload */ }
+  }, [trail, search.q]);
+  useEffect(() => {
+    if (!search.q) return;
+    const back = trail.findIndex((x) => x.search.q === search.q);
+    if (back >= 0) setTrail(trail.slice(0, back));
+    else if (following.current !== search.q) setTrail([]);
+    if (following.current !== search.q) following.current = null;
+  }, [search.q]);
+  const [about, setAbout] = useState<string | undefined>(undefined);
+  const aboutAt = focus?.name ?? answerAt?.name;
+  useEffect(() => {
+    let live = true;
+    if (!search.q) { setAbout(undefined); return; }
+    void import("../../lib/followup").then(({ placeOf }) => { if (live) setAbout(placeOf(search.q!, places) ?? aboutAt); });
+    return () => { live = false; };
+  }, [search.q, places, aboutAt]);
+  const followUp = useCallback(async (text: string) => {
+    if (!search.q) return;
+    const { followUp: read } = await import("../../lib/followup");
+    const f = read(text, { q: search.q, place: about }, places);
+    const said = ask?.status === "done" && ask.answer.headline ? fillHeadline(ask.answer.headline, askValues) : undefined;
+    setTrail((t) => [...t, { q: search.q!, ...(said ? { said } : {}), search }]);
+    following.current = f.q;
+    track("followup", "typed", answer?.how.qid);
+    dispatchEvent(new CustomEvent(RUN_EVENT, { detail: f.q }));
+  }, [search, about, places, ask, askValues]);
+  const openAsked = useCallback((i: number) => {
+    const it = trail[i];
+    if (!it) return;
+    following.current = it.search.q ?? null;
+    setTrail(trail.slice(0, i));
+    nav(it.search, { push: true, fresh: true });
+  }, [trail, nav]);
+  const followBox = search.q && (!ask || ask.status === "done" || ask.status === "error")
+    ? <Suspense fallback={null}><FollowUpBox about={about} onAsk={(x) => { void followUp(x); }} /></Suspense> : null;
+  const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
-  // Moving the quiet map (z, pitch, bearing) keeps the guide.
-  const guide = !ask && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
-  guideRef.current = guide;
+  // Moving the quiet map (z, pitch, bearing) keeps the guide, but a link that arrives with a map
+  // position is a shared view: it opens the map there (QA re-test 24).
+  // Not when this tab showed the guide at this URL (Back, Forward or a reload): that is this visitor's
+  // own home page with its map moved, and it opens on the guide as it was (QA-150).
+  const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
+  // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
+  if (!serial.z) sharedAt.current = undefined;
+  const guide = !waiting && !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
+  // A search handed over from a report opens the way a question from the guide does (ADR 0029),
+  // as it did when the guide showed behind it; "Searching…" now covers the page instead.
+  guideRef.current = guide || waiting;
+  // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
+  useEffect(() => {
+    if (!guide) return;
+    try { sessionStorage.setItem(GUIDE_AT, location.search); } catch { /* storage off: a moved guide map reads as a shared view */ }
+  });
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
-      {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+      {waiting ? <div role="status" {...stylex.props(s.waiting)}>{handed ? `Searching for “${handed}”…` : "Searching…"}</div> : null}
+      {guide ? <Guide onExplore={() => nav({ explore: true, lens: "amount" }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
       {/* The first stop for a keyboard: past the command line and the map, straight to the numbers. */}
       <a href="#dossier" {...stylex.props(s.skip)}>Skip to the dossier</a>
       <CommandLine boot={boot} search={search} r={r} nav={nav} places={places} level0={level0} simple={simple} onAsk={runAsk} asking={ask?.status === "asking"} ev={evFrame}
-        {...(here ? { here } : {})} {...(handed ? { run: handed } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
+        {...(here ? { here } : {})} {...(handed ? { run: handed, onRan: doneWaiting } : {})} {...(paint?.kind === "areas" ? { drawn: paint.title } : {})}
         onPlace={(p: Place, question?: Partial<ViewSearch>) => {
           if (p.kind === "address") return landAddress(p, question?.q);
           if (p.kind === "tract") return select(p.id, "search", false, question ?? {});
@@ -659,38 +925,34 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {!hasRail ? null : shut ? (
-        <nav aria-label="Casefile" {...stylex.props(s.strip)}>
-          <button type="button" aria-label="Show the sidebar" title={"Show the sidebar (\\)"} onClick={() => setRailShut(false)} {...stylex.props(s.stripBtn)}>
-            <PanelIcon />
-          </button>
-        </nav>
-      ) : (
-        <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />
-      )}
+      {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} neutral={camOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} subway={subwayOn ? { file: subwayMap.data, failed: !!subwayMap.error } : undefined} neutral={camOnly || liveOnly || subwayOnly || aspOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
-      {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
+      {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
+      {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
-      {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly} neutralText={camOnly ? CAM_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
-        {paint || simple || camOnly ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+      {legendOff ? null : <section {...stylex.props(s.lanes, noLanes && s.lanesOne)} aria-label="Legend and timeline">
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={several && stack ? undefined : evFrame}
+          neutral={neutralView || camOnly || liveOnly || aspOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : aspOnly ? ASP_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={several && stack ? undefined : paint} encoding={encoding} simple={simple}
+          stack={several && stack ? stack.measures : undefined} />
+        {noLanes ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {simple ? (
           <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
+            <BackButton />
             <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
             <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
           </nav>
         ) : null}
+        {trail.length ? <Suspense fallback={null}><Thread trail={trail} onOpen={openAsked} /></Suspense> : null}
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
@@ -708,14 +970,14 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {!ask && !search.q && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} datasets={Object.keys(boot.root.datasets).length} /> : null}
+        {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} datasets={Object.keys(boot.root.datasets).length} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Address</span>
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>{boot.root.datasets.buildings
-              ? "No tax lot was found for this address, so the census tract around it is below."
-              : "Building records (owner, violations, permits, sales) aren't published here yet. Below is the census tract it sits in."}</span>
+              ? "No tax lot found. Showing its census tract."
+              : "No building records here yet. Showing its census tract."}</span>
           </div>
         ) : null}
         {found && !ask ? (
@@ -723,11 +985,21 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           <a href={findingPath(found.id)} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Finding</span>
             <span {...stylex.props(s.bName)}>{found.text}</span>
+            <FoundMonths f={found} />
             <span {...stylex.props(s.bGo)}>{found.caveat} The evidence and the test it passed →</span>
           </a>
         ) : null}
-        {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
-        {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
+        {search.query ? <AnswerMap.Provider value={setPaint}><AnswerHover.Provider value={setListHover}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerHover.Provider></AnswerMap.Provider> : null}
+        {simple ? null : addHere}
+        {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
+            second lines both up in its neighborhood, block by block (ADR 0028). */}
+        {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+          <Suspense fallback={null}>
+            <AddMeasure current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
+              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
+          </Suspense>
+        ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
@@ -737,14 +1009,34 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           <a href={`/o/${search.net}`} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Owner network</span>
             <span {...stylex.props(s.bName)}>{search.q ?? "One landlord's lots"}</span>
-            <span {...stylex.props(s.bGo)}>Each ring is one of its tax lots, sized by homes. Click a lot's tract on the map to open it, or see every lot with its owner of record →</span>
+            <span {...stylex.props(s.bGo)}>One ring per lot, sized by homes. Every lot →</span>
           </a>
         ) : null}
-        {((search.query || search.net) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
+        {aspOnly && !search.query && !sel ? (
+          // Street cleaning asked about alone: the panel finds the spot and lists the curbs around it.
+          <Suspense fallback={null}>
+            <ParkPanel boot={boot} q={search.q} at={search.z && search.z.zoom >= 15 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 17.5, "place")} />
+          </Suspense>
+        ) : null}
+        {liveOnly && !search.query && !sel ? (
+          // NYC DOT's live cameras asked about alone: the panel is about them, not the rent under them (QA-137).
+          <Suspense fallback={null}>
+            <LiveList file={live.data} failed={!!live.error} at={search.z ? [search.z.lon, search.z.lat] : undefined} />
+          </Suspense>
+        ) : null}
+        {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
+            shift-click) answered something nobody asked (QA-128). */}
+        {((search.query || search.net || liveOnly || aspOnly) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
         </div>}
+        {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
+            phone the sheet opens half up, and its first lines must be the answer. */}
+        {simple ? addHere : null}
+        {/* Last, and held at the sheet's foot as it scrolls: the answer stays the first thing read. */}
+        {followBox}
       </Sheet>
       </div>
     </div>
@@ -775,7 +1067,7 @@ const s = stylex.create({
     gridTemplateAreas: { default: '"cmd cmd" "stage dos" "lanes dos"', [media.phone]: '"cmd" "stage" "lanes"' },
   },
   simpleBar: {
-    display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
+    display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "20px",
     paddingBlock: "8px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, fontSize: t.sm,
   },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
@@ -814,7 +1106,10 @@ const s = stylex.create({
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
+      // above the peeking sheet (QA-216); the legend under it scrolls in
+      // what is left, instead of squeezing the map to nothing.
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -842,16 +1137,19 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
   },
+  lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
-    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
+    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     minWidth: 0,
+    minHeight: 0,
+    overflowY: { default: null, [media.phone]: "auto" },
   },
   skip: {
     position: "fixed", zIndex: 100, top: "8px", left: "8px", paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm,
@@ -859,5 +1157,16 @@ const s = stylex.create({
     transform: { default: "translateY(-200%)", ":focus-visible": "none" },
   },
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
+  waiting: { position: "fixed", inset: 0, zIndex: 40, display: "grid", placeContent: "center", backgroundColor: color.void, color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
+
+const GUIDE_AT = "bh-guide-at";
+/** This tab showed the guide at this very URL before (Back, Forward or a reload): not a shared link. */
+function ownEntry(): boolean {
+  try {
+    return typeof location !== "undefined" && sessionStorage.getItem(GUIDE_AT) === location.search;
+  } catch {
+    return false;
+  }
+}

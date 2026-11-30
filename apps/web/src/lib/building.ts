@@ -22,7 +22,7 @@ export async function bblForBin(boot: Boot, bin: string): Promise<string | undef
 export async function bblOfAddress(boot: Boot, address: string, signal?: AbortSignal): Promise<string | undefined> {
   const hit = (await addressHits(address, signal))[0];
   if (hit?.bin) return bblForBin(boot, hit.bin);
-  // Not in our address index ("444 Lexington Ave, Manhattan" on a copy that holds only Brooklyn's):
+  // Not in our address index ("100 Broadway, Manhattan" on a copy that holds only Brooklyn's):
   // the city's geocoder, when its answer is this very address (QA-85).
   // Only when a borough is named (a "Which one" pick): an unknown address stays a quick "not found".
   return boroughNamed(address) ? (await cityHits(address))[0]?.place.bbl : undefined;
@@ -39,12 +39,12 @@ async function cityHits(address: string): Promise<GeoCandidate[]> {
 
 interface Hit { label: string; house: string; street: string; boro: number; bin?: string | null }
 async function addressHits(address: string, signal?: AbortSignal): Promise<Hit[]> {
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`, { signal });
+  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(address)}`, { signal });
   return r.ok ? (((await r.json()) as { data?: Hit[] }).data ?? []) : [];
 }
 
 /**
- * The same house number and street in more than one borough ("444 Lexington Ave" is in Manhattan and
+ * The same house number and street in more than one borough ("100 Broadway" is in Manhattan and
  * Brooklyn): each borough's address, for Ask to ask which (QA-85). Empty when there is one, or none.
  */
 export async function boroughsOfAddress(address: string, signal?: AbortSignal): Promise<string[]> {

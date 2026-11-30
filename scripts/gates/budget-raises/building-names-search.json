@@ -1,0 +1,4 @@
+{
+  "reason": "Typed building names open their building (lib/buildingByName.ts) and the shared CSS grew about 0.5 KB with #382's rank lists; /t, /b and /compare were already at their limits on main.",
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 }, "/t/$geoid": { "js": 1, "total": 1 }, "/compare": { "total": 1 } }
+}

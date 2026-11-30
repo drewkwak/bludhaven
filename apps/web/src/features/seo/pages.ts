@@ -65,7 +65,8 @@ function lastRecordMonth(v: BuildingView) {
 export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const { lot, place } = v;
   const addr = prettyAddress(lot.a);
-  const name = addr ?? `Tax lot ${formatBbl(v.bbl)}`;
+  // An official landmark by its name (QA-206); the address stays in the description.
+  const name = v.status?.landmark?.landmark?.trim() || (addr ?? `Tax lot ${formatBbl(v.bbl)}`);
   const where = [place.ntaName, place.borough].filter(Boolean).join(", ");
   const title = `${name}, ${place.borough}${lot.z ? ` NY ${lot.z}` : ""}`;
   const kind = buildingClass(lot.c);
@@ -86,11 +87,13 @@ export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const records = [
     hpd ? `${count(hpd)} HPD ${hpd === 1 ? "violation" : "violations"}` : "",
     dob ? `${count(dob)} DOB and ECB violations` : "",
-    r311 ? `${count(r311)} 311 ${r311 === 1 ? "request" : "requests"}` : "",
+    r311 ? `${count(r311)} ${r311 === 1 ? "request" : "requests"} to 311` : "",
   ].filter(Boolean);
   const description = [
     `${name}${where ? ` in ${where}` : ""}: ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}.`,
-    lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots` : ""}.` : "",
+    // The home report's top headline: the most telling thing the page says about this building.
+    v.home?.pool[0]?.title ?? "",
+    lot.o ? `Owner: ${prettyOwner(lot.o)}${v.owner && v.owner.n > 1 ? `, with ${count(v.owner.n - 1)} other lots.` : prettyOwner(lot.o).endsWith(".") ? "" : "."}` : "",
     records.length ? `${records.join(", ")} since 2010.` : "Violations, complaints, permits and sales since 2010.",
     rent ? `Tract median rent ${usd(rent.v!, rent.m)} (${rent.period}).` : "",
   ].filter(Boolean).join(" ");

@@ -80,7 +80,40 @@ export interface PointSource {
   whole?: boolean;
   /** Pull each year one month at a time (sources too large to group a year at once). */
   chunk?: "month";
+  /**
+   * A fixed yearly line for one spot, in place of the flood rule's 5x the 99.9th percentile: for a
+   * source whose 99.9th percentile is itself the flood (NYPD records arrests at the station house).
+   */
+  floodLine?: number;
 }
+
+/** NYPD offense types (ofns_desc, cut to 30 characters by NYPD) in plain words. */
+export const OFFENSE_LABELS: Record<string, string> = {
+  "MURDER & NON-NEGL. MANSLAUGHTER": "Murder",
+  "FELONY ASSAULT": "Felony assault",
+  "ASSAULT 3 & RELATED OFFENSES": "Assault (misdemeanor)",
+  ROBBERY: "Robbery",
+  BURGLARY: "Burglary",
+  "GRAND LARCENY": "Grand larceny (theft over $1,000)",
+  "PETIT LARCENY": "Petit larceny (theft)",
+  "GRAND LARCENY OF MOTOR VEHICLE": "Car theft",
+  "HARRASSMENT 2": "Harassment",
+  "CRIMINAL MISCHIEF & RELATED OF": "Vandalism",
+  "DANGEROUS DRUGS": "Drugs",
+  "DANGEROUS WEAPONS": "Weapons",
+  "OFF. AGNST PUB ORD SENSBLTY &": "Public order",
+  "MISCELLANEOUS PENAL LAW": "Other penal law",
+  "OFFENSES AGAINST PUBLIC ADMINI": "Offenses against public administration",
+  "VEHICLE AND TRAFFIC LAWS": "Vehicle and traffic laws",
+  "INTOXICATED & IMPAIRED DRIVING": "Drunk or impaired driving",
+  "CRIMINAL TRESPASS": "Trespassing",
+  "THEFT-FRAUD": "Fraud",
+  FORGERY: "Forgery",
+  "POSSESSION OF STOLEN PROPERTY": "Possessing stolen property",
+  "OFFENSES INVOLVING FRAUD": "Fraud",
+  ARSON: "Arson",
+  "KIDNAPPING & RELATED OFFENSES": "Kidnapping",
+};
 
 export const TIER1_SOURCES: PointSource[] = [
   {
@@ -106,6 +139,23 @@ export const TIER1_SOURCES: PointSource[] = [
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "law_cat_cd", catLabels: { FELONY: "Felony", MISDEMEANOR: "Misdemeanor", VIOLATION: "Violation" },
     measures: { complaints: "count" }, from: 2006,
+  },
+  {
+    // What sort of crime: NYPD's offense types by year, so "what sort of crimes in Bed-Stuy?" has an
+    // answer. The same complaints as "nypd", on the 311x grid (about 50 m). NYPD publishes rape and
+    // other sex crimes without a location, so here they would read as near zero everywhere: they are
+    // left out (the precinct set counts them).
+    dataset: "crimetypes", name: "NYPD crimes by type",
+    parts: [
+      { id: "qgea-i56i", to: 2025, raw: "qgea-i56i-types" },
+      { id: "5uac-w243", from: 2026, raw: "5uac-w243-types" },
+    ],
+    date: { col: "cmplnt_fr_dt", kind: "date" },
+    loc: { kind: "latlon", lat: "round(latitude * 2000, 0) / 2000", lon: "round(longitude * 2000, 0) / 2000" },
+    where: "ofns_desc IS NOT NULL AND upper(ofns_desc) NOT LIKE '%SEX%' AND upper(ofns_desc) NOT LIKE 'RAPE%'",
+    cat: "ofns_desc", catLabels: OFFENSE_LABELS, topK: 18,
+    keep: ["murder", "robbery", "burglary", "felony assault", "grand larceny of motor"],
+    measures: { crimes: "count" }, from: 2014, grain: "year",
   },
   {
     // 23M rows since 2020: pulled by year on a ~50 m grid, which is fine for tracts and keeps it to
@@ -215,6 +265,9 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "inspection_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "result", measures: { inspections: "count" }, from: 2010,
+    // "Failed for Rat Activity and Other Reason" is a quarter of the inspections that found rats; a
+    // rats count without it read 571 for the Upper East Side, not 962 (place audit, cause F).
+    catGroups: [{ match: "Failed for Rat Activity", label: "Failed for Rat Activity" }],
   },
   {
     dataset: "bedbugs", name: "Bedbug reports (building filings)",
@@ -254,6 +307,11 @@ export const TIER1_SOURCES: PointSource[] = [
     date: { col: "arrest_date", kind: "date" },
     loc: { kind: "latlon", lat: "latitude", lon: "longitude" },
     cat: "law_cat_cd", catLabels: { F: "Felony", M: "Misdemeanor", V: "Violation", I: "Infraction", "9": "Unknown", "(null)": "Unknown" },
+    // NYPD records many arrests at the station house: in 2025, 14 of the 15 busiest spots were within
+    // 60 m of their precinct's station (Pct 44's 1,565 made a Bronx tract "4th in felony arrests"),
+    // and spots of 300+ held 40% of all arrests. Their 99.9th percentile (908) is those stations, so
+    // the usual line (4,538) capped nothing.
+    floodLine: 300,
     measures: { arrests: "count" }, from: 2006,
   },
   {

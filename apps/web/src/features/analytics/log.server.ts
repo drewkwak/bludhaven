@@ -2,11 +2,11 @@
 // Without the bindings (local work, forks) every write is dropped, like real-user vitals.
 import { env } from "cloudflare:workers";
 import {
-  EVENT_BLOBS, QUESTION_BLOBS, QUESTION_DOUBLES,
+  EVENT_BLOBS, EVENTS_PER_BEACON, QUESTION_BLOBS, QUESTION_DOUBLES,
   type AskAnswer, type AskVia, type EventBlob, type QuestionBlob, type QuestionDouble, type QuestionOutcome, type QuestionRoute,
 } from "@bludhaven/schema";
 import { coarsePlace, normalizeQuestion, redact } from "./redact";
-import { parseEvents } from "./shape";
+import { kindOf, parseEvents } from "./shape";
 
 interface LogEnv {
   QUESTIONS?: AnalyticsEngineDataset;
@@ -107,8 +107,17 @@ export async function eventsResponse(req: Request): Promise<Response> {
   const text = await req.text();
   if (text.length > 16_384) return new Response(null, { status: 413 });
   let beacon;
-  try { beacon = parseEvents(JSON.parse(text)); } catch { beacon = undefined; }
-  if (!beacon) return new Response(null, { status: 400 });
+  let raw: unknown;
+  try { raw = JSON.parse(text); beacon = parseEvents(raw); } catch { beacon = undefined; }
+  if (!beacon) {
+    // The shape of what was refused, never its values: which kinds, and whether the envelope was ours.
+    const r = raw as { p?: unknown; d?: unknown; e?: { k?: unknown }[] } | undefined;
+    const kinds = Array.isArray(r?.e) ? r.e.slice(0, EVENTS_PER_BEACON).map(kindOf).join(",") : "none";
+    console.warn("events: refused", { route: typeof r?.p === "string" && /^(\/|\/[a-z]{1,12}|\/[a-z]\/:id|other)$/.test(r.p) ? r.p : "?", device: r?.d === "phone" || r?.d === "desktop" ? r.d : "?", kinds });
+    return new Response(null, { status: 400 });
+  }
+  // Counts only, never the values: a sign in the logs that the browser sent something the check refuses.
+  if (beacon.dropped.length) console.warn("events: dropped", beacon.dropped.join(","), "kept", beacon.e.length);
   const session = await sessionHash(sidOf(req));
   const ds = e().EVENTS;
   for (const ev of beacon.e) {
@@ -118,7 +127,8 @@ export async function eventsResponse(req: Request): Promise<Response> {
       logQuestion({ q, outcome: "answered", route: ev.path, place: ev.place, session, via: "typed" });
       continue;
     }
-    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session };
+    // An area visit is a bare count by neighborhood: no session hash, so it joins nothing (ADR 0030).
+    const vals: Record<EventBlob, string> = { kind: ev.k, route: beacon.p, device: beacon.d, detail: ev.x ?? "", qid: ev.qid ?? "", session: ev.k === "area" ? "" : session };
     try { ds?.writeDataPoint({ indexes: [ev.k], blobs: EVENT_BLOBS.map((k) => vals[k]), doubles: [1] }); } catch { /* dropped */ }
   }
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });

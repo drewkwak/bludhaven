@@ -1,4 +1,4 @@
-// An invented footprints set (ADR 0022) around 475 Tompkins Avenue for the end-to-end fixture: the
+// An invented footprints set (ADR 0022) around the fixture's building (lot.ts) for the end-to-end tests: the
 // fixture's lot as a five-storey building, a row of three-storey houses either side, a block across
 // the street and one taller building. Shapes and heights are made up and say so.
 //
@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { encodeRing, footCellKey, footCellOf, footXY, type FootCell, type FootRow } from "@bludhaven/schema/footprints";
 import type { DatasetManifest } from "@bludhaven/schema";
 
-const LOT = { lon: -73.943348, lat: 40.681207 };
+import { LOT } from "./lot";
 const BASE = "footprints/fixture/cells/";
 
 /** Puts the cells and returns the dataset's manifest. */
@@ -32,7 +32,7 @@ export async function inventFootprints(
     (cells.get(k) ?? cells.set(k, { v: 1, c, b: [] }).get(k)!).b.push(row);
   };
   // The lot: 18 m deep along the avenue, 17 m tall.
-  add("3018520001", 17, -9, -9, 18, 18);
+  add(LOT.bbl, 17, -9, -9, 18, 18);
   for (let i = 1; i <= 8; i++) {
     add(null, 11 + (i % 3), -9, 9 + (i - 1) * 6, 14, 6);
     add(null, 11 + ((i + 1) % 3), -9, -9 - i * 6, 14, 6);

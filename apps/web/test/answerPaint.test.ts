@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { paintOverDataset } from "../src/lib/answerMap";
 import { paintBreaks, paintFrame, pointsBox } from "../src/lib/answerPaint";
 import { envPaint, type EnvSet } from "../src/lib/environment";
 
@@ -46,5 +47,19 @@ describe("a panel answer's map", () => {
     const heat = envPaint(set, "hvi")!;
     expect(heat.kind === "areas" && heat.level).toBe("zip");
     expect(heat.kind === "areas" && heat.values["10451"]).toBe(5);
+  });
+});
+
+describe("a per-resident rank draws over the dataset's counts", () => {
+  const areas = (over?: boolean) => ({
+    kind: "areas" as const, level: "nta" as const, values: { a: 1 }, title: "t", unit: "u", high: "h", low: "l",
+    frame: { ids: [], areas: [], breaks: [] }, shift: 0, ...(over ? { over } : {}),
+  });
+  test("only areas marked over, and only while a question is shown", () => {
+    expect(paintOverDataset(true, areas(true))).toBe(true);
+    expect(paintOverDataset(true, areas())).toBe(false);
+    expect(paintOverDataset(false, areas(true))).toBe(false);
+    expect(paintOverDataset(true, { kind: "points", points: [], title: "t", unit: "u" })).toBe(false);
+    expect(paintOverDataset(true, null)).toBe(false);
   });
 });

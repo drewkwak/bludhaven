@@ -17,6 +17,8 @@ const places = {
     BK0402: ["Bushwick (East)", "Brooklyn", -73.91, 40.69],
     BK0301: ["Bedford-Stuyvesant (West)", "Brooklyn", -73.95, 40.68],
     BK0302: ["Bedford-Stuyvesant (East)", "Brooklyn", -73.93, 40.68],
+    MN0601: ["Stuyvesant Town-Peter Cooper Village", "Manhattan", -73.98, 40.73],
+    MN0303: ["East Village", "Manhattan", -73.98, 40.727],
   },
   zip: {},
 } as unknown as Places;
@@ -110,4 +112,68 @@ test("plain topic words open their datasets, and a named dataset still wins", ()
   expect(parseQuestion("how loud is astoria", places).patch.layers).toEqual(["311x", "boro"]);
   expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
   expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
+});
+
+describe("a subject the parser doesn't know goes to Ask, never to the place's rent", () => {
+  test("<thing> in <place>, whatever the thing", () => {
+    for (const q of ["smokeshops in bedstuy", "smoke shops in Bed-Stuy", "vape shops in astoria", "laundromats in Bushwick", "gyms in bed-stuy", "hair salons near Astoria"])
+      expect(parseQuestion(q, places).understood).toBe(false);
+  });
+  test("a place alone, or with its borough, is still the place", () => {
+    for (const q of ["bushwick", "Bushwick, Brooklyn", "the astoria area"]) expect(parseQuestion(q, places).understood).toBe(true);
+  });
+  test("a named measure with a place is understood", () => {
+    expect(parseQuestion("rent in bushwick", places).understood).toBe(true);
+    expect(parseQuestion("rats in bed stuy", places).understood).toBe(true);
+  });
+});
+
+test("the place on screen ('here', 'my block') is Ask's to read, not the parser's (QA-146)", () => {
+  for (const q of ["highest noise complaints here", "rats on my block", "crime near me", "rent in this neighborhood"])
+    expect(parseQuestion(q, places).understood).toBe(false);
+  expect(parseQuestion("highest noise complaints in bushwick", places).understood).toBe(true);
+  expect(parseQuestion("highest noise complaints", places).understood).toBe(true);
+});
+
+test("a word that names a category of its dataset picks it: noise is 311's Noise, not every request (QA-146)", () => {
+  expect(parseQuestion("highest noise complaints in bushwick", places).patch).toMatchObject({ layers: ["311x", "boro"], cat: "noise" });
+  expect(parseQuestion("quietest neighborhoods", places).patch.cat).toBe("noise");
+  expect(parseQuestion("311 complaints in astoria", places).patch.cat).toBeUndefined();
+});
+
+test("'here' is the place on screen; a rank on one tract ranks its neighborhood, with no Ask call (QA-146)", () => {
+  const withTract = { ...places, tract: { "36047001100": ["Census tract 11", "BK0401", "Brooklyn", -73.98, 40.69] } } as unknown as Places;
+  const here = { kind: "tract" as const, id: "36047001100", name: "Census tract 11, Brooklyn", center: [-73.98, 40.69] as [number, number] };
+  const p = parseQuestion("highest noise complaints here", withTract, here);
+  expect(p.understood).toBe(true);
+  expect(p.place).toMatchObject({ kind: "nta", id: "BK0401" });
+  expect(p.patch).toMatchObject({ layers: ["311x", "boro"], cat: "noise", rank: "top" });
+  expect(parseQuestion("noise complaints here", withTract, here).place).toMatchObject({ kind: "tract", id: "36047001100" });
+  // Nothing named to measure: still Ask's.
+  expect(parseQuestion("is it nice here", withTract, here).understood).toBe(false);
+});
+
+test("a compare in a sentence, with a New Yorker's short name, is a compare (QA-182)", () => {
+  const p = parseQuestion("my friend lives in stuy town, is it a good deal compared to the east village?", places);
+  expect(p.compare?.map((x) => x.id)).toEqual(["MN0601", "MN0303"]);
+});
+
+describe("ranking words and rent changes (Ask audit, Nov 30)", () => {
+  test("most affordable neighborhoods ranks rent from the bottom, not affordable housing", () => {
+    const p = parseQuestion("most affordable neighborhoods", places);
+    expect(p.patch.layers ?? []).not.toContain("affordable");
+    expect(p.patch.rank).toBe("bottom");
+    expect(p.patch.level).toBe("nta");
+  });
+  test("affordable housing still means the affordable housing layer", () => {
+    expect(parseQuestion("affordable housing in the Bronx", places).patch.layers?.[0]).toBe("affordable");
+  });
+  test("noisiest neighborhoods ranks noise from the top", () => {
+    const p = parseQuestion("noisiest neighborhoods", places);
+    expect(p.patch.rank).toBe("top");
+    expect(p.patch.level).toBe("nta");
+  });
+  test("is rent going up reads as a recent change, not fifteen years", () => {
+    expect(parseQuestion("is rent going up", places).patch.from).toBe(new Date().getFullYear() - 7);
+  });
 });

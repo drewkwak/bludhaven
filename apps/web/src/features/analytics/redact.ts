@@ -21,8 +21,8 @@ const RULES: [RegExp, string][] = [
   // Apartments and units: apt 4B, apartment 12, unit 3F, #5C, suite 200, floor 3 rear.
   [/\b(?:apt|apartment|unit|suite|ste|rm|room)\.?\s*#?\s*[\w-]{1,6}\b/gi, "[unit]"],
   [/#\s*\d+[a-z]?\b/gi, "[unit]"],
-  // A house number and street: "475 Tompkins Ave", "123-45 Queens Blvd", "10 W 74th St".
-  [/\b\d{1,5}(?:-\d{1,4})?\s+(?:[nsewNSEW]\.?\s+|(?:north|south|east|west)\s+)?(?:[A-Za-z0-9'’.]+\s+){0,3}?(?:street|st|avenue|ave|av|road|rd|place|pl|boulevard|blvd|parkway|pkwy|drive|dr|lane|ln|court|ct|terrace|ter|way|broadway|plaza|concourse|highway|hwy|turnpike|tpke|expressway|loop|square|sq)\b\.?/gi, "[address]"],
+  // A house number and street: "350 5th Ave", "123-45 Queens Blvd", "10 W 74th St".
+  [/\b\d{1,5}(?:-\d{1,4})?\s+(?:[nsewNSEW]\.?\s+|(?:north|south|east|west)\s+)?(?:[A-Za-z0-9'’.]+\s+){0,3}?(?:street|st|avenue|ave|av|road|rd|place|pl|boulevard|blvd|parkway|pkwy|drive|dr|lane|ln|court|ct|terrace|ter|way|broadway|plaza|concourse|highway|hwy|turnpike|tpke|expressway|loop|square|sq|oval)\b\.?/gi, "[address]"],
   // Social security and other long ids; years and ZIPs (4 and 5 digits) are kept.
   [/\b\d{3}-\d{2}-\d{4}\b/g, "[number]"],
   [/\b\d{6,}\b/g, "[number]"],

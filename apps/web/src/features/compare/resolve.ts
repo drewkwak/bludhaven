@@ -33,6 +33,8 @@ export interface Cell {
   href: string | null;
   /** A building's monthly counts over the window, oldest first. */
   months?: number[];
+  /** Jobs for every resident, when the place is a business district and the count is shown bare for it (ADR 0032). */
+  busy?: number | null;
 }
 
 /** Rate per 1,000, or null without a denominator. */

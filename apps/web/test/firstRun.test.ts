@@ -5,9 +5,9 @@ import { zipOnly } from "../src/lib/parse";
 
 describe("an address inside a sentence goes to the address", () => {
   test.each([
-    ["is 475 tompkins avenue a good building to rent in?", "475 tompkins avenue"],
-    ["who owns 475 tompkins ave brooklyn", "475 tompkins ave"],
-    ["is 475 tompkins avenue brooklyn a good building", "475 tompkins avenue"],
+    ["is 350 5th avenue a good building to rent in?", "350 5th avenue"],
+    ["who owns 350 5th ave brooklyn", "350 5th ave"],
+    ["is 350 5th avenue brooklyn a good building", "350 5th avenue"],
   ])("%s", (q, a) => expect(addressesIn(q)).toEqual([a]));
   test("questions without an address stay with the parser", () => {
     for (const q of [
@@ -22,12 +22,12 @@ describe("an address inside a sentence goes to the address", () => {
 
 describe("a ZIP code alone opens its page", () => {
   test.each([
-    ["11216", "11216"],
-    [" zip 11216 ", "11216"],
+    ["10001", "10001"],
+    [" zip 10001 ", "10001"],
     ["ZIP code 10001", "10001"],
   ])("%s", (q, z) => expect(zipOnly(q)).toBe(z));
   test("a ZIP inside a question is not a ZIP page", () => {
-    for (const q of ["rent in 11216", "11216 evictions", "1121", "112160"]) expect(zipOnly(q)).toBeUndefined();
+    for (const q of ["rent in 10001", "10001 evictions", "1000", "100010"]) expect(zipOnly(q)).toBeUndefined();
   });
 });
 
@@ -37,8 +37,8 @@ describe("the examples under the command line", () => {
     const { looksLikeAddress } = await import("../src/lib/parse");
     for (const x of EXAMPLES) {
       const isAddress = looksLikeAddress(x.q) || addressesIn(x.q).length > 0;
-      expect([x.q, isAddress]).toEqual([x.q, x.group === "Addresses" || x.group === "Sunlight" || (x.group === "" && /\d+ \w+ (St|Ave)\b/.test(x.q))]);
+      expect([x.q, isAddress]).toEqual([x.q, x.group === "Addresses" || x.group === "Sunlight" || (x.group === "" && /\d+ \w+ (St|Ave|Oval)\b/.test(x.q))]);
     }
-    expect(EXAMPLES.filter((x) => zipOnly(x.q)).map((x) => x.q)).toEqual(["11216"]);
+    expect(EXAMPLES.filter((x) => zipOnly(x.q)).map((x) => x.q)).toEqual(["10001"]);
   });
 });

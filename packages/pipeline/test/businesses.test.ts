@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  category,
+  realDay,
   companyName,
   dcwpBusinesses,
   foodBusinesses,
+  kindFiles,
   linkSame,
   nameEntry,
   nameFiles,
@@ -180,5 +183,53 @@ describe("businesses", () => {
     ]);
     expect([...files.keys()].sort()).toEqual(["ba", "bo", "gr"]);
     expect(files.get("ba")!.map((e) => e[0])).toEqual(["2", "1"]);
+  });
+});
+
+test("kinds: DCWP businesses by license category, on the map only, active by that category's license", () => {
+  const lic = (o: Record<string, unknown>) => ({
+    nbr: "1",
+    status: "Active",
+    created: "2024-01-01",
+    expires: "2026-02-28",
+    building: "10",
+    street: "MAIN ST",
+    boro: "BROOKLYN",
+    lat: "40.68",
+    lon: "-73.94",
+    ...o,
+  });
+  const d = dcwpBusinesses(
+    [
+      lic({ uid: "BA-1-2022", name: "A DELI INC", cat: "Tobacco Retail Dealer" }),
+      lic({ uid: "BA-1-2022", name: "A DELI INC", cat: "Electronic Cigarette Dealer", status: "Expired", nbr: "2" }),
+      lic({ uid: "BA-2-2022", name: "B SMOKE LLC", cat: "Tobacco Retail Dealer", status: "Expired" }),
+      lic({ uid: "BA-3-2022", name: "C NOWHERE LLC", cat: "Tobacco Retail Dealer", lat: null, lon: null }),
+    ],
+    [],
+    [],
+    new Set(),
+    "2020-01-01",
+  );
+  const k = kindFiles(d);
+  expect(k.kinds).toEqual([
+    ["tobacco-retail-dealer", "Tobacco Retail Dealer", 2, 1],
+    ["electronic-cigarette-dealer", "Electronic Cigarette Dealer", 1, 0],
+  ]);
+  expect(k.files.get("tobacco-retail-dealer")!.map((r) => [r[0], r[5]])).toEqual([
+    ["BA-1-2022", 1],
+    ["BA-2-2022", 0],
+  ]);
+});
+
+describe("license fields the city fills with codes and placeholders (QA-202)", () => {
+  test("a category without its numeric code", () => {
+    expect(category("Newsstand - 024")).toBe("Newsstand");
+    expect(category("Tobacco Retail Dealer")).toBe("Tobacco Retail Dealer");
+    expect(category("")).toBeNull();
+  });
+  test("a placeholder date is no date", () => {
+    expect(realDay("1900-12-31T00:00:00.000")).toBeNull();
+    expect(realDay("2023-04-05T00:00:00.000")).toBe("2023-04-05");
   });
 });

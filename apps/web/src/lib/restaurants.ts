@@ -75,3 +75,17 @@ export function bestByCuisine<R extends Restaurant>(rs: readonly R[], n: number)
   for (const r of bestFirst(rs)) if (r.cuisine) groups.set(r.cuisine, [...(groups.get(r.cuisine) ?? []), r]);
   return [...groups].map(([cuisine, xs]) => ({ cuisine, best: xs[0]!, count: xs.length })).sort((a, b) => b.count - a.count || a.cuisine.localeCompare(b.cuisine)).slice(0, n);
 }
+
+/**
+ * The Health Department's violation codes for the pest a question names: 04K live rats, 04L live
+ * mice, 04M live roaches, 04N filth flies. "Pests" or "vermin" is all four.
+ */
+export function pestCodes(q: string): { codes: string[]; words: string } {
+  const s = q.toLowerCase();
+  const rodents = /\b(rats?|mice|mouse|rodents?)\b/.test(s);
+  const roaches = /\b(roach\w*|cockroach\w*)\b/.test(s);
+  const flies = /\bflies\b/.test(s);
+  const codes = [...(rodents ? ["04K", "04L"] : []), ...(roaches ? ["04M"] : []), ...(flies ? ["04N"] : [])];
+  const words = [rodents && "rats or mice", roaches && "roaches", flies && "flies"].filter(Boolean).join(" or ");
+  return codes.length ? { codes, words } : { codes: ["04K", "04L", "04M", "04N"], words: "rats, mice, roaches or flies" };
+}

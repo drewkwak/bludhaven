@@ -116,7 +116,7 @@ export function Table({ r, fr: rentFr, places, inside, selected, onSelect, onHov
           })}
         </div>
       </div>
-      <div {...stylex.props(s.foot)}>{rows.length.toLocaleString("en-US")} areas. {ev ? "Counts of records, as the map colors them. The last column draws each on one axis, from the 1st to the 99th percentile. Arrow keys move between rows; Enter opens one." : <>A dot marks a change within its margin of error. The last column draws each value with its 90% margin on one axis, from the 1st to the 99th percentile; an arrow means the value itself is past the edge. Arrow keys move between rows; Enter opens one.</>}</div>
+      <div {...stylex.props(s.foot)}>{rows.length.toLocaleString("en-US")} areas. {ev ? "Record counts. Last column: 1st–99th percentile." : <>Dot: change within margin. Last column: value ±90%, 1st–99th percentile; arrow means off-scale.</>}</div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { factsOf, plain, WHY_Q } from "../src/ask/explainFacts";
+import { factsOf, plain, WHY_Q, whyPlace } from "../src/ask/explainFacts";
+import type { AskCatalog } from "../src/ask/catalog";
 import type { PlaceView } from "../src/features/dossier/types";
 import { asksWhy } from "../src/lib/askLocal";
 
@@ -73,4 +74,22 @@ describe("why a place stands where it does", () => {
   test("a model reply loses links and markup", () => {
     expect(plain("**Few homes.** See https://example.com <b>now</b>")).toBe("Few homes. See now");
   });
+});
+
+test("a neighborhood in parts is explained from its first part, not refused", () => {
+  const cat = {
+    places: {
+      tract: {},
+      borough: {},
+      zip: {},
+      nta: {
+        MN1001: ["Harlem (South)", "Manhattan", -73.95, 40.8],
+        MN1002: ["Harlem (North)", "Manhattan", -73.94, 40.81],
+        QN0202: ["Sunnyside", "Queens", -73.93, 40.74],
+      },
+    },
+  } as unknown as AskCatalog;
+  expect(whyPlace(cat, "Why is Sunnyside so expensive?")).toEqual({ kind: "nta", id: "QN0202" });
+  expect(whyPlace(cat, "Why is Harlem so expensive? I mean compared to nearby")?.id).toBe("MN1001");
+  expect(whyPlace(cat, "Harlem rent")).toBeUndefined();
 });

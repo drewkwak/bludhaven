@@ -1,13 +1,18 @@
 // "Is Bushwick safe?" (QA-48): the call in plain words first ("Less safe than most of the city"),
-// with its reasons against the city per resident; then each measure, here and citywide, with where
-// the place falls among every residential neighborhood (lib/placeVerdict), and the map of the first.
+// with its reasons against the typical neighborhood per resident; then each measure, here and in the
+// typical neighborhood, with where the place falls among the others (lib/placeVerdict), and the map
+// of the first. A place with no fair rate per resident (a park, an airport, a business district) says
+// why, not that it has no records.
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
 import { useAsync, type Places } from "../../lib/data";
-import { ntaRates } from "../../lib/placeFacts";
+import { ntaCounts, ntaRates } from "../../lib/placeFacts";
 import {
+  countStanding,
+  noRate,
+  readCount,
   placeCall,
   placeReasons,
   PLACE_TOPICS,
@@ -33,9 +38,12 @@ export function PlaceVerdict({
   places,
   nav,
   ask,
+  name: named,
 }: {
   topic: string;
   ids: string[];
+  /** A name for many neighborhoods together (a borough), shown in place of their joined names. */
+  name?: string;
   boot: Boot;
   places: Places | undefined;
   nav: Nav;
@@ -55,11 +63,25 @@ export function PlaceVerdict({
       }),
     );
     const ok = reads.filter((x): x is NonNullable<typeof x> => !!x);
-    return { ms: ok.map((x) => x.read), period: ok[0]?.period, first: ok[0] };
+    // No fair rate per resident here (a business district): the counts, against every neighborhood's.
+    const counts = ok.length
+      ? []
+      : (
+          await Promise.all(
+            t.measures.map(async (m) => {
+              const c = await ntaCounts(boot, places, m).catch(() => null);
+              const r = c ? readCount(m.cat ? `${m.dataset}.${m.cat}` : m.dataset, m.words, c.by, ids) : undefined;
+              return r ? { ...r, period: c!.period, by: c!.by } : undefined;
+            }),
+          )
+        ).filter((x): x is NonNullable<typeof x> => !!x);
+    return { ms: ok.map((x) => x.read), period: ok[0]?.period ?? counts[0]?.period, first: ok[0], acs, counts };
   }, [topic, ids.join("+")]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
   const base = ns[0]!.replace(/\s*\(.*\)$/, "");
-  const name = ns.every((n) => n.startsWith(base)) ? base : ns.join(" and ");
+  // Several neighborhoods read as a list that takes "have" ("A, B and C have"), not "A and B and C has" (QA-227).
+  const many = !named && !ns.every((n) => n.startsWith(base));
+  const name = named ?? (many ? (ns.length < 3 ? ns.join(" and ") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`) : base);
   const call = d ? placeCall(d.ms) : undefined;
   const first = d?.first;
   // The map: the first measure per 1,000 residents in every neighborhood, so the place sits among them.
@@ -74,8 +96,19 @@ export function PlaceVerdict({
           high: "more",
           low: "fewer",
         }
-      : null,
-    [first],
+      : d?.counts[0]
+        ? {
+            // No fair rate here (a business district): the count in every neighborhood, as the answer reads it.
+            kind: "areas",
+            level: "nta",
+            values: Object.fromEntries(d.counts[0].by),
+            title: cap(d.counts[0].words),
+            unit: `${d.period}, by neighborhood`,
+            high: "more",
+            low: "fewer",
+          }
+        : null,
+    [first, d],
   );
   const go = () =>
     first &&
@@ -90,14 +123,30 @@ export function PlaceVerdict({
       },
       { push: true },
     );
+  const goCount = (key: string) =>
+    nav(
+      {
+        layers: [key.split(".")[0] as LayerId, "boro"],
+        ...(ids.length > 1 ? { focus: `nta:${ids.join("+")}`, sel: [] } : { sel: [`nta:${ids[0]}`] }),
+        level: "nta",
+        cat: key.split(".")[1],
+        query: undefined,
+        steps: [],
+      },
+      { push: true },
+    );
   return (
     <Answer
       label={t.label}
-      kick={`${name} compared with all of NYC, per person${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with the typical NYC neighborhood, ${d && !d.ms.length && d.counts.length ? "by count" : "per person"}${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>
-            {t.calls[call]}: {name} has {placeReasons(d.ms)}.
+            {t.calls[call]}: {name} {many ? "have" : "has"} {placeReasons(d.ms)}.
+          </>
+        ) : d?.counts[0] ? (
+          <>
+            {name} had {count(d.counts[0].n)} {d.counts[0].words} in {d.period}, {countStanding(d.counts[0])}.
           </>
         ) : (
           `${t.label.replace(/^Is it/, `Is ${name}`)}?`
@@ -107,21 +156,23 @@ export function PlaceVerdict({
         d === undefined
           ? "Reading the neighborhood's records and the census…"
           : d === null
-            ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
+            ? "Population data not published yet; no per-resident comparison."
             : !d.ms.length
-              ? `There aren't records for ${name} to compare with the city.`
-              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the whole city's, over the same year. A measure counts against it only when it is at least a quarter above the city's rate and in the city's upper third.`
+              ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
+              : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length
-          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high. A neighborhood's streets differ block to block; walk it at the hours you'd be there. ${t.sources}`
+          ? `Reported incidents per resident; visitor-heavy places read high. Walk it at your hours. ${t.sources}`
           : undefined
       }
       next={
         ask
           ? [
               ...t.more(name).map(([label, q]) => ({ label, go: () => ask(q) })),
-              { label: `Everything about ${name}`, go: () => ask(`everything about ${name}`) },
+              ...(named || t.more(name).some(([, q]) => q === `everything about ${name}`)
+                ? []
+                : [{ label: `Everything about ${name}`, go: () => ask(`everything about ${name}`) }]),
             ]
           : undefined
       }
@@ -131,11 +182,37 @@ export function PlaceVerdict({
           <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
             <span />
             <span {...stylex.props(s.hcol, st.end)}>Here</span>
-            <span {...stylex.props(s.hcol, st.end)}>City</span>
+            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
           </div>
-          <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and citywide">
+          <ol {...stylex.props(s.rows)} aria-label="Per 1,000 residents, here and in the typical neighborhood">
             {d.ms.map((m) => (
               <Row key={m.key} m={m} go={go} />
+            ))}
+          </ol>
+        </>
+      ) : d?.counts.length ? (
+        <>
+          <div {...stylex.props(s.head)} aria-hidden="true" style={{ gridTemplateColumns: COLS }}>
+            <span />
+            <span {...stylex.props(s.hcol, st.end)}>Here</span>
+            <span {...stylex.props(s.hcol, st.end)}>Typical</span>
+          </div>
+          <ol {...stylex.props(s.rows)} aria-label="Counts, here and in the typical neighborhood">
+            {d.counts.map((c) => (
+              <li key={c.key}>
+                <button type="button" onClick={() => goCount(c.key)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                  <span {...stylex.props(s.who)}>
+                    <span {...stylex.props(s.name)}>{cap(c.words)}</span>
+                    <span {...stylex.props(s.sub)}>{countStanding(c)}</span>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val)}>{count(c.n)}</span>
+                  </span>
+                  <span {...stylex.props(s.cell)}>
+                    <span {...stylex.props(s.val)}>{count(c.typical)}</span>
+                  </span>
+                </button>
+              </li>
             ))}
           </ol>
         </>

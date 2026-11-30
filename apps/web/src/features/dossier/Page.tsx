@@ -103,12 +103,14 @@ export function Facts({ rows, single }: { rows: [ReactNode, ReactNode][]; single
 }
 
 /** A list of linked rows: label, a dimmed detail, a right-aligned number. */
-export function LinkList({ rows }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode }[] }) {
+/** `onMark`: told the row's `mark` while it is pointed at or focused, and null after, so a map can light that lot. */
+export function LinkList({ rows, onMark }: { rows: { href: string; label: ReactNode; sub?: ReactNode; value?: ReactNode; mark?: string }[]; onMark?: (k: string | null) => void }) {
   return (
     <ol {...stylex.props(s.list)}>
       {rows.map((r, i) => (
         <li key={r.href + i} {...stylex.props(i > 0 && s.ruled)}>
-          <a href={r.href} {...stylex.props(s.row)}>
+          <a href={r.href} {...stylex.props(s.row)}
+            {...(onMark && r.mark ? { onPointerEnter: () => onMark(r.mark!), onPointerLeave: () => onMark(null), onFocus: () => onMark(r.mark!), onBlur: () => onMark(null) } : {})}>
             <span {...stylex.props(s.rowL)}>{r.label}{r.sub ? <span {...stylex.props(s.sub)}> · {r.sub}</span> : null}</span>
             {r.value != null ? <span {...stylex.props(s.rowV)}>{r.value}</span> : null}
           </a>
@@ -145,7 +147,7 @@ export const pageStyles = stylex.create({
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
@@ -157,11 +159,13 @@ const s = stylex.create({
   crumbFar: { display: { default: "inline-flex", [media.phone]: "none" } },
   crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
-  form: { display: "flex", alignItems: "center", gap: "10px", flex: "0 1 420px", minWidth: "180px", paddingInline: "12px", height: "34px",
+  // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
+  // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
+  form: { display: "flex", alignItems: "center", gap: "10px", flex: { default: "0 1 420px", [media.phone]: "1 1 0" }, minWidth: { default: "180px", [media.phone]: 0 }, paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
     border: `1px solid ${color.rule2}`, backgroundColor: color.void,
     borderColor: { default: color.rule2, ":focus-within": color.ice } },
-  kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0 },
-  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: t.md,
+  kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
+  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },

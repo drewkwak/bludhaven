@@ -17,6 +17,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const INSPECTIONS_ID = "43nn-pn8j";
 export { RESTAURANT_FIELDS };
@@ -56,7 +57,7 @@ export function recentClosures<T extends { last_closed: unknown }>(rows: readonl
 
 async function pull() {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${INSPECTIONS_ID}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(INSPECTIONS_ID);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", `${INSPECTIONS_ID}-restaurants`);
   await mkdir(dir, { recursive: true });
@@ -170,7 +171,9 @@ export async function buildRestaurants() {
 
   const root = JSON.parse(new TextDecoder().decode((await store.get(PUB + "manifest.json"))!)) as { datasets: Record<string, unknown> };
   const v = await publishDataset(store, {
-    dataset: "restaurants",
+    // Its own id: the points pipeline publishes "restaurants" (the inspection counts), and two
+    // producers of one id overwrite each other's manifest (QA-192, as subwayfacts did in #322).
+    dataset: "restaurantlists",
     refreshed_at: new Date().toISOString(),
     source_updated_at: { [INSPECTIONS_ID]: src.stamp },
     watermark: null,
@@ -180,7 +183,7 @@ export async function buildRestaurants() {
     cubes: {},
     files: { index: `${base}index.json`, failed: `${base}failed.json`, nta: `${base}nta/`, closures: `${base}closures.json` },
     headline: totals,
-    changes: { kind: "publish", summary: root.datasets.restaurants ? `Restaurant inspections refreshed (${src.stamp})` : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing` },
+    changes: { kind: "publish", summary: root.datasets.restaurantlists ? `Restaurant inspections refreshed (${src.stamp})` : `${totals.restaurants.toLocaleString("en-US")} restaurants' latest inspections, ${totals.failing.toLocaleString("en-US")} failing` },
   });
   log(`restaurants: ${totals.restaurants} restaurants, ${totals.failing} failing (${totals.closed} closed, ${totals.grade_c} graded C, ${totals.score_28} scored 28+), ${totals.unplaced} unplaced; ${v}`);
 }

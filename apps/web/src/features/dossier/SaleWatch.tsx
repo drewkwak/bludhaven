@@ -10,33 +10,22 @@ import { SALE_ODDS, type SaleWatch as W } from "./afterSale";
 
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const months = (n: number) => (n < 1 ? "this month" : n === 1 ? "a month ago" : `${n} months ago`);
-const group = (k: number) =>
-  k === 0
-    ? "no such complaints"
-    : k === 1
-      ? "one such complaint"
-      : k <= 3
-        ? "two or three such complaints"
-        : "four or more";
-
-const STEPS = [
+const STEPS: { t: string; d: string; href?: string; link?: string }[] = [
   {
     t: "Get your apartment's rent history",
-    d: "Free from the state's housing agency. It shows whether your apartment is still registered as stabilized, and every rent on record.",
+    d: "Free from the state (HCR, form REC-1): stabilized status and every rent on record.",
     href: "https://hcr.ny.gov/records-access",
-    link: "Request it from HCR",
+    link: "HCR records",
   },
   {
     t: "Report work without a permit",
-    d: "Work in an occupied building needs a permit and a plan to keep tenants safe. Report unsafe or unpermitted work to 311.",
-    href: "https://portal.311.nyc.gov/",
-    link: "311",
+    d: "Occupied buildings need a permit and a tenant safety plan. Report to DOB online or via 311.",
+    href: "https://www.nyc.gov/site/buildings/dob/file-a-complaint.page",
+    link: "File a complaint",
   },
   {
     t: "Get advice before you sign anything",
-    d: "Before a buyout, a new lease or a move, the city's Tenant Helpline gives free advice.",
-    href: "https://www.nyc.gov/site/mayorspeu/resources/tenant-helpline.page",
-    link: "Tenant Helpline",
+    d: "Before a buyout, lease or move: 311, Tenant Helpline. Free.",
   },
 ];
 
@@ -66,14 +55,15 @@ export function SaleWatch({ w }: { w: W }) {
       <p {...stylex.props(s.p)}>
         {k == null ? (
           <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.none)} to {share(SALE_ODDS.many)}{" "}
-            lost some stabilized apartments within two years, more often when construction complaints followed. Of
-            buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
+            Among rent-stabilized buildings bought from 2019 to 2022, {share(SALE_ODDS.some)} of those with construction
+            complaints after the sale lost some stabilized apartments within two years, and {share(SALE_ODDS.none)} of
+            those without. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
           </>
         ) : (
           <>
-            Among rent-stabilized buildings bought from 2019 to 2022, {share(w.odds)} of those with {group(k)} lost some
-            stabilized apartments within two years. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
+            Among rent-stabilized buildings bought from 2019 to 2022, {share(w.odds)} of those with{" "}
+            {k > 0 ? "construction complaints after the sale" : "no such complaints"} lost some stabilized apartments
+            within two years. Of buildings that hadn't sold, {share(SALE_ODDS.notSold)} did.
           </>
         )}{" "}
         On the tax bill here: {count(w.latest.units)} stabilized in {w.latest.year}
@@ -87,18 +77,22 @@ export function SaleWatch({ w }: { w: W }) {
             <span>
               <span {...stylex.props(s.t)}>{x.t}</span>
               <span {...stylex.props(s.d)}>
-                {x.d}{" "}
-                <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
-                  {x.link}
-                </a>
+                {x.d}
+                {x.href ? (
+                  <>
+                    {" "}
+                    <a href={x.href} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
+                      {x.link}
+                    </a>
+                  </>
+                ) : null}
               </span>
             </span>
           </li>
         ))}
       </ol>
       <p {...stylex.props(s.cap)}>
-        A pattern across thousands of building sales, not a prediction about this one. A complaint is not proof that
-        work happened.
+        A pattern across thousands of sales, not a prediction for this one.
       </p>
     </section>
   );

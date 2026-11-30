@@ -8,6 +8,6 @@ test("tokens fold street words and keep the id shapes the list covers", () => {
 });
 
 test("ordinary text and the replacement example building pass", () => {
-  expect(blocked("475 Tompkins Ave, lot 3018520001, Example Owner LLC")).toBe(false);
+  expect(blocked("350 5th Ave, lot 1008350041, Example Owner LLC")).toBe(false);
   expect(blocked("350 5th Avenue")).toBe(false);
 });

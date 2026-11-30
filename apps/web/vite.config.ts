@@ -8,6 +8,8 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { tileResponse } from "../tiles/src/handler";
 import { makeApp } from "../api/src/app";
 import { nodeDb } from "../api/src/node-db";
+import { trafficResponse } from "./src/features/traffic/live.server";
+import { subwayResponse } from "./src/features/subway/live.server";
 
 const E2E = process.env.E2E === "1";
 const DATA = resolve(__dirname, "../..", process.env.DATA_DIR ?? ".data", "bucket");
@@ -31,9 +33,37 @@ function localPub(): Plugin {
   function mount(middlewares: { use: ViteDevServer["middlewares"]["use"] }) {
     // The API (C5) over the local address index, the same Hono app the API Worker runs on D1.
     let api: ReturnType<typeof makeApp> | undefined;
+    // NYC DOT's live traffic cameras, through the same handler the Worker runs.
     middlewares.use(async (req, res, next) => {
-      // Ask runs in the web Worker itself (it needs the AI and Durable Object bindings).
-      if (!(req.url ?? "").startsWith("/api/v1/") || (req.url ?? "").startsWith("/api/v1/ask")) return next();
+      const path = (req.url ?? "").split("?")[0]!;
+      if (path !== "/live/trafficcams" && !path.startsWith("/live/trafficcams/")) return next();
+      // Tests never reach DOT: a test that wants cameras answers these routes itself.
+      if (E2E) {
+        res.statusCode = 503;
+        return res.end();
+      }
+      const r = await trafficResponse(path.slice("/live/trafficcams".length));
+      res.statusCode = r.status;
+      r.headers.forEach((v, k) => res.setHeader(k, v));
+      res.end(Buffer.from(await r.arrayBuffer()));
+    });
+    // The MTA's live subway arrivals, through the same handler the Worker runs.
+    middlewares.use(async (req, res, next) => {
+      const [path, query] = (req.url ?? "").split("?") as [string, string?];
+      if (!path.startsWith("/live/subway/")) return next();
+      if (E2E) {
+        res.statusCode = 503;
+        return res.end();
+      }
+      const r = await subwayResponse(path.slice("/live/subway".length), new URLSearchParams(query ?? ""));
+      res.statusCode = r.status;
+      r.headers.forEach((v, k) => res.setHeader(k, v));
+      res.end(Buffer.from(await r.arrayBuffer()));
+    });
+    middlewares.use(async (req, res, next) => {
+      // Ask and the sponsor line run in the web Worker itself (bindings, vars, the ledger).
+      const u = req.url ?? "";
+      if (!u.startsWith("/api/v1/") || /^\/api\/v1\/(ask|sponsor)\b/.test(u)) return next();
       try {
         api ??= makeApp(() => nodeDb(resolve(DATA, "../work/addresses.sqlite")));
         const r = await api.fetch(new Request(`http://localhost${req.url}`));

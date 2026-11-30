@@ -1,0 +1,24 @@
+# Builds the subway set into a throwaway local store (nothing is uploaded) and prints what it says
+# about well-known stations, so a change to sets/subway.ts is checked against the MTA's live data.
+name: subway-check
+on:
+  pull_request:
+    paths: ["packages/pipeline/src/sets/subway.ts", "scripts/subway-report.ts"]
+  workflow_dispatch:
+permissions: { contents: read }
+env:
+  SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+  DATA_DIR: .data-check
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.8 }
+      - run: bun install --frozen-lockfile
+      - name: Build (local store only)
+        run: bun pipeline sets:subway
+      - name: Report
+        run: bun scripts/subway-report.ts

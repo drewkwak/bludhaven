@@ -12,6 +12,7 @@
 // selected.
 import {
   businessShard,
+  kindSlug,
   nameKeys,
   nameWords,
   NAME_STOP,
@@ -21,6 +22,8 @@ import {
   type DcwpInspection,
   type DcwpLicense,
   type FoodInspection,
+  type KindEntry,
+  type KindRow,
   type NameEntry,
 } from "@bludhaven/schema/businesses";
 import { log } from "../log";
@@ -316,7 +319,7 @@ export function dcwpBusinesses(
       by.get(uid) ??
       by.set(uid, { names: [], place: null, placeD: "", cats: new Set(), lic: [], insp: [], comp: [] }).get(uid)!;
     a.names.push({ name: t(r.name, 120), dba: t(r.dba, 120), d });
-    const c = t(r.cat, 60);
+    const c = category(r.cat);
     if (c) a.cats.add(c);
     // The address of the newest record that has one.
     if ((addressOf(r) || bbl10(r.bbl)) && d >= a.placeD) {
@@ -326,9 +329,9 @@ export function dcwpBusinesses(
     return a;
   };
   for (const r of licenses) {
-    const created = isoDay(r.created);
+    const created = realDay(r.created);
     const a = acc(r, created ?? "");
-    if (a) a.lic.push([t(r.nbr, 20) ?? "", t(r.cat, 60) ?? "", t(r.status, 30) ?? "", created, isoDay(r.expires)]);
+    if (a) a.lic.push([t(r.nbr, 20) ?? "", category(r.cat) ?? "", t(r.status, 30) ?? "", created, realDay(r.expires)]);
   }
   for (const r of inspections) {
     const d = isoDay(r.date);
@@ -403,6 +406,39 @@ export function nameFiles(entries: NameEntry[]) {
   return files;
 }
 
+/**
+ * DCWP businesses by license category, for the dots an answer draws (ADR 0030): each business with
+ * a place on the map, once in each category it holds, active when a license of that category is.
+ * Categories, most businesses first.
+ */
+/**
+ * A license category without the city's numeric code: "Newsstand - 024" is "Newsstand", so one
+ * business isn't listed under both (QA-202).
+ */
+export const category = (v: unknown) => t(v, 60)?.replace(/\s*-\s*\d{2,4}$/, "") || null;
+/** A date, or none for the city's placeholders (Dec 31, 1900 and the like), which are no date at all (QA-202). */
+export const realDay = (v: unknown) => {
+  const d = isoDay(v);
+  return d && d >= "1901-01-01" ? d : null;
+};
+
+export function kindFiles(d: readonly Business[]) {
+  const by = new Map<string, { label: string; rows: KindRow[] }>();
+  for (const b of d) {
+    if (b.lon == null || b.lat == null || !b.what) continue;
+    const address = b.address ? `${b.address}${b.boro ? `, ${b.boro}` : ""}` : "";
+    for (const label of new Set(b.what.split(", "))) {
+      const key = kindSlug(label);
+      const active = (b.licenses ?? []).some((l) => l[1] === label && /^active$/i.test(l[2])) ? 1 : 0;
+      (by.get(key) ?? by.set(key, { label, rows: [] }).get(key)!).rows.push([b.id, b.name, address, b.lon, b.lat, active]);
+    }
+  }
+  const kinds: KindEntry[] = [...by].map(([key, k]) => [key, k.label, k.rows.length, k.rows.filter((r) => r[5]).length]);
+  kinds.sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
+  for (const k of by.values()) k.rows.sort((a, b) => a[1].localeCompare(b[1]));
+  return { kinds, files: new Map([...by].map(([key, k]) => [key, k.rows])) };
+}
+
 /** Every published file (path under pub/ -> JSON) and the index, from the built businesses. */
 export function businessFiles(
   f: ReturnType<typeof foodBusinesses>,
@@ -431,6 +467,9 @@ export function businessFiles(
     actions: f.actions,
     totals: { food: f.list.length, dcwp: d.length, linked },
   };
+  const kinds = kindFiles(d);
+  for (const [k, rows] of kinds.files) files.set(`${base}kinds/${k}.json`, JSON.stringify(rows));
+  index.kinds = kinds.kinds;
   files.set(`${base}index.json`, JSON.stringify(index));
   return { files, index, base, names, shards, biggest, all };
 }
@@ -438,7 +477,10 @@ export function businessFiles(
 export async function buildBusinesses() {
   const since = `${new Date().getUTCFullYear() - DCWP_YEARS}-01-01`;
   const food = await pull(FOOD, FOOD_WANT, () => "inspection_date > '1901-01-01'");
-  const lic = await pull(LICENSES, LICENSE_WANT, () => "license_type = 'Business'");
+  // Every license that isn't a person's: the city renamed the business type once (from "Business"),
+  // and an equality on the old word pulled nothing, so every business read as unlicensed (QA-195).
+  const lic = await pull(LICENSES, LICENSE_WANT, () => "license_type != 'Individual'");
+  if (!lic.rows.length) throw new Error(`businesses: ${LICENSES} returned no business licenses; check its license_type values before publishing`);
   const indiv = await pull(LICENSES, { uid: ["business_unique_id"] }, () => "license_type = 'Individual'");
   const insp = await pull(DCWP_INSPECTIONS, DCWP_INSP_WANT, (c) => `${c.date} >= '${since}'`);
   const comp = await pull(COMPLAINTS, COMPLAINT_WANT, (c) => `${c.date} >= '${since}'`);
@@ -462,7 +504,7 @@ export async function buildBusinesses() {
     years: {},
     breaks: {},
     cubes: {},
-    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/` },
+    files: { index: `${base}index.json`, names: `${base}names/`, detail: `${base}detail/`, kinds: `${base}kinds/` },
     headline: index.totals,
     changes: {
       kind: "publish",
@@ -470,6 +512,6 @@ export async function buildBusinesses() {
     },
   });
   log(
-    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files; ${v}`,
+    `businesses: ${f.list.length} restaurants, ${d.length} DCWP businesses, ${linked} linked; ${names.size} names files (largest ${(biggest / 1024).toFixed(0)} KB), ${shards.size} detail files, ${index.kinds?.length ?? 0} kinds files; ${v}`,
   );
 }

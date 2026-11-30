@@ -37,8 +37,10 @@ const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : 
 
 /** "noise (311 service requests)": a category first, its dataset after, lower case unless it starts with an acronym. */
 export function measureWords(label: string): string {
+  // The dataset first, its category after: "NYPD complaints (felony)", not "felony (NYPD complaints)",
+  // which read as "the highest rate of felony" (place audit, cause O).
   const i = label.indexOf(": ");
-  const w = i < 0 ? label : `${label.slice(i + 2)} (${label.slice(0, i)})`;
+  const w = i < 0 ? label : `${label.slice(0, i)} (${label.slice(i + 2)})`;
   return /^[A-Z][a-z]/.test(w) ? w[0]!.toLowerCase() + w.slice(1) : w;
 }
 

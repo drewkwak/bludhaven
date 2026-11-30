@@ -1,0 +1,380 @@
+// The home report (direction A, Nov 30): what someone typing their own address sees first. A few
+// ranked, plain headlines about this home (headlines.ts), each with its tag, one sentence and a link to
+// the records behind it, then the basics people check next (subway, school, landlord) in a quiet row.
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import type { Headline, Tone } from "./headlines";
+import type { Better, BetterVs } from "./betterNearby";
+import type { Life } from "./life";
+import { RouteBullets } from "../subway/RouteBullet";
+
+/** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
+const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
+
+export interface Basics {
+  /** `panel`: the page has the Subway panel to jump to. */
+  station?: { name: string; routes: string; m: number; panel?: boolean } | null;
+  school?: { name: string; above: boolean | null } | null;
+  landlord?: { name: string; href: string; sub: string } | null;
+  /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
+  sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
+  /** The best internet on the block and the energy grade (utilityWords.ts), each linking to the page's #utilities. */
+  internet?: { v: string; sub: string } | null;
+  energy?: { v: string; sub: string } | null;
+}
+
+/** Headlines before the phone's stage slot. */
+const CUT = 2;
+
+const half = (h: number) => {
+  const r = Math.round(h * 2) / 2;
+  return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
+};
+
+export function HomeReport({
+  items,
+  basics,
+  better,
+  life,
+  onSun,
+  slot,
+  sunLine,
+}: {
+  items: Headline[];
+  basics: Basics;
+  better?: { here: number; list: Better[]; vs?: BetterVs } | null;
+  life?: Life | null;
+  /** Opens the 3D view on the sun, for the basics row's winter sun. */
+  onSun?: () => void;
+  /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down. */
+  slot?: ReactNode;
+  /** Winter sun in one short line (days.ts winterSunLine), first on the report, with the way into the sun view. */
+  sunLine?: string | null;
+}) {
+  const sun = basics.sun;
+  const cells = [
+    sun && !sunLine
+      ? {
+          k: "sun",
+          v: sun.floors > 1 ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground` : `${half(sun.top)} h`,
+          sub: (sun.buildings ?? 1) > 1 ? `direct sun in winter (Dec 21), sunniest of ${sun.buildings} buildings` : "direct sun in winter (Dec 21)",
+          ...(onSun ? { on: onSun } : {}),
+        }
+      : null,
+    basics.station
+      ? {
+          k: "subway",
+          v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
+          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+          ...(basics.station.panel ? { href: "#subway" } : {}),
+        }
+      : null,
+    basics.school
+      ? {
+          k: "school",
+          v: basics.school.name,
+          sub:
+            basics.school.above == null
+              ? "zoned elementary school"
+              : `zoned school, ${basics.school.above ? "above" : "below"} similar schools`,
+        }
+      : null,
+    basics.landlord
+      ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
+      : null,
+    basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
+    basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
+  ].filter((x): x is { k: string; v: string; sub: string; href?: string; on?: () => void } => !!x);
+  const list = (part: Headline[], from: number) =>
+    part.length ? (
+      <ol start={from + 1} {...stylex.props(s.list)}>
+        {part.map((h, k) => {
+          const i = from + k;
+          return (
+            <li key={h.key} {...stylex.props(s.item)}>
+              <span aria-hidden="true" {...stylex.props(s.n)}>
+                {i + 1}
+              </span>
+              <div {...stylex.props(s.body)}>
+                <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+                {h.routes?.length ? (
+                  <>
+                    {" "}
+                    <RouteBullets routes={h.routes} />
+                  </>
+                ) : null}
+                <h3 {...stylex.props(s.title)}>{h.title}</h3>
+                <p {...stylex.props(s.p)}>{h.body}</p>
+                <a
+                  href={h.href}
+                  {...(h.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                  {...stylex.props(s.go)}
+                >
+                  {h.go} →
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    ) : null;
+  const sunRow = sunLine ? (
+    <p {...stylex.props(s.sun)}>
+      <span aria-hidden="true" {...stylex.props(s.sunMark)}>
+        ☀
+      </span>
+      <span>
+        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(sunLine)}{" "}
+        {onSun ? (
+          <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
+            Sun by floor →
+          </button>
+        ) : null}
+      </span>
+    </p>
+  ) : null;
+  if (!items.length && !cells.length && !sunRow) return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
+  return (
+    <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
+      {sunRow}
+      {items.length ? (
+        <>
+          <div {...stylex.props(s.hd)}>
+            <h2 id="home-report-h" {...stylex.props(s.h)}>
+              What you might not know
+            </h2>
+            <span {...stylex.props(s.aside)}>most important first</span>
+          </div>
+          {list(items.slice(0, CUT), 0)}
+          {slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
+          {list(items.slice(CUT), CUT)}
+        </>
+      ) : (
+        <h2 id="home-report-h" {...stylex.props(s.h)}>
+          The basics
+        </h2>
+      )}
+      {cells.length ? (
+        <dl {...stylex.props(s.basics)} aria-label="The basics">
+          {cells.map((c) => (
+            <div key={c.k} {...stylex.props(s.cell, c.on && s.cellOn)}>
+              <dt {...stylex.props(s.cellSub)}>{c.sub}</dt>
+              <dd {...stylex.props(s.cellV)}>
+                {c.on ? (
+                  <button type="button" onClick={c.on} {...stylex.props(s.cellBtn)}>
+                    {c.v}
+                  </button>
+                ) : c.href ? (
+                  <a href={c.href} {...stylex.props(s.cellA)}>
+                    {c.v}
+                  </a>
+                ) : (
+                  c.v
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {!items.length && slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
+      {better?.list.length ? (
+        <div {...stylex.props(s.better)}>
+          <h3 {...stylex.props(s.h)}>Better nearby</h3>
+          <p {...stylex.props(s.p)}>
+            {better.vs
+              ? `This building has more ${better.vs.kind === "hazards" ? "open hazardous violations" : "violations per home"} than ${better.vs.pct}% of the ${better.vs.peers} similar buildings within a 10-minute walk. `
+              : ""}
+            The ones below have no open hazardous violations, no rats in three years and at most half its violations per
+            home. Here: {better.here} per 100 homes in three years.
+          </p>
+          <ul {...stylex.props(s.betterList)}>
+            {better.list.map((b) => (
+              <li key={b.bbl} {...stylex.props(s.betterRow)}>
+                <a href={`/b/${b.bbl}#home-report`} {...stylex.props(s.cellA)}>
+                  {b.address}
+                </a>
+                <span {...stylex.props(s.cellSub)}>
+                  {b.walkMin} min · {b.per100} per 100 homes{b.stabilized ? " · rent-stabilized" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {life?.events.length ? (
+        <div id="life" {...stylex.props(s.better)}>
+          <h3 {...stylex.props(s.h)}>Life of the building</h3>
+          <ol {...stylex.props(s.betterList)}>
+            {life.events.map((e, i) => (
+              <li key={i} {...stylex.props(s.lifeRow)}>
+                <span {...stylex.props(s.cellSub, e.tone === "worse" && s.worseYear)}>
+                  {e.ahead ? `${e.y}, ahead` : e.m ? `${MON3[e.m - 1]} ${e.y}` : e.y}
+                </span>
+                <span>{e.text}</span>
+              </li>
+            ))}
+          </ol>
+          <p {...stylex.props(s.p)}>
+            Deeds and loans from the city's property records (ACRIS) since 2003
+            {life.through ? `, through ${MON3[Number(life.through.slice(5, 7)) - 1]} ${life.through.slice(0, 4)}` : ""}
+            {life.loans ? `; the newest of ${life.loans} loan papers shown` : ""}. A deed's amount isn't always a sale
+            price: lenders and restructurings record deeds too.{" "}
+            <a href="https://data.cityofnewyork.us/d/bnx9-e6tj" target="_blank" rel="noreferrer" {...stylex.props(s.go)}>
+              See the property records
+            </a>
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Lines break only between the "·" parts, so "all day" never splits. */
+const keepParts = (line: string) =>
+  line
+    .split(" · ")
+    .map((p) => p.replace(/ /g, "\u00a0"))
+    .join(" · ");
+
+const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const s = stylex.create({
+  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
+  slotAlone: { marginBlock: space.s3 },
+  // The one line on winter sun: first on the report, in the sun's color, with a visible way into the sun view.
+  sun: {
+    display: "grid",
+    gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
+    columnGap: space.s2,
+    margin: 0,
+    marginBottom: space.s3,
+    paddingBlock: space.s2,
+    borderTop: `1px solid ${color.rule}`,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg2,
+  },
+  sunMark: { color: color.sun },
+  sunB: { color: color.fg, fontWeight: t.w600 },
+  sunGo: {
+    display: "block",
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    color: color.sun,
+    textAlign: "left",
+    cursor: "pointer",
+    textDecoration: { default: "none", ":hover": "underline" },
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+  },
+  // Edge to edge, like the stage in the middle column.
+  slot: { marginInline: `calc(-1 * ${space.s6})`, marginBlock: space.s3 },
+  hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
+  h: {
+    margin: 0,
+    fontSize: t.xs,
+    fontWeight: t.w500,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    color: color.fg3,
+  },
+  aside: { fontSize: t.xs, color: color.fg3 },
+  list: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0 },
+  item: {
+    display: "grid",
+    gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
+    columnGap: space.s2,
+    paddingBlock: space.s3,
+    borderTop: `1px solid ${color.rule}`,
+  },
+  n: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: space.s0 },
+  body: { minWidth: 0 },
+  tag: {
+    display: "inline-block",
+    fontSize: t.xs,
+    fontWeight: t.w600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    paddingInline: space.s1,
+    paddingBlock: space.s0,
+  },
+  title: { margin: 0, marginTop: space.s1, fontSize: t.md, fontWeight: t.w600, lineHeight: t.lh, color: color.fg },
+  p: { margin: 0, marginTop: space.s0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
+  go: {
+    display: "inline-block",
+    marginTop: space.s1,
+    fontSize: t.sm,
+    color: color.ice,
+    textDecoration: { default: "none", ":hover": "underline" },
+    // A thumb-sized hit area around one line of small text, without adding space between items.
+    position: "relative",
+    "::after": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc((100% - ${layout.touch}) / 2)` },
+  },
+  basics: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",
+    margin: 0,
+    marginTop: space.s2,
+    borderTop: `1px solid ${color.rule}`,
+  },
+  cell: {
+    display: "flex",
+    flexDirection: "column-reverse",
+    paddingBlock: space.s2,
+    paddingInlineEnd: space.s3,
+    borderBottom: `1px solid ${color.rule}`,
+    minWidth: 0,
+  },
+  cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
+  cellA: { color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
+  cellBtn: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    font: "inherit",
+    color: color.sun,
+    textAlign: "left",
+    cursor: "pointer",
+    textDecoration: { default: "underline dotted", ":hover": "underline" },
+    textUnderlineOffset: space.s0,
+    outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    // QA-179: the whole cell, label too, is the button's target.
+    "::after": { content: '""', position: "absolute", inset: 0 },
+  },
+  cellOn: { position: "relative" },
+  cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  better: { marginTop: space.s3 },
+  betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTop: `1px solid ${color.rule}` },
+  lifeRow: {
+    display: "grid",
+    gridTemplateColumns: "4.5rem minmax(0,1fr)",
+    columnGap: space.s2,
+    paddingBlock: space.s1,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg2,
+  },
+  worseYear: { color: color.worse },
+  betterRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space.s2,
+    flexWrap: "wrap",
+    paddingBlock: space.s1,
+    borderBottom: `1px solid ${color.rule}`,
+    fontSize: t.sm,
+  },
+});
+
+const TAG: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
+  worse: { color: color.worse, backgroundColor: color.worseTint },
+  typical: { color: color.typical, backgroundColor: color.typicalTint },
+  better: { color: color.better, backgroundColor: color.betterTint },
+});

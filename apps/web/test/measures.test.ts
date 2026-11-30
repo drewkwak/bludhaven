@@ -91,7 +91,7 @@ describe("several measures in one place (ADR 0028)", () => {
       "Here",
     );
     expect(strong.kind).toBe("link");
-    // Karen round 8 (QA-96): no "link" in the badge, no bare coefficients, and the caveat in the sentence.
+    // QA-96: no "link" in the badge, no bare coefficients, and the caveat in the sentence.
     expect(strong.tag).toBe("Often in the same tracts (very strong)");
     expect(strong.words).toContain("not that one causes the other");
     expect(strong.words).not.toMatch(/\d\.\d\d|positive|link/);

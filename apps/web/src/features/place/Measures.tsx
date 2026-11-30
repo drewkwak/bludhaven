@@ -34,6 +34,7 @@ import { placeShapes, type Shapes } from "../../lib/placeShapes";
 import { parseFocus, tractsIn } from "../../lib/stats";
 import type { Nav } from "../shell/Workspace";
 import { Answer, s as as } from "./Answer";
+import { People } from "./People";
 
 const P = palettes.dark;
 /** One color per measure, from the palette's own hues; every line is also labeled by name and number. */
@@ -296,13 +297,11 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
       </p>
       {jumps.map(({ l, j }) => (
         <p key={l.def.label} {...stylex.props(s.say)}>
-          {l.def.label} more than doubled from {j.from} to {j.to} (circled). A jump that big in one year is more often
-          a change in how the records are filed or counted than in what they measure.
+          {l.def.label} more than doubled from {j.from} to {j.to} (circled); likely a recording change.
         </p>
       ))}
       <p {...stylex.props(s.dim)}>
-        Lines that rise together over the years often share something else, like more inspectors or a citywide
-        change, so this shows timing, not that one causes the other.
+        Shared timing, not cause.
       </p>
     </section>
   );
@@ -346,8 +345,7 @@ export function MeasureStage({
       )}
       {v.series?.length ? (
         <p {...stylex.props(s.dim)}>
-          Each map is the same place shaded on its own scale: brighter is more per 1,000, {v.series[0]!.m.from} to{" "}
-          {v.series[0]!.m.to}. Point at a tract to see it in every map.
+          Each map on its own scale, per 1,000, {v.series[0]!.m.from}–{v.series[0]!.m.to}. Brighter is more.
         </p>
       ) : null}
       {v.series ? <Lines series={v.series} name={v.name} /> : null}
@@ -387,6 +385,16 @@ function PairDots({ p, i, j }: { p: Pair; i: number; j: number }) {
 }
 
 /** The panel: the place, its measures, add and remove, and a card for every pair. */
+const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0]!.toLowerCase() + x.slice(1) : x);
+
+/** The place's rate against the city's over the span, in words (lib/measures vsCity). */
+function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few">): string {
+  if (m.few) return "too few to compare";
+  let h = 0, c = 0;
+  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null) { h += x; c += y; } });
+  return vsCity(h, c) || "with no city rate to compare";
+}
+
 export function MeasurePanel({
   boot,
   places,
@@ -436,15 +444,15 @@ export function MeasurePanel({
       label={`Measures in ${v.name}`}
       kick={`${refs.length} measures · ${v.name}`}
       headline={
+        // What was asked first: how the place does on each measure against the city (QA-169). Whether
+        // they turn up in the same tracts comes below, under its own heading.
         !v.series
           ? `Lining up ${refs.length} measures in ${v.name}…`
-          : pairs.length === 1
-            ? `${v.name}: ${pairs[0]!.tag.toLowerCase()}`
-            : pairs.length
-              ? `${v.name}: ${linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : `no pair clearly turns up in the same tracts`}`
-              : v.name
+          : v.series.length
+            ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`
+            : v.name
       }
-      lede="Compared tract by tract, per 1,000 homes or residents over the last three full years. Showing up in the same tracts is not the same as one causing the other."
+      lede={`Per 1,000 homes or residents over the last three full years.${pairs.length ? ` ${pairs.length === 1 ? pairs[0]!.tag : linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : "No pair clearly turns up in the same tracts"}; showing up together is not one causing the other.` : ""}`}
       note={
         v.missing.length
           ? `${v.missing.map((m) => defOf(m, pick).label).join(" and ")} ${v.missing.length === 1 ? "isn't" : "aren't"} counted by census tract, so ${v.missing.length === 1 ? "it is" : "they are"} left out.`
@@ -521,6 +529,8 @@ export function MeasurePanel({
           ) : null}
         </div>
       ))}
+      {/* Who lives in the place, under its measures, listed rather than behind a click. */}
+      {focusId?.startsWith("nta:") ? <People boot={boot} level="nta" id={focusId.slice(4)} /> : null}
     </Answer>
   );
 }

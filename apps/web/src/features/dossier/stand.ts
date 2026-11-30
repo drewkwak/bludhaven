@@ -35,6 +35,19 @@ export function percentileOf(sorted: readonly number[], v: number) {
   return ((lo + (eq - lo) / 2) / sorted.length) * 100;
 }
 
+/**
+ * Where a percentile sits, in words a place can't contradict: never "higher than 100%" (it would be
+ * higher than itself) or "higher than 0%" (place audit, cause D). The ends read "among the highest
+ * 1%"; below the middle it is said from the other side ("lower than 80%").
+ */
+export function shareText(pct: number, of: number, plural: string, up = "Higher", down = "Lower") {
+  const n = of.toLocaleString("en-US");
+  if (pct >= 99) return `Among the ${up === "Higher" ? "highest" : "fastest"} 1% of ${n} ${plural}`;
+  if (pct < 1) return `Among the ${down === "Lower" ? "lowest" : "slowest"} 1% of ${n} ${plural}`;
+  // Rounded like standSentence, so "At a glance" and "Where it stands" give the same number (spot-check, Nov 30).
+  return pct >= 50 ? `${up} than ${Math.round(pct)}% of ${n} ${plural}` : `${down} than ${Math.round(100 - pct)}% of ${n} ${plural}`;
+}
+
 /** Quantiles 0..100 by linear interpolation. */
 export function quantiles(sorted: readonly number[], n = 100) {
   if (!sorted.length) return [];

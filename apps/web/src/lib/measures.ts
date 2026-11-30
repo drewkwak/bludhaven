@@ -74,9 +74,21 @@ export function defOf(ref: MeasureRef, pickable: readonly MeasureDef[] = []): Me
   const housing = d === "housing" || d === "buildings";
   return {
     ref,
-    label: `${info?.name ?? ref.dataset}${ref.cat ? ` (${ref.cat.replace(/[-_.]/g, " ")})` : ""}`,
+    label: ref.cat ? catLabel(ref, pickable, info?.name ?? ref.dataset) : (info?.name ?? ref.dataset),
     per: housing ? "homes" : "residents",
   };
+}
+
+/**
+ * A category with no preset of its own, in plain words (QA-169): the preset with the same category
+ * lends its name ("Heat and hot water problems"), said as complaints with the source; otherwise the
+ * category's words, capitalized. Never "311 service requests by type (heat hot water)".
+ */
+function catLabel(ref: MeasureRef, pickable: readonly MeasureDef[], dsName: string): string {
+  const twin = pickable.find((m) => m.ref.cat === ref.cat);
+  const words = twin ? twin.label.replace(/\s+(problems|complaints|inspections)$/i, "") : ref.cat!.replace(/[-_.]+/g, " ");
+  const what = `${words[0]!.toUpperCase()}${words.slice(1)}`;
+  return ref.dataset === "311x" ? `${what} complaints to 311` : `${what} (${dsName})`;
 }
 
 /** The query for a place's measures: per its own denominators, the last full years. */

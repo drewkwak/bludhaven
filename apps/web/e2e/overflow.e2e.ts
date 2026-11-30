@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./helpers";
+import { open, quiet } from "./helpers";
 
 // No page and no panel scrolls sideways. A grid list with an auto column once grew to the width of a
 // one-line note, and the home dossier could be scrolled 750 px to the right. Every page is checked at
@@ -18,14 +18,14 @@ const PAGES: [string, string][] = [
   ["a selected tract", "/?sel=tract:36047023300"],
   ["two tracts compared", "/?sel=tract:36047023300,tract:36061007600"],
   ["a focused neighborhood", "/?focus=nta:BK0302"],
-  ["the Casefile open", "/?rail=true"],
+  ["the Layers drawer open", "/?rail=true"],
   ["the table view", "/?view=table"],
   ["a ranked answer", "/?rank=top"],
   ["rent in dollars, 2015", "/?lens=amount&year=2015"],
   ["a simple answer from the guide", "/?simple=1&layers=311x%2Cboro&focus=nta%3ABK0401%2BBK0402&q=is+bushwick+loud+at+night"],
   // The legend's night / count / change row once ran 9 px past a phone (QA-124).
   ["the night-noise answer", "/?level=nta&lens=amount&sel=nta%3ABK0401%2Cnta%3ABK0402&layers=noise311%2Cboro&cat=night&q=is+bushwick+loud+at+night&op=trend&m=noise311.night&e=nta%3ABK0401%2Cnta%3ABK0402&t=series&norm=per.residents"],
-  ["a building", "/b/3018520001"],
+  ["a building", "/b/1009720001"],
   ["the catalog", "/catalog"],
   ["the changelog", "/changelog"],
   ["the places list", "/places"],
@@ -56,7 +56,7 @@ for (const size of SIZES)
     for (const [name, path] of PAGES)
       test(`${name} does not scroll sideways`, async ({ page }) => {
         await open(page, path);
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         expect(await sideways(page)).toEqual([]);
       });
   });
@@ -71,7 +71,7 @@ for (const size of SIZES.filter((x) => x.width >= 1280))
     for (const [name, path] of WORKSPACE)
       test(`${name}: the timeline fits above the window's bottom`, async ({ page }) => {
         await open(page, path);
-        await page.waitForLoadState("networkidle");
+        await quiet(page);
         const cut = await page.getByRole("region", { name: "Legend and timeline" }).evaluate((el) => {
           const box = el.getBoundingClientRect();
           const out: string[] = [];

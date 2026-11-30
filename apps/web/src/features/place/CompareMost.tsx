@@ -32,6 +32,8 @@ const st = stylex.create({
   v: { display: "grid", rowGap: "1px", textAlign: "end", minWidth: 0 },
   // The measure's name gets the row's full width; the places' values sit beneath it in equal columns.
   span: { gridColumn: "1 / -1" },
+  // A sentence under a row wraps, so the panel never grows to fit it (QA-191).
+  note: { whiteSpace: "normal", margin: 0, paddingBlockEnd: "7px", paddingInline: "2px" },
 });
 /** The datasets the renter rows already show, so the "also differs" list doesn't repeat them. */
 const SHOWN = new Set(["rent", ...RENTER_FACTS.map((f) => f.dataset)]);
@@ -148,11 +150,11 @@ export function CompareMost({
       lede={
         d === undefined
           ? "Reading rents, crime, violations and rats for each place…"
-          : `Rent first, then what a renter weighs: serious crime and shootings per 1,000 residents, housing-code violations per 1,000 homes and inspections that found rats, each beside the whole city's rate over the latest full year.${d.diffs.length ? " After those, the other records where the places differ most, by percentile among all neighborhoods." : ""}`
+          : `Rent, crime, violations and rats vs the typical neighborhood, latest full year.${d.diffs.length ? " Then the biggest other gaps, by percentile." : ""}`
       }
       note={
         d
-          ? "Rates are per resident or per home, so a place with more visitors than residents reads high. Rent is the median every renter pays, long-time tenants included; a + means the census caps it there. A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance."
+          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.`
           : undefined
       }
       next={
@@ -188,10 +190,15 @@ export function CompareMost({
                   </span>
                   {d.rent.map((v, i) => (
                     <span key={i} {...stylex.props(s.val, s.strong)}>
-                      {v == null ? "–" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
+                      {v == null ? "no estimate" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
                     </span>
                   ))}
                 </button>
+                {d.rent.some((v) => v == null) ? (
+                  <p {...stylex.props(s.sub, st.note)}>
+                    No census median for {shown.filter((_, i) => d.rent![i] == null).join(" and ")}: too few sampled homes, or rents above its top bracket.
+                  </p>
+                ) : null}
               </li>
             ) : null}
             {d.facts.map((x) => (
@@ -243,7 +250,7 @@ function Fact({
         <span {...stylex.props(s.who, st.span)}>
           <span {...stylex.props(s.name)}>{cap(m0.words)}</span>
           <span {...stylex.props(s.sub)}>
-            per 1,000 {per} · city {rate(m0.city)}
+            per 1,000 {per} · typical {rate(m0.city)}
           </span>
         </span>
         {reads.map((m, i) => (
@@ -252,10 +259,10 @@ function Fact({
             <span {...stylex.props(s.sub)}>
               {m
                 ? m.side === "worse"
-                  ? "above the city"
+                  ? "above typical"
                   : m.side === "better"
-                    ? "below the city"
-                    : "near the city"
+                    ? "below typical"
+                    : "near typical"
                 : ""}
             </span>
           </span>
