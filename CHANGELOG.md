@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 15:55 — The 3D view fills the stage with the building
+
+- The camera now fits the lot's own buildings to most of the stage, instead of a fixed area of ground three times their size. A big complex like Stuyvesant Town is no longer a small cluster in an empty panel; a single tower and a brownstone keep their street around them.
+- A complex much wider than it is tall is seen from higher up, so its layout reads instead of a wall of facades.
+
 ## 2026-11-30 15:40 — The 3D building stops turning on its own
 
 - The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.

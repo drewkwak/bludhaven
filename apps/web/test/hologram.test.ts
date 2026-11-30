@@ -205,3 +205,14 @@ test("the slow turn stops after an eighth of a turn, and then nothing is drawn u
   expect(draws).toBe(before + 1);
   expect(queue).toHaveLength(0);
 });
+
+test("the camera fits a wide complex to the stage, not a fixed area three times its size", () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ bbl: "1009720001", h: 40, ring: box(-250 + (i % 5) * 110, -150 + Math.floor(i / 5) * 90, 40, 20) }));
+  const s = buildScene([cellWith(rows)], { bbl: "1009720001", lon: LON, lat: LAT, floors: 13, open: [] })!;
+  const pitch = pitchFor(s.top, s.frame);
+  expect(pitch).toBeGreaterThan(0.7);
+  const { scale } = fit(s, { yaw: -0.5, pitch, w: 480, h: 450 });
+  // The complex spans about 540 m; on a 480 px stage it should take most of the width.
+  expect(540 * scale).toBeGreaterThan(0.6 * 480);
+  expect(540 * scale).toBeLessThan(480);
+});

@@ -26,8 +26,10 @@ export interface Scene {
   top: number;
   floors: number;
   floorM: number;
-  /** Half the width of ground the view frames, metres. */
+  /** Half the width of ground kept around the building (neighbors, the sunlit plate), metres. */
   view: number;
+  /** Half the width of ground the camera fills the stage with: the lot's buildings and a margin, metres. */
+  frame?: number;
   lit: LitFloor[];
   /** Where the scene's metres start: the building's centre on the flat frame, and its ground. */
   origin: { x: number; y: number; ground: number };
@@ -46,6 +48,8 @@ export interface PlanIn {
 }
 /** A planned building is framed when it stands within this many metres of the building. */
 export const PLAN_FRAME_M = 220;
+/** The least ground the camera frames around a small lot, metres: enough for the buildings next door. */
+const FRAME_MIN_M = 40;
 
 /** The 3 × 3 cells around a point: always at least one cell's width of ground in every direction. */
 export function cellsAround(lon: number, lat: number): [number, number][] {
@@ -146,6 +150,10 @@ export function buildScene(
   const framed = plans.filter((q) => q.d <= PLAN_FRAME_M);
   let view = Math.max(60, top * 1.1, reach * 3);
   for (const q of framed) view = Math.max(view, Math.max(...q.rings[0]!.map((p) => Math.hypot(p[0], p[1]))) * 1.1);
+  // The camera fills the stage with the lot's own buildings (and any planned building in view), so a
+  // complex of dozens of buildings is as large on screen as a single brownstone; neighbors run off the edges.
+  let frame = Math.max(FRAME_MIN_M, reach * 1.2);
+  for (const q of framed) frame = Math.max(frame, Math.max(...q.rings[0]!.map((p) => Math.hypot(p[0], p[1]))) * 1.05);
   const keep = view * 1.4;
   const ground = tall.g;
   const prisms: Prism[] = [];
@@ -160,7 +168,7 @@ export function buildScene(
   }
   const floors = Math.max(1, Math.round(o.floors ?? Math.max(1, top / 3.2)));
   const frameTop = Math.max(top, ...framed.map((q) => q.z1));
-  return { prisms, top, floors, floorM: top / floors, view, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground }, plans, frameTop };
+  return { prisms, top, floors, floorM: top / floors, view, frame, lit: litFloors(o.open, floors), origin: { x: cx, y: cy, ground }, plans, frameTop };
 }
 
 /**
