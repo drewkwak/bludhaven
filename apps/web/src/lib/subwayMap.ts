@@ -34,6 +34,19 @@ export const station = (s: StationRow): MapStation => ({
 /** Draw order: shuttles and the railway under the lettered and numbered lines, so trunks read clearly. */
 const ORDER = ["s", "sir", "g", "jz", "l", "seven", "ace", "bdfm", "nqrw", "one", "four"];
 
+/** Relative luminance (WCAG) of a #rrggbb color. */
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+/** Below this a line color is under 3:1 on the dark land (A C E, J Z, 1 2 3, 7, the Staten Island
+ * Railway), so the map gives it a pale casing to read against. */
+const DARK_LINE = 0.175;
+export const isDarkLine = (hex: string) => luminance(hex) < DARK_LINE;
+
 /** `colors`: LINE_HEX from the line tokens (passed in, so this stays importable without the style compiler). */
 export function subwayFeatures(f: SubwayMapFile, colors: Record<string, string>) {
   const lines = Object.entries(f.lines)
@@ -41,7 +54,7 @@ export function subwayFeatures(f: SubwayMapFile, colors: Record<string, string>)
       const b = bulletOf(route);
       return ls.map((coordinates) => ({
         type: "Feature" as const,
-        properties: { route: b.text, group: b.group, c: colors[b.group], o: ORDER.indexOf(b.group) },
+        properties: { route: b.text, group: b.group, c: colors[b.group], dk: colors[b.group] && isDarkLine(colors[b.group]!) ? 1 : 0, o: ORDER.indexOf(b.group) },
         geometry: { type: "LineString" as const, coordinates },
       }));
     })
