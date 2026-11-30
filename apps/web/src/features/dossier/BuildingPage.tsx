@@ -155,7 +155,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const report = (() => {
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
-    return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: v.home?.basics ?? {} };
+    const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length } : null;
+    return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: { ...v.home?.basics, sun: sunBasic } };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [
@@ -219,7 +220,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} />
+          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} />
           </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
@@ -469,7 +470,13 @@ function useSun() {
       setKey("dec");
       setAim("sun");
     }
-  }, []);
+    // And a link to #sunlight on the page itself (the report's sun line) opens it too, not just the box.
+    const go = () => {
+      if (location.hash === "#sunlight") open(false);
+    };
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return { mode, setMode, days, key, setKey, minute, setMinute, day, d, onDay: setGot, plans, setPlans, brief, setBrief, briefDay, summerDay, open };
 }
 type SunState = ReturnType<typeof useSun>;

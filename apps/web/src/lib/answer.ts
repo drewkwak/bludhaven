@@ -138,6 +138,8 @@ export interface CompareData {
   city?: number;
   /** The highest against the lowest. `clear` is null when no margin is known (a median of many tracts). */
   gap?: { hi: string; lo: string; by: number; clear: boolean | null };
+  /** Places asked about with no estimate here (a withheld or capped median): named, never a blank bar (QA-168). */
+  missing?: string[];
   areaWord: string;
 }
 
@@ -371,12 +373,14 @@ export function bodyData(layout: Layout, a: AnswerInput): BodyData | undefined {
       const vs: number[] = [], moes: (number | null)[] = [];
       for (const id of c.ids) { const i = idx.get(id); if (i == null) continue; const v = metricOf(r, fr, i); if (v == null) continue; vs.push(v); moes.push(r.lens === "change" ? fr.areas[i]!.changeMoe : fr.areas[i]!.moe); }
       return { id: c.id, name: c.name, value: median(vs) ?? NaN, n: vs.length, moe: vs.length === 1 ? moes[0] ?? null : null };
-    }).filter((x) => x.n);
-    if (rows.length < 2) return undefined;
-    const hi = rows.reduce((p, q) => (q.value > p.value ? q : p)), lo = rows.reduce((p, q) => (q.value < p.value ? q : p));
+    });
+    const missing = rows.filter((x) => !x.n).map((x) => x.name);
+    const got = rows.filter((x) => x.n);
+    if (!got.length) return undefined;
+    const hi = got.reduce((p, q) => (q.value > p.value ? q : p)), lo = got.reduce((p, q) => (q.value < p.value ? q : p));
     const clear = hi.moe != null && lo.moe != null ? hi.value - lo.value > Math.hypot(hi.moe, lo.moe) : null;
-    return { kind: "compare", unit: r.lens === "change" ? "pct" : "usd", rows: rows.map(({ moe: _m, ...x }) => x), city: median(rentValues(r, fr)) ?? undefined,
-      gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear }, areaWord };
+    return { kind: "compare", unit: r.lens === "change" ? "pct" : "usd", rows: got.map(({ moe: _m, ...x }) => x), city: median(rentValues(r, fr)) ?? undefined,
+      ...(got.length > 1 ? { gap: { hi: hi.name, lo: lo.name, by: hi.value - lo.value, clear } } : {}), areaWord, ...(missing.length ? { missing } : {}) };
   }
   if (layout === "trend") {
     if (!ev || !a.trend) return undefined;

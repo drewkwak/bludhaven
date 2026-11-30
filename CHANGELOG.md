@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 01:10 — Winter sun is on every home report
+
+The home report's basics row (next to the subway, school and landlord) now always gives the winter sun: "9 h top floor · 7½ h ground", direct sun on December 21. Tapping it opens the 3D view on the sun. Homes with middling sun, not just very sunny or very dark ones, also get a plain sun line in the report's list when there's room. "See the sun hour by hour" in the report now opens the sun view instead of only scrolling to the Sunlight box.
+
 ## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
 
 - A why-question about a neighborhood in parts (Harlem, Astoria, Bed-Stuy) is explained from the

@@ -160,3 +160,11 @@ test("a click on the stage lands on the planned building, a neighbor (with its l
   expect(dobJobUrl("B01249710")).toContain("dobnow");
   expect(dobJobUrl("x")).toBeNull();
 });
+
+test("a home with middling winter sun still gets one plain sun line, ranked low", async () => {
+  const { sunHeadline } = await import("../src/features/dossier/headlineSun");
+  const h = sunHeadline("1009720001", { top: 6, ground: 1.5, up: 9.5 })!;
+  expect(h).toMatchObject({ tone: "typical", tag: "sun", href: "#sunlight" });
+  expect(h.title).toBe("About 6 hours of direct sun in winter on the top floor, 1½ on the ground floor.");
+  expect(h.score).toBeLessThan(sunHeadline("1009720001", { top: 9, ground: 8, up: 9.5 })!.score);
+});

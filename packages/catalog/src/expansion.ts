@@ -125,4 +125,10 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "transit",
     notes: "Scheduled weekday morning minutes between every pair of stations, waits and transfers included.",
   },
+  subwayfacts: {
+    id: "subwayfacts", name: "Subway stations: elevators, delays, crowds, late nights, trains above ground", source: "MTA (stations, elevator availability, Customer Journey metrics, hourly ridership, GTFS schedule)",
+    sourceUrl: "https://data.ny.gov/browse?q=MTA%20subway", geography: "Subway station complexes", cadence: "Weekly", licence: "NY Open Data and MTA data feed terms",
+    domain: "transit",
+    notes: "For each station complex: whether it is step-free and how often each elevator worked over the last year, rush-hour delays on its lines (the MTA's extra platform and train time, peak, weighted by riders), weekday entries by hour from the latest eight weeks, and trains that stop 1 to 5 am. Above-ground track is kept as 30 m cells with weekday trains and those between 11 pm and 6 am.",
+  },
 };

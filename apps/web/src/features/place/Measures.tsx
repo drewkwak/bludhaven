@@ -388,6 +388,16 @@ function PairDots({ p, i, j }: { p: Pair; i: number; j: number }) {
 }
 
 /** The panel: the place, its measures, add and remove, and a card for every pair. */
+const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0]!.toLowerCase() + x.slice(1) : x);
+
+/** The place's rate against the city's over the span, in words (lib/measures vsCity). */
+function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few">): string {
+  if (m.few) return "too few to compare";
+  let h = 0, c = 0;
+  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null) { h += x; c += y; } });
+  return vsCity(h, c) || "with no city rate to compare";
+}
+
 export function MeasurePanel({
   boot,
   places,
@@ -437,15 +447,15 @@ export function MeasurePanel({
       label={`Measures in ${v.name}`}
       kick={`${refs.length} measures · ${v.name}`}
       headline={
+        // What was asked first: how the place does on each measure against the city (QA-169). Whether
+        // they turn up in the same tracts comes below, under its own heading.
         !v.series
           ? `Lining up ${refs.length} measures in ${v.name}…`
-          : pairs.length === 1
-            ? `${v.name}: ${pairs[0]!.tag.toLowerCase()}`
-            : pairs.length
-              ? `${v.name}: ${linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : `no pair clearly turns up in the same tracts`}`
-              : v.name
+          : v.series.length
+            ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`
+            : v.name
       }
-      lede="Compared tract by tract, per 1,000 homes or residents over the last three full years. Showing up in the same tracts is not the same as one causing the other."
+      lede={`Per 1,000 homes or residents over the last three full years.${pairs.length ? ` ${pairs.length === 1 ? pairs[0]!.tag : linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : "No pair clearly turns up in the same tracts"}; showing up together is not one causing the other.` : ""}`}
       note={
         v.missing.length
           ? `${v.missing.map((m) => defOf(m, pick).label).join(" and ")} ${v.missing.length === 1 ? "isn't" : "aren't"} counted by census tract, so ${v.missing.length === 1 ? "it is" : "they are"} left out.`

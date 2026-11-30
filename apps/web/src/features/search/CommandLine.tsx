@@ -3,6 +3,7 @@
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
+import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
 import * as stylex from "@stylexjs/stylex";
@@ -497,7 +498,6 @@ function listAt(el: HTMLElement, own: boolean): { left: number; top: number; wid
   return { left: Math.max(8, Math.min(r.left - (own ? 0 : 8), innerWidth - width - 8)), top: r.bottom + 6, width };
 }
 
-const PEOPLE_RE = /\b(who lives|who live|ethnic\w*|ethnicity|race|races|racial|demographic\w*|diversity|hispanic|latino|latinx|people here|who are the people)\b/i;
 
 /** Scrolls to the People here block once it is drawn (it reads the census file first). */
 /** "rat inspections", "311 service requests (noise)": a measure in a few words, for notes. */
