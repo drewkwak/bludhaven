@@ -7,7 +7,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 ## 2026-11-29 22:20 — Sunlight and 3D are easier on a phone
 
-On a phone, "See what it would take" and "See the sun hour by hour" bring the drawing to the top of the screen with the floors' sun right under it. The drawing is taller, and its notes sit in one readable block in the corner instead of pointing lines across the model. The key wraps to the stage's full width. A planned building's card spans the stage and has a bigger close button. The hour scale under the floors shows just sunrise, noon and sunset, and the paragraph on how the sun is worked out is folded under "How this is worked out". The home report's sun card now uses the Sunlight box's own verdict, so the two never disagree (QA-140).
+On a phone, "See what it would take" and "See the sun hour by hour" bring the drawing to the top of the screen with the floors' sun right under it. The drawing is taller, and its notes sit in one readable block in the corner instead of pointing lines across the model. The key wraps to the stage's full width. A planned building's card spans the stage and has a bigger close button. The hour scale under the floors shows just sunrise, noon and sunset, and the paragraph on how the sun is worked out is folded under "How this is worked out".
 
 ## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
 
