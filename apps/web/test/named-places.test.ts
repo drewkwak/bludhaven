@@ -1,5 +1,16 @@
 import { describe, expect, test } from "bun:test";
-import { findLeading, findName, indexNames, looseName, withoutNames, lotOfName, nearestTract, normName, type PlaceName } from "../src/lib/namedPlaces";
+import {
+  findLeading,
+  findName,
+  indexNames,
+  looseName,
+  namedLotOf,
+  withoutNames,
+  lotOfName,
+  nearestTract,
+  normName,
+  type PlaceName,
+} from "../src/lib/namedPlaces";
 import { trailingPlace, unknownPlace, parseQuestion } from "../src/lib/parse";
 import type { Places } from "../src/lib/data";
 
@@ -66,7 +77,11 @@ test("a park's nearest tract is one where people live, not the park's own", () =
 
 describe("the place a question ends on", () => {
   test("after near, around, close to, next to, outside or in", () => {
-    expect(trailingPlace("is it safe near Grand Central?")).toEqual({ name: "Grand Central", rest: "is it safe", by: "near" });
+    expect(trailingPlace("is it safe near Grand Central?")).toEqual({
+      name: "Grand Central",
+      rest: "is it safe",
+      by: "near",
+    });
     expect(trailingPlace("rats close to the Empire State Building")).toEqual({
       name: "the Empire State Building",
       rest: "rats",
@@ -98,7 +113,10 @@ describe("a place's name beats a word inside it (QA-228)", () => {
 describe("a name with more of the question after it (QA-229)", () => {
   const idx = indexNames([{ n: "Empire State Building", k: "place", x: -73.9857, y: 40.7484, s: "lpc" }]);
   test("the longest leading name wins and the rest stays the question's", () => {
-    expect(findLeading("the Empire State Building at night", idx)).toMatchObject({ name: "the Empire State Building", extra: "at night" });
+    expect(findLeading("the Empire State Building at night", idx)).toMatchObject({
+      name: "the Empire State Building",
+      extra: "at night",
+    });
     expect(findLeading("the Empire State Building safe at night", idx)?.extra).toBe("safe at night");
     expect(findLeading("Empire State Building", idx)?.extra).toBe("");
     expect(findLeading("the moon at night", idx)).toBeUndefined();
@@ -106,7 +124,13 @@ describe("a name with more of the question after it (QA-229)", () => {
 });
 
 describe("names typed the everyday way (QA-228)", () => {
-  const houses = Array.from({ length: 25 }, (_, i) => ({ n: `Example ${i} Houses`, k: "residential", x: -73.9, y: 40.7, s: "poi" }));
+  const houses = Array.from({ length: 25 }, (_, i) => ({
+    n: `Example ${i} Houses`,
+    k: "residential",
+    x: -73.9,
+    y: 40.7,
+    s: "poi",
+  }));
   const idx = indexNames([
     ...houses,
     { n: "Breukelen", k: "residential", x: -73.89, y: 40.65, s: "poi" },
@@ -123,6 +147,37 @@ describe("names typed the everyday way (QA-228)", () => {
     expect(withoutNames("Breukelen Houses", idx)).toBe("");
     expect(withoutNames("rats at Queensbridge Houses", idx)).toBe("rats at");
     expect(withoutNames("auction houses in Queens", idx)).toBe("auction houses in Queens");
-    expect(findLeading("Queensbridge Houses at night", idx)).toMatchObject({ place: { n: "Queensbridge North Houses" }, extra: "at night" });
+    expect(findLeading("Queensbridge Houses at night", idx)).toMatchObject({
+      place: { n: "Queensbridge North Houses" },
+      extra: "at night",
+    });
+  });
+});
+
+test("a name that closes a clause keeps the words after it (QA-251)", () => {
+  expect(trailingPlace("what's being built near the Empire State Building, will there be construction noise")).toEqual({
+    name: "the Empire State Building",
+    rest: "what's being built, will there be construction noise",
+    by: "near",
+  });
+  expect(trailingPlace("rats near Grand Central")).toEqual({ name: "Grand Central", rest: "rats", by: "near" });
+});
+
+describe("a building named inside a question (QA-266)", () => {
+  const index = indexNames(PLACES);
+  test("the name after in or at, with the rest of the question after it", () => {
+    expect(namedLotOf("is my apartment in stuy town rent stabilized", index)).toEqual({
+      bbl: "1009720001",
+      name: "stuy town",
+    });
+    expect(namedLotOf("I just signed a lease at Stuyvesant Town, is my apartment rent stabilized?", index)?.bbl).toBe(
+      "1009720001",
+    );
+    expect(namedLotOf("who owns the empire state building", index)).toBeUndefined();
+    expect(namedLotOf("is my apartment at the Empire State Building stabilized", index)?.bbl).toBe("1008350041");
+  });
+  test("a place with no lot, or no name, is none", () => {
+    expect(namedLotOf("is my apartment in prospect park stabilized", index)).toBeUndefined();
+    expect(namedLotOf("is my apartment rent stabilized", index)).toBeUndefined();
   });
 });
