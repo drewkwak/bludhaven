@@ -58,3 +58,21 @@ test("every measure of a flooded spot is capped by the same share", async () => 
   expect(t!.net).toBeCloseTo(-400, 6);
   d.close();
 });
+
+test("a source's own line caps station-house spots the percentile rule would miss (arrests)", async () => {
+  const d = await Duck.open();
+  // 2,000 street spots with 5 arrests, and 5 station houses with 1,500 each: the 99.9th percentile is a station.
+  await d.run(`CREATE TEMP TABLE ev AS
+    SELECT 40.7 + i / 10000.0 lat, -73.9 lon, NULL zip0, 'F' c, 2025 y, NULL mo, 5.0 n_arrests, '1' tract, 'BX' nta, '10466' zip FROM range(0, 2000) t(i)
+    UNION ALL SELECT 40.8 + i / 1000.0, -73.92, NULL, 'F', 2025, NULL, 1500.0, '221', 'BX', '10451' FROM range(0, 5) t(i)`);
+  const s = { dataset: "arrests", loc: { kind: "latlon" }, date: { col: "arrest_date", kind: "date" }, floodLine: 300 } as unknown as PointSource;
+  const cells = await capFloods(d, s, ["arrests"], "arrests", false);
+  expect(cells.length).toBe(5);
+  expect(cells[0]!.counted).toBe(300);
+  const t = await d.one<{ city: number; t221: number }>(
+    `SELECT sum(n_arrests)::DOUBLE city, sum(n_arrests) FILTER (WHERE tract = '221')::DOUBLE t221 FROM ev`,
+  );
+  expect(t!.city).toBeCloseTo(17500, 6);
+  expect(t!.t221).toBeCloseTo(1500, 6);
+  d.close();
+});
