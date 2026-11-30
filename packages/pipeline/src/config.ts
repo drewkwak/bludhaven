@@ -25,6 +25,13 @@ export const config = {
     /** FEMA's National Flood Hazard Layer, flood hazard zones (ArcGIS feature layer). */
     nfhlZones: env("FEMA_NFHL_ZONES", "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28")!,
   },
+  foodHelp: {
+    /** Food Help NYC, HRA's map of food pantries and soup kitchens (ArcGIS feature layer). */
+    layer: env(
+      "FOOD_HELP_LAYER",
+      "https://services6.arcgis.com/yG5s3afENB5iO9fj/arcgis/rest/services/Food_Help_Programs_PROD_view/FeatureServer/0",
+    )!,
+  },
   transit: {
     /** The MTA's subway schedule (GTFS static), refreshed by the MTA as service changes. */
     gtfsSubway: env("GTFS_SUBWAY", "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip")!,
