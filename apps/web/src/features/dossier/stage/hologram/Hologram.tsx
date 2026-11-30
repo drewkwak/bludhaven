@@ -9,6 +9,7 @@ import { hologram } from "@bludhaven/ui/tokens/hologram";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion, MOTION_MS, TURN_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { count } from "@bludhaven/schema/format";
@@ -71,6 +72,8 @@ export default function Hologram(p: HologramProps) {
   const dots = useRef<SVGCircleElement[]>([]);
   const send = useRef<((m: In) => void) | null>(null);
   const sunSend = useRef<((m: SunMsg | BriefMsg) => void) | null>(null);
+  /** Where the page's brief goes: a worker of its own beside the drawing's, so working it out never freezes the drawing (QA-147). */
+  const briefSend = useRef<((m: BriefMsg) => void) | null>(null);
   const width = useRef(0);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
@@ -195,7 +198,22 @@ export default function Hologram(p: HologramProps) {
         wk.postMessage(init, [off]);
         send.current = (m) => wk.postMessage(m);
         sunSend.current = (m) => wk.postMessage(m);
-        stop = () => wk.terminate();
+        let bw: Worker | null = null;
+        briefSend.current = (m) => {
+          if (!bw) {
+            bw = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+            bw.onmessage = (e: MessageEvent<{ t: string; b?: SunBrief }>) => {
+              if (e.data.t === "brief" && e.data.b) gotBrief(e.data.b);
+            };
+            const { canvas: _, ...rest } = init;
+            bw.postMessage(rest satisfies Init);
+          }
+          bw.postMessage(m);
+        };
+        stop = () => {
+          wk.terminate();
+          bw?.terminate();
+        };
       } else {
         const [{ start }, { sunWork }] = await Promise.all([import("./loop"), import("./sunwork")]);
         if (dead) return;
@@ -303,6 +321,7 @@ export default function Hologram(p: HologramProps) {
 
   // The brief: once the model is up, the same wider ring, and one day worked out for the page.
   const briefDay = p.brief;
+  const briefSent = useRef(false);
   useEffect(() => {
     if (!info || !briefDay) return;
     let dead = false;
@@ -310,6 +329,11 @@ export default function Hologram(p: HologramProps) {
     void outer.current.then((cells) => {
       if (dead) return;
       const m = { t: "brief", day: briefDay, ...(p.briefSummer ? { summer: p.briefSummer } : {}) } as const;
+      if (briefSend.current) {
+        briefSend.current(briefSent.current ? m : { ...m, outer: cells });
+        briefSent.current = true;
+        return;
+      }
       sunSend.current?.(sent.current ? m : { ...m, outer: cells });
       sent.current = true;
     });
@@ -441,7 +465,7 @@ export default function Hologram(p: HologramProps) {
               </button>
             </li>
           ) : (
-            <li key={l.key} aria-hidden="true" {...stylex.props(s.label)}>
+            <li key={l.key} aria-hidden="true" {...stylex.props(s.label, !PHONE_KEEP.has(l.key) && s.phoneOff)}>
               <b {...stylex.props(s.head, l.hot === "danger" && s.hot, l.hot === "sun" && s.sun)}>{l.head}</b>
               <span>{l.sub}</span>
             </li>
@@ -449,7 +473,7 @@ export default function Hologram(p: HologramProps) {
         )}
       </ol>
       {clickable && !drag.current ? (
-        <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
+        <span aria-hidden="true" {...stylex.props(s.tip)} style={{ transform: tipAt[0] > width.current / 2 ? `translate(calc(${tipAt[0]}px - 100% - ${CLICK_SLOP * 4}px), ${tipAt[1]}px)` : `translate(${tipAt[0]}px, ${tipAt[1]}px)` }}>
           {hover?.k === "plan" ? "Planned building: click for details" : "Click to open this building"}
         </span>
       ) : null}
@@ -586,6 +610,9 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
   ];
 }
 
+/** The callouts a phone keeps, over the drawing with no leader lines: the building, and the sun on it now. */
+const PHONE_KEEP = new Set(["roof", "sun-roof", "sun-now", "plan"]);
+
 /** Pixels a press may move and still count as a click, not a turn. */
 const CLICK_SLOP = 5;
 
@@ -618,7 +645,7 @@ const s = stylex.create({
     outlineOffset: "-2px",
   },
   cvHot: { cursor: { default: "pointer", ":active": "grabbing" } },
-  svg: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" },
+  svg: { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible", display: { default: null, [media.phone]: "none" } },
   lead: { fill: "none", stroke: color.fg3, strokeWidth: 1, opacity: 0.8 },
   leadHot: { stroke: color.danger },
   leadSun: { stroke: color.sun },
@@ -627,18 +654,25 @@ const s = stylex.create({
   dotSun: { fill: color.sun },
   labels: {
     position: "absolute",
-    right: `${LABEL_RIGHT}px`,
-    top: `${LABEL_TOP}px`,
-    width: `${LABEL_W}px`,
+    width: { default: `${LABEL_W}px`, [media.phone]: "auto" },
+    maxWidth: { default: null, [media.phone]: "62%" },
+    left: { default: null, [media.phone]: space.s3 },
+    right: { default: `${LABEL_RIGHT}px`, [media.phone]: "auto" },
+    top: { default: `${LABEL_TOP}px`, [media.phone]: space.s3 },
     margin: 0,
-    padding: 0,
     listStyle: "none",
+    display: { default: null, [media.phone]: "flex" },
+    flexDirection: { default: null, [media.phone]: "column" },
+    gap: { default: null, [media.phone]: space.s1 },
+    padding: { default: 0, [media.phone]: space.s2 },
+    backgroundColor: { default: null, [media.phone]: color.instrument },
     pointerEvents: "none",
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
   },
-  label: { height: `${LABEL_STEP}px`, display: "flex", flexDirection: "column" },
+  label: { height: { default: `${LABEL_STEP}px`, [media.phone]: "auto" }, display: "flex", flexDirection: "column" },
+  phoneOff: { display: { default: "flex", [media.phone]: "none" } },
   labelBtn: {
     pointerEvents: "auto",
     display: "flex",
@@ -656,9 +690,11 @@ const s = stylex.create({
   headLink: { textDecoration: { default: "underline dotted", ":hover": "underline" }, textUnderlineOffset: space.s0 },
   card: {
     position: "absolute",
-    left: space.s4,
-    top: space.s4,
-    width: `${LABEL_W}px`,
+    left: { default: space.s4, [media.phone]: space.s2 },
+    right: { default: null, [media.phone]: space.s2 },
+    top: { default: space.s4, [media.phone]: space.s2 },
+    width: { default: `${LABEL_W}px`, [media.phone]: "auto" },
+    zIndex: 2,
     display: "flex",
     flexDirection: "column",
     gap: space.s1,
@@ -686,7 +722,7 @@ const s = stylex.create({
   },
   cardNote: { color: color.fg3 },
   cardLinks: { display: "flex", gap: space.s3, flexWrap: "wrap" },
-  close: { borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  close: { minWidth: space.s8, minHeight: space.s8, marginBlock: `calc(-1 * ${space.s2})`, marginRight: `calc(-1 * ${space.s2})`, borderWidth: 0, backgroundColor: "transparent", color: color.fg2, cursor: "pointer", font: "inherit", padding: 0, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   a: { color: color.ice, textDecoration: { default: "underline", ":hover": "underline" } },
   head: { color: color.fg, fontWeight: t.w600 },
   hot: { color: color.danger },

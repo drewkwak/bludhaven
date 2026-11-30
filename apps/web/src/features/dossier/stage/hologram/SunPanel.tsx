@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { clock, floorsShown, hoursText, SUN_STEP } from "./sun";
 import { hologram } from "@bludhaven/ui/tokens/hologram";
 import type { PlanNear } from "../../types";
@@ -195,7 +196,7 @@ export default function SunPanel({
             <span />
             <div {...stylex.props(s.axis)} aria-hidden="true">
               {ticks.map((m) => (
-                <span key={m} {...stylex.props(s.tick, s.left(x(m)))}>
+                <span key={m} {...stylex.props(s.tick, s.left(x(m)), m !== ticks[0] && m !== ticks[ticks.length - 1] && m !== 720 && s.tickMinor)}>
                   {clock(m).replace(":00", "")}
                 </span>
               ))}
@@ -239,6 +240,8 @@ export default function SunPanel({
               </tbody>
             </table>
           ) : null}
+          <details {...stylex.props(s.how)}>
+            <summary {...stylex.props(s.howSum)}>How this is worked out</summary>
           <p {...stylex.props(s.cap)}>
             Worked out from the sun's path over this spot and every building outline and roof height within about 500 m,
             every {SUN_STEP} minutes. City records don't say which way an apartment faces, so each side is shown on its
@@ -248,6 +251,7 @@ export default function SunPanel({
               ? " The planned building is drawn as a box filling its lot at the height in its filing, so it shows the most sun it could take. Plans change, and some approved and permitted buildings are never built."
               : ""}
           </p>
+          </details>
         </>
       ) : null}
     </section>
@@ -307,6 +311,10 @@ const s = stylex.create({
   hrs: { fontSize: t.sm, color: color.fg, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", minWidth: "56px" },
   axis: { position: "relative", height: "18px", fontSize: t.xs, color: color.fg3 },
   tick: { position: "absolute", transform: "translateX(-50%)", whiteSpace: "nowrap" },
+  // On a phone the hours between sunrise, noon and sunset run into each other.
+  tickMinor: { display: { default: null, [media.phone]: "none" } },
+  how: { marginTop: "12px", fontSize: t.sm, color: color.fg3 },
+  howSum: { cursor: "pointer", color: color.fg2, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   table: {
     width: "100%",
     borderCollapse: "collapse",

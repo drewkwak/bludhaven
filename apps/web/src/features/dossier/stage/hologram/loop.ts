@@ -90,7 +90,8 @@ export function start(o: {
       yaw += m.by;
       dirty = true;
     } else if (m.t === "pick") {
-      const hit = m.x < 0 ? null : pick(o.scene, { yaw, pitch, w, h }, rise, layer, m.x, m.y);
+      // Nothing is clickable while the building is still rising: the drawing isn't where it will be (QA-147).
+      const hit = m.x < 0 || rise < 1 ? null : pick(o.scene, { yaw, pitch, w, h }, rise, layer, m.x, m.y);
       if (m.hover && JSON.stringify(hit) !== JSON.stringify(hl)) {
         hl = hit;
         dirty = true;
