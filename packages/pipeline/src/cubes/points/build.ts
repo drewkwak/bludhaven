@@ -12,7 +12,7 @@
 //     all-category cube also gets per-year slices, like the event datasets.
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
-import { binHex, CubeFlag, encodeCube } from "@bludhaven/schema";
+import { binHex, CubeFlag, encodeCube, packDots } from "@bludhaven/schema";
 import { cellOf } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
@@ -283,6 +283,12 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       if (!hex.cells.length) continue;
       const key = k ? `hex.${HEX_WIDTH}.${k}` : `hex.${HEX_WIDTH}`;
       files[key] = await putHashed(store, `cubes/${s.dataset}`, `${s.dataset}.${key}`, "json", JSON.stringify(hex));
+      // Few enough places to draw one by one (ADR 0031): the dots too, so the map can show where.
+      const dots = packDots(rows(k), periods);
+      if (dots) {
+        const dk = k ? `dots.${k}` : "dots";
+        files[dk] = await putHashed(store, `cubes/${s.dataset}`, `${s.dataset}.${dk}`, "json", JSON.stringify(dots));
+      }
     }
   }
 
