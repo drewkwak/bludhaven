@@ -8,7 +8,7 @@
 # the next run knows what changed (scripts/deploy/changed.sh).
 #
 # Environment variables: R2_BUCKET, D1_DATABASE_ID, D1_DATABASE_NAME, AI_GATEWAY, and optionally
-# SITE_ORIGIN, INDEXING, CUSTOM_DOMAIN, OG_WORKER, DATA_FROM_BUCKET (production: where pub/ is
+# SITE_ORIGIN, INDEXING, SITE_VERIFY, CUSTOM_DOMAIN, OG_WORKER, DATA_FROM_BUCKET (production: where pub/ is
 # copied from), for Ask's pool TURNSTILE_SITE_KEY, ASK_SUPPORT_URL and ASK_MONTH_CAP, and for the
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
@@ -48,6 +48,7 @@ jobs:
       WORKER_SUFFIX: ${{ inputs.worker_suffix }}
       SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
       INDEXING: ${{ vars.INDEXING }}
+      SITE_VERIFY: ${{ vars.SITE_VERIFY }}
       CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
       OG_WORKER: ${{ vars.OG_WORKER }}
       DATA_FROM_BUCKET: ${{ vars.DATA_FROM_BUCKET }}
