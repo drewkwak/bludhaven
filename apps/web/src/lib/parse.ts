@@ -12,7 +12,11 @@ export interface Parsed {
   /** "it", "them", "there": the question builds on the previous step. */
   refersBack?: boolean;
   patch: Partial<ViewSearch>;
-  place?: { kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string };
+  place?: {
+    kind: "tract" | "nta" | "borough" | "address"; id: string; name: string; center: [number, number]; bin?: string; bbl?: string;
+    /** Found by one word a few neighborhood names share ("Rockaways"), not by a whole name: a place known by its whole name wins. */
+    loose?: boolean;
+  };
   /** "Astoria vs Long Island City": two or more neighborhoods named with a compare word, as NTAs (at most 4). */
   compare?: { id: string; name: string; center: [number, number] }[];
   /**
@@ -112,17 +116,21 @@ function sharedWord(s: string, p: Places): Parsed["place"] {
   if (!wordIndex || wordIndexOf !== p.nta) {
     wordIndex = new Map();
     wordIndexOf = p.nta;
-    for (const [id, [name]] of Object.entries(p.nta))
-      for (const w of new Set(norm(name).split(" "))) if (w.length >= 4) (wordIndex.get(w) ?? wordIndex.set(w, []).get(w)!).push(id);
+    // Only the names of places where people live, and only their own words: a side in brackets
+    // ("Sunset Park (Central)") is no name, and a park or an airport is found by its whole name, so
+    // "Grand Central" is not Sunset Park and "Empire State Building" is not a state park (QA-219, QA-220).
+    for (const [id, [name]] of Object.entries(p.nta)) {
+      if (!isResidentialNta(id)) continue;
+      for (const w of new Set(norm(name.replace(/\s*\([^)]*\)/g, "")).split(" "))) if (w.length >= 4) (wordIndex.get(w) ?? wordIndex.set(w, []).get(w)!).push(id);
+    }
   }
   for (const typed of s.split(" ")) {
     if (typed.length < 5) continue;
     const ids = wordIndex.get(typed) ?? wordIndex.get(typed.replace(/s$/, ""));
     if (!ids || ids.length >= GENERIC_AT) continue;
-    const homes = ids.filter(isResidentialNta);
-    const all = (homes.length ? homes : ids).sort();
+    const all = [...ids].sort();
     const first = p.nta[all[0]!]!;
-    return { kind: "nta", id: all.join("+"), name: all.length > 1 ? `${typed[0]!.toUpperCase()}${typed.slice(1)}` : first[0], center: [first[2], first[3]] };
+    return { kind: "nta", id: all.join("+"), name: all.length > 1 ? `${typed[0]!.toUpperCase()}${typed.slice(1)}` : first[0], center: [first[2], first[3]], loose: true };
   }
   return undefined;
 }
