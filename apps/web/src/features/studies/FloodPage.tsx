@@ -17,11 +17,15 @@ import {
   firstReached,
   oddsToday,
   floorUnder,
-  MARKS,
+  groundRange,
+  marksFor,
+  nearbyCso,
   RAIN,
   reached,
   type Counts,
   type Flood,
+  type FloodPayload,
+  type Mark,
 } from "./floodSim";
 import { s, Top } from "./ui";
 
@@ -34,18 +38,26 @@ const TOP_FT = 20;
 
 type Mode = "surge" | "rain";
 
+/** The simulation ships as a static file next to the app, fetched once the page is up. */
+function useFlood(src: string) {
+  const [f, setF] = useState<Flood | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch(src)
+      .then((r) => (r.ok ? (r.json() as Promise<FloodPayload>) : Promise.reject(new Error(String(r.status)))))
+      .then((p) => live && setF(decode(p)))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return { f, failed };
+}
+
 export function FloodPage({ st }: { st: FloodStudy }) {
-  const f = useMemo(() => decode(st.data), [st.data]);
-  const [mode, setMode] = useState<Mode>("surge");
-  const [h, setH] = useState(10);
-  const [rk, setRk] = useState(0);
-  const [pick, setPick] = useState<number | null>(null);
-  const [sandy, setSandy] = useState(false);
-  const c = mode === "surge" ? countAtLevel(f, h) : countInRain(f, rk);
-  const total = useMemo(() => f.lots.reduce((a, l) => a + l.units, 0), [f]);
-  const marks = useMemo(() => MARKS.map((m) => ({ ...m, c: countAtLevel(f, m.h) })), [f]);
-  const rains = useMemo(() => RAIN.map((r, k) => ({ ...r, c: countInRain(f, k) })), [f]);
-  const cso = f.outfalls.filter((o) => o.kind === "CSO" && o.id.startsWith("NCB")).length;
+  const { f, failed } = useFlood(st.src);
+  const MK = useMemo(() => marksFor(st.bfe), [st.bfe]);
   return (
     <div {...stylex.props(s.page)}>
       <Top crumb="Flood simulation" />
@@ -66,48 +78,85 @@ export function FloodPage({ st }: { st: FloodStudy }) {
             <p {...stylex.props(s.lede)}>{st.lede}</p>
           </div>
         </section>
+        {f ? (
+          <Simulator st={st} f={f} MK={MK} />
+        ) : (
+          <p role="status" {...stylex.props(s.body, x.loading)}>
+            {failed ? "The map did not load. Reload the page to try again." : "Loading the map of every building…"}
+          </p>
+        )}
+        <Story st={st} f={f} MK={MK} />
+      </main>
+    </div>
+  );
+}
 
-        <section aria-label="Flood simulator" {...stylex.props(x.sim)}>
-          <div {...stylex.props(x.mapCol)}>
-            <FloodMap st={st} f={f} mode={mode} h={h} rk={rk} sandy={sandy} pick={pick} onPick={setPick} counts={c} />
-          </div>
-          <div {...stylex.props(x.panel)}>
-            <div role="tablist" aria-label="Kind of flood" {...stylex.props(x.tabs)}>
-              {(["surge", "rain"] as const).map((m) => (
-                <button
-                  key={m}
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
-                  {...stylex.props(x.tab, mode === m && x.tabOn)}
-                >
-                  {m === "surge" ? "Storm tide" : "Rain"}
-                </button>
-              ))}
-            </div>
-            {mode === "surge" ? <Surge h={h} setH={setH} /> : <Rain rk={rk} setRk={setRk} />}
-            <Readout c={c} total={total} mode={mode} />
-            <label {...stylex.props(x.check)}>
-              <input type="checkbox" checked={sandy} onChange={(e) => setSandy(e.target.checked)} />
-              Show where Sandy flooded in 2012
-            </label>
-            <LotCard f={f} i={pick} mode={mode} h={h} rk={rk} onClose={() => setPick(null)} />
-          </div>
-        </section>
-
-        <section {...stylex.props(s.split)}>
-          <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>{st.likely.title}</h2>
-          </div>
-          <div {...stylex.props(s.main8, s.stack)}>
-            {st.likely.body.map((b) => (
-              <p key={b} {...stylex.props(s.body)}>
-                {b}
-              </p>
+function Simulator({ st, f, MK }: { st: FloodStudy; f: Flood; MK: Mark[] }) {
+  const [mode, setMode] = useState<Mode>("surge");
+  const [h, setH] = useState(MK[1]!.h);
+  const [rk, setRk] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const [sandy, setSandy] = useState(false);
+  const c = mode === "surge" ? countAtLevel(f, h) : countInRain(f, rk);
+  const total = useMemo(() => f.lots.reduce((a, l) => a + l.units, 0), [f]);
+  const range = useMemo(() => groundRange(f), [f]);
+  return (
+    <>
+      <section aria-label="Flood simulator" {...stylex.props(x.sim)}>
+        <div {...stylex.props(x.mapCol)}>
+          <FloodMap st={st} f={f} mode={mode} h={h} rk={rk} sandy={sandy} pick={pick} onPick={setPick} counts={c} />
+        </div>
+        <div {...stylex.props(x.panel)}>
+          <div role="tablist" aria-label="Kind of flood" {...stylex.props(x.tabs)}>
+            {(["surge", "rain"] as const).map((m) => (
+              <button
+                key={m}
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                {...stylex.props(x.tab, mode === m && x.tabOn)}
+              >
+                {m === "surge" ? "Storm tide" : "Rain"}
+              </button>
             ))}
           </div>
-        </section>
+          {mode === "surge" ? (
+            <Surge h={h} setH={setH} MK={MK} lo={range[0]} hi={range[1]} />
+          ) : (
+            <Rain rk={rk} setRk={setRk} />
+          )}
+          <Readout c={c} total={total} mode={mode} />
+          <label {...stylex.props(x.check)}>
+            <input type="checkbox" checked={sandy} onChange={(e) => setSandy(e.target.checked)} />
+            Show where Sandy flooded in 2012
+          </label>
+          <LotCard f={f} MK={MK} i={pick} mode={mode} h={h} rk={rk} onClose={() => setPick(null)} />
+        </div>
+      </section>
+    </>
+  );
+}
 
+function Story({ st, f, MK }: { st: FloodStudy; f: Flood | null; MK: Mark[] }) {
+  const marks = useMemo(() => (f ? MK.map((m) => ({ ...m, c: countAtLevel(f, m.h) })) : []), [f, MK]);
+  const rains = useMemo(() => (f ? RAIN.map((r, k) => ({ ...r, c: countInRain(f, k) })) : []), [f]);
+  const cso = useMemo(() => (f ? nearbyCso(f) : 0), [f]);
+  return (
+    <>
+      <section {...stylex.props(s.split)}>
+        <div {...stylex.props(s.side)}>
+          <h2 {...stylex.props(s.label)}>{st.likely.title}</h2>
+        </div>
+        <div {...stylex.props(s.main8, s.stack)}>
+          {st.likely.body.map((b) => (
+            <p key={b} {...stylex.props(s.body)}>
+              {b}
+            </p>
+          ))}
+        </div>
+      </section>
+
+      {f ? (
         <section {...stylex.props(s.split)}>
           <div {...stylex.props(s.side)}>
             <h2 {...stylex.props(s.label)}>Storm by storm</h2>
@@ -147,74 +196,75 @@ export function FloodPage({ st }: { st: FloodStudy }) {
             </div>
           </div>
         </section>
+      ) : null}
 
-        <section {...stylex.props(s.split)}>
-          <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>{st.sewer.title}</h2>
-          </div>
-          <div {...stylex.props(s.main8, s.stack)}>
-            <p {...stylex.props(s.body)}>{st.sewer.body}</p>
+      <section {...stylex.props(s.split)}>
+        <div {...stylex.props(s.side)}>
+          <h2 {...stylex.props(s.label)}>{st.sewer.title}</h2>
+        </div>
+        <div {...stylex.props(s.main8, s.stack)}>
+          <p {...stylex.props(s.body)}>{st.sewer.body}</p>
+          {f ? (
             <p {...stylex.props(s.small3)}>
-              {cso} combined sewer overflow pipes open onto Greenpoint&rsquo;s shore, shown as squares on the map.{" "}
-              {f.sites.length} state cleanup sites lie inside the neighborhood; {countAtLevel(f, MARKS[1].h).sites} of
-              them are under a 100-year storm tide today and {countAtLevel(f, MARKS[2].h).sites} by the 2050s.
+              {cso} combined sewer overflow pipes open onto {st.place}&rsquo;s shore, shown as squares on the map.{" "}
+              {f.sites.length} state cleanup sites lie inside the neighborhood; {countAtLevel(f, MK[1]!.h).sites} of
+              them are under a 100-year storm tide today and {countAtLevel(f, MK[2]!.h).sites} by the 2050s.
             </p>
-          </div>
-        </section>
+          ) : null}
+        </div>
+      </section>
 
-        <section {...stylex.props(s.split)}>
-          <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>{st.blocks.title}</h2>
-            <p {...stylex.props(s.body)}>{st.blocks.body}</p>
-          </div>
-          <ol {...stylex.props(s.main8, s.list)}>
-            {st.blocks.rows.map((b) => (
-              <li key={b.where} {...stylex.props(x.block)}>
-                <h3 {...stylex.props(s.big)}>{b.where}</h3>
-                <p {...stylex.props(s.body)}>{b.means}</p>
-                <p {...stylex.props(s.small2)}>
-                  <span {...stylex.props(s.strong)}>What to do. </span>
-                  {b.todo}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section {...stylex.props(s.cols)}>
-          <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>How sure</h2>
-            <p {...stylex.props(s.body)}>{st.sure}</p>
-          </div>
-          <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>What this does not show</h2>
-            <p {...stylex.props(s.body)}>{st.notShown}</p>
-          </div>
-          <div {...stylex.props(s.col)}>
-            <h2 {...stylex.props(s.label)}>Share</h2>
-            <Share title={st.title} text={st.lede} />
-          </div>
-        </section>
-
-        <section {...stylex.props(s.split)}>
-          <div {...stylex.props(s.side)}>
-            <h2 {...stylex.props(s.label)}>Method</h2>
-          </div>
-          <div {...stylex.props(s.main8, s.stack)}>
-            {st.method.map((m) => (
-              <p key={m} {...stylex.props(s.body)}>
-                {m}
+      <section {...stylex.props(s.split)}>
+        <div {...stylex.props(s.side)}>
+          <h2 {...stylex.props(s.label)}>{st.blocks.title}</h2>
+          <p {...stylex.props(s.body)}>{st.blocks.body}</p>
+        </div>
+        <ol {...stylex.props(s.main8, s.list)}>
+          {st.blocks.rows.map((b) => (
+            <li key={b.where} {...stylex.props(x.block)}>
+              <h3 {...stylex.props(s.big)}>{b.where}</h3>
+              <p {...stylex.props(s.body)}>{b.means}</p>
+              <p {...stylex.props(s.small2)}>
+                <span {...stylex.props(s.strong)}>What to do. </span>
+                {b.todo}
               </p>
-            ))}
-            <p {...stylex.props(s.small3)}>
-              Sources, all public: {st.datasets.map((d) => `${d.name} (${d.id})`).join(", ")}; FEMA&rsquo;s National
-              Flood Hazard Layer; NOAA tide datums for the Battery; the New York City Panel on Climate Change. Built{" "}
-              {st.date}.
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section {...stylex.props(s.cols)}>
+        <div {...stylex.props(s.col)}>
+          <h2 {...stylex.props(s.label)}>How sure</h2>
+          <p {...stylex.props(s.body)}>{st.sure}</p>
+        </div>
+        <div {...stylex.props(s.col)}>
+          <h2 {...stylex.props(s.label)}>What this does not show</h2>
+          <p {...stylex.props(s.body)}>{st.notShown}</p>
+        </div>
+        <div {...stylex.props(s.col)}>
+          <h2 {...stylex.props(s.label)}>Share</h2>
+          <Share title={st.title} text={st.lede} />
+        </div>
+      </section>
+
+      <section {...stylex.props(s.split)}>
+        <div {...stylex.props(s.side)}>
+          <h2 {...stylex.props(s.label)}>Method</h2>
+        </div>
+        <div {...stylex.props(s.main8, s.stack)}>
+          {st.method.map((m) => (
+            <p key={m} {...stylex.props(s.body)}>
+              {m}
             </p>
-          </div>
-        </section>
-      </main>
-    </div>
+          ))}
+          <p {...stylex.props(s.small3)}>
+            Sources, all public: {st.datasets.map((d) => `${d.name} (${d.id})`).join(", ")}; FEMA&rsquo;s National Flood
+            Hazard Layer; NOAA tide datums for the Battery; the New York City Panel on Climate Change. Built {st.date}.
+          </p>
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -241,12 +291,13 @@ function Row({ name, sub, c }: { name: string; sub: string; c: Counts }) {
   );
 }
 
-function Surge({ h, setH }: { h: number; setH: (v: number) => void }) {
+function Surge({ h, setH, MK, lo, hi }: { h: number; setH: (v: number) => void; MK: Mark[]; lo: number; hi: number }) {
   const [playing, setPlaying] = useState(false);
+  const on = MK.find((m) => Math.abs(h - m.h) < 0.05);
   useEffect(() => {
     if (!playing) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const end = MARKS[MARKS.length - 1]!.h;
+    const end = MK[MK.length - 1]!.h;
     if (reduce) {
       setH(end);
       setPlaying(false);
@@ -264,7 +315,7 @@ function Surge({ h, setH }: { h: number; setH: (v: number) => void }) {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [playing, setH]);
+  }, [playing, setH, MK]);
   return (
     <div {...stylex.props(x.ctl)}>
       <div {...stylex.props(x.levelRow)}>
@@ -287,12 +338,12 @@ function Surge({ h, setH }: { h: number; setH: (v: number) => void }) {
         {...stylex.props(x.range)}
       />
       <div {...stylex.props(x.ticks)} aria-hidden="true">
-        {MARKS.map((m) => (
+        {MK.map((m) => (
           <i key={m.key} style={{ left: `${(m.h / TOP_FT) * 100}%` }} {...stylex.props(x.tickMark)} />
         ))}
       </div>
       <div {...stylex.props(x.marks)}>
-        {MARKS.map((m) => (
+        {MK.map((m) => (
           <button
             key={m.key}
             onClick={() => setH(m.h)}
@@ -308,13 +359,13 @@ function Surge({ h, setH }: { h: number; setH: (v: number) => void }) {
         </button>
       </div>
       <p {...stylex.props(s.small3)}>
-        {MARKS.find((m) => Math.abs(h - m.h) < 0.05)?.long ??
-          "Feet above sea level (NAVD88). Streets here stand 5 to 45 feet up."}
+        {on?.long ??
+          `Feet above sea level (NAVD88). Most ground here stands ${Math.round(lo)} to ${Math.round(hi)} feet up.`}
       </p>
-      {MARKS.find((m) => Math.abs(h - m.h) < 0.05) ? (
+      {on ? (
         <p {...stylex.props(x.odds)}>
           <span {...stylex.props(s.strong)}>How likely. </span>
-          {MARKS.find((m) => Math.abs(h - m.h) < 0.05)!.odds}
+          {on.odds}
         </p>
       ) : null}
     </div>
@@ -379,6 +430,7 @@ function Readout({ c, total, mode }: { c: Counts; total: number; mode: Mode }) {
 
 function LotCard({
   f,
+  MK,
   i,
   mode,
   h,
@@ -391,6 +443,7 @@ function LotCard({
   h: number;
   rk: number;
   onClose: () => void;
+  MK: Mark[];
 }) {
   if (i == null)
     return <p {...stylex.props(s.small3, x.hint)}>Click any building on the map to see when the water reaches it.</p>;
@@ -448,7 +501,7 @@ function LotCard({
         </div>
         <div {...stylex.props(x.dlRow)}>
           <dt {...stylex.props(x.dt)}>Odds today</dt>
-          <dd {...stylex.props(x.dd)}>{oddsToday(l)}</dd>
+          <dd {...stylex.props(x.dd)}>{oddsToday(l, MK)}</dd>
         </div>
         <div {...stylex.props(x.dlRow)}>
           <dt {...stylex.props(x.dt)}>FEMA</dt>
@@ -456,7 +509,7 @@ function LotCard({
         </div>
       </dl>
       <p {...stylex.props(s.small3)}>
-        First reached by: {firstReached(l)}.{l.est ? " Ground height estimated from its neighbors." : ""}
+        First reached by: {firstReached(l, MK)}.{l.est ? " Ground height estimated from its neighbors." : ""}
       </p>
       <a href={`/b/${l.bbl}`} {...stylex.props(x.link)}>
         Open the building
@@ -657,8 +710,8 @@ function FloodMap({
   };
   const label =
     mode === "surge"
-      ? `Map of Greenpoint with the water at ${ft(h)}: it reaches ${n0(counts.buildings)} buildings with ${n0(counts.homes)} homes.`
-      : `Map of Greenpoint in the rain scenario ${RAIN[rk]!.label}: water stands by ${n0(counts.buildings)} buildings with ${n0(counts.homes)} homes.`;
+      ? `Map of ${st.place} with the water at ${ft(h)}: it reaches ${n0(counts.buildings)} buildings with ${n0(counts.homes)} homes.`
+      : `Map of ${st.place} in the rain scenario ${RAIN[rk]!.label}: water stands by ${n0(counts.buildings)} buildings with ${n0(counts.homes)} homes.`;
   return (
     <figure {...stylex.props(s.fig)}>
       <div {...stylex.props(x.frame)}>
@@ -729,8 +782,8 @@ function FloodMap({
         <i data-ink="pick" {...stylex.props(x.hidden, x.inkPick)} />
       </div>
       <figcaption {...stylex.props(s.cap)}>
-        Each square is a building, sized by its homes. Water enters from the river and the creek and rises over the
-        ground the city measured; the map has no sea walls, so read high levels as an upper bound.
+        Each square is a building, sized by its homes. Water enters from {st.waters} and rises over the ground the city
+        measured; the map has no sea walls, so read high levels as an upper bound.
       </figcaption>
     </figure>
   );
@@ -846,6 +899,14 @@ const x = stylex.create({
   dt: { color: color.fg2 },
   dd: { marginInlineStart: 0, color: color.fg, fontWeight: t.w500, textAlign: "right" },
   check: { display: "flex", gap: "8px", alignItems: "center", fontSize: t.sm, color: color.fg2, cursor: "pointer" },
+  loading: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: { default: "560px", [media.phone]: "360px" },
+    border: `1px solid ${color.rule}`,
+    color: color.fg3,
+  },
   hint: { borderTop: `1px solid ${color.rule}`, paddingTop: "16px" },
   card: {
     display: "flex",

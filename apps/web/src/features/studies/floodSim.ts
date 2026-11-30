@@ -1,4 +1,4 @@
-// The flood simulation behind /s/greenpoint-flood: a compact grid and building list decoded once, then
+// The flood simulation behind the /s/*-flood stories: a compact grid and building list decoded once, then
 // counted at any water level or rain scenario. Pure, so it is tested and runs the same on the server.
 //
 // Water level is feet above sea level (NAVD88). Each grid cell carries the level at which water from the
@@ -35,7 +35,7 @@ export interface FloodPayload {
     e: string;
     /** No survey for this lot: its ground height is estimated from its neighbors. */
     est: string;
-    /** Block × 10,000 + lot, Brooklyn. */
+    /** The full ten-digit BBL, or block × 10,000 + lot in Brooklyn (the first build). */
     bbl: number[];
   };
   outline: number[][][];
@@ -46,6 +46,8 @@ export interface FloodPayload {
   entrances: [number, number, number, string, string][];
   /** x, y, state program code. */
   sites: [number, number, string][];
+  /** FEMA's 100-year flood level for the place, feet (the area-weighted median of its AE zones). */
+  bfe?: number;
 }
 
 export interface Lot {
@@ -115,7 +117,7 @@ export function decode(p: FloodPayload): Flood {
     fema: L.fema.charCodeAt(n) - 48,
     e: L.e[n] === "1",
     est: L.est[n] === "1",
-    bbl: `3${String(L.bbl[n]).padStart(9, "0")}`,
+    bbl: L.bbl[n]! >= 1e9 ? String(L.bbl[n]) : `3${String(L.bbl[n]).padStart(9, "0")}`,
   }));
   const fillAt = (x: number, y: number) => {
     const q = cellIndex(grid, x, y);
@@ -216,31 +218,46 @@ export function countInRain(f: Flood, k: number): Counts {
   return c;
 }
 
-/** The surge marks on the slider, feet above sea level. */
-export const MARKS = [
-  { h: 2.3, key: "tide", label: "High tide", long: "An ordinary high tide today", odds: "Happens almost every day." },
-  {
-    h: 10,
-    key: "now",
-    label: "100-year flood",
-    long: "A 1-in-100-year storm tide today (FEMA)",
-    odds: "About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy topped it in 2012.",
-  },
-  {
-    h: 12.5,
-    key: "2050",
-    label: "+ 2050s seas",
-    long: "The same storm in the 2050s, with 30 inches more sea",
-    odds: "Today this would take a storm bigger than Sandy. By the 2050s it is the 1%-a-year storm.",
-  },
-  {
-    h: 16.3,
-    key: "2100",
-    label: "+ 2100 seas",
-    long: "The same storm in 2100, with 75 inches more sea",
-    odds: "Far beyond any storm on record today. With 2100 seas it is the 1%-a-year storm.",
-  },
-] as const;
+/** Sandy's peak at the Battery in 2012, feet above sea level. */
+export const SANDY_FT = 11.3;
+
+export interface Mark {
+  h: number;
+  key: "tide" | "now" | "2050" | "2100";
+  label: string;
+  long: string;
+  odds: string;
+}
+
+/** The surge marks on the slider for a place whose FEMA 100-year flood level is bfe feet: an ordinary high
+ * tide, that storm today, and the same storm on the high-end 2050s and 2100 seas (NPCC: 30 and 75 inches). */
+export function marksFor(bfe = 10): Mark[] {
+  const h2050 = Math.round((bfe + 2.5) * 10) / 10;
+  return [
+    { h: 2.3, key: "tide", label: "High tide", long: "An ordinary high tide today", odds: "Happens almost every day." },
+    {
+      h: bfe,
+      key: "now",
+      label: "100-year flood",
+      long: "A 1-in-100-year storm tide today (FEMA)",
+      odds: `About a 1% chance in any year: roughly 1 in 4 over 30 years. Sandy ${bfe < SANDY_FT ? "topped" : "came close to"} it in 2012.`,
+    },
+    {
+      h: h2050,
+      key: "2050",
+      label: "+ 2050s seas",
+      long: "The same storm in the 2050s, with 30 inches more sea",
+      odds: `Today this would take a storm ${h2050 > SANDY_FT + 0.5 ? "bigger than" : "about the size of"} Sandy. By the 2050s it is the 1%-a-year storm.`,
+    },
+    {
+      h: Math.round((bfe + 6.3) * 10) / 10,
+      key: "2100",
+      label: "+ 2100 seas",
+      long: "The same storm in 2100, with 75 inches more sea",
+      odds: "Far beyond any storm on record today. With 2100 seas it is the 1%-a-year storm.",
+    },
+  ];
+}
 
 export const RAIN = [
   { key: "moderate_now", label: "2.13 in an hour, today", short: "Heavy downpour" },
@@ -249,15 +266,30 @@ export const RAIN = [
 ] as const;
 
 /** In words, how likely the water is to reach a building today, for its card. */
-export function oddsToday(l: Lot): string {
-  if (l.door <= MARKS[0].h) return "Wet at an ordinary high tide";
-  if (l.door <= MARKS[1].h) return "At least 1% a year, about 1 in 4 over 30 years";
-  if (l.door <= 11.3) return "Under 1% a year; a Sandy-sized storm would reach it";
+export function oddsToday(l: Lot, marks: Mark[] = marksFor()): string {
+  if (l.door <= marks[0]!.h) return "Wet at an ordinary high tide";
+  if (l.door <= marks[1]!.h) return "At least 1% a year, about 1 in 4 over 30 years";
+  if (l.door <= SANDY_FT) return "Under 1% a year; a Sandy-sized storm would reach it";
   return "Well under 1% a year today; rising with the sea";
 }
 
 /** In words, when the water first reaches a building, for its card. */
-export function firstReached(l: Lot): string {
-  const m = MARKS.find((m) => l.door <= m.h);
+export function firstReached(l: Lot, marks: Mark[] = marksFor()): string {
+  const m = marks.find((m) => l.door <= m.h);
   return m ? m.long : "Not even the 2100 storm reaches it";
+}
+
+/** Combined sewer overflow pipes within about 250 m of the place's buildings. */
+export function nearbyCso(f: Flood, within = 250): number {
+  const r2 = within * within;
+  return f.outfalls.filter((o) => o.kind === "CSO" && f.lots.some((l) => (l.x - o.x) ** 2 + (l.y - o.y) ** 2 <= r2))
+    .length;
+}
+
+/** The range of ground heights across the place, 5th to 95th percentile, feet. */
+export function groundRange(f: Flood): [number, number] {
+  const g = Array.from(f.grid.ground).sort((a, b) => a - b);
+  if (!g.length) return [0, 0];
+  const at = (p: number) => g[Math.min(g.length - 1, Math.floor(p * g.length))]!;
+  return [at(0.05), at(0.95)];
 }

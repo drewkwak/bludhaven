@@ -27,6 +27,27 @@ export const STUDY_CARDS: StudyCard[] = [
     nta: ["BK0101"],
     zip: ["11222"],
   },
+  {
+    slug: "red-hook-flood",
+    title: "When the water comes: Red Hook and Gowanus",
+    line: "A flood simulation over every building in Red Hook, Gowanus, Carroll Gardens and Cobble Hill, checked against Sandy: drag the storm tide up or switch to rain.",
+    nta: ["BK0601"],
+    zip: ["11231"],
+  },
+  {
+    slug: "long-island-city-flood",
+    title: "When the water comes: Long Island City",
+    line: "A flood simulation over every building in Long Island City and Hunters Point, checked against Sandy: drag the storm tide up or switch to rain.",
+    nta: ["QN0201"],
+    zip: ["11101", "11109"],
+  },
+  {
+    slug: "rockaways-flood",
+    title: "When the water comes: the Rockaways",
+    line: "A flood simulation over every building on the peninsula and in Broad Channel, checked against Sandy: drag the storm tide up or switch to rain.",
+    nta: ["QN1401", "QN1402", "QN1403"],
+    zip: ["11691", "11692", "11693", "11694", "11697"],
+  },
 ];
 
 export const studyHref = (slug: string) => `/s/${slug}`;
