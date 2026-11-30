@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { assertExpected, outOfRange } from "../src/quality/expect";
+import { assertExpected, driftAccepted, headlineDrift, outOfRange } from "../src/quality/expect";
 import { STATUS_EXPECT } from "../src/sets/lotstatus";
 import { LOTFACT_EXPECT } from "../src/sets/lotfacts";
 
@@ -51,4 +51,18 @@ test("a set's path follows its content", async () => {
   const a = contentHash(["2024-07-03"], [["100972", { "1009720001": [null] }]]);
   expect(contentHash(["2024-07-03"], [["100972", { "1009720001": [null] }]])).toBe(a);
   expect(contentHash(["2024-07-03"], [["100972", { "1009720001": [[0, 1, 0, 0]] }]])).not.toBe(a);
+});
+
+test("a headline count that halves or doubles since the last build is drift; small counts, shares within 0.15 and yearly resets are not", () => {
+  expect(headlineDrift({ lots: 860_000, sheds_up: 5_704, tiny: 20, matchedShare: 0.97, lots_this_year: 90_000 }, { lots: 861_000, sheds_up: 14_692, tiny: 60, matchedShare: 0.9, lots_this_year: 300 })).toEqual(["sheds_up: 5,704 -> 14,692"]);
+  expect(headlineDrift({ lots: 860_000, matchedShare: 0.97 }, { lots: 400_000, matchedShare: 0.6 })).toEqual(["lots: 860,000 -> 400,000", "matchedShare: 0.97 -> 0.6"]);
+  expect(headlineDrift({ storm_any: 30_747 }, {})).toEqual(["storm_any: was 30,747, now missing"]);
+  expect(headlineDrift(undefined, { lots: 1 })).toEqual([]);
+});
+
+test("drift is accepted only for the named datasets, or all with *", () => {
+  expect(driftAccepted("311x", "lotstatus, 311x")).toBe(true);
+  expect(driftAccepted("311x", "lotstatus")).toBe(false);
+  expect(driftAccepted("311x", "*")).toBe(true);
+  expect(driftAccepted("311x", "")).toBe(false);
 });

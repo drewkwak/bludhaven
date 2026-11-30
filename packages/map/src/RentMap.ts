@@ -53,6 +53,24 @@ export interface HexLayer {
   width: number;
 }
 
+/** One dot per place where the measure happened (ADR 0031), `v` the count there. */
+export interface DotsLayer {
+  fc: { type: "FeatureCollection"; features: { type: "Feature"; id: number; properties: { v: number }; geometry: { type: "Point"; coordinates: [number, number] } }[] };
+}
+
+/**
+ * Several measures on one map (stacked searches): the first colors its tracts, the second is a dot
+ * at each tract's center sized by its rate, the third outlines the tracts in its top third. Each
+ * carries its own color so the legend's numbered swatches match.
+ */
+export interface StackLayer {
+  /** The tile source the tracts come from ("tract-2020"). */
+  source: string;
+  fill?: { colors: Record<string, string> };
+  dots?: { color: string; points: [lon: number, lat: number, rate: number, id: string][] };
+  outline?: { color: string; ids: string[] };
+}
+
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
@@ -123,6 +141,11 @@ export class RentMap {
   private fade = false;
   private bi = false;
   private hexOn = false;
+  private dotsOn = false;
+  /** A mark (hex cells or dots) carries the measure; the areas under it are land. */
+  private get overAreas() {
+    return this.hexOn || this.dotsOn;
+  }
   private hexTop = 1;
   private keyboard = false;
   private booted = false;
@@ -307,6 +330,7 @@ export class RentMap {
   }
 
   private neutral = false;
+  private stackOn = false;
 
   /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
   setNeutral(on: boolean) {
@@ -320,9 +344,9 @@ export class RentMap {
   }
 
   private colorExpr() {
-    if (this.neutral) return P.neutral;
+    if (this.neutral || this.stackOn) return P.neutral;
     // Hex bins carry the measure; the areas under them become land, still there to hover and click.
-    if (this.hexOn) return P.land;
+    if (this.overAreas) return P.land;
     const ramp = this.dimmed ? this.ramp.map(grey) : this.ramp;
     const neutral = this.dimmed ? grey(P.neutral) : P.neutral;
     let expr: unknown[] = ["match", ["coalesce", ["feature-state", "k"], -1]];
@@ -379,9 +403,9 @@ export class RentMap {
         if (id) m.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
         this.hovered = id;
       }
-      const cell = this.hexOn ? m.queryRenderedFeatures(e.point, { layers: ["hx"] })[0] : undefined;
+      const cell = this.overAreas ? m.queryRenderedFeatures(e.point, { layers: [this.hexOn ? "hx" : "dt"] })[0] : undefined;
       if (dev) this.o.onHover?.({ id: `nycha:${String(dev.properties.geo_id)}`, name: String(dev.properties.name ?? ""), x: e.point.x, y: e.point.y });
-      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.hexOn ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
+      else this.o.onHover?.(id ? { id, name: String(f!.properties.name ?? ""), x: e.point.x, y: e.point.y, ...(this.overAreas ? { cell: cell ? Number(cell.properties.v) : 0 } : {}) } : null);
       const c = e.lngLat;
       const mm = m.getCenter();
       this.o.onMove?.({ zoom: m.getZoom(), lat: mm.lat, lon: mm.lng, bearing: m.getBearing(), pitch: m.getPitch(), cursor: [c.lng, c.lat] });
@@ -621,18 +645,102 @@ export class RentMap {
       else m.setPaintProperty("hx", "fill-extrusion-color", color as maplibregl.ExpressionSpecification);
       m.setLayoutProperty("hx", "visibility", "visible");
     } else if (m.getLayer("hx")) m.setLayoutProperty("hx", "visibility", "none");
-    if (was !== on) {
-      m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
-      for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", on || this.relief || this.neutral ? "none" : "visible");
-      const prev = this.states;
-      this.states = new Map();
-      this.setStates(prev);
-      if (this.selected) this.setSelected(this.selected);
+    if (was !== on) this.areasUnder();
+  }
+
+  /** Repaint the areas after a mark over them came or went. */
+  private areasUnder() {
+    const m = this.map;
+    m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", this.overAreas || this.relief || this.neutral ? "none" : "visible");
+    const prev = this.states;
+    this.states = new Map();
+    this.setStates(prev);
+    if (this.selected) this.setSelected(this.selected);
+  }
+
+  /**
+   * Dots where things happened (ADR 0031): one solid dot per place in the count ramp's brightest
+   * color with a dark rim, so neighbors stay apart; a place with more grows by the square root,
+   * capped, and every dot grows as the map zooms in. The areas below turn to land and keep their
+   * hover and click. null puts the areas back.
+   */
+  setDots(d: DotsLayer | null) {
+    const on = !!d;
+    if (!this.booted) {
+      this.dotsOn = on;
+      return;
     }
+    const m = this.map;
+    const was = this.dotsOn;
+    this.dotsOn = on;
+    if (d) {
+      const src = m.getSource("dots") as maplibregl.GeoJSONSource | undefined;
+      if (src) void src.setData(d.fc as unknown as GeoJSONData);
+      else m.addSource("dots", { type: "geojson", data: d.fc as unknown as GeoJSONData });
+      const grow = ["min", ["sqrt", ["get", "v"]], 4];
+      if (!m.getLayer("dt"))
+        m.addLayer({ id: "dt", type: "circle", source: "dots",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, ["*", grow, 1.6], 12, ["*", grow, 3], 16, ["*", grow, 6]] as unknown as maplibregl.ExpressionSpecification,
+            "circle-color": hexRamp().at(-1)!,
+            "circle-opacity": 0.92,
+            "circle-stroke-color": P.land,
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 14, 1.5] as maplibregl.ExpressionSpecification,
+            "circle-radius-transition": { duration: 0 },
+          } }, m.getLayer("hov") ? "hov" : undefined);
+      m.setLayoutProperty("dt", "visibility", "visible");
+    } else if (m.getLayer("dt")) m.setLayoutProperty("dt", "visibility", "none");
+    if (was !== on) this.areasUnder();
   }
 
   private hexHeight(): maplibregl.ExpressionSpecification | number {
     return this.relief ? ["*", ["min", ["/", ["get", "v"], this.hexTop], 1.1], 1500] : 0;
+  }
+
+  /**
+   * Stacked measures (StackLayer). The areas underneath go neutral while it's up; null takes the
+   * stack away and gives the areas back their own colors.
+   */
+  setStack(st: StackLayer | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    if (!st && !this.stackOn) return;
+    for (const l of ["sk-fill", "sk-line-under", "sk-line", "sk-dot"]) if (m.getLayer(l)) m.removeLayer(l);
+    if (m.getSource("sk-dots")) m.removeSource("sk-dots");
+    this.stackOn = !!st;
+    m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", st || this.neutral || this.relief ? "none" : "visible");
+    if (!st) return;
+    const below = m.getLayer("hov") ? "hov" : undefined;
+    const fillIds = Object.keys(st.fill?.colors ?? {});
+    if (st.fill && fillIds.length) {
+      const color = ["match", ["get", "geo_id"], ...Object.entries(st.fill.colors).flat(), P.neutral];
+      m.addLayer({ id: "sk-fill", type: "fill", source: st.source, "source-layer": "geo",
+        filter: ["in", ["get", "geo_id"], ["literal", fillIds]] as maplibregl.FilterSpecification,
+        paint: { "fill-color": color as unknown as maplibregl.ExpressionSpecification, "fill-opacity": 0.92 } }, below);
+    }
+    if (st.outline?.ids.length) {
+      const filter = ["in", ["get", "geo_id"], ["literal", st.outline.ids]] as maplibregl.FilterSpecification;
+      m.addLayer({ id: "sk-line-under", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": P.water, "line-width": 5, "line-opacity": 0.85 } });
+      m.addLayer({ id: "sk-line", type: "line", source: st.source, "source-layer": "geo", filter,
+        paint: { "line-color": st.outline.color, "line-width": 2.5 } });
+    }
+    if (st.dots?.points.length) {
+      const max = Math.max(...st.dots.points.map((p) => p[2]), 0) || 1;
+      m.addSource("sk-dots", { type: "geojson", data: {
+        type: "FeatureCollection",
+        features: st.dots.points.filter((p) => p[2] > 0).map(([x, y, v, id]) => ({ type: "Feature", properties: { v: v / max, id }, geometry: { type: "Point", coordinates: [x, y] } })),
+      } });
+      // Area by rate: the place's highest is about 14 px across at z13.
+      m.addLayer({ id: "sk-dot", type: "circle", source: "sk-dots",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["sqrt", ["get", "v"]], 4], 13, ["*", ["sqrt", ["get", "v"]], 7], 16, ["*", ["sqrt", ["get", "v"]], 14]] as unknown as maplibregl.ExpressionSpecification,
+          "circle-color": st.dots.color, "circle-opacity": 0.95,
+          "circle-stroke-color": P.water, "circle-stroke-width": 1.5,
+        } });
+    }
   }
 
   /**
@@ -794,7 +902,7 @@ export class RentMap {
     for (const [id, st] of next) {
       const prev = this.states.get(id);
       if (prev && prev.k === st.k && prev.wm === st.wm && prev.tc === st.tc && prev.h === st.h && prev.f === st.f && prev.b === st.b) continue;
-      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.hexOn ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
+      m.setFeatureState({ source, sourceLayer: "geo", id }, { k: st.k, wm: !!st.wm, tc: !!st.tc, nd: st.k === -1, f: st.f ?? 0, b: st.b ?? -1, h: this.relief && !this.overAreas ? (st.h ?? 0) + (id === this.selected ? 320 : 0) : 0 });
     }
     for (const id of this.states.keys()) if (!next.has(id)) m.setFeatureState({ source, sourceLayer: "geo", id }, { k: -1, wm: false, tc: false, nd: true, b: -1, h: 0 });
     this.states = next;
@@ -812,7 +920,7 @@ export class RentMap {
   }
 
   private heightOf(id: string, sel: boolean) {
-    return this.relief && !this.hexOn ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
+    return this.relief && !this.overAreas ? (this.states.get(id)?.h ?? 0) + (sel ? 320 : 0) : 0;
   }
 
   private applyReliefVisibility() {

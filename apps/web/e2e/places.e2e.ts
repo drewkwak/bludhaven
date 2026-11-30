@@ -192,3 +192,24 @@ test("a ZIP page has the command line too", async ({ page }) => {
   await open(page, "/z/11216");
   await expect(page.getByRole("searchbox", { name: /^Ask about ZIP 11216/ })).toBeVisible();
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("the sun view comes to the top with the floors under it, and its callouts sit clear of the key", async ({ page }) => {
+    const errors = await open(page, "/b/1009720001");
+    await page.getByRole("region", { name: "Sunlight" }).getByRole("button", { name: "See what it would take" }).click();
+    const stage = page.locator("#stage");
+    await expect.poll(async () => (await stage.boundingBox())!.y).toBeLessThan(120);
+    await expect(page.getByRole("img", { name: /^Floor 1: / })).toBeInViewport();
+    // A phone keeps the building, the sun now and the planned building's callout, with no leader lines.
+    const plan = page.getByRole("button", { name: /^Planned: 16 stories/ });
+    await expect(plan).toBeVisible();
+    const key = (await page.getByText("Wall in direct sun").boundingBox())!;
+    const b = (await plan.boundingBox())!;
+    expect(b.y + b.height).toBeLessThan(key.y);
+    // A tap opens its card across the stage.
+    await plan.tap();
+    await expect(page.getByRole("region", { name: "Planned building" })).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+});

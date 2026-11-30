@@ -6,9 +6,10 @@ import { sunWork } from "./sunwork";
 import type { Palette } from "./draw";
 import type { FootCell } from "@bludhaven/schema/footprints";
 
+/** With no canvas, the worker only works out the page's sunlight brief, apart from the drawing (QA-147). */
 export type Init = {
   t: "init";
-  canvas: OffscreenCanvas;
+  canvas?: OffscreenCanvas;
   cells: FootCell[];
   pal: Palette;
   w: number;
@@ -70,6 +71,7 @@ self.onmessage = (e: MessageEvent<Init | In | SunMsg | BriefMsg>) => {
     return;
   }
   work = sunWork(scene, m.cells, m.lot);
+  if (!m.canvas) return;
   const raf =
     typeof self.requestAnimationFrame === "function"
       ? (f: (t: number) => void) => self.requestAnimationFrame(f)

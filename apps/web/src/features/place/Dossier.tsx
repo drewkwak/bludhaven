@@ -7,8 +7,6 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { boroughOfGeoid, count, moeUsd, parseSel, pct, span, usd, type CubeEntry, type SelKind, type ViewSearch } from "@bludhaven/schema";
-import { CompareDossier } from "./Compare";
-import { Breakdown } from "./Breakdown";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { EventFrame } from "../../lib/eventFrame";
 import type { Boot } from "../../lib/boot";
@@ -23,8 +21,15 @@ import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { People } from "./People";
 import { acsRentCap } from "./pumsRent";
-import { FocusDossier, type Linked } from "./Focus";
-import { DevDossier, SetMeasure, SetOnly } from "./SetDossier";
+import type { Linked } from "./Focus";
+// Each of these shows only for one kind of answer (a comparison, a focus, a set, the breakdown tab),
+// so they load when one is asked for, not with the home page (G15).
+const CompareDossier = lazy(() => import("./Compare").then((m) => ({ default: m.CompareDossier })));
+const Breakdown = lazy(() => import("./Breakdown").then((m) => ({ default: m.Breakdown })));
+const FocusDossier = lazy(() => import("./Focus").then((m) => ({ default: m.FocusDossier })));
+const DevDossier = lazy(() => import("./SetDossier").then((m) => ({ default: m.DevDossier })));
+const SetMeasure = lazy(() => import("./SetDossier").then((m) => ({ default: m.SetMeasure })));
+const SetOnly = lazy(() => import("./SetDossier").then((m) => ({ default: m.SetOnly })));
 import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
@@ -62,7 +67,7 @@ export function Dossier(p: DossierProps) {
           </button>
         ))}
       </div>
-      {tab === "breakdown" ? <Breakdown boot={p.boot} ev={ev!} inside={ev!.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /> : <DossierBody {...p} />}
+      {tab === "breakdown" ? <Suspense fallback={null}><Breakdown boot={p.boot} ev={ev!} inside={ev!.level === "tract" ? p.inside : undefined} place={place} search={p.search} nav={p.nav} /></Suspense> : <DossierBody {...p} />}
     </>
   );
 }
@@ -81,15 +86,15 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   finding?: boolean;
 }) {
   const compared = search.sel.map(parseSel).filter((x): x is { kind: SelKind; id: string } => !!x && x.kind !== "nycha");
-  if (compared.length >= 2) return <CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} />;
-  if (sel?.kind === "nycha" && setFile && fr && places) return <DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} />;
+  if (compared.length >= 2) return <Suspense fallback={null}><CompareDossier boot={boot} r={r} fr={fr} places={places} ids={compared} nav={nav} /></Suspense>;
+  if (sel?.kind === "nycha" && setFile && fr && places) return <Suspense fallback={null}><DevDossier id={sel.id} set={setFile} fr={fr} places={places} r={r} onSelect={onSelect} /></Suspense>;
   // A NYCHA set; a measure of another dataset around it falls through to that dataset's dossier.
   const nycha = activeMeasure(search.steps);
   if (search.steps.some((x) => x.kind === "set") && !sel && !focus && nycha.measure?.measure !== "layer") {
     if (!setFile || !fr || !places) return <Skeleton kind="Set" id="" />;
     const { measure } = nycha;
-    if (measure) return <SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} />;
-    return <SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} />;
+    if (measure) return <Suspense fallback={null}><SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} /></Suspense>;
+    return <Suspense fallback={null}><SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} /></Suspense>;
   }
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
   // A dataset on the map leads the selected place's panel, at the place's own level.
@@ -97,7 +102,7 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ boot, r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where={focus.name}><FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></RentBelow></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where={focus.name}><Suspense fallback={null}><FocusDossier rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
   return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} /> : null}{withFrame && !eventFrame && places ? <EventLead ev={withFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
 }

@@ -107,6 +107,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, DEP's water service line material, J-51 and 421-a tax breaks on DOF's latest roll (both require rent stabilization for rentals while they run; condo units fold into their building's billing lot), and the 2015 street tree census's trees for the lot. A shed is up while DOB shows a shed permit issued and not yet expired. Names of people are never included.",
   },
+  lotdeeds: {
+    id: "lotdeeds", name: "Sales and mortgages since 2003", source: "NYC Department of Finance, ACRIS",
+    sourceUrl: "https://data.cityofnewyork.us/d/bnx9-e6tj", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "For each tax lot, the deeds (with price) and the mortgages and mortgage agreements (with amount) recorded in ACRIS since 2003, newest first. A deed that covers several lots has one price for all of them, and each lot says how many shared it. A deed of $1,000 or less is a transfer without a real price. Condo unit deeds fold into their building's billing lot as a count and a two-year median price. Only ACRIS's master and lot tables are read: no party is named.",
+  },
   businesses: {
     id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
     sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",
