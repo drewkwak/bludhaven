@@ -74,7 +74,7 @@ function useMeasures(boot: Boot, places: Places | undefined, focusId: string | u
   ]).data;
   const series = data?.map((m, i) => (m ? { m, i } : null)).filter((x): x is { m: MeasureSeries; i: number } => !!x);
   const name = focus?.name.replace(/\s*\(.*\)$/, "") ?? "this place";
-  return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: !data };
+  return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: focusId ? !places || (!!focus && !data) : false };
 }
 
 /** Classes within the place: zero is the floor; the rest split into even shares of the tracts with some. */
@@ -326,7 +326,7 @@ export function MeasureStage({
     <div {...stylex.props(s.stage)} aria-label={`${refs.length} measures in ${v.name}`}>
       {v.loading || !v.shapes ? (
         <p {...stylex.props(s.dim)}>
-          {v.loading ? "Reading each measure's tracts…" : v.focus ? "Drawing the tracts…" : "Pick a place first."}
+          {v.loading ? "Reading each measure's tracts…" : v.focus ? "Drawing the tracts…" : "Pick a place to line these up in: type a neighborhood above."}
         </p>
       ) : (
         <div {...stylex.props(s.maps, (v.series?.length ?? 0) >= 4 && s.maps4)}>
@@ -447,7 +447,9 @@ export function MeasurePanel({
       headline={
         // What was asked first: how the place does on each measure against the city (QA-169). Whether
         // they turn up in the same tracts comes below, under its own heading.
-        !v.series
+        !v.focus && !v.loading
+          ? "Pick a place to line these up in: type a neighborhood above."
+          : !v.series
           ? `Lining up ${refs.length} measures in ${v.name}…`
           : v.series.length
             ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`

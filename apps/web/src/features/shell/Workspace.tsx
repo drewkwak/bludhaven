@@ -513,8 +513,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // Until the frame loads, both rent keys hold their line (unseen), so the timeline under the
   // legend does not jump when they appear (CLS).
   const pending = !fr;
-  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
-  if (!neutralView && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
+  if (!neutralView && !several && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
+  if (!neutralView && !several && !camOnly && !liveOnly && !aspOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
 
   const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);

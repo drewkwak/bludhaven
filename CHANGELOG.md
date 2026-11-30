@@ -15,6 +15,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The map key gives each measure's unit (per 1,000 homes or residents).
 - The Where and When chips are gone from the side-by-side view. The place and years are in the panel,
   and the second row was cut off under the header.
+## 2026-11-30 13:30 — Side-by-side measures: Escape, Back, bedbugs and the key
+
+- Escape closes the add-a-measure list and keeps the place. Escape away from a place with measures
+  side by side goes back to the city map, not a half-drawn view. A side-by-side link with no place
+  asks you to pick one.
+- The browser's Back no longer adds a step to your case when it returns to a view already in it.
+- Asking about bedbugs maps the units reported with bedbugs, labeled that way, instead of the yearly
+  filings (most of which say "none").
+- With measures side by side, the rent-only map keys are hidden.
 
 ## 2026-11-30 13:20 — A place named mid-question is the place asked about
 
