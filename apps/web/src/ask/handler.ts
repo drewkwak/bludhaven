@@ -186,7 +186,7 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const fallback = (message: string, route: AskAnswer["how"]["route"] = "fallback"): AskAnswer => {
     const followups = suggestions(cat, q);
     // Never a promise of a list that isn't there (QA-182): with no dataset named, a plain next step.
-    const said = followups.length ? message : message.replace(/\s*Here are the datasets that match your words\.?$/, " Type a neighborhood, like \"Astoria\", or two to compare, like \"Astoria vs Harlem\".");
+    const said = followups.length ? message : message.replace(/\s*(?:Here are the datasets that match your words\.?|Matching datasets:)$/, " Type a neighborhood, like \"Astoria\", or two to compare, like \"Astoria vs Harlem\".");
     return { search: {}, headline: "", assumptions: [], followups, message: said, how: { route, models: [], cost: 0, ms: Date.now() - t0 } };
   };
   if (!e.AI || !ledger) return { answer: fallback("Ask isn't set up on this server. Try a neighborhood, a dataset or a year."), why: "off" };

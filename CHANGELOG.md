@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:20 — A place named mid-question is the place asked about
+
+- "Meeting a friend at Grand Central tonight, is there a public bathroom nearby?" reads Grand Central as the place instead of asking "which neighborhood?" (QA-275).
+- A limit card no longer ends on "Matching datasets:" with nothing listed, and doesn't show the shared pool's count beside a personal limit.
+
 ## 2026-11-30 13:20 — Bedbug counts by tract are exact again
 
 - One building that reports hundreds of thousands of units with bedbugs made every tract's count
