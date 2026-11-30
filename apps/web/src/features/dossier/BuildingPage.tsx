@@ -657,9 +657,18 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
           sub: [stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} in ${stab.peak.year}` : `${stab.last.year} tax bill`,
             lot.u && stab.last.units > lot.u ? `the bill lists ${count(stab.last.units)}` : null].filter(Boolean).join("; ") }
       : { q: "Rent-stabilized?", a: "None on tax bills", dim: true, sub: `${meta.rentstab.first} to ${meta.rentstab.last}` });
-  if (salesLoaded) {
-    const priced = sold.filter((x) => x.usd != null);
-    const last = priced[0], prev = priced[1];
+  const priced = sold.filter((x) => x.usd != null);
+  const last = priced[0], prev = priced[1];
+  // The city's deed records (ACRIS) and the timeline say the same, unless a newer full-price sale is on DOF's list (QA-189).
+  const deed = v.lastDeed;
+  const dofNewer = last && deed && !partialSale(last.usd, lot.u) && last.m > monthIndex(Number(deed.d.slice(0, 4)), Number(deed.d.slice(5, 7)));
+  if (deed && !dofNewer) {
+    const m = monthIndex(Number(deed.d.slice(0, 4)), Number(deed.d.slice(5, 7)));
+    const whole = deed.lots === 1 && !deed.part;
+    out.push({ q: "Last deed", a: `${usdShort(deed.usd)} · ${monthShort(m)}`,
+      sub: [deed.part ? "for part of the property" : null, deed.lots > 1 ? `together with ${count(deed.lots - 1)} other ${deed.lots === 2 ? "property" : "properties"}` : null,
+        whole && lot.u && lot.u > 1 ? `${usdShort(deed.usd / lot.u)} a home` : null].filter(Boolean).join("; ") || "From the city's property records" });
+  } else if (salesLoaded) {
     out.push(last
       ? partialSale(last.usd, lot.u) ? { q: "Last deed", a: `${usdShort(last.usd!)} · ${monthShort(last.m)}`, dim: true,
           sub: "Far too low for the whole building: likely a partial share or a transfer between related companies" }
@@ -694,8 +703,9 @@ function StillOpen({ o, total }: { o: NonNullable<BuildingView["openViol"]>; tot
   );
 }
 
-/** $3.85M, $610k, $9,500. */
+/** $4.11B, $3.85M, $610k, $9,500. */
 function usdShort(v: number) {
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
   if (v >= 1e6) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
   if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
   return usd(v);
