@@ -11,7 +11,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
 import { lazy, Suspense, useId } from "react";
 import { useMoney } from "../money/useMoney";
-import { MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
+import { helpOn, LEGACY_RESTROOMS, MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
 
 // The sponsor line and "Chip in" (ADR 0030): loaded only when one is switched on.
 const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default: m.SponsorFoot })));
@@ -23,7 +23,7 @@ const OVERLAY_INFO: Record<MapOverlay, { name: string; sub: string }> = {
   subwaymap: { name: "Subway map", sub: "Lines, stations and next trains" },
   trafficcams: { name: "Live traffic cameras", sub: "NYC DOT stills, every 2 seconds" },
   asp: { name: "Parking: street cleaning", sub: "Can I park here now, curb by curb" },
-  restrooms: { name: "Public restrooms", sub: "City list · open now, hours, access" },
+  help: { name: "Free help", sub: "Food, health, shelter, benefits, Wi-Fi, restrooms" },
 };
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
@@ -62,7 +62,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
 
 function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   const details = useDetails();
-  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && !(MAP_OVERLAYS as readonly string[]).includes(id) && LAYER_INFO[id]);
+  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && !(MAP_OVERLAYS as readonly string[]).includes(id) && id !== LEGACY_RESTROOMS && LAYER_INFO[id]);
   const toggle = (id: LayerId) => {
     const on = search.layers.includes(id);
     // One colored layer plus one overlay at a time keeps the map readable.
@@ -72,8 +72,8 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
   return (
     <div>
       <div {...stylex.props(s.grp)}>On the map</div>
-      {MAP_OVERLAYS.filter((id) => (id !== "asp" && id !== "restrooms") || live.includes(id)).map((id) => (
-        <LayerRow key={id} id={id} on={search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
+      {MAP_OVERLAYS.filter((id) => id === "help" ? live.includes("help") || live.includes("restrooms") : id !== "asp" || live.includes(id)).map((id) => (
+        <LayerRow key={id} id={id} on={id === "help" ? helpOn(search.layers) : search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
       ))}
       <div {...stylex.props(s.grp)}>Lens</div>
       <div {...stylex.props(s.tabs)} role="group" aria-label="Lens">

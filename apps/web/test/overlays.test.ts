@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { withOverlay } from "../src/lib/overlays";
+import { helpOn, withOverlay } from "../src/lib/overlays";
 
 describe("withOverlay", () => {
   test("several overlays stay on together", () => {
@@ -37,5 +37,12 @@ describe("withOverlay", () => {
     const v = withOverlay({ layers: ["rent", "subwaymap", "boro"] }, "trafficcams");
     expect(v.layers).toEqual(["subwaymap", "trafficcams", "boro"]);
     expect(v.steps).toEqual([]);
+  });
+
+  test("Help takes the stage over plain rent, and turns off links that say restrooms", () => {
+    expect(withOverlay({ layers: ["rent", "boro"] }, "help").layers).toEqual(["help", "boro"]);
+    expect(withOverlay({ layers: ["restrooms", "boro"] }, "help").layers).toEqual(["rent", "boro"]);
+    expect(helpOn(["restrooms", "boro"])).toBe(true);
+    expect(helpOn(["rent", "boro"])).toBe(false);
   });
 });

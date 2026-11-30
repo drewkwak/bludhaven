@@ -1,0 +1,85 @@
+import { expect, test } from "bun:test";
+import { HELP_FLAG } from "@bludhaven/schema/help";
+import { dropIn, phoneOf, scheduleOf, SOURCES, tidyName, toSet } from "../src/sets/help";
+
+const src = (id: string) => SOURCES.find((s) => s.id === id)!;
+
+test("HRA offices: hours from the comments, the first phone before the fax", () => {
+  const p = src("9d9t-bmk7").row({
+    name: "HRA Benefits Access Center Crotona",
+    address: "1910 Monterey Avenue",
+    hours: "Monday-Friday 8:30am to 5:00pm",
+    phone: "Phone: 929-252-7310 | 929-252-7311 Fax: 917-639-2474",
+    lat: "40.846932",
+    lon: "-73.895099",
+  })!;
+  expect(p.kind).toBe("benefits");
+  expect(p.phone).toBe("929-252-7310");
+  expect(p.schedules?.[0]?.week?.[1]).toEqual([[510, 1020]]);
+  expect(p.schedules?.[0]?.week?.[0]).toEqual([]);
+});
+
+test("a row outside the city or without a name is dropped", () => {
+  expect(src("tc6u-8rnp").row({ name: "X", lat: "0", lon: "0" })).toBeNull();
+  expect(src("tc6u-8rnp").row({ name: "", lat: "40.8", lon: "-73.9" })).toBeNull();
+});
+
+test("drop-in centers: around the clock, or daytime and around the clock in winter", () => {
+  const always = dropIn({
+    name: "9th Street Drop-In",
+    hours: "Open 24 hours a day, seven days a week.",
+    lat: "40.7646",
+    lon: "-73.9886",
+  })!;
+  expect(always.flags & HELP_FLAG.always).toBeTruthy();
+  const day = dropIn({
+    name: "Olivieri",
+    hours: "Open from 7:30 a.m.-8:30 p.m. This program remain open 24 hours during winter months",
+    lat: "40.7491",
+    lon: "-73.994",
+  })!;
+  expect(day.flags & HELP_FLAG.always).toBe(0);
+  expect(day.flags & HELP_FLAG.winter24).toBeTruthy();
+  expect(day.schedules?.[0]?.week?.[3]).toEqual([[450, 1230]]);
+});
+
+test("libraries and LinkNYC are Wi-Fi; kiosks are small and always on", () => {
+  const k = src("s4kf-3yrf").row({
+    address: "52-19 QUEENS BOULEVARD",
+    status: "Live",
+    lat: "40.742636",
+    lon: "-73.912044",
+  })!;
+  expect(k.kind).toBe("wifi");
+  expect(k.name).toBe("LinkNYC, 52-19 Queens Boulevard");
+  expect(k.flags & HELP_FLAG.small && k.flags & HELP_FLAG.always).toBeTruthy();
+  expect(src("ji82-xba5").row({ name: "FORT WASHINGTON LIBRARY", lat: "40.84", lon: "-73.94" })!.name).toBe(
+    "Fort Washington Library",
+  );
+});
+
+test("helpers", () => {
+  expect(phoneOf("(718) 665-4300")).toBe("718-665-4300");
+  expect(phoneOf("")).toBeNull();
+  expect(scheduleOf("Call for hours")).toBeNull();
+  expect(tidyName("Crotona SNAP Center")).toBe("Crotona SNAP Center");
+});
+
+test("the set indexes kinds, subs and sources, sorted by kind then name", () => {
+  const a = src("bmxf-3rd4").row({ name: "B Drop-In", hours: "Open 24 hours", lat: "40.7", lon: "-73.9" })!;
+  const b = src("tc6u-8rnp").row({ name: "A SNAP", hours: "Monday-Friday 9am-5pm", lat: "40.8", lon: "-73.9" })!;
+  const set = toSet(
+    [
+      { src: 1, p: a },
+      { src: 0, p: b },
+    ],
+    [
+      { id: "x", agency: "X", name: "X", url: "u", as_of: "2026-11-30" },
+      { id: "y", agency: "Y", name: "Y", url: "u", as_of: "2026-11-30" },
+    ],
+  );
+  expect(set.rows.map((r) => r[4])).toEqual(["B Drop-In", "A SNAP"]); // shelter before benefits
+  expect(set.subs).toEqual(["Drop-in center", "SNAP center"]);
+  expect(set.rows[1]![3]).toBe(1);
+  expect(set.rows[0]![12]).toBe(1);
+});

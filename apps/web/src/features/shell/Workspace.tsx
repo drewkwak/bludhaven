@@ -61,7 +61,8 @@ import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const LiveList = lazy(() => import("../traffic/LiveList"));
-const RestroomList = lazy(() => import("../restrooms/RestroomList"));
+import { helpOn } from "../../lib/overlays";
+const HelpList = lazy(() => import("../help/HelpList"));
 const ParkPanel = lazy(() => import("../park/ParkPanel"));
 const StackFeed = lazy(() => import("../place/StackFeed"));
 const STACK_SIDE = false;
@@ -110,7 +111,7 @@ type Place = NonNullable<Parsed["place"]>;
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
 const NET_TEXT = { title: "One landlord's lots", sub: "One ring per tax lot, sized by homes" };
 const ASP_TEXT = { title: "Street cleaning", sub: "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now" };
-const RESTROOM_TEXT = { title: "Public restrooms", sub: "Teal: open now. Yellow: can't tell. Gray: closed now" };
+const RESTROOM_TEXT = { title: "Free help", sub: "Dot color: kind of help. Ring: closed now" };
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "One dot per reader, from OpenStreetMap" };
 
@@ -326,7 +327,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const camOnly = search.layers.includes("alpr") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
   const liveOnly = search.layers.includes("trafficcams") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
   const subwayOnly = search.layers.includes("subwaymap") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length;
-  const restroomsOnly = search.layers.includes("restrooms") && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.restrooms;
+  const restroomsOnly = helpOn(search.layers) && !search.layers.some((l) => l === "rent" || l === "alpr" || l === "trafficcams" || l === "asp" || l === "subwaymap") && !evFrame && !paint && !search.steps.length && !!(boot.root.datasets.restrooms || boot.root.datasets.help);
   // Street cleaning curbs (ADR 0033): the curbs are the question, so the areas under them stay plain.
   const aspOnly = search.layers.includes("asp") && !search.layers.includes("rent") && !evFrame && !paint && !search.steps.length && !!boot.root.datasets.asp;
   // License-plate readers: a layer of pins, not areas, so it draws over whatever the map shows.
@@ -471,7 +472,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     : several && stack
       ? `${stack.measures.length} measures, by tract.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : restroomsOnly
-      ? "Colored for right now. Tap a dot for hours."
+      ? "Free places near you. Tap a kind to show only it."
     : aspOnly
       ? "Street cleaning by curb, right now."
     : liveOnly && !camOnly
@@ -1060,9 +1061,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           </Suspense>
         ) : null}
         {restroomsOnly && !search.query && !sel ? (
-          // Public restrooms asked about alone: the nearest ones, not the rent under them.
+          // Free help asked about alone: the nearest places, not the rent under them.
           <Suspense fallback={null}>
-            <RestroomList boot={boot} at={search.z && search.z.zoom >= 13 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} />
+            <HelpList boot={boot} at={search.z && search.z.zoom >= 13 ? [search.z.lon, search.z.lat] : undefined} onGo={(lon, lat) => stage.current?.fly([lon, lat], 16.5, "place")} />
           </Suspense>
         ) : null}
         {liveOnly && !search.query && !sel ? (

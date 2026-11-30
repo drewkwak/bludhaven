@@ -13,7 +13,7 @@ import { LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
 import { curb as CURB } from "@bludhaven/ui/tokens/curb";
-import { restroom as RESTROOM } from "@bludhaven/ui/tokens/restroom";
+import { help as HELP } from "@bludhaven/ui/tokens/help";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
@@ -666,26 +666,31 @@ export class RentMap {
   private rrOn = false;
 
   /**
-   * Public restrooms: a dot each, colored by `t` (0 open now, 1 can't tell, 2 closed now, 3 listed
-   * closed, drawn hollow), cased dark so they read over any map. The `picked` id draws white and
-   * larger. Over everything but the live cameras. null removes them.
+   * Free help (the Help layer, restrooms among it): a dot each, colored by kind `k` (HELP_KINDS
+   * order). `t` is the state now: 0 open, 1 can't tell, 2 closed now, 3 listed closed; closed is
+   * drawn as a ring of the kind's color. `s` 1 is a small point (LinkNYC kiosks), drawn under the
+   * rest. The `picked` id draws white and larger. Over everything but the live cameras. null removes them.
    */
   setRestrooms(fc: object | null, picked: number | null = null) {
     if (!this.booted) return;
     const m = this.map;
     this.rrOn = !!fc;
     const src = m.getSource("rr") as maplibregl.GeoJSONSource | undefined;
-    const tone: maplibregl.ExpressionSpecification = ["match", ["get", "t"], 0, RESTROOM.tone[0]!, 1, RESTROOM.tone[1]!, 2, RESTROOM.tone[2]!, RESTROOM.tone[3]!];
+    const kind: maplibregl.ExpressionSpecification = ["match", ["get", "k"], ...HELP.kind.slice(0, -1).flatMap((c, i) => [i, c]), HELP.kind[HELP.kind.length - 1]!] as unknown as maplibregl.ExpressionSpecification;
     const isPicked: maplibregl.ExpressionSpecification = ["==", ["id"], picked ?? -1];
-    const fill: maplibregl.ExpressionSpecification = ["case", isPicked, RESTROOM.picked, ["==", ["get", "t"], 3], RESTROOM.casing, tone];
-    const stroke: maplibregl.ExpressionSpecification = ["case", isPicked, RESTROOM.casing, ["==", ["get", "t"], 3], tone, RESTROOM.casing];
-    const radius: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, ["case", isPicked, 5, 2.5], 13, ["case", isPicked, 7, 4], 16, ["case", isPicked, 10, 6.5]];
+    const shut: maplibregl.ExpressionSpecification = [">=", ["get", "t"], 2];
+    const small: maplibregl.ExpressionSpecification = ["==", ["get", "s"], 1];
+    const fill: maplibregl.ExpressionSpecification = ["case", isPicked, HELP.picked, shut, HELP.casing, kind];
+    const stroke: maplibregl.ExpressionSpecification = ["case", isPicked, HELP.casing, shut, kind, HELP.casing];
+    const radius: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
+      10, ["case", isPicked, 5, small, 0.8, 2.5], 13, ["case", isPicked, 7, small, 1.4, 4], 16, ["case", isPicked, 10, small, 3, 6.5]];
+    const width: maplibregl.ExpressionSpecification = ["case", small, 0, ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 1.5]];
     if (src && fc) void src.setData(fc as GeoJSONData);
     else if (fc) {
       m.addSource("rr", { type: "geojson", data: fc as GeoJSONData });
-      m.addLayer({ id: "rr", type: "circle", source: "rr",
-        paint: { "circle-radius": radius, "circle-color": fill, "circle-stroke-color": stroke,
-          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 1.5] } }, m.getLayer("tcam") ? "tcam" : undefined);
+      m.addLayer({ id: "rr", type: "circle", source: "rr", layout: { "circle-sort-key": ["case", small, 0, 1] },
+        paint: { "circle-radius": radius, "circle-color": fill, "circle-stroke-color": stroke, "circle-stroke-width": width,
+          "circle-opacity": ["case", small, 0.6, 1] } }, m.getLayer("tcam") ? "tcam" : undefined);
     }
     if (fc) {
       m.setPaintProperty("rr", "circle-color", fill);
