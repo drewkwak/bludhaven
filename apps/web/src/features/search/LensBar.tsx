@@ -11,7 +11,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { LAYER_RE, span, RELATIONS, WHERE_CMPS, type LayerId, type Relation, type Step, type ViewSearch } from "@bludhaven/schema";
-import { CATALOG, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
+import { CATALOG, DATASETS, domainOfId, indexEntry, LAYER_INFO } from "@bludhaven/catalog";
 import type { Places } from "../../lib/data";
 import { whereLabel } from "../../lib/sets";
 import type { EventFrame } from "../../lib/eventFrame";
@@ -68,7 +68,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
     const item = (id: string): Item => ({ key: id, label: LAYER_INFO[id]!.name, on: primary === id,
-      run: () => go({ layers: [id, "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+      run: () => go({ layers: [id, "boro"], cat: DATASETS[id]?.cat, steps: [], year: undefined, from: undefined, rank: undefined }) });
     const old = (id: string) => !!indexEntry(id)?.archived;
     // Typing matches the title or the publisher's name, so "DOB" still finds building violations.
     const named = (id: string) => m(LAYER_INFO[id]!.name) || (!!LAYER_INFO[id]!.official && m(LAYER_INFO[id]!.official!));

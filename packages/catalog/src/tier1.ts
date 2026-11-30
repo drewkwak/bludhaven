@@ -11,6 +11,9 @@ export interface DatasetInfo {
   domain?: string;
   /** What one row means, how it was aggregated, and any caveat a reader needs. */
   notes?: string;
+  /** The kind a resident means when they pick this measure (rats, not every inspection). The
+   * Measure menu opens on it; "All kinds" stays one click away. */
+  cat?: string;
 }
 
 const NYC = (id: string) => `https://data.cityofnewyork.us/d/${id}`;
@@ -113,6 +116,8 @@ export const TIER1_DATASETS: Record<string, DatasetInfo> = {
     id: "rodents", name: "Rodent inspections", source: "NYC Department of Health and Mental Hygiene",
     sourceUrl: NYC("p937-wjvj"), geography: "Census tracts, NTAs, ZIPs", cadence: "Daily", licence: OPEN, domain: "health",
     notes: "Inspections by month and result (rat activity, passed, and so on).",
+    // Most inspections pass or are routine: counting all of them maps the inspectors, not the rats.
+    cat: "failed-for-rat-activity",
   },
   bedbugs: {
     id: "bedbugs", name: "Bedbug reports", source: "NYC Department of Housing Preservation and Development (Bedbug Reporting)",
