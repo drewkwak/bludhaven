@@ -14,20 +14,35 @@ export interface Asked {
   said?: string;
 }
 
-/** The questions before this one: each opens its answer again. */
+/**
+ * The questions before this one, folded to one line so the answer stays the first thing read (QA-86):
+ * the last one shows, and the rest open under it. Each opens its answer again.
+ */
 export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i: number) => void }) {
-  if (!trail.length) return null;
+  const last = trail.length - 1;
+  if (last < 0) return null;
+  const row = (a: Asked, i: number) => (
+    <li key={`${i}:${a.q}`} {...stylex.props(s.was)}>
+      <button type="button" onClick={() => onOpen(i)} {...stylex.props(s.wasBtn)}>
+        <span {...stylex.props(s.wasQ)}>{a.q}</span>
+        {a.said ? <span {...stylex.props(s.wasSaid)}>{a.said}</span> : null}
+      </button>
+    </li>
+  );
   return (
-    <ol aria-label="Asked before" {...stylex.props(s.trail)}>
-      {trail.map((a, i) => (
-        <li key={`${i}:${a.q}`} {...stylex.props(s.was)}>
-          <button type="button" onClick={() => onOpen(i)} {...stylex.props(s.wasBtn)}>
-            <span {...stylex.props(s.wasQ)}>{a.q}</span>
-            {a.said ? <span {...stylex.props(s.wasSaid)}>{a.said}</span> : null}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <div {...stylex.props(s.trail)}>
+      {last > 0 ? (
+        <details>
+          <summary {...stylex.props(s.more)}>{last === 1 ? "1 earlier question" : `${last} earlier questions`}</summary>
+          <ol aria-label="Asked earlier" {...stylex.props(s.list)}>
+            {trail.slice(0, last).map(row)}
+          </ol>
+        </details>
+      ) : null}
+      <ol aria-label="Asked before" {...stylex.props(s.list)}>
+        {row(trail[last]!, last)}
+      </ol>
+    </div>
   );
 }
 
@@ -66,16 +81,9 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
 }
 
 const s = stylex.create({
-  trail: {
-    listStyle: "none",
-    margin: 0,
-    paddingInline: "20px",
-    paddingTop: "10px",
-    paddingBottom: "4px",
-    display: "grid",
-    gap: "2px",
-    borderBottom: `1px solid ${color.rule}`,
-  },
+  trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottom: `1px solid ${color.rule}` },
+  list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
+  more: { fontSize: t.sm, color: color.fg3, cursor: "pointer", minHeight: size.hit },
   was: { margin: 0 },
   wasBtn: {
     display: "grid",
@@ -89,17 +97,29 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   wasQ: { fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg2 } },
-  wasSaid: { fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  wasSaid: {
+    fontSize: t.sm,
+    color: color.fg3,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    minWidth: 0,
+  },
+  // Held at the foot of the sheet as it scrolls, the way a chat's box is.
   box: {
+    position: "sticky",
+    bottom: 0,
+    zIndex: 1,
+    backgroundColor: color.panel,
+    borderTop: `1px solid ${color.rule}`,
     display: "grid",
     gridTemplateColumns: "minmax(0,1fr) auto",
     alignItems: "end",
     columnGap: "8px",
     rowGap: "4px",
     paddingInline: "20px",
-    paddingTop: "12px",
-    paddingBottom: "14px",
-    borderBottom: `1px solid ${color.rule}`,
+    paddingTop: "10px",
+    paddingBottom: "12px",
   },
   label: { display: "grid", gap: "4px", minWidth: 0 },
   labelText: { fontSize: t.sm, color: color.fg2 },

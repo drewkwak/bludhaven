@@ -866,7 +866,6 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           </nav>
         ) : null}
         {trail.length ? <Suspense fallback={null}><Thread trail={trail} onOpen={openAsked} /></Suspense> : null}
-        {ask ? null : followBox}
         {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
@@ -884,7 +883,6 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             setAsk({ status: "done", answer: a });
           }} onHover={setListHover} onPick={(id) => { track("drill", askLayout, answer?.how.qid); select(id, "list"); }}
           report={(a) => <ReportView report={a.report!} how={a.how} boot={boot} places={places} search={search} nav={nav} />} /></Suspense> : null}
-        {ask ? followBox : null}
         {!ask && !search.q && !search.net && !search.focus && !sel && !search.steps.length && search.layers.join() === "rent,boro" ? <Brief nav={nav} rent={rent} found={boot.found ?? []} datasets={Object.keys(boot.root.datasets).length} /> : null}
         {building && !ask ? (
           <div {...stylex.props(s.building)}>
@@ -944,6 +942,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
         {simple ? addHere : null}
+        {/* Last, and held at the sheet's foot as it scrolls: the answer stays the first thing read. */}
+        {followBox}
       </Sheet>
       </div>
     </div>
