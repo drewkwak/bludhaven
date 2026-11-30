@@ -34,6 +34,8 @@ interface StatusSource {
   reduce: (rows: Row[]) => Fact | null;
   /** The fields reduce writes, for index.json. */
   fields: Record<string, string>;
+  /** Rows name condo units (DOF's own lots): fold each into its building's billing lot. */
+  condo?: boolean;
 }
 
 const num = (v: unknown) => {
@@ -91,8 +93,49 @@ export const STATUS_EXPECT: Expectations = {
   tower_lots: { range: [1_500, 5_000], why: "DOHMH has about 5,000 registered cooling towers" },
   vacate_open: { range: [500, 10_000], why: "HPD has issued about 9,000 vacate orders in all" },
   aep_active: { range: [100, 2_000], why: "HPD selects about 250 buildings a year for AEP" },
+  taxbreak_lots: { range: [15_000, 80_000], why: "DOF's roll lists about 17,000 J-51 and 47,000 421-a lots or condo units" },
+  tree_lots: { range: [150_000, 600_000], why: "the 2015 census counted 683,788 street trees, 98.6% tied to a lot" },
   lead_or_galvanized: { range: [50_000, 250_000], why: "DEP's inventory lists on the order of 100,000+ lead or galvanized lines" },
 };
+
+/** DOF exemption codes for J-51 and 421-a (myn9-hwsy). Both require rent stabilization while the benefit runs, for rentals. */
+export const TAX_BREAKS: Record<string, [program: "J-51" | "421-a", label: string]> = {
+  "1920": ["J-51", "J51"],
+  "5110": ["421-a", "421A 10 YR NO CAP"],
+  "5113": ["421-a", "421A 15 YR NO CAP"],
+  "5114": ["421-a", "421A 25 YR NO CAP"],
+  "5116": ["421-a", "421A 20 YR NO CAP"],
+  "5117": ["421-a", "421A 10 YR CAP"],
+  "5118": ["421-a", "421A 15 YR CAP"],
+  "5119": ["421-a", "421A 25 YR PLUS 10 YR EXT"],
+  "5120": ["421-a", "421A 20 YR PLUS 15 YR EXT"],
+  "5121": ["421-a", "421A 35YR WITH AFF HOUSING PCT"],
+  "5122": ["421-a", "421A 20YR WITH 65000 CAP"],
+  "5123": ["421-a", "421A 35 YR"],
+};
+
+/** A lot's J-51 and 421-a benefits on the latest roll: one entry per code, units counted once (a roll lists each period). */
+export function taxBreaksOf(rows: Row[]) {
+  const year = Math.max(...rows.map((r) => num(r.year) ?? 0));
+  if (!year) return null;
+  const per = new Map<string, { start: number | null; end: number | null; units: Set<string> }>();
+  for (const r of rows) {
+    if (num(r.year) !== year) continue;
+    const code = str(r.code).trim();
+    if (!TAX_BREAKS[code]) continue;
+    const start = num(r.start), n = num(r.years);
+    const end = start !== null && n !== null && n > 0 ? start + n - 1 : null;
+    const p = per.get(code) ?? { start, end, units: new Set<string>() };
+    if (start !== null && (p.start === null || start < p.start)) p.start = start;
+    if (end !== null && (p.end === null || end > p.end)) p.end = end;
+    p.units.add(str(r.bbl) || bblOf(r.boro, r.block, r.lotno) || "?");
+    per.set(code, p);
+  }
+  if (!per.size) return null;
+  const programs = [...per].sort(([a], [b]) => a.localeCompare(b)).map(([code, p]) => [TAX_BREAKS[code]![0], code, TAX_BREAKS[code]![1], p.start, p.end, p.units.size]);
+  const ends = Math.max(...[...per.values()].map((p) => p.end ?? 0));
+  return { year, programs, ends: ends || null };
+}
 
 /** Today as an ISO day, for "permit not yet expired". */
 export const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -567,6 +610,56 @@ export const STATUS_SOURCES: StatusSource[] = [
     },
   },
   {
+    key: "taxbreak",
+    id: "muvi-b6kx",
+    name: "DOF Property Exemption Detail (J-51 and 421-a)",
+    condo: true,
+    want: {
+      bbl: ["parid"],
+      boro: ["boro"],
+      block: ["block"],
+      lotno: ["lot"],
+      year: ["year"],
+      code: ["exmp_code"],
+      start: ["benftstart"],
+      years: ["no_years"],
+    },
+    where: (c) => `${c.year} >= '${new Date().getUTCFullYear()}' AND ${c.code} IN (${Object.keys(TAX_BREAKS).map((k) => `'${k}'`).join(",")})`,
+    reduce: (rows) => taxBreaksOf(rows),
+    fields: {
+      year: "DOF tax year of the roll read",
+      programs: "[program (J-51 or 421-a), DOF code, DOF's label, first benefit year, last benefit year, lots or condo units with it] per code",
+      ends: "the last benefit year of any of them",
+    },
+  },
+  {
+    key: "trees",
+    id: "uvpi-gqnh",
+    name: "2015 Street Tree Census (NYC Parks)",
+    want: { bbl: ["bbl"], status: ["status"], health: ["health"], species: ["spc_common"], dbh: ["tree_dbh"] },
+    reduce: (rows) => {
+      const alive = rows.filter((r) => /alive/i.test(str(r.status)));
+      const by = (h: string) => alive.filter((r) => str(r.health).toLowerCase() === h).length;
+      const kinds = new Map<string, number>();
+      for (const r of alive) {
+        const k = text(r.species, 40);
+        if (k) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+      }
+      const top = [...kinds].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+      const widest = Math.max(0, ...alive.map((r) => num(r.dbh) ?? 0));
+      return { trees: alive.length, good: by("good"), fair: by("fair"), poor: by("poor"), dead: rows.length - alive.length, species: top, widest: widest || null };
+    },
+    fields: {
+      trees: "living street trees the 2015 census tied to this lot",
+      good: "of which in good health",
+      fair: "fair",
+      poor: "poor",
+      dead: "dead trees and stumps",
+      species: "the most common species",
+      widest: "the widest trunk, inches at chest height",
+    },
+  },
+  {
     key: "lead",
     id: "jqfp-uff7",
     name: "DEP Lead Service Line Location Coordinates",
@@ -610,10 +703,11 @@ export function lotColumn(c: Record<string, string>) {
 }
 
 /** Group a source's rows by lot and reduce each. */
-export function factsOf(s: StatusSource, rows: Row[], bins: Map<string, string>) {
+export function factsOf(s: StatusSource, rows: Row[], bins: Map<string, string>, fold?: (unit: string) => string | undefined) {
   const by = new Map<string, Row[]>();
   for (const r of rows)
-    for (const b of lotsOf(r, bins)) {
+    for (const u of lotsOf(r, bins)) {
+      const b = (s.condo && fold?.(u)) || u;
       const a = by.get(b);
       if (a) a.push(r);
       else by.set(b, [r]);
@@ -624,6 +718,32 @@ export function factsOf(s: StatusSource, rows: Row[], bins: Map<string, string>)
     if (f) out.set(b, f);
   }
   return out;
+}
+
+/**
+ * Condo unit lot -> its building's billing lot. PLUTO lists billing lots (75xx) but not units; a
+ * unit on a block with exactly one billing lot belongs to it. On blocks with several, the unit
+ * can't be placed without DOF's condo table, so its facts stay on the unit's own lot.
+ */
+export function condoFolder(plutoLots: Iterable<string>) {
+  const known = new Set(plutoLots);
+  const billing = new Map<string, string[]>();
+  for (const b of known) {
+    const lot = Number(b.slice(6));
+    if (lot >= 7501 && lot <= 7599) billing.set(b.slice(0, 6), [...(billing.get(b.slice(0, 6)) ?? []), b]);
+  }
+  return (u: string) => {
+    if (known.has(u)) return undefined;
+    const bs = billing.get(u.slice(0, 6));
+    return bs?.length === 1 ? bs[0] : undefined;
+  };
+}
+
+async function condoMap() {
+  const d = await Duck.open();
+  const rows = await d.all<{ bbl: string }>(`SELECT bbl FROM read_parquet(${q(refPath("pluto_bbl"))})`);
+  d.close();
+  return condoFolder(rows.map((r) => r.bbl));
 }
 
 async function binMap() {
@@ -653,6 +773,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     }
   }
   const bins = await binMap();
+  let fold: ((unit: string) => string | undefined) | undefined;
   const lots = new Map<string, Record<string, Fact>>();
   const sources: Record<
     string,
@@ -672,7 +793,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
       failed.push(s.key);
       continue;
     }
-    const facts = factsOf(s, got.rows, bins);
+    const facts = factsOf(s, got.rows, bins, s.condo ? (fold ??= await condoMap()) : undefined);
     for (const [b, f] of facts) {
       const l = lots.get(b) ?? {};
       l[s.key] = f;
@@ -705,6 +826,9 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     facade_lots: count("facade"),
     elevator_lots: count("elevator"),
     tower_lots: count("tower"),
+    taxbreak_lots: count("taxbreak"),
+    j51_lots: count("taxbreak", (f) => JSON.stringify(f.programs).includes("J-51")),
+    tree_lots: count("trees"),
   };
   if (failed.length && !opts.accept) throw new Error(`lotstatus: ${failed.join(", ")} failed; nothing uploaded (--accept to publish without them)`);
   assertExpected("lotstatus", headline, STATUS_EXPECT, opts.accept);

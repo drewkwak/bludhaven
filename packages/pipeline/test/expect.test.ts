@@ -29,6 +29,8 @@ test("the first lotstatus build's shed count would have been stopped; the fixed 
     vacate_open: 4284,
     aep_active: 843,
     lead_or_galvanized: 120611,
+    taxbreak_lots: 40000,
+    tree_lots: 300000,
   };
   expect(outOfRange(firstBuild, STATUS_EXPECT)).toEqual([
     "sheds_up: 14,692 is outside 3,000–10,000 (DOB lists about 8,000 active shed permits, on about 5,700 lots (Nov 2026))",
@@ -38,7 +40,7 @@ test("the first lotstatus build's shed count would have been stopped; the fixed 
 
 test("a lotfacts build with every stormwater scenario missing is stopped", () => {
   const bad = outOfRange(
-    { lots: 857000, stations: 423, fema_1pct: 60000, storm_any: 0, storm_missing: 4 },
+    { lots: 857000, stations: 423, fema_1pct: 60000, storm_any: 0, storm_missing: 4, sandy: 60000 },
     LOTFACT_EXPECT,
   );
   expect(bad.map((s) => s.split(":")[0])).toEqual(["storm_any", "storm_missing"]);
