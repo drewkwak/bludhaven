@@ -212,7 +212,7 @@ test("'is bushwick safe' opens with a plain call against the city, per resident 
   const side = page.getByRole("complementary", { name: "Dossier" });
   const v = side.getByRole("region", { name: /Is it safe|Not published yet/ });
   await expect(v).toBeVisible({ timeout: 30_000 });
-  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Ask can answer this once|^Is Bushwick safe\?$/);
+  await expect(v.getByRole("heading").first()).toHaveText(/^(Safer than most of the city|About as safe as the city overall|Mixed|Less safe than most of the city): Bushwick has .+ per resident\.$|^Needs |^Is Bushwick safe\?$/);
   await readsClean(page, "is bushwick safe");
 });
 
@@ -307,7 +307,7 @@ test("'when's the cheapest time to rent in Astoria?' names the month, the gap an
     /^February is the cheapest month to rent in Astoria: asking rents in January and February run about 5% under July and August\.$/,
     { timeout: 30_000 },
   );
-  await expect(v).toContainText("start looking in October or November");
+  await expect(v).toContainText("Look in October or November");
   await expect(v).toContainText("Source: StreetEasy");
   await readsClean(page, "when's the cheapest time to rent in Astoria?");
 });

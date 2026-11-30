@@ -4,7 +4,7 @@
 // down, Close in reach of the thumb, no taller than half the screen, so the place tapped stays in view.
 // Escape closes it everywhere.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -12,16 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-
-const PHONE = "(max-width: 899.98px)";
-const phoneNow = () => typeof matchMedia !== "undefined" && matchMedia(PHONE).matches;
-const onPhoneChange = (f: () => void) => {
-  const q = matchMedia(PHONE);
-  q.addEventListener("change", f);
-  return () => q.removeEventListener("change", f);
-};
-/** Whether the screen is phone-sized now (the same line as media.phone). */
-export const usePhone = () => useSyncExternalStore(onPhoneChange, phoneNow, () => false);
+import { usePhone } from "./PhoneSheet";
 
 /** Dragged down this far (px) or flicked down faster than this (px/ms), the sheet closes. */
 const CLOSE_AT = 80;

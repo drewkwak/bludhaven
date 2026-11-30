@@ -29,7 +29,7 @@ const AT_STATIONS = new Set(["subway", "citibike"]);
 export function noStationLine(name: string, at: [number, number], stations: SubwayMapFile["stations"]): string | null {
   const best = nearestStation(at, stations);
   if (!best) return null;
-  return `No station sits inside ${name}'s boundary, so its ridership counts none. That doesn't mean no train: the nearest station to its middle is ${best.name} (${best.lines}), about a ${best.walk}-minute walk.`;
+  return `No station inside ${name}. Nearest: ${best.name} (${best.lines}), ~${best.walk} min walk.`;
 }
 
 /** Each neighborhood's count in the frame: the frame's own when it is by neighborhood, else its tracts summed. */
@@ -67,11 +67,12 @@ export function typicalLine(
   const m = readMeasure("q", words, rateRows(acs, by, per), ids);
   if (m) {
     const v = versusCity(m);
-    return `Is that a lot? ${v[0]!.toUpperCase()}${v.slice(1)}: ${rateText(m.rate)} per 1,000 ${per} here against ${rateText(m.city)} for the typical neighborhood, ${standing(m)}.`;
+    const st = standing(m);
+    return `${v[0]!.toUpperCase()}${v.slice(1)}: ${rateText(m.rate)} per 1,000 ${per} vs ${rateText(m.city)} typical. ${st[0]!.toUpperCase()}${st.slice(1)}.`;
   }
   const c = readCount("q", words, by, ids);
   if (!c) return null;
-  return `Is that a lot? The typical neighborhood had ${count(c.typical)}, so this is ${countStanding(c)} (compared by count, since a rate per resident would mislead here).`;
+  return `Typical neighborhood: ${count(c.typical)}. This is ${countStanding(c)} (by count).`;
 }
 
 export function EventTypical({

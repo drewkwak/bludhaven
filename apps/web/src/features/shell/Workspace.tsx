@@ -12,7 +12,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TextButton } from "@bludhaven/ui";
-import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
+import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
 import { eventFrame } from "../../lib/eventFrame";
@@ -89,7 +89,7 @@ function FoundMonths({ f }: { f: FindingCard }) {
   return (
     <span {...stylex.props(s.bGo)}>
       <Spark values={f.values} typical={f.typical} w={300} h={36} />
-      The last {f.values.length} months: the solid line is what was recorded, the dotted one what its earlier share of the city would predict.
+      Last {f.values.length} months. Solid: recorded. Dotted: expected from its earlier share.
     </span>
   );
 }
@@ -107,10 +107,10 @@ export type Nav = (patch: Partial<ViewSearch>, opts?: { push?: boolean; fresh?: 
 type Place = NonNullable<Parsed["place"]>;
 
 /** An owner network's lots (/?net=): the rings are the answer, so rent stays out of the legend (QA-58). */
-const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, sized by its homes. Tracts are left uncolored: the rings are the question" };
+const NET_TEXT = { title: "One landlord's lots", sub: "One ring per tax lot, sized by homes" };
 const ASP_TEXT = { title: "Street cleaning", sub: "Green: no cleaning for 18+ hours. Yellow: within 18 hours. Red: cleaning now" };
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
-const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
+const CAM_TEXT = { title: "License-plate readers", sub: "One dot per reader, from OpenStreetMap" };
 
 type Asked = { q: string; said?: string; search: ViewSearch };
 const TRAIL_KEY = "bh-thread";
@@ -446,58 +446,60 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // One plain sentence saying what the map shows right now, and the legend keys for it.
   const per = r ? (r.info.entry.periods[r.year] ?? String(r.year)) : "";
   const measureWord = r?.lens === "change" ? `rent change since ${r.info.entry.periods[r.from] ?? r.from}` : `median rent, ${per}`;
-  const evName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
+  // A chosen category says which part, so the dataset's ", day and night" would repeat it.
+  const dsName = primaryDs ? LAYER_INFO[primaryDs]?.name : undefined;
+  const evName = evFrame?.catLabel ? dsName?.replace(/, day and night$/, "") : dsName;
   const areaWords = r?.info.level === "nta" ? "neighborhoods" : r?.info.level === "zip" ? "ZIP codes" : "tracts";
   const joinName = join ? (join.dataset === "rent" ? "rent" : LAYER_INFO[join.dataset]?.name ?? join.dataset) : "";
   const primaryWord = evFrame && evName ? `${lowerName(evName)}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}` : measureWord;
   // A mostly empty map says so in words: blank tracts read as missing data, not as none.
   const share = evFrame && !evFrame.change ? anyShare(evFrame, withinAt(evFrame.level, inside, places)) : undefined;
   const areaPl = evFrame?.level === "nta" ? "neighborhoods" : evFrame?.level === "zip" ? "ZIP codes" : "tracts";
-  const emptyWords = evFrame?.before ? `No records for ${evFrame.year}: this dataset starts in ${evFrame.before}, so nothing is drawn.`
+  const emptyWords = evFrame?.before ? `No records for ${evFrame.year}. Data starts ${evFrame.before}.`
     : !share || !share.of ? undefined
     : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
-    : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
+    : share.any / share.of < 0.4 ? `${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} ${areaPl} have any. Gray is 0.`
     : undefined;
   // Dots alone: the caption and legend are about the dots, not a tract shading that isn't drawn (QA-167).
   const pinsAlone = pinsOn && (!pinShade || !evRaw);
   const caption = !r ? undefined
     : pinsAlone
-      ? pins!.caption ?? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
+      ? pins!.caption ?? `${pins!.label}: one dot per business, bright if licensed now.`
     : several && stack
-      ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+      ? `${stack.measures.length} measures, by tract.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : aspOnly
-      ? "Street cleaning: each line is one side of a street, colored for right now. Tap the side your car is on."
+      ? "Street cleaning by curb, right now."
     : liveOnly && !camOnly
-      ? "NYC DOT's live traffic cameras. Click a ring to watch: a new picture every 2 seconds."
+      ? "NYC DOT traffic cameras · live still, every 2s"
     : camOnly
-      ? "License-plate readers as volunteers have mapped them on OpenStreetMap, one dot each, colored by who runs it. Zoom in for the way each faces; click one to check or fix it."
+      ? "License-plate readers, mapped by OpenStreetMap volunteers. Colored by operator."
     : paint
       ? paint.kind === "points"
         ? paint.points.length === 1 ? search.simple ? `${paint.title}, ringed on the map.` : `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
         : `${[paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", ")}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs" && encoding.bi
-        ? `Each ${areaWord(joined.level)} colored by both: amber for more ${encoding.bi.a}, ice for more ${encoding.bi.b}, near white where both are high${joined.rho != null ? `. Rank correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `Amber: more ${encoding.bi.a}. Ice: more ${encoding.bi.b}. White: both high${joined.rho != null ? `. Correlation: ${corrWords(joined.rho)}` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : join.cmp === "vs"
-        ? `Colored by ${primaryWord}, compared with ${second?.label ?? lowerName(joinName)} ${areaWord(joined.level)} by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} rank correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+        ? `${primaryWord} vs ${second?.label ?? lowerName(joinName)}, by ${areaWord(joined.level)}${joined.rho != null ? `: ${corrWords(joined.rho)} correlation` : ""}.${focus ? ` Gray: outside ${focus.name}.` : ""}`
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
-      ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      ? `${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from NYCHA" : "within 400 m of NYCHA"}, by ${primaryWord}. Blue: NYCHA.`
       : evFrame && evName && encoding.dots
-      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. A bigger dot is several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. Bigger dot: several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "how many"} in each ${encoding.hex ? `hexagon about ${encoding.hex.width} m across` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP code" : "census tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal hexagons: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${encoding.hex ? `${encoding.hex.width} m hexagon` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP code" : "census tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal hexagons: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
-        ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
+        ? `Blue: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments.`
         : ranked && focus
-          ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}. Gray: outside ${focus.name}.`
+          ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"} in ${focus.name}.`
           : ranked
-            ? `Outlined: the ${ranked.length} ${areaWords} with the ${search.rank === "top" ? "highest" : "lowest"} ${r.lens === "change" ? "rent change" : "rent"} in the city.`
+            ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"}.`
             : focus && inside
               // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
               ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
-                ? `Outlined: ${focus.name}. Who lives here is in the panel; the census has no map of it here.`
-                : `Lit: the ${inside.size} tracts in ${focus.name}, colored by ${measureWord}. Gray: the rest of the city.`
+                ? `Outlined: ${focus.name}.`
+                : `${focus.name}: ${inside.size} tracts, by ${measureWord}.`
               : undefined;
   const keys: LegendKey[] = [];
   if (search.steps.some((x) => x.kind === "set")) keys.push({ kind: "set", label: "NYCHA development" });
@@ -623,7 +625,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
             const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
-            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
+            // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
+            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
             // Ask can't do, and the closest question it can answer is the first thing to click (QA-173, QA-174).
             const done = closest && closest.toLowerCase() !== q.toLowerCase() ? { ...a, followups: [closest, ...a.followups.filter((f) => f !== closest)].slice(0, 3) } : a;
@@ -670,6 +673,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;
+        // A follow-up whose added words the built-in answer doesn't read ("…, at night", "why …")
+        // would come back as the answer already on screen: the models answer it with those words.
+        const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
+        if (same) return askModel(q, deep, turnstile, via, ctx);
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
@@ -979,8 +986,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             <span {...stylex.props(s.bKick)}>Address</span>
             <span {...stylex.props(s.bName)}>{building.label}</span>
             <span {...stylex.props(s.bGo)}>{boot.root.datasets.buildings
-              ? "No tax lot was found for this address, so the census tract around it is below."
-              : "Building records (owner, violations, permits, sales) aren't published here yet. Below is the census tract it sits in."}</span>
+              ? "No tax lot found. Showing its census tract."
+              : "No building records here yet. Showing its census tract."}</span>
           </div>
         ) : null}
         {found && !ask ? (
@@ -1012,7 +1019,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           <a href={`/o/${search.net}`} {...stylex.props(s.building)}>
             <span {...stylex.props(s.bKick)}>Owner network</span>
             <span {...stylex.props(s.bName)}>{search.q ?? "One landlord's lots"}</span>
-            <span {...stylex.props(s.bGo)}>Each ring is one of its tax lots, sized by homes. Click a lot's tract on the map to open it, or see every lot with its owner of record →</span>
+            <span {...stylex.props(s.bGo)}>One ring per lot, sized by homes. Every lot →</span>
           </a>
         ) : null}
         {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}

@@ -64,12 +64,18 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
       kick={`Records · HPD heat and hot water complaints · ${d ? `${d.seasons.length} heat seasons` : "the building"}`}
       headline={d ? (!d.categorized ? `Heat complaints at ${here}`
         : total === 0 ? <>No heat or hot water complaints to HPD at {here} in the last {d.seasons.length} heat seasons.</>
+        // "Is this common?" first, as a rate against the typical building, so the counts below read against it (QA-232).
+        : d.full && d.units && d.others != null ? (() => {
+          const mine = per100(d.full.n, d.units), r = d.others > 0 ? mine / d.others : mine > 0 ? Infinity : 1;
+          const cmp = r >= 1.25 ? "more than" : r <= 0.8 ? "fewer than" : "about the same as";
+          return <>In {seasonName(d.full.start)}, {here} had {mine.toFixed(1)} heat complaints per 100 homes, {cmp} the typical building {d.nearby ? "nearby" : "on its block"} ({d.others.toFixed(1)}).</>;
+        })()
         : <>{here} had {count(total)} heat or hot water {total === 1 ? "complaint" : "complaints"} to HPD over the last {d.seasons.length} heat seasons{worst && worst.n ? `, most in ${seasonName(worst.start)} (${count(worst.n)})` : ""}{cur ? `; ${count(cur.n)} so far this season` : ""}.</>)
         : `Heat complaints at ${here}`}
       lede={d === undefined ? "Reading the building's complaints…" : d === null ? "The building records for this lot aren't published yet."
-        : !d.categorized ? "HPD complaints are counted for this building, but the published records don't yet say which were about heat, so this can't separate them. The building page shows all its HPD complaints by month."
-        : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building ${d.nearby ? "on the blocks around it" : "on its block"}, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
-      note={d?.categorized ? `A complaint is one call about one apartment: a building-wide outage can bring dozens, and a tenant who calls every cold night counts each time. ${d.summer ? `${count(d.summer)} more came outside the season, mostly about hot water.` : ""} No heat or hot water now: report it to 311 (call or online). HPD can inspect and issue violations, and when the owner doesn't fix it, make emergency repairs and bill the owner.` : undefined}
+        : !d.categorized ? "Published HPD complaints here don't say which were about heat."
+        : <>HPD heat and hot-water complaints per season (Oct–May; 68°F day, 62°F night required). In all, {count(total)} {total === 1 ? "complaint" : "complaints"} over the last {d.seasons.length} heat seasons{cur ? `, ${count(cur.n)} so far this season` : ""}.</>}
+      note={d?.categorized ? `One complaint = one call; an outage can bring dozens.${d.summer ? ` ${count(d.summer)} more off-season.` : ""} No heat now? Call 311.` : undefined}
       next={[
         // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
         // lot on a superblock): the home report ranks its heat complaints among every building (QA-232).

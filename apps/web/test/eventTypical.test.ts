@@ -16,7 +16,7 @@ test("QA-232: a neighborhood's count says whether it is common, per 1,000 homes 
   const by = new Map(ids.map((id, i) => [id, i === 0 ? 241 : 100]));
   const line = typicalLine(acs, by, ["MN0601"], "homes", "heat/hot water");
   expect(line).toBe(
-    "Is that a lot? About 2.4 times the typical neighborhood's rate of heat/hot water: 241 per 1,000 homes here against 100 for the typical neighborhood, the highest of 20 neighborhoods.",
+    "About 2.4 times the typical neighborhood's rate of heat/hot water: 241 per 1,000 homes vs 100 typical. The highest of 20 neighborhoods.",
   );
   const low = typicalLine(
     acs,
@@ -32,7 +32,7 @@ test("too few people for a rate: the count against the typical neighborhood's co
   const small = { ...acs, nta: { ...acs.nta, MN0601: [100, 10, 40, 5] } } as unknown as AcsSet;
   const by = new Map(ids.map((id, i) => [id, i === 0 ? 150 : 100]));
   expect(typicalLine(small, by, ["MN0601"], "homes", "heat/hot water")).toBe(
-    "Is that a lot? The typical neighborhood had 100, so this is more than any other neighborhood (compared by count, since a rate per resident would mislead here).",
+    "Typical neighborhood: 100. This is more than any other neighborhood (by count).",
   );
 });
 

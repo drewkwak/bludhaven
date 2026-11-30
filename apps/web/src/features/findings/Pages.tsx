@@ -25,7 +25,7 @@ function Top({ crumb }: { crumb: string }) {
 
 const Method = ({ fdr }: { fdr: number }) => (
   <p {...stylex.props(s.note)}>
-    Comparing each place with its own earlier share of the city makes citywide swings, seasons and record-keeping changes cancel out. Each kind of finding is held to a{" "}
+    Each place vs its own past share, so citywide swings cancel. Held to a{" "}
     {Math.round(fdr * 100)}% false-discovery rate. A finding that stops holding is retired here, with the reason, not deleted.
   </p>
 );
@@ -45,7 +45,7 @@ export function FindingsPage({ v, error }: { v: PublicFindings | null; error?: s
           </div>
           <div {...stylex.props(s.heroR)}>
             <h1 {...stylex.props(s.claim)}>What the city's records show that nobody asked about.</h1>
-            <p {...stylex.props(s.lede)}>Each night every neighborhood's monthly records are compared with its own earlier share of the city. A pattern is kept only if it holds on months it was not found in.</p>
+            <p {...stylex.props(s.lede)}>Nightly: each neighborhood vs its own past share of the city. Kept only if it holds on held-out months.</p>
           </div>
         </section>
         {error ? <p {...stylex.props(s.lede)}>The findings could not be read: {error}</p> : null}

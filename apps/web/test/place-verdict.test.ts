@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  commonAsked,
   countStanding,
+  measureTopic,
   readCount,
   PLACE_TOPICS,
   placeCall,
@@ -171,5 +173,25 @@ describe("counts where a rate per resident would mislead (QA-219)", () => {
     expect(c.pct).toBe(43);
     expect(countStanding(c)).toBe("fewer than 57% of neighborhoods");
     expect(readCount("rodents", "rats", by, ["QN9999"])).toBeUndefined();
+  });
+});
+
+describe("renter questions in their own words (Nov 30 audit)", () => {
+  test("\"is this common\" about any measure is that measure's judgment for the place", () => {
+    expect(commonAsked("my heat doesnt work is that normal in bushwick")).toBe(true);
+    expect(commonAsked("lots of bed bugs in bushwick?")).toBe(true);
+    expect(commonAsked("rats in harlem")).toBe(false);
+    const t = measureTopic("m:311x.heat-hot-water", "Heat/Hot Water");
+    expect(t.measures).toEqual([{ dataset: "311x", cat: "heat-hot-water", words: "heat/hot water complaints" }]);
+    expect(placeVerdictOf({ op: "compare", entities: [{ kind: "nta", id: "BK0401" }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "bedbugs" }] })).toEqual({ topic: "m:bedbugs", ids: ["BK0401"] });
+  });
+  test("water, air or food that is \"safe\" is not a crime question", () => {
+    expect(placeTopicOf("is the water safe in bushwick")).toBeUndefined();
+    expect(placeTopicOf("is it safe to eat in astoria")).toBeUndefined();
+    expect(placeTopicOf("is bushwick safe")?.key).toBe("safety");
+  });
+  test("a judging word is enough for noise", () => {
+    expect(placeTopicOf("noisy neighbors in williamsburg?")?.key).toBe("noise");
+    expect(placeTopicOf("noise complaints in williamsburg")).toBeUndefined();
   });
 });

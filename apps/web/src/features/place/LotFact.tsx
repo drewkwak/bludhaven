@@ -80,10 +80,10 @@ export function LotFact({
         headline={headline}
         lede={
           owner
-            ? "The owner of record is the name on the city's tax lot, often an LLC set up for the one building. The network joins owner names that share a business address or officers in their HPD registrations, so it shows who is behind the LLC."
+            ? "Owner of record is the tax-lot name, often a single-building LLC. Networks link LLCs by shared addresses or officers in HPD registrations."
             : undefined
         }
-        note="Owner of record from the city's PLUTO tax lots; networks from HPD building registrations. People's names are never shown, and a link between names can be wrong: the network page shows the evidence for each lot."
+        note="Owner from PLUTO; networks from HPD registrations. No personal names. Links can be wrong; see the network page."
         next={[
           { label: "The owner on the building page", go: () => window.location.assign(page) },
           ...(ask && d?.network
@@ -147,7 +147,7 @@ export function LotFact({
             ? `${count(sold.length)} sales are on record; the latest are below.`
             : undefined
       }
-      note="Deeds the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one, so a complex's price is for all of it; two sales in one month show their total."
+      note="Recorded deeds over $10,000. Multi-lot sales show the full price on each lot."
       next={[{ label: "Sales on the building page", go: () => window.location.assign(page) }]}
     >
       {sold.length ? (

@@ -107,9 +107,13 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const capV = capVals.length ? Math.min(...capVals) : null;
   const capped = amount && med != null && capV != null && med >= capV - 0.5;
   const takeaways: string[] = [];
-  if (med != null && cMed != null && amount) {
-    const vsCity = (med / cMed - 1) * 100;
-    takeaways.push(`The typical tract here pays ${usd(med)}${capped ? " or more" : ""} a month (${per(r.year)}), ${capped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !capped ? ` and ${Math.abs((med / bMed - 1) * 100) < 3 ? "in line with" : (med > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
+  // One statistic through the takeaways (place audit #364, QA-265): a single neighborhood speaks of
+  // its own census median, which the change sentences below quote, not its typical tract.
+  const lead = own && areaNow != null ? areaNow : med;
+  const leadCapped = own ? false : capped;
+  if (lead != null && cMed != null && amount) {
+    const vsCity = (lead / cMed - 1) * 100;
+    takeaways.push(`${own ? "The neighborhood's median rent is" : "The typical tract here pays"} ${usd(lead)}${leadCapped ? " or more" : ""} a month (${per(r.year)}), ${leadCapped ? "at the census cap, above" : Math.abs(vsCity) < 3 ? "about the same as" : `${pct(vsCity, 0).replace(/^[+−]/, "")} ${vsCity > 0 ? "more than" : "less than"}`} the city's typical tract${bMed != null && focus.kind === "nta" && !leadCapped ? ` and ${Math.abs((lead / bMed - 1) * 100) < 3 ? "in line with" : (lead > bMed ? "above" : "below")} ${focus.borough}'s` : ""}.`);
   }
   // One rent change, said the same way in either lens and on the rent panel: the change of the
   // typical tract's rent. "Rose 26.7%" beside "changed +16.4%" (the median of each tract's own
@@ -123,7 +127,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
   const area5 = r.from !== r.year - 4 ? areaAt(r.year - 4, y5) : null;
   if (areaNow && area5 && focus.kind === "nta") {
     const g5 = (areaNow / area5 - 1) * 100;
-    takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, it ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
+    takeaways.push(`Over the latest span, ${per(r.year - 4)} to ${per(r.year)}, ${whose} ${g5 >= 0 ? "rose" : "fell"} ${pct(g5).replace(/^[+−]/, "")} ${dollars}.`);
   }
   if (withChange) takeaways.push(`${clear} of ${withChange} tracts changed by more than their margin of error; ${withChange - clear} are within it, so their change can't be told apart from none.`);
   if (rank?.rank) {
@@ -174,7 +178,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             summary={`Median gross rent ${dollars}. ${own && areaNow ? `Neighborhood median ${usd(areaNow)}, ` : ""}${tractNow ? `${own ? "typical tract here" : "Here"} ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
-        <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>
+        <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${rent.base_year} dollars (CPI-U NY). `}No tract data 2001–08.</p>
       </div>
 
       <div {...stylex.props(d.blk)}>
@@ -187,7 +191,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             : `${mine.length} tracts here; the typical one is ${med != null ? `${fmt(med)}${capped ? " or more" : ""}` : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
         <p {...stylex.props(d.note)}>
           {brush && lit ? <>{lit.size} of {rows.length} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>Clear</button></>
-            : <>Solid bars are this {focus.kind === "nta" ? "neighborhood" : "borough"}, outlines the whole city, both as shares. Drag across to outline those tracts on the map.</>}
+            : <>Solid: this {focus.kind === "nta" ? "neighborhood" : "borough"}. Outline: city. Drag to select tracts.</>}
         </p>
       </div>
 
@@ -211,7 +215,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over this place's tracts: violations by inspection year, evictions executed, affordable units by project start, permits issued. 311 is published by ZIP, so it is not split by neighborhood.</p>
+          <p {...stylex.props(d.note)}>Summed over its tracts. 311 is by ZIP, so not split here.</p>
         </div>
       ) : null}
 

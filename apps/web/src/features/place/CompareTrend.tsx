@@ -124,7 +124,7 @@ export function CompareTrend({ r, ids, names, nav }: { r: Resolved; ids: string[
           aria-valuetext={`${per(at)}: ${lines.map((l) => `${l.name} ${j >= 0 && l.v[j] != null ? usd(l.v[j]!) : "no estimate"}`).join(", ")}`}
           onPointerMove={move} onPointerDown={move} onClick={() => nav({ year: at })} onPointerLeave={() => setCur(null)} onKeyDown={key} onBlur={() => setCur(null)} />
       </div>
-      <p {...stylex.props(s.note)}>Each band is a place's 90% margin of error. Where the bands overlap, the survey can't tell the places apart that year. A hollow dot and a + mark the survey's ceiling: the true median is higher. Click to move the map's year.</p>
+      <p {...stylex.props(s.note)}>Bands: 90% margin; overlap means no clear difference. Hollow dot or +: at the census cap.</p>
     </figure>
   );
 }
