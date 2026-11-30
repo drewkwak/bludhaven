@@ -163,6 +163,21 @@ describe("subway facts and headlines", () => {
     expect(by["subway-crowd"]!.tone).toBe("better");
     expect(h.every((x) => x.href === "#subway")).toBe(true);
   });
+  test("a usual 20-minute night wait is news only with a station nearby that does better", () => {
+    const at = (home: number, alt: number) =>
+      subwayCandidates(
+        "4000010001",
+        subwayFacts(
+          { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, nw: home }, "2": { ...IX.complexes["2"]!, nw: alt } } },
+          [-73.9, 40.75],
+          "1",
+          120,
+        )!,
+      ).find((x) => x.key === "subway-late");
+    expect(at(20, 10)!.title).toBe("After 1 am, Step Free St has a train about every 10 minutes; Elevated Av only every 20.");
+    expect(at(20, 20)).toBeUndefined();
+    expect(at(10, 10)).toBeUndefined();
+  });
   test("a well-served station near no track says little, and good lines read as good news", () => {
     const g = subwayFacts(IX, [-73.98, 40.75], "3", 100)!;
     expect(g.track).toBeNull();

@@ -61,8 +61,13 @@ export const walkMinutes = (m: number) => Math.max(1, Math.round((m * 1.25) / 80
 
 /** Above-ground track this close counts as "next to" the building. */
 export const TRACK_NEAR_M = 150;
-/** A wait this long between trains after 1 am is news (most of the city waits about 20 minutes). */
+/**
+ * A wait this long between trains after 1 am is news on its own. Most of the city waits 20 minutes,
+ * stations where lines share track 10; the Staten Island Railway 30 and the far A branches 22 (Nov 2026).
+ */
 export const NIGHT_WAIT_LONG = 25;
+/** From this wait on, a station nearby with trains half again as often is worth saying. */
+export const NIGHT_ALT_FROM = 20;
 /** A station this close with trains this much more often at night is worth the walk. */
 export const NIGHT_ALT_M = 1200;
 
@@ -131,7 +136,7 @@ export function subwayFacts(
 
   const stepFree = home.c.ada === 1 ? null : nearestWhere(ix, p, (c) => c.ada === 1);
   const hw = home.c.late > 0 ? home.c.nw : undefined;
-  const near = hw == null || hw >= NIGHT_WAIT_LONG ? nearestWhere(ix, p, (c) => c.nw != null && (hw == null || c.nw * 1.5 <= hw)) : null;
+  const near = hw == null || hw >= NIGHT_ALT_FROM ? nearestWhere(ix, p, (c) => c.nw != null && (hw == null || c.nw * 1.5 <= hw)) : null;
   const nightAlt = near && near.m <= NIGHT_ALT_M ? near : null;
 
   // The J and Z share one row in the MTA's table; rank it once.
