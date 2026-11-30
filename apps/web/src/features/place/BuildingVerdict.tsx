@@ -145,7 +145,8 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
               ))}
             </ol>
           </details>
-          <a href={`/b/${bbl}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+          {/* The address as asked goes along (?a=), so the page is titled as this link names it (QA-88). */}
+          <a href={`/b/${bbl}${typed ? `?${new URLSearchParams({ a: typed })}` : ""}`} {...stylex.props(s.row, s.anchor)} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
             <span {...stylex.props(s.who)}>
               <span {...stylex.props(s.name, s.strong)}>Every record for {here}</span>
               <span {...stylex.props(s.sub)}>open the building's page</span>

@@ -50,7 +50,7 @@ test("an address inside a question opens its building", async ({ page }) => {
   await expect(chips).not.toContainText(/rent change|all five boroughs/);
   await expect(page.getByRole("region", { name: "Legend and timeline" })).toContainText("Verdict:");
   await verdict.getByRole("link", { name: /Every record for/ }).click();
-  await expect(page).toHaveURL(/\/b\/1009720001/);
+  await expect(page).toHaveURL(/\/b\/1009720001\?a=1\+Stuyvesant\+Oval/);
 });
 
 test("a sunlight question opens the building's sun view on the shortest day", async ({ page }) => {

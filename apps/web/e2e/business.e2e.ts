@@ -78,3 +78,18 @@ test("the home page's restaurant goal opens the business, not a citywide map (QA
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
+
+test("a neighborhood typed alone opens the neighborhood, not a business named after it (QA-131)", async ({ page }) => {
+  await open(page, "/?explore=1");
+  const box = commandLine(page);
+  await box.click();
+  await box.fill("Bushwick");
+  const option = page.getByRole("option", { name: /Bushwick Fixture Hotel/ });
+  await expect(option).toBeVisible();
+  // Listed, but not chosen ahead: the list says what Enter opens.
+  await expect(option).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByText(/opens Bushwick/)).toBeVisible();
+  await box.press("Enter");
+  await expect(page).not.toHaveURL(/\/biz\//);
+  await expect(page).toHaveURL(/BK|bushwick|Bushwick/i);
+});

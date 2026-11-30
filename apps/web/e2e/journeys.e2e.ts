@@ -275,7 +275,8 @@ test("a misspelled address offers the real one, and picking it opens that buildi
   await expect(commandLine(page)).toHaveValue("is 1 Stuyvesant Oval, Manhattan 10009 a good building to rent in");
   const verdict = page.getByRole("region", { name: "Is it a good building to rent in" });
   await expect(verdict).toContainText(/1 Stuyvesant/i);
-  await expect(verdict.getByRole("link", { name: /Every record for/ })).toHaveAttribute("href", "/b/1009720001");
+  // The address as asked goes along, so the building page is titled as the link names it (QA-88).
+  await expect(verdict.getByRole("link", { name: /Every record for/ })).toHaveAttribute("href", /^\/b\/1009720001\?a=1\+Stuyvesant\+Oval/);
 });
 
 test("rent asked with another dataset: the panel answers both", async ({ page }) => {
