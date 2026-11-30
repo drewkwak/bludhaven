@@ -1,8 +1,8 @@
 // The Skyline's numbers (ADR 0027): one measure by ZIP code, from its published cube, placed at
 // each ZIP's center and named after the nearest neighborhood. One small cube (a few hundred bytes)
 // and the places file the home page already loads. Each measure (a lens) is drawn the way its
-// numbers read best: counts of requests rise as columns, crime, shootings and rats are dots (never a
-// glow or heatmap: Andrew, Nov 30), and rent lies flat as a surface of tiles.
+// numbers read best: counts of requests rise as columns, crime, shootings and rats are dots (a glow
+// would hide where incidents actually are), and rent lies flat as a surface of tiles.
 import type { DatasetManifest, RootManifest } from "@bludhaven/schema";
 import { NO_VALUE } from "@bludhaven/schema";
 import { loadCube, loadIds, loadManifest, type Places } from "../../lib/data";
