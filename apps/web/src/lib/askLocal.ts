@@ -79,7 +79,7 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
     : /stabiliz|regulated/.test(s) ? "stabilized"
     : /next door|nearby|on this block|this block|neighbou?r/.test(s) ? "block"
     : /violation|complain|heat|hot water|bed ?bugs?|rats?\b|rodent|mice|evict|court|permit|construction/.test(s) ? "strip"
-    : "";
+    : "home-report";
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
 

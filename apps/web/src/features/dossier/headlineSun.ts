@@ -1,0 +1,65 @@
+// The part of the home report the browser runs (G15 keeps headlines.ts on the server): the sunlight
+// headline, which needs the 3D worker's numbers, and the pick of which headlines to show.
+import type { Headline } from "./headlines";
+
+const half = (h: number) => {
+  const r = Math.round(h * 2) / 2;
+  return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
+};
+
+/** Direct sun on the shortest day: news when it's sunny anyway, or when almost none gets in. */
+export function sunHeadline(bbl: string, sun: { top: number; ground: number; up: number }): Headline | null {
+  const { top, ground, up } = sun;
+  if (!(up > 0)) return null;
+  const href = `/b/${bbl}#sunlight`;
+  if (top >= up * 0.75)
+    return {
+      key: "sun",
+      tone: "better",
+      tag: "sun",
+      title: "Sunny even on the shortest day of the year.",
+      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`,
+      href,
+      go: "See the sun hour by hour",
+      score: 46,
+    };
+  if (top < 2)
+    return {
+      key: "sun",
+      tone: "worse",
+      tag: "sun",
+      title:
+        top < 0.5
+          ? "Almost no direct sun reaches this building in winter."
+          : `Under ${top < 1 ? "an hour" : "2 hours"} of direct sun in winter, even on the top floor.`,
+      body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.`,
+      href,
+      go: "See the sun hour by hour",
+      score: 66,
+    };
+  return null;
+}
+
+/**
+ * Best first: at most `n`, no more than `maxWorse` of them bad news, and one piece of good news kept
+ * when there is any, so a page never reads as a list of alarms alone.
+ */
+export function pickHeadlines(all: Headline[], n = 6, maxWorse = 4): Headline[] {
+  const sorted = [...all].sort((a, b) => b.score - a.score);
+  const out: Headline[] = [];
+  let worse = 0;
+  for (const h of sorted) {
+    if (out.length >= n) break;
+    if (h.tone === "worse") {
+      if (worse >= maxWorse) continue;
+      worse++;
+    }
+    out.push(h);
+  }
+  const good = sorted.find((h) => h.tone === "better");
+  if (good && !out.includes(good)) {
+    if (out.length >= n) out.pop();
+    out.push(good);
+  }
+  return out;
+}

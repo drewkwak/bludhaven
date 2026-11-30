@@ -4,7 +4,7 @@ import { sunQuestion } from "../src/lib/askLocal";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
-    expect(questionFor("building", "350 5th Ave")).toBe("is 350 5th Ave a good building to rent in?");
+    expect(questionFor("building", "350 5th Ave")).toBe("350 5th Ave");
     expect(questionFor("safe", " Bushwick? ")).toBe("is Bushwick safe");
     expect(questionFor("rent", "Astoria")).toBe("rent in Astoria");
     expect(questionFor("compare", "Williamsburg vs Bushwick")).toBe("Williamsburg vs Bushwick");
@@ -45,6 +45,7 @@ describe("a whole question typed into a goal (QA-132)", () => {
   });
   test("a place is still put in the sentence", () => {
     expect(questionFor("safe", "Midtown")).toBe("is Midtown safe");
-    expect(questionFor("building", "1 Stuyvesant Oval, Manhattan")).toBe("is 1 Stuyvesant Oval, Manhattan a good building to rent in?");
+    // A bare address is the address: it opens that home's report, not the rental verdict.
+    expect(questionFor("building", "1 Stuyvesant Oval, Manhattan")).toBe("1 Stuyvesant Oval, Manhattan");
   });
 });

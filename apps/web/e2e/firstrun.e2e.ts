@@ -144,12 +144,12 @@ test("the Sunlight goal opens the building's sunlight on its own, with everythin
   await expect(page.locator("#card")).toBeVisible();
 });
 
-test("an address in the building blank asks for that building's verdict", async ({ page }) => {
+test("an address in the building blank opens that home's report", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await guide.getByLabel("Address").fill("1 Stuyvesant Oval");
   await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/e=lot%3A1009720001/);
+  await expect(page).toHaveURL(/\/b\/1009720001\?.*#home-report$/);
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {
