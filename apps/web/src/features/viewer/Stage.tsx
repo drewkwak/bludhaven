@@ -637,7 +637,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
       {subway ? <Suspense fallback={null}><SubwayMap stations={subFile?.stations.length} open={sta} failed={subway.failed}
         onLine={(g) => mapRef.current?.setSubwayLine(g)} onClose={() => setSta(null)} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
-      {quiet ? null : (
+      {quiet || search.view === "table" ? null : (
+        // Map buttons, so not over the table (they covered its column headers).
         // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
