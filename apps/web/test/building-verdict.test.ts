@@ -55,7 +55,7 @@ test("too few neighbors, or no homes on record, says so instead of guessing", ()
   const alone = { "3000000001": lot("3 LONE ST", 10, { hpdviol: [[2025, 9]] }) };
   const v = verdictOf(alone, "3000000001", 2024, 2026)!;
   expect(v.call).toBe("thin");
-  expect(reasons(v)).toContain("too few homes");
+  expect(reasons(v)).toBe("too few neighbors with homes on record to compare it with.");
   expect(verdictOf({ "3000000001": lot("4 SHOP ST", 0, {}) }, "3000000001", 2024, 2026)!.call).toBe("thin");
 });
 

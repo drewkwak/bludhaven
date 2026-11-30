@@ -153,7 +153,7 @@ const list = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -
 export function reasons(v: Verdict): string {
   if (v.call === "thin") {
     return v.units
-      ? "the rest of its block has too few homes on record to compare it with."
+      ? "too few neighbors with homes on record to compare it with."
       : "the city's records list no homes on this lot, so its records can't be read per home.";
   }
   // Against its block, or against buildings its size when the block is only this one (QA-126).
@@ -166,7 +166,7 @@ export function reasons(v: Verdict): string {
   if (!worse.length)
     return good.length
       ? `${list(good)} ${span}, and nothing clearly worse than ${v.peers ? them : "its neighbors"}.`
-      : `its records per home are about the same as ${v.peers ? `those of ${them}` : "the rest of its block's"} ${span}.`;
+      : `records per home about the same as ${v.peers ? `those of ${them}` : "the rest of its block's"} ${span}.`;
   return `more ${list(worse)} per home than ${them} ${span}${good.length ? `, though ${list(good)}` : ""}.`;
 }
 
