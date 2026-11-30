@@ -57,6 +57,9 @@ export async function open(page: Page, path: string) {
   await page.clock.setFixedTime(NOW);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // A request the last page left open (an answer still streaming when the test moves on) is cut off by
+  // this navigation, and Playwright doesn't always report it finished or failed. Count from here on.
+  inflight.get(page)?.clear();
   await page.goto(path);
   await quiet(page);
   return errors;
