@@ -23,6 +23,7 @@ import { addressWords } from "../../lib/addressWords";
 import { measuresOf } from "../../lib/profileRef";
 import { defOf, loadPickable, refKey, relateQuery } from "../../lib/measures";
 import type { MeasureRef } from "@bludhaven/schema";
+import { mark311 } from "../../lib/pill311";
 
 /** Measures that aren't map layers, as the Measure chip names them. */
 const NOT_LAYER: Record<string, string> = { buildings: "building records" };
@@ -263,7 +264,7 @@ function Chip({ k, label, sections, filter, clear, clearLabel, keep, give }: {
     <span {...stylex.props(s.chip, keep && s.keep, give && s.give)}>
       <span {...stylex.props(s.k)}>{k}</span>
       <button ref={btn} type="button" aria-haspopup={has ? "menu" : undefined} aria-expanded={open}
-        onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{label}</button>
+        onClick={() => has && setOpen((o) => !o)} {...stylex.props(s.v, has && s.vMenu, open && s.vOpen)}>{mark311(label)}</button>
       {clear ? <button type="button" aria-label={clearLabel ?? `Reset ${k.toLowerCase()}`} onClick={clear} {...stylex.props(s.x)}>×</button> : null}
       {open && btn.current ? <Menu anchor={btn.current} sections={sections} filter={filter} onClose={() => { setOpen(false); btn.current?.focus(); }} /> : null}
     </span>
@@ -320,7 +321,7 @@ export function Menu({ anchor, sections, filter, onClose, title }: { anchor: HTM
                 <button key={it.key} type="button" role={it.overlay ? "menuitemcheckbox" : "menuitemradio"} aria-checked={!!it.on} tabIndex={-1}
                   onMouseEnter={() => setActive(idx)} onClick={() => pick(it)} {...stylex.props(s.item, idx === active && s.itemOn)}>
                   <span {...stylex.props(s.dot, it.on && s.dotOn)} aria-hidden="true" />
-                  <span {...stylex.props(s.il)}>{it.label}</span>
+                  <span {...stylex.props(s.il)}>{mark311(it.label)}</span>
                   {it.sub ? <span {...stylex.props(s.isub)}>{it.sub}</span> : null}
                 </button>
               );

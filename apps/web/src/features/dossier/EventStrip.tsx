@@ -13,6 +13,7 @@ import { data } from "@bludhaven/ui/tokens/data.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import { mark311 } from "../../lib/pill311";
 
 export interface StripLane {
   key: string;
@@ -133,7 +134,7 @@ export function EventStrip({ lanes, start, end, label, recentLabel, totalLabel, 
         {ratio ? <div {...stylex.props(s.num, s.colHead, s.ratioCol)}>Against typical</div> : null}
         {rows.map(({ l, head }, i) => (
           <Row key={l.key} head={head} first={i === 0}>
-            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.title ?? l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneLink, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{l.label}</a> : l.label}</div>
+            <div {...stylex.props(s.name, focus === l.key && s.nameOn, !!focus && focus !== l.key && s.faded)} title={l.title ?? l.label}>{focus === l.key ? <i aria-hidden="true" {...stylex.props(s.flag)} /> : null}{laneHref && !l.note ? <a href={laneHref(l.key)} {...stylex.props(s.laneLink, s.laneName)} aria-label={focus === l.key ? `${l.label}: show every record type` : `${l.label}: show the records`}>{mark311(l.label)}</a> : mark311(l.label)}</div>
             <div {...stylex.props(s.track, !!focus && focus !== l.key && s.faded)}>
               <svg viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" width="100%" height={ROW} aria-hidden="true" {...stylex.props(s.svg)}>
                 <defs>
