@@ -1,0 +1,16 @@
+{
+  "reason": "Main's merges between 12:00 and 13:30 UTC on Nov 30 (#386 hover rows on the 3D view, #392 landlord verdict, #397 Internet and energy section behind its switch) took /b to 162.1 against 162 /t to 143.1 against 143 and /compare's total to 175.4 against 175 while every CI run on main was being cancelled by the next merge, so G15 never ran on main. #403 lets main's runs finish so the next overrun shows the PR that caused it.",
+  "routes": {
+    "/b/$bbl": {
+      "js": 1,
+      "total": 1
+    },
+    "/t/$geoid": {
+      "js": 1,
+      "total": 1
+    },
+    "/compare": {
+      "total": 1
+    }
+  }
+}
