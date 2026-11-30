@@ -15,6 +15,7 @@ import type { Category } from "./eventFrame";
 import { DATASET_WORDS, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
+import { blockOf, type BlockFile } from "@bludhaven/schema/building";
 import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 
@@ -81,6 +82,33 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
     : "";
   return `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}${at ? `#${at}` : ""}`;
 }
+
+/** A building this many times the floors of the next one with the same address is the one meant. */
+const LANDMARK_RATIO = 3;
+const LANDMARK_FLOORS = 10;
+/** Of one address in several boroughs, the lot that towers over the rest, if one does. */
+async function landmarkOf(boot: Boot, labels: string[], signal: AbortSignal): Promise<string | undefined> {
+  const m = await loadManifest(boot.root, boot.datasets, "buildings");
+  if (!m?.files?.lots) return undefined;
+  const lots = await Promise.all(labels.map(async (l) => {
+    const bbl = await bblOfAddress(boot, l, signal).catch(() => undefined);
+    const block = bbl ? await pubJson<BlockFile>(`${m.files!.lots}${blockOf(bbl)}.json`).catch(() => null) : null;
+    return bbl ? { bbl, floors: block?.lots[bbl]?.f ?? 0 } : undefined;
+  }));
+  const known = lots.filter((x): x is { bbl: string; floors: number } => !!x).sort((a, b) => b.floors - a.floors);
+  const [top, next] = known;
+  return top && top.floors >= LANDMARK_FLOORS && (!next || top.floors >= LANDMARK_RATIO * Math.max(1, next.floors)) && known.length === labels.length ? top.bbl : undefined;
+}
+
+/** "Who owns 1 Stuyvesant Oval", "what did this building last sell for": a fact about the lot, answered in a sentence. */
+export function lotFactAsked(q: string): "owner" | "sale" | undefined {
+  const s = q.toLowerCase();
+  if (/\b(violations?|complaints?|evict\w*|network|other buildings|what else)\b/.test(s)) return undefined;
+  if (/\bwho (?:owns|is the owner|is the landlord|is my landlord|runs|manages)\b|\b(?:owner|landlord) of\b|\bowned by\b/.test(s)) return "owner";
+  if (/\b(?:last )?(?:sold|sell|sale price)\b|\bsell for\b|\bwhat did (?:it|this|the) .{0,30}(?:sell|go) for\b/.test(s)) return "sale";
+  return undefined;
+}
+export const lotFactQuery = (bbl: string, kind: "owner" | "sale"): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "buildings", cat: kind }] });
 
 /** "How much sun does 350 5th Ave get?", "is this apartment sunny": the building's sunlight (ADR 0025). */
 export const sunQuestion = (q: string) =>
@@ -654,12 +682,19 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   const gone = missingNeed(q, c.boot.root.datasets);
   if (!plan) return gone ? { kind: "query", query: needQuery(gone) } : undefined;
   c.onStep("addresses" in plan ? "Finding the address in the city's address points" : "Reading the building on screen");
+  let picked: string | undefined;
   // One address, no borough or ZIP, and that number on that street in two boroughs: ask which (QA-85).
   if ("addresses" in plan && plan.addresses.length === 1 && !PLACE_HINT.test(q)) {
     const boros = await boroughsOfAddress(plan.addresses[0]!, c.signal).catch(() => []);
-    if (boros.length > 1) return { kind: "query", query: needQuery("which") };
+    // One of them a landmark ("350 5th Ave" is the Empire State Building, not the Brooklyn one): that
+    // one, by its size, rather than asking (QA, Nov 30). Two ordinary buildings still ask.
+    if (boros.length > 1) {
+      const one = await landmarkOf(c.boot, boros, c.signal).catch(() => undefined);
+      if (!one) return { kind: "query", query: needQuery("which") };
+      picked = one;
+    }
   }
-  const bbls = "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
+  const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
   if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
@@ -675,6 +710,9 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     return { kind: "href", href: sunHref(bbls[0]!, asked) };
   if (bbls.length === 1 && blockWorkQuestion(q)) return { kind: "query", query: blockWorkQuery(bbls[0]!) };
   if (bbls.length === 1 && subwayQuestion(q) && c.boot.root.datasets.lotfacts) return { kind: "query", query: subwayQuery(bbls[0]!) };
+  // "Who owns it", "what did it last sell for": the answer as a sentence, not the page to search (features/place/LotFact).
+  const fact = bbls.length === 1 ? lotFactAsked(q) : undefined;
+  if (fact) return { kind: "query", query: lotFactQuery(bbls[0]!, fact) };
   const sq = serializeQuery(lotQuery(bbls as string[]));
   // The addresses as asked go along, so each page names the home by them, not only by the lot's address.
   const n = asked;
