@@ -90,14 +90,14 @@ export function useRowHover() {
 /**
  * Props for row `i` of a list drawn as numbered marks (a "marks" paint): pointing at the row lights
  * its mark, clicking flies the map to it, and a mark lit or picked on the map lights the row and
- * brings it into view. `lit` says whether to draw the row lit.
+ * brings it to the middle of the list, clear of the follow-up box. `lit` says whether to draw the row lit.
  */
 export function useMarkRow() {
   const mk = useContext(AnswerMarks);
   useEffect(() => () => mk.light(null), [mk.light]);
   useEffect(() => {
     if (mk.picked?.from !== "map") return;
-    document.getElementById(`mark-row-${mk.picked.i}`)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`mark-row-${mk.picked.i}`)?.scrollIntoView({ block: "center" });
   }, [mk.picked]);
   return {
     lit: mk.lit,
