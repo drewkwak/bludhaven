@@ -32,7 +32,7 @@ test("too few people for a rate: the count against the typical neighborhood's co
   const small = { ...acs, nta: { ...acs.nta, MN0601: [100, 10, 40, 5] } } as unknown as AcsSet;
   const by = new Map(ids.map((id, i) => [id, i === 0 ? 150 : 100]));
   expect(typicalLine(small, by, ["MN0601"], "homes", "heat/hot water")).toBe(
-    "Is that a lot? The typical neighborhood had 100, so this is more than any other neighborhood (compared by count, since a rate per resident would mislead here).",
+    "Is that a lot? The typical neighborhood had 100, so this is more than any other neighborhood (by count).",
   );
 });
 

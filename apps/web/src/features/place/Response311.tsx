@@ -55,8 +55,8 @@ export function Response311({ cat, boot, places, nav, ask }: { cat?: string; boo
       kick={`Rank · 311 days to close · neighborhoods${d ? ` · ${d.year}` : ""}`}
       headline={top && d ? <>{what[0]!.toUpperCase() + what.slice(1)} take longest to close in {name(top.id)}: {top.days.toFixed(1)} days on average{d.city != null ? `, against ${d.city} across the city` : ""}.</> : `Where ${what} take longest to close`}
       lede={d === undefined ? "Reading 311 requests…" : d === null ? "Time to close isn't published for 311 yet."
-        : `Average days from a request to the agency closing it, ${d.year}, by neighborhood. Each rail is every neighborhood: the notch is the median. Neighborhoods with fewer than 200 closed requests are left out.`}
-      note={d ? "Closed is when the agency marks the request done, which may be an inspection or a referral, not a fix. Requests still open are not counted, so the slowest places may read faster than they are. Which agency handles each kind is not in this view. Airports, parks, cemeteries and Rikers Island are left out of the order, few people live there; the city average counts them." : undefined}
+        : `Average days to close, ${d.year}. Under 200 closed requests: excluded. Notch: median.`}
+      note={d ? "Closed means marked done, not fixed. Open requests aren't counted." : undefined}
       next={d && ask ? (cat ? [{ label: "Every kind of request", go: () => ask("where do 311 complaints go unanswered longest") }] : d.kinds.slice(0, 3).map((k) => ({ label: `${k.label} only`, go: () => ask(`where do ${lowerName(k.label)} requests take longest to close`) }))) : undefined}
     >
       {shown.length && d ? (

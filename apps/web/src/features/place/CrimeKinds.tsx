@@ -153,7 +153,7 @@ export function CrimeKinds({
       }
       note={
         d
-          ? "Complaints NYPD recorded, by where its published location puts them. NYPD leaves some complaints without a location (most often sex crimes), and those aren't counted here. A rise can be more reporting as well as more crime."
+          ? "NYPD complaints by published location. Unlocated ones (mostly sex crimes) are excluded."
           : undefined
       }
       next={

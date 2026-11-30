@@ -172,10 +172,10 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
             ) : null}
           </span>
           <span {...stylex.props(s.sub)}>
-            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within what chance alone would give`
-              : dots ? `Where each one is, ${eventFrame.period}${search.focus ? "" : `: ${count(dots.total)} citywide`}. A bigger dot is several at one address`
-              : hex ? `How many in each hexagon about ${hex.width} m across, ${eventFrame.period}. Lighter is more. The hexagons are all one size, so a big ${per} doesn't look busy just for being big`
-              : `How many in each ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
+            {ch ? `${ch.fromPeriod} to ${eventFrame.period}, per ${per}. Violet fell, amber rose, dotted is within chance`
+              : dots ? `${eventFrame.period}${search.focus ? "" : `, ${count(dots.total)} citywide`}. Bigger dot: several at one address`
+              : hex ? `Count per ${hex.width} m hexagon, ${eventFrame.period}. Lighter is more`
+              : `Count per ${PLAIN[per] ?? per}, ${eventFrame.period}. Lighter is more`}
           </span>
         </div>
         {dots ? null : <div {...stylex.props(s.ramp)}>
@@ -266,7 +266,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
         // On a phone the key folds under "What is this number?", so the answer under the map comes up a screen sooner.
         <div {...stylex.props(s.keys, !open && s.keysFold)} aria-label="Also on the map">
           {fade ? (
-            <span {...stylex.props(s.nc)} title="How sure each estimate is: its 90% margin of error over 1.645, as a share of the value (the coefficient of variation). Under 12% is reliable.">
+            <span {...stylex.props(s.nc)} title="Coefficient of variation (90% MOE ÷ 1.645 ÷ value). Under 12% is reliable.">
               <span aria-hidden="true" {...stylex.props(s.fadeKey)}>
                 {FADE_MIX.map((m, i) => <i key={i} {...stylex.props(s.fadeCell)} style={{ backgroundColor: mixHex(cols[5]!, palettes.dark.neutral, m) }} />)}
               </span>

@@ -178,7 +178,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             summary={`Median gross rent ${dollars}. ${own && areaNow ? `Neighborhood median ${usd(areaNow)}, ` : ""}${tractNow ? `${own ? "typical tract here" : "Here"} ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
-        <p {...stylex.props(d.note)}>Click the chart to move the map's year. {r.basis === "nominal" ? "" : `${rent.base_year} dollars, CPI-U New York area. `}No tract data from 2001 to 2008.</p>
+        <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${rent.base_year} dollars (CPI-U NY). `}No tract data 2001–08.</p>
       </div>
 
       <div {...stylex.props(d.blk)}>
@@ -191,7 +191,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             : `${mine.length} tracts here; the typical one is ${med != null ? `${fmt(med)}${capped ? " or more" : ""}` : "unknown"}, against ${cMed != null ? fmt(cMed) : "unknown"} citywide.`} />
         <p {...stylex.props(d.note)}>
           {brush && lit ? <>{lit.size} of {rows.length} tracts between {fmt(brush[0])} and {fmt(brush[1])}, outlined on the map. <button type="button" onClick={() => { setBrush(null); linked.setHighlight(null); }} {...stylex.props(d.inline)}>Clear</button></>
-            : <>Solid bars are this {focus.kind === "nta" ? "neighborhood" : "borough"}, outlines the whole city, both as shares. Drag across to outline those tracts on the map.</>}
+            : <>Solid: this {focus.kind === "nta" ? "neighborhood" : "borough"}. Outline: city. Drag to select tracts.</>}
         </p>
       </div>
 
@@ -215,7 +215,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
               })}
             </tbody>
           </table>
-          <p {...stylex.props(d.note)}>Summed over this place's tracts: violations by inspection year, evictions executed, affordable units by project start, permits issued. 311 is published by ZIP, so it is not split by neighborhood.</p>
+          <p {...stylex.props(d.note)}>Summed over its tracts. 311 is by ZIP, so not split here.</p>
         </div>
       ) : null}
 

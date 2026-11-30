@@ -245,9 +245,9 @@ test("a dataset question: the table lists its counts and the rent dossier waits 
 
 test("a year before a dataset begins draws nothing and says so; play starts at its first year", async ({ page }) => {
   await open(page, "/?layers=dob,boro&year=2016");
-  const note = page.getByText(/No records for 2016: this dataset starts in (\d{4})/);
+  const note = page.getByText(/No records for 2016\. Data starts (\d{4})/);
   await expect(note).toBeVisible();
-  const first = Number(/starts in (\d{4})/.exec(await note.innerText())![1]);
+  const first = Number(/starts (\d{4})/.exec(await note.innerText())![1]);
   await page.getByRole("button", { name: "Play years" }).click();
   await expect.poll(() => Number(params(page).get("year") ?? 0)).toBeGreaterThanOrEqual(first);
   await page.getByRole("button", { name: "Pause" }).click();

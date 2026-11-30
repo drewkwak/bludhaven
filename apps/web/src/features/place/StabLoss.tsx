@@ -46,9 +46,9 @@ export function StabLoss({ boot, places, nav, ask }: { boot: Boot; places: Place
       label="Disappearing rent-stabilized homes"
       kick={`Rank · stabilized units lost · neighborhoods${d ? ` · ${d.from}–${d.to}` : ""}`}
       headline={top && d ? <>{name(top.id)} lost the most rent-stabilized homes on its tax bills from {d.from} to {d.to}: {count(top.lost)}, {pc(top.share)} of the {count(top.first)} it had{cityLost != null && cityLost > 0 ? `. The city lost ${count(cityLost)}` : ""}.</> : "Where rent-stabilized homes are disappearing"}
-      lede={d === undefined ? "Reading stabilized units on tax bills…" : d === null ? "Stabilized units by neighborhood aren't published yet; each building's report card has its own."
-        : `Units each building's tax bill lists as rent-stabilized, summed by neighborhood, in ${d.from} against ${d.to}, among neighborhoods with at least 100 in ${d.from}. Each rail is every one of them: the notch is the median.`}
-      note={d ? (d.caveat ?? "A building counts only in years it has a bill on file, and the source changed in 2018, so a small loss may be a gap in the record. Units leave stabilization through deregulation, conversion, demolition or the end of a tax-break term.") : undefined}
+      lede={d === undefined ? "Reading stabilized units on tax bills…" : d === null ? "Not published by neighborhood yet. See each building page."
+        : `Stabilized units on tax bills, ${d.from} vs ${d.to}, neighborhoods with 100+. Notch: median.`}
+      note={d ? (d.caveat ?? "Missing bills and a 2018 source change can look like small losses.") : undefined}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         { label: "Where new apartments are built", go: () => ask("where are new apartments being built") },

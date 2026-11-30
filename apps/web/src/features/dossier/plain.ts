@@ -12,8 +12,8 @@ export const taxBreakIs = (prog: string) => (TAX_BREAK_FOR[prog] ? `${prog} is $
 
 /** Rent stabilization in one sentence, for a headline that turns on it. */
 export const STABILIZED_MEANS =
-  "A stabilized rent can only rise by what the city's Rent Guidelines Board allows each year, and the tenant can always renew.";
+  "Stabilized rent rises only by the yearly Rent Guidelines Board cap, with a right to renew.";
 
 /** Class C, in words, for the first time a report says it. */
 export const CLASS_C_MEANS =
-  "Class C is the city's most serious kind, such as no heat, lead paint or a blocked fire exit.";
+  "Class C is the most serious: no heat, lead paint, blocked exits.";
