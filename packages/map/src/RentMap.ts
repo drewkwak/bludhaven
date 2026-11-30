@@ -75,6 +75,9 @@ export interface StackLayer {
 /** A touch screen (a phone or tablet): stations are drawn larger and reached from farther. */
 const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
+/** A map this narrow is a phone's, whatever points at it. */
+const NARROW_PX = 600;
+
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
@@ -491,22 +494,25 @@ export class RentMap {
     });
     m.on("click", (e) => {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
-      const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
-      // A live traffic camera first: its pins are drawn over the plate readers.
-      // A curb first: at street level the cleaning lines are what the map is about.
-      const curbHit = this.curbAt(e.point, touch);
-      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
-      if (curbHit !== undefined || this.curbsOn) return;
+      // A finger, or a phone-sized map (a click there is as rough as a tap; QA-291): reach farther.
+      const touch = (e.originalEvent as PointerEvent).pointerType === "touch" || COARSE || m.getContainer().clientWidth < NARROW_PX;
+      // Points before lines: a live traffic camera first (its pins are drawn over the plate readers),
+      // then a subway station, then a curb. A tap's slack around a curb line otherwise caught every
+      // camera or station standing on a street with street cleaning on.
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       const pin = live ? undefined : this.camAt(e.point, touch, "pins");
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
       const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
       this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
-      if (sta) return;
+      const curbHit = live || pin || sta ? undefined : this.curbAt(e.point, touch);
+      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
+      if (sta || curbHit !== undefined) return;
       const cam = live || pin ? undefined : this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
-      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly) return;
+      // With street cleaning on, a click off a curb, camera or station selects nothing: at street level
+      // an area's dossier opening would cover what was tapped near.
+      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly || this.curbsOn) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];

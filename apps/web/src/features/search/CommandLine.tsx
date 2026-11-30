@@ -104,9 +104,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
-        // Measures side by side only mean something in a place: leaving the place leaves them too,
-        // rather than a half-drawn view over the whole city (QA-120).
-        else if (search.focus) nav({ focus: undefined, ...(search.query?.op === "relate" ? { query: undefined } : {}) }, { push: true });
+        // Measures side by side step back to the first of them in the same place, which is where
+        // the reader came from; a second Escape leaves the place (QA-120).
+        else if (search.query?.op === "relate" && search.focus) {
+          const first = search.query.measures.find((m) => "dataset" in m);
+          nav(first && "dataset" in first ? { query: undefined, layers: [first.dataset as never, "boro"], cat: first.cat } : { query: undefined, focus: undefined }, { push: true });
+        } else if (search.focus) nav({ focus: undefined }, { push: true });
       }
     };
     addEventListener("keydown", onKey);

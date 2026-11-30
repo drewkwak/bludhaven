@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
@@ -50,6 +51,7 @@ export const Route = createRootRoute({
   // A crash shows what happened and one way out, in the app's own style.
   errorComponent: ({ error }) => (isChunkError(error) && typeof window !== "undefined" && reloadOnce() ? null : (
     <main {...stylex.props(s.nf)}>
+      <a href="/" {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)} role="alert">Something broke while drawing this view.</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
       <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
@@ -57,6 +59,7 @@ export const Route = createRootRoute({
   )),
   notFoundComponent: () => (
     <main {...stylex.props(s.nf)}>
+      <a href="/" {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)}>Nothing lives at this address.</h1>
       <a href="/" {...stylex.props(s.link)}>Back to the city</a>
     </main>
@@ -100,6 +103,7 @@ const s = stylex.create({
   html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
+  home: { justifySelf: "start", marginBottom: "12px" },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },

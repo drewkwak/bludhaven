@@ -11,6 +11,24 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
 - A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
 - A comparison has a "Share" button (the phone's share sheet, or copy the link), and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
+
+- When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
+- A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
+- Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+- "Is Bushwick safer than Greenpoint" and "crime in A vs B" open the side by side on safety, not the rent comparison (QA-293).
+- A side by side asked about safety leads with serious crime, then shootings, before pedestrian injuries.
+- "Where exactly" after a side by side maps the measure across both places.
+- "Last year" on a neighborhood verdict says which year is the latest, and a year, an hour or "is that normal" keeps the built-in answer.
+## 2026-11-30 15:10 — Side-by-side measures: what a first-timer tripped on
+
+- Escape from measures side by side goes back to the first measure in the same place (Bed-Stuy's
+  bedbugs), not to the whole city. A second Escape leaves the place.
+- A measure that matches the city reads "the same as the city", not "1.0× the city".
+- The summary no longer says no pair turns up together when a pair is tagged "Maybe": it says how
+  many maybe do.
+- Units with bedbugs in a place no longer add "of 5,020 across all categories", which counted
+  filings, not units.
 
 ## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
 
