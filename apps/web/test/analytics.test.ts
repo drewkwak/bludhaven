@@ -63,6 +63,36 @@ describe("question log", () => {
   });
 });
 
+describe("visits by neighborhood (ADR 0030)", () => {
+  test("an area visit is stored as a bare neighborhood count, with no session", async () => {
+    written.e.length = 0;
+    const body = { p: "/b/:id", d: "phone", e: [{ k: "area", x: "nta:MN0502" }] };
+    const r = await log.eventsResponse(new Request("https://x/api/v1/events", { method: "POST", body: JSON.stringify(body), headers: { cookie: `bh_s=${crypto.randomUUID()}` } }));
+    expect(r.status).toBe(204);
+    const [p] = written.e;
+    expect(p!.blobs![0]).toBe("area");
+    expect(p!.blobs![3]).toBe("nta:MN0502");
+    expect(p!.blobs![5]).toBe("");
+  });
+
+  test("the beacon refuses anything finer than a neighborhood", () => {
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "nta:BK0302" }] })).toBeTruthy();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "tract:36047042500" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "bbl:1008350041" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area" }] })).toBeUndefined();
+    expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "area", x: "nta:BK0302", qid: "0123456789abcdef" }] })).toBeUndefined();
+  });
+
+  test("the report ranks neighborhoods and keeps them out of the click list", () => {
+    const ev = (detail: string, w: number) => ({ kind: "area", route: "/t/:id", detail, qid: "", w });
+    const r = buildReport({ questions: [], events: [ev("nta:BK0302", 2), ev("nta:MN0502", 5), ev("nta:BK0302", 1)], vitals: [], now: Date.now() });
+    expect(r.product.areas).toEqual([{ nta: "MN0502", n: 5 }, { nta: "BK0302", n: 3 }]);
+    expect(r.product.events.some((x) => x.kind === "area")).toBe(false);
+    expect(reportHtml(r)).toContain('<a href="/n/MN0502">MN0502</a>');
+    expect(reportMarkdown(r)).toContain("- MN0502: 5");
+  });
+});
+
 describe("events beacon", () => {
   test("accepts what the app sends and refuses the rest", () => {
     expect(parseEvents({ p: "/", d: "desktop", e: [{ k: "view", x: "/" }] })).toBeTruthy();

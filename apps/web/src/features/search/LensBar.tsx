@@ -58,6 +58,10 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
       { key: "change", label: "Rent: how it changed", sub: "After inflation", on: !primary && r.lens === "change", run: () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) },
     ].filter((x) => m(x.label));
     if (rent.length) out.push({ title: "Rent", items: rent });
+    // NYC DOT's live cameras: not a dataset with years, so its own heading.
+    if (m("live traffic cameras"))
+      out.push({ title: "Live", items: [{ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT, a new picture every 2 seconds", on: liveCams,
+        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -155,14 +159,16 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
   const verdict = search.query?.measures.some((m) => "dataset" in m && m.dataset === "buildings" && m.cat === "verdict");
   // Several measures side by side (ADR 0028): the chip names them all; reset goes back to the first.
   const several = measuresOf(search.query);
-  const measureLabel = several
+  // NYC DOT's live cameras asked about alone: the chips say so, not the rent map under them (QA-137).
+  const liveCams = search.layers.includes("trafficcams") && !primary && !search.layers.includes("rent") && !search.query && !search.steps.length;
+  const measureLabel = liveCams ? "live traffic cameras" : several
     ? // A count, not names: the measures' own names live in the panel (the presets aren't in the first
       // view), and a dataset's generic name ("bedbug reports") would disagree with them (QA-99).
       `${several.length} side by side`
     : search.net ? "a landlord's lots" : askedLabel ? askedLabel : primary
     ? `${lowerName(LAYER_INFO[primary]?.name ?? primary)}${ev?.catLabel ? ` · ${lowerName(ev.catLabel)}` : ""}`
     : r.lens === "change" ? `rent change ${r.basis === "nominal" ? "in nominal dollars" : "after inflation"}` : "median gross rent";
-  const whenLabel = search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
+  const whenLabel = liveCams ? "right now" : search.net && !search.query ? "latest registrations" : several ? "last three full years" : verdict ? "last 3 years" : primary || askedLabel ? (ev?.period ?? "latest full year") : r.lens === "change" ? `${per(r.from)} to ${per(r.year)}` : per(r.year);
   const rankLabel = search.rank ? (search.rank === "top" ? "highest first" : "lowest first") : undefined;
 
   return (

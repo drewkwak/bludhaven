@@ -17,7 +17,8 @@ export interface Parsed {
   understood: boolean;
 }
 
-export const DATASET_WORDS: [RegExp, string][] = [
+/** A word for a dataset, and the category of it the word names, when it names one ("noise" is 311's Noise). */
+export const DATASET_WORDS: [RegExp, string, string?][] = [
   // Before police and traffic words: "NYPD license plate readers" and "traffic cameras that read plates" are the cameras.
   [/ (flock|flock cameras?|flock safety|deflock|alpr|alprs|lpr|lprs|license ?plate (readers?|cameras?|scanners?)|plate (readers?|scanners?)|surveillance cameras?) /, "alpr"],
   // NYC DOT's live traffic cameras (pictures you can watch), not the plate readers above.
@@ -48,11 +49,14 @@ export const DATASET_WORDS: [RegExp, string][] = [
   [/ (certificates? of occupancy|new buildings?) /, "cofo"],
   [/ (permit|permits|construction|dob) /, "dob"],
   [/ (ambulance|ambulances|ems|medical emergenc(y|ies)) /, "ems"],
-  [/ (noise|heat|hot water|illegal parking|blocked driveway) /, "311x"],
+  [/ (noise|noisy) /, "311x", "noise"],
+  [/ (heat|hot water) /, "311x", "heat-hot-water"],
+  [/ (illegal parking) /, "311x", "illegal-parking"],
+  [/ (blocked driveway) /, "311x", "blocked-driveway"],
   [/ (311|complaint|complaints) /, "311x"],
   // Plain words for a topic, last so a named dataset wins: "is williamsburg safe" asks about crime.
   [/ (safe|safer|safest|unsafe|safety|dangerous|danger) /, "nypd"],
-  [/ (loud|quiet|quietest|loudest) /, "311x"],
+  [/ (loud|quiet|quietest|loudest) /, "311x", "noise"],
   [/ (eat|eating|dining) /, "restaurants"],
 ];
 
@@ -133,7 +137,7 @@ export async function geocodeAll(text: string): Promise<GeoCandidate[]> {
   });
 }
 
-const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));
+const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods area tract tracts zip zips please manhattan brooklyn queens bronx staten island".split(" "));
 /** Words left after removing the place name and words the parser knows. */
 function unknownWords(s: string, placeName: string): string[] {
   const p = ` ${norm(placeName)} `;
@@ -174,7 +178,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // Dataset words: the first match turns that dataset on as an overlay.
   // Asked with rent, the dataset rides as rings over rent; asked alone, it colors the map itself.
   const withRent = / (rent|rents|rental) /.test(s);
-  for (const [re, ds] of DATASET_WORDS) if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; understood = true; break; }
+  for (const [re, ds, cat] of DATASET_WORDS)
+    if (re.test(s)) { patch.layers = withRent ? ["rent", ds, "boro"] : [ds, "boro"]; if (cat) patch.cat = cat; understood = true; break; }
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
   if (patch.layers?.includes("nypd") && catWord) patch.cat = catWord[1]!.startsWith("fel") ? "felony" : catWord[1]!.startsWith("misd") ? "misdemeanor" : "violation";
   // "cheapest neighborhood in Manhattan" ranks neighborhoods; "rents in my neighborhood" doesn't.
@@ -242,7 +247,11 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // only a place ("bushwick").
   const measured = !!lens || !!patch.layers || !!set;
   if (patch.rank && !measured) understood = false;
-  if (place && !measured && unknownWords(s, place.name).length > 1) understood = false;
+  // Even one: "smokeshops in bed stuy" is about smoke shops, not the place's rent (Nov 30).
+  if (place && !measured && unknownWords(s, place.name).length > 0) understood = false;
+  // "Here", "near me", "my block": the place is the one on screen, which the parser can't see, so Ask
+  // reads it from the view (QA-146: "highest noise complaints here" ranked the whole city).
+  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) understood = false;
   if (compare) understood = true;
   return { patch, place, compare, understood, set, rel, refersBack };
 }

@@ -5,6 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
+
+"smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let
+one unknown word through. Now any word it doesn't know, beside a place and no measure, sends the
+question to Ask, which matches the subject against the catalog of everything the app holds. Borough
+names, "area" and "please" are not unknown. Test: test/parse "<thing> in <place>".
+
+"Here", "near me" and "my block" mean the place on screen, which the bar can't see, so those go to
+Ask too (QA-146: "highest noise complaints here" with a tract selected ranked the whole city). A word
+that names a category of its dataset picks it: "noise complaints" is 311's Noise, not every request.
+
 ## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
 
 The building page's 3D drawing can now be clicked. Click the dashed planned building, or its callout, to see a card with its stories and height, address, distance, when DOB approved the plans or issued the permit, the sun it would take on the day shown, the DOB job number, and links to its lot's page and DOB's own record. Click a neighboring building to open its page. The building under the pointer is traced brighter, the pointer turns into a hand, and a hint says what a click will do. Dragging still turns the model.
