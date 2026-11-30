@@ -586,7 +586,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     // The map's reading of a panel answer loads beside the answer (lib/queryView).
     const qv = import("../../lib/queryView");
     void import("../../lib/askLocal")
-      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, routes, signal: ctl.signal, onStep }))
+      .then(({ localRoute }) => localRoute(q, { search: ctx, boot, building: building?.bbl ?? (ctx !== from ? lot : undefined), buildingName: building?.bbl ? building.label : ctx !== from && lot ? here?.label : undefined, about: !building?.bbl && ctx !== from && !!lot, routes, signal: ctl.signal, onStep }))
       .catch(() => undefined)
       .then(async (r) => {
         if (ctl.signal.aborted) return;

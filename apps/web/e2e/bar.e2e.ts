@@ -162,6 +162,15 @@ test("a flood question from a building page opens its flood risk first (QA-88)",
   await expect(page.getByRole("heading", { level: 1 })).not.toContainText("another home");
 });
 
+for (const [q, at] of [["will it flood here", "flood"], ["good schools nearby", "schools"]] as const)
+  test(`"${q}" on a building page is about that building (QA-194)`, async ({ page }) => {
+    await open(page, "/b/1009720001");
+    const box = page.getByRole("searchbox", { name: /^Ask about / });
+    await box.fill(q);
+    await box.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/compare\\?.*lot%3A1009720001.*at=${at}`), { timeout: 30_000 });
+  });
+
 test("a school-zone question from a building page opens its school zones first (QA-88)", async ({ page }) => {
   await open(page, "/b/1009720001");
   const box = page.getByRole("searchbox", { name: /^Ask about / });

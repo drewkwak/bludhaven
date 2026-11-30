@@ -87,3 +87,9 @@ describe("Ask opens two addresses side by side", () => {
     expect(await route({ binbbl: { manifest: "binbbl/manifest.json" } })).toBe("tract:36047026900,tract:36047022700");
   });
 });
+
+test("a question already read as about the building on screen goes to it (QA-194)", () => {
+  expect(lotPlan("will it flood here", "1009720001")).toBeUndefined();
+  expect(lotPlan("will it flood here", "1009720001", true)).toEqual({ bbls: ["1009720001"] });
+  expect(lotPlan("flooding at 350 5th Ave", "1009720001", true)).toEqual({ addresses: ["350 5th Ave"] });
+});
