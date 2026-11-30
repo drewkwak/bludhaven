@@ -5,6 +5,7 @@ import type { Boot } from "./boot";
 import { nextSearch } from "./viewState";
 import { Workspace } from "../features/shell/Workspace";
 import { BootContext } from "../features/timeline/events";
+import { VIA } from "./handoff";
 
 /** Dragging and panning replace history; committing a selection, query, lens or layout pushes. */
 export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, unknown> }) {
@@ -24,7 +25,7 @@ export function WorkspacePage({ boot, raw }: { boot: Boot; raw: Record<string, u
   );
   return (
     <BootContext.Provider value={boot}>
-      <Workspace boot={boot} search={search} nav={nav} />
+      <Workspace boot={boot} search={search} nav={nav} handoff={raw[VIA] === "page"} />
     </BootContext.Provider>
   );
 }

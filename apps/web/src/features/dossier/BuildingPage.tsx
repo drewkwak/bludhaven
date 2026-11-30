@@ -15,6 +15,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
+import { PanMap } from "./stage/PanMap";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -592,7 +593,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   return (
     <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
-        <img ref={img} src={map} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} {...stylex.props(s.map)} decoding="async" fetchPriority="high" />
+        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
@@ -701,7 +702,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}${net.record?.worst ? "#worst" : ""}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });
@@ -816,7 +817,6 @@ const s = stylex.create({
   fk: { fontSize: t.sm, color: color.fg3 },
   fv: { margin: 0, color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   factsCap: { marginTop: "10px", marginBottom: 0, paddingBottom: "16px", paddingInline: "24px", fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
-  map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
   // On a phone, opened, it is a solid sheet across the top of the map (the 3D lines must not show through the words).
   over: { position: "absolute", left: { default: "16px", [media.phone]: "8px" }, right: { default: null, [media.phone]: "8px" }, top: { default: "16px", [media.phone]: "8px" },

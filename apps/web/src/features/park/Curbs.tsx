@@ -1,0 +1,408 @@
+// Street cleaning on the map (ADR 0033): the key in the map's corner, and in its place the answer for
+// a curb once one is tapped: "OK until Thu 11:30 AM", today and tomorrow, the week ahead with any
+// holiday, the sign's rule and a calendar reminder. Phone first: the box sits over the map's foot.
+// Loaded only with the layer.
+import { useEffect, useMemo, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
+import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { type as t } from "@bludhaven/ui/tokens/type.stylex";
+import type { AspSide } from "@bludhaven/schema/asp";
+import {
+  addDays,
+  aspVerdict,
+  clock,
+  dayWord,
+  rulesText,
+  sideWord,
+  span,
+  streetName,
+  windowsOn,
+  ASP_CALENDAR_END,
+  ASP_HOLIDAYS,
+  type AspWindow,
+  type NyTime,
+} from "../../lib/asp";
+import {
+  curbFeatures,
+  curbState,
+  minsTo,
+  remindIcs,
+  tilesInBox,
+  CURB_ZOOM,
+  SOON_H,
+  type CurbState,
+} from "../../lib/curbs";
+import type { Boot } from "../../lib/boot";
+import { curbsAsOf, curbTiles } from "./load";
+import { useNyNow } from "./now";
+import { pickCurb, setCurbView, useCurbView } from "./store";
+
+/** The map calls this module needs (features/viewer/Stage passes its RentMap). */
+export interface CurbMap {
+  map: {
+    getZoom(): number;
+    getBounds(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
+  };
+  setCurbs(fc: object | null, picked?: number | null): void;
+  fly(o: { center: [number, number]; zoom: number }, kind: "place" | "city"): void;
+}
+
+const EMPTY = { type: "FeatureCollection", features: [] };
+
+export const DOT_ASP = "https://www.nyc.gov/html/dot/html/motorist/alternate-side-parking.shtml";
+const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
+
+export function Curbs({
+  boot,
+  m,
+  view,
+  under,
+}: {
+  boot: Boot;
+  m: CurbMap;
+  /** The map's view as the URL has it: a move ends with a new one, which reads the curbs again. */
+  view: string;
+  /** The map's caption is showing: sit above it. */
+  under: boolean;
+}) {
+  const v = useCurbView();
+  const now = useNyNow();
+  // The curbs in view, once the map is close enough to tell a block's two sides apart.
+  useEffect(() => {
+    if (m.map.getZoom() < CURB_ZOOM - 0.01) return setCurbView({ far: true, loading: false });
+    const b = m.map.getBounds();
+    const keys = tilesInBox(b.getWest(), b.getSouth(), b.getEast(), b.getNorth());
+    if (!keys.length) return setCurbView({ far: true, loading: false });
+    let live = true;
+    setCurbView({ far: false, loading: true });
+    void curbTiles(boot, keys).then((ts) => {
+      if (live) setCurbView({ sides: ts.flatMap((x) => x.sides), loading: false });
+    });
+    return () => {
+      live = false;
+    };
+  }, [boot, m, view]);
+  // Drawn for the time now, again every half minute; off with the layer.
+  const fc = useMemo(() => (now && !v.far ? curbFeatures(v.sides, now) : null), [now, v.sides, v.far]);
+  const picked = v.picked ? v.sides.indexOf(v.picked) : -1;
+  useEffect(() => m.setCurbs(fc ?? EMPTY, picked >= 0 ? picked : null), [m, fc, picked]);
+  useEffect(
+    () => () => {
+      m.setCurbs(null);
+      setCurbView({ sides: [], picked: null, far: true, loading: false });
+    },
+    [m],
+  );
+  const onLocate = (lon: number, lat: number) => m.fly({ center: [lon, lat], zoom: 17.5 }, "place");
+  const [asOf, setAsOf] = useState<string | null>(null);
+  useEffect(() => void curbsAsOf(boot).then(setAsOf), [boot]);
+  // Escape closes the answer, back to the key.
+  useEffect(() => {
+    if (!v.picked) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      pickCurb(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [v.picked]);
+  return (
+    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder)}>
+      {v.picked ? (
+        <CurbAnswer side={v.picked} now={now} onClose={() => pickCurb(null)} />
+      ) : (
+        <CurbKey far={v.far} loading={v.loading} none={!v.far && !v.loading && !v.sides.length} onLocate={onLocate} />
+      )}
+      <Fine asOf={asOf} />
+    </aside>
+  );
+}
+
+const TONES: [CurbState, string][] = [
+  [0, "Cleaning now: move the car"],
+  [1, `Cleaning within ${SOON_H} hours`],
+  [2, `No cleaning for ${SOON_H}+ hours`],
+];
+
+function CurbKey({
+  far,
+  loading,
+  none,
+  onLocate,
+}: {
+  far: boolean;
+  loading: boolean;
+  none: boolean;
+  onLocate: (lon: number, lat: number) => void;
+}) {
+  const [note, setNote] = useState<string | null>(null);
+  const locate = () => {
+    if (!("geolocation" in navigator))
+      return setNote("This browser can't share its location. Type the address in the search box.");
+    setNote("Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setNote(null);
+        onLocate(p.coords.longitude, p.coords.latitude);
+      },
+      () => setNote("Your location wasn't shared. Type the address or corner in the search box instead."),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+    );
+  };
+  return (
+    <>
+      <div {...stylex.props(k.head)}>
+        <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
+      </div>
+      <ul {...stylex.props(k.tones)}>
+        {TONES.map(([tn, label]) => (
+          <li key={tn} {...stylex.props(k.tone)}>
+            <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
+            {label}
+          </li>
+        ))}
+      </ul>
+      <p {...stylex.props(k.note)}>
+        {far
+          ? "Zoom in to a street to see each curb, or go to where you are."
+          : loading
+            ? "Reading the signs on these streets…"
+            : none
+              ? "No street cleaning signs on record in this view."
+              : "Each line is one side of the street, colored for right now. Tap the side your car is on."}
+      </p>
+      <button type="button" onClick={locate} {...stylex.props(k.primary)}>
+        Use my location
+      </button>
+      {note ? (
+        <p role="status" {...stylex.props(k.note)}>
+          {note}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The answer for one stretch of curb, from its own signs. */
+function CurbAnswer({ side, now, onClose }: { side: AspSide; now: NyTime | null; onClose: () => void }) {
+  const [, , on, from, to, sd, rules] = side;
+  const v = now ? aspVerdict(rules, now) : null;
+  const tone = v && now ? curbState(v, now) : null;
+  const where = `${cap(sideWord(sd))} of ${streetName(on)}`;
+  return (
+    <section aria-label={where} {...stylex.props(k.answer)}>
+      <div {...stylex.props(k.head)}>
+        <span {...stylex.props(k.title)}>
+          {where}
+          <span {...stylex.props(k.between)}>
+            {" "}
+            {streetName(from)} to {streetName(to)}
+          </span>
+        </span>
+        <button type="button" onClick={onClose} {...stylex.props(k.close)}>
+          Close
+        </button>
+      </div>
+      {!v || !now ? (
+        <p {...stylex.props(k.note)}>Reading the time…</p>
+      ) : (
+        <div {...stylex.props(k.verdictBox, tone === 0 ? k.boxBad : tone === 1 ? k.boxSoon : k.boxGood)}>
+          <p {...stylex.props(k.verdict, TONE_FG[tone!])}>
+            {v.kind === "move"
+              ? `Move your car. Street cleaning until ${clock(v.until.end)}.`
+              : v.next
+                ? `OK until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
+                : "OK. No street cleaning here in the next two weeks."}
+          </p>
+          {v.kind === "ok" && v.next ? <p {...stylex.props(k.sub)}>{until(v.next, now)}</p> : null}
+          {v.kind === "move" && v.next ? (
+            <p {...stylex.props(k.sub)}>
+              Next cleaning after that: {dayWord(v.next.day, now.day)} {span(v.next.start, v.next.end)}.
+            </p>
+          ) : null}
+        </div>
+      )}
+      {now ? <Week rules={rules} now={now} /> : null}
+      <p {...stylex.props(k.rule)}>
+        The sign: <strong {...stylex.props(k.strong)}>{rulesText(rules)}</strong>
+      </p>
+      <div {...stylex.props(k.actions)}>
+        {v?.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(on)}, ${sideWord(sd)}`} /> : null}
+        <span {...stylex.props(k.hint)}>Other side? Tap its line on the map.</span>
+      </div>
+    </section>
+  );
+}
+
+/** Today, tomorrow and the five days after: each day's cleaning on this curb, or none, or a holiday. */
+function Week({ rules, now }: { rules: AspSide[6]; now: NyTime }) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(now.day, i));
+  return (
+    <dl {...stylex.props(k.days)}>
+      {days.map((day, i) => {
+        const ws = windowsOn(rules, day);
+        const hol = ASP_HOLIDAYS[day];
+        let text: string;
+        let sx: stylex.StyleXStyles = k.fg3;
+        if (!ws.length) text = hol ? `No cleaning (${hol[0]})` : "No cleaning";
+        else if (ws[0]!.off) {
+          text = `Suspended: ${ws[0]!.off}`;
+          sx = k.good;
+        } else {
+          const gone = i === 0 && ws.every((w) => w.end <= now.min);
+          text = `${ws.map((w) => span(w.start, w.end)).join(", ")}${gone ? " (done)" : ""}`;
+          sx = gone ? k.fg3 : k.bad;
+        }
+        return (
+          <div key={day} {...stylex.props(k.day, i < 2 && k.dayNear)}>
+            <dt {...stylex.props(k.dayLabel)}>{cap(dayWord(day, now.day))}</dt>
+            <dd {...stylex.props(k.dayText, sx)}>
+              {text}
+              {day > ASP_CALENDAR_END ? " (holidays not known yet)" : ""}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** "That's in 3 hours 20 min." with any holiday skipped on the way. */
+function until(w: AspWindow, now: NyTime): string {
+  const mins = minsTo(w, now);
+  const h = Math.floor(mins / 60);
+  const left =
+    mins < 60
+      ? `${mins} minutes`
+      : h < 24
+        ? `${h} hour${h === 1 ? "" : "s"}${mins % 60 ? ` ${mins % 60} min` : ""}`
+        : h < 48
+          ? `a day and ${h - 24} hour${h === 25 ? "" : "s"}`
+          : `${Math.round(h / 24)} days`;
+  const skipped: string[] = [];
+  for (let d = now.day; d < w.day; d = addDays(d, 1)) {
+    const hol = ASP_HOLIDAYS[d];
+    if (hol) skipped.push(`${hol[0]} (${dayWord(d, now.day)})`);
+  }
+  return `That's in ${left}.${skipped.length ? ` Cleaning is suspended for ${skipped.join(", ")}.` : ""}`;
+}
+
+/** The reminder links back to this map view, which shows the same curb. */
+function Remind({ w, where }: { w: AspWindow; where: string }) {
+  const ics = useMemo(
+    () => remindIcs(w, where, typeof location === "undefined" ? "" : location.href, new Date()),
+    [w, where],
+  );
+  return (
+    <a
+      href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}
+      download="move-the-car.ics"
+      {...stylex.props(k.primary, k.link)}
+    >
+      Remind me an hour before
+    </a>
+  );
+}
+
+function Fine({ asOf }: { asOf: string | null }) {
+  return (
+    <p {...stylex.props(k.fine)}>
+      From the city's street cleaning sign records
+      {asOf
+        ? ` (${new Date(`${asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })})`
+        : ""}{" "}
+      and DOT's holiday calendar. Snow emergencies aren't shown:{" "}
+      <a href={DOT_ASP} rel="noopener" target="_blank" {...stylex.props(k.a)}>
+        check DOT
+      </a>
+      . The sign on the pole is always the rule.
+    </p>
+  );
+}
+
+const k = stylex.create({
+  box: {
+    position: "absolute",
+    zIndex: 5,
+    right: { default: "12px", [media.phone]: "8px" },
+    left: { default: "auto", [media.phone]: "8px" },
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    width: { default: "340px", [media.phone]: "auto" },
+    maxHeight: { default: "70%", [media.phone]: "60%" },
+    overflowY: "auto",
+    backgroundColor: color.panel,
+    border: `1px solid ${color.rule2}`,
+    paddingBlock: space.s3,
+    paddingInline: space.s3,
+    fontSize: t.sm,
+    color: color.fg,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
+  head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
+  title: { fontWeight: t.w600, color: color.fg, fontSize: t.md },
+  between: { fontWeight: t.w400, color: color.fg2 },
+  close: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    borderStyle: "none",
+    padding: 0,
+    minHeight: layout.touch,
+    color: color.fg3,
+    fontSize: t.sm,
+    cursor: "pointer",
+    flexShrink: 0,
+    textDecoration: { default: "none", ":hover": "underline" },
+  },
+  tones: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: space.s1 },
+  tone: { display: "flex", alignItems: "center", gap: space.s2, color: color.fg2 },
+  swatch: { display: "inline-block", width: space.s5, height: space.s1, flexShrink: 0 },
+  note: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
+  primary: {
+    minHeight: layout.touch,
+    paddingInline: space.s4,
+    fontSize: t.md,
+    fontWeight: t.w600,
+    color: color.void,
+    backgroundColor: color.fg,
+    border: "none",
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontFamily: t.family,
+  },
+  link: { textDecoration: "none" },
+  answer: { display: "flex", flexDirection: "column", gap: space.s2 },
+  verdictBox: { padding: space.s3, borderLeft: `${space.s1} solid ${color.rule2}` },
+  boxGood: { backgroundColor: color.betterTint, borderLeftColor: color.better },
+  boxSoon: { backgroundColor: color.typicalTint, borderLeftColor: color.typical },
+  boxBad: { backgroundColor: color.worseTint, borderLeftColor: color.worse },
+  verdict: { margin: 0, fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight },
+  sub: { margin: `${space.s1} 0 0`, color: color.fg2, fontSize: t.sm, lineHeight: t.lh },
+  good: { color: color.better },
+  soon: { color: color.typical },
+  bad: { color: color.worse },
+  bgGood: { backgroundColor: color.better },
+  bgSoon: { backgroundColor: color.typical },
+  bgBad: { backgroundColor: color.worse },
+  fg3: { color: color.fg3 },
+  days: { margin: 0, display: "flex", flexDirection: "column" },
+  day: { display: "flex", gap: space.s3, paddingBlock: space.s1, borderBottom: `1px solid ${color.rule}` },
+  dayNear: { fontWeight: t.w600 },
+  dayLabel: { width: "6.5rem", flexShrink: 0, color: color.fg3 },
+  dayText: { margin: 0 },
+  rule: { margin: 0, color: color.fg2 },
+  strong: { color: color.fg, fontWeight: t.w600 },
+  actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2 },
+  hint: { color: color.fg3, fontSize: t.xs },
+  fine: { margin: 0, fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  a: { color: color.fg2 },
+});
+const TONE_FG = [k.bad, k.soon, k.good];
+const TONE_BG = [k.bgBad, k.bgSoon, k.bgGood];
