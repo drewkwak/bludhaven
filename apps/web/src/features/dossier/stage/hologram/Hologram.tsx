@@ -48,6 +48,10 @@ export interface HologramProps {
   /** A summer day worked out with it, for the page's June figure. */
   briefSummer?: string;
   onBrief?: (b: SunBrief) => void;
+  /** Told when the model has been turned by hand, and when it is back at its first view. */
+  onTurned?: (turned: boolean) => void;
+  /** Bumped by the page's Reset view button. */
+  reset?: number;
 }
 
 const PAL: Palette = {
@@ -82,6 +86,14 @@ export default function Hologram(p: HologramProps) {
   const [day, setDay] = useState<DaySummary | null>(null);
   // Click to open (Andrew, Nov 30): what the pointer is over, and the planned building whose card is open.
   const [hover, setHover] = useState<Hit | null>(null);
+  // Turned by hand: the page shows a Reset view button, and bumping `reset` brings back the first view.
+  const [turned, setTurned] = useState(false);
+  useEffect(() => p.onTurned?.(turned), [turned]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!p.reset) return;
+    send.current?.({ t: "reset" });
+    setTurned(false);
+  }, [p.reset]);
   const at = useRef<[number, number]>([0, 0]);
   const [tipAt, setTipAt] = useState<[number, number]>([0, 0]);
   const [card, setCard] = useState<number | null>(null);
@@ -394,6 +406,7 @@ export default function Hologram(p: HologramProps) {
     const dx = e.clientX - drag.current.x;
     drag.current.x = e.clientX;
     drag.current.moved += Math.abs(dx);
+    if (drag.current.moved >= CLICK_SLOP && !turned) setTurned(true);
     send.current?.({ t: "turn", by: (dx / (box.current?.clientWidth || 1)) * Math.PI });
   };
   const onUp = (e: React.PointerEvent) => {
@@ -405,6 +418,7 @@ export default function Hologram(p: HologramProps) {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       send.current?.({ t: "turn", by: e.key === "ArrowLeft" ? -TURN_KEY : TURN_KEY });
+      setTurned(true);
     }
   };
 

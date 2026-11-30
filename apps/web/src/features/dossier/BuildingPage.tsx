@@ -516,6 +516,11 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   }, [can3d]);
   const show3d = want && ok3d !== false && mode !== "plan";
   const on3d = ok3d === true && mode !== "plan";
+  // "Tap" on a touch screen, "Click" with a mouse; worked out after the first paint so the server's page matches.
+  const [tapWord, setTapWord] = useState("Click");
+  const [turned, setTurned] = useState(false);
+  const [reset, setReset] = useState(0);
+  useEffect(() => { if (matchMedia("(pointer: coarse)").matches) setTapWord("Tap"); }, []);
   const intent = can3d && !want ? () => setWant(true) : undefined;
   // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
   const [card, setCard] = useState<"open" | "shut" | null>(null);
@@ -538,7 +543,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
         <>
         {/* The card would cover the building (QA-186; on a phone the whole map): it starts as one line to open, with a close. */}
         <button type="button" aria-expanded={false} onClick={() => setCard("open")}
-          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown)}>
+          {...stylex.props(s.overTab, card === "open" ? s.gone : s.shown, on3d && s.phoneGone)}>
           {net ? "Landlord network" : "Same owner"} · {lotsText((net ?? own)!.n)} <span aria-hidden="true">▾</span>
         </button>
         <div ref={cardEl} {...stylex.props(s.over, card === "open" ? s.block : s.gone)}>
@@ -586,28 +591,34 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
             onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
+            onTurned={setTurned} reset={reset}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
       {ok3d ? (
+        <div {...stylex.props(s.viewsRow)}>
+        {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>Reset view</button> : null}
         <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
           <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
           <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
           <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sunlight</button>
+        </div>
         </div>
       ) : null}
       {on3d && mode === "sun" ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
           <span><i {...stylex.props(s.sw, s.swSun)} />Wall in direct sun</span>
+          <span>Drag to turn</span>
           {sun.plans && v.planned?.length ? <><span><i {...stylex.props(s.sw, s.swLost)} />Sun it would take</span><span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span></> : <span>Dark ground is shadow</span>}
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
       ) : on3d ? (
         <div {...stylex.props(s.legend)} aria-hidden="true">
           <span><i {...stylex.props(s.sw, s.swThis)} />This building</span>
+          <span><i {...stylex.props(s.sw, s.swNear)} />Neighbors</span>
           {v.planned?.length ? <span><i {...stylex.props(s.sw, s.swPlan)} />Planned</span> : null}
-          <span>Drag to turn</span>
+          <span>Drag to turn{tapWord === "Tap" ? " · tap a neighbor to open it" : ""}</span>
           <span {...stylex.props(s.attr)}>Outlines and heights: NYC Open Data</span>
         </div>
       ) : map ? (
@@ -772,6 +783,9 @@ const s = stylex.create({
     backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
+  swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
+  // On a phone the 3D view's notes take the stage's top left, where the owner tab sits (Karen r24).
+  phoneGone: { display: { default: null, [media.phone]: "none" } },
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
   swPlan: { borderWidth: "1px", borderStyle: "dashed", borderColor: color.fg2, boxSizing: "border-box" },
@@ -790,7 +804,12 @@ const s = stylex.create({
   attr: { color: color.fg3 },
   // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling (Karen r20).
   intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
-  views: { position: "absolute", right: "14px", top: "12px", display: "flex", zIndex: 1, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
+  // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
+  viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
+    flexDirection: { default: "row", [media.phone]: "column-reverse" } },
+  reset: { appearance: "none", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.instrument, ":hover": color.raise }, color: color.fg2,
+    font: "inherit", fontSize: t.sm, paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  views: { display: "flex", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   viewOn: { backgroundColor: color.raise, color: color.fg },

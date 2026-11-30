@@ -227,3 +227,32 @@ test("the home report's basics always give the winter sun, and a tap on it opens
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
+
+test("the 3D view says what it shows, and a Reset view button brings it back after a drag", async ({ page }) => {
+  const errors = await open(page, "/b/1009720001");
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  const cv = page.locator('canvas[role="img"]');
+  await expect(cv).toHaveAttribute("aria-label", /^3D model of /);
+  await expect(page.getByText("Neighbors", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
+  const bb = (await cv.boundingBox())!;
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height * 0.7);
+  await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width / 2 + 120, bb.y + bb.height * 0.7, { steps: 6 });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await expect(page.getByRole("button", { name: "Reset view" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("on a phone, the owner tab leaves the 3D view's notes clear", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page, "/b/1009720001");
+  const tab = page.getByRole("button", { name: /^Same owner · / });
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(tab).toBeVisible();
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator('canvas[role="img"]')).toHaveAttribute("aria-label", /^3D model of /);
+  await expect(tab).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -9,6 +9,8 @@ export type In =
   /** `top`: pixels kept clear at the top for the notes on a phone, so the model is drawn under them (QA-161). */
   | { t: "size"; w: number; h: number; dpr: number; top?: number }
   | { t: "turn"; by: number }
+  /** Back to the first view, for the Reset view button. */
+  | { t: "reset" }
   | { t: "hold"; on: boolean }
   | { t: "pause"; on: boolean }
   /** The sun view's layer; the slow turn stops while it is shown. Sent from inside the worker, never posted. */
@@ -93,6 +95,9 @@ export function start(o: {
       size();
     } else if (m.t === "turn") {
       yaw += m.by;
+      dirty = true;
+    } else if (m.t === "reset") {
+      yaw = YAW0;
       dirty = true;
     } else if (m.t === "pick") {
       // Nothing is clickable while the building is still rising: the drawing isn't where it will be (QA-147).

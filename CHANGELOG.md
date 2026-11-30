@@ -5,6 +5,9 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 04:20 — The 3D view is easier to read and to put back
+
+The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.
 ## 2026-11-30 04:07 — "Near" an address keeps any measure there
 
 - "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
