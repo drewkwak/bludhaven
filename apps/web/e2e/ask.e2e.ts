@@ -79,3 +79,19 @@ test("Ask explains why a place stands where it does from that place's own facts"
   expect(a.message).toContain("From the facts:");
   expect((a.how.steps ?? []).some((s) => /median rent/i.test(s)), (a.how.steps ?? []).join("; ")).toBe(true);
 });
+
+test("a question Ask can't plan answers the closest question the app knows, not a dead end", async ({ page }) => {
+  await page.route("**/api/v1/ask", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const refused: AskAnswer = {
+      search: {}, headline: "", assumptions: [], followups: [], refusal: "not_data",
+      message: "That isn't something our data covers.", how: { route: "model", models: [], cost: 0, ms: 1 },
+    };
+    await route.fulfill({ json: refused });
+  });
+  await open(page, "/?explore=1");
+  await commandLine(page).fill("can I sleep with my windows open in Astoria");
+  await page.getByRole("button", { name: /^Ask/ }).click();
+  // Sleep with the windows open is noise at night: the bar now holds that question, answered from the data.
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("how noisy is Astoria at night");
+});

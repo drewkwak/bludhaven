@@ -440,6 +440,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // The model path: the Ask Worker decides, compiles and streams its steps.
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
+  const rewrote = useRef(new Set<string>());
+  const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
   const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
@@ -465,6 +467,23 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           if (f?.bbox && !next.rank) stage.current?.fitBox(f.bbox);
           else if (tr) stage.current?.fly([tr[3], tr[4]], 13.3, "place");
         }
+        // No dead ends: when Ask couldn't plan a view, answer the closest question the app answers
+        // from its own data (lib/askShapes), named by the model or by the question's words, with
+        // the place asked about or on screen. Once per question, and never about a person.
+        if ((a.refusal || a.how.route === "fallback") && a.refusal !== "private_person" && !rewrote.current.has(q) && !deep) {
+          rewrote.current.add(q);
+          void Promise.all([import("../../lib/askShapes"), import("../../lib/parse")]).then(([{ closestShape, isShape }, { parseQuestion }]) => {
+            if (ctl.signal.aborted) return;
+            const asked = parseQuestion(q, places).place;
+            const shown = from.sel.length === 1 ? parseFocus(from.sel[0], places) : parseFocus(from.focus, places);
+            const area = (p?: { kind: string; name: string }) => (p && (p.kind === "nta" || p.kind === "borough") ? p.name : undefined);
+            const place = area(asked) ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place);
+            if (closest && closest.toLowerCase() !== q.toLowerCase()) runAskRef.current?.(closest, false, undefined, "followup");
+            else { answers.current.set(q, { status: "done", answer: a }); setAsk({ status: "done", answer: a }); }
+          });
+          return;
+        }
         answers.current.set(q, { status: "done", answer: a });
         setAsk({ status: "done", answer: a });
       })
@@ -475,6 +494,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       });
   }, [navUrl, search, places]);
   const runAsk = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed") => {
+    runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via);
     // A new question replaces the view at once: the old place, layers and panel go now, not when

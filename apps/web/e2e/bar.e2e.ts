@@ -208,6 +208,22 @@ test("'is this a good building to rent in?' on a building page gives that buildi
   await expect(page.getByRole("region", { name: "Is it a good building to rent in" })).toBeVisible({ timeout: 30_000 });
 });
 
+test("'who owns this building' and 'what did it last sell for' answer in a sentence on a building page", async ({ page }) => {
+  await open(page, "/b/1009720001");
+  const box = page.getByRole("searchbox", { name: /^Ask about / });
+  await box.fill("who owns this building?");
+  await box.press("Enter");
+  const owner = page.getByRole("region", { name: "Who owns it" });
+  await expect(owner).toBeVisible({ timeout: 30_000 });
+  await expect(owner.getByRole("heading").first()).toHaveText(/^1 Stuyvesant Oval, Manhattan (is owned by .+|is a one- or two-family home.+)\.$|^The city's tax records list no owner/);
+  await open(page, "/b/1009720001");
+  await box.fill("what did this building last sell for?");
+  await box.press("Enter");
+  const sale = page.getByRole("region", { name: "Last sale" });
+  await expect(sale).toBeVisible({ timeout: 30_000 });
+  await expect(sale.getByRole("heading").first()).toHaveText(/last sold in .+ for \$[\d,]+|No sale of .+ is on record|last changed hands/);
+});
+
 test("a building named by number and name ('1 City Point') is looked up, not read as citywide rent (QA-84)", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).fill("is 1 City Point a good building to rent in?");

@@ -14,7 +14,7 @@ import { loadAcs, ratesPer } from "../../lib/rates";
 import { rateText } from "../../lib/per";
 import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
-import { titleCase } from "./failing";
+import { addressWords } from "../../lib/addressWords";
 import { Spark } from "./Spark";
 
 /** A building, a tract, or a neighborhood (one or more NTAs, as "Bushwick" is two). */
@@ -68,7 +68,7 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
   // "Bushwick (East)" and "Bushwick (West)" read "Bushwick".
   const ntaName = (ids: string[]) => { const ns = ids.map((k) => places?.nta[k]?.[0] ?? k); const base = ns[0]!.replace(/\s*\(.*\)$/, ""); return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and "); };
   const placeName = d ? (d.level === "nta" ? ntaName(d.ids) : places?.tract[d.ids[0]!]?.[0] ?? `Tract ${d.ids[0]}`) : "";
-  const where = d?.address ? `${titleCase(d.address)}'s census tract` : placeName;
+  const where = d?.address ? `${addressWords(d.address)}'s census tract` : placeName;
   const share = d ? nightShare(d.night, d.day) : null, cityShare = d ? nightShare(d.cityNight, d.cityDay) : null;
   const grain = d?.level === "nta" ? "neighborhoods" : "census tracts";
   const go = () => d && nav({ layers: ["noise311" as LayerId, "boro"], sel: d.ids.map((k) => `${d.level}:${k}`), level: d.level, cat: "night", rank: undefined, steps: [], query: undefined }, { push: true });
