@@ -101,6 +101,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "The records behind each building's counts over the last three years: HPD violations and complaints, housing court cases, evictions, bedbugs, rodent inspections, DOB and ECB violations, and sales. Names of people are never included.",
   },
+  lotstatus: {
+    id: "lotstatus", name: "Building status: energy grade, landmark, vacate orders, sheds, facade, boilers, elevators, lead lines", source: "NYC DOB, HPD, LPC, DOHMH, DEP and the Mayor's Office of Climate and Environmental Justice",
+    sourceUrl: "https://data.cityofnewyork.us/d/xubg-57si", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",
+    domain: "housing",
+    notes: "For each tax lot, what the city's records say about the building now: its Local Law 84 ENERGY STAR score and the Local Law 33 letter it implies, LPC landmark or historic district status with its construction date, style and original use, HPD vacate orders, sidewalk sheds still permitted, the latest facade (FISP) filing, boiler and elevator inspections, registered cooling towers, HPD's Alternative Enforcement, Underlying Conditions and Heat Sensor programs, the Speculation Watch List and Certification of No Harassment list, the latest certificate of occupancy with its legal homes, and DEP's water service line material. A shed is open when DOB NOW shows a permitted shed job not yet signed off. Names of people are never included.",
+  },
   businesses: {
     id: "businesses", name: "Businesses by name", source: "NYC DOHMH and DCWP",
     sourceUrl: "https://data.cityofnewyork.us/d/43nn-pn8j", geography: "Businesses (address and BBL)", cadence: "Daily", licence: "NYC Open Data, attribution requested",

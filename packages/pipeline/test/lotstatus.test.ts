@@ -1,0 +1,229 @@
+import { describe, expect, test } from "bun:test";
+import {
+  bblsIn,
+  energyGrade,
+  factsOf,
+  leadClass,
+  lotColumn,
+  lotsOf,
+  shedUp,
+  STATUS_SOURCES,
+  vacateOpen,
+} from "../src/sets/lotstatus";
+
+const src = (k: string) => STATUS_SOURCES.find((s) => s.key === k)!;
+const bins = new Map([["3023048", "3010240074"]]);
+
+describe("lotstatus", () => {
+  test("Local Law 33 letters from the ENERGY STAR score", () => {
+    expect([
+      energyGrade(85),
+      energyGrade(84),
+      energyGrade(70),
+      energyGrade(55),
+      energyGrade(54),
+      energyGrade(null),
+    ]).toEqual(["A", "B", "B", "C", "D", null]);
+  });
+
+  test("LL84 cells listing several lots name each one", () => {
+    expect(bblsIn("1-00001-0001; 1000010002")).toEqual(["1000010001", "1000010002"]);
+    expect(bblsIn("3010240074.0")).toEqual(["3010240074"]);
+    expect(bblsIn("Not Available")).toEqual([]);
+  });
+
+  test("rows are placed by bbl, then borough/block/lot, then BIN", () => {
+    expect(lotsOf({ bbl: "3010240074" }, bins)).toEqual(["3010240074"]);
+    expect(lotsOf({ boro: "Queens", block: "16114", lotno: "2" }, bins)).toEqual(["4161140002"]);
+    expect(lotsOf({ bin: "3023048" }, bins)).toEqual(["3010240074"]);
+    expect(lotsOf({ bin: "9999999" }, bins)).toEqual([]);
+    expect(lotColumn({ bin: "bin_number" })).toBe("bin_number");
+    expect(lotColumn({ boro: "borough", block: "block", lotno: "lot" })).toBe("block");
+    expect(lotColumn({ boro: "borough" })).toBeNull();
+  });
+
+  test("lead classes, worst first", () => {
+    expect(leadClass("Lead")).toBe("lead");
+    expect(leadClass("Galvanized Requiring Replacement")).toBe("galvanized");
+    expect(leadClass("Unknown - Lead Status Unknown")).toBe("unknown");
+    expect(leadClass("Non-Lead")).toBe("non-lead");
+    const f = factsOf(
+      src("lead"),
+      [
+        { bbl: "1000010101", material: "Non-Lead", record: "Verified" },
+        { bbl: "1000010101", material: "Galvanized Requiring Replacement", record: "Not Verified" },
+      ],
+      bins,
+    );
+    expect(f.get("1000010101")).toEqual({
+      class: "galvanized",
+      material: "Galvanized Requiring Replacement",
+      record: "Not Verified",
+      lines: 2,
+    });
+  });
+
+  test("a shed is up while permitted and not signed off; the oldest open one dates it", () => {
+    expect(shedUp({ permit: "2024-01-02T00:00:00.000", status: "Permit Entire" })).toBe(true);
+    expect(
+      shedUp({ permit: "2024-01-02T00:00:00.000", signoff: "2024-06-01T00:00:00.000", status: "Signed-off" }),
+    ).toBe(false);
+    expect(shedUp({ permit: "2024-01-02T00:00:00.000", status: "Withdrawn" })).toBe(false);
+    const f = factsOf(
+      src("shed"),
+      [
+        { bbl: "1000010001", permit: "2023-05-01T00:00:00.000", status: "Permit Entire", job: "M1-I1" },
+        { bbl: "1000010001", permit: "2021-03-01T00:00:00.000", status: "Permit Entire", job: "M0-I1" },
+        {
+          bbl: "1000010001",
+          permit: "2019-03-01T00:00:00.000",
+          signoff: "2020-01-01T00:00:00.000",
+          status: "LOC Issued",
+          job: "OLD",
+        },
+      ],
+      bins,
+    );
+    expect(f.get("1000010001")).toEqual({ since: "2021-03-01", jobs: 2, job: "M0-I1", status: "Permit Entire" });
+  });
+
+  test("vacate orders: open unless rescinded after taking effect", () => {
+    expect(vacateOpen({ effective: "2025-10-15T00:00:00.000", rescinded: "2025-01-07T00:00:00.000" })).toBe(true);
+    expect(vacateOpen({ effective: "2024-10-15T00:00:00.000", rescinded: "2025-01-07T00:00:00.000" })).toBe(false);
+    const f = factsOf(
+      src("vacate"),
+      [
+        { bbl: "4098030009", effective: "2025-10-15T00:00:00.000", type: "Partial", reason: "Fire Damage", units: "2" },
+        {
+          bbl: "4098030009",
+          effective: "2020-01-01T00:00:00.000",
+          rescinded: "2020-05-01T00:00:00.000",
+          type: "Entire",
+          reason: "Illegal Occupancy",
+          units: "1",
+        },
+      ],
+      bins,
+    )!.get("4098030009")!;
+    expect(f.open).toBe(1);
+    expect(f.open_units).toBe(2);
+    expect(f.orders).toEqual([
+      ["2025-10-15", "Partial", "Fire Damage", 2, null],
+      ["2020-01-01", "Entire", "Illegal Occupancy", 1, "2020-05-01"],
+    ]);
+  });
+
+  test("facade: the latest cycle wins, then the latest filing", () => {
+    const f = factsOf(
+      src("facade"),
+      [
+        {
+          boro: "Queens",
+          block: "16114",
+          lotno: "2",
+          cycle: "9",
+          filed: "2021-01-01T00:00:00.000",
+          status: "SWARMP",
+          prior: "SAFE",
+        },
+        {
+          boro: "Queens",
+          block: "16114",
+          lotno: "2",
+          cycle: "10",
+          filed: "2025-03-01T00:00:00.000",
+          status: "UNSAFE",
+          prior: "SWARMP",
+        },
+        { boro: "Queens", block: "16114", lotno: "2", cycle: "8", filed: "2026-01-01T00:00:00.000", status: "SAFE" },
+      ],
+      bins,
+    );
+    expect(f.get("4161140002")).toEqual({ cycle: 10, filed: "2025-03-01", status: "UNSAFE", prior: "SWARMP" });
+  });
+
+  test("boilers: each boiler's latest report, placed by BIN", () => {
+    const f = factsOf(
+      src("boiler"),
+      [
+        { bin: "3023048", boiler: "A", inspected: "05/30/2017 00:00:00", defects: "Yes" },
+        { bin: "3023048", boiler: "A", inspected: "06/01/2025 00:00:00", defects: "No" },
+        { bin: "3023048", boiler: "B", inspected: "01/10/2023 00:00:00", defects: "Yes" },
+      ],
+      bins,
+    );
+    expect(f.get("3010240074")).toEqual({ boilers: 2, latest: "2025-06-01", oldest: "2023-01-10", defects: 1 });
+  });
+
+  test("landmarks: outbuildings don't describe the lot, and lots in neither list are left out", () => {
+    const f = factsOf(
+      src("landmark"),
+      [
+        {
+          bbl: "3066920018",
+          kind: "Garage",
+          district: "Fiske Terrace-Midwood Park Historic District",
+          built: "c. 1912",
+          style: "Not determined",
+          use: "Outbuilding, garage",
+          lm: "0",
+        },
+        {
+          bbl: "3066920018",
+          kind: "Freestanding house",
+          district: "Fiske Terrace-Midwood Park Historic District",
+          built: "c. 1908",
+          style: "Colonial Revival",
+          use: "Dwelling",
+          material: "Wood Frame",
+          lm: "0",
+        },
+        { bbl: "3000000001", kind: "Garage", district: "0", lm: "0" },
+      ],
+      bins,
+    );
+    expect(f.get("3066920018")).toEqual({
+      landmark: null,
+      district: "Fiske Terrace-Midwood Park Historic District",
+      built: "c. 1908",
+      style: "Colonial Revival",
+      use: "Dwelling",
+      material: "Wood Frame",
+    });
+    expect(f.has("3000000001")).toBe(false);
+  });
+
+  test("energy: the latest reporting year with a score, else the latest with energy use", () => {
+    const f = factsOf(
+      src("energy"),
+      [
+        { bbl: "1000010001", year: "2022-12-31T00:00:00.000", score: "60", eui: "80.1", type: "Multifamily Housing" },
+        { bbl: "1000010001", year: "2023-12-31T00:00:00.000", score: "Not Available", eui: "90" },
+        { bbl: "1000010001", year: "2024-12-31T00:00:00.000", score: "Not Available", eui: "Not Available" },
+      ],
+      bins,
+    );
+    expect(f.get("1000010001")).toEqual({
+      year: "2022",
+      score: 60,
+      grade: "C",
+      eui: 80.1,
+      type: "Multifamily Housing",
+    });
+    const g = factsOf(
+      src("energy"),
+      [{ bbl: "1000010002", year: "2023-12-31T00:00:00.000", score: "Not Available", eui: "90" }],
+      bins,
+    );
+    expect(g.get("1000010002")).toEqual({ year: "2023", score: null, grade: null, eui: 90, type: null });
+  });
+
+  test("every source documents its fields and selects no person-name column", () => {
+    for (const s of STATUS_SOURCES) {
+      expect(Object.keys(s.fields).length).toBeGreaterThan(0);
+      for (const cols of Object.values(s.want))
+        for (const c of cols)
+          expect(c).not.toMatch(/owner|applicant|filer|respondent|grantee|qewi|_name$|contact|agent/);
+    }
+  });
+});
