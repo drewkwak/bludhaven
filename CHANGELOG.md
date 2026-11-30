@@ -13,7 +13,6 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A question Ask has its own answer for ("worst landlords in the Bronx") is no longer taken for a business name.
 - "Restaurants with rats" lists the restaurants cited for rats or mice on their latest inspection, failing or not (likewise roaches and flies), instead of every failing restaurant.
 - A letter grade from before a restaurant's latest inspection is no longer shown beside that inspection's score, and an old C no longer counts as failing.
-- Pipeline: crime by type per neighborhood (`crimetypes`) and murder locations since 2020 at NYPD's published, generalized points (`crimepoints`), for "what kinds of crime" and "where did the murders happen". Not on the map yet.
 
 ## 2026-11-30 06:41 — Landmarks land where they are
 

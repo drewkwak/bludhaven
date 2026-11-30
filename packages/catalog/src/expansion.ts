@@ -25,16 +25,6 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     sourceUrl: NYC("76xm-jjuj"), geography: "ZIPs", cadence: "Yearly", licence: OPEN, domain: "health",
     notes: "Every ambulance incident since 2005 by its final call type (sick, injury, difficulty breathing, cardiac and more). Placed by the incident's ZIP only; counted by year.",
   },
-  crimetypes: {
-    id: "crimetypes", name: "NYPD complaints by offense", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
-    sourceUrl: NYC("qgea-i56i"), geography: "Census tracts, NTAs, ZIPs", cadence: "Quarterly", licence: OPEN, domain: "safety",
-    notes: "Crimes reported to NYPD by offense (assault, theft, robbery, burglary, murder and more), by year since 2020, placed where NYPD's published location puts them. The same complaints as NYPD complaints, split by type instead of felony or misdemeanor. Complaints published without a location are not counted. No victim or suspect fields are kept.",
-  },
-  crimepoints: {
-    id: "crimepoints", name: "Murder locations", source: "New York City Police Department (Complaint Data Historic and Year to Date)",
-    sourceUrl: NYC("qgea-i56i"), geography: "Points as NYPD publishes them (moved to mid-block or the nearest intersection)", cadence: "Quarterly", licence: OPEN, domain: "safety",
-    notes: "Every murder NYPD recorded since 2020, as a dot at the location NYPD publishes, with the day it began and the kind of place (street, apartment, park). No victim, suspect or complaint details are kept.",
-  },
   acs: {
     id: "acs", name: "Population and housing units (ACS)", source: "U.S. Census Bureau, American Community Survey 5-year estimates",
     sourceUrl: "https://www.census.gov/programs-surveys/acs/data/summary-file.html", geography: "Census tracts, NTAs, ZIPs, boroughs", cadence: "Yearly, each December", licence: "Public domain", domain: "social",
