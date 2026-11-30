@@ -160,6 +160,10 @@ export default function Hologram(p: HologramProps) {
     const gotBrief = (b: SunBrief) => {
       if (!dead) briefSink.current?.(b);
     };
+    // The drawing's worker starts loading while the footprints download, not after (Karen r26: a
+    // couple of seconds of the flat street map before the building rose).
+    const early = "transferControlToOffscreen" in canvas ? new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }) : null;
+    if (early) stop = () => early.terminate();
     (async () => {
       const cells = await loadCells(p.cells, cellsAround(p.lon, p.lat));
       if (dead) return;
@@ -173,8 +177,8 @@ export default function Hologram(p: HologramProps) {
         setInfo(x);
         onState(!!x);
       };
-      if ("transferControlToOffscreen" in canvas) {
-        const wk = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+      if (early && "transferControlToOffscreen" in canvas) {
+        const wk = early;
         const off = canvas.transferControlToOffscreen();
         wk.onmessage = (
           e: MessageEvent<

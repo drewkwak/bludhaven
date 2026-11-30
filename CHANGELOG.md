@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 05:05 — The 3D building rises sooner
+
+The building page now starts downloading the 3D view's code and the building outlines around it as soon as it opens. Before, it waited until the page had finished loading. The 3D drawing also starts loading its code while those outlines download, not after. You see the flat street map for less time before the building rises.
+
 ## 2026-11-30 04:20 — The 3D view is easier to read and to put back
 
 The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.

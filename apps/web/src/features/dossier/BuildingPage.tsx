@@ -7,6 +7,8 @@ import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
+import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
+import { pubJson } from "../../lib/pub";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
@@ -508,11 +510,19 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   const [want, setWant] = useState(false);
   const [ok3d, setOk3d] = useState<boolean | null>(null);
   const { mode, setMode } = sun;
+  // Fetch the 3D view's code and the footprints around the lot at once, which costs the page nothing;
+  // drawing waits for idle, so the building rises soon after instead of seconds later (Karen r26).
+  useEffect(() => {
+    if (!can3d) return;
+    void import("./stage/hologram/Hologram").catch(() => {});
+    const [ix, iy] = footCellOf(...footXY(lot.lon!, lot.lat!));
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) void pubJson(`${v.footprints}${footCellKey(ix + dx, iy + dy)}.json`).catch(() => {});
+  }, [can3d]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!can3d) return;
     let id = 0;
     const idle = typeof requestIdleCallback === "function";
-    const go = () => { id = idle ? requestIdleCallback(() => setWant(true), { timeout: 2500 }) : setTimeout(() => setWant(true), 1200) as unknown as number; };
+    const go = () => { id = idle ? requestIdleCallback(() => setWant(true), { timeout: 1200 }) : setTimeout(() => setWant(true), 600) as unknown as number; };
     if (document.readyState === "complete") go();
     else window.addEventListener("load", go, { once: true });
     return () => { window.removeEventListener("load", go); if (idle) cancelIdleCallback(id); else clearTimeout(id); };
