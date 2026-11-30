@@ -42,3 +42,8 @@ test("a place in parts on screen ('nta:BK0401+BK0402') is read whole", () => {
   expect(placesHere({ sel: ["nta:BK0401+BK0402"], focus: undefined }).map((e) => e.id)).toEqual(["BK0401", "BK0402"]);
   expect(placesHere({ sel: [], focus: "nta:BK0401+BK0402" }).length).toBe(2);
 });
+
+test("the parts of a place selected together are read as here", () => {
+  expect(placesHere({ sel: ["nta:BK0401", "nta:BK0402"], focus: undefined }).map((e) => e.id)).toEqual(["BK0401", "BK0402"]);
+  expect(contextNeed("is my street noisy at night", { search: { sel: ["nta:BK0401", "nta:BK0402"], focus: undefined } })).toBeUndefined();
+});
