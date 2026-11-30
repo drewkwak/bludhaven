@@ -25,7 +25,7 @@ import { crimeKindsAsked, violenceAsked } from "./crime";
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
-import { fromHere, SUBWAY_MAP_HREF, subwayMapHref, tripOf, type Trip } from "./tripAsk";
+import { fromHere, SUBWAY_MAP_HREF, subwayMapHref, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -157,7 +157,10 @@ export const subwayQuestion = (q: string) => /\b(subway|train|station|metro)s?\b
 export const subwayDetailQuestion = (q: string) =>
   /\b(subway|trains?|stations?|metro|mta)\b/i.test(q) &&
   /\b(elevators?|escalators?|lifts?|broken|out of service|step[- ]free|accessible|wheelchair|strollers?|stairs|delays?|late|reliab\w*|on time|crowd\w*|busy|packed|rush hour|how bad|next trains?|arrivals?|elevated|el train|overhead|noisy|loud|1 am|2 am|3 am|4 am|overnight|late night)\b/i.test(q);
-export const subwayHref = (bbl: string, asked?: string) => `/b/${bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}#subway`;
+export const subwayHref = (bbl: string, asked?: string, to?: string) => {
+  const p = new URLSearchParams({ ...(asked ? { a: asked } : {}), ...(to ? { to } : {}) }).toString();
+  return `/b/${bbl}${p ? `?${p}` : ""}#subway`;
+};
 
 export const subwayQuery = (bbl: string): Query => ({ op: "records", entities: [{ kind: "lot", id: bbl }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: "transit", cat: "near" }] });
 
@@ -791,7 +794,8 @@ async function tripHref(trip: Trip, c: { boot: Boot; building?: string; building
   const bbl =
     here ??
     (addressAt(trip.from) ? await bblOfAddress(c.boot, trip.from, c.signal).catch(() => undefined) : await bblOfName(trip.from, c.boot).catch(() => undefined));
-  if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]));
+  // From the building, the trip box on its Subway panel plans the trip to the place asked about.
+  if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]), trip.to);
   const { findSpot } = await import("../features/park/load");
   const f = await findSpot(c.boot, trip.from).catch(() => undefined);
   if (!f || !("spot" in f)) return SUBWAY_MAP_HREF;
@@ -881,7 +885,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking tomorrow": the street cleaning
   // map (ADR 0033), at the place asked about (or the building on screen) when there is one.
   if (c.boot.root.datasets.asp && parkingQuestion(q)) return { kind: "href", href: await parkHref(c.boot, q, c.buildingName) };
-  const trip = c.boot.root.datasets.subwayfacts ? tripOf(q) : undefined;
+  const toOnly = c.building ? tripToOf(q) : undefined;
+  const trip = c.boot.root.datasets.subwayfacts ? (tripOf(q) ?? (toOnly ? { from: "here", to: toOnly } : undefined)) : undefined;
   if (trip) return { kind: "href", href: await tripHref(trip, c) };
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).

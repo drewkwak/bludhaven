@@ -41,3 +41,15 @@ export const fromHere = (from: string) =>
 export const subwayMapHref = (lon: number, lat: number, zoom = 15) =>
   `/?explore=1&layers=subwaymap,boro&z=${zoom.toFixed(2)}/${lat.toFixed(4)}/${lon.toFixed(4)}`;
 export const SUBWAY_MAP_HREF = "/?explore=1&layers=subwaymap,boro";
+
+/**
+ * A trip with only its end named, asked on a building's page: "how do I get to work", "how long to
+ * Grand Central". It starts at the building. "Close to the subway" is a place's nearness, not a trip.
+ */
+const TO_ONLY = new RegExp(String.raw`\b(?:get(?:ting)?|go(?:ing)?|commute|travel|ride|trip|journey|directions|how (?:long|far)(?: is it| does it take)?|minutes?)\s+(?:(?:from here|by subway|by train)\s+)?to\s+(.+?)${END}`, "i");
+export function tripToOf(q: string): string | undefined {
+  if (/\bfrom\s+(?!here\b)/i.test(q)) return undefined;
+  const m = TO_ONLY.exec(q.replace(/\s+from here\b/i, ""));
+  const to = m?.[1]?.trim().replace(/^(?:get|go|travel|ride)\s+to\s+/i, "");
+  return to && !YEARS.test(to) ? to : undefined;
+}
