@@ -12,6 +12,10 @@ one unknown word through. Now any word it doesn't know, beside a place and no me
 question to Ask, which matches the subject against the catalog of everything the app holds. Borough
 names, "area" and "please" are not unknown. Test: test/parse "<thing> in <place>".
 
+"Here", "near me" and "my block" mean the place on screen, which the bar can't see, so those go to
+Ask too (QA-146: "highest noise complaints here" with a tract selected ranked the whole city). A word
+that names a category of its dataset picks it: "noise complaints" is 311's Noise, not every request.
+
 ## 2026-11-29 20:47 — Fixes from the staging check of the new Ask answers
 
 - "Near the L train" counts a neighborhood when any part of it is near a station, so Bushwick, Ridgewood and Canarsie are no longer missed (QA-133).

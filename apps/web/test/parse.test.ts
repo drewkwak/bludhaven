@@ -125,3 +125,16 @@ describe("a subject the parser doesn't know goes to Ask, never to the place's re
     expect(parseQuestion("rats in bed stuy", places).understood).toBe(true);
   });
 });
+
+test("the place on screen ('here', 'my block') is Ask's to read, not the parser's (QA-146)", () => {
+  for (const q of ["highest noise complaints here", "rats on my block", "crime near me", "rent in this neighborhood"])
+    expect(parseQuestion(q, places).understood).toBe(false);
+  expect(parseQuestion("highest noise complaints in bushwick", places).understood).toBe(true);
+  expect(parseQuestion("highest noise complaints", places).understood).toBe(true);
+});
+
+test("a word that names a category of its dataset picks it: noise is 311's Noise, not every request (QA-146)", () => {
+  expect(parseQuestion("highest noise complaints in bushwick", places).patch).toMatchObject({ layers: ["311x", "boro"], cat: "noise" });
+  expect(parseQuestion("quietest neighborhoods", places).patch.cat).toBe("noise");
+  expect(parseQuestion("311 complaints in astoria", places).patch.cat).toBeUndefined();
+});
