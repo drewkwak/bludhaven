@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:42 — Easier to tap, and Escape closes what you opened
+
+- On a phone or tablet every button and link answers a tap anywhere in a thumb-sized box around it, even where it's drawn small (the sentence above the map, Hide, Flat and 3D, Follow).
+- Escape closes the newest thing you opened and only that: a camera, station or curb card, the map key's explainer, the landlord card, or the details sheet pulled up on a phone.
+- On a phone, a neighborhood's record types (housing court cases, crashes and the rest) line up in their rows again instead of running down the side one letter a line.
+- Tabbing into the details sheet on a phone raises it, so what has focus is always on the screen.
+- Screen readers hear each map layer switch by its name, then its line of detail.
 ## 2026-11-30 15:50 — Start a comparison from anywhere, and share it
 
 - Building pages have "Compare with another home" and "Share" buttons on the first screen, under the address. The compare link used to sit near the bottom of the page.
