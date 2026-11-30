@@ -384,7 +384,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
+  // Dots alone: the caption and legend are about the dots, not a tract shading that isn't drawn (QA-167).
+  const pinsAlone = pinsOn && (!pinShade || !evRaw);
   const caption = !r ? undefined
+    : pinsAlone
+      ? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
     : several && stack
       ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : liveOnly && !camOnly
@@ -698,9 +702,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
-  // On a phone a simple answer opens with its sheet up, so the answer is the first thing read (QA-86).
+  // Any other answer opens half up on a phone: its first lines read above the fold and the map it
+  // drew stays in view (QA-171). Before, a simple answer opened full and covered its own map.
   useEffect(() => {
-    if (search.simple && matchMedia("(max-width: 899.98px)").matches) setSheetFull(true);
+    if (search.simple && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -718,7 +723,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
   // stays plain rather than showing rent nobody asked about (QA-172).
   const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
-  const legendOff = askBlank || peopleAsked || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
   // "Layers" link, a phone's sheet), for the data catalog and saved cases.
@@ -770,7 +775,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff || (pinsOn && (!pinShade || !evRaw))} stack={several ? stack?.layer : null}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
@@ -862,7 +867,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         ) : null}
         {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
             shift-click) answered something nobody asked (QA-128). */}
-        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several || (simple && search.query) ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />

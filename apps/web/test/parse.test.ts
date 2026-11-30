@@ -114,7 +114,7 @@ test("plain topic words open their datasets, and a named dataset still wins", ()
 
 describe("a subject the parser doesn't know goes to Ask, never to the place's rent", () => {
   test("<thing> in <place>, whatever the thing", () => {
-    for (const q of ["smokeshops in bedstuy", "laundromats in Bushwick", "gyms in bed-stuy", "hair salons near Astoria"])
+    for (const q of ["smokeshops in bedstuy", "smoke shops in Bed-Stuy", "vape shops in astoria", "laundromats in Bushwick", "gyms in bed-stuy", "hair salons near Astoria"])
       expect(parseQuestion(q, places).understood).toBe(false);
   });
   test("a place alone, or with its borough, is still the place", () => {

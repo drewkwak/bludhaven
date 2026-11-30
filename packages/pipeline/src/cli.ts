@@ -31,6 +31,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:area": async () => (await import("./sets/area")).buildArea(),
   "sets:projects": async () => (await import("./sets/projects")).buildProjects(),
   "sets:transit": async () => (await import("./sets/transit")).buildTransit(),
+  "sets:subway": async () => (await import("./sets/subway")).buildSubway(),
   "sets:hpdopen": async () => (await import("./sets/hpdopen")).buildHpdOpen(),
   "sets:alpr": async () => (await import("./sets/alpr")).buildAlpr(),
   "sets:lotstatus": async () => (await import("./sets/lotstatus")).buildLotStatus({ full: args.includes("--full"), accept: args.includes("--accept") }),
@@ -65,7 +66,7 @@ const commands: Record<string, () => Promise<unknown>> = {
     await p.rollback(p.openStore(), dataset, version);
   },
   all: async () => {
-    for (const c of ["rent:import", "geo:fetch", "geo:build", "sets:area", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "sets:pumsrent", "sets:ehdp", "sets:projects", "sets:transit", "sets:hpdopen", "sets:footprints", "sets:businesses", "sets:planned", "points:pull", "points:cubes", "sets:monthly", "quality", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "releases"]) {
+    for (const c of ["rent:import", "geo:fetch", "geo:build", "sets:area", "rent:cubes", "events:pull", "events:cubes", "sets:nycha", "sets:acs", "sets:restaurants", "points:refs", "sets:lotfacts", "sets:schools", "sets:environment", "sets:precincts", "sets:bikelanes", "sets:intersections", "sets:pumsrent", "sets:ehdp", "sets:projects", "sets:transit", "sets:subway", "sets:hpdopen", "sets:footprints", "sets:businesses", "sets:planned", "points:pull", "points:cubes", "sets:monthly", "quality", "index:around", "index:binbbl", "buildings:pull", "buildings:build", "owners:pull", "owners:acris", "owners:build", "index:landlords", "standouts", "releases"]) {
       log(`— ${c}`);
       await commands[c]!();
     }

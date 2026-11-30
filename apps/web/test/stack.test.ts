@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion } from "../src/lib/parse";
-import { placeOf, stackOnto } from "../src/lib/stack";
+import { placeOf, shownPlace, stackOnto } from "../src/lib/stack";
 import { relateQuery } from "../src/lib/measures";
 import type { Places } from "../src/lib/data";
 import type { ViewSearch } from "@bludhaven/schema";
@@ -106,5 +106,23 @@ describe("a measure asked alone is about the place on screen (QA-156)", () => {
     const now = { ...base, layers: ["rent", "boro", "rodents"], focus: "nta:QN0101" } as Now;
     const s = stackOnto(now, p("noise complaints"), ntaOf);
     expect(s && "refs" in s ? s.refs.length : 0).toBe(2);
+  });
+});
+
+describe("a neighborhood in parts on screen counts as the place (QA-156)", () => {
+  const two = { ...places, nta: { ...places.nta, QN0102: ["Astoria (East)", "Queens", -73.91, 40.76] } } as unknown as Places;
+  test("Astoria's two parts are one place, under their shared name", () => {
+    const at = shownPlace({ sel: [], focus: "nta:QN0101+QN0102" }, two);
+    expect(at).toMatchObject({ kind: "nta", id: "QN0101+QN0102", name: "Astoria" });
+    expect(placeOf(p("rats"), at)?.id).toBe("QN0101+QN0102");
+  });
+  test("an unknown part, or a list of places, is not a place", () => {
+    expect(shownPlace({ sel: [], focus: "nta:QN0101+XX9999" }, two)).toBeUndefined();
+    expect(shownPlace({ sel: [], focus: "nta:QN0101,nta:QN0102" }, two)).toBeUndefined();
+  });
+  test("then the next measure stacks there", () => {
+    const now = { ...base, layers: ["rent", "boro", "rodents"], focus: "nta:QN0101+QN0102" } as Now;
+    const s = stackOnto(now, p("noise complaints"), ntaOf);
+    expect(s && "refs" in s ? s.focus : undefined).toBe("nta:QN0101+QN0102");
   });
 });
