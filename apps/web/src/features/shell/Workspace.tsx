@@ -44,6 +44,7 @@ import { Brief } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
 import type { FindingCard } from "@bludhaven/schema";
 import { Spark } from "../place/Spark";
+import type { StackView } from "../place/stackLayer";
 import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
@@ -57,6 +58,8 @@ import { withSimple } from "../../lib/viewState";
 
 // The profile loads only when asked for (ADR 0015, "Profile").
 const LiveList = lazy(() => import("../traffic/LiveList"));
+const StackFeed = lazy(() => import("../place/StackFeed"));
+const STACK_SIDE = false;
 const MeasureStage = lazy(() => import("../place/Measures").then((m) => ({ default: m.MeasureStage })));
 const AddMeasure = lazy(() => import("../place/AddMeasure").then((m) => ({ default: m.AddMeasure })));
 const QueryPanel = lazy(() => import("../place/QueryPanel").then((m) => ({ default: m.QueryPanel })));
@@ -287,6 +290,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const working = joinLit ?? inside ?? stepTracts;
   // Several measures lined up in one place (ADR 0028): small maps take the stage, the panel says how they pair.
   const several = measuresOf(search.query);
+  const [stack, setStack] = useState<StackView | null>(null);
   const severalAt = several ? (search.focus ?? (search.query!.entities[0] && search.query!.entities[0].kind === "nta" ? `nta:${search.query!.entities[0].id}` : undefined)) : undefined;
   // Brushing and list hover in the dossier light areas on the map.
   const [highlight, setHighlight] = useState<Set<string> | null>(null);
@@ -366,6 +370,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
   const caption = !r ? undefined
+    : several && stack
+      ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : liveOnly && !camOnly
       ? "NYC DOT's live traffic cameras. Click a ring to watch: a new picture every 2 seconds."
     : camOnly
@@ -382,6 +388,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         : `Lit: ${joined.inN.toLocaleString("en-US")} ${areaWord(joined.level, true)} ${whereLabel(join, joinName)}${focus ? ` in ${focus.name}` : ""}, colored by ${primaryWord}. Gray: every other ${areaWord(joined.level)}.`
     : measure && stepTracts
       ? `Lit: ${stepTracts.size.toLocaleString("en-US")} tracts ${measure.rel === "inside" ? "that are mostly NYCHA land" : measure.rel === "outside" ? "over 800 m from any NYCHA development" : "within 400 m of a NYCHA development"}, colored by ${primaryWord}. Gray: every other tract. Blue shapes: NYCHA developments.`
+      : evFrame && evName && encoding.dots
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. A bigger dot is several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
       : evFrame && evName
       ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "count"} per ${encoding.hex ? `${encoding.hex.width} m cell` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP" : "tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal cells: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
@@ -731,17 +739,19 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
-      {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
+      {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
+      {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
 
       <PresentBar nav={nav} />
       {around ? <Suspense fallback={null}><AroundMenu at={around} boot={boot} places={places} nav={nav} search={search} onClose={() => setAround(null)} /></Suspense> : null}
       {legendOff ? null : <section {...stylex.props(s.lanes)} aria-label="Legend and timeline">
-        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={keys} eventFrame={evFrame}
-          neutral={neutralView || camOnly || liveOnly} neutralText={camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple} />
-        {paint || simple || camOnly || liveOnly || netView ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
+        <Legend r={r} fr={fr} search={search} nav={nav} rent={rent} keys={several && stack ? [] : keys} eventFrame={evFrame}
+          neutral={neutralView || camOnly || liveOnly || !!(several && stack)} neutralText={several && stack ? { title: `${stack.measures.length} measures on one map`, sub: `Per tract, ${stack.span}` } : camOnly ? CAM_TEXT : liveOnly ? LIVE_TEXT : netView ? NET_TEXT : undefined} paint={paint} encoding={encoding} simple={simple}
+          stack={several && stack ? stack.measures : undefined} />
+        {paint || simple || camOnly || liveOnly || netView || (several && stack) ? null : <Lanes r={r} rent={rent} search={search} nav={nav} clock={evFrame && primaryDs ? { years: evFrame.fullYears.length ? evFrame.fullYears : evFrame.years, year: evFrame.year, label: (y) => (y === evFrame.year ? evFrame.period : String(y)) } : undefined} maxEvents={keys.length ? 1 : 3} selId={r.info.level === "tract" && sel?.kind === "tract" ? sel.id : undefined} oneLane={level0}
           focus={focus && focusTrend && !sel ? { name: focus.name, trend: focusTrend, inside: inside! } : undefined}
           area={sel && (sel.kind === "nta" || sel.kind === "zip") && r.info.level === sel.kind ? { id: sel.id, kind: sel.kind, inside: selInside } : undefined} />}
       </section>}
