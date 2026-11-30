@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clip, graph, seoHead, siteFrom, verifyTags, type Site } from "../src/features/seo/head";
+import { clip, graph, seoHead, siteFrom, verifyMetaHtml, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
 import { viewPath, viewSeo } from "../src/features/seo/view";
 import { robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
@@ -223,5 +223,12 @@ describe("verifyTags", () => {
   test("rides on the site config only when set", () => {
     expect(siteFrom({ SITE_VERIFY: "x-check=abc" }, "https://preview.example.net/").verify).toEqual([{ name: "x-check", content: "abc" }]);
     expect("verify" in siteFrom({}, "https://preview.example.net/")).toBe(false);
+  });
+});
+
+describe("verifyMetaHtml", () => {
+  test("writes one meta per tag with the token in content and value", () => {
+    expect(verifyMetaHtml(verifyTags("x-check=abc"))).toBe('<meta name="x-check" content="abc" value="abc">');
+    expect(verifyMetaHtml([])).toBe("");
   });
 });
