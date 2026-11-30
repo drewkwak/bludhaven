@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 15:30 — Place pages open faster on a first visit
+
+- Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
+  first visit to a place reads one small file instead of a dozen data files (about 2.9 MB).
+
 ## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
 
 - When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
