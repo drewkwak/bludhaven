@@ -143,6 +143,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
+    // A question sent closes the business suggestions under it until the next keystroke (QA-153).
+    picked.current = text;
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -206,7 +208,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       setNote(null);
       return onPlace(a, { q: a.name });
     }
-    const p = parseQuestion(text, places);
+    // The place on screen, for "here" and "my block" (QA-146): the one selected area, else the focus.
+    const shown = ((): Parsed["place"] => {
+      const ref = search.sel.length === 1 ? search.sel[0] : search.focus && !search.focus.includes("+") && !search.focus.includes(",") ? search.focus : undefined;
+      const [kind, id] = (ref ?? "").split(":") as [string, string | undefined];
+      const t = kind === "tract" && id ? places?.tract[id] : undefined;
+      if (t) return { kind: "tract", id: id!, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
+      const n = kind === "nta" && id ? places?.nta[id] : undefined;
+      return n ? { kind: "nta", id: id!, name: n[0], center: [n[2], n[3]] } : undefined;
+    })();
+    const p = parseQuestion(text, places, shown);
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {

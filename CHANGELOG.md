@@ -5,6 +5,24 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
+
+- "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood
+  from the bar, with no model call, so it answers at the daily limit too (QA-146). "Here", "my
+  block" and "near me" mean the one selected area, else the focus.
+- An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  leaves the city plain instead of the default rent map, which read as the answer.
+- A question sent closes the business suggestions under the bar (QA-153).
+
+## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
+
+"Smoke shops in Bed-Stuy" shaded tracts by a count of tobacco licenses. A list of places now draws
+as the places: each business DCWP licenses in the category is a dot, bright while its license is
+active, and a click opens its card (name, address, license status, its page). Shading by count is
+a toggle in the key, off by default. The businesses set publishes one file per license category,
+and Ask's catalog lists every category, not only the dozen the dcwp cube keeps. For tobacco and
+vape the key says plainly that most smoke shops in the city sell without a license.
+
 ## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
 
 "smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let

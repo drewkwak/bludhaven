@@ -43,6 +43,7 @@ type AskDone = Extract<AskState, { status: "done" }>;
 import type { AroundAt } from "../around/Around";
 import { Brief } from "../brief/Brief";
 import { findingPath } from "@bludhaven/schema/finding";
+import type { BusinessIndex, KindRow } from "@bludhaven/schema/businesses";
 import type { FindingCard } from "@bludhaven/schema";
 import { Spark } from "../place/Spark";
 import { PresentBar } from "../casefile/Present";
@@ -278,6 +279,19 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const [{ cameraView }, m] = await Promise.all([import("../../lib/cameras"), loadManifest(boot.root, boot.datasets, "alpr")]);
     return m?.files?.set ? cameraView(await pubJson<CameraSet>(m.files.set)) : undefined;
   } : null, [camOn]).data;
+  // A DCWP license category asked about ("smoke shops in Bed-Stuy") is a list of places, so its
+  // businesses draw as dots and the areas stay plain unless shading is asked for (ADR 0030).
+  const pinCat = search.layers[0] === "dcwp" && search.cat && boot.root.datasets.businesses ? search.cat : undefined;
+  const [pinShade, setPinShade] = useState(false);
+  const pins = useAsync(pinCat ? async () => {
+    const m = await loadManifest(boot.root, boot.datasets, "businesses");
+    const f = m?.files;
+    if (!f?.index || !f.kinds) return undefined;
+    const [{ kindOf, pinView }, index] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index)]);
+    const k = kindOf(index.kinds, pinCat);
+    return k ? pinView(k[1], await pubJson<KindRow[]>(`${f.kinds}${k[0]}.json`)) : undefined;
+  } : null, [pinCat]).data;
+  const pinsOn = !!pinCat && !!pins;
   // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
   const liveOn = search.layers.includes("trafficcams");
   const live = useAsync(liveOn ? async () => {
@@ -681,7 +695,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // A simple answer about one place draws that place on a plain map: no rent under it, no legend
   // repeating the caption.
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
-  const legendOff = simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  // leaves the city plain, not the default rent map, which read as the answer (Andrew, Nov 30).
+  const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  const legendOff = askBlank || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   const hasRail = !(level0 && !search.rail) && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
@@ -738,7 +755,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       )}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff || (pinsOn && (!pinShade || !evRaw))}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>

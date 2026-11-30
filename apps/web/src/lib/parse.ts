@@ -144,7 +144,11 @@ function unknownWords(s: string, placeName: string): string[] {
   return s.replace(p, " ").split(" ").filter((w) => w.length > 2 && !KNOWN.has(w) && !/^(19|20)\d\d$/.test(w) && !p.includes(` ${w} `));
 }
 
-export function parseQuestion(text: string, places: Places | undefined): Parsed {
+/**
+ * `here` is the place on screen (the selection, else the focus): "here", "my block" and "near me"
+ * mean it. Without one, such a question goes to Ask, which reads the view.
+ */
+export function parseQuestion(text: string, places: Places | undefined, here?: Parsed["place"]): Parsed {
   let s = ` ${norm(text)} `;
   for (const [a, b] of Object.entries(ALIASES)) s = s.replace(` ${norm(a)} `, ` ${b} `);
   const patch: Partial<ViewSearch> = {};
@@ -251,7 +255,16 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   if (place && !measured && unknownWords(s, place.name).length > 0) understood = false;
   // "Here", "near me", "my block": the place is the one on screen, which the parser can't see, so Ask
   // reads it from the view (QA-146: "highest noise complaints here" ranked the whole city).
-  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) understood = false;
+  if (!place && / (here|near me|around me|nearby|(this|my|our) (block|street|area|tract|neighborhood|neighbourhood|building|zip|corner)) /.test(s)) {
+    if (here && measured) {
+      place = here;
+      // A ranking inside one tract has nothing to rank: rank its neighborhood's tracts (QA-146).
+      const t = here.kind === "tract" ? places?.tract[here.id] : undefined;
+      const n = t ? places?.nta[t[1]] : undefined;
+      if (patch.rank && t && n) place = { kind: "nta", id: t[1], name: n[0], center: [n[2], n[3]] };
+      understood = true;
+    } else understood = false;
+  }
   if (compare) understood = true;
   return { patch, place, compare, understood, set, rel, refersBack };
 }
