@@ -24,7 +24,7 @@ import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
 import { buildingTitle, headerNames } from "./meta";
-import { lastBedbug, openCounts, type openViolations, partialSale, rodents, sales, stabilized } from "./card";
+import { lastBedbug, openCounts, partialSale, rodents, sales, stabilized, type openViolations, youngPeak } from "./card";
 import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
@@ -328,7 +328,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
                 a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
               </>}>
-              <p {...stylex.props(s.rentLede)}>{stabLede(stab, lot.u)}</p>
+              <p {...stylex.props(s.rentLede)}>{stabLede(stab, lot.u, lot.y)}</p>
               <Stabilized years={stab.years} homes={lot.u} />
             </Panel>
           ) : null}
@@ -706,7 +706,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   if (meta.rentstab)
     out.push(stab
       ? { q: "Rent-stabilized?", a: lot.u && stab.last.units >= lot.u ? `All ${count(lot.u)} homes` : `${count(stab.last.units)}${lot.u ? ` of ${count(lot.u)}` : ""} homes`,
-          sub: [stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} in ${stab.peak.year}` : `${stab.last.year} tax bill`,
+          sub: [stab.peak.units > stab.last.units ? `${stab.last.year} tax bill; ${count(stab.peak.units)} ${youngPeak(stab, lot.y) ? "on its first bills, " : "in "}${stab.peak.year}` : `${stab.last.year} tax bill`,
             lot.u && stab.last.units > lot.u ? `the bill lists ${count(stab.last.units)}` : null].filter(Boolean).join("; ") }
       : { q: "Rent-stabilized?", a: "None on tax bills", dim: true, sub: `${meta.rentstab.first} to ${meta.rentstab.last}` });
   const priced = sold.filter((x) => x.usd != null);
@@ -764,7 +764,7 @@ function usdShort(v: number) {
 }
 
 /** "293 of 293 homes were rent-stabilized in 2007; 81 are on the 2024 bill, down 212." */
-function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number | null) {
+function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number | null, built?: number | null) {
   const { first, last, peak } = st;
   const of = homes ? ` of ${count(homes)} homes` : "";
   if (homes && last.units > homes)
@@ -774,7 +774,8 @@ function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number 
   return (
     <>
       <b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} rent-stabilized on the {last.year} tax bill
-      {d < 0 ? <>, down {count(-d)} from {count(peak.units)} in {peak.year}.</> : last.units > first.units ? <>, up from {count(first.units)} in {first.year}.</> : <>, the same as in {first.year}.</>}
+      {d < 0 && youngPeak(st, built) ? <>; its first bills, in {peak.year}, listed {count(peak.units)}, and a new building's first bills can count differently.</>
+        : d < 0 ? <>, down {count(-d)} from {count(peak.units)} in {peak.year}.</> : last.units > first.units ? <>, up from {count(first.units)} in {first.year}.</> : <>, the same as in {first.year}.</>}
     </>
   );
 }
