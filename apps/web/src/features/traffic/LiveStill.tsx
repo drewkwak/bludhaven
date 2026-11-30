@@ -1,5 +1,5 @@
 // One NYC DOT camera's picture. On a page it starts as one still, fetched once, with a Play live
-// button (Andrew, Nov 30: most people don't care, and every refresh costs a proxied request); once
+// button (most visitors don't need it live, and every refresh costs a proxied request); once
 // played it refreshes every 2 seconds while on screen, and pauses on its own after a few minutes.
 // Each new still loads off screen first and swaps in when ready, so the picture never blinks to
 // empty. A press on the picture opens it big and live, with the cameras nearby one key away. Shared by the map card, the

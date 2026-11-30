@@ -1,5 +1,4 @@
-// No sideways scroll anywhere (design rule; Andrew, Nov 30: "some horizontal scrolling on the left
-// side panel"). On each kind of page, at a wide window, a phone and the narrowest phone, no element
+// No sideways scroll anywhere (design rule). On each kind of page, at a wide window, a phone and the narrowest phone, no element
 // that can scroll is wider inside than out, and the page itself isn't either.
 import { expect, test, type Page } from "@playwright/test";
 import { open, quiet } from "./helpers";

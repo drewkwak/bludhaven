@@ -1,4 +1,4 @@
-// The street map on a building page, movable (Andrew, Nov 30: "why isn't this draggable?"). The page
+// The street map on a building page, movable, as any map is expected to be. The page
 // draws the block as one picture; the first drag, wheel, pinch or double-click swaps in a picture of
 // twice the width and height around the same lot, shown at twice the size so nothing jumps, so there
 // is room to move and to zoom out. A mouse drags and its wheel zooms; on a touch screen one finger

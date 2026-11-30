@@ -1,6 +1,6 @@
 # 0030. Answers drawn by the shape of the data
 
-Status: accepted (2026-11-29, Andrew: "dots by data type, not by topic")
+Status: accepted (2026-11-29; marks are chosen by data type, not by topic)
 
 ## Context
 

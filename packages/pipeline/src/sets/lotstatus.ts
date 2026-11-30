@@ -654,7 +654,7 @@ export const STATUS_SOURCES: StatusSource[] = [
   },
   {
     // What people call a big complex (Stuyvesant Town, Parkchester), so its page isn't titled by a tax-lot
-    // address nobody knows ("240 1st Avenue", Karen round 28). Residential places only (facility type 1):
+    // address nobody knows ("240 1st Avenue"). Residential places only (facility type 1):
     // complexes and public housing, never a private home.
     key: "named",
     id: "t95h-5fsr",

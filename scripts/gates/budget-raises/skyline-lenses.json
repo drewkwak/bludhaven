@@ -1,4 +1,4 @@
 {
-  "reason": "The home page city switches between seven measures, each drawn its own way: columns, a crime glow, shooting and rat dots, and rent tiles (Andrew, Nov 30).",
+  "reason": "The home page city switches between seven measures, each drawn its own way: columns, a crime glow, shooting and rat dots, and rent tiles.",
   "routes": { "/": { "js": 2, "total": 2 } }
 }

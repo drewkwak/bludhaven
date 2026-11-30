@@ -32,8 +32,8 @@ function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: 
 
 /**
  * The Layers drawer: lens, geography and every layer. It opens only when asked for (the Layers link)
- * and closes with Done. The Casefile's Case and Saved tabs are gone (Andrew, Nov 30: "it just adds
- * clutter"): Back undoes one step, and the search box lists recent searches.
+ * and closes with Done. The Casefile's Case and Saved tabs are gone, as clutter:
+ * Back undoes one step, and the search box lists recent searches.
  */
 export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   const money = useMoney();

@@ -32,7 +32,7 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   await expect(model).toBeHidden();
   const map = page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ });
   await expect(map).toBeVisible();
-  // The plan moves (Andrew, Nov 30): a drag brings in the wider picture and moves it; Recenter puts it back.
+  // The plan moves: a drag brings in the wider picture and moves it; Recenter puts it back.
   const before = await map.boundingBox();
   const mid = { x: before!.x + before!.width / 2, y: before!.y + before!.height / 2 };
   await page.mouse.move(mid.x, mid.y);
@@ -84,7 +84,7 @@ test("the page answers sunlight and the planned building in words, and opens the
   const name = (await lane.getAttribute("aria-label"))!;
   const [now, kept] = [...name.matchAll(/(\d+(?:\.\d)?) h|(\d+) min|none/g)].map((m) => (m[1] ? Number(m[1]) : m[2] ? Number(m[2]) / 60 : 0));
   expect(kept!).toBeLessThan(now!);
-  // The planned building's callout opens its card (Andrew, Nov 30): DOB's job, its lot's page and its record.
+  // The planned building's callout opens its card: DOB's job, its lot's page and its record.
   await page.getByRole("button", { name: /^Planned: 16 stories/ }).click();
   const card = page.getByRole("region", { name: "Planned building" });
   await expect(card).toContainText(/Permit issued .*DOB job \S+/);
@@ -197,7 +197,7 @@ test("a question typed on a building page is about that building", async ({ page
   await box.press("Enter");
   await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/);
   expect(page.url()).not.toContain("#ask=");
-  // The "Searching…" cover is gone with its flag once the answer is up (Andrew, Nov 30: no flash of home).
+  // The "Searching…" cover is gone with its flag once the answer is up (no flash of home).
   expect(page.url()).not.toContain("via=");
   await expect(page.getByRole("status").filter({ hasText: /^Searching/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
@@ -272,7 +272,7 @@ test("on a phone, the owner tab leaves the 3D view's notes clear", async ({ page
   expect(errors).toEqual([]);
 });
 
-test("on a phone, the 3D stage comes right after the first two headlines, not under the whole report (Karen r26)", async ({ page }) => {
+test("on a phone, the 3D stage comes right after the first two headlines, not under the whole report", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page, "/b/1009720001");
   await expect(page.locator("#stage")).toHaveCount(1);
