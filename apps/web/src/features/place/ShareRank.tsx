@@ -13,7 +13,7 @@ import type { Nav } from "../shell/Workspace";
 import { Answer, Rail, s } from "./Answer";
 import { WorthKnowing } from "./WorthKnowing";
 import { lowerName } from "../../lib/lowerName";
-import { useAnswerMap } from "../../lib/answerPaint";
+import { useAnswerMap, useRowHover } from "../../lib/answerPaint";
 import { rankablePlace } from "../../lib/view";
 
 const SHOWN = 12;
@@ -46,6 +46,7 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
   const times = top && d?.city ? top.share / d.city : undefined;
   const dying = cats.includes("poor");
   // The map shows the same shares (QA-89), not rent under the answer.
+  const hover = useRowHover();
   useAnswerMap(d?.rows.length ? {
     kind: "areas", level, values: Object.fromEntries(d.rows.map((r) => [r.id, Math.round(r.share * 1000) / 10])), digits: 1,
     title: `Share of ${words.what} ${words.part}`, unit: `% of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what}, ${d.period}`, high: "higher share", low: "lower",
@@ -71,7 +72,7 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => (
               <li key={r.id}>
-                <button type="button" onClick={() => go(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
+                <button type="button" onClick={() => go(r.id)} {...hover(r.id)} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
                   <span {...stylex.props(s.n)}>{i + 1}</span>
                   <span {...stylex.props(s.who)}>
                     <span {...stylex.props(s.name, i === 0 && s.strong)}>{name(r.id)}</span>

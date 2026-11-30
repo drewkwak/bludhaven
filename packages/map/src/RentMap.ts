@@ -134,6 +134,7 @@ export class RentMap {
   private active: string;
   private states = new Map<string, AreaState>();
   private hovered: string | null = null;
+  private listHovered: string | null = null;
   private selected: string | null = null;
   private relief = false;
   private ramp: string[] = P.change;
@@ -326,7 +327,11 @@ export class RentMap {
     m.addLayer({ id: "edges", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.water, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.2, 14, 0.8] } }, before);
     m.addLayer({ id: "hov", type: "line", source: id, "source-layer": "geo",
-      paint: { "line-color": P.hover, "line-width": 1, "line-opacity": ["case", ["boolean", ["feature-state", "hov"], false], 0.7, 0] } });
+      // A place pointed at in a list is drawn bolder than one under the pointer: the eye is on the list.
+      paint: {
+        "line-color": P.hover, "line-width": ["case", ["boolean", ["feature-state", "lh"], false], 3, 1],
+        "line-opacity": ["case", ["boolean", ["feature-state", "lh"], false], 1, ["boolean", ["feature-state", "hov"], false], 0.7, 0],
+      } });
     m.addLayer({ id: "selg", type: "line", source: id, "source-layer": "geo",
       paint: { "line-color": P.water, "line-width": 5, "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.9, 0] } });
     m.addLayer({ id: "hl", type: "line", source: id, "source-layer": "geo",
@@ -854,9 +859,9 @@ export class RentMap {
   /** Hover driven from a list row, so map and dossier stay linked. */
   hoverFromList(id: string | null) {
     if (!this.booted) return;
-    if (this.hovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
-    this.hovered = id;
-    if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { hov: true });
+    if (this.listHovered) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.listHovered }, { lh: false });
+    this.listHovered = id;
+    if (id) this.map.setFeatureState({ source: this.active, sourceLayer: "geo", id }, { lh: true });
   }
 
   /** A named set (NYCHA developments) drawn as ice shapes over the data. null removes it. */
@@ -913,6 +918,7 @@ export class RentMap {
     for (const l of ["tf", "tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
     this.active = layer;
     this.hovered = null;
+    this.listHovered = null;
     this.addAreaLayers();
     const prev = this.states;
     this.states = new Map();
