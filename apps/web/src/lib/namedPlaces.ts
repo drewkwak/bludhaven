@@ -137,6 +137,19 @@ export async function wholeName(text: string, boot: Boot): Promise<PlaceName | u
   return lead && !lead.extra.replace(/[^a-z0-9]+/gi, "") ? lead.place : undefined;
 }
 
+/**
+ * A building a question names by its own name ("my apartment in Stuy Town", "at the Empire State
+ * Building"): the longest name leading the words after "in", "at", "of" or "for", with its lot.
+ */
+export function namedLotOf(q: string, index: NameIndex): { bbl: string; name: string } | undefined {
+  for (const m of q.matchAll(/\b(?:at|in|of|for)\s+(?:the\s+)?([a-z0-9][^,?.!;]*)/gi)) {
+    const lead = findLeading(m[1]!, index);
+    const bbl = lead ? lotOfName(lead.place) : undefined;
+    if (bbl) return { bbl, name: lead!.name };
+  }
+  return undefined;
+}
+
 /** The lot a named place opens: its own, else the first of its complex. */
 export const lotOfName = (p: PlaceName): string | undefined => {
   const b = p.b ?? p.lots?.[0];

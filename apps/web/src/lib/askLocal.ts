@@ -13,7 +13,7 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
-import { findLeading, findName, loadNames, lotOfName, tractOfName } from "./namedPlaces";
+import { findLeading, findName, loadNames, lotOfName, namedLotOf, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -560,6 +560,16 @@ export function homeNameIn(q: string): string | undefined {
   return name && !/^(?:the\s+)?(my|our|this|that|a|an|winter|summer|night|the morning|the building|the apartment|nyc|new york)\b/i.test(name) && /[a-z]{3}/i.test(name) ? name : undefined;
 }
 
+/**
+ * A building the question names by its own name ("in Stuy Town", "at the Empire State Building"),
+ * read from the names index the way a bare name is: the longest name that leads the words after
+ * "in" or "at", with the rest of the question after it.
+ */
+export async function namedLotIn(q: string, boot: Boot): Promise<{ bbl: string; name: string } | undefined> {
+  const index = await loadNames(boot);
+  return index ? namedLotOf(q, index) : undefined;
+}
+
 /** "Is my car OK here", "alternate side tomorrow": the street cleaning map (lib/parkAsk). */
 export { parkingQuestion };
 
@@ -825,6 +835,12 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   const prof = profileQuestion(q, c.search);
   if (prof) return { kind: "query", query: prof };
   const ctx = contextNeed(q, c);
+  // "Is my apartment in Stuy Town rent stabilized": a building known by its name is the building
+  // asked about, the way the name alone opens it (QA-266), not "which building?".
+  if (ctx === "building" && c.boot.root.datasets.buildings) {
+    const named = await namedLotIn(q, c.boot).catch(() => undefined);
+    if (named) return lotRoute(q, { ...c, building: named.bbl, buildingName: named.name, about: true });
+  }
   if (ctx) return { kind: "query", query: needQuery(ctx) };
   // A why-question is for the explanation, not a panel of the numbers.
   if (asksWhy(q)) return undefined;
@@ -960,7 +976,7 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
     const name = homeNameIn(q);
     if (name) c.onStep("Finding the building by its name");
     // No name: the building on screen is the asker's, as "this building" would be.
-    const bbl = name ? await bblOfName(name, c.boot).catch(() => undefined) : c.building;
+    const bbl = name ? ((await bblOfName(name, c.boot).catch(() => undefined)) ?? (await namedLotIn(q, c.boot).catch(() => undefined))?.bbl) : c.building;
     if (!bbl) return { kind: "query", query: needQuery("building") };
     plan = { bbls: [bbl] };
   }

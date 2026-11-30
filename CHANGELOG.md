@@ -11,6 +11,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A follow-up whose added words the built-in answer can't read ("…, at night") goes to the models with the whole question, instead of showing the same answer again.
 - A question comparing two neighborhoods never gets an answer about only one of them.
 - On a phone the map key shows every other number, so "$1.4k $1.6k $1.7k $1.9k" no longer runs together (QA-265).
+- A building named inside a question is that building: "is my apartment in Stuy Town rent stabilized" answers for Stuyvesant Town instead of asking "which building?", and typing "Stuyvesant Town" into that box no longer loops (QA-266).
 
 ## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
 
