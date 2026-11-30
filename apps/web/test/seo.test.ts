@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clip, graph, seoHead, siteFrom, type Site } from "../src/features/seo/head";
+import { clip, graph, seoHead, siteFrom, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
 import { viewPath, viewSeo } from "../src/features/seo/view";
 import { robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
@@ -196,5 +196,32 @@ describe("crawling", () => {
     expect(d.boroughs.map((b) => b.name)).toEqual(["Manhattan", "Brooklyn"]);
     expect(d.boroughs[1]!.zips).toEqual(["11216"]);
     expect(d.boroughs[1]!.ntas.find((n) => n.id === "BK0302")!.tracts).toBe(2);
+  });
+});
+
+test("a study page is an Article with a short headline and the site as publisher", async () => {
+  const { studyLd } = await import("../src/features/seo/study-ld");
+  const ld = JSON.parse(studyLd({ origin: "https://example.org", index: true }, {
+    name: "Is it so?", headline: "A very long headline ".repeat(10), description: "What it found.", path: "/s/x", image: "/og/s/x.png", date: "2026-11-30",
+  }));
+  const a = ld["@graph"][0];
+  expect(a["@type"]).toBe("Article");
+  expect(a.headline.length).toBeLessThanOrEqual(110);
+  expect(a.url).toBe("https://example.org/s/x");
+  expect(a.datePublished).toBe("2026-11-30");
+  expect(a.publisher).toMatchObject({ "@type": "Organization", url: "https://example.org/" });
+});
+
+describe("verifyTags", () => {
+  test("reads name=token pairs and skips anything else", () => {
+    expect(verifyTags("impact-site-verification=1a2b-3c, google-site-verification=Ab_9 <script>=x bad")).toEqual([
+      { name: "impact-site-verification", content: "1a2b-3c" },
+      { name: "google-site-verification", content: "Ab_9" },
+    ]);
+    expect(verifyTags(undefined)).toEqual([]);
+  });
+  test("rides on the site config only when set", () => {
+    expect(siteFrom({ SITE_VERIFY: "x-check=abc" }, "https://preview.example.net/").verify).toEqual([{ name: "x-check", content: "abc" }]);
+    expect("verify" in siteFrom({}, "https://preview.example.net/")).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
-// Starts the daily refresh through GitHub's API, once a day. Before it starts one it looks at
-// today's runs (UTC): a run that is queued, running or finished green means there is nothing to do,
-// so a second slot, a retried cron or GitHub's own schedule never stacks a duplicate run.
+// Starts the daily refresh, and the daily production release, through GitHub's API, each once a
+// day. Before it starts one it looks at today's runs (UTC): a run that is queued, running or finished
+// green means there is nothing to do, so a second slot or a retried cron never stacks a duplicate.
 
 export interface RefreshEnv {
   /** owner/name of the repository whose workflow it starts. */
@@ -8,6 +8,10 @@ export interface RefreshEnv {
   REFRESH_WORKFLOW: string;
   REFRESH_REF: string;
   REFRESH_DISPATCH_TOKEN?: string;
+  /** The production deploy workflow ("deploy-production.yml"); empty turns the daily release off. */
+  RELEASE_WORKFLOW?: string;
+  /** The staging deploy workflow whose latest run on the ref must be green before a release. */
+  RELEASE_AFTER?: string;
 }
 
 export interface Run {
@@ -18,7 +22,7 @@ export interface Run {
 
 export type Outcome =
   | { action: "dispatched" }
-  | { action: "skipped"; why: "running" | "done" }
+  | { action: "skipped"; why: "running" | "done" | "staging is red" }
   | { action: "off"; why: string };
 
 /** Today's runs block a new one while one is queued or running, or once one finished green. */
@@ -29,22 +33,52 @@ export function blockedBy(runs: Run[], day: string): "running" | "done" | null {
   return null;
 }
 
-export async function refresh(env: RefreshEnv, now: Date, fetcher: typeof fetch = fetch): Promise<Outcome> {
+const api = (env: RefreshEnv, workflow: string) => `https://api.github.com/repos/${env.REFRESH_REPO}/actions/workflows/${encodeURIComponent(workflow)}`;
+const headersOf = (token: string) => ({
+  accept: "application/vnd.github+json",
+  authorization: `Bearer ${token}`,
+  "user-agent": "bludhaven-cron",
+  "x-github-api-version": "2022-11-28",
+});
+
+function check(env: RefreshEnv): Outcome | null {
   if (!env.REFRESH_DISPATCH_TOKEN) return { action: "off", why: "REFRESH_DISPATCH_TOKEN is not set" };
   if (!/^[\w.-]+\/[\w.-]+$/.test(env.REFRESH_REPO)) return { action: "off", why: "REFRESH_REPO is not owner/name" };
-  const base = `https://api.github.com/repos/${env.REFRESH_REPO}/actions/workflows/${encodeURIComponent(env.REFRESH_WORKFLOW)}`;
-  const headers = {
-    accept: "application/vnd.github+json",
-    authorization: `Bearer ${env.REFRESH_DISPATCH_TOKEN}`,
-    "user-agent": "bludhaven-cron",
-    "x-github-api-version": "2022-11-28",
-  };
+  return null;
+}
+
+/** Starts `workflow` on the ref unless today already has a run of it in flight or green. */
+async function once(env: RefreshEnv, workflow: string, now: Date, fetcher: typeof fetch): Promise<Outcome> {
+  const base = api(env, workflow);
+  const headers = headersOf(env.REFRESH_DISPATCH_TOKEN!);
   const day = now.toISOString().slice(0, 10);
   const list = await fetcher(`${base}/runs?created=%3E%3D${day}&per_page=20`, { headers });
-  if (!list.ok) throw new Error(`refresh: listing runs failed with ${list.status}`);
+  if (!list.ok) throw new Error(`${workflow}: listing runs failed with ${list.status}`);
   const why = blockedBy(((await list.json()) as { workflow_runs?: Run[] }).workflow_runs ?? [], day);
   if (why) return { action: "skipped", why };
   const res = await fetcher(`${base}/dispatches`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ ref: env.REFRESH_REF }) });
-  if (res.status !== 204) throw new Error(`refresh: dispatch failed with ${res.status}`);
+  if (res.status !== 204) throw new Error(`${workflow}: dispatch failed with ${res.status}`);
   return { action: "dispatched" };
+}
+
+export async function refresh(env: RefreshEnv, now: Date, fetcher: typeof fetch = fetch): Promise<Outcome> {
+  return check(env) ?? once(env, env.REFRESH_WORKFLOW, now, fetcher);
+}
+
+/**
+ * The daily production release: deploys the ref to production, but only when the newest finished
+ * staging deploy of that ref went green, so a merge that broke staging never reaches the public site.
+ */
+export async function release(env: RefreshEnv, now: Date, fetcher: typeof fetch = fetch): Promise<Outcome> {
+  if (!env.RELEASE_WORKFLOW) return { action: "off", why: "RELEASE_WORKFLOW is not set" };
+  const off = check(env);
+  if (off) return off;
+  if (env.RELEASE_AFTER) {
+    const q = `branch=${encodeURIComponent(env.REFRESH_REF)}&status=completed&per_page=1`;
+    const r = await fetcher(`${api(env, env.RELEASE_AFTER)}/runs?${q}`, { headers: headersOf(env.REFRESH_DISPATCH_TOKEN!) });
+    if (!r.ok) throw new Error(`${env.RELEASE_AFTER}: listing runs failed with ${r.status}`);
+    const last = ((await r.json()) as { workflow_runs?: Run[] }).workflow_runs?.[0];
+    if (last && last.conclusion !== "success") return { action: "skipped", why: "staging is red" };
+  }
+  return once(env, env.RELEASE_WORKFLOW, now, fetcher);
 }

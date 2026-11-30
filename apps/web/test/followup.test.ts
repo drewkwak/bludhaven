@@ -119,3 +119,17 @@ describe("words that point back at the place asked about", () => {
     expect(followUp("in a table", ctx, places).q).toBe("most noise complaints in Bedford-Stuyvesant, in a table");
   });
 });
+
+test("a place found by one of its words is named as typed (QA re-test 76)", () => {
+  // "Washington" is a word of two neighborhood names, not the name the person typed.
+  const wh = {
+    ...places,
+    nta: {
+      MN1201: ["Washington Heights (South)", "Manhattan", -73.94, 40.84],
+      MN1202: ["Washington Heights (North)", "Manhattan", -73.935, 40.855],
+    },
+  } as unknown as Places;
+  expect(placeOf("Washington Square", wh)).toBe("Washington Square");
+  expect(placeOf("rats near Washington Square", wh)).toBe("Washington Square");
+  expect(placeOf("Washington Heights", wh)).toBe("Washington Heights");
+});

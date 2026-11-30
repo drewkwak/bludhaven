@@ -61,3 +61,14 @@ describe("the license category a question names (QA-187)", () => {
     expect(kindAsked("rats in astoria", kinds)).toBeUndefined();
   });
 });
+
+test("street words never name a license category (QA-299)", () => {
+  const kinds: KindEntry[] = [
+    ["temporary-street-fair-vendor-permit", "Temporary Street Fair Vendor Permit", 55, 10],
+    ["pawnbroker", "Pawnbroker", 120, 90],
+  ];
+  expect(kindAsked("Flushing Main Street", kinds)).toBeUndefined();
+  expect(kindAsked("rats on Grand Avenue", kinds)).toBeUndefined();
+  expect(kindAsked("street fair vendors in Astoria", kinds)?.[0]).toBe("temporary-street-fair-vendor-permit");
+  expect(kindAsked("pawnbrokers in Harlem", kinds)?.[0]).toBe("pawnbroker");
+});

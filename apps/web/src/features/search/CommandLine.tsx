@@ -51,7 +51,9 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
   place?: NonNullable<Parsed["place"]>;
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
-  city?: true }
+  city?: true;
+  /** A page to open instead (a subway station on the Subway map). */
+  href?: string }
 
 const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -127,7 +129,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (q === picked.current || !looksLikeAddress(q) || q.trim().length < 4 || addressesIn(q, 2).length > 1 || zipTopic(q, places?.zip, (t) => addressesIn(t).length > 0)) return setHits([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/v1/search?v=2&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
+      fetch(`/api/v1/search?v=3&q=${encodeURIComponent(listingAddress(q) ?? q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
         // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
         // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
@@ -171,7 +173,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
+    if (h.href) return pageLoad(h.href);
     return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+  };
+
+  // "Compare" on an address: the comparison opens on that home, its box waiting for the second.
+  const compareHit = async (h: AddressHit) => {
+    picked.current = h.label;
+    setHits([]);
+    const bbl = h.bin ? await import("../../routes/compare").then((m) => m.lotOfBin({ data: h.bin! })).catch(() => null) : null;
+    pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
   const submit = async (typed: string, forceAsk = false) => {
@@ -187,7 +198,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (boot.root.datasets.restrooms && restroomQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding restrooms…");
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+      // A neighborhood, ZIP or borough the question names, at its middle.
+      const areaAt = (t: string) => {
+        const pl = places ? parseQuestion(t, places).place : undefined;
+        if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
+        return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
+      };
+      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
@@ -204,6 +221,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
       const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+    }
+    // A subway station typed by its name ("Flushing Main St", "Atlantic Av", "103 St 6 train"): the
+    // station on the Subway map with its next trains. One name at several stations asks which. A
+    // neighborhood of the same name ("Forest Hills") stays the neighborhood; a measure stays a question.
+    // Enter on a station picked from that list opens it.
+    if (hits[active]?.href) return pick(hits[active]!);
+    if (places && boot.root.datasets.subwayfacts && text.trim().split(/\s+/).length <= 7) {
+      const st = await import("../../lib/stationTyped").then((m) => m.stationAsked(text, boot, places)).catch(() => undefined);
+      if (st?.length === 1) { trackQuestion("parse", text); setNote(null); return pageLoad(st[0]!.href); }
+      if (st && st.length > 1) {
+        setHits(st.map((x, i) => ({ id: -1 - i, label: x.label, lon: x.at[0], lat: x.at[1], tract: null, nta: null, href: x.href })));
+        setActive(0);
+        return setNote(`${st.length} stations go by that name. Which one?`);
+      }
     }
     // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
     // row was chosen: that place, the row the list puts first.
@@ -298,7 +329,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (shown) return pick(shown);
       setNote("Finding the address…");
       // Our own address index first (the suggestion on screen, or one fetched when Enter came first).
-      const own = shown ?? await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(text)}`)
+      const own = shown ?? await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(text)}`)
         .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
         .then((j) => j.data?.[0], () => undefined);
       const boro = boroughNamed(text);
@@ -316,7 +347,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
       if (!own && !found.length && !asked) {
         // A slip in the street ("350 Fith Ave"): the closest addresses to pick from, never opened as if found.
-        const near = await fetch(`/api/v1/search?v=2&fuzzy=1&q=${encodeURIComponent(text)}`)
+        const near = await fetch(`/api/v1/search?v=3&fuzzy=1&q=${encodeURIComponent(text)}`)
           .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
           .then((j) => j.data ?? [], () => [] as AddressHit[]);
         if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
@@ -564,7 +595,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
                 <span {...stylex.props(s.optMain)}>{h.label}</span>
-                <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                <span {...stylex.props(s.optSub, !!h.bin && s.optSubCmp)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
+                {h.bin ? <button type="button" tabIndex={-1} aria-label={`Compare ${h.label} with another home`}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); void compareHit(h); }} {...stylex.props(s.optCmp)}>Compare</button> : null}
               </li>
             ))}
           </ul>, document.body) : null}
@@ -664,6 +697,10 @@ const s = stylex.create({
   optOn: { backgroundColor: color.raise, color: color.fg },
   // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
   optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optCmp: { appearance: "none", flexShrink: 0, font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "28px", paddingInline: "10px",
+    border: `1px solid ${color.rule2}`, backgroundColor: { default: color.raise, ":hover": color.instrument } },
+  // On a phone the address needs the room more than its neighborhood does, next to Compare.
+  optSubCmp: { display: { default: null, [media.phone]: "none" } },
   optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
   which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
@@ -729,7 +766,7 @@ async function namedSpot(name: string, boot: Boot, places: Places): Promise<{ sp
 async function tractAt(address: string, text: string, places: Places): Promise<NonNullable<Parsed["place"]> | "which" | undefined> {
   const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
   if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
-  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
+  const r = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
   if (!r.ok) return undefined;
   const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
   const t = hit?.tract ? places.tract[hit.tract] : undefined;

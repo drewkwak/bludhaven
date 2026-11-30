@@ -52,7 +52,9 @@ export function TrendChart({
   // First and last always; every fifth year between, unless it would crowd an end label.
   const y0 = years[0]!, y1 = years[years.length - 1]!;
   // A label is about 30px wide at the tick size, so keep 40px clear of either end's label.
-  const xticks = years.filter((yr) => yr === y0 || yr === y1 || (yr % 5 === 0 && x(yr) - x(y0) >= 40 && x(y1) - x(yr) >= 40));
+  // A year label is about 30 px wide: a centered one needs half of that plus the whole end label
+  // (anchored at the edge) and a gap before it, or "2025" and "2026" print as "20252026".
+  const xticks = years.filter((yr) => yr === y0 || yr === y1 || (yr % 5 === 0 && x(yr) - x(y0) >= 56 && x(y1) - x(yr) >= 56));
 
   const pick = (clientX: number) => {
     const b = ref.current?.getBoundingClientRect();

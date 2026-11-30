@@ -106,7 +106,14 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
   const corner = cornerOf(q);
   if (corner && streetShaped(corner)) return `${corner[0].trim()} & ${corner[1].trim()}`;
   q = notHere(q) || q;
-  const p = parseQuestion(q, places).place;
+  const parsed = parseQuestion(q, places);
+  const p = parsed.place;
+  // A loose guess from one word ("Washington" of "Washington Square") is named as the person typed it.
+  if (p?.loose && p.kind !== "address") {
+    const word = p.name.toLowerCase();
+    const said = trailingPlace(q)?.name ?? (Object.keys(parsed.patch).length ? undefined : q.trim().replace(/[?.!]+$/, ""));
+    if (said && said.toLowerCase().split(/\s+/).includes(word) && said.length > p.name.length) return said;
+  }
   if (p && p.kind !== "address") return p.name.replace(/\s*\(around .*\)$/, "");
   const a = addressesIn(q, 1)[0];
   return a ?? trailingPlace(q)?.name;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { blockedBy, refresh, type Run } from "../src/dispatch";
+import { blockedBy, refresh, release, type Run } from "../src/dispatch";
 
 const day = "2026-11-30";
 const run = (status: string, conclusion: string | null, created_at = `${day}T11:17:30Z`): Run => ({ status, conclusion, created_at });
@@ -46,5 +46,41 @@ describe("the cron", () => {
     const err = await refresh(env, now, github([], 403).fetcher).then(() => undefined, (e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toContain("403");
+  });
+});
+
+describe("the daily release", () => {
+  const now = new Date(`${day}T15:47:00Z`);
+  const rel = { ...env, RELEASE_WORKFLOW: "deploy-production.yml", RELEASE_AFTER: "deploy.yml" };
+  /** Answers the staging deploy's latest run, today's release runs, and records the dispatch. */
+  function gh(staging: Run[], releases: Run[] = []) {
+    const calls: { url: string; method: string; body?: string }[] = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
+      if (url.includes("/deploy.yml/runs?")) return Response.json({ workflow_runs: staging });
+      if (url.includes("/runs?")) return Response.json({ workflow_runs: releases });
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    return { fetcher, calls };
+  }
+  test("is off until RELEASE_WORKFLOW is set", async () => {
+    const g = gh([]);
+    expect((await release(env, now, g.fetcher)).action).toBe("off");
+    expect(g.calls).toHaveLength(0);
+  });
+  test("deploys main to production when the latest staging deploy is green", async () => {
+    const g = gh([run("completed", "success")]);
+    expect(await release(rel, now, g.fetcher)).toEqual({ action: "dispatched" });
+    expect(g.calls[0]!.url).toContain("/actions/workflows/deploy.yml/runs?branch=main&status=completed&per_page=1");
+    expect(g.calls.at(-1)).toEqual({ url: "https://api.github.com/repos/someone/repo/actions/workflows/deploy-production.yml/dispatches", method: "POST", body: '{"ref":"main"}' });
+  });
+  test("holds the release while staging is red", async () => {
+    const g = gh([run("completed", "failure")]);
+    expect(await release(rel, now, g.fetcher)).toEqual({ action: "skipped", why: "staging is red" });
+    expect(g.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+  test("releases once a day", async () => {
+    const g = gh([run("completed", "success")], [run("completed", "success")]);
+    expect(await release(rel, now, g.fetcher)).toEqual({ action: "skipped", why: "done" });
   });
 });

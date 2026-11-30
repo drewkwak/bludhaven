@@ -34,3 +34,28 @@ test("states and today's hours in words", () => {
   expect(todayText(r, at)).toBe("8 AM–4 PM");
   expect(todayText(r, { ...at, dow: 0 })).toBe("Closed today");
 });
+
+test("a restroom question near a named place reads that place, not an address search's guess", async () => {
+  const { indexNames, namedPlaceOf } = await import("../src/lib/namedPlaces");
+  const index = indexNames([
+    { n: "Grand Central Terminal", k: "landmark", x: -73.9772, y: 40.7527, a: ["Grand Central"], s: "lpc" },
+  ]);
+  for (const q of [
+    "I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?",
+    "public restroom near Grand Central",
+  ])
+    expect(namedPlaceOf(q, index)?.place.n).toBe("Grand Central Terminal");
+});
+
+test("a neighborhood the question names is where the layer opens", async () => {
+  const { restroomHref } = await import("../src/lib/restroomAsk");
+  const boot = { root: { datasets: {} } } as unknown as Parameters<typeof restroomHref>[0];
+  const href = await restroomHref(boot, "restrooms in Bed-Stuy", undefined, undefined, () => ({
+    lon: -73.94,
+    lat: 40.69,
+    zoom: 15,
+  }));
+  expect(href).toBe("/?explore=1&layers=boro,restrooms&z=15.00/40.6900/-73.9400");
+  // A bare name with no place found and no address: the view, never a geocoder's guess.
+  expect(await restroomHref(boot, "public restroom near Nowhere Special")).toBe("/?explore=1&layers=boro,restrooms");
+});

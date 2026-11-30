@@ -318,7 +318,7 @@ export default function SubwayPanel({ f, at, trip }: { f: SubwayFacts; at?: [num
       id="subway"
       caption={`From the MTA. Elevators to ${month(`${a.elevators}-01`)}. Delays (extra time waiting and riding, for 500 rush-hour trips a year) to ${month(`${a.delays}-01`)}. Riders ${a.ridership[0]} to ${a.ridership[1]}. Trains from the weekday schedule.`}
     >
-      {at && trip ? <Trip from={at} files={trip} /> : null}
+      {at && trip ? <Trip from={at} files={trip} home={{ name: c.n, min: walkMinutes(f.home.m) }} /> : null}
       <NextTrains c={c} walk={walkMinutes(f.home.m)} />
       {at ? (
         <a

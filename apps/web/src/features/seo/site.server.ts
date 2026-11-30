@@ -4,5 +4,5 @@ import { env } from "cloudflare:workers";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import { siteFrom } from "./head";
 
-export const currentSite = () => siteFrom(env as { SITE_ORIGIN?: string; INDEXING?: string }, getRequestUrl().href);
-export const siteFor = (requestUrl: string) => siteFrom(env as { SITE_ORIGIN?: string; INDEXING?: string }, requestUrl);
+export const currentSite = () => siteFrom(env as { SITE_ORIGIN?: string; INDEXING?: string; SITE_VERIFY?: string }, getRequestUrl().href);
+export const siteFor = (requestUrl: string) => siteFrom(env as { SITE_ORIGIN?: string; INDEXING?: string; SITE_VERIFY?: string }, requestUrl);

@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
 // below and the @font-face in app.css name the same URL.
@@ -27,6 +28,9 @@ export const Route = createRootRoute({
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
+      // Ownership checks come right after the charset, where verifiers look first. Some read
+      // value= rather than content=, so both carry the token.
+      ...(loaderData?.site.verify ?? []).map((t) => ({ name: t.name, content: t.content, value: t.content })),
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
       { title: `${HOME_TITLE} · ${SITE_NAME}` },
@@ -100,7 +104,7 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
+  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice, "--bh-touch": layout.touch },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   home: { justifySelf: "start", marginBottom: "12px" },

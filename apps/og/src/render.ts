@@ -49,7 +49,14 @@ function view(card: Card): { x: number; y: number; w: number; h: number } {
   const aspect = MAP_W / HEIGHT;
   const lit = NTA.nta.filter((n) => card.map.nta.includes(n.id));
   let cx: number, cy: number, h: number;
-  if (card.map.at) {
+  const pins = card.map.pins ?? [];
+  if (pins.length) {
+    // Every pin in view with room around them, close enough in that two homes a block apart stay apart.
+    const ps = pins.map((p) => project(p.at));
+    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+    cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    h = Math.min(1000, Math.max(140, (Math.max(...ys) - Math.min(...ys)) * 2.6, ((Math.max(...xs) - Math.min(...xs)) * 2.6) / aspect));
+  } else if (card.map.at) {
     [cx, cy] = project(card.map.at);
     h = 300;
   } else if (lit.length) {
@@ -87,11 +94,28 @@ function map(card: Card): Node {
       svg("circle", { cx: x, cy: y, r: 5 * r, fill: C.mark }),
     );
   }
+  for (const p of card.map.pins ?? []) {
+    const [x, y] = project(p.at);
+    const r = stroke(1);
+    marks.push(svg("circle", { cx: x, cy: y, r: 9 * r, fill: C.mark, stroke: C.bg, "stroke-width": 2 * r }));
+  }
   return svg("svg", { width: MAP_W, height: HEIGHT, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}` }, [...paths, ...outlines, ...marks]);
 }
 
 /** "40.7485° N  73.9857° W". */
 const coords = ([lon, lat]: [number, number]) => `${lat.toFixed(4)}° N  ${Math.abs(lon).toFixed(4)}° W`;
+
+/** The pins' letters, set as text over the map (resvg has no fonts of its own for SVG text). */
+function pinLabels(card: Card): Node[] {
+  const v = view(card);
+  const k = HEIGHT / v.h;
+  return (card.map.pins ?? []).map((p) => {
+    const [x, y] = project(p.at);
+    const px = (x - v.x) * k, py = (y - v.y) * k;
+    return el("div", { position: "absolute", left: px + 14, top: py - 46, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center",
+      backgroundColor: C.mark, color: C.page, fontFamily: MONO, fontSize: 26, fontWeight: 500 }, p.label);
+  });
+}
 
 function mapPanel(card: Card): Node {
   const tick = (pos: Record<string, number>, edges: Record<string, string>) =>
@@ -104,6 +128,7 @@ function mapPanel(card: Card): Node {
     tick({ right: 20, top: 20 }, { borderRight: line, borderTop: line }),
     tick({ left: 20, bottom: 20 }, { borderLeft: line, borderBottom: line }),
     tick({ right: 20, bottom: 20 }, { borderRight: line, borderBottom: line }),
+    ...pinLabels(card),
     el("div", { position: "absolute", left: 32, top: 30, fontFamily: MONO, fontSize: 22, fontWeight: 500, color: C.fg2, letterSpacing: 1, backgroundColor: C.panel, padding: "2px 8px" }, card.ref),
     card.map.at
       ? el("div", { position: "absolute", left: 32, bottom: 30, fontFamily: MONO, fontSize: 22, color: C.fg2, backgroundColor: C.panel, padding: "2px 8px" }, coords(card.map.at))
