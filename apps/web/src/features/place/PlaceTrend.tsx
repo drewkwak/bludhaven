@@ -2,6 +2,7 @@
 // place: the last full year against the year before and three years before, each said as a clear
 // rise, a clear fall or about level (Poisson), with the city's change beside and every year as a row.
 // The neighborhood on screen ("my", "here") or the one named; several NTAs ("Bushwick") are summed.
+import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -45,7 +46,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
     const placed = span ? placementWords(m?.quality, span.from, span.to) : undefined;
     return t ? { ...t, placed, partial, partialLabel: partial != null ? e.periods?.[String(partial)] : undefined, partialN: partial != null ? total(c, partial, pos, sc) : undefined, measure: e.measure } : null;
   }, [level, ids.join(), dataset, cat]).data;
-  const ntaName = () => { const ns = ids.map((k) => places?.nta[k]?.[0] ?? k); const base = ns[0]!.replace(/\s*\(.*\)$/, ""); return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and "); };
+  const ntaName = () => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
   const name = level === "nta" ? ntaName() : level === "zip" ? `ZIP ${ids[0]}` : places?.tract[ids[0]!]?.[0] ?? `Tract ${ids[0]}`;
   const what = `${LAYER_INFO[dataset as LayerId]?.name ?? dataset}${cat ? ` (${cat.replace(/[-_]/g, " ")})` : ""}`;
   const one = d?.steps[0], three = d?.steps[1];

@@ -3,6 +3,7 @@
 // typical neighborhood, with where the place falls among the others (lib/placeVerdict), and the map
 // of the first. A place with no fair rate per resident (a park, an airport, a business district) says
 // why, not that it has no records.
+import { listNames, sharedName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
@@ -88,10 +89,13 @@ export function PlaceVerdict({
     return { ms: ok.map((x) => x.read), period: ok[0]?.period ?? counts[0]?.period, first: ok[0], acs, counts };
   }, [topic, ids.join("+"), label]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
-  const base = ns[0]!.replace(/\s*\(.*\)$/, "");
-  // Several neighborhoods read as a list that takes "have" ("A, B and C have"), not "A and B and C has" (QA-227).
-  const many = !named && !ns.every((n) => n.startsWith(base));
-  const name = named ?? (many ? (ns.length < 3 ? ns.join(" and ") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`) : base);
+  // Parts of one place go by its name ("Astoria", QA-262); unrelated ones read as a list that takes
+  // "have" ("A, B and C have"), not "A and B and C has" (QA-227).
+  const shared = sharedName(ns);
+  const many = !named && !shared;
+  const name = named ?? shared ?? listNames(ns);
+  // The parts, named once in the small print, when the name stands for more than one (QA-262).
+  const parts = !named && shared && ns.length > 1 && ns.some((n) => n !== shared && !/^\S+ \((West|East|North|South|Central)\)$/.test(n)) ? ` ${shared} here is ${listNames(ns)}.` : "";
   const call = d ? placeCall(d.ms) : undefined;
   const first = d?.first;
   // The map: the first measure per 1,000 residents in every neighborhood, so the place sits among them.
@@ -173,8 +177,8 @@ export function PlaceVerdict({
       }
       note={
         d?.ms.length
-          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high.${t.key === "safety" ? " A neighborhood's streets differ block to block; walk it at the hours you'd be there." : ""} ${t.sources}`
-          : undefined
+          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high.${t.key === "safety" ? " A neighborhood's streets differ block to block; walk it at the hours you'd be there." : ""} ${t.sources}${parts}`
+          : parts.trim() || undefined
       }
       next={
         ask

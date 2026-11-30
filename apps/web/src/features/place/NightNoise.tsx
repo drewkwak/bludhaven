@@ -2,6 +2,7 @@
 // 7 am in the place (a building's census tract, or a tract or neighborhood asked for), per 1,000
 // residents against every place at that grain, the share of its noise that comes at night against
 // the city's, and the years before. Rows map the night complaints.
+import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { acsValue, count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -66,7 +67,7 @@ export function NightNoise({ at, boot, places, nav, ask }: { at: NoisePlace; boo
     };
   }, [at.kind, at.ids.join()]).data;
   // "Bushwick (East)" and "Bushwick (West)" read "Bushwick".
-  const ntaName = (ids: string[]) => { const ns = ids.map((k) => places?.nta[k]?.[0] ?? k); const base = ns[0]!.replace(/\s*\(.*\)$/, ""); return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and "); };
+  const ntaName = (ids: string[]) => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
   const placeName = d ? (d.level === "nta" ? ntaName(d.ids) : places?.tract[d.ids[0]!]?.[0] ?? `Tract ${d.ids[0]}`) : "";
   const where = d?.address ? `${addressWords(d.address)}'s census tract` : placeName;
   const share = d ? nightShare(d.night, d.day) : null, cityShare = d ? nightShare(d.cityNight, d.cityDay) : null;
