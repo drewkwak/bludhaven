@@ -258,7 +258,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
     // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
-    if (!p.understood && !p.compare && boot.root.datasets.businesses) {
+    // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
+    // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
+    if (!p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
       const kind = await (async () => {
         const f = (await bizFiles.manifest())?.files;
         if (!f?.index || !f.kinds) return undefined;

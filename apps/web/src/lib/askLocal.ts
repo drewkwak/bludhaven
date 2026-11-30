@@ -546,6 +546,9 @@ export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "fo
   // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
+  // "Who is the landlord of Stuyvesant Town": an owner or a sale belongs to one building, so ask for
+  // its address rather than answer with a place's businesses or the city's landlords (QA-210).
+  if (lotFactAsked(q)) return "building";
   // Night noise reads the places the answer on screen is about too ("my street" after Bushwick, QA-127).
   if (nightNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
   if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";

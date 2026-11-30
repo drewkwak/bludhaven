@@ -78,3 +78,10 @@ test("a new address takes the place of the one that wasn't found", async () => {
   expect(withAddress("Is 123 Main St a good building to rent in?", "123 Main St, Queens")).toBe("Is 123 Main St, Queens a good building to rent in?");
   expect(withAddress("Has this building had heat complaints?", "350 5th Ave")).toBe("Has this building had heat complaints at 350 5th Ave");
 });
+
+test("an owner asked about a place by name asks for the building's address (QA-210)", () => {
+  const none = { search: { sel: [], focus: undefined, query: undefined } };
+  expect(contextNeed("who is the landlord of Stuyvesant Town", none)).toBe("building");
+  expect(contextNeed("who owns 1 Stuyvesant Oval", none)).toBeUndefined();
+  expect(contextNeed("who is the landlord of Stuyvesant Town", { ...none, building: "1009720001" })).toBeUndefined();
+});
