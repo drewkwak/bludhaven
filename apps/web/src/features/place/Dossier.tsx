@@ -669,12 +669,12 @@ function Sources({ ids, boot }: { ids: string[]; boot: Boot }) {
 export const dossierStyles = stylex.create({});
 
 const s = stylex.create({
-  rentBelow: { borderTop: `1px solid ${color.rule}` },
+  rentBelow: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   rentSum: { cursor: "pointer", paddingBlock: "12px", paddingInline: "20px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   ratio: { width: "40px", paddingLeft: "6px", fontSize: t.sm, color: color.fg3, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
   ratioOn: { color: color.fg2 },
-  dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
+  dtabs: { display: "flex", gap: "18px", paddingInline: "20px", paddingTop: "8px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 2 },
   dtab: { borderWidth: 0, backgroundColor: "transparent", paddingBlock: "8px", paddingInline: 0, fontSize: t.md, position: "relative", cursor: "pointer",
     color: { default: color.fg3, ":hover": color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   dtabOn: { color: { default: color.fg, ":hover": color.fg }, "::after": { content: '""', position: "absolute", left: 0, right: 0, bottom: "-1px", height: "1px", backgroundColor: color.fg } },
@@ -684,9 +684,9 @@ const s = stylex.create({
   h2: { marginTop: "6px", marginBottom: "2px", fontSize: t.xl, lineHeight: t.lhTight, fontWeight: t.w600, letterSpacing: t.trackTitle, textWrap: "balance" },
   where: { color: color.fg2 },
   page: { display: "inline-block", marginTop: "8px", fontSize: t.sm, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none", transitionProperty: "color", transitionDuration: motion.fade },
-  lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}` },
+  lede: { marginTop: 0, marginBottom: 0, paddingInline: "20px", paddingBottom: "18px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg2, borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   b: { color: color.fg, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
-  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  blk: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   ctx: { paddingTop: "16px", paddingInline: "20px", marginBottom: 0 },
   h3: { marginTop: 0, marginBottom: "6px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between" },
   summary: {
@@ -698,7 +698,7 @@ const s = stylex.create({
   sumL: { color: color.fg, "::before": { content: '"\\25B8"', display: "inline-block", marginRight: "8px", color: color.fg2 } },
   table: { width: "100%", borderCollapse: "collapse", fontSize: "inherit", color: "inherit", marginTop: "6px" },
   td: { paddingBlock: "6px", paddingInline: 0, textAlign: "left", fontWeight: t.w400, verticalAlign: "middle" },
-  ruled: { borderTop: `1px solid ${color.rule}` },
+  ruled: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   k: { color: color.fg3, width: "38%" },
   v: { textAlign: "right", fontVariantNumeric: "tabular-nums", paddingLeft: "12px" },
   sp: { width: "64px", paddingLeft: "12px" },

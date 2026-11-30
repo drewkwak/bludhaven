@@ -85,7 +85,7 @@ const s = stylex.create({
     paddingTop: space.s3,
     paddingInline: space.s5,
     paddingBottom: space.s3,
-    borderBottom: `1px solid ${color.rule}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   h3: {
     marginTop: 0,

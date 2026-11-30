@@ -55,7 +55,7 @@ export function SponsorFoot({ money }: { money: Money }) {
 const s = stylex.create({
   foot: {
     marginTop: space.s3,
-    borderTop: `1px solid ${color.rule}`,
+    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
     paddingBlock: space.s3,
     paddingInline: { default: space.s5, [media.narrow]: space.s4 },
     display: "grid",
@@ -76,7 +76,7 @@ const s = stylex.create({
     color: color.fg,
     fontWeight: t.w500,
     textDecoration: "none",
-    borderBottom: `1px solid ${color.rule2}`,
+    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2,
     ":hover": { borderBottomColor: color.fg2 },
   },
   why: { color: color.fg3 },

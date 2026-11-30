@@ -49,7 +49,7 @@ export const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocal
 const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 export const s = stylex.create({
-  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottom: `1px solid ${color.rule}`, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
+  panel: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, animationName: fadeIn, animationDuration: motion.fade, animationTimingFunction: motion.easeOut },
   kick: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   headline: { margin: "4px 0 6px", fontSize: t.lg, fontWeight: t.w500, lineHeight: t.lhTight, letterSpacing: t.trackTitle, color: color.fg, textWrap: "balance" },
   lede: { margin: "0 0 10px", fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
@@ -67,7 +67,7 @@ export const s = stylex.create({
   rows: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
   row: {
     display: "grid", columnGap: "10px", alignItems: "center", inlineSize: "100%", textAlign: "start", font: "inherit", color: color.fg2,
-    borderWidth: 0, borderTop: `1px solid ${color.rule}`, backgroundColor: { default: "transparent", ":hover": color.raise },
+    borderWidth: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, backgroundColor: { default: "transparent", ":hover": color.raise },
     paddingBlock: "7px", paddingInline: "2px", minHeight: layout.hit, transitionProperty: "background-color", transitionDuration: motion.press,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },

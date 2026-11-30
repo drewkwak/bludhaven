@@ -259,7 +259,7 @@ const s = stylex.create({
   tickOn: { fill: color.fg },
   sr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" },
   stripLabel: { display: "flex", justifyContent: "space-between", fontSize: t.sm, color: color.fg2, marginTop: "2px" },
-  seg: { display: "flex", gap: 0, border: `1px solid ${color.rule2}` },
+  seg: { display: "flex", gap: 0, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   segBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, paddingInline: "8px", paddingBlock: 0, minHeight: "22px", fontSize: t.sm, color: { default: color.fg2, ":hover": color.fg },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },

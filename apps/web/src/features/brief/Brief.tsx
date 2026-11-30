@@ -130,13 +130,13 @@ export function Brief({ nav, rent, found = [], datasets = 0 }: { nav: Nav; rent:
 }
 
 const s = stylex.create({
-  brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottom: `1px solid ${color.rule}` },
+  brief: { paddingTop: "14px", paddingInline: "20px", paddingBottom: "6px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h: { margin: "0 0 8px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3 },
   sub: { color: color.fg3 },
   // One column that never grows past the panel: a long caveat once made the column, and so the
   // whole dossier, wider than the window.
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)" },
-  card: { paddingBlock: "10px", borderTop: `1px solid ${color.rule}`, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
+  card: { paddingBlock: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "6px", minWidth: 0 },
   q: { width: "100%", whiteSpace: "normal", borderWidth: 0, backgroundColor: "transparent", padding: 0, textAlign: "left", fontSize: t.md, lineHeight: t.lhLede, cursor: "pointer", textWrap: "pretty",
     color: { default: color.fg, ":hover": color.ice }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   meta: { display: "flex", alignItems: "baseline", gap: "10px" },
@@ -147,11 +147,11 @@ const s = stylex.create({
   h2: { marginTop: space.s3 },
   all: { marginLeft: space.s2, color: { default: color.fg3, ":hover": color.fg }, textDecoration: "none" },
   more: { display: "inline-flex", alignItems: "center", textDecoration: "none" },
-  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottom: `1px solid ${color.rule}` },
+  intro: { paddingBottom: "14px", marginBottom: "12px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   introK: { display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: t.sm, color: color.fg3 },
   introH: { margin: "0 0 6px", fontSize: t.lg, fontWeight: t.w600, lineHeight: t.lhTight, color: color.fg, textWrap: "balance" },
   introP: { margin: "0 0 10px", fontSize: t.md, lineHeight: t.lhLede, color: color.fg2, textWrap: "pretty" },
-  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTop: `1px solid ${color.rule}` },
+  tryRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "12px", alignItems: "baseline", paddingBlock: "7px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   tryQ: { fontSize: t.md },
   tryWhat: { flex: "none", whiteSpace: "nowrap" },
 });

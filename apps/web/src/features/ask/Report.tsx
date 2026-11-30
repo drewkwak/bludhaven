@@ -55,7 +55,7 @@ export function ReportView({ report, how, boot, places, search, nav }: {
 const s = stylex.create({
   rep: { marginBottom: "8px" },
   list: { listStyle: "none", margin: "0 0 6px", padding: 0, display: "grid" },
-  sec: { borderTop: `1px solid ${color.rule}`, borderLeft: "2px solid transparent" },
+  sec: { borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, borderLeftWidth: "2px", borderLeftStyle: "solid", borderLeftColor: "transparent" },
   on: { borderLeftColor: color.ice },
   go: { display: "grid", gridTemplateColumns: "20px minmax(0,1fr)", gap: "6px", width: "100%", borderWidth: 0, backgroundColor: "transparent", textAlign: "left",
     paddingBlock: "8px", paddingInline: "6px 0", cursor: "pointer", color: { default: color.fg2, ":hover": color.fg }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },

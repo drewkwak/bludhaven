@@ -141,7 +141,7 @@ const s = stylex.create({
     gridTemplateColumns: `${space.s4} minmax(0, 1fr)`,
     columnGap: space.s2,
     paddingBlock: space.s2,
-    borderBottom: { default: `1px solid ${color.rule}`, ":last-child": "none" },
+    borderBottomWidth: { default: "1px", ":last-child": 0 }, borderBottomStyle: "solid", borderBottomColor: color.rule,
   },
   n: { color: color.ice, fontWeight: t.w500, fontVariantNumeric: "tabular-nums" },
   t: { display: "block", fontWeight: t.w500, color: color.fg },

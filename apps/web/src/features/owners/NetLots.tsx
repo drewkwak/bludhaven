@@ -35,6 +35,6 @@ export function NetLots({ boot, id }: { boot: Boot; id: string }) {
 }
 
 const s = stylex.create({
-  wrap: { paddingInline: "20px", paddingBlock: "10px 14px", borderBottom: `1px solid ${color.rule2}` },
+  wrap: { paddingInline: "20px", paddingBlock: "10px 14px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule2 },
   h: { margin: 0, paddingBottom: "4px", fontSize: t.xs, fontWeight: t.w500, color: color.fg3 },
 });

@@ -96,7 +96,7 @@ export function HumanCheck({ sitekey, onToken, onFail }: { sitekey: string; onTo
 }
 
 const s = stylex.create({
-  meter: { display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", paddingTop: "8px", borderTop: `1px solid ${color.rule}`, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
+  meter: { display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", paddingTop: "8px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule, fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums" },
   label: { fontSize: t.xs, color: color.fg3, letterSpacing: "0.02em" },
   track: { position: "relative", width: "56px", height: size.hairline, backgroundColor: color.rule2, overflow: "hidden" },
   fill: { position: "absolute", inset: 0, backgroundColor: color.fg2, transformOrigin: "left center",
@@ -104,7 +104,7 @@ const s = stylex.create({
   count: { color: color.fg3 },
   chip: { marginLeft: "auto", color: { default: color.fg2, ":hover": color.fg }, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px",
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  out: { display: "grid", gap: "6px", marginTop: "10px", paddingTop: "10px", borderTop: `1px solid ${color.rule}` },
+  out: { display: "grid", gap: "6px", marginTop: "10px", paddingTop: "10px", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
   outH: { margin: 0, fontSize: t.md, color: color.fg, fontWeight: t.w500, textWrap: "pretty" },
   outP: { margin: 0, fontSize: t.sm, lineHeight: t.lh, color: color.fg2, textWrap: "pretty" },
   offer: { display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", alignItems: "center", gap: "8px", minHeight: size.hit, marginTop: "4px",

@@ -47,13 +47,13 @@ function Privacy() {
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
-  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel },
+  top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule, position: "sticky", top: 0, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: t.md, color: color.fg, textDecoration: "none" },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "680px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },
   lede: { color: color.fg2, fontSize: t.lg, lineHeight: t.lhLede, marginBlock: "0 20px" },
-  item: { paddingBlock: "16px", borderBottom: `1px solid ${color.rule}` },
+  item: { paddingBlock: "16px", borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule },
   h2: { fontSize: t.lg, fontWeight: t.w500, marginBlock: "0 6px", color: color.fg },
   p: { margin: 0, color: color.fg2, lineHeight: t.lhLede },
 });
