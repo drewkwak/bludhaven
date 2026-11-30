@@ -113,6 +113,12 @@ export const EXPANSION_DATASETS: Record<string, DatasetInfo> = {
     domain: "housing",
     notes: "The names people call places by: CommonPlace's points of interest (airports, parks, schools, housing developments, landmarks), LPC's individual landmarks by their designated name, and a short list of everyday short names (JFK, Stuy Town, Grand Central) tied to the official names. A complex carries its member buildings' tax lots. Places only, no people.",
   },
+  violence: {
+    id: "violence", name: "Murders and shootings, as points", source: "New York City Police Department (Complaint Data and Shooting Incident Data)",
+    sourceUrl: "https://data.cityofnewyork.us/d/5ucz-vwe8", geography: "Points (NYPD's generalized location)", cadence: "Quarterly", licence: "NYC Open Data, attribution requested",
+    domain: "safety",
+    notes: "Each murder complaint and each shooting incident since 2016 at the point NYPD publishes, which NYPD already moves to the nearest intersection or mid-block. Kept to four decimals and to the month. Each carries its precinct, 2020 tract and NTA, inside or outside, and a plain kind of place (street, home, public housing, business). A shooting carries whether someone died and how many people were shot. A fatal shooting is usually also a murder complaint. No victim or suspect details are kept.",
+  },
   lotdeeds: {
     id: "lotdeeds", name: "Sales and mortgages since 2003", source: "NYC Department of Finance, ACRIS",
     sourceUrl: "https://data.cityofnewyork.us/d/bnx9-e6tj", geography: "Buildings (BBL)", cadence: "Weekly", licence: "NYC Open Data, attribution requested",

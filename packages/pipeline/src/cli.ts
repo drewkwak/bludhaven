@@ -35,6 +35,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   "sets:hpdopen": async () => (await import("./sets/hpdopen")).buildHpdOpen(),
   "sets:alpr": async () => (await import("./sets/alpr")).buildAlpr(),
   "sets:lotstatus": async () => (await import("./sets/lotstatus")).buildLotStatus({ full: args.includes("--full"), accept: args.includes("--accept") }),
+  "sets:violence": async () => (await import("./sets/violence")).buildViolence({ accept: args.includes("--accept") }),
   "sets:placenames": async () => (await import("./sets/placenames")).buildPlaceNames({ accept: args.includes("--accept") }),
   "sets:lotdeeds": async () => (await import("./sets/lotdeeds")).buildLotDeeds({ full: args.includes("--full"), accept: args.includes("--accept"), force: args.includes("--force") }),
   "sets:lotrecords": async () => (await import("./sets/lotrecords")).buildLotRecords({ full: args.includes("--full") }),
