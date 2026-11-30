@@ -7,13 +7,44 @@
 // what to know before signing (a flood zone, a tower going up next door, stabilized apartments lost)
 // above good news and curiosities. A tone says which way the fact cuts for someone living there.
 import { count } from "@bludhaven/schema/format";
-import { laneSum, type Lot } from "@bludhaven/schema/building";
+import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
+import { lastBedbug, openCounts, rodents, stabilized } from "./card";
+import { saleWatch } from "./afterSale";
+import { networkTitle } from "../owners/words";
+import type { Basics } from "./HomeReport";
 import type { OpenViolation } from "./openviol";
-import type { PlanNear, NetworkRecord } from "./types";
+import type { BuildingView, PlanNear, NetworkRecord } from "./types";
 import type { SaleWatch } from "./afterSale";
-import { femaRank, stormRank, STORMS } from "../compare/flood";
-import { HEAT_CAT, heatSeasons, seasonOf } from "../../lib/heatSeason";
 import { monthOf } from "@bludhaven/schema/building";
+import { pickHeadlines, sunHeadline } from "./headlineSun";
+export { pickHeadlines, sunHeadline };
+
+// Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
+// view doesn't pull those modules' chunks (G15). Same rules: FEMA tiers worst first (V 0, A 1, 0.2% 2,
+// outside 3); the mildest of DEP's four rainfall scenarios that floods the lot, null when unknown.
+const femaRank = (z: string | null) => (z == null ? 3 : z === "0.2%" ? 2 : z.startsWith("V") ? 0 : 1);
+const STORMS = ["a limited downpour today", "a moderate downpour today"];
+function stormRank(st: (number | null)[] | null): number | null {
+  if (!st) return 4;
+  for (let i = 0; i < st.length; i++) {
+    if (st[i] == null) return null;
+    if (st[i]! > 0) return i;
+  }
+  return 4;
+}
+const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
+/** The heat season (October to May) a month falls in, named by its starting year; null in summer. */
+const seasonOf = (m: number) => {
+  const { year, month } = monthOf(m);
+  return month >= 10 ? year : month <= 5 ? year - 1 : null;
+};
+/** Heat complaints in one heat season. Packed is [month, n, month, n, ...]. */
+function seasonCount(packed: readonly number[], season: number, last: number) {
+  let n = 0;
+  for (let i = 0; i < packed.length; i += 2)
+    if (packed[i]! <= last && seasonOf(packed[i]!) === season) n += packed[i + 1]!;
+  return n;
+}
 
 export type Tone = "worse" | "typical" | "better";
 
@@ -79,10 +110,6 @@ const when = (m: number, end: number) => {
 const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
-const half = (h: number) => {
-  const r = Math.round(h * 2) / 2;
-  return r % 1 ? `${Math.floor(r) || ""}½` : String(r);
-};
 
 /** Ordered sentence words for HPD's order text: what the violation is about, for the headline. */
 function hazardTopic(
@@ -140,10 +167,8 @@ export function candidates(f: HomeFacts): Headline[] {
   if (hp?.length) {
     const cur = seasonOf(end);
     const last = (cur ?? monthOf(end).year - 1) - (cur != null ? 1 : 0);
-    const h = heatSeasons(hp, last - 2, end);
-    const full = h.seasons.find((s) => s.start === last);
-    const now = cur != null ? h.seasons.find((s) => s.start === cur) : undefined;
-    const n = full?.n ?? 0;
+    const n = seasonCount(hp, last, end);
+    const nowN = cur != null ? seasonCount(hp, cur, end) : 0;
     const per100 = homes ? (n * 100) / homes : n;
     if (n >= 3 && per100 >= 5) {
       out.push({
@@ -151,7 +176,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "winter heat",
         title: `Tenants made ${plural(n, "heat or hot-water complaint")} last winter.`,
-        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${now?.n ? `, and ${count(now.n)} so far this winter` : ""}. Landlords must keep apartments at 68°F by day from October to May.`,
+        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Landlords must keep apartments at 68°F by day from October to May.`,
         href: b("#lane-hpdcomp"),
         go: "See the complaints by month",
         score: 70 + Math.min(per100, 40) / 2,
@@ -290,36 +315,8 @@ export function candidates(f: HomeFacts): Headline[] {
     }
   }
 
-  // Sun on the shortest day.
-  if (f.sun && f.sun.up > 0) {
-    const { top, ground, up } = f.sun;
-    if (top >= up * 0.75) {
-      out.push({
-        key: "sun",
-        tone: "better",
-        tag: "sun",
-        title: "Sunny even on the shortest day of the year.",
-        body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`,
-        href: b("#sunlight"),
-        go: "See the sun hour by hour",
-        score: 46,
-      });
-    } else if (top < 2) {
-      out.push({
-        key: "sun",
-        tone: "worse",
-        tag: "sun",
-        title:
-          top < 0.5
-            ? "Almost no direct sun reaches this building in winter."
-            : `Under ${top < 1 ? "an hour" : "2 hours"} of direct sun in winter, even on the top floor.`,
-        body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.`,
-        href: b("#sunlight"),
-        go: "See the sun hour by hour",
-        score: 66,
-      });
-    }
-  }
+  const sun = f.sun ? sunHeadline(bbl, f.sun) : null;
+  if (sun) out.push(sun);
 
   // The landlord's record across its buildings.
   const rec = f.network?.record;
@@ -400,26 +397,56 @@ export function candidates(f: HomeFacts): Headline[] {
   return out;
 }
 
-/**
- * The headlines to show, best first: at most `n`, no more than `maxWorse` of them bad news, and one
- * piece of good news kept when there is any, so a page never reads as a list of alarms alone.
- */
+/** The headlines to show, best first (see pickHeadlines). */
 export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
-  const all = candidates(f).sort((a, b) => b.score - a.score);
-  const out: Headline[] = [];
-  let worse = 0;
-  for (const h of all) {
-    if (out.length >= n) break;
-    if (h.tone === "worse") {
-      if (worse >= maxWorse) continue;
-      worse++;
-    }
-    out.push(h);
-  }
-  const good = all.find((h) => h.tone === "better");
-  if (good && !out.includes(good)) {
-    if (out.length >= n) out.pop();
-    out.push(good);
-  }
-  return out;
+  return pickHeadlines(candidates(f), n, maxWorse);
+}
+
+/**
+ * The home report for a building view, worked out on the server so headlines.ts stays out of the
+ * page's first-view JS (G15): every candidate but sunlight, best first, and the basics row.
+ */
+export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basics: Basics } {
+  const { lot } = v;
+  const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
+  const near = v.near;
+  const es = near?.schools.find((z) => z.level === "es")?.info[0];
+  const pool = candidates({
+    bbl: v.bbl,
+    lot,
+    end,
+    open: openCounts(lot, v.openViol?.open),
+    worst: v.openViol?.worst ?? null,
+    rat: rodents(lot, end - 35, end),
+    bed: lastBedbug(lot),
+    stab: stabilized(lot),
+    planned: v.planned?.[0] ?? null,
+    sale: saleWatch(lot, end),
+    flood: near?.flood ?? null,
+    school: es
+      ? { name: es.name, ...(es.m.ela ? { ela: es.m.ela } : {}), ...(es.m.math ? { math: es.m.math } : {}) }
+      : null,
+    station: near?.station ?? null,
+    network: v.network ? { n: v.network.n, units: v.network.units, record: v.network.record ?? null } : null,
+  })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12);
+  const diff =
+    es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
+      ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])
+      : null;
+  return {
+    pool,
+    basics: {
+      station: near?.station ?? null,
+      school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,
+      landlord: v.network
+        ? {
+            name: networkTitle(v.network.name, v.network.office),
+            href: `/o/${v.network.id}`,
+            sub: `landlord · ${count(v.network.n)} buildings, ${count(v.network.units)} homes`,
+          }
+        : null,
+    },
+  };
 }

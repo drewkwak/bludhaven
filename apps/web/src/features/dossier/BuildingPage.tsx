@@ -30,8 +30,8 @@ import { landlordSub, networkRecordText } from "./networkRecord";
 import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
-import { HomeReport, type Basics } from "./HomeReport";
-import { homeHeadlines } from "./headlines";
+import { HomeReport } from "./HomeReport";
+import { pickHeadlines, sunHeadline } from "./headlineSun";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -140,24 +140,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   ];
   const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null ? usdShort(x.usd) : "sale" })) : undefined;
   const report = (() => {
-    const near = v.near;
-    const es = near?.schools.find((z) => z.level === "es")?.info[0];
     const b = sun.brief;
-    const items = homeHeadlines({
-      bbl: v.bbl, lot, end, open, worst: v.openViol?.worst ?? null, rat, bed, stab,
-      planned: v.planned?.[0] ?? null, sale: watch, flood: near?.flood ?? null,
-      school: es ? { name: es.name, ...(es.m.ela ? { ela: es.m.ela } : {}), ...(es.m.math ? { math: es.m.math } : {}) } : null,
-      station: near?.station ?? null,
-      network: v.network ? { n: v.network.n, units: v.network.units, record: v.network.record ?? null } : null,
-      sun: b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up } : null,
-    });
-    const diff = es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null ? (es.m.ela[0] - es.m.ela[1]) + (es.m.math[0] - es.m.math[1]) : null;
-    const basics: Basics = {
-      station: near?.station ?? null,
-      school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,
-      landlord: v.network ? { name: networkTitle(v.network.name, v.network.office), href: `/o/${v.network.id}`, sub: `landlord · ${count(v.network.n)} buildings, ${count(v.network.units)} homes` } : null,
-    };
-    return { items, basics };
+    const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
+    return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: v.home?.basics ?? {} };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [

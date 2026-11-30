@@ -6,7 +6,9 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
-import { walkMin } from "./headlines";
+
+/** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
+const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 export interface Basics {
   station?: { name: string; routes: string; m: number } | null;

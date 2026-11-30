@@ -21,6 +21,7 @@ import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
+import { homeOf } from "./headlines";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -272,7 +273,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
-  return {
+  const view: BuildingView = {
     bbl, lot,
     place: {
       tract: lot.t, tractName: tr?.[0] ?? null, nta: tr?.[1] ?? null, ntaName: tr ? (pl?.nta[tr[1]]?.[0] ?? null) : null,
@@ -292,6 +293,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
+  return { ...view, home: homeOf(view) };
 }
 
 /** How far the planned set looks around a lot, metres, and how many it sends. */
