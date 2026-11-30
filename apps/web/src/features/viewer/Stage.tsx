@@ -37,6 +37,7 @@ import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../../lib/titleCase";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+import { pickCurbAt } from "../park/store";
 // The page already preloads this file for its own text; the map sets street names in it too.
 import interUrl from "../../fonts/inter-sub.woff2?url";
 
@@ -45,6 +46,7 @@ import interUrl from "../../fonts/inter-sub.woff2?url";
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
 const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
+const Curbs = lazy(() => import("../park/Curbs").then((m) => ({ default: m.Curbs })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
@@ -211,6 +213,7 @@ export const Stage = forwardRef<StageApi, {
         onHover: setHover,
         onCamera: setCam,
         onTrafficCam: setTcam,
+        onCurb: (c) => pickCurbAt(c ? c.i : null),
         onPin: setPin,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
@@ -316,6 +319,8 @@ export const Stage = forwardRef<StageApi, {
     return () => removeEventListener("keydown", esc, true);
   }, [pin]);
   const liveLayer = search.layers.includes("trafficcams");
+  // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
+  const aspOn = search.layers.includes("asp") && !!boot.root.datasets.asp;
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
   const livePoints = useMemo(() => (liveFile ? camPoints(liveFile.cams) : null), [liveFile]);
@@ -591,17 +596,28 @@ export const Stage = forwardRef<StageApi, {
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
       {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
+      {aspOn && ready && mapRef.current ? <Suspense fallback={null}><Curbs boot={boot} m={mapRef.current} view={search.z ? `${search.z.zoom}/${search.z.lat}/${search.z.lon}` : ""} under={!!cap} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet ? null : (
         // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
         // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
         // panel and chips are about them, not the rent under them; off goes back to rent.
-        <button type="button" aria-pressed={liveLayer}
+        <div {...stylex.props(s.corner, !!cap && s.liveBtnUnder)}>
+          <button type="button" aria-pressed={liveLayer}
           onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
-          aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, !!cap && s.liveBtnUnder, liveLayer && s.modeOn)}>
+          aria-label="Live cameras" {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
           {/* On a phone the map is short: the button says "Live" and covers less of it. */}
           ◎ Live<span {...stylex.props(s.liveMore)}> cameras</span>
         </button>
+          {/* Street cleaning (ADR 0033): every curb colored for "can I park here now", one press from any map. */}
+          {boot.root.datasets.asp ? (
+            <button type="button" aria-pressed={aspOn}
+              onClick={() => nav(aspOn ? { layers: ["rent", "boro"] } : { layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined}, { push: true })}
+              aria-label="Street cleaning: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
+            </button>
+          ) : null}
+        </div>
       )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
@@ -750,7 +766,8 @@ const s = stylex.create({
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
-  liveBtn: { position: "absolute", zIndex: 3, top: "12px", left: "12px", minHeight: { default: "28px", [media.phone]: layout.touch },
+  corner: { position: "absolute", zIndex: 3, top: "12px", left: "12px", display: "flex", gap: "6px" },
+  liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },

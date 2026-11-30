@@ -61,9 +61,15 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     ].filter((x) => m(x.label));
     if (rent.length) out.push({ title: "Rent", items: rent });
     // NYC DOT's live cameras: not a dataset with years, so its own heading.
+    const liveItems: Item[] = [];
     if (m("live traffic cameras"))
-      out.push({ title: "Live", items: [{ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
-        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) }] });
+      liveItems.push({ key: "trafficcams", label: "Live traffic cameras", sub: "NYC DOT", on: liveCams,
+        run: () => go({ layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    // Street cleaning (ADR 0033): every curb colored for right now.
+    if (live.includes("asp") && (m("street cleaning") || m("parking") || m("alternate side")))
+      liveItems.push({ key: "asp", label: "Street cleaning: can I park here?", sub: "DOT signs", on: search.layers.includes("asp"),
+        run: () => go({ layers: ["asp", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }) });
+    if (liveItems.length) out.push({ title: "Live", items: liveItems });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.

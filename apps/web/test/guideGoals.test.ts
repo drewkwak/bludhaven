@@ -21,7 +21,16 @@ describe("guide goals", () => {
   test("the restaurant goal shows only where business pages can open (QA-102)", () => {
     expect(goalsFor({ rent: {}, businesses: {} }).map((g) => g.id)).toContain("food");
     expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("food");
-    expect(goalsFor({ rent: {} })).toHaveLength(GOALS.length - 1);
+    expect(goalsFor({ rent: {}, asp: {} })).toHaveLength(GOALS.length - 1);
+  });
+  test("the parking goal shows with the street cleaning set, and its question opens the map", async () => {
+    expect(goalsFor({ rent: {} }).map((g) => g.id)).not.toContain("park");
+    expect(goalsFor({ asp: {} }).map((g) => g.id)).toContain("park");
+    const q = questionFor("park", "1st Ave & E 17th St");
+    const { parkingQuestion } = await import("../src/lib/parkAsk");
+    const { parkPlace } = await import("../src/lib/parkPlace");
+    expect(parkingQuestion(q)).toBe(true);
+    expect(parkPlace(q)).toBe("1st Ave & E 17th St");
   });
 });
 

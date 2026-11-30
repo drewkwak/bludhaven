@@ -12,6 +12,7 @@ import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
+import { curb as CURB } from "@bludhaven/ui/tokens/curb";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
@@ -93,6 +94,8 @@ export interface MapOptions {
   onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
   /** A click on a live traffic camera (setTrafficCams): its index in the list; null when a click misses. */
   onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a street cleaning curb (setCurbs): its feature id; null when a click misses. */
+  onCurb?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a place pin (setPins): its feature id; null when a click misses. */
   onPin?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
@@ -430,7 +433,7 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins");
+      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.curbAt(e.point);
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
@@ -467,6 +470,10 @@ export class RentMap {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
       const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
       // A live traffic camera first: its pins are drawn over the plate readers.
+      // A curb first: at street level the cleaning lines are what the map is about.
+      const curbHit = this.curbAt(e.point, touch);
+      this.o.onCurb?.(curbHit !== undefined ? { i: curbHit, x: e.point.x, y: e.point.y } : null);
+      if (curbHit !== undefined || this.curbsOn) return;
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       const pin = live ? undefined : this.camAt(e.point, touch, "pins");
@@ -495,6 +502,62 @@ export class RentMap {
       if (near.length) roads.push({ name, lines: near });
     }
     return crossStreets(p, roads);
+  }
+
+  private curbsOn = false;
+
+  /**
+   * Street cleaning curbs: a line through each stretch's signs (a dot for a stretch with one sign),
+   * colored by `t` (0 cleaning now, 1 soon, 2 free), cased dark so they read over the streets. The
+   * `picked` id draws white. null removes them. While they're on, a click selects no area.
+   */
+  setCurbs(fc: object | null, picked: number | null = null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.curbsOn = !!fc;
+    const src = m.getSource("curb") as maplibregl.GeoJSONSource | undefined;
+    const color: maplibregl.ExpressionSpecification = ["case", ["==", ["id"], picked ?? -1], CURB.picked,
+      ["match", ["get", "t"], 0, CURB.tone[0]!, 1, CURB.tone[1]!, CURB.tone[2]!]];
+    if (src && fc) void src.setData(fc as GeoJSONData);
+    else if (fc) {
+      m.addSource("curb", { type: "geojson", data: fc as GeoJSONData });
+      const lines: maplibregl.FilterSpecification = ["==", ["geometry-type"], "LineString"];
+      const dots: maplibregl.FilterSpecification = ["==", ["geometry-type"], "Point"];
+      m.addLayer({ id: "curb-case", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
+        paint: { "line-color": CURB.casing, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 4, 17, 7, 19, 12] } });
+      m.addLayer({ id: "curb-l", type: "line", source: "curb", filter: lines, layout: { "line-cap": "round" },
+        paint: { "line-color": color, "line-width": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 8] } });
+      m.addLayer({ id: "curb-p", type: "circle", source: "curb", filter: dots,
+        paint: { "circle-color": color, "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 2, 17, 4, 19, 6],
+          "circle-stroke-color": CURB.casing, "circle-stroke-width": 1.5 } });
+    }
+    if (fc) {
+      m.setPaintProperty("curb-l", "line-color", color);
+      m.setPaintProperty("curb-p", "circle-color", color);
+    }
+    for (const id of ["curb-case", "curb-l", "curb-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+  }
+
+  /** The curb nearest a point, within a finger's reach. */
+  private curbAt(pt: maplibregl.Point, touch = false): number | undefined {
+    if (!this.curbsOn) return undefined;
+    const r = touch ? 16 : 8;
+    const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["curb-l", "curb-p"] });
+    let best: number | undefined;
+    let bestD = Infinity;
+    for (const h of hits) {
+      const g = h.geometry;
+      const cs = (g.type === "LineString" ? g.coordinates : g.type === "Point" ? [g.coordinates] : []) as [number, number][];
+      for (let i = 0; i < cs.length; i++) {
+        const a = this.map.project(cs[i]!);
+        const b = this.map.project(cs[i + 1] ?? cs[i]!);
+        const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+        const t = l ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l)) : 0;
+        const d = Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy));
+        if (d < bestD) { bestD = d; best = Number(h.id); }
+      }
+    }
+    return best;
   }
 
   private camOn = false;
