@@ -9,6 +9,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 
 - "Is it safe near the Empire State Building" gives Midtown's safety answer. The search box used to open the building's census tract under a map of complaints before Ask could read the question for the neighborhood (QA-220, QA-222).
 - Crime counts by type are whole numbers.
+- "Breukelen Houses" and "Queensbridge Houses" are read as the housing developments the place-name list calls "Breukelen" and "Queensbridge North Houses", never as auction houses. A last word that ends many names in the list ("Houses") may be left off or added, and the words before it may be a name or the start of one (QA-228).
 
 ## 2026-11-30 07:28 — Landmarks with more words after them, and counts where rates mislead
 
