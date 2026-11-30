@@ -522,7 +522,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const { addressesIn } = await import("../../lib/askLocal");
     const [a, more] = addressesIn(q);
     if (!a || more) return false;
-    const hit = await fetch(`/api/v1/search?q=${encodeURIComponent(a)}`, { signal })
+    const hit = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(a)}`, { signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
       .then((j) => j.data?.[0], () => undefined);
     if (!hit || signal.aborted) return false;
