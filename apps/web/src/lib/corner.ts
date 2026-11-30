@@ -43,7 +43,8 @@ export function cornerReadings(a: string, b: string): string[] {
 const MAX_READINGS = 24;
 
 export type Corner =
-  { spot: { lon: number; lat: number; label: string; boro: number } } | { which: string[]; label: string };
+  | { spot: { lon: number; lat: number; label: string; boro: number } }
+  | { which: { boro: string; lon: number; lat: number }[]; label: string };
 
 /** Where a typed corner is, from the corner table; undefined when the text is no corner the city has. */
 export async function cornerTyped(boot: Boot, text: string): Promise<Corner | undefined> {
@@ -67,21 +68,44 @@ export async function cornerTyped(boot: Boot, text: string): Promise<Corner | un
   const label = `${c[0].trim()} & ${c[1].trim()}`;
   const want = boroDigit(text);
   const keys = cornerReadings(...c).slice(0, MAX_READINGS);
-  // Every reading's shards at once (each is cached), then the first reading the city has.
+  // Every reading's shards at once (each is cached).
   const shard = (dir: string, key: string) =>
     pubJson<AspCorners>(`${dir}${cornerShard(key)}.json`).catch(() => ({}) as AspCorners);
   const shards = await Promise.all(keys.map((key) => Promise.all(dirs.map((d) => shard(d, key)))));
+  // The first reading the city has, with every reading that is the same two streets but for East or
+  // West, from both tables: "34th and 5th" is 5th Ave & E 34th St in Manhattan (crash corners) and
+  // 5th Ave & 34th St in Brooklyn (cleaning signs), so both boroughs count (QA-260).
+  const first = keys.findIndex((_, i) => shards[i]!.some((sh) => sh[keys[i]!]?.length));
+  if (first < 0) return undefined;
+  const family = sameStreets(keys[first]!);
+  const per = new Map<number, [number, number]>();
   for (const [i, key] of keys.entries()) {
-    const hits = shards[i]!.map((sh) => sh[key]).find((h) => h?.length);
-    if (!hits) continue;
-    const mine = want ? hits.filter((h) => h[0] === want) : hits;
-    // The same two streets cross more than once in a borough (a curved street): the first is near enough.
-    const boros = [...new Set(mine.map((h) => h[0]))];
-    if (boros.length === 1) {
-      const [b, lon, lat] = mine[0]!;
-      return { spot: { lon, lat, label, boro: b } };
-    }
-    if (boros.length > 1) return { which: boros.map((b) => BORO_NAME[b]!), label };
+    if (sameStreets(key) !== family) continue;
+    for (const sh of shards[i]!) for (const [b, lon, lat] of sh[key] ?? []) if (!per.has(b)) per.set(b, [lon, lat]);
   }
-  return undefined;
+  const boros = [...per.keys()].filter((b) => !want || b === want);
+  const spot = (b: number) => ({ spot: { lon: per.get(b)![0], lat: per.get(b)![1], label, boro: b } });
+  if (boros.length === 1) return spot(boros[0]!);
+  if (!boros.length) return undefined;
+  // Two numbered streets ("34th and 5th", "1st and 17th") are Manhattan's grid when Manhattan has
+  // them: that is what nearly everyone typing them means. Any other tie asks which borough.
+  if (NUMBERED.test(c[0]) && NUMBERED.test(c[1]) && boros.includes(1)) return spot(1);
+  return { which: boros.sort((a, b) => (a === 1 ? -1 : b === 1 ? 1 : a - b)).map((b) => ({ boro: BORO_NAME[b]!, lon: per.get(b)![0], lat: per.get(b)![1] })), label };
+}
+
+/** A numbered street as typed: "34th", "5th Ave", "E 17th St", "fifth avenue". */
+const NUMBERED = /^\s*(?:(?:e|w|east|west)\.?\s+)?(?:\d+(?:st|nd|rd|th)?|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b/i;
+/** A corner key without East or West, so both sides of an avenue read as one corner. */
+const sameStreets = (key: string) =>
+  key
+    .split("|")
+    .map((s) => s.replace(/^(EAST|WEST) /, ""))
+    .sort()
+    .join("|");
+
+/** Whether text is shaped like two streets ("1st Ave & E 17th St", "Broadway and Wall"), not just any "X and Y". */
+export function streetShaped(pair: readonly [string, string] | readonly string[]): boolean {
+  // One side clearly a street ("42nd and Park"), the other a short name.
+  const street = (x: string) => NUMBERED.test(x) || TYPED.test(x.trim()) || /\b(broadway|bowery)\b/i.test(x);
+  return pair.length === 2 && pair.some(street) && pair.every((x) => x.trim().split(/\s+/).length <= 3);
 }
