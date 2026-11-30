@@ -5,12 +5,17 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
-## 2026-11-30 00:24 — "Why is Harlem so expensive?" is explained, not refused
+## 2026-11-30 00:24 — Why-questions about Harlem are explained; Astoria then "rats" stays in Astoria
 
 - A why-question about a neighborhood in parts (Harlem, Astoria, Bed-Stuy) is explained from the
   place's own facts, from its first part, instead of being refused or answered with a plain rent map.
 - When an explanation can't be given, the server log now says why (no place data, an empty reply,
   or a reply the safety gate dropped), and cached answers from before are retired.
+- A measure typed after a neighborhood in parts stays there: "Astoria", then "rats", shows Astoria's
+  rats, and "noise complaints" stacks beside it (QA-156).
+- A question that draws nothing shows no rent block for the city under it, and suggests only datasets
+  the question names by their own words, or none (QA-163).
+- The business suggestions under the bar are solid while typing, never see-through (QA-164).
 ## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
 
 - "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood

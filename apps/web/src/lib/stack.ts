@@ -5,6 +5,7 @@
 import { LAYER_INFO } from "@bludhaven/catalog";
 import { parseSel, type LayerId, type MeasureRef, type ViewSearch } from "@bludhaven/schema";
 import type { Parsed } from "./parse";
+import type { Places } from "./data";
 import { measuresOf } from "./profileRef";
 import { MAX_MEASURES, refKey } from "./measures";
 
@@ -47,6 +48,22 @@ export function measuresAsked(p: Parsed): MeasureRef[] | undefined {
   if (Object.keys(rest).some((k) => k !== "lens" && k !== "dollars")) return undefined;
   const refs = p.measures.filter((m) => m.dataset !== "rent" && LAYER_INFO[m.dataset as LayerId]?.overlay) as MeasureRef[];
   return refs.length > 1 ? refs : undefined;
+}
+
+/**
+ * The place on screen: the one selected area, else the focus. A neighborhood in parts ("Astoria" is
+ * QN0103+QN0104, QA-156) counts when every part is known, under the parts' shared name.
+ */
+export function shownPlace(now: Pick<ViewSearch, "sel" | "focus">, places: Places | undefined): Parsed["place"] {
+  const ref = now.sel.length === 1 ? now.sel[0] : now.focus && !now.focus.includes(",") ? now.focus : undefined;
+  const [kind, id] = (ref ?? "").split(":") as [string, string | undefined];
+  const t = kind === "tract" && id ? places?.tract[id] : undefined;
+  if (t) return { kind: "tract", id: id!, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] };
+  const parts = kind === "nta" && id ? id.split("+").map((x) => places?.nta[x]) : [];
+  const n = parts[0];
+  if (!n || parts.some((x) => !x)) return undefined;
+  const name = parts.length > 1 ? n[0].replace(/\s*\([^)]*\)\s*$/, "") : n[0];
+  return { kind: "nta", id: id!, name, center: [n[2], n[3]] };
 }
 
 /** The place a search is about: the one it names, else, for a measure asked alone, the place on screen (QA-156). */

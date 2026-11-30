@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { ASK_MAX_CHARS, ASK_STREAM, ASK_VIAS, type AskAnswer, type AskEvent, type AskRequest, type Problem } from "@bludhaven/schema";
 import { serverPubFetch } from "../lib/pub.server";
-import { askCatalog, findDatasets, type AskCatalog } from "./catalog";
+import { askCatalog, namedDatasets, type AskCatalog } from "./catalog";
 import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
@@ -50,7 +50,8 @@ const LOGIC = "14";
 const norm = (q: string) => q.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 function suggestions(cat: AskCatalog, q: string): string[] {
-  return findDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
+  // None beats three unrelated datasets (QA-163).
+  return namedDatasets(cat, q, 3).map((d) => `Show ${d.noun} on the map (${d.name})`);
 }
 
 

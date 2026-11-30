@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { DATASET_INDEX } from "@bludhaven/catalog";
 import { CASES } from "../evals/ask/cases";
-import { findDatasets, NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
+import { findDatasets, namedDatasets, NARROW_WORDS, wordsOf, type AskCatalog, type AskDataset } from "../src/ask/catalog";
 import { looksJoined, shortlist } from "../src/ask/decide";
 
 const catalog = (narrow: boolean): AskCatalog => {
@@ -65,4 +65,10 @@ test("a word a dataset owns beats a word that only appears in another's name", (
   const found = findDatasets(withWords, "is joe's pizza clean", 3).map((d) => d.id);
   expect(found[0]).toBe("restaurants");
   expect(found.some((id) => /clean|truck|heat/i.test(id))).toBe(false);
+});
+
+test("a question about no dataset suggests none (QA-163)", () => {
+  // "new york" is in some dataset names, but no dataset's own words are asked about.
+  expect(namedDatasets(withWords, "who is the mayor of new york", 3)).toEqual([]);
+  expect(namedDatasets(withWords, "rats in astoria", 3).length).toBeGreaterThan(0);
 });
