@@ -5,6 +5,34 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
+
+- "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood
+  from the bar, with no model call, so it answers at the daily limit too (QA-146). "Here", "my
+  block" and "near me" mean the one selected area, else the focus.
+- An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
+  leaves the city plain instead of the default rent map, which read as the answer.
+- A question sent closes the business suggestions under the bar (QA-153).
+- A search naming several measures stacks every one: "rats, noise and heat in Bed-Stuy" lines up all
+  three there, not only rats (QA, Re-test 35). Past four, the bar names the ones left off; with no
+  neighborhood named, it says only the first is on and how to see them all.
+- "What's unusual about Bed-Stuy" is answered about Bed-Stuy: a neighborhood in parts gets its
+  profile, and the city's standouts come up only when no place is named (QA-158).
+- A measure typed alone is about the place on screen: "rats" with Astoria selected shows Astoria's
+  rats, and "noise complaints" next stacks beside it instead of the city starting over (QA-156).
+
+## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
+
+"Smoke shops in Bed-Stuy" shaded tracts by a count of tobacco licenses. A list of places now draws
+as the places: each business DCWP licenses in the category is a dot, bright while its license is
+active, and a click opens its card (name, address, license status, its page). Shading by count is
+a toggle in the key, off by default. The businesses set publishes one file per license category,
+and Ask's catalog lists every category, not only the dozen the dcwp cube keeps. For tobacco and
+vape the key says plainly that most smoke shops in the city sell without a license.
+
+## 2026-11-29 22:20 — Sunlight and 3D are easier on a phone
+
+On a phone, "See what it would take" and "See the sun hour by hour" bring the drawing to the top of the screen with the floors' sun right under it. The drawing (and the map on neighborhood, tract and ZIP pages) is taller, and its notes sit in one readable block in the corner instead of pointing lines across the model. The key wraps to the stage's full width. A planned building's card spans the stage and has a bigger close button. The hour scale under the floors shows just sunrise, noon and sunset, and the paragraph on how the sun is worked out is folded under "How this is worked out". The 3D view no longer freezes as a flat slab for several seconds on dense blocks: the page's sunlight figures are worked out apart from the drawing, and nothing in the drawing can be clicked until the building has risen, so an early click can't open the wrong building (QA-147). The hover hint flips to the left of the pointer near the right edge.
 ## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
 
 "smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let

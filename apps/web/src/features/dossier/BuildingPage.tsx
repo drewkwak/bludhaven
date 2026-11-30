@@ -14,8 +14,8 @@ import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
@@ -420,6 +420,9 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
  * The stage's view and the sun view's day (ADR 0023): held by the page, since the stage draws the sun
  * and the panel under it sets the day and the clock.
  */
+/** media.phone's query, for script (StyleX consts are compiled away). */
+const PHONE_Q = "(max-width: 899.98px)";
+
 function useSun() {
   const [mode, setMode] = useState<"3d" | "plan" | "sun">("3d");
   const [days] = useState(() => sunDays());
@@ -451,7 +454,8 @@ function useSun() {
     setKey("dec");
     setPlans(withPlans);
     setAim(withPlans ? "loss" : "sun");
-    document.getElementById("stage")?.scrollIntoView({ block: "nearest" });
+    // On a phone the stage goes to the top, so the floors' sun under it shows too.
+    document.getElementById("stage")?.scrollIntoView({ block: matchMedia(PHONE_Q).matches ? "start" : "nearest" });
   };
   // A question about sunlight lands here with #sunlight: the sun view opens on the shortest day.
   useEffect(() => {
@@ -741,7 +745,8 @@ const s = stylex.create({
   viaList: { listStyle: "none", margin: 0, padding: 0, color: color.fg2 },
   via: { listStyle: "none", marginTop: "8px", marginBottom: 0, paddingTop: "8px", paddingInline: 0, borderTop: `1px solid ${color.rule2}`, fontSize: t.sm, color: color.fg3, lineHeight: 1.6 },
   // A solid plate, so a street label drawn under the corner can't run through the legend's words.
-  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2,
+  legend: { position: "absolute", right: { default: "14px", [media.phone]: "8px" }, left: { default: null, [media.phone]: "8px" }, bottom: { default: "10px", [media.phone]: "8px" },
+    display: "flex", flexWrap: "wrap", gap: { default: "16px", [media.phone]: "4px 12px" }, alignItems: "center", fontSize: t.sm, color: color.fg2,
     backgroundColor: color.instrument, paddingBlock: "4px", paddingInline: "10px", borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2 },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
@@ -761,7 +766,7 @@ const s = stylex.create({
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
-  intent: { position: "absolute", inset: 0 },
+  intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd },
   views: { position: "absolute", right: "14px", top: "12px", display: "flex", zIndex: 1, borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
   view: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg3, font: "inherit", fontSize: t.sm,
     paddingBlock: "4px", paddingInline: "10px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },

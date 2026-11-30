@@ -18,6 +18,7 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { count, encodingOf, fadeOf, moeUsd, pct, span, usd, type ViewSearch } from "@bludhaven/schema";
 import type { EncodingView } from "../../lib/encoding";
 import type { CameraView } from "../../lib/cameras";
+import type { PinView } from "../../lib/kinds";
 import { camPoints, type TrafficCamsFile } from "../../lib/traffic";
 import type { AreaState } from "@bludhaven/map";
 import type { Boot } from "../../lib/boot";
@@ -43,6 +44,7 @@ import interUrl from "../../fonts/inter-sub.woff2?url";
 // Table button starts the download, so the switch is instant.
 const loadTable = () => import("../table/Table");
 const Cameras = lazy(() => import("./Cameras").then((m) => ({ default: m.Cameras })));
+const Pins = lazy(() => import("./Pins").then((m) => ({ default: m.Pins })));
 const TrafficCams = lazy(() => import("../traffic/TrafficCams").then((m) => ({ default: m.TrafficCams })));
 const Table = lazy(() => loadTable().then((m) => ({ default: m.Table })));
 
@@ -103,6 +105,8 @@ export const Stage = forwardRef<StageApi, {
   encoding?: EncodingView;
   /** License-plate readers (the alpr layer), drawn over everything with their credit. */
   cameras?: CameraView;
+  /** Places an answer is about, as dots (ADR 0030), with the area shading as an option. */
+  pins?: { v: PinView; shade: boolean; onShade?: (on: boolean) => void };
   /** Stacked searches drawn on this map (features/place/stackLayer): color, dots, outline. */
   stack?: import("@bludhaven/map").StackLayer | null;
   /** NYC DOT's live traffic cameras (the trafficcams layer): the list, or failed when DOT didn't answer. */
@@ -113,7 +117,7 @@ export const Stage = forwardRef<StageApi, {
   quiet?: boolean;
   /** The answer on its own (ADR 0029): the strip keeps the scale and the credit, not the instruments. */
   simple?: boolean;
-}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, stack, live, neutral: plain, quiet = false, simple = false }, ref) {
+}>(function Stage({ boot, r, fr, search, selected, onSelect, nav, focus, inside, highlight, listHover, places, onListHover, setFile, caption, eventFrame, paint, onAround, encoding, cameras, pins, stack, live, neutral: plain, quiet = false, simple = false }, ref) {
   const box = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
@@ -130,6 +134,7 @@ export const Stage = forwardRef<StageApi, {
   // The camera card: a clicked pin's index in the set, where it was clicked.
   const [tcam, setTcam] = useState<{ i: number; x: number; y: number } | null>(null);
   const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
+  const [pin, setPin] = useState<{ i: number; x: number; y: number } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -205,6 +210,7 @@ export const Stage = forwardRef<StageApi, {
         onHover: setHover,
         onCamera: setCam,
         onTrafficCam: setTcam,
+        onPin: setPin,
         onSelect: (id, add) => selectRef.current(id, add),
         onContext: (id, x, y) => {
           const b = box.current?.getBoundingClientRect();
@@ -290,6 +296,24 @@ export const Stage = forwardRef<StageApi, {
     m.setCameras(cameras ? { points: cameras.points, wedges: cameras.wedges, colors: cameras.colors } : null, !!plain);
     setCam(null);
   }, [cameras, ready, plain]);
+  // Places as dots: a new list closes any open card.
+  const pinV = pins?.v;
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    m.setPins(pinV ? pinV.points : null, !!plain);
+    setPin(null);
+  }, [pinV, ready, plain]);
+  useEffect(() => {
+    if (!pin) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setPin(null);
+    };
+    addEventListener("keydown", esc, true);
+    return () => removeEventListener("keydown", esc, true);
+  }, [pin]);
   const liveLayer = search.layers.includes("trafficcams");
   // Live traffic cameras: rings over everything; a new list closes the open picture.
   const liveFile = live?.file;
@@ -559,6 +583,7 @@ export const Stage = forwardRef<StageApi, {
         const c = cameras.set.cameras[i];
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
+      {pins && !cameras ? <Suspense fallback={null}><Pins v={pins.v} pin={pin} under={!!cap} shade={pins.shade} onShade={pins.onShade} onClose={() => setPin(null)} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet ? null : (
         // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").

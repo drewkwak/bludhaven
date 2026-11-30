@@ -93,6 +93,8 @@ export interface MapOptions {
   onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
   /** A click on a live traffic camera (setTrafficCams): its index in the list; null when a click misses. */
   onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a place pin (setPins): its feature id; null when a click misses. */
+  onPin?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -392,7 +394,7 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam");
+      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins");
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
@@ -431,9 +433,11 @@ export class RentMap {
       // A live traffic camera first: its pins are drawn over the plate readers.
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
-      const cam = live ? undefined : this.camAt(e.point, touch);
+      const pin = live ? undefined : this.camAt(e.point, touch, "pins");
+      this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
+      const cam = live || pin ? undefined : this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
-      if (live || cam || this.camOnly || this.tcamOnly) return;
+      if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
@@ -489,10 +493,38 @@ export class RentMap {
   }
   /** Cameras are the question on screen (asked about alone): a click that misses a pin selects nothing. */
   private camOnly = false;
+  private pinsOn = false;
+  private pinsOnly = false;
+
+  /**
+   * Places an answer is about, one pin each (ADR 0030: a list of places draws as dots): features with
+   * an id and `on` (1 bright, 0 dim, for a lapsed license). Drawn under the camera layers. null removes them.
+   */
+  setPins(points: object | null, only = false) {
+    const fc = points ? (points as GeoJSONData) : null;
+    if (!this.booted) return;
+    const m = this.map;
+    this.pinsOn = !!points;
+    this.pinsOnly = !!points && only;
+    const src = m.getSource("pins") as maplibregl.GeoJSONSource | undefined;
+    if (src && fc) void src.setData(fc);
+    else if (fc) {
+      m.addSource("pins", { type: "geojson", data: fc });
+      m.addLayer({ id: "pins", type: "circle", source: "pins",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 12, 4.5, 16, 7],
+          "circle-color": ["case", ["==", ["get", "on"], 1], P.overlay, P.mapDot],
+          "circle-stroke-color": P.labelHalo,
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1],
+          "circle-opacity": ["case", ["==", ["get", "on"], 1], 1, 0.55],
+        } }, m.getLayer("camw") ? "camw" : m.getLayer("tcam") ? "tcam" : undefined);
+    }
+    if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
+  }
 
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
-  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" = "camp") {
-    if (layer === "camp" ? !this.camOn : !this.tcamOn) return undefined;
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : this.pinsOn)) return undefined;
     const r = touch ? 22 : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: [layer] });
     let best: (typeof hits)[number] | undefined;
