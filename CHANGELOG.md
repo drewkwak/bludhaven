@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 19:58 — "Cheap 2 bedroom near the L train", and a clearer daily limit
+
+- A place to rent near a subway line ("cheap 2 bedroom near the L train", "affordable studio near the G") now answers from the data: the cheapest neighborhoods within a 10-minute walk of one of that line's stations, with the walk on each row. It no longer needs Ask, so it still answers after the daily limit. A size asked for is noted: neighborhood rents aren't split by apartment size.
+- The guide's rent box keeps a whole question as typed, instead of turning it into "rent in cheap 2 bedroom…".
+- At a daily limit, Ask now says which limit it is (each visitor's, each network's, or today's part of the pool), so it doesn't contradict the pool meter. It also says that rent, safety, building and neighborhood questions still answer.
+
 ## 2026-11-29 19:21 — Building verdict reads as a sentence
 
 A building with too few neighbors to compare now reads "… has too few neighbors with homes on record to compare it with", not "has the rest of its block has…". A building that matches its block reads "… has records per home about the same as…".

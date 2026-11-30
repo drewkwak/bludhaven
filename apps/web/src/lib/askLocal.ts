@@ -2,6 +2,7 @@
 // a building named by its address, "this building" when one is on screen, and two addresses to
 // compare. Each becomes a query on lot entities (`op=profile&e=lot:…&m=@home`, or `op=compare`).
 // One building opens its own page at the section that answers, or the home view for its surroundings.
+import { lineAsked } from "./subwayLine";
 import { serializeQuery, type EntityRef, type Query, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "./boot";
 import { bblOfAddress, boroughsOfAddress, networkOfLot } from "./building";
@@ -301,9 +302,11 @@ export const topLotsQuery = (q: string): Query | undefined => (topLotsAsked(q)
  */
 export function affordableQuery(q: string): Query | undefined {
   const s = q.toLowerCase();
-  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !/\b(neighbou?rhoods?|areas?|places?|parts? of|where)\b/.test(s)) return undefined;
+  // A place to rent ("cheap 2 bedroom near the L train", QA-129) asks the same as "cheap neighborhoods".
+  const line = lineAsked(q);
+  if (!/\b(cheap\w*|affordable|inexpensive|low(est)? rents?|least expensive|budget)\b/.test(s) || !(line || /\b(neighbou?rhoods?|areas?|places?|parts? of|where|apartments?|apts?|studios?|bedrooms?|\d ?br|\d ?beds?|rentals?)\b/.test(s))) return undefined;
   // A ranking by crime or distance, or "still affordable" (each row's recent change answers "still").
-  if (!/\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s) || /\b(this|my|our)\b/.test(s)) return undefined;
+  if (!(line || /\b(crime|safe\w*|felon\w*|near|close to|within|commute|still|anymore|left)\b/.test(s)) || /\b(this|my|our)\b/.test(s)) return undefined;
   // A named borough is the answer's place (QA-89), so the map frames it and the Where chip names it.
   const boro = Object.entries(BORO_FIPS).find(([w]) => new RegExp(`\\b${w}\\b`).test(s))?.[1];
   return { op: "rank", entities: boro ? [{ kind: "borough", id: boro }] : [], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "rent" }, { dataset: "nypd", cat: "felony" }] };

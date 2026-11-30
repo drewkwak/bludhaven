@@ -109,7 +109,8 @@ export function questionFor(id: GoalId, blank: string): string {
     case "safe":
       return `is ${b} safe`;
     case "rent":
-      return `rent in ${b}`;
+      // "cheap 2 bedroom near the L train" is already the question; only a bare place gets "rent in" (QA-129).
+      return /\b(cheap\w*|affordable|near|under|below|bedrooms?|studios?|apartments?|\d ?br|budget|where)\b|\$/i.test(b) ? b : `rent in ${b}`;
     case "food":
       return `is ${b} clean`;
     case "compare":
