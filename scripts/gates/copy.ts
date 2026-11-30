@@ -1,4 +1,4 @@
-// G17 copy: long UI strings get a second look. Captions, legends, notes and hints should read like an
+// G18 copy: long UI strings get a second look. Captions, legends, notes and hints should read like an
 // ops tool's labels: the fact, the number, the source. A string longer than MAX characters (with each
 // `${…}` or `{…}` counted as one character) is usually a second sentence explaining something the
 // screen already shows. Each file may keep the long strings it has today (copy-baseline.json); a new

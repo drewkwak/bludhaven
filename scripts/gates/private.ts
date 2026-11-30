@@ -1,5 +1,5 @@
-// G16 private: a private address must never come back into the repository. Andrew's home was the
-// example building until Nov 29; open branches kept re-adding it after the scrub (#235). The list
+// G16 private: a private address must never come back into the repository. A private address was
+// once the example building; open branches kept re-adding it after the scrub (#235). The list
 // holds SHA-256 hashes and is kept out of the repository, so nothing here says what it guards. Each tracked
 // text file is cut into the kinds of token the list covers (10- and 7-digit ids, "<number> <street>
 // st", coordinates to 4 decimals, 2-3 word names) and each token's hash is looked up.

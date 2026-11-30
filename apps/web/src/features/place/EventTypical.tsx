@@ -14,6 +14,23 @@ import { isBusy, MIN_DENOMINATOR, perFor, rateText, type Per } from "../../lib/p
 import { countStanding, readCount, readMeasure, standing, versusCity, type RateIn } from "../../lib/placeVerdict";
 import { isResidentialNta } from "../../lib/view";
 import { lowerName } from "../../lib/lowerName";
+import { loadManifest } from "../../lib/data";
+import { pubJson } from "../../lib/pub";
+import { nearestStation, type SubwayMapFile } from "../../lib/subwayMap";
+
+/** Counted at stations, not where people live: a rate per resident means nothing (QA-263). */
+const AT_STATIONS = new Set(["subway", "citibike"]);
+
+/**
+ * Ridership is summed over the stations inside an area, so an area with none inside reads "0", which
+ * says "no subway here" to anyone (QA-263: Stuy Town, with the L at its edge). Say why, and name the
+ * nearest station to the area's middle with the walk.
+ */
+export function noStationLine(name: string, at: [number, number], stations: SubwayMapFile["stations"]): string | null {
+  const best = nearestStation(at, stations);
+  if (!best) return null;
+  return `No station inside ${name}. Nearest: ${best.name} (${best.lines}), ~${best.walk} min walk.`;
+}
 
 /** Each neighborhood's count in the frame: the frame's own when it is by neighborhood, else its tracts summed. */
 export function ntaCounts(ev: Pick<EventFrame, "level" | "frame">, places: Pick<Places, "tract">): Map<string, number> {
@@ -70,6 +87,14 @@ export function EventTypical({
 }) {
   const line = useAsync(async () => {
     if (ev.change || (ev.level !== "tract" && ev.level !== "nta")) return null;
+    if (AT_STATIONS.has(ev.dataset)) {
+      const by = ntaCounts(ev, places);
+      const nta = ids.length === 1 ? places.nta[ids[0]!] : undefined;
+      if (ev.dataset !== "subway" || !nta || (by.get(ids[0]!) ?? 0) > 0) return null;
+      const m = await loadManifest(boot.root, boot.datasets, "subwayfacts").catch(() => null);
+      const f = m?.files?.map ? await pubJson<SubwayMapFile>(m.files.map).catch(() => null) : null;
+      return f ? noStationLine(nta[0], [nta[2], nta[3]], f.stations) : null;
+    }
     const acs = await loadAcs(boot).catch(() => null);
     if (!acs) return null;
     const per = perFor(DATASET_INDEX.find((d) => d.id === ev.dataset)?.domain ?? "");

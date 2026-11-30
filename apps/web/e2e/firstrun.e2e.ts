@@ -23,18 +23,18 @@ test("the empty command line shows working examples, each saying what it opens",
 test("an example runs on Enter", async ({ page }) => {
   await open(page, "/?explore=1");
   await commandLine(page).focus();
-  // "11216" is the sixth example.
+  // "10001" is the sixth example.
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
+  await expect(page).toHaveURL(/\/z\/10001$/);
 });
 
 test("a ZIP code alone opens its page", async ({ page }) => {
   await open(page, "/?explore=1");
-  await commandLine(page).fill("11216");
+  await commandLine(page).fill("10001");
   await commandLine(page).press("Enter");
-  await expect(page).toHaveURL(/\/z\/11216$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 11216");
+  await expect(page).toHaveURL(/\/z\/10001$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ZIP 10001");
 });
 
 test("an address inside a question opens its building", async ({ page }) => {
@@ -253,7 +253,7 @@ test("← Back takes one step back: from an answer to the guide it was asked fro
   await guideBox(guide).fill("is Bushwick safe");
   await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
-  // Back sits with the answer, not in the top bar by the name and Layers (Andrew, Nov 30: "does not belong here").
+  // Back sits with the answer, not in the top bar by the name and Layers.
   await expect(page.getByRole("banner").getByRole("button", { name: "Back one step" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "This answer" }).getByRole("button", { name: "Back one step" }).click();
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();

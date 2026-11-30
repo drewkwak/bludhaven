@@ -8,7 +8,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { hash8, openStore, publishDataset, PUB } from "../publish/publish";
-import { BIKE_CLASSES, BIKE_ID } from "./bikelanes";
+import { BIKE_CLASSES, BIKE_ID, pullBikeRoutes } from "./bikelanes";
 import { ASP_CORNER_SHARDS, cornerKey, cornerShard, type AspCorners } from "@bludhaven/schema/asp";
 
 export const COLLISIONS_ID = "h9gi-nx95";
@@ -197,6 +197,8 @@ export async function buildIntersections() {
   // The best bike facility within BIKE_NEAR_M of each intersection, from the latest DOT bike routes pull (sets:bikelanes).
   const bikeOf = new Map<number, [string, number | null]>();
   const bikeDir = paths.raw("socrata", BIKE_ID);
+  // Pulled here too, so a runner that never ran sets:bikelanes doesn't publish an empty bike field (Nov 30, 1623Z).
+  await pullBikeRoutes().catch((e: unknown) => log(`intersections: bike routes pull failed (${e instanceof Error ? e.message : String(e)}); using the latest on disk`));
   const bikeFile = (await readdir(bikeDir).catch(() => [] as string[])).filter((f) => f.endsWith(".geojson")).sort().pop();
   if (bikeFile) {
     const sp = (g: string) => `ST_Transform(${g}, 'EPSG:4326', 'EPSG:2263', always_xy := true)`;

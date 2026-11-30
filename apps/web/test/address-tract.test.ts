@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { addressTract, type LocalCtx } from "../src/lib/askLocal";
 
-// Adapted from the address thread's QA-205 tests.
+// Adapted from the QA-205 tests.
 const real = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = real;

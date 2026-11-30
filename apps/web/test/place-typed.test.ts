@@ -23,7 +23,7 @@ const places = {
 
 const first = (q: string) => placesTyped(q, places)[0]?.name;
 
-test("a neighborhood typed in any spelling, nickname or part way is the first row (Andrew, Nov 30)", () => {
+test("a neighborhood typed in any spelling, nickname or part way is the first row", () => {
   for (const q of [
     "bedford-stuy",
     "Bedford Stuy",

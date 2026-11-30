@@ -4,7 +4,7 @@ Status: accepted (2026-11-29)
 
 ## Context
 
-First-time visitors (the Karen persona, round 4) can't tell whether "34 complaints" is bad. The app
+First-time visitors in usability testing (round 4) can't tell whether "34 complaints" is bad. The app
 already computes comparisons (per-home rates against the borough, rails against every place), but
 shows bare counts. The design review asks for an answer that opens with a plain verdict and a
 high / normal / low marker on each number.

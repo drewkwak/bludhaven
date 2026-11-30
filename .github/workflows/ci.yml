@@ -1,4 +1,4 @@
-# The gates (G1 to G17), the format check and the e2e suite. Lighthouse runs on staging after each deploy (deploy.yml, job vitals).
+# The gates (G1 to G18), the format check and the e2e suite. Lighthouse runs on staging after each deploy (deploy.yml, job vitals).
 name: ci
 on:
   pull_request:
@@ -18,7 +18,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.8 }
       - run: bun install --frozen-lockfile
-      - name: G2 lint and tokens, G3 types, G4 tests, G12 palettes, G13 secrets, G14 licences, G16 private, G17 copy
+      - name: G2 lint and tokens, G3 types, G4 tests, G12 palettes, G13 secrets, G14 licences, G16 private, G17 voice, G18 copy
         run: bun run gates
         # G16 reads hashes of private strings that must never return (scripts/gates/private.ts).
         env: { PRIVATE_BLOCKLIST: "${{ secrets.PRIVATE_BLOCKLIST }}" }

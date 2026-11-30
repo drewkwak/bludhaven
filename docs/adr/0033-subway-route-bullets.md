@@ -5,7 +5,7 @@ Status: accepted (2026-11-30)
 ## Context
 
 The Subway panel named lines as plain letters in one accent color, and its live minutes had no
-reference point. Andrew asked for each line to look like the station signs: a blue circle with the
+reference point. Each line should look like the station signs: a blue circle with the
 C inside.
 
 ## Decision

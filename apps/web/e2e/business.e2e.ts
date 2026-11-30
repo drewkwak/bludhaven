@@ -85,7 +85,7 @@ test("a neighborhood typed alone opens the neighborhood, not a business named af
   await box.fill("Bushwick");
   const option = page.getByRole("option", { name: /Bushwick Fixture Hotel/ });
   await expect(option).toBeVisible();
-  // Listed, but not chosen ahead: the place is, at the top of the list (Andrew, Nov 30: places above businesses).
+  // Listed, but not chosen ahead: the place is, at the top of the list (places rank above businesses).
   await expect(option).toHaveAttribute("aria-selected", "false");
   await expect(page.getByRole("option", { name: /^Bushwick Neighborhood/ })).toHaveAttribute("aria-selected", "true");
   await box.press("Enter");

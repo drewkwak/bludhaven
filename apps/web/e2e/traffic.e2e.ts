@@ -40,7 +40,7 @@ test("a building page shows its nearest traffic camera: one still, live only on 
     /layers=trafficcams/,
   );
   expect(stills.every((u) => u.includes(NEAR))).toBe(true);
-  // Paused by default (Andrew, Nov 30): one still, and nothing more until Play live.
+  // Paused by default to save requests: one still, and nothing more until Play live.
   await page.waitForTimeout(2500);
   expect(stills.length).toBe(1);
   await panel.getByRole("button", { name: /Play the camera at Test Ave at Fixture St live/ }).click();

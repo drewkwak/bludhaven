@@ -1,4 +1,4 @@
-// "Where did the murders happen in Bed-Stuy?" (Andrew, Nov 30): every murder (or shooting) NYPD
+// "Where did the murders happen in Bed-Stuy?": every murder (or shooting) NYPD
 // recorded in the place, as dots on the map (features/shell/Workspace draws them) and here by year
 // and most recent first. At NYPD's generalized locations, by month; no victim or suspect details
 // exist in the set, so none are worded.

@@ -146,7 +146,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
       {focus.kind === "nta" ? <StudyLinks nta={focus.ids.find((id) => studiesFor({ nta: id }).length > 0)} /> : null}
 
       <div {...stylex.props(d.blk)}>
-        <h3 {...stylex.props(d.h3)}><span>Typical tract's rent</span>
+        <h3 {...stylex.props(d.h3)}><span>{own ? "Rent here" : "Typical tract's rent"}</span>
           <Segmented label="Dollars" value={r.basis === "nominal" ? "nominal" : "real"} onChange={(v) => nav({ dollars: v }, { push: true })}
             options={[["real", "After inflation"], ["nominal", "Nominal"]]} />
         </h3>
@@ -154,7 +154,12 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
           <TrendChart
             years={series.years}
             series={[
-              { key: "a", label: focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: true },
+              // A single neighborhood has two honest lines: its own census median (what the takeaways'
+              // change sentences quote) and its typical tract (what the first takeaway quotes). Both
+              // are drawn and named, so "rose 5.2%" and a falling line aren't one line telling two
+              // stories (QA-259).
+              ...(own ? [{ key: "n", label: "Neighborhood median", values: series.years.map((y) => own.get(y) ?? null), style: "solid" as const, strong: true }] : []),
+              { key: "a", label: own ? "Typical tract here" : focus.kind === "nta" ? "Here" : focus.name, values: series.area, style: "solid", strong: !own },
               ...(focus.kind === "nta" ? [{ key: "b", label: focus.borough, values: series.borough, style: "dashed" as const }] : []),
               { key: "c", label: "City", values: series.city, style: "dotted" },
             ]}
@@ -166,7 +171,7 @@ export function FocusDossier({ boot, rent, r, fr, places, focus, inside, nav, on
             onPick={(y) => nav({ year: y })}
             // The line drawn is the typical tract (series.area), so the note quotes that, not the
             // neighborhood-wide median the takeaways use for change (QA-248: "$1,418" above, "Here $1,572" here).
-            summary={`Typical tract's median gross rent ${dollars}. ${tractNow ? `Here ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
+            summary={`Median gross rent ${dollars}. ${own && areaNow ? `Neighborhood median ${usd(areaNow)}, ` : ""}${tractNow ? `${own ? "typical tract here" : "Here"} ${usd(tractNow)} in ${per(r.year)}` : ""}${cityNow ? `, city ${usd(cityNow)}` : ""}.`}
           />
         ) : <div {...stylex.props(d.sk)} />}
         <p {...stylex.props(d.note)}>{r.basis === "nominal" ? "" : `${rent.base_year} dollars (CPI-U NY). `}No tract data 2001–08.</p>

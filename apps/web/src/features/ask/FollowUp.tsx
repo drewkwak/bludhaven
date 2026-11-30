@@ -1,4 +1,4 @@
-// Asking on from an answer (Andrew, Nov 30: "how would I ask a follow up?"). The questions asked
+// Asking on from an answer, so a follow-up needs no retyping. The questions asked
 // before stay above as a short thread, each one a click back to its answer, and a box under the
 // answer asks the next question about the same place. The place a follow-up was read for is shown
 // under the box, so nothing is added to a question out of sight (lib/followup).
