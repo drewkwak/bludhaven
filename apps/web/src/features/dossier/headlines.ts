@@ -20,7 +20,9 @@ import { pickHeadlines, sunHeadline } from "./headlineSun";
 import { subwayCandidates } from "./headlineSubway";
 import type { SubwayFacts } from "../../lib/subway";
 import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
-import { prettyAddress } from "./format";
+import { coopClass, prettyAddress } from "./format";
+import { partialSale } from "./card";
+import type { LotDeeds } from "./life";
 export { pickHeadlines, sunHeadline };
 
 // Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
@@ -78,7 +80,7 @@ export function housingKind(lot: Pick<Lot, "o" | "c" | "u">): HousingKind {
   if (/HOUSING AUTHORITY|^NYCHA\b/i.test(lot.o ?? "")) return "public";
   const c = (lot.c ?? "").toUpperCase();
   if (!(lot.u ?? 0) || USE[c[0] ?? ""] || /^R[5-8BGHKPSTW]/.test(c)) return "none";
-  if (/^(C6|C8|D0|D4)$/.test(c)) return "coop";
+  if (coopClass(c)) return "coop";
   if (/^R[0-49DM]/.test(c)) return "condo";
   return "rental";
 }
@@ -88,6 +90,15 @@ const ownerWord = (k: HousingKind) => (k === "public" ? "NYCHA" : k === "coop" |
 export const OLD_RECORD_YEARS = 10;
 /** A stabilized count from a tax bill older than this isn't the building today. */
 export const STAB_STALE_YEARS = 5;
+/** A building this new when its first tax bill was filed: a drop from that bill isn't read as apartments lost. */
+const NEW_BUILDING_YEARS = 5;
+/** A condo with fewer than this share of its homes ever sold on their own is rented out by an owner. */
+const CONDO_SOLD_SHARE = 0.25;
+/** A whole-building sale this recent is a headline. */
+const WHOLE_SALE_YEARS = 10;
+/** "$870 million", "$4.1 million", "$650,000". */
+const usdWords = (v: number) =>
+  v >= 1e9 ? `$${+(v / 1e9).toFixed(2)} billion` : v >= 1e6 ? `$${+(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} million` : `$${count(Math.round(v))}`;
 
 export type Tone = "worse" | "typical" | "better";
 
@@ -133,6 +144,8 @@ export interface HomeFacts {
   status?: LotStatus | null;
   /** The subway from this address (subway set). */
   subway?: SubwayFacts | null;
+  /** Deeds from the city's property records (lotdeeds): whole-building sales, and a condo's unit sales. */
+  deeds?: LotDeeds | null;
 }
 
 /** One lot's facts from the lotstatus set, as the pipeline writes them; every field may be missing. */
@@ -543,7 +556,9 @@ export function candidates(f: HomeFacts): Headline[] {
       go: "See the tax lot facts",
       score: 52,
     });
-  } else if (kind === "condo" && homes >= 6) {
+  } else if (kind === "condo" && homes >= 6 && !(homes >= 20 && f.deeds?.units?.sold != null && f.deeds.units.sold < homes * CONDO_SOLD_SHARE)) {
+    // Few of its apartments ever sold on their own (Via 57 West: 33 of 709 since 2003): a condo on paper
+    // that one owner rents out, so "a lease with that apartment's owner" would be wrong.
     out.push({
       key: "kind",
       tone: "typical",
@@ -661,7 +676,21 @@ export function candidates(f: HomeFacts): Headline[] {
     const { peak, last } = f.stab;
     const lost = peak.units - last.units;
     const shown = homes ? Math.min(last.units, homes) : last.units;
-    if (lost >= 5 && last.units <= peak.units * 0.8) {
+    // A new building whose first bills listed the most (Via 57 West: every home in 2017, four years after
+    // it was built): how those bills counted is unclear, so say the numbers, not "lost".
+    const young = peak.year === f.stab.first.year && !!lot.y && peak.year - lot.y <= NEW_BUILDING_YEARS;
+    if (lost >= 5 && last.units <= peak.units * 0.8 && young) {
+      out.push({
+        key: "stab-lost",
+        tone: "typical",
+        tag: "rent",
+        title: `${plural(Math.min(last.units, homes || last.units), "apartment")} here ${last.units === 1 ? "is" : "are"} rent-stabilized on the ${last.year} tax bill, down from ${count(peak.units)} on its first bills in ${peak.year}.`,
+        body: "A new building's first tax bills can count stabilized apartments differently, so check yours: ask the state for your apartment's rent history, which is free.",
+        href: b("#stabilized"),
+        go: "See it year by year",
+        score: 62,
+      });
+    } else if (lost >= 5 && last.units <= peak.units * 0.8) {
       out.push({
         key: "stab-lost",
         tone: "worse",
@@ -698,7 +727,7 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // A sale in the last two years, when stabilized apartments were on the bill.
-  if (f.sale && kind !== "public") {
+  if (f.sale && kind !== "public" && kind !== "coop" && kind !== "condo") {
     out.push({
       key: "sale",
       tone: "typical",
@@ -708,6 +737,27 @@ export function candidates(f: HomeFacts): Headline[] {
       href: b("#sold"),
       go: "What to watch for",
       score: 74,
+    });
+  }
+
+  // The whole building sold in the last ten years (Starrett City in 2018, with 14 other lots): a new owner
+  // a renter may not know about. Not for a co-op or condo, where deeds are apartments.
+  const whole =
+    f.sale || kind === "public" || kind === "coop" || kind === "condo"
+      ? undefined
+      : f.deeds?.sales?.find(([d, usd, , pct]) => (pct == null || pct >= 100) && !partialSale(usd, homes) && yearsTo(d, end) <= WHOLE_SALE_YEARS);
+  if (whole) {
+    const [d, usd, lots] = whole;
+    const recent = yearsTo(d, end) <= WHOLE_SALE_YEARS / 2;
+    out.push({
+      key: "sold",
+      tone: "typical",
+      tag: "new owner",
+      title: `This building sold in ${monthYear(d)} for ${usdWords(usd)}${lots > 1 ? `, together with ${count(lots - 1)} other ${lots === 2 ? "property" : "properties"}` : ""}.`,
+      body: "A new owner can bring new plans for rents and repairs. The deed and any loans since are in the building's timeline.",
+      href: b("#life"),
+      go: "See the deeds and loans",
+      score: recent ? 66 : 58,
     });
   }
 
@@ -861,9 +911,25 @@ export function candidates(f: HomeFacts): Headline[] {
   return inPage(f.bbl, out);
 }
 
+/** A second headline on a topic already shown counts this much less: the first few lines cover different things. */
+const REPEAT_TOPIC = 20;
+const URGENT = 90;
+/** Best first, a topic's second line ranked below the next topic's first (two "rent" lines at the top read as one). */
+export function diverse(sorted: Headline[]): Headline[] {
+  const seen: Record<string, number> = {};
+  // Something to act on now (a vacate order beside open hazards) keeps its place whatever its topic.
+  const at = (h: Headline) => {
+    const k = (seen[h.tag] = (seen[h.tag] ?? -1) + 1);
+    return h.score >= URGENT ? h.score : h.score - REPEAT_TOPIC * k;
+  };
+  return sorted.map((h) => [h, at(h)] as const).sort((a, b) => b[1] - a[1]).map(([h]) => h);
+}
+/** Candidates in the order the page shows them: by score, a topic's repeats held back (diverse). On the server, so the page's JS stays small (G15). */
+export const bestFirst = (hs: Headline[]) => diverse([...hs].sort((a, b) => b.score - a.score));
+
 /** The headlines to show, best first (see pickHeadlines). */
 export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
-  return pickHeadlines(candidates(f), n, maxWorse);
+  return pickHeadlines(bestFirst(candidates(f)), n, maxWorse);
 }
 
 /**
@@ -873,12 +939,13 @@ export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
 export function homeOf(
   v: Omit<BuildingView, "home">,
   nearby: NearbyRow[] | null = null,
+  deeds: LotDeeds | null = null,
 ): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[]; vs?: BetterVs } | null } {
   const { lot } = v;
   const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
   const near = v.near;
   const es = near?.schools.find((z) => z.level === "es")?.info[0];
-  const pool = candidates({
+  const all = candidates({
     bbl: v.bbl,
     lot,
     end,
@@ -897,9 +964,9 @@ export function homeOf(
     network: v.network ? { n: v.network.n, units: v.network.units, record: v.network.record ?? null } : null,
     status: v.status ?? null,
     subway: v.subway ?? null,
-  })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 12);
+    deeds,
+  });
+  const pool = bestFirst(all).slice(0, 12);
   const diff =
     es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
       ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])

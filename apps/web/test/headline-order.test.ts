@@ -1,7 +1,8 @@
 // What leads the home report (Nov 30 sample of 13 buildings): the surprise, not the routine.
 import { describe, expect, test } from "bun:test";
 import { candidates, statusCandidates, type HomeFacts, type Headline } from "../src/features/dossier/headlines";
-import { diverse, pickHeadlines } from "../src/features/dossier/headlineSun";
+import { pickHeadlines } from "../src/features/dossier/headlineSun";
+import { diverse } from "../src/features/dossier/headlines";
 import { lifeOf } from "../src/features/dossier/life";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
 
