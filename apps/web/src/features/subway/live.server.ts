@@ -3,7 +3,7 @@
 // answers the next trains at that station. Station ids and routes are checked against the MTA's
 // own lists, so this is never an open proxy, and a visitor's browser never talks to the MTA.
 import { SUBWAY_RT } from "@bludhaven/catalog/live";
-import { arrivalsAt, soonest, STATION_ID, type StationArrivals } from "../../lib/gtfsrt";
+import { alertsAt, arrivalsAt, soonest, STATION_ID, type ServiceAlert, type StationArrivals } from "../../lib/gtfsrt";
 
 type Fetch = (
   url: string,
@@ -23,6 +23,23 @@ async function feed(name: string, fetcher: Fetch, now: number): Promise<Uint8Arr
   const body = new Uint8Array(await r.arrayBuffer());
   kept.set(name, { at: now, body });
   return body;
+}
+
+/** Alerts change slower than trains: one read a minute serves every station. */
+const ALERTS_S = 60;
+let alertsKept: { at: number; feed: Parameters<typeof alertsAt>[0] } | undefined;
+
+async function alertsFeed(fetcher: Fetch, now: number): Promise<Parameters<typeof alertsAt>[0] | undefined> {
+  if (alertsKept && now - alertsKept.at < ALERTS_S * 1000) return alertsKept.feed;
+  const r = await fetcher(SUBWAY_RT.alerts, { cf: { cacheTtl: ALERTS_S, cacheEverything: true } }).catch(() => undefined);
+  if (!r?.ok) return alertsKept?.feed;
+  try {
+    const feed = (await r.json()) as Parameters<typeof alertsAt>[0];
+    alertsKept = { at: now, feed };
+    return feed;
+  } catch {
+    return alertsKept?.feed;
+  }
 }
 
 const fail = (status: number, detail: string) =>
@@ -50,7 +67,7 @@ export async function subwayResponse(
   const names = feedsFor(routes);
   if (!names.length) return fail(400, "Name the lines that stop at this station.");
   const t = Math.floor(now / 1000);
-  const bodies = await Promise.all(names.map((n) => feed(n, fetcher, now)));
+  const [bodies, af] = await Promise.all([Promise.all(names.map((n) => feed(n, fetcher, now))), alertsFeed(fetcher, now)]);
   if (bodies.every((b) => !b)) return fail(502, "The MTA's arrival feed didn't answer.");
   let asOf = 0;
   const all = [];
@@ -64,7 +81,13 @@ export async function subwayResponse(
       // A truncated or garbled feed leaves its lines out; the others still answer.
     }
   }
-  const out: StationArrivals = { station, asOf, next: soonest(all) };
+  let alerts: ServiceAlert[] | undefined;
+  try {
+    alerts = af ? alertsAt(af, station, routes, t) : undefined;
+  } catch {
+    alerts = undefined;
+  }
+  const out: StationArrivals = { station, asOf, next: soonest(all), ...(alerts ? { alerts } : {}) };
   return new Response(JSON.stringify(out), {
     headers: { "content-type": "application/json", "cache-control": `public, max-age=${FEED_S}` },
   });

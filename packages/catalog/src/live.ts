@@ -19,6 +19,8 @@ export const SUBWAY_RT = {
   source: "Metropolitan Transportation Authority",
   docs: "https://api.mta.info/",
   feed: (name: string) => `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2F${name}`,
+  /** Service alerts (delays, skipped stops, planned work), as JSON. */
+  alerts: "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json",
   /** Feed name -> the routes (GTFS route_id) it carries. */
   feeds: {
     "gtfs-ace": ["A", "C", "E", "H", "FS"],

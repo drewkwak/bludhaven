@@ -60,8 +60,9 @@ describe("live subway arrivals", () => {
     const r = await subwayResponse("/A27", new URLSearchParams("r=A,C,E"), fetcher, NOW * 1000);
     expect(r.status).toBe(200);
     expect(((await r.json()) as { next: unknown[] }).next).toHaveLength(3);
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toContain("gtfs-ace");
+    // The arrival feed for those lines, plus the service alerts.
+    expect(asked.filter((u) => !u.includes("alerts"))).toEqual([asked.find((u) => u.includes("gtfs-ace"))!]);
+    expect(asked.some((u) => u.includes("subway-alerts"))).toBe(true);
     expect((await subwayResponse("/../x", new URLSearchParams("r=A"), fetcher)).status).toBe(404);
     expect((await subwayResponse("/A27", new URLSearchParams("r=Q9"), fetcher)).status).toBe(400);
   });
