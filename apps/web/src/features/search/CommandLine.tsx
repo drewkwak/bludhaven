@@ -17,6 +17,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { Link, TextButton } from "@bludhaven/ui";
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
+import type { BusinessIndex } from "@bludhaven/schema/businesses";
 import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
@@ -222,6 +223,23 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         nav({ sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text }, { push: true, fresh: true });
       }
       return showPeople();
+    }
+    // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
+    // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
+    if (!p.understood && !p.compare && boot.root.datasets.businesses) {
+      const kind = await (async () => {
+        const f = (await bizFiles.manifest())?.files;
+        if (!f?.index || !f.kinds) return undefined;
+        const [{ kindAsked }, index] = await Promise.all([import("../../lib/kinds"), pubJson<BusinessIndex>(f.index)]);
+        return kindAsked(text, index.kinds);
+      })().catch(() => undefined);
+      if (kind) {
+        trackQuestion("parse", text);
+        setNote(null);
+        const patch = { layers: ["dcwp", "boro"] as LayerId[], cat: kind[0], q: text };
+        if (p.place) return onPlace(p.place, patch);
+        return nav(patch, { push: true, fresh: true });
+      }
     }
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.

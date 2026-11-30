@@ -3,7 +3,7 @@
 // past a threshold (trains in the open next door, no elevator, a line's delays in the worst third,
 // no late-night trains, one of the busiest or quietest stations).
 import { count } from "@bludhaven/schema/format";
-import { hourName, routeLabel, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
+import { hourName, NIGHT_WAIT_LONG, routeLabel, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import type { Headline } from "./headlines";
 
 const MON = [
@@ -115,19 +115,33 @@ export function subwayCandidates(bbl: string, f: SubwayFacts): Headline[] {
       });
   }
 
-  // Late nights: a station with no trains from 1 to 5 am.
-  if (home.late === 0 && f.lateAlt) {
+  // Late nights: how long the wait is after 1 am. Said when it's notably long (most of the city waits
+  // 20 minutes), or when a station within a walk has trains half again as often.
+  const nw = home.late > 0 ? home.nw : undefined;
+  const alt = f.nightAlt?.c.nw != null ? { ...f.nightAlt, nw: f.nightAlt.c.nw } : null;
+  const altLine = alt ? `${alt.c.n} (${lines(alt.c.lr || alt.c.r)}) is a ${mins(alt.m)}.` : "";
+  if (nw != null && nw >= NIGHT_WAIT_LONG)
     out.push({
       key: "subway-late",
       tone: "worse",
       tag: "late nights",
-      title: `No trains stop at ${home.n} between 1 and 5 am.`,
-      body: `Late at night the nearest station with trains is ${f.lateAlt.c.n} (${lines(f.lateAlt.c.lr || f.lateAlt.c.r)}), a ${mins(f.lateAlt.m)}.`,
+      title: `After 1 am, trains at ${home.n} come only about every ${count(nw)} minutes.`,
+      body: `Each way, on a weeknight from 1 to 5 am, by the MTA's schedule.${alt ? ` ${alt.c.n} (${lines(alt.c.lr || alt.c.r)}), a ${mins(alt.m)}, has one about every ${count(alt.nw)}.` : ""}`,
       href,
       go: "See the stations near here",
       score: 48,
     });
-  }
+  else if (nw != null && alt)
+    out.push({
+      key: "subway-late",
+      tone: "worse",
+      tag: "late nights",
+      title: `After 1 am, ${alt.c.n} has a train about every ${count(alt.nw)} minutes; ${home.n} only every ${count(nw)}.`,
+      body: `${altLine} Each way, on a weeknight from 1 to 5 am, by the MTA's schedule.`,
+      href,
+      go: "See the stations near here",
+      score: 42,
+    });
 
   // Crowding: only at the ends.
   const c = f.crowd;
