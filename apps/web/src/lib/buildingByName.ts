@@ -29,7 +29,9 @@ export type NamedBuilding = { bbl: string; name: string; housing?: boolean; lots
 const asBuilding = (p: PlaceName | undefined): NamedBuilding | undefined => {
   const bbl = p && !OPEN_GROUND.has(p.k) ? lotOfName(p) : undefined;
   if (!p || !bbl) return undefined;
-  return p.k === "residential" ? { bbl, name: p.n, housing: true, lots: (p.lots ?? []).map(String) } : { bbl, name: p.n };
+  const lots = (p.lots ?? []).map(String);
+  if (p.k === "residential") return { bbl, name: p.n, housing: true, lots };
+  return lots.length ? { bbl, name: p.n, lots } : { bbl, name: p.n };
 };
 
 /**
@@ -218,9 +220,12 @@ export const COMPLEX_LOT_HOMES = 100;
  * City and Starrett City) opens the block's largest lot instead, when that one is a complex's
  * (COMPLEX_LOT_HOMES or more). Undefined when the lots can't be read or none qualifies.
  */
-export function mostHomes(lots: readonly string[], blocks: ReadonlyMap<string, BlockFile | null>, own: string) {
+export function mostHomes(lots: readonly string[], blocks: ReadonlyMap<string, BlockFile | null>, own: string, housing = true) {
   const homes = (b: string) => blocks.get(blockOf(b))?.lots[b]?.u ?? 0;
   let best = lots.reduce((a, b) => (homes(b) > homes(a) ? b : a), own);
+  // A complex the city files as something else ("Kips Bay Towers", a business on its commercial lot):
+  // its homes, when its own lot has none and one of its lots is a complex's.
+  if (!housing) return homes(own) === 0 && homes(best) >= COMPLEX_LOT_HOMES ? best : undefined;
   if (homes(best) > 0) return best;
   for (const [b, l] of Object.entries(blocks.get(blockOf(own))?.lots ?? {})) if ((l.u ?? 0) > homes(best)) best = b;
   return homes(best) >= COMPLEX_LOT_HOMES ? best : undefined;
@@ -234,7 +239,7 @@ async function homesLot(hit: NamedBuilding, boot: Boot): Promise<string | undefi
   const lots = [...new Set([hit.bbl, ...(hit.lots ?? [])])].slice(0, COMPLEX_LOTS_READ);
   const keys = [...new Set(lots.map(blockOf))];
   const files = await Promise.all(keys.map((k) => pubJson<BlockFile>(`${prefix}${k}.json`).catch(() => null)));
-  return mostHomes(lots, new Map(keys.map((k, i) => [k, files[i] ?? null])), hit.bbl);
+  return mostHomes(lots, new Map(keys.map((k, i) => [k, files[i] ?? null])), hit.bbl, !!hit.housing);
 }
 
 /** Whether the text names a building, read from the names index alone (no lots fetched): for the list as it is typed. */
@@ -252,7 +257,7 @@ const ownNames = (places: Places) => [
 export async function buildingTyped(text: string, boot: Boot, places: Places) {
   const index = await loadNames(boot).catch(() => undefined);
   const hit = index ? buildingNamed(text, index, ownNames(places)) : undefined;
-  if (!hit?.housing) return hit;
+  if (!hit?.housing && !hit?.lots?.length) return hit;
   const bbl = await homesLot(hit, boot).catch(() => undefined);
   return { bbl: bbl ?? hit.bbl, name: hit.name };
 }

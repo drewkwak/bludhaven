@@ -75,3 +75,11 @@ test("a housing name filed on a lot with no homes opens the block's largest comp
   expect(mostHomes([], office, "1000430002")).toBeUndefined();
   expect(mostHomes([], new Map(), "1000430002")).toBeUndefined();
 });
+
+test("a complex filed as a business opens its homes, when its own lot has none (Kips Bay Towers)", () => {
+  const kips = new Map([["100936", block({ "1009360001": 0, "1009367501": 1117 })]]);
+  expect(mostHomes(["1009360001", "1009367501"], kips, "1009360001", false)).toBe("1009367501");
+  // A campus whose own lot has homes, or whose lots hold only a few, stays as it is.
+  const campus = new Map([["101960", block({ "1019600001": 0, "1019600050": COMPLEX_LOT_HOMES - 1 })]]);
+  expect(mostHomes(["1019600001", "1019600050"], campus, "1019600001", false)).toBeUndefined();
+});
