@@ -154,7 +154,7 @@ describe("what is published", () => {
     expect(file.lots.map((l) => l[0])).toEqual(["4000060001", "4000060002"]);
   });
 
-  test("an office on a lot with three or more homes is shown and names the network when it links the most", () => {
+  test("an office on a lot with three or more homes is shown and anchors the network when it links the most", () => {
     const at: [string, string, string] = ["185", "MADISON AVENUE", "10016"];
     const ls = [1, 2, 3, 4].map((i) => lot(`1000070${String(i).padStart(3, "0")}`, 10));
     const f = facts(...ls, lot("1008600001", 40, "OFFICE BLDG LLC", { a: "185 MADISON AVENUE", z: "10016", lu: "5" }));
@@ -162,7 +162,8 @@ describe("what is published", () => {
     const file = networkFile(r.networks[0]!, f, { hpd: null, pluto: null });
     expect(file.keys[0]).toEqual({ k: "addr", label: "185 MADISON AVENUE", n: 4 });
     expect(file.office).toBe(true);
-    expect(file.name).toBe("185 MADISON AVENUE");
+    // Named after an organization on its lots, never the office's address (audit M).
+    expect(file.name).toMatch(/^UNIT \d LLC$/);
   });
 
   test("the HPD pulls: registrations name no one; contacts are the one reviewed exception", () => {

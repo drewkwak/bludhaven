@@ -34,15 +34,23 @@ export function keyHeads(keys: NetworkKey[]) {
   });
 }
 
+const COMPANY = /\b(LLC|INC|CORP|CO|LP|LTD|ASSOC\w*|HDFC|REALTY|MGMT|MANAGEMENT|PROPERT\w*|HOLDINGS?|TRUST|PARTNERS|ASSOCIATES)\b\.?/i;
+
+/** A street address rather than a company: "97-20 57TH AVENUE", "1200 GRAND CONCOURSE" (but not "1200 GRAND CONCOURSE LLC"). */
+export const looksLikeAddress = (name: string) => /^\d+[A-Z]?(-\d+)?\s+\S/i.test(name.trim()) && !COMPANY.test(name);
+
 /**
- * "Acme Management LLC" or "Office at 185 Madison Avenue". An owner of record filed as a street
- * address (QA-91) reads as an address, not a company: "Owner at 1200 Grand Concourse".
+ * A landlord network's name: its organization ("Acme Management LLC"). An address is never a name
+ * (QA-91, audit M): older sets named office networks by their address, and those read as unnamed.
  */
-export function networkTitle(name: string, office: boolean) {
-  if (office) return `Office at ${prettyAddress(name)}`;
-  return /^\d+[A-Z]?(-\d+)?\s+\S/i.test(name.trim()) && !/\b(LLC|INC|CORP|CO|LP|LTD|ASSOC\w*|HDFC|REALTY|MGMT|MANAGEMENT|PROPERT\w*|HOLDINGS?|TRUST|PARTNERS|ASSOCIATES)\b\.?/i.test(name)
-    ? `Owner at ${prettyAddress(name)}`
-    : prettyOwner(name);
+export function networkTitle(name: string, _office?: boolean) {
+  return looksLikeAddress(name) ? "An unnamed landlord group" : prettyOwner(name);
+}
+
+/** Who a building's landlord is: its own owner of record first (audit M), else the network's name. */
+export function landlordName(lotOwner: string | null | undefined, net: { name: string; office?: boolean } | null | undefined) {
+  if (lotOwner && !looksLikeAddress(lotOwner)) return prettyOwner(lotOwner);
+  return net ? networkTitle(net.name, net.office) : lotOwner ? "Owner not named" : null;
 }
 
 /** One sentence on what joins a network: "12 shared owner names, 3 business addresses and 4 people". */
