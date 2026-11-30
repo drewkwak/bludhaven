@@ -376,7 +376,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A name the place-name index knows in full opens that place, with no written answer: "Empire State
     // Building" its building page, "Breukelen Houses" the map around it (QA-233, QA-237). Never a business
     // whose name starts with it ("Empire State Building And Home Repairs", a Bronx contractor).
-    const whole = !p.place && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
+    // A place only guessed from one shared word ("Washington" of Washington Heights) doesn't stop a whole name (QA-288).
+    const whole = (!p.place || p.place.loose) && !p.compare && places ? await import("../../lib/namedPlaces").then((m) => m.wholeName(text, boot)).catch(() => undefined) : undefined;
     if (whole) {
       trackQuestion("parse", text);
       setNote(null);
