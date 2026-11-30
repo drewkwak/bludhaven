@@ -40,6 +40,15 @@ export function verifyTags(v: string | undefined): { name: string; content: stri
     .map((m) => ({ name: m[1]!.toLowerCase(), content: m[2]! }));
 }
 
+/**
+ * The ownership-check tags as raw HTML, written by the server as the very first thing in <head>.
+ * Some verifiers read only the first meta tag; the charset only has to sit within the first 1024
+ * bytes. verifyTags already limits names and tokens to plain characters, so nothing needs escaping.
+ */
+export function verifyMetaHtml(tags: { name: string; content: string }[]): string {
+  return tags.map((t) => `<meta name="${t.name}" content="${t.content}" value="${t.content}">`).join("");
+}
+
 /** The site config from the root match (the root loader), wherever head() runs. */
 export function siteOf(matches: readonly { loaderData?: unknown }[] | undefined): Site | undefined {
   const d = matches?.[0]?.loaderData as { site?: Site } | undefined;
