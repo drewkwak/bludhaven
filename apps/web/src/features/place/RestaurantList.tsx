@@ -105,14 +105,14 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
     : list.length ? <>{count(list.length)} of {count(at ? d.rows.length : d.index.totals.restaurants)} restaurants in {where} are failing on their latest inspection.</> : at ? <>None of the {count(d.rows.length)} restaurants in {where} is failing on its latest inspection.</> : undefined;
   const lede = d === undefined ? "Reading the Health Department's inspections…"
     : d === null ? "Restaurant inspections aren't published as a list yet."
-    : pest && !at ? `Citywide, only the failing restaurants are kept as a list, so this counts those cited for ${pest.words}; a restaurant can be cited and still pass. Name a neighborhood ("restaurants with rats in Astoria") to see every one cited there.`
-    : pest ? `Every restaurant here whose latest inspection cited live ${pest.words} or signs of them, worst inspection first. A citation is not a closure: many cited restaurants still pass.`
-    : kind === "best" && !at ? "Name a neighborhood (\"best grades in Astoria\") or select one on the map: the cleanest list is kept per neighborhood."
-    : kind === "best" ? `A grades on the latest inspection, fewest points first (points are for violations, so fewer is cleaner), then no critical violation, then never closed. ${count(list.length)} of ${count(pool.length)} ${cuisine ? `${lowerName(cuisine)} ` : ""}restaurants here qualify.`
-    : near ? `Restaurants within ${metres(near.radius)} of the centre of ${where}, across neighborhood lines, nearest first${near.radius > 800 ? " (none failing was closer than 800 m, so the circle was widened)" : ""}. Failing means closed, graded C, or 28 or more points (the C range) on the latest inspection.`
-    : kind === "closed" && history ? `Every restaurant the Health Department closed from ${day(since)} on, most recent closure first, with the critical violation cited. A closure lasts until the restaurant passes a reinspection; reopened means a later inspection passed.`
-    : kind === "closed" ? "A closure stays until the restaurant passes a reinspection. Each row is the latest inspection on file, with the critical violations cited."
-    : "Failing means closed, graded C, or scoring 28 or more points (the C range) on the latest inspection. Closed first, then C, then the most points.";
+    : pest && !at ? `Failing restaurants cited for ${pest.words}, citywide. Name a neighborhood for every one cited.`
+    : pest ? `Latest inspection cited ${pest.words}, worst first. Many still pass.`
+    : kind === "best" && !at ? "Name a neighborhood, e.g. \"best grades in Astoria\"."
+    : kind === "best" ? `Latest grade A, fewest violation points first. ${count(list.length)} of ${count(pool.length)} ${cuisine ? `${lowerName(cuisine)} ` : ""}restaurants here qualify.`
+    : near ? `Within ${metres(near.radius)} of ${where}, nearest first${near.radius > 800 ? " (widened: none within 800 m)" : ""}. Failing: closed, C, or 28+ points.`
+    : kind === "closed" && history ? `Health Department closures since ${day(since)}, newest first. Reopened: passed a later inspection.`
+    : kind === "closed" ? "Closed until it passes reinspection. Latest inspection shown."
+    : "Failing: closed, C, or 28+ points on the latest inspection.";
   const sub = (r: Row) => [r.address && titleCase(r.address), r.cuisine, !at && r.nta ? places?.nta[r.nta]?.[0] : undefined].filter(Boolean).join(" · ");
   const val = (r: Row) => (kind === "closed" ? day(r.last_closed ?? r.inspected).replace(/, \d{4}$/, "") : r.failed & FAIL.closed ? "Closed" : r.score != null ? `${r.grade ?? "–"} · ${r.score} pts` : r.grade ?? "–");
   const why = (r: Row) => (pest ? r.codes.filter((c) => pest.codes.includes(c)) : r.codes).map((c) => d?.index.violations[c]).filter(Boolean)[0];
@@ -122,7 +122,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
       kick={`Records · restaurant inspections · ${near ? `within ${metres(near.radius)} of ${where}` : at ? where : "citywide"}${asOf}`}
       headline={headline ?? title}
       lede={lede}
-      note={d ? "Grades and closures are from the Health Department's inspection results. A restaurant with no grade yet is still being inspected or appealing; it is not counted as an A." : undefined}
+      note={d ? "Health Department inspections. No grade yet ≠ A." : undefined}
       next={ask ? (kind === "closed" ? [{ label: "Failing near the selection", go: () => ask("restaurants that failed inspection near me") }]
         : kind === "best" ? [{ label: `Failing in ${where}`, go: () => ask(`restaurants that failed inspection in ${where}`) }, { label: "Closed citywide", go: () => ask("which restaurants have been closed by the health department") }]
         : near ? [{ label: `Failing anywhere in ${where}`, go: () => ask(`restaurants that failed inspection in ${where}`) }, { label: `Cleanest in ${where}`, go: () => ask(`best food safety grades in ${where}`) }]

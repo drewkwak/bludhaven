@@ -9,6 +9,8 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { LiveStill } from "./LiveStill";
+import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { Docked } from "../shell/KeyDock";
 
 export function TrafficCams({
   file,
@@ -27,15 +29,17 @@ export function TrafficCams({
   onClose: () => void;
 }) {
   const row = cam && file ? file.cams[cam.i] : undefined;
+  const phone = usePhone();
   return (
     <>
-      <TrafficKey file={file} failed={failed} stacked={stacked} />
+      <TrafficKey file={file} failed={failed} stacked={stacked} hidden={phone && !!row} />
       {row && cam ? (
+        <PhoneSheet>
         <div
           role="dialog"
           aria-label="Traffic camera"
           {...stylex.props(k.card)}
-          style={{ left: cam.x, top: under ? cam.y + 30 : cam.y }}
+          style={phone ? undefined : { left: cam.x, top: under ? cam.y + 30 : cam.y }}
         >
           <div {...stylex.props(k.head)}>
             <span {...stylex.props(k.title)}>{camTitle(row[2])}</span>
@@ -47,22 +51,24 @@ export function TrafficCams({
           {row[5] ? (
             <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? "here" : awayText(m).replace(/, about .*$/, "") }))} />
           ) : (
-            <p {...stylex.props(k.note)}>DOT lists this camera as off right now.</p>
+            <p {...stylex.props(k.note)}>Camera off.</p>
           )}
           <p {...stylex.props(k.note)}>
-            Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them.
+            NYC DOT · live still, every 2s. Not recorded.
           </p>
         </div>
+        </PhoneSheet>
       ) : null}
     </>
   );
 }
 
-function TrafficKey({ file, failed, stacked }: { file?: TrafficCamsFile; failed: boolean; stacked: boolean }) {
+function TrafficKey({ file, failed, stacked, hidden }: { file?: TrafficCamsFile; failed: boolean; stacked: boolean; hidden: boolean }) {
   const [open, setOpen] = useState(true);
   const on = file ? file.cams.filter((c) => c[5]).length : 0;
   return (
-    <aside aria-label="Live traffic cameras" {...stylex.props(k.key, stacked && k.keyStacked)}>
+    <Docked>
+    <aside aria-label="Live traffic cameras" hidden={hidden} {...stylex.props(k.key, stacked && k.keyStacked, k.docked)}>
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title)}>
           <i aria-hidden="true" {...stylex.props(k.ring)} />
@@ -74,16 +80,16 @@ function TrafficKey({ file, failed, stacked }: { file?: TrafficCamsFile; failed:
         </button>
       </div>
       {failed ? (
-        <p {...stylex.props(k.note)}>NYC DOT's camera list didn't answer. Try again in a minute.</p>
+        <p {...stylex.props(k.note)}>NYC DOT not responding. Retry in a minute.</p>
       ) : !file ? (
-        <p {...stylex.props(k.note)}>Asking NYC DOT for its cameras…</p>
+        <p {...stylex.props(k.note, k.wideNote)}>Asking NYC DOT for its cameras…</p>
       ) : open ? (
-        <p {...stylex.props(k.note)}>
-          Click a ring to watch it. Pictures come from NYC DOT through this site, updated every 2 seconds; a faint ring
-          is a camera that's off.
+        <p {...stylex.props(k.note, k.wideNote)}>
+          Click a ring to watch. Faint ring: camera off.
         </p>
       ) : null}
     </aside>
+    </Docked>
   );
 }
 
@@ -116,17 +122,28 @@ const k = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   note: { margin: "6px 0 0", fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  // On a phone the key is one line, so several overlays' keys fit the short map; a failure still shows.
+  wideNote: { display: { default: "block", [media.phone]: "none" } },
   card: {
-    position: "absolute",
-    zIndex: 6,
+    // Beside the ring on a laptop. On a phone the map is too short for it, so it is a sheet over the
+    // bottom half of the screen (QA-269: it ran off the right edge, cutting off Close).
+    position: { default: "absolute", [media.phone]: "fixed" },
+    zIndex: { default: 6, [media.phone]: 40 },
+    left: { default: null, [media.phone]: 0 },
+    right: { default: null, [media.phone]: 0 },
+    bottom: { default: null, [media.phone]: 0 },
+    maxHeight: { default: null, [media.phone]: "60dvh" },
+    overflowY: { default: null, [media.phone]: "auto" },
     backgroundColor: color.panel,
     border: `1px solid ${color.rule2}`,
     paddingBlock: "8px",
     paddingInline: "10px",
-    width: { default: "340px", [media.phone]: "260px" },
-    transform: "translate(12px,-50%)",
+    width: { default: "340px", [media.phone]: "auto" },
+    transform: { default: "translate(12px,-50%)", [media.phone]: "none" },
     fontSize: t.sm,
   },
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   key: {
     position: "absolute",
     zIndex: 4,

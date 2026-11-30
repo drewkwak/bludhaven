@@ -1,8 +1,8 @@
-// Street cleaning on the map (ADR 0033). A box in the map's corner: buttons for how long the car
-// would stay (now, tonight, tomorrow morning, tomorrow noon), which recolor every curb, and the key.
-// A tapped curb gets its answer in big type at the top of the map ("Park until tomorrow 8 AM"), and the
-// box adds its week ahead with any holiday, the sign's rule and a calendar reminder. Phone first: on
-// a phone the week and reminder are in the panel under the map. Loaded only with the layer.
+// Street cleaning on the map (ADR 0033). The key in the map's key dock, under buttons for how long the
+// car would stay (now, tonight, tomorrow morning, tomorrow noon), which recolor every curb. A tapped
+// curb's answer is in big type at the top of the map ("Park until tomorrow 8 AM"), and the dock adds
+// its week ahead with any holiday, the sign's rule and a calendar reminder. On a phone the whole
+// answer is a sheet over the bottom of the screen. Loaded only with the layer.
 import { useEffect, useMemo, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -40,11 +40,14 @@ import {
   type CurbState,
   type HorizonAt,
 } from "../../lib/curbs";
+import type { AspVerdict } from "../../lib/asp";
+import { startLocating } from "../../lib/me";
 import type { Boot } from "../../lib/boot";
 import { curbsAsOf, curbTiles } from "./load";
 import { useNyNow } from "./now";
+import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, setHorizon, useCurbView } from "./store";
-import { startLocating } from "../../lib/me";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -75,6 +78,7 @@ export function Curbs({
   under: boolean;
 }) {
   const v = useCurbView();
+  const phone = usePhone();
   const now = useNyNow();
   // The curbs in view, once the map is close enough to tell a block's two sides apart.
   useEffect(() => {
@@ -121,36 +125,33 @@ export function Curbs({
     addEventListener("keydown", esc, true);
     return () => removeEventListener("keydown", esc, true);
   }, [v.picked]);
-  const later = !!hz && hz.id !== "now";
-  return (
-    <>
-      {v.picked ? (
-        <CurbVerdict side={v.picked} now={now} hz={hz} under={under} onClose={() => pickCurb(null)} />
-      ) : null}
-      {/* A phone's map is short: with a curb tapped, its answer takes the box's place at the foot. */}
-      <aside
-        aria-label="Street cleaning"
-        aria-live="polite"
-        {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.deskOnly)}
-      >
-        {hs.length ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
+  // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
+  // to show its week (QA-270); the key stays on the map, short.
+  const box = (
+    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
+      {hs.length ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
+      {v.picked && phone ? (
+        <CurbAnswer side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} />
+      ) : v.picked && now ? (
+        // On a laptop the verdict is big at the top of the map; the dock has the week and the reminder.
+        <CurbMore side={v.picked} now={now} />
+      ) : (
         <CurbKey
-          later={later}
-          picked={!!v.picked}
+          later={!!hz && hz.id !== "now"}
           far={v.far}
           loading={v.loading}
           none={!v.far && !v.loading && !v.sides.length}
           onLocate={onLocate}
         />
-        {v.picked && now ? (
-          <div {...stylex.props(k.deskOnly)}>
-            <CurbMore side={v.picked} now={now} />
-          </div>
-        ) : null}
-        <div {...stylex.props(k.deskOnly)}>
-          <Fine asOf={asOf} />
-        </div>
-      </aside>
+      )}
+      {v.picked ? <Fine asOf={asOf} /> : <span {...stylex.props(k.wideOnly)}><Fine asOf={asOf} /></span>}
+    </aside>
+  );
+  // On a laptop the key and a curb's answer sit in the map's key dock with the other overlays' keys.
+  return (
+    <>
+      {v.picked && !phone ? <CurbVerdict side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} /> : null}
+      {v.picked && phone ? <PhoneSheet>{box}</PhoneSheet> : <Docked>{box}</Docked>}
     </>
   );
 }
@@ -179,37 +180,36 @@ function When({ hs, on }: { hs: HorizonAt[]; on: string }) {
   );
 }
 
-/** The tapped curb's answer, big, at the top of the map. */
+/** For a car left until a later time: whether that works, in words, and its tone. */
+function untilWords(v: AspVerdict | null, now: NyTime | null, hz: HorizonAt | null): [string, CurbState] | null {
+  if (!v || !now || !hz || hz.id === "now") return null;
+  const til = curbStateUntil(v, now, hz.at);
+  const when = hz.label[0]!.toLowerCase() + hz.label.slice(1);
+  if (til === 0)
+    return [`Not until ${when}: cleaning ${v.kind === "move" ? "now" : `${dayWord(v.next!.day, now.day)} ${clock(v.next!.start)}`}.`, 0];
+  if (til === 1) return [`OK until ${when}, but cleaning starts soon after.`, 1];
+  return [`OK past ${when}.`, 2];
+}
+
+/** The tapped curb's answer, big, at the top of a laptop's map. */
 function CurbVerdict({
   side,
   now,
   hz,
-  under,
   onClose,
 }: {
   side: AspSide;
   now: NyTime | null;
   hz: HorizonAt | null;
-  under: boolean;
   onClose: () => void;
 }) {
   const [, , on, from, to, sd, rules] = side;
   const v = now ? aspVerdict(rules, now) : null;
   const tone = v && now ? curbState(v, now) : null;
   const where = `${cap(sideWord(sd))} of ${streetName(on)}`;
-  // Left until a later time: whether that works, in words.
-  const til = v && now && hz && hz.id !== "now" ? curbStateUntil(v, now, hz.at) : null;
-  const when = hz ? hz.label[0]!.toLowerCase() + hz.label.slice(1) : "";
-  const tilText =
-    til === null || !v || !now
-      ? null
-      : til === 0
-        ? `Not until ${when}: cleaning ${v.kind === "move" ? "now" : `${dayWord(v.next!.day, now.day)} ${clock(v.next!.start)}`}.`
-        : til === 1
-          ? `OK until ${when}, but cleaning starts soon after.`
-          : `OK past ${when}.`;
+  const til = untilWords(v, now, hz);
   return (
-    <section aria-label={where} aria-live="polite" {...stylex.props(k.chip, under && k.chipUnder, tone !== null && CHIP_EDGE[tone])}>
+    <section aria-label={where} aria-live="polite" {...stylex.props(k.chip, tone !== null && CHIP_EDGE[tone])}>
       <div {...stylex.props(k.chipHead)}>
         <span {...stylex.props(k.kicker)}>
           {where} · {streetName(from)} to {streetName(to)}
@@ -229,19 +229,18 @@ function CurbVerdict({
               : "Park here. No cleaning for two weeks."}
         </p>
       )}
-      {tilText ? <p {...stylex.props(k.chipSub, TONE_FG[til!])}>{tilText}</p> : null}
-      {/* A phone's map is short: the sign is in the panel under it. */}
-      <p {...stylex.props(k.chipSub, k.deskOnly)}>The sign: {rulesText(rules)}</p>
+      {til ? <p {...stylex.props(k.chipSub, TONE_FG[til[1]])}>{til[0]}</p> : null}
+      <p {...stylex.props(k.chipSub)}>The sign: {rulesText(rules)}</p>
     </section>
   );
 }
 
-/** Under the big answer: the week ahead and a reminder. */
+/** Under the big answer, in the dock: the week ahead and a reminder. */
 function CurbMore({ side, now }: { side: AspSide; now: NyTime }) {
   const [, , on, , , sd, rules] = side;
   const v = aspVerdict(rules, now);
   return (
-    <div {...stylex.props(k.more)}>
+    <div {...stylex.props(k.answer)}>
       {v.kind === "ok" && v.next ? <p {...stylex.props(k.note)}>{until(v.next, now)}</p> : null}
       <Week rules={rules} now={now} />
       <div {...stylex.props(k.actions)}>
@@ -252,11 +251,11 @@ function CurbMore({ side, now }: { side: AspSide; now: NyTime }) {
   );
 }
 
-/** Each tone's words in the key, and the short form a phone's narrow key has room for. */
+/** Each color, in full for the laptop key and short for a phone's, which shares a short map (QA-270). */
 const TONES: [CurbState, string, string][] = [
-  [0, "Cleaning now: move the car", "Cleaning now"],
+  [0, "Cleaning now: move the car", "Move now"],
   [1, `Cleaning within ${SOON_H} hours`, `Within ${SOON_H} h`],
-  [2, `No cleaning for ${SOON_H}+ hours`, "OK"],
+  [2, `No cleaning for ${SOON_H}+ hours`, `OK ${SOON_H}+ h`],
 ];
 /** The same for a car left until a later time. */
 const TONES_LATER: [CurbState, string, string][] = [
@@ -267,14 +266,12 @@ const TONES_LATER: [CurbState, string, string][] = [
 
 function CurbKey({
   later,
-  picked,
   far,
   loading,
   none,
   onLocate,
 }: {
   later: boolean;
-  picked: boolean;
   far: boolean;
   loading: boolean;
   none: boolean;
@@ -297,21 +294,19 @@ function CurbKey({
   };
   return (
     <>
-      {/* With a curb tapped, a phone keeps the map: its answer is at the top and the key can go. */}
-      <div {...stylex.props(k.keyRow, picked && k.deskOnly)}>
-        <ul {...stylex.props(k.tones)}>
-          {(later ? TONES_LATER : TONES).map(([tn, label, short]) => (
-            <li key={tn} {...stylex.props(k.tone)}>
-              <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
-              <span {...stylex.props(k.deskText)}>{label}</span>
-              <span {...stylex.props(k.phoneText)}>{short}</span>
-            </li>
-          ))}
-        </ul>
+      <div {...stylex.props(k.head)}>
+        <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
       </div>
-      {picked ? null : (
-        <>
-      <p {...stylex.props(k.note, k.deskOnly)}>
+      <ul {...stylex.props(k.tones)}>
+        {(later ? TONES_LATER : TONES).map(([tn, label, short]) => (
+          <li key={tn} {...stylex.props(k.tone)}>
+            <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
+            <span {...stylex.props(k.wideOnly)}>{label}</span>
+            <span {...stylex.props(k.phoneOnly)}>{short}</span>
+          </li>
+        ))}
+      </ul>
+      <p {...stylex.props(k.note, k.wideOnly)}>
         {far
           ? "Zoom in to a street to see each curb, or go to where you are."
           : loading
@@ -320,11 +315,9 @@ function CurbKey({
               ? "No street cleaning signs on record in this view."
               : "Each line is one side of the street. Tap the side your car is on."}
       </p>
-      <button type="button" onClick={locate} {...stylex.props(k.primary, k.deskOnly)}>
+      <button type="button" onClick={locate} {...stylex.props(k.primary)}>
         Use my location
       </button>
-        </>
-      )}
       {note ? (
         <p role="status" {...stylex.props(k.note)}>
           {note}
@@ -335,17 +328,16 @@ function CurbKey({
 }
 
 /** The answer for one stretch of curb, from its own signs. */
-export function CurbAnswer({
+function CurbAnswer({
   side,
   now,
+  hz,
   onClose,
-  full = false,
 }: {
   side: AspSide;
   now: NyTime | null;
-  onClose?: () => void;
-  /** Everything, on any screen (the panel under a phone's map); otherwise a phone gets the verdict only. */
-  full?: boolean;
+  hz: HorizonAt | null;
+  onClose: () => void;
 }) {
   const [, , on, from, to, sd, rules] = side;
   const v = now ? aspVerdict(rules, now) : null;
@@ -361,11 +353,9 @@ export function CurbAnswer({
             {streetName(from)} to {streetName(to)}
           </span>
         </span>
-        {onClose ? (
-          <button type="button" onClick={onClose} {...stylex.props(k.close)}>
-            Close
-          </button>
-        ) : null}
+        <button type="button" onClick={onClose} {...stylex.props(k.close)}>
+          Close
+        </button>
       </div>
       {!v || !now ? (
         <p {...stylex.props(k.note)}>Reading the time…</p>
@@ -376,9 +366,13 @@ export function CurbAnswer({
               ? `Move your car. Street cleaning until ${clock(v.until.end)}.`
               : v.next
                 ? `Park until ${dayWord(v.next.day, now.day)} ${clock(v.next.start)}`
-                : "OK. No street cleaning here in the next two weeks."}
+                : "Park here. No street cleaning in the next two weeks."}
           </p>
           {v.kind === "ok" && v.next ? <p {...stylex.props(k.sub)}>{until(v.next, now)}</p> : null}
+          {(() => {
+            const til = untilWords(v, now, hz);
+            return til ? <p {...stylex.props(k.sub, TONE_FG[til[1]])}>{til[0]}</p> : null;
+          })()}
           {v.kind === "move" && v.next ? (
             <p {...stylex.props(k.sub)}>
               Next cleaning after that: {dayWord(v.next.day, now.day)} {span(v.next.start, v.next.end)}.
@@ -386,18 +380,14 @@ export function CurbAnswer({
           ) : null}
         </div>
       )}
-      {/* On a phone the map is short: the card over it stops at the verdict, and the rest is in the panel under the map. */}
-      <div {...stylex.props(k.more, !full && k.deskOnly)}>
-        {now ? <Week rules={rules} now={now} /> : null}
-        <p {...stylex.props(k.rule)}>
-          The sign: <strong {...stylex.props(k.strong)}>{rulesText(rules)}</strong>
-        </p>
-        <div {...stylex.props(k.actions)}>
-          {v?.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(on)}, ${sideWord(sd)}`} /> : null}
-          <span {...stylex.props(k.hint)}>Other side? Tap its line on the map.</span>
-        </div>
+      {now ? <Week rules={rules} now={now} /> : null}
+      <p {...stylex.props(k.rule)}>
+        The sign: <strong {...stylex.props(k.strong)}>{rulesText(rules)}</strong>
+      </p>
+      <div {...stylex.props(k.actions)}>
+        {v?.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(on)}, ${sideWord(sd)}`} /> : null}
+        <span {...stylex.props(k.hint)}>Other side? Tap its line on the map.</span>
       </div>
-      {full ? null : <p {...stylex.props(k.hint, k.phoneOnly)}>The week ahead and a reminder are just below the map.</p>}
     </section>
   );
 }
@@ -489,18 +479,20 @@ function Fine({ asOf }: { asOf: string | null }) {
 }
 
 const k = stylex.create({
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   box: {
     position: "absolute",
     zIndex: 5,
     right: { default: "12px", [media.phone]: "8px" },
     left: { default: "auto", [media.phone]: "8px" },
-    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: "8px" },
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
     width: { default: "360px", [media.phone]: "auto" },
     maxHeight: { default: "70%", [media.phone]: "60%" },
     overflowY: "auto",
     backgroundColor: color.panel,
     border: `1px solid ${color.rule2}`,
-    paddingBlock: { default: space.s3, [media.phone]: space.s2 },
+    paddingBlock: space.s3,
     paddingInline: space.s3,
     fontSize: t.sm,
     color: color.fg,
@@ -508,17 +500,26 @@ const k = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
-  boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: "56px" } },
+  boxSheet: {
+    position: { default: "absolute", [media.phone]: "fixed" },
+    zIndex: { default: 5, [media.phone]: 40 },
+    left: { default: "auto", [media.phone]: 0 },
+    right: { default: "12px", [media.phone]: 0 },
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: 0 },
+    maxHeight: { default: "70%", [media.phone]: "60dvh" },
+  },
+  boxSheetUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: 0 } },
+  wideOnly: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "inline" } },
+  boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
   head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
   chip: {
     position: "absolute",
     zIndex: 5,
-    top: { default: "56px", [media.phone]: "auto" },
-    bottom: { default: "auto", [media.phone]: "8px" },
-    left: { default: "50%", [media.phone]: "8px" },
-    right: { default: "auto", [media.phone]: "8px" },
-    transform: { default: "translateX(-50%)", [media.phone]: "none" },
-    width: { default: "min(520px, calc(100% - 24px))", [media.phone]: "auto" },
+    top: "56px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "min(520px, calc(100% - 24px))",
     backgroundColor: color.panel,
     border: `1px solid ${color.rule2}`,
     borderLeftWidth: space.s1,
@@ -529,18 +530,8 @@ const k = stylex.create({
     flexDirection: "column",
     gap: space.s1,
   },
-  chipUnder: { bottom: { default: "auto", [media.phone]: "56px" } },
   chipHead: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
-  kicker: {
-    fontSize: t.xs,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    color: color.fg3,
-    minWidth: 0,
-    whiteSpace: { default: "normal", [media.phone]: "nowrap" },
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-  },
+  kicker: { fontSize: t.xs, letterSpacing: "0.06em", textTransform: "uppercase", color: color.fg3, minWidth: 0 },
   chipBig: { margin: 0, fontSize: t.xl, fontWeight: t.w600, lineHeight: t.lhTight },
   chipSub: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   edgeBad: { borderLeftColor: color.worse },
@@ -576,24 +567,8 @@ const k = stylex.create({
     flexShrink: 0,
     textDecoration: { default: "none", ":hover": "underline" },
   },
-  keyRow: { display: "flex", alignItems: "center", gap: space.s2, justifyContent: "space-between" },
-  tones: {
-    listStyle: "none",
-    margin: 0,
-    padding: 0,
-    display: "flex",
-    flexDirection: { default: "column", [media.phone]: "row" },
-    flexWrap: { default: "wrap", [media.phone]: "nowrap" },
-    whiteSpace: "nowrap",
-    columnGap: space.s3,
-    rowGap: space.s1,
-  },
+  tones: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: { default: "column", [media.phone]: "row" }, flexWrap: "wrap", columnGap: space.s3, rowGap: space.s1 },
   tone: { display: "flex", alignItems: "center", gap: space.s2, color: color.fg2 },
-  deskOnly: { display: { default: null, [media.phone]: "none" } },
-  phoneOnly: { display: { default: "none", [media.phone]: null } },
-  deskText: { display: { default: "inline", [media.phone]: "none" } },
-  phoneText: { display: { default: "none", [media.phone]: "inline" } },
-  more: { display: "flex", flexDirection: "column", gap: space.s2 },
   swatch: { display: "inline-block", width: space.s5, height: space.s1, flexShrink: 0 },
   note: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },
   primary: {

@@ -8,8 +8,19 @@ export interface Arrival {
   dir: "N" | "S";
   at: number;
 }
+/** A service change at a station or on its lines, live from the MTA's alerts feed. */
+export interface ServiceAlert {
+  /** The MTA's kind: "Delays", "Planned - Stops Skipped", "Station Notice"… */
+  kind: string;
+  /** Its headline, English, with lines as [A]. */
+  text: string;
+  /** About this station itself (a skipped stop, a closed entrance), not the line in general. */
+  here: boolean;
+}
 export interface StationArrivals {
   station: string;
+  /** Service changes now: at this station first, then on its lines. Absent when the feed didn't answer. */
+  alerts?: ServiceAlert[];
   /** Feed time, seconds since 1970. */
   asOf: number;
   /** Soonest first, at most a few per route and direction, all within the next hour. */
@@ -120,3 +131,51 @@ export const routeName = (r: string) =>
 export const SUBWAY_LIVE_PATH = "/live/subway";
 /** GTFS parent stop ids: a letter or digit and two more (A27, 127, R16, S31). */
 export const STATION_ID = /^[A-Z0-9][0-9]{2}$/;
+
+interface AlertsFeed {
+  entity?: {
+    alert?: {
+      active_period?: { start?: number | string; end?: number | string }[];
+      informed_entity?: { route_id?: string; stop_id?: string }[];
+      header_text?: { translation?: { language?: string; text?: string }[] };
+      "transit_realtime.mercury_alert"?: { alert_type?: string };
+    };
+  }[];
+}
+
+/** Kinds that are about particular stations even when the feed names only the line. */
+const LOCAL_KINDS = new Set(["Boarding Change", "Station Notice"]);
+
+/** The most alerts a station shows: a crowded board helps nobody. */
+export const MAX_ALERTS = 4;
+
+/**
+ * The alerts in force now (t, seconds) for one station (its GTFS id) and the lines that stop there:
+ * ones naming the station first, then line-wide ones (delays) for those lines.
+ */
+export function alertsAt(feed: AlertsFeed, station: string, routes: readonly string[], t: number): ServiceAlert[] {
+  const here: ServiceAlert[] = [];
+  const lines: ServiceAlert[] = [];
+  const seen = new Set<string>();
+  for (const e of feed.entity ?? []) {
+    const a = e.alert;
+    if (!a) continue;
+    const now = (a.active_period ?? []).some((p) => Number(p.start ?? 0) <= t && (p.end == null || Number(p.end) === 0 || t <= Number(p.end)));
+    if (!now) continue;
+    const ents = a.informed_entity ?? [];
+    const atStop = ents.some((x) => x.stop_id != null && (x.stop_id === station || x.stop_id.slice(0, -1) === station));
+    // Line-wide means no stops named at all (delays, reduced service). One that names stops elsewhere
+    // is about those stops, and a boarding change or station notice is about stations the text names.
+    const onLine =
+      !ents.some((x) => x.stop_id != null) &&
+      !LOCAL_KINDS.has(a["transit_realtime.mercury_alert"]?.alert_type ?? "") &&
+      ents.some((x) => x.route_id != null && routes.includes(x.route_id));
+    if (!atStop && !onLine) continue;
+    const tr = a.header_text?.translation ?? [];
+    const text = (tr.find((x) => x.language === "en") ?? tr.find((x) => !x.language))?.text?.trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    (atStop ? here : lines).push({ kind: a["transit_realtime.mercury_alert"]?.alert_type ?? "Alert", text, here: atStop });
+  }
+  return [...here, ...lines].slice(0, MAX_ALERTS);
+}

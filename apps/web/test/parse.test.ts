@@ -177,3 +177,19 @@ describe("ranking words and rent changes (Ask audit, Nov 30)", () => {
     expect(parseQuestion("is rent going up", places).patch.from).toBe(new Date().getFullYear() - 7);
   });
 });
+
+test('"bedbugs" maps units reported with bedbugs, not the yearly filings (QA-122)', () => {
+  const p = parseQuestion("bedbugs in bed-stuy", places).patch;
+  expect(p.layers?.[0]).toBe("bedbugs");
+  expect(p.cat).toBe("infested_units");
+});
+
+test("a frame for a measure published as its own cube fits the view that asked for it (QA-285)", async () => {
+  const { frameFits } = await import("../src/lib/eventFrame");
+  const cats = [{ key: "felony", label: "Felony" }] as never;
+  expect(frameFits({ cat: "infested_units", categories: [] }, "infested_units")).toBe(true);
+  expect(frameFits({ cat: undefined, categories: [] }, "made_up")).toBe(true);
+  expect(frameFits({ cat: "felony", categories: cats }, "felony")).toBe(true);
+  expect(frameFits({ cat: undefined, categories: cats }, "felony")).toBe(false);
+  expect(frameFits({ cat: "felony", categories: cats }, undefined)).toBe(false);
+});

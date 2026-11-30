@@ -15,6 +15,7 @@ import { assertExpected, type Expectations } from "../quality/expect";
 import { refPath } from "../sources/points/refs";
 import { Duck, q } from "../duck";
 import { contentHash } from "./lotfacts";
+import { benchmarkPlaces, ll84Where, LL84_WANT, PLACE_SOURCES } from "./placenames";
 import { bblOf, isoDay, pull, str, type Want } from "./projects";
 
 /** Rebuild at most this often unless asked (`--full`): every build rewrites every block file. */
@@ -104,6 +105,7 @@ export const STATUS_EXPECT: Expectations = {
     why: "DOF's roll lists about 17,000 J-51 and 47,000 421-a lots or condo units",
   },
   named_lots: { range: [500, 4_000], why: "the city's CommonPlace file names about 3,000 residential complexes and buildings" },
+  complex_lots: { range: [300, 15_000], why: "benchmarking names about 400 housing complexes of 300 homes or more, most on a few lots" },
   tree_lots: { range: [150_000, 600_000], why: "the 2015 census counted 683,788 street trees, 98.6% tied to a lot" },
   lead_or_galvanized: {
     range: [50_000, 250_000],
@@ -211,6 +213,36 @@ export function bblsIn(v: unknown) {
   ];
 }
 
+/**
+ * One lot's energy fact from its LL84 reports. A lot often has several in a year: one per building,
+ * one for the whole campus, a garage, and sometimes one report covering several developments
+ * (Nov 30 audit: Castleton showed one building's score of 1 instead of the campus's 44; Baruch
+ * Houses showed a score filed for five NYCHA developments together). So: the latest year with a
+ * score, reports naming only this lot first, then the biggest floor area (the whole property).
+ * A score from a report that names several lots says so (shared).
+ */
+export function energyOf(rows: Row[]): Fact | null {
+  const scored = rows.filter((x) => num(x.score) !== null);
+  const pool = scored.length ? scored : rows.filter((x) => num(x.eui) !== null);
+  if (!pool.length) return null;
+  const year = (x: Row) => day(x.year)?.slice(0, 4) ?? "";
+  const top = pool.reduce((m, x) => (year(x) > m ? year(x) : m), "");
+  const lots = (x: Row) => Math.max(1, bblsIn(x.bbl).length);
+  const r = pool
+    .filter((x) => year(x) === top)
+    .sort((a, b) => lots(a) - lots(b) || (num(b.gfa) ?? 0) - (num(a.gfa) ?? 0))[0]!;
+  const score = num(r.score);
+  const shared = lots(r);
+  return {
+    year: top || null,
+    score,
+    grade: energyGrade(score),
+    eui: num(r.eui),
+    type: text(r.type, 60),
+    ...(shared > 1 ? { shared } : {}),
+  };
+}
+
 export const STATUS_SOURCES: StatusSource[] = [
   {
     key: "energy",
@@ -222,34 +254,16 @@ export const STATUS_SOURCES: StatusSource[] = [
       score: ["energy_star_score"],
       eui: ["site_eui_kbtu_ft", "site_eui_kbtu_ft2"],
       type: ["primary_property_type", "largest_property_use_type"],
+      gfa: ["property_gfa_self_reported", "property_gfa_calculated"],
     },
-    reduce: (rows) => {
-      // The latest year with a score (the grade is what people look for), else the latest with energy use.
-      const r =
-        latest(
-          rows.filter((x) => num(x.score) !== null),
-          (x) => day(x.year),
-        ) ??
-        latest(
-          rows.filter((x) => num(x.eui) !== null),
-          (x) => day(x.year),
-        );
-      if (!r) return null;
-      const score = num(r.score);
-      return {
-        year: day(r.year)?.slice(0, 4) ?? null,
-        score,
-        grade: energyGrade(score),
-        eui: num(r.eui),
-        type: text(r.type, 60),
-      };
-    },
+    reduce: (rows) => energyOf(rows),
     fields: {
       year: "reporting year",
       score: "ENERGY STAR score, 1–100",
       grade: "Local Law 33 letter from the score (A–D)",
       eui: "site energy use, kBtu per sq ft",
       type: "primary property type",
+      shared: "the score is for this many tax lots reported together (absent: this lot alone)",
     },
   },
   {
@@ -895,6 +909,29 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
         .join(", ")})`,
     );
   }
+  // A complex the city's benchmarking filings name (Lefrak City, Spring Creek Towers), by the same rule
+  // as the names search, so a complex opened by its name is headed by that name, not a tax-lot address.
+  try {
+    const got = await pull(PLACE_SOURCES.ll84.id, LL84_WANT, ll84Where);
+    let n = 0;
+    for (const p of benchmarkPlaces(got.rows))
+      for (const b of p.lots ?? (p.b ? [p.b] : [])) {
+        const l = lots.get(b) ?? {};
+        l.complex = { name: p.n };
+        lots.set(b, l);
+        n++;
+      }
+    sources.complex = {
+      id: PLACE_SOURCES.ll84.id,
+      name: "Energy and Water Data Disclosure (Local Law 84), housing complexes",
+      as_of: got.stamp,
+      lots: n,
+      fields: { name: "the complex's name as its benchmarking filings give it (300 homes or more, in one place)" },
+    };
+  } catch (e) {
+    log(`lotstatus: complex (${PLACE_SOURCES.ll84.id}) skipped: ${(e as Error).message.slice(0, 200)}`);
+    failed.push("complex");
+  }
   if (!Object.keys(sources).length) throw new Error("lotstatus: every source failed");
 
   const count = (k: string, f: (x: Fact) => boolean = () => true) =>
@@ -917,6 +954,7 @@ export async function buildLotStatus(opts: { full?: boolean; accept?: boolean } 
     j51_lots: count("taxbreak", (f) => JSON.stringify(f.programs).includes("J-51")),
     tree_lots: count("trees"),
     named_lots: count("named"),
+    complex_lots: count("complex"),
   };
   if (failed.length && !opts.accept)
     throw new Error(`lotstatus: ${failed.join(", ")} failed; nothing uploaded (--accept to publish without them)`);

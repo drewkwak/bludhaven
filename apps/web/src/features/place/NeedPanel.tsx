@@ -58,13 +58,7 @@ export function NeedPanel({
         kick="Ask · data not published"
         headline={
           <>
-            Ask can answer this once {SET_NAME[ds] ?? ds} {SET_NAME[ds]?.endsWith("s") ? "are" : "is"} published here.
-          </>
-        }
-        lede={
-          <>
-            The answer reads <code>{ds}</code>, which this copy of the site doesn't have yet. Rather than a map of
-            something close to it, Ask says so.
+            Needs {SET_NAME[ds] ?? ds}, not published yet.
           </>
         }
       />
@@ -78,8 +72,8 @@ export function NeedPanel({
         kick="Ask · address not found"
         headline={<>We couldn't find {typed} in the city's address points.</>}
         lede={BORO_WORD.test(question)
-          ? "Check the number and the street spelling. Ask then answers the same question for that building."
-          : "Check the number and the street, or add the borough (the same street name runs through several boroughs). Ask then answers the same question for that building."}
+          ? "Check the number and street spelling."
+          : "Check the number and street, or add the borough."}
       >
         <DidYouMean typed={typed} question={question} ask={ask} />
         <Ask kind="building" question={question} ask={ask} />
@@ -94,7 +88,7 @@ export function NeedPanel({
         label="Which borough?"
         kick="Ask · which borough"
         headline={<>Which {typed}?</>}
-        lede={<>There is a {typed} in more than one borough. Pick one and Ask answers the same question for it.</>}
+        lede={<>In more than one borough.</>}
       >
         <DidYouMean typed={typed} question={question} ask={ask} exact />
       </Answer>
@@ -106,7 +100,7 @@ export function NeedPanel({
         label="Which building?"
         kick="Ask · needs a building"
         headline="Which building?"
-        lede="This question is about one building. Type its street address (building names aren't in the city's address points) and Ask answers for that building, or open a building from the map and ask again."
+        lede="Type its street address."
       >
         <Ask kind="building" question={question} ask={ask} />
       </Answer>
@@ -119,8 +113,8 @@ export function NeedPanel({
       kick="Ask · needs a place"
       headline="Which neighborhood?"
       lede={near
-        ? "Use your location (it stays in your browser) and Ask answers for the neighborhood you're in, or pick a neighborhood."
-        : "This question is about a place, and none is selected. Pick a neighborhood and Ask answers for it."}
+        ? "Use your location (stays in your browser) or pick one."
+        : "Pick a neighborhood."}
     >
       {near ? <NearMe question={question} places={places} ask={ask} /> : null}
       <Ask kind="place" question={question} ask={ask} places={places} />
@@ -194,7 +188,7 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
   if (!hits.length) return null;
   return (
     <div role="group" aria-label={exact ? "Which one" : "Did you mean"} {...stylex.props(s.mean)}>
-      <span {...stylex.props(s.label)}>{exact ? "Which one" : "Did you mean"}</span>
+      <span {...stylex.props(s.meanLabel)}>{exact ? "Which one" : "Did you mean"}</span>
       {hits.map((h) => (
         <button key={h} type="button" onClick={() => ask(question.includes(typed) ? swapAddress(question, typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
           {h}
@@ -264,6 +258,7 @@ function Ask({
 const s = stylex.create({
   mean: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2, marginTop: space.s1 },
   form: { display: "flex", alignItems: "flex-end", gap: space.s2, marginTop: space.s1 },
+  meanLabel: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap" },
   label: {
     display: "flex",
     flexDirection: "column",

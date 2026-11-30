@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  commonAsked,
   countStanding,
+  measureTopic,
   readCount,
   PLACE_TOPICS,
   placeCall,
@@ -77,6 +79,12 @@ test("the call: one measure decides alone; with several, two leaning one way do"
   expect(placeCall([same, same])).toBe("typical");
   expect(placeReasons([w, same])).toMatch(/^about 2 times the typical neighborhood's rate of a per resident$/);
   expect(placeReasons([same])).toBe("about the typical neighborhood's rate of c per resident");
+  // Far from the middle but not in the top third: said by where it stands, not as "2.6 times" beside "not clearly worse" (QA-284).
+  const spread = [...Array.from({ length: 12 }, (_, i) => ({ id: `L${i}`, n: 10, den: 10000 })), ...Array.from({ length: 9 }, (_, i) => ({ id: `H${i}`, n: 100 + i * 10, den: 10000 }))];
+  const far = readMeasure("r", "inspections that found rats", spread, ["H0"])!;
+  expect(far.side).toBe("same");
+  expect(far.ratio).toBeGreaterThan(1.25);
+  expect(placeReasons([far])).toMatch(/^more inspections that found rats per resident than \d+% of 20 other neighborhoods, though not among the highest$/);
   // "Mixed" needs something on each side: one worse and two the same is a "no" (St. George, cause R).
   expect(placeCall([w, same, same])).toBe("no");
   // Praise needs two better measures; one quiet measure is "typical".
@@ -171,5 +179,25 @@ describe("counts where a rate per resident would mislead (QA-219)", () => {
     expect(c.pct).toBe(43);
     expect(countStanding(c)).toBe("fewer than 57% of neighborhoods");
     expect(readCount("rodents", "rats", by, ["QN9999"])).toBeUndefined();
+  });
+});
+
+describe("renter questions in their own words (Nov 30 audit)", () => {
+  test("\"is this common\" about any measure is that measure's judgment for the place", () => {
+    expect(commonAsked("my heat doesnt work is that normal in bushwick")).toBe(true);
+    expect(commonAsked("lots of bed bugs in bushwick?")).toBe(true);
+    expect(commonAsked("rats in harlem")).toBe(false);
+    const t = measureTopic("m:311x.heat-hot-water", "Heat/Hot Water");
+    expect(t.measures).toEqual([{ dataset: "311x", cat: "heat-hot-water", words: "heat/hot water complaints" }]);
+    expect(placeVerdictOf({ op: "compare", entities: [{ kind: "nta", id: "BK0401" }, { kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "bedbugs" }] })).toEqual({ topic: "m:bedbugs", ids: ["BK0401"] });
+  });
+  test("water, air or food that is \"safe\" is not a crime question", () => {
+    expect(placeTopicOf("is the water safe in bushwick")).toBeUndefined();
+    expect(placeTopicOf("is it safe to eat in astoria")).toBeUndefined();
+    expect(placeTopicOf("is bushwick safe")?.key).toBe("safety");
+  });
+  test("a judging word is enough for noise", () => {
+    expect(placeTopicOf("noisy neighbors in williamsburg?")?.key).toBe("noise");
+    expect(placeTopicOf("noise complaints in williamsburg")).toBeUndefined();
   });
 });

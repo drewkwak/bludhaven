@@ -198,12 +198,13 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
   const up = rho > 0;
   const tend = `Tracts with more ${A} ${up ? "also tend to have more" : "tend to have fewer"} ${B}`;
   const wide = wider(a, b);
+  // The borough said on its own terms: "the same holds" would contradict a place with no pattern (QA-274).
   const also = wide
     ? Math.abs(wide.rho) < 0.1
-      ? ` Across all of ${wide.name} (${wide.n.toLocaleString("en-US")} tracts) there is no clear pattern.`
-      : ` Across all of ${wide.name} (${wide.n.toLocaleString("en-US")} tracts) the same holds, ${adverb(wide.rho)}${(wide.rho > 0) === up ? "" : ", but the other way"}.`
+      ? ` Across all of ${wide.name} there is no clear pattern.`
+      : ` Across all of ${wide.name}, tracts with more ${A} ${wide.rho > 0 ? "also tend to have more" : "tend to have fewer"} ${B}, ${adverb(wide.rho)}.`
     : "";
-  const notCause = " That says where they turn up, not that one causes the other.";
+  // Not one causing the other is said once, in the panel's lede, not after every pair.
   if (clear)
     return {
       a,
@@ -214,7 +215,7 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       n,
       points,
       tag: up ? `Often in the same tracts (${strength(rho)})` : `Rarely in the same tracts (${strength(rho)})`,
-      words: `${tend}, ${adverb(rho)}, over ${n} tracts.${notCause}${also}`,
+      words: `${tend}, ${adverb(rho)}, over ${n} tracts.${also}`,
     };
   if (Math.abs(rho) >= 0.1)
     return {
@@ -226,7 +227,7 @@ export function comparePair(a: MeasureSeries, b: MeasureSeries, place: string): 
       n,
       points,
       tag: "Maybe in the same tracts",
-      words: `${tend}, but with ${n} tracts this could still be chance.${notCause}${also}`,
+      words: `${tend}, but with ${n} tracts this could still be chance.${also}`,
     };
   return {
     a,
@@ -336,9 +337,9 @@ export function jumpAt(values: readonly (number | null)[], years: readonly numbe
 /** A place's rate against the city's, in words: "2× the city", "about the city's", "half the city's". */
 export function vsCity(here: number, city: number): string {
   if (!(city > 0)) return "";
+  // One format, so the measures read side by side (QA-273): 6.6× the city, 1.0× the city, 0.8× the city.
   const r = here / city;
-  if (r >= 1.25) return `${r >= 10 ? Math.round(r) : Math.round(r * 10) / 10}× the city`;
-  if (r > 0.8) return "about the city's rate";
-  if (r >= 0.4) return `${Math.round(r * 100)}% of the city's rate`;
-  return r === 0 ? "none, against the city's" : `${Math.round(r * 100)}% of the city's rate`;
+  if (r === 0) return "none, against the city's";
+  if (r < 0.1) return "under 0.1× the city";
+  return `${r >= 10 ? Math.round(r) : (Math.round(r * 10) / 10).toFixed(1)}× the city`;
 }

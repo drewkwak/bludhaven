@@ -112,7 +112,7 @@ export function CompareDossier({ boot, r, fr, places, ids, nav }: {
             <>
               <Intervals title={`Rent for renters who moved in within two years, by community district, ${district.find((d) => d)?.year ?? ""}`} fmt={(v) => usd(v)} rows={rows} />
               {same ? <p {...stylex.props(s.verdict, s.unclear)}>Both are in the same community district, the finest area the uncapped figures cover.</p>
-                : gap != null ? <p {...stylex.props(s.verdict, !clearGap && s.unclear)}>{clearGap ? `${name(ids[1]!).title}'s district is ${usd(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference between the two districts: the gap is within the combined margin of error."}</p> : null}
+                : gap != null ? <p {...stylex.props(s.verdict, !clearGap && s.unclear)}>{clearGap ? `${name(ids[1]!).title}'s district is ${usd(Math.abs(gap))} ${gap < 0 ? "lower" : "higher"}, beyond the combined margin of error.` : "No clear difference: within the margin of error."}</p> : null}
             </>
           );
         })() : null}

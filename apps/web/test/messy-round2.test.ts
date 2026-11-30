@@ -76,3 +76,17 @@ test("editsBetween counts swaps as one", () => {
   expect(editsBetween("CENTRL", "CENTRAL", 1)).toBe(1);
   expect(editsBetween("ABC", "XYZW", 1)).toBe(2);
 });
+
+test("only text shaped like two streets is held back from Ask when no corner matches (QA round 68c)", async () => {
+  const { streetShaped } = await import("../src/lib/corner");
+  for (const q of ["1st and 17th", "Broadway & Wall St", "42nd and Park", "5th ave and 34th st", "Atlantic Ave and Flatbush Ave"]) expect(streetShaped(cornerOf(q)!)).toBe(true);
+  for (const q of ["rats and mice", "Atlantic and Flatbush", "pizza and beer"]) expect(streetShaped(cornerOf(q)!)).toBe(false);
+});
+
+test("a standout whose measure is a cut-off title or a record's resolution text is not shown (QA-261)", async () => {
+  const { readable } = await import("../src/lib/standouts");
+  expect(readable("Local Law 8 of 2020 – Complaints of Illegal Parking of Vehicles Operat: the police department responded to the complaint and with the information available observed no evidence of the violation at that time.")).toBe(false);
+  expect(readable("311 service requests: noise")).toBe(true);
+  expect(readable("NYPD complaints: felony")).toBe(true);
+  expect(readable("Rodent inspections")).toBe(true);
+});

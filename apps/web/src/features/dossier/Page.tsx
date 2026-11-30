@@ -3,10 +3,11 @@
 // with its caption and source. A wide main column carries the strip and the rent chart; a narrow
 // column carries the connected things (owner, other buildings, the places it sits inside).
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
@@ -52,10 +53,12 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   }, []);
   return (
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 2 && s.crumbFar)}>
+            // The page's own name is its heading and the search box's placeholder: in the trail too it only
+            // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
@@ -150,13 +153,14 @@ const s = stylex.create({
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
   // On a phone only the last two steps show, and each shortens with an ellipsis instead of
   // running over the next (QA-70: "Bedford-Stuyvesant (West)", "Tract 269" and the address overlapped).
-  crumbFar: { display: { default: "inline-flex", [media.phone]: "none" } },
+  // The borough shows only with room to spare; the neighborhood and tract come first.
+  crumbFar: { display: { default: "none", [media.wide]: "inline-flex" } },
+  crumbSr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
   crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
@@ -184,7 +188,9 @@ const s = stylex.create({
   side: { minWidth: 0 },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: `calc(${layout.cmd} + ${space.s5})` },
   h2L: { color: color.fg, fontWeight: t.w500 },
   cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
   dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },

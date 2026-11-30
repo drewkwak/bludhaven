@@ -74,7 +74,7 @@ function useMeasures(boot: Boot, places: Places | undefined, focusId: string | u
   ]).data;
   const series = data?.map((m, i) => (m ? { m, i } : null)).filter((x): x is { m: MeasureSeries; i: number } => !!x);
   const name = focus?.name.replace(/\s*\(.*\)$/, "") ?? "this place";
-  return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: !data };
+  return { refs, focus, name, tracts, series, missing: data ? refs.filter((_, i) => !data[i]) : [], shapes, loading: focusId ? !places || (!!focus && !data) : false };
 }
 
 /** Classes within the place: zero is the floor; the rest split into even shares of the tracts with some. */
@@ -297,13 +297,11 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
       </p>
       {jumps.map(({ l, j }) => (
         <p key={l.def.label} {...stylex.props(s.say)}>
-          {l.def.label} more than doubled from {j.from} to {j.to} (circled). A jump that big in one year is more often
-          a change in how the records are filed or counted than in what they measure.
+          {l.def.label} more than doubled from {j.from} to {j.to} (circled); likely a recording change.
         </p>
       ))}
       <p {...stylex.props(s.dim)}>
-        Lines that rise together over the years often share something else, like more inspectors or a citywide
-        change, so this shows timing, not that one causes the other.
+        Shared timing, not cause.
       </p>
     </section>
   );
@@ -328,7 +326,7 @@ export function MeasureStage({
     <div {...stylex.props(s.stage)} aria-label={`${refs.length} measures in ${v.name}`}>
       {v.loading || !v.shapes ? (
         <p {...stylex.props(s.dim)}>
-          {v.loading ? "Reading each measure's tracts…" : v.focus ? "Drawing the tracts…" : "Pick a place first."}
+          {v.loading ? "Reading each measure's tracts…" : v.focus ? "Drawing the tracts…" : "Pick a place to line these up in: type a neighborhood above."}
         </p>
       ) : (
         <div {...stylex.props(s.maps, (v.series?.length ?? 0) >= 4 && s.maps4)}>
@@ -347,8 +345,7 @@ export function MeasureStage({
       )}
       {v.series?.length ? (
         <p {...stylex.props(s.dim)}>
-          Each map is the same place shaded on its own scale: brighter is more per 1,000, {v.series[0]!.m.from} to{" "}
-          {v.series[0]!.m.to}. Point at a tract to see it in every map.
+          Each map on its own scale, per 1,000, {v.series[0]!.m.from}–{v.series[0]!.m.to}. Brighter is more.
         </p>
       ) : null}
       {v.series ? <Lines series={v.series} name={v.name} /> : null}
@@ -391,10 +388,11 @@ function PairDots({ p, i, j }: { p: Pair; i: number; j: number }) {
 const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0]!.toLowerCase() + x.slice(1) : x);
 
 /** The place's rate against the city's over the span, in words (lib/measures vsCity). */
-function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few">): string {
+function againstCity(m: Pick<MeasureSeries, "here" | "city" | "few" | "years" | "from">): string {
   if (m.few) return "too few to compare";
+  // The same three years as the maps and the lede, not every year since the data starts.
   let h = 0, c = 0;
-  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null) { h += x; c += y; } });
+  m.here.forEach((x, i) => { const y = m.city[i]; if (x != null && y != null && m.years[i]! >= m.from) { h += x; c += y; } });
   return vsCity(h, c) || "with no city rate to compare";
 }
 
@@ -449,7 +447,9 @@ export function MeasurePanel({
       headline={
         // What was asked first: how the place does on each measure against the city (QA-169). Whether
         // they turn up in the same tracts comes below, under its own heading.
-        !v.series
+        !v.focus && !v.loading
+          ? "Pick a place to line these up in: type a neighborhood above."
+          : !v.series
           ? `Lining up ${refs.length} measures in ${v.name}…`
           : v.series.length
             ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`

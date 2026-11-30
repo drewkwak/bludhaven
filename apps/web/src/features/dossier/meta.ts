@@ -8,7 +8,7 @@ import type { BuildingView, PlaceView } from "./types";
  * else a residential complex's (Stuyvesant Town).
  */
 export const lotName = (st: BuildingView["status"]) =>
-  st?.landmark?.landmark?.trim() || st?.named?.name?.trim() || undefined;
+  st?.landmark?.landmark?.trim() || st?.named?.name?.trim() || st?.complex?.name?.trim() || undefined;
 
 export function buildingTitle(v: BuildingView) {
   return prettyAddress(v.lot.a) ?? `Lot ${formatBbl(v.bbl)}`;

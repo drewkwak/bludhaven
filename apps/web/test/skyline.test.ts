@@ -27,7 +27,9 @@ test("columns are real counts (value × scale), busiest first, with no-value, ze
 
 test("each measure has its own form and question, and a dot stands for a round number of records", async () => {
   const { LENSES, perDot, MAX_DOTS } = await import("../src/features/guide/skylineData");
-  expect(new Set(LENSES.map((l) => l.form))).toEqual(new Set(["columns", "glow", "dots", "tiles"]));
+  expect(new Set(LENSES.map((l) => l.form))).toEqual(new Set(["columns", "dots", "tiles"]));
+  // Crime is dots, not a glow or heatmap, so a visitor sees where incidents cluster.
+  expect(LENSES.find((l) => l.id === "crime")!.form).toBe("dots");
   expect(LENSES.find((l) => l.id === "rent")!.money).toBe(true);
   for (const l of LENSES) expect(l.ask("10009")).toContain("10009");
   expect(perDot(900)).toBe(1);

@@ -18,9 +18,11 @@ export const color = stylex.defineVars({
   // Each pairs a text color (9:1 or more on panel) with a faint tint for its pill.
   worse: "#f2a29a",
   worseTint: "rgba(242,162,154,0.14)",
-  typical: "#e6d39a",
-  typicalTint: "rgba(230,211,154,0.12)",
-  better: "#9fd6a8",
-  betterTint: "rgba(159,214,168,0.13)",
+  // typical and better differ in hue and lightness for every eye: cream and pale green looked alike,
+  // most of all to red-green color-blind viewers (QA, street cleaning key, 2026-11-30).
+  typical: "#f4cc62",
+  typicalTint: "rgba(244,204,98,0.12)",
+  better: "#74d9d0",
+  betterTint: "rgba(116,217,208,0.13)",
   sun: "#f1d6a0", // direct sunlight in the building 3D view, nothing else
 });

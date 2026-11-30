@@ -195,7 +195,7 @@ function standing(c: Cube, i: number, scale: number, points: RentSeries["points"
 
 /** Yearly counts for a place from the event datasets that have its level, with the city total. */
 const PLACE_EVENTS: { ds: string; label?: string }[] = [
-  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "HPD complaints" }, { ds: "litigations", label: "Housing court cases" },
+  { ds: "hpd", label: "HPD violations" }, { ds: "hpdcomplaints", label: "Problems reported to HPD" }, { ds: "litigations", label: "Housing court cases" },
   { ds: "evictions", label: "Evictions" }, { ds: "dobviol", label: "DOB violations" }, { ds: "ecb", label: "ECB violations" },
   { ds: "dob", label: "Permits issued (DOB NOW)" }, { ds: "sales", label: "Sales" }, { ds: "311x", label: "311 requests" },
   { ds: "nypd", label: "Crime complaints" }, { ds: "collisions", label: "Crashes" },
@@ -397,7 +397,8 @@ async function lotInternet(bbl: string): Promise<BlockInternet | null> {
   const f = await immutable(path, () => json<{ as_of?: string | null; cb?: Record<string, Offer[]>; lots?: Record<string, string> }>(path));
   const cb = f?.lots?.[bbl];
   const offers = cb ? f?.cb?.[cb] : undefined;
-  return offers ? { as_of: f?.as_of ?? null, offers } : null;
+  // A key shorter than a block (block group or tract): the FCC lists no homes on the lot's own block.
+  return offers ? { as_of: f?.as_of ?? null, offers, ...(cb!.length < 15 ? { near: true } : {}) } : null;
 }
 
 /** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */

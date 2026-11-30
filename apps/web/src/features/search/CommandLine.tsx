@@ -9,6 +9,7 @@ import { measuresOf } from "../../lib/profileRef";
 import { PEOPLE_RE } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import type { Here } from "../../lib/handoff";
 import { aboutPage } from "../../lib/aboutPage";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -51,6 +52,7 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
   /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
   city?: true }
 
+const BORO_LABEL: Record<number, string> = { 1: "Manhattan", 2: "Bronx", 3: "Brooklyn", 4: "Queens", 5: "Staten Island" };
 const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The geocoder's candidates that are the typed address, one per borough, as suggestions: "341 8 Avenue, Manhattan". */
 const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): AddressHit[] => {
@@ -103,12 +105,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
-        else if (search.focus) nav({ focus: undefined }, { push: true });
+        // Measures side by side only mean something in a place: leaving the place leaves them too,
+        // rather than a half-drawn view over the whole city (QA-120).
+        else if (search.focus) nav({ focus: undefined, ...(search.query?.op === "relate" ? { query: undefined } : {}) }, { push: true });
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [nav, search.sel.length, search.focus]);
+  }, [nav, search.sel.length, search.focus, search.query?.op]);
 
   // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
   const [hits, setHits] = useState<AddressHit[]>([]);
@@ -205,17 +209,29 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const two = !looksLikeAddress(text) && places && !/[?]|^\s*(is|are|can|how|what|where|which|who|why|when|show|compare)\b/i.test(text)
       ? (await import("../../lib/corner")).cornerOf(text)?.filter((x) => x.trim().split(/\s+/).length <= 4) : undefined;
     if (two?.length === 2 && places && !two.every((x) => parseQuestion(x, places).place) && !parseQuestion(text, places).patch.layers) {
-      const c = await import("../../lib/corner").then((m) => m.cornerTyped(boot, text), () => undefined);
-      if (c && "which" in c) return setNote(`${c.label} is in ${boroughList(c.which)}. Add the borough, like "${c.label}, ${c.which[0]}".`);
-      if (c) {
-        const id = (await import("../../lib/namedPlaces")).nearestTract([c.spot.lon, c.spot.lat], places);
-        const t = id ? places.tract[id] : undefined;
-        if (id && t) {
-          trackQuestion("parse", text, `tract:${id}`);
-          setNote(null);
-          return onPlace({ kind: "tract", id, name: `${t[0]}, ${t[2]} (around ${c.spot.label})`, center: [c.spot.lon, c.spot.lat] }, { q: text });
-        }
+      const m = await import("../../lib/corner").catch(() => undefined);
+      const c = m ? await m.cornerTyped(boot, text).catch(() => undefined) : undefined;
+      const { nearestTract } = await import("../../lib/namedPlaces");
+      // The corner as a pin on the map, in the tract around it (QA-260's partial: centered on the corner).
+      const at = (label: string, lon: number, lat: number) => {
+        const id = nearestTract([lon, lat], places);
+        return { kind: "address" as const, id: id ?? "", name: label, center: [lon, lat] as [number, number] };
+      };
+      if (c && "which" in c) {
+        // The same corner in two boroughs: pick one, as for an address in two boroughs (89 E 42nd St).
+        setHits(c.which.map((w, i) => ({ id: -1 - i, label: `${c.label}, ${w.boro}`, lon: w.lon, lat: w.lat, tract: null, nta: null, place: at(`${c.label}, ${w.boro}`, w.lon, w.lat) })));
+        setActive(-1);
+        return setNote(`${c.label} is in ${boroughList(c.which.map((w) => w.boro))}. Which one?`);
       }
+      if (c) {
+        const p = at(`${c.spot.label}, ${BORO_LABEL[c.spot.boro] ?? ""}`.replace(/, $/, ""), c.spot.lon, c.spot.lat);
+        trackQuestion("parse", text, p.id ? `tract:${p.id}` : undefined);
+        setNote(null);
+        return onPlace(p, { q: text });
+      }
+      // Shaped like two streets but not a corner the city lists: say so, never send it to Ask,
+      // whose daily limit would greet a first search (QA round 68c).
+      if (m?.streetShaped(two)) return setNote(`We couldn't find the corner of ${two[0]!.trim()} and ${two[1]!.trim()}. Check both street names, or add the borough.`);
     }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
@@ -248,7 +264,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (zip) {
       // A ZIP for one building or for post office boxes (10118 is the Empire State Building's) has no area of its own.
       if (places?.zip && !places.zip[zip] && boroughOfZip(zip))
-        return setNote(`${zip} is a New York City ZIP for a single building or for post office boxes, so it has no area to show. Type the street address instead.`);
+        return setNote(`${zip} is a single-building or PO box ZIP. Type the street address.`);
       if (places?.zip && !places.zip[zip]) return setNote(`${zip} isn't a New York City ZIP code.`);
       trackQuestion("parse", text, `zip:${zip}`);
       setNote(null);
@@ -296,7 +312,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           .then((r) => (r.ok ? (r.json() as Promise<{ data?: AddressHit[] }>) : { data: [] }))
           .then((j) => j.data ?? [], () => [] as AddressHit[]);
         if (near.length) { setHits(near); setActive(-1); return setNote(`We couldn't find ${typed} exactly. Did you mean one of these?`); }
-        return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+        return setNote(`No match for ${typed}. Check the number and street, or add the borough.`);
       }
       if (asked) setNote(null);
       else if (own || found.length > 1) {
@@ -397,7 +413,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       input.current?.blur();
       nav({ query: relateQuery(stacked.refs), focus: stacked.focus, sel: [], q: text, rank: undefined }, { push: true });
       // Never dropped without a word: past the cap, say which ones aren't on.
-      if (stacked.dropped) setNote(`Four at once is the most, so ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on. Take one off with its ×, then search again.`);
+      if (stacked.dropped) setNote(`Four at most: ${listOf(stacked.dropped.map(refName))} ${stacked.dropped.length === 1 ? "isn't" : "aren't"} on.`);
       return;
     }
     const steps = nextSteps(p, search.steps, /\b(rent|rents|price|prices|cost|change|rose)\b/i.test(text));
@@ -448,8 +464,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     else nav({ ...p.patch, q: text }, { push: true, fresh: true });
     // "Rats in JFK" with no place found: the whole city, said plainly, never a silent fallback.
     const lost = at ? undefined : unknownPlace(text, p);
-    if (lost && !several) setNote(`We don't know "${lost}" as a place, so this is the whole city. Try a neighborhood, a ZIP code or an address.`);
-    if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
+    if (lost && !several) setNote(`Unknown place "${lost}". Showing the whole city.`);
+    if (several) setNote(`Showing ${refName(several[0]!)} only. For several, name one place: "${several.map(refName).join(", ")} in Astoria".`);
   };
 
   // A "try one" example elsewhere on the page (features/brief) runs here, as if typed.
@@ -498,8 +514,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
-        <i aria-hidden="true" {...stylex.props(s.mark)} />
-        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
+        <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}><Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
@@ -546,7 +561,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped}
-            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }} /></Suspense> : null}
+            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }}
+            named={(t) => (places && boot.root.datasets.placenames && !looksLikeAddress(t)
+              ? import("../../lib/buildingByName").then((m) => m.namesBuilding(t, boot, places), () => false) : Promise.resolve(false))} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
@@ -621,10 +638,9 @@ const s = stylex.create({
     paddingTop: { default: 0, [media.phone]: "env(safe-area-inset-top, 0px)" },
   },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit", lineHeight: "inherit" },
   srOnly: { position: "absolute", width: "1px", height: "1px", margin: "-1px", padding: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", borderWidth: 0 },
-  name: { fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
+  name: { display: "flex", alignItems: "center", fontWeight: t.w600, fontSize: "15px", letterSpacing: "-0.01em", color: color.fg, textDecoration: "none" },
   lyr: { marginLeft: "auto", display: { default: "inline-block", [media.phone]: "none" } },
   q: { display: "flex", flexDirection: "column", justifyContent: "center", paddingInline: { default: "18px", [media.phone]: "16px" }, paddingBottom: { default: 0, [media.phone]: "4px" },
     minWidth: 0, gridColumn: { default: "auto", [media.phone]: "1 / -1" } },

@@ -165,6 +165,8 @@ test("Explore the data opens the full workspace", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("button", { name: "Explore the data" }).click();
   await expect(page).toHaveURL(/explore=1/);
+  // A first-timer starts on rent in dollars, not its change after inflation with margins of error.
+  await expect(page).toHaveURL(/lens=amount/);
   await expect(commandLine(page)).toBeVisible();
   await expect(page.getByRole("region", { name: "New here" })).toContainText("Every public record about a New York City place");
 });
@@ -199,9 +201,10 @@ test.describe("on a phone", () => {
     expect(height).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole("search").getByText("⌘K")).toBeHidden();
   });
-  test("the map key folds under 'What is this number?', so the answer comes up sooner", async ({ page }) => {
+  test("the map key starts short and folds under 'What is this number?', so the answer comes up sooner", async ({ page }) => {
     await open(page, "/?layers=rent,boro&lens=amount&simple=1&q=rent");
     const legend = page.getByRole("region", { name: "Legend and timeline" });
+    await legend.getByRole("button", { name: "Key details" }).click();
     const about = legend.getByRole("button", { name: "What is this number?" });
     await expect(about).toBeVisible({ timeout: 30_000 });
     await expect(legend.getByLabel("Also on the map")).toBeHidden();
