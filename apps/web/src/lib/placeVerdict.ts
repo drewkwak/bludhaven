@@ -112,6 +112,8 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
  * audit, Nov 30). The topic key is "m:" and the measure ("m:311x.heat-hot-water").
  */
 export const MEASURE_TOPIC = "m:";
+/** Sets that count use (riders, trips), not problems: never called common or uncommon. */
+const USE_COUNTS = new Set(["subway", "citibike"]);
 export const commonAsked = (q: string) =>
   /\b(is (this|that|it) (common|normal|usual|typical|unusual|bad)|how (common|normal|bad|often)|(common|normal|usual|typical) (in|for|around|here|there)|a (big |real )?problem|a lot of|lots of|so many|everywhere)\b/i.test(q);
 export function measureTopic(key: string, label?: string): PlaceTopic {
@@ -315,8 +317,9 @@ export function placeVerdictOf(query: Query): { topic: string; ids: string[]; bo
       ? Object.values(PLACE_TOPICS).find((x) => x.measures[0]!.dataset === m.dataset && x.measures[0]!.cat === m.cat)
       : undefined;
   if (t && boro) return { topic: t.key, ids: [], borough: boro };
-  // Any other one measure, per resident against the city: "is this common" about it.
-  if (!t && m && "dataset" in m && query.measures.length === 1 && query.norm.kind === "per" && query.norm.denominator === "residents" && ids.length && ids.length === query.entities.length - 1)
+  // Any other one measure, per resident against the city: "is this common" about it. Counts of use
+  // (riders, trips) aren't problems, and a place with no station inside reads as zero (QA-263).
+  if (!t && m && "dataset" in m && !USE_COUNTS.has(m.dataset) && query.measures.length === 1 && query.norm.kind === "per" && query.norm.denominator === "residents" && ids.length && ids.length === query.entities.length - 1)
     return { topic: `${MEASURE_TOPIC}${m.dataset}${m.cat ? `.${m.cat}` : ""}`, ids };
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
 }

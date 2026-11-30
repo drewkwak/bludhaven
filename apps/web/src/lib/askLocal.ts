@@ -24,6 +24,7 @@ import { crimeKindsAsked, violenceAsked } from "./crime";
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
+import { fromHere, SUBWAY_MAP_HREF, subwayMapHref, tripOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -575,6 +576,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["buildings"], topLotsQuery],
   [["buildings"], ownHomeProblem],
   [["asp"], parkingQuestion],
+  [["subwayfacts"], tripOf],
   [["acs"], commonAsked],
   [["buildings"], (q) => (blockWorkQuestion(q) || plannedQuestion(q)) && !!trailingPlace(q)],
   [["bikelanes", "collisions"], bikeLaneQuery],
@@ -702,6 +704,22 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
   return r;
 }
 
+/**
+ * Where a trip question goes (QA-263): the building it starts from, on its Subway panel (nearest
+ * station, lines, next trains); a place that isn't one building, on the subway map there; else the
+ * subway map. The question's words stay with the building page.
+ */
+async function tripHref(trip: Trip, c: { boot: Boot; building?: string; buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal }): Promise<string> {
+  const here = fromHere(trip.from) ? c.building : undefined;
+  const bbl =
+    here ??
+    (addressAt(trip.from) ? await bblOfAddress(c.boot, trip.from, c.signal).catch(() => undefined) : await bblOfName(trip.from, c.boot).catch(() => undefined));
+  if (bbl && "/b/$bbl" in c.routes) return subwayHref(bbl, here ? (c.buildingName ? namesParam([c.buildingName]) : undefined) : namesParam([trip.from]));
+  const { findSpot } = await import("../features/park/load");
+  const f = await findSpot(c.boot, trip.from).catch(() => undefined);
+  return f && "spot" in f ? subwayMapHref(f.spot.lon, f.spot.lat) : SUBWAY_MAP_HREF;
+}
+
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
 async function neighborhoodOfName(name: string, c: LocalCtx): Promise<{ hood: string; extra: string } | undefined> {
   const index = await loadNames(c.boot);
@@ -777,6 +795,8 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking tomorrow": the street cleaning
   // map (ADR 0033), at the place asked about (or the building on screen) when there is one.
   if (c.boot.root.datasets.asp && parkingQuestion(q)) return { kind: "href", href: await parkHref(c.boot, q, c.buildingName) };
+  const trip = c.boot.root.datasets.subwayfacts ? tripOf(q) : undefined;
+  if (trip) return { kind: "href", href: await tripHref(trip, c) };
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).
   if (addressesIn(q).length >= 2) return lotRoute(q, c);
