@@ -3,7 +3,7 @@
 // past a threshold (trains in the open next door, no elevator, a line's delays in the worst third,
 // no late-night trains, one of the busiest or quietest stations).
 import { count } from "@bludhaven/schema/format";
-import { hourName, NIGHT_WAIT_LONG, routeLabel, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
+import { hourName, NIGHT_WAIT_LONG, routeLabel, STEP_FREE_EXTRA_MIN, theLines, walkMinutes, type SubwayFacts } from "../../lib/subway";
 import type { Headline } from "./headlines";
 
 const MON = [
@@ -26,8 +26,7 @@ const mins = (m: number) => `${walkMinutes(m)}-minute walk`;
 const lines = (r: string) => theLines(r.split(" ").filter(Boolean));
 /** A stairs-only station is news only when the nearest step-free one is this far a walk... */
 export const STEP_FREE_FAR_MIN = 8;
-/** ...and this much farther than the stairs-only one. */
-export const STEP_FREE_EXTRA_MIN = 5;
+export { STEP_FREE_EXTRA_MIN };
 /** An elevator working less than this share of the year (out over five weeks) is news. */
 export const ELEVATOR_OUT = 0.9;
 const fmt1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
