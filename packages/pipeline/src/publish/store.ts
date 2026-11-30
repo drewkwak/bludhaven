@@ -44,13 +44,36 @@ export class LocalStore implements Store {
   }
 }
 
+/** R2's "reduce your concurrent request rate" (two publishes writing the root at once), 5xx, or a dropped connection. */
+export function transient(e: unknown): boolean {
+  const o = e as { code?: string; name?: string; message?: string };
+  const text = `${o?.code ?? ""} ${o?.name ?? ""} ${o?.message ?? String(e)}`;
+  return /ServiceUnavailable|SlowDown|InternalError|ECONNRESET|socket connection was closed|\b50[0-4]\b|concurrent request rate/i.test(text);
+}
+
+/**
+ * Runs fn, trying again on a transient error with growing waits. broadband's publish failed on
+ * Nov 30 (run 46500777502) when a refresh was writing the same root manifest.
+ */
+export async function retryTransient<T>(fn: () => Promise<T>, what: string, waits = [1000, 3000, 9000, 20000], sleep = Bun.sleep): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= waits.length || !transient(e)) throw e;
+      console.error(`${what}: ${e instanceof Error ? e.message : String(e)}; trying again`);
+      await sleep(waits[i]!);
+    }
+  }
+}
+
 export class R2Store implements Store {
   private s3: S3Client;
   constructor(o: { endpoint: string; accessKeyId: string; secretAccessKey: string; bucket: string }) {
     this.s3 = new S3Client(o);
   }
   async put(key: string, body: Uint8Array | string, contentType?: string) {
-    await this.s3.write(key, body, contentType ? { type: contentType } : {});
+    await retryTransient(() => this.s3.write(key, body, contentType ? { type: contentType } : {}), key);
   }
   async get(key: string) {
     const f = this.s3.file(key);

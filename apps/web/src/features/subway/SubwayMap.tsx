@@ -36,7 +36,7 @@ export function SubwayMap({
       <Docked>
       <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
         <div {...stylex.props(k.head, k.wide)}>
-          <span {...stylex.props(k.title)}>Subway</span>
+          <span {...stylex.props(k.title)}>Subway</span>{" "}
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
         </div>
         <p {...stylex.props(k.note)}>
@@ -46,8 +46,8 @@ export function SubwayMap({
               ? "Drawing the lines…"
               : (
                   <>
-                    <span {...stylex.props(k.wide)}>Tap a white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
-                    <span {...stylex.props(k.narrow)}>Tap a white dot for next trains</span>
+                    <span {...stylex.props(k.wide)}>Tap a solid white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
+                    <span {...stylex.props(k.narrow)}>Tap a solid dot for next trains</span>
                   </>
                 )}
         </p>

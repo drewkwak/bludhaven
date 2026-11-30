@@ -440,6 +440,8 @@ export function MeasurePanel({
   };
   const idx = (m: MeasureSeries) => v.series!.find((x) => x.m === m)!.i;
   const linkN = pairs.filter((p) => p.kind === "link").length;
+  // "No pair clearly…" over a pair tagged "Maybe" read as a contradiction.
+  const maybeN = pairs.filter((p) => p.kind === "maybe").length;
   return (
     <Answer
       label={`Measures in ${v.name}`}
@@ -455,7 +457,7 @@ export function MeasurePanel({
             ? `${v.name} against the city: ${v.series.map((x) => `${lowerFirst(x.m.def.label)} ${againstCity(x.m)}`).join("; ")}`
             : v.name
       }
-      lede={`Per 1,000 homes or residents over the last three full years.${pairs.length ? ` ${pairs.length === 1 ? pairs[0]!.tag : linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : "No pair clearly turns up in the same tracts"}; showing up together is not one causing the other.` : ""}`}
+      lede={`Per 1,000 homes or residents over the last three full years.${pairs.length ? ` ${pairs.length === 1 ? pairs[0]!.tag : linkN ? `${linkN} of ${pairs.length} pairs often turn up in the same tracts` : maybeN ? `${maybeN} of ${pairs.length} pairs maybe turn up in the same tracts, none clearly` : "No pair clearly turns up in the same tracts"}; showing up together is not one causing the other.` : ""}`}
       note={
         v.missing.length
           ? `${v.missing.map((m) => defOf(m, pick).label).join(" and ")} ${v.missing.length === 1 ? "isn't" : "aren't"} counted by census tract, so ${v.missing.length === 1 ? "it is" : "they are"} left out.`
