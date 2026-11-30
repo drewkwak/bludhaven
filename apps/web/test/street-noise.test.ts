@@ -37,3 +37,8 @@ test("after an answer about Bushwick, 'my street' at night is Bushwick's (QA-127
   const city = { search: { sel: [], focus: undefined, query: { ...query, entities: [{ kind: "city" as const, id: "nyc" }] } } };
   expect(contextNeed("is my street noisy at night", city)).toBe("place");
 });
+
+test("a place in parts on screen ('nta:BK0401+BK0402') is read whole", () => {
+  expect(placesHere({ sel: ["nta:BK0401+BK0402"], focus: undefined }).map((e) => e.id)).toEqual(["BK0401", "BK0402"]);
+  expect(placesHere({ sel: [], focus: "nta:BK0401+BK0402" }).length).toBe(2);
+});

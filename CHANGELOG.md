@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 20:47 — Fixes from the staging check of the new Ask answers
+
+- "Near the L train" counts a neighborhood when any part of it is near a station, so Bushwick, Ridgewood and Canarsie are no longer missed (QA-133).
+- A last sale far below what the homes on the lot could sell for (under $20,000 a home on a lot with 20 or more) is labeled as a part of the lot or a transfer and isn't given as the building's price (QA-132).
+- "My street at night" after an answer about a place split in parts (Bushwick's West and East) reads that place.
+
 ## 2026-11-29 20:41 — "Highest … here" on one tract ranks its neighborhood
 
 A ranking asked with one tract on screen ("highest noise complaints here") now ranks the tracts of that tract's neighborhood and names the neighborhood. It used to rank the whole city under a headline that said "in Tract 23".
