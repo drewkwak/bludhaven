@@ -188,7 +188,8 @@ export function aspVerdict(rules: readonly AspRule[], now: NyTime, extra: Record
     }
   }
   const first = upcoming[0];
-  if (first && first.day === now.day && first.start <= now.min) return { kind: "move", until: first, next: upcoming[1] };
+  if (first && first.day === now.day && first.start <= now.min)
+    return { kind: "move", until: first, next: upcoming[1] };
   return { kind: "ok", next: first };
 }
 
@@ -231,7 +232,9 @@ export function daysText(days: number): string {
     if (last && order.indexOf(last.at(-1)!) === order.indexOf(d) - 1) last.push(d);
     else runs.push([d]);
   }
-  const parts = runs.flatMap((r) => (r.length >= 3 ? [`${SHORT_DAYS[r[0]!]}–${SHORT_DAYS[r.at(-1)!]}`] : r.map((d) => SHORT_DAYS[d]!)));
+  const parts = runs.flatMap((r) =>
+    r.length >= 3 ? [`${SHORT_DAYS[r[0]!]}–${SHORT_DAYS[r.at(-1)!]}`] : r.map((d) => SHORT_DAYS[d]!),
+  );
   return parts.length > 2 ? `${parts.slice(0, -1).join(", ")} & ${parts.at(-1)}` : parts.join(" & ");
 }
 
@@ -299,7 +302,19 @@ export interface Block {
   m: number;
 }
 
-const SHORT: Record<string, string> = { Street: "St", Avenue: "Ave", Road: "Rd", Place: "Pl", Boulevard: "Blvd", Parkway: "Pkwy", Drive: "Dr", East: "E", West: "W", North: "N", South: "S" };
+const SHORT: Record<string, string> = {
+  Street: "St",
+  Avenue: "Ave",
+  Road: "Rd",
+  Place: "Pl",
+  Boulevard: "Blvd",
+  Parkway: "Pkwy",
+  Drive: "Dr",
+  East: "E",
+  West: "W",
+  North: "N",
+  South: "S",
+};
 /** "WEST 186 STREET" → "W 186th St"; "5 AVENUE" → "5th Ave"; "SAINT NICHOLAS AVENUE" → "Saint Nicholas Ave". */
 export function streetName(s: string): string {
   const words = s
@@ -310,7 +325,8 @@ export function streetName(s: string): string {
   // "East" is short only before a name ("E 17th St"), never as the name ("East Drive" stays).
   return words.map((w, i) => (SHORT[w] && (i > 0 || words.length > 2) ? SHORT[w] : w)).join(" ");
 }
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+const ordinal = (n: number) =>
+  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
 /**
  * The blocks with cleaning signs within `r` metres of a point, nearest first. Both sides of a street

@@ -70,7 +70,11 @@ export function parseBroom(text: string): AspRule[] | null {
   }
   if (start >= end || end - start > 12 * 60) return null;
   // Days: words around the times, with words DOT split by a typo ("THU RSDAY") joined back.
-  const words = t.replace(RANGE, " ").replace(/[^A-Z]+/g, " ").trim().split(" ");
+  const words = t
+    .replace(RANGE, " ")
+    .replace(/[^A-Z]+/g, " ")
+    .trim()
+    .split(" ");
   let days = 0;
   let except = false;
   for (let i = 0; i < words.length; i++) {
@@ -108,8 +112,7 @@ export function stateplaneToLonLat(x: number, y: number): [number, number] {
   const ft = 1200 / 3937;
   const [x0, y0] = [300000, 0];
   const m = (p: number) => Math.cos(p) / Math.sqrt(1 - e * e * Math.sin(p) ** 2);
-  const tt = (p: number) =>
-    Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
+  const tt = (p: number) => Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
   const n = (Math.log(m(p1)) - Math.log(m(p2))) / (Math.log(tt(p1)) - Math.log(tt(p2)));
   const F = m(p1) / (n * tt(p1) ** n);
   const r0 = a * F * tt(p0) ** n;
@@ -156,7 +159,9 @@ export function sidesOf(rows: readonly SignRow[]) {
       unread.set(r.sign_description, (unread.get(r.sign_description) ?? 0) + 1);
       continue;
     }
-    const face = [r.borough, street(r.on_street), street(r.from_street), street(r.to_street), r.side_of_street].join("|");
+    const face = [r.borough, street(r.on_street), street(r.from_street), street(r.to_street), r.side_of_street].join(
+      "|",
+    );
     faces.add(face);
     const k = `${face}|${JSON.stringify(rules)}`;
     const g = groups.get(k) ?? { head: r, rules, signs: [] };
@@ -209,8 +214,7 @@ export function* csvRows(text: string): Generator<Record<string, string>> {
       else if (c === ",") {
         out.push(cur);
         cur = "";
-      }
-      else cur += c;
+      } else cur += c;
     }
     out.push(cur);
     return out;
@@ -309,5 +313,7 @@ export async function buildAsp(opts: { accept?: boolean; csv?: string } = {}) {
         : `Street cleaning rules for ${faces.toLocaleString("en-US")} block sides`,
     },
   });
-  log(`asp: ${signs.toLocaleString()} signs on ${faces.toLocaleString()} sides in ${tiles.size} tiles; ${JSON.stringify(headline)}; ${v}`);
+  log(
+    `asp: ${signs.toLocaleString()} signs on ${faces.toLocaleString()} sides in ${tiles.size} tiles; ${JSON.stringify(headline)}; ${v}`,
+  );
 }

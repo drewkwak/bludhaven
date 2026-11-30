@@ -69,7 +69,8 @@ export function ParkPage({ near, search }: { near: AspNear | null; search: ParkS
       for (const c of b.curbs) if (c.stretches.some((x) => x.order === search.o)) return { b, c };
     return undefined;
   }, [near, search.o]);
-  const pick = (o?: string) => void go({ search: (s: ParkSearch) => ({ ...s, ...(o ? { o } : { o: undefined }) }), resetScroll: false });
+  const pick = (o?: string) =>
+    void go({ search: (s: ParkSearch) => ({ ...s, ...(o ? { o } : { o: undefined }) }), resetScroll: false });
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
@@ -87,8 +88,8 @@ export function ParkPage({ near, search }: { near: AspNear | null; search: ParkS
         ) : null}
         {near && !near.blocks.length ? (
           <p {...stylex.props(s.note)}>
-            No street cleaning signs within a block of here. Staten Island and most of Midtown have almost none; if
-            you see a sign with a broom on it, its times are the rule.
+            No street cleaning signs within a block of here. Staten Island and most of Midtown have almost none; if you
+            see a sign with a broom on it, its times are the rule.
           </p>
         ) : null}
         {picked ? (
@@ -112,7 +113,8 @@ function Finder({ search }: { search: ParkSearch }) {
   const to = (lon: number, lat: number, q: string) =>
     void go({ search: { at: `${lon.toFixed(5)},${lat.toFixed(5)}`, q } });
   const locate = () => {
-    if (!("geolocation" in navigator)) return setNote("This browser can't share its location. Type the address instead.");
+    if (!("geolocation" in navigator))
+      return setNote("This browser can't share its location. Type the address instead.");
     setBusy(true);
     setNote("Finding you…");
     navigator.geolocation.getCurrentPosition(
@@ -131,7 +133,11 @@ function Finder({ search }: { search: ParkSearch }) {
   const lookUp = async (q: string) => {
     setBusy(true);
     setNote(null);
-    const c = (await geocodeAll(q.match(/\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i) ? q : `${q}, New York`))[0];
+    const c = (
+      await geocodeAll(
+        q.match(/\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i) ? q : `${q}, New York`,
+      )
+    )[0];
     setBusy(false);
     if (!c) return setNote("That address wasn't found. Try a house number and street, like 350 5th Ave.");
     to(c.place.center[0], c.place.center[1], q);
@@ -169,7 +175,11 @@ function Finder({ search }: { search: ParkSearch }) {
           </button>
         </div>
       </form>
-      {note ? <p {...stylex.props(s.note)} role="status">{note}</p> : null}
+      {note ? (
+        <p {...stylex.props(s.note)} role="status">
+          {note}
+        </p>
+      ) : null}
       {search.at && !note ? (
         <p {...stylex.props(s.where)}>
           {search.q === "loc" ? "Near your location" : search.q ? `Near ${search.q}` : "Near the point on the link"}
@@ -180,7 +190,17 @@ function Finder({ search }: { search: ParkSearch }) {
 }
 
 /** The blocks near the point, each with its two sides as buttons. */
-function Picker({ blocks, now, at, onPick }: { blocks: Block[]; now: NyTime | null; at?: [number, number]; onPick: (o: string) => void }) {
+function Picker({
+  blocks,
+  now,
+  at,
+  onPick,
+}: {
+  blocks: Block[];
+  now: NyTime | null;
+  at?: [number, number];
+  onPick: (o: string) => void;
+}) {
   return (
     <section aria-label="Pick your side of the street" {...stylex.props(s.picker)}>
       <h2 {...stylex.props(s.h2)}>Which side of the street is your car on?</h2>
@@ -206,7 +226,12 @@ function Picker({ blocks, now, at, onPick }: { blocks: Block[]; now: NyTime | nu
                 );
               const v = now ? aspVerdict(curbRules(c), now) : null;
               return (
-                <button key={side} type="button" onClick={() => onPick(c.stretches[0]!.order)} {...stylex.props(s.side)}>
+                <button
+                  key={side}
+                  type="button"
+                  onClick={() => onPick(c.stretches[0]!.order)}
+                  {...stylex.props(s.side)}
+                >
                   <span {...stylex.props(s.sideName)}>{cap(sideWord(side))}</span>
                   <span {...stylex.props(s.sideRule)}>{c.stretches.map((x) => rulesText(x.rules)).join(" · ")}</span>
                   {v && now ? <span {...stylex.props(s.sideNow, toneSx(toneOf(v, now)))}>{short(v, now)}</span> : null}
@@ -312,7 +337,12 @@ function Sketch({ b, at }: { b: Block; at?: [number, number] }) {
       ) : null}
       <g transform={`translate(${W - 18} 20)`}>
         <line x1={0} y1={0} x2={north[0] * 12} y2={north[1] * 12} {...stylex.props(s.curbLine)} />
-        <text x={north[0] * 12} y={north[1] * 12 + (north[1] < 0 ? -2 : 10)} textAnchor="middle" {...stylex.props(s.northLabel)}>
+        <text
+          x={north[0] * 12}
+          y={north[1] * 12 + (north[1] < 0 ? -2 : 10)}
+          textAnchor="middle"
+          {...stylex.props(s.northLabel)}
+        >
           N
         </text>
       </g>
@@ -349,7 +379,9 @@ function Answer({ b, c, now, at, onBack }: { b: Block; c: Curb; now: NyTime | nu
           </p>
           {v.kind === "ok" && v.next ? <p {...stylex.props(s.sub)}>{until(v.next, now)}</p> : null}
           {v.kind === "move" && v.next ? (
-            <p {...stylex.props(s.sub)}>After that, the next cleaning is {dayWord(v.next.day, now.day)} {span(v.next.start, v.next.end)}.</p>
+            <p {...stylex.props(s.sub)}>
+              After that, the next cleaning is {dayWord(v.next.day, now.day)} {span(v.next.start, v.next.end)}.
+            </p>
           ) : null}
         </div>
       )}
@@ -360,16 +392,19 @@ function Answer({ b, c, now, at, onBack }: { b: Block; c: Curb; now: NyTime | nu
         </dl>
       ) : null}
       <p {...stylex.props(s.rule)}>
-        Signs on this side: <strong {...stylex.props(s.strong)}>{c.stretches.map((x) => rulesText(x.rules)).join("; ")}</strong>
+        Signs on this side:{" "}
+        <strong {...stylex.props(s.strong)}>{c.stretches.map((x) => rulesText(x.rules)).join("; ")}</strong>
       </p>
       {c.stretches.length > 1 ? (
         <p {...stylex.props(s.note)}>
-          Parts of this side have different signs, so the times above count all of them. The sign nearest your car
-          says which part you're on.
+          Parts of this side have different signs, so the times above count all of them. The sign nearest your car says
+          which part you're on.
         </p>
       ) : null}
       <div {...stylex.props(s.actions)}>
-        {v?.kind === "ok" && v.next ? <Remind w={v.next} where={`${streetName(b.on)}, ${sideWord(c.side)}`} at={at} /> : null}
+        {v?.kind === "ok" && v.next ? (
+          <Remind w={v.next} where={`${streetName(b.on)}, ${sideWord(c.side)}`} at={at} />
+        ) : null}
         <button type="button" onClick={onBack} {...stylex.props(s.secondary)}>
           Other side or block
         </button>
@@ -408,7 +443,8 @@ function Day({ label, day, rules, now }: { label: string; day: string; rules: As
   const past = day > ASP_CALENDAR_END;
   let text: string;
   let sx: stylex.StyleXStyles = s.good;
-  if (!ws.length) text = hol ? `No cleaning on this side (and suspended citywide: ${hol[0]})` : "No cleaning on this side";
+  if (!ws.length)
+    text = hol ? `No cleaning on this side (and suspended citywide: ${hol[0]})` : "No cleaning on this side";
   else if (ws[0]!.off) {
     text = `Suspended for ${ws[0]!.off}: no ${ws.map((w) => span(w.start, w.end)).join(" or ")} cleaning`;
   } else {
@@ -454,7 +490,11 @@ function Remind({ w, where, at }: { w: AspWindow; where: string; at?: string }) 
     ].join("\r\n");
   }, [w, where, at]);
   return (
-    <a href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download="move-the-car.ics" {...stylex.props(s.primary, s.link)}>
+    <a
+      href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}
+      download="move-the-car.ics"
+      {...stylex.props(s.primary, s.link)}
+    >
       Remind me an hour before
     </a>
   );
@@ -464,8 +504,11 @@ function Fine({ asOf }: { asOf: string | null }) {
   return (
     <p {...stylex.props(s.fine)}>
       Rules are read from the street cleaning signs in the city's sign records
-      {asOf ? `, updated ${new Date(`${asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""}
-      . Holidays come from DOT's suspension calendar. Snow emergencies and other last-minute suspensions aren't shown: check{" "}
+      {asOf
+        ? `, updated ${new Date(`${asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`
+        : ""}
+      . Holidays come from DOT's suspension calendar. Snow emergencies and other last-minute suspensions aren't shown:
+      check{" "}
       <a href={DOT_ASP} rel="noopener" target="_blank" {...stylex.props(s.a)}>
         DOT's page
       </a>{" "}
@@ -488,7 +531,15 @@ const s = stylex.create({
     backgroundColor: color.panel,
     zIndex: 1,
   },
-  brand: { display: "flex", alignItems: "center", gap: space.s2, fontWeight: t.w600, fontSize: t.md, color: color.fg, textDecoration: "none" },
+  brand: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    fontWeight: t.w600,
+    fontSize: t.md,
+    color: color.fg,
+    textDecoration: "none",
+  },
   mark: { width: space.s3, height: space.s3, backgroundColor: color.fg, display: "block" },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "560px", marginInline: "auto", paddingInline: space.s4, paddingBlock: `${space.s6} ${space.s8}` },
@@ -573,7 +624,12 @@ const s = stylex.create({
   bad: { color: color.worse },
   fg3: { color: color.fg3 },
   days: { margin: 0, display: "flex", flexDirection: "column", borderTop: `${layout.hairline} solid ${color.rule}` },
-  day: { display: "flex", gap: space.s3, paddingBlock: space.s3, borderBottom: `${layout.hairline} solid ${color.rule}` },
+  day: {
+    display: "flex",
+    gap: space.s3,
+    paddingBlock: space.s3,
+    borderBottom: `${layout.hairline} solid ${color.rule}`,
+  },
   dayLabel: { width: "5.5rem", flexShrink: 0, color: color.fg3, fontSize: t.md },
   dayText: { margin: 0, fontSize: t.md, fontWeight: t.w500 },
   rule: { margin: 0, fontSize: t.md, color: color.fg2 },
@@ -585,7 +641,13 @@ const s = stylex.create({
   curbLine: { fill: "none", stroke: color.rule2, strokeWidth: 2 },
   signDot: { fill: color.fg2 },
   sideLetter: { fill: color.fg, fontSize: t.xs, fontWeight: t.w600, fontFamily: t.family },
-  streetLabel: { fill: color.fg3, fontSize: t.xs, fontFamily: t.family, letterSpacing: t.trackBorough, textTransform: "uppercase" },
+  streetLabel: {
+    fill: color.fg3,
+    fontSize: t.xs,
+    fontFamily: t.family,
+    letterSpacing: t.trackBorough,
+    textTransform: "uppercase",
+  },
   northLabel: { fill: color.fg3, fontSize: t.xs, fontFamily: t.family },
   youRing: { fill: "none", stroke: color.ice, strokeWidth: 2 },
   youDot: { fill: color.ice },

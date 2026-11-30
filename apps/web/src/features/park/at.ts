@@ -18,4 +18,3 @@ export interface ParkSearch {
   /** What the point is: the address typed, or "loc" for the phone's location. */
   q?: string;
 }
-

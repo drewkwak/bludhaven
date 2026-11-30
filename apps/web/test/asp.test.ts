@@ -39,9 +39,18 @@ describe("verdict", () => {
     const v = aspVerdict(rules, { day: "2026-11-30", dow: 1, min: 525 }, { "2026-11-30": "Snow" });
     expect(v.kind === "ok" && v.next?.day).toBe("2026-12-03");
   });
-  test("no rules: ok with nothing next", () => expect(aspVerdict([], { day: "2026-11-30", dow: 1, min: 0 })).toEqual({ kind: "ok" }));
+  test("no rules: ok with nothing next", () =>
+    expect(aspVerdict([], { day: "2026-11-30", dow: 1, min: 0 })).toEqual({ kind: "ok" }));
   test("overlapping rules merge", () => {
-    expect(windowsOn([[MON, 480, 540], [MON, 510, 600]], "2026-11-30").map((w) => [w.start, w.end])).toEqual([[480, 600]]);
+    expect(
+      windowsOn(
+        [
+          [MON, 480, 540],
+          [MON, 510, 600],
+        ],
+        "2026-11-30",
+      ).map((w) => [w.start, w.end]),
+    ).toEqual([[480, 600]]);
   });
 });
 
@@ -83,7 +92,13 @@ test("street names", async () => {
 
 test("parking questions", async () => {
   const { parkingQuestion } = await import("../src/lib/askLocal");
-  for (const q of ["is my car ok on 1st ave", "alternate side parking tomorrow", "street cleaning 350 5th ave", "when do I move my car", "ASP suspended today?"])
+  for (const q of [
+    "is my car ok on 1st ave",
+    "alternate side parking tomorrow",
+    "street cleaning 350 5th ave",
+    "when do I move my car",
+    "ASP suspended today?",
+  ])
     expect(parkingQuestion(q)).toBe(true);
   for (const q of ["parking garages near me", "rent in astoria", "aspirin"]) expect(parkingQuestion(q)).toBe(false);
 });

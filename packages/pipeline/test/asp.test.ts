@@ -1,25 +1,60 @@
 import { describe, expect, test } from "bun:test";
 import { csvRows, parseBroom, sidesOf, stateplaneToLonLat, type SignRow } from "../src/sets/asp";
 
-const MON = 1 << 1, TUE = 1 << 2, WED = 1 << 3, THU = 1 << 4, FRI = 1 << 5, SAT = 1 << 6;
+const MON = 1 << 1,
+  TUE = 1 << 2,
+  WED = 1 << 3,
+  THU = 1 << 4,
+  FRI = 1 << 5,
+  SAT = 1 << 6;
 
 describe("sign text", () => {
   const cases: [string, ReturnType<typeof parseBroom>][] = [
-    ["NO PARKING (SANITATION BROOM SYMBOL) MONDAY THURSDAY 8:30AM-10AM <-> (SUPERSEDES SP-369C)", [[MON | THU, 510, 600]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY 11:30AM-1PM --> (SUPERSEDES SP-361CA)", [[TUE | FRI, 690, 780]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) 7:30AM-8AM EXCEPT SUNDAY <->", [[MON | TUE | WED | THU | FRI | SAT, 450, 480]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) MOON & STARS (SYMBOLS) TUESDAY FRIDAY MIDNIGHT-3AM <-> (SUPERSEDES SP-841C)", [[TUE | FRI, 0, 180]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) 8:30-10AM MON & THURS W/SINGLE ARROW (SUPERSEDED BY PS-73BA)", [[MON | THU, 510, 600]]],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) MONDAY THURSDAY 8:30AM-10AM <-> (SUPERSEDES SP-369C)",
+      [[MON | THU, 510, 600]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY 11:30AM-1PM --> (SUPERSEDES SP-361CA)",
+      [[TUE | FRI, 690, 780]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) 7:30AM-8AM EXCEPT SUNDAY <->",
+      [[MON | TUE | WED | THU | FRI | SAT, 450, 480]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) MOON & STARS (SYMBOLS) TUESDAY FRIDAY MIDNIGHT-3AM <-> (SUPERSEDES SP-841C)",
+      [[TUE | FRI, 0, 180]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) 8:30-10AM MON & THURS W/SINGLE ARROW (SUPERSEDED BY PS-73BA)",
+      [[MON | THU, 510, 600]],
+    ],
     ["NO PARKING (SANITATION BROOM SYMBOL) 10:30AM TO NOON THURS <---> (SUPERSEDED BY PS-134B)", [[THU, 630, 720]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY NOON-1:30PM <-> (SUPERSEDES SP-362C)", [[TUE | FRI, 720, 810]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) MONDAY-FRIDAY 8AM-9AM --> (SUPERSEDES SP-147CA)", [[MON | TUE | WED | THU | FRI, 480, 540]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) MONDAY TUESDAY THU RSDAY FRIDAY 6AM-7:30AM -->", [[MON | TUE | THU | FRI, 360, 450]]],
-    ["NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY 10A M-11:30AM --> (SUPERSEDES SP-847CA)", [[TUE | FRI, 600, 690]]],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY NOON-1:30PM <-> (SUPERSEDES SP-362C)",
+      [[TUE | FRI, 720, 810]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) MONDAY-FRIDAY 8AM-9AM --> (SUPERSEDES SP-147CA)",
+      [[MON | TUE | WED | THU | FRI, 480, 540]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) MONDAY TUESDAY THU RSDAY FRIDAY 6AM-7:30AM -->",
+      [[MON | TUE | THU | FRI, 360, 450]],
+    ],
+    [
+      "NO PARKING (SANITATION BROOM SYMBOL) TUESDAY FRIDAY 10A M-11:30AM --> (SUPERSEDES SP-847CA)",
+      [[TUE | FRI, 600, 690]],
+    ],
     ["NO PARKING (SANITATION BROOM SYMBOL) 11AM TO 12:30PM TUES & FRI W/SINGLE ARROW", [[TUE | FRI, 660, 750]]],
-    ["NIGHT REGULATION (MOON & STARS SYMBOLS) NO PARKING (SANITATION BROOM SYMBOL) MIDNIGHT TO-3AM MON WED FRI <->", [[MON | WED | FRI, 0, 180]]],
+    [
+      "NIGHT REGULATION (MOON & STARS SYMBOLS) NO PARKING (SANITATION BROOM SYMBOL) MIDNIGHT TO-3AM MON WED FRI <->",
+      [[MON | WED | FRI, 0, 180]],
+    ],
     // No times, or a template: not read.
     ["NO PARKING (SANITATION BROOM SYMBOL) <-> (SUPERSEDES SP-864C)", null],
-    ["NO PARKING <----> SANITATION BROOM (SYMBOL) XYY-XYY \"DAY\" THRU \"DAY\" (TIMES & DAYS TO BE SPECIFIED)", null],
+    ['NO PARKING <----> SANITATION BROOM (SYMBOL) XYY-XYY "DAY" THRU "DAY" (TIMES & DAYS TO BE SPECIFIED)', null],
   ];
   for (const [text, want] of cases) test(text.slice(37, 90), () => expect(parseBroom(text)).toEqual(want));
 });
@@ -34,8 +69,16 @@ test("State Plane feet to degrees (a Morris Avenue sign in the Bronx)", () => {
 
 test("block sides group by rule and drop unplaced signs", () => {
   const row = (o: string, d: string, dist: string, x = "988000", y = "211000"): SignRow => ({
-    order_number: o, borough: "Manhattan", on_street: "5  AVENUE", from_street: "WEST  33 STREET", to_street: "WEST  34 STREET",
-    side_of_street: "W", sign_description: d, distance_from_intersection: dist, sign_x_coord: x, sign_y_coord: y,
+    order_number: o,
+    borough: "Manhattan",
+    on_street: "5  AVENUE",
+    from_street: "WEST  33 STREET",
+    to_street: "WEST  34 STREET",
+    side_of_street: "W",
+    sign_description: d,
+    distance_from_intersection: dist,
+    sign_x_coord: x,
+    sign_y_coord: y,
   });
   const mon = "NO PARKING (SANITATION BROOM SYMBOL) MONDAY 8:30AM-10AM <->";
   const r = sidesOf([
