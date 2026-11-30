@@ -42,8 +42,17 @@ export function compactCams(raw: readonly UpstreamCam[], asOf: string): TrafficC
 }
 
 /** DOT's names use "@" between streets ("Atlantic Ave @ Flatbush Ave"): read it as "at". */
+// DOT types some names in capitals ("MADISON @ 34 ST"): street words read in title case, while
+// short names people say as letters (FDR, BQE) stay as they are.
+const SUFFIX = new Set(["ST", "AVE", "AV", "RD", "PL", "DR", "PKWY", "BLVD", "EXPY", "HWY", "BR", "TPKE", "SQ", "LN", "TER", "BRG", "BRDG", "PLZ", "CT", "WAY"]);
+const word = (w: string) =>
+  /^[A-Z]+$/.test(w) && (w.length > 3 || SUFFIX.has(w)) ? w[0] + w.slice(1).toLowerCase() : w;
+
 export function camTitle(name: string) {
-  return name.replace(/\s*@\s*/g, " at ").replace(/\s*\/\s*/g, " / ");
+  return name
+    .replace(/\s*@\s*/g, " at ")
+    .replace(/\s*\/\s*/g, " / ")
+    .replace(/[A-Za-z]+/g, word);
 }
 
 /** Metres between two points (equirectangular, fine within the city). */

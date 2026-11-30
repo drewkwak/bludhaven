@@ -32,6 +32,8 @@ describe("traffic cameras", () => {
   });
   test("names read with 'at', and the nearest working camera wins", () => {
     expect(camTitle("5 Ave @ 34 St")).toBe("5 Ave at 34 St");
+    expect(camTitle("MADISON @ 34 ST")).toBe("Madison at 34 St");
+    expect(camTitle("FDR @ E 23 ST")).toBe("FDR at E 23 St");
     const f = compactCams(RAW, "");
     // The Brooklyn camera is off, so near it nothing is offered within 1.2 km.
     expect(nearestCams(f.cams, [-73.9772, 40.6845])).toEqual([]);
