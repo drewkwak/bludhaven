@@ -17,8 +17,7 @@ export const PLAIN_LANES: Record<string, { many: string; one: string }> = {
 };
 
 /** The plain name for a lane, falling back to its own label. */
-export const plainLane = (key: string, label: string) =>
-  PLAIN_LANES[key]?.many ?? label;
+export const plainLane = (key: string, label: string) => PLAIN_LANES[key]?.many ?? label;
 
 /** "2 housing code violations", "1 housing complaint": the count's noun in plain words. */
 export const plainCount = (key: string, label: string, n: number) => {
