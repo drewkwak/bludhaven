@@ -60,6 +60,8 @@ export const ASKABLE: readonly HelpKind[] = WORDS.map((w) => w.kind);
 /** The Help kinds a question asks for, in the layer's order of words; empty when it asks for none. */
 export function helpKindsOf(q: string): HelpKind[] {
   if (HOME.test(q)) return [];
+  // "free help near Union Square": every kind, as the Help button shows them.
+  if (/\bfree help\b/i.test(q)) return [...ASKABLE];
   const out: HelpKind[] = [];
   for (const w of WORDS) {
     if (!w.re.test(q)) continue;
@@ -79,7 +81,7 @@ export const roughly = (v: number) => Math.round(v * 1000) / 1000;
 
 /** The map with the Help layer on for these kinds, at a spot or over the view the map opens on. */
 export const helpMapHref = (kinds: readonly HelpKind[], at?: { lon: number; lat: number; zoom?: number }) =>
-  `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${kinds.length ? `#hk=${kinds.join(",")}` : ""}`;
+  `/?explore=1&layers=boro,help${at ? `&z=${(at.zoom ?? 15.5).toFixed(2)}/${at.lat.toFixed(4)}/${at.lon.toFixed(4)}` : ""}${kinds.length && kinds.length < ASKABLE.length ? `#hk=${kinds.join(",")}` : ""}`;
 
 /**
  * Where a Help question goes: the layer at the place it names, else at the reader for "near me",
