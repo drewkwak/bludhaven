@@ -34,6 +34,8 @@ export interface SunBrief {
   kept: number[] | null;
   /** Hours the sun is up that day, so the page can say how much of it a floor gets. */
   up: number;
+  /** How many buildings the lot has: with more than one, the hours are its sunniest wall (QA-184). */
+  buildings: number;
   /** The same for a summer day, when asked for (QA-117: "I'm moving in June"). */
   summer: { day: string; hours: number[]; up: number } | null;
 }
@@ -94,6 +96,7 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
         hours: base.floors.map(hoursOf),
         kept: w ? w.floors.map(hoursOf) : null,
         up: (base.sunset - base.sunrise) / 60,
+        buildings: mine.length,
         summer: s ? { day: s.day, hours: s.floors.map(hoursOf), up: (s.sunset - s.sunrise) / 60 } : null,
       };
     },

@@ -121,8 +121,10 @@ test("a plain call on the winter sun", async () => {
   const { sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
   expect(sunVerdict(8.5, 5, 9.25)).toBe("Sunny, even in winter.");
   expect(sunVerdict(5.5, 3, 9.25)).toBe("Fair winter sun.");
-  expect(sunVerdict(2, 0, 9.25)).toBe("Little direct sun in winter.");
-  expect(sunVerdict(0.5, 0, 9.25)).toBe("Almost no direct sun in winter.");
+  expect(sunVerdict(1.5, 0, 9.25)).toBe("Little direct sun in winter.");
+  // QA-183: sunny at the top, dark below says so, as the report's headline does.
+  expect(sunVerdict(9, 1, 9.25)).toBe("Sunny upstairs in winter, darker lower down.");
+  expect(sunVerdict(0.2, 0, 9.25)).toBe("Almost no direct sun in winter.");
 });
 
 test("the Sunlight box and the 3D label share one answer for what a planned building takes (QA-115)", async () => {
@@ -167,4 +169,20 @@ test("a home with middling winter sun still gets one plain sun line, ranked low"
   expect(h).toMatchObject({ tone: "typical", tag: "sun", href: "#sunlight" });
   expect(h.title).toBe("About 6 hours of direct sun in winter on the top floor, 1½ on the ground floor.");
   expect(h.score).toBeLessThan(sunHeadline("1009720001", { top: 9, ground: 8, up: 9.5 })!.score);
+});
+
+test("the sun headline and the Sunlight box grade a home the same way, and a many-building lot says what it measured", async () => {
+  const { sunHeadline } = await import("../src/features/dossier/headlineSun");
+  const { sunLevel, sunVerdict } = await import("../src/features/dossier/stage/hologram/days");
+  const tone = { sunny: "better", upper: "better", fair: "typical", little: "worse", none: "worse" } as const;
+  for (const [top, ground] of [[9, 1], [9, 8], [6, 1.5], [2, 0], [1.5, 0], [0.2, 0]] as const) {
+    const h = sunHeadline("1009720001", { top, ground, up: 9.25 })!;
+    expect(h.tone).toBe(tone[sunLevel(top, ground, 9.25)]);
+    // QA-183: "the upper floors get sun" goes with "Sunny upstairs", never with "Fair winter sun".
+    if (h.title.startsWith("The upper floors")) expect(sunVerdict(top, ground, 9.25)).toStartWith("Sunny upstairs");
+  }
+  expect(sunHeadline("1009720001", { top: 9, ground: 8, up: 9.25, buildings: 110 })!.body).toEndWith(
+    "Measured at the sunniest wall of the lot's 110 buildings.",
+  );
+  expect(sunHeadline("1008350041", { top: 9, ground: 8, up: 9.25, buildings: 1 })!.body).not.toContain("Measured");
 });

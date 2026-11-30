@@ -17,7 +17,7 @@ export interface Basics {
   school?: { name: string; above: boolean | null } | null;
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
-  sun?: { top: number; ground: number; floors: number } | null;
+  sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
 }
 
 const half = (h: number) => {
@@ -45,7 +45,7 @@ export function HomeReport({
       ? {
           k: "sun",
           v: sun.floors > 1 ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground` : `${half(sun.top)} h`,
-          sub: "direct sun in winter (Dec 21)",
+          sub: (sun.buildings ?? 1) > 1 ? `direct sun in winter (Dec 21), sunniest of ${sun.buildings} buildings` : "direct sun in winter (Dec 21)",
           ...(onSun ? { on: onSun } : {}),
         }
       : null,
