@@ -193,3 +193,11 @@ test("a frame for a measure published as its own cube fits the view that asked f
   expect(frameFits({ cat: undefined, categories: cats }, "felony")).toBe(false);
   expect(frameFits({ cat: "felony", categories: cats }, undefined)).toBe(false);
 });
+
+test("a record word after a measure is that measure's, not a second one", () => {
+  const p = parseQuestion("rat complaints in Bushwick", places);
+  expect(p.patch.layers?.[0]).toBe("rodents");
+  expect(p.measures).toBeUndefined();
+  // Two measures named are still two.
+  expect(parseQuestion("rats and noise complaints in Bushwick", places).measures?.length).toBe(2);
+});

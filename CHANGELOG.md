@@ -13,6 +13,29 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - The other gaps under a comparison are only what changes living there (child care, crashes, evictions, housing cases, trees and the like), each as a rate per 1,000 homes, the figure its percentile ranks. Energy filings, sales and permits are gone.
 - A comparison with rats notes that inspections follow complaints and the city's rat zones.
 
+## 2026-11-30 18:10 — No ranking by race; a pass past Ask's daily limit
+
+- A question that ranks neighborhoods by race ("which neighborhood has the fewest Black residents") gets a plain answer: we don't rank or label places by race, with a link to a named place's census mix.
+- The site's owner and its testers can open a private link once to skip Ask's daily per-visitor limit in that browser. The monthly budget still applies.
+
+## 2026-11-30 17:35 — Safety along a walk
+
+- "Is it safe to walk from Grand Central to the Empire State Building at night" answers safety for the neighborhoods at either end, side by side when they differ, instead of opening a subway trip.
+
+## 2026-11-30 17:20 — Census questions answered on the page; fewer wrong turns
+
+- "Median income in Washington Heights" and "how many people live in Long Island City" open the place's census block (residents, households, share renting, median household income, with margins), instead of rent or a written answer.
+- "Is Greenpoint cheaper than Williamsburg" opens the side by side, led by rent, with no written answer needed.
+- "Rat complaints near Grand Central" is one measure (rats), so the landmark is kept.
+- "Which neighborhoods in Staten Island have the most crime" lists neighborhoods, not census tracts.
+
+## 2026-11-30 16:10 — Ask knows the census figures it holds; follow-ups show as typed
+
+- A ranking asked "by race" or "by demographics" now shows each place's census mix (race and Hispanic origin, with margins) under its row, as context. Places are still ranked by the measure, never by race.
+- Ask no longer says census figures are "not available" when the app has them.
+- Ranked lists label their columns ("per 1,000 · all"), and their headlines read plainly ("Most noise requests per 1,000 residents in Corona").
+- A follow-up shows exactly as typed. The question it is read as stays behind the scenes, and words like "in these tracts" or "there" keep the place asked about.
+- "Bathroom near Grand Central" opens the public restrooms map there.
 ## 2026-11-30 16:45 — Compare reads straight for a first-timer
 
 - The verdict's "too close to call" count now counts walks and flood maps the way the verdict does, so it no longer reads "22 too close to call" over "better on 2 of the 2".

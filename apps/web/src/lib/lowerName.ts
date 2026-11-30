@@ -49,3 +49,10 @@ export function sentenceCase(x: string | null): string | null {
   const l = lowerName(x.toUpperCase());
   return l.charAt(0).toUpperCase() + l.slice(1);
 }
+
+/** What a ranked count counts, in words: "noise requests" for `requests.noise`, not "requests noise". */
+export function countWords(ev: { unit: string; cat?: string; catLabel?: string }): string {
+  const [base, ...rest] = ev.unit.split(/[._]/);
+  const kind = (ev.catLabel ?? rest.join(" ")).replace(/[-_]+/g, " ").trim().toLowerCase();
+  return kind && base && !kind.includes(base) ? `${kind} ${base}` : (base ?? ev.unit);
+}

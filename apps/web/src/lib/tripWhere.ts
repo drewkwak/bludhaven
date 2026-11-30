@@ -27,3 +27,6 @@ export function stationNamed(stations: Station[], text: string): Station | undef
   const [x, y] = [hits[0]![2], hits[0]![3]];
   return hits.every((h) => Math.abs(h[2] - x) < 0.005 && Math.abs(h[3] - y) < 0.004) ? hits[0] : undefined;
 }
+
+/** Two names that are the same apart from case and punctuation ("Park Slope", "park-slope"). */
+export const sameName = (a: string, b: string) => a.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === b.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

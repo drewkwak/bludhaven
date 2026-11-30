@@ -1,12 +1,13 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, ranksByRace } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
@@ -41,10 +42,12 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
-import { restroomHref, restroomQuestion } from "../../lib/restroomAsk";
+import { restroomHref } from "../../lib/restroomAsk";
+import { browserPosition, helpHref, helpKindsOf, nearMe } from "../../lib/helpAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
+import { useMoney } from "../money/useMoney";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
@@ -90,11 +93,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const input = useRef<HTMLInputElement>(null);
   // The last searches on this device first, then one example of each kind.
   const recent = useRecent();
-  const rows = useMemo(() => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES], [recent]);
+  const rows = useMemo(
+    () => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES.filter((x) => !x.needs || boot.root.datasets[x.needs])],
+    [recent, boot.root.datasets],
+  );
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  useEffect(() => setQ(typedAs(search.q)?.typed ?? search.q ?? ""), [search.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -183,30 +190,40 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
-  const submit = async (text: string, forceAsk = false) => {
-    if (!text.trim()) return;
+  const submit = async (typed: string, forceAsk = false) => {
+    if (!typed.trim()) return;
+    // Sent again unchanged, a follow-up shown as typed is the question it was read as.
+    let text = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     addRecent(text);
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
-    if (boot.root.datasets.restrooms && restroomQuestion(text)) {
+    // "Food pantry near me", "soup kitchen in Bushwick", "bathroom near Union Square": the Help layer
+    // filtered to what was asked, at the place named, at the reader for "near me", or where the map is.
+    const helpKinds = helpKindsOf(text);
+    const helpOn = !!boot.root.datasets.help;
+    if (helpKinds.length && (helpOn || (boot.root.datasets.restrooms && helpKinds.every((k) => k === "restrooms")))) {
       trackQuestion("parse", text);
-      setNote("Finding restrooms…");
+      setNote(nearMe(text) ? "Finding where you are…" : "Finding help nearby…");
       // A neighborhood, ZIP or borough the question names, at its middle.
       const areaAt = (t: string) => {
         const pl = places ? parseQuestion(t, places).place : undefined;
         if (!pl?.center || pl.loose || !["nta", "zip", "borough"].includes(pl.kind)) return undefined;
         return { lon: pl.center[0], lat: pl.center[1], zoom: pl.kind === "borough" ? 13 : 15 };
       };
-      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z, areaAt));
+      const hereLabel = here?.ref.startsWith("bbl:") ? here.label : undefined;
+      if (!helpOn) return pageLoad(await restroomHref(boot, text, hereLabel, search.z, areaAt));
+      return pageLoad(await helpHref(boot, text, helpKinds, { here: hereLabel, view: search.z, areaAt, whereAmI: browserPosition }));
     }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding the spot…");
       return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
     }
+    // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
+    if (ranksByRace(text)) { setNote(null); return onAsk(text.trim()); }
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -370,7 +387,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const shown = shownPlace(search, places);
     const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
+    if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
       const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
@@ -547,6 +564,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
+  // Donations (ADR 0030): one short link in the header, visible on every view once ASK_SUPPORT_URL is set.
+  const chipIn = useMoney().chipIn;
+  const chip = chipIn ? <a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null;
   return (
     <header {...stylex.props(s.cmd)}>
       <div {...stylex.props(s.brand)}>
@@ -611,16 +631,20 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.phoneBtns)}>
         {simple ? null : <TextButton sx={s.loc} onClick={() => nav({ rail: true }, { push: true })}>Layers</TextButton>}
         <TextButton sx={s.loc} aria-label="Use my location" onClick={() => locate(places, onPlace, setNote, input)}>Near me</TextButton>
+        {chip}
       </div>
       <div {...stylex.props(s.meta)}>
         <span {...stylex.props(s.fresh)}>
           {refreshed ? <>Updated {new Date(refreshed).toLocaleDateString("en-US", { month: "short", day: "numeric" })}<br /><a href="/changelog" {...stylex.props(s.chg)}>What changed</a> · <a href="/privacy" {...stylex.props(s.chg)}>Privacy</a></> : null}
         </span>
-        <Link onClick={() => {
-          navigator.clipboard?.writeText(location.href).catch(() => {});
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1400);
-        }}>{copied ? "Link copied" : "Share view"}</Link>
+        <span {...stylex.props(s.acts)}>
+          {chip}
+          <Link onClick={() => {
+            navigator.clipboard?.writeText(location.href).catch(() => {});
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          }}>{copied ? "Link copied" : "Share view"}</Link>
+        </span>
       </div>
     </header>
   );
@@ -715,6 +739,9 @@ const s = stylex.create({
   meta: { whiteSpace: "nowrap", display: { default: "flex", [media.phone]: "none" }, alignItems: "center", justifyContent: "space-between", gap: "12px", paddingInline: "16px",
     borderLeft: `1px solid ${color.rule}`, fontSize: t.sm, color: color.fg3 },
   fresh: { lineHeight: 1.35, whiteSpace: "normal" },
+  acts: { display: "flex", alignItems: "center", gap: "16px" },
+  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: { default: t.sm, [media.phone]: t.md }, color: { default: color.fg2, ":hover": color.fg },
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   chg: { color: color.fg3, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", ":hover": { color: color.fg2 } },
 });
 

@@ -26,8 +26,20 @@ export interface Trip {
  */
 const LIVE = /\b(?:i|we)(?:\s+(?:would|are|am)|'d|'re|'m)?\s+(?:live[ds]?|stay(?:ed)?|moving|move[ds]?|rent(?:ed)?)\s+(?:at|on|in|to)\s+(.+?)(?=\s*,|\s+(?:how|what|whats|what's|is|would|will|can|could|then|and)\b)/i;
 
-/** A trip asked about: where it starts and where it goes, as typed. */
+/**
+ * A question that judges the way rather than asks it: "is it safe to walk from Grand Central to the
+ * Empire State Building at night" asks about safety along it (QA-303), not how long the trip takes.
+ */
+export const judgesTrip = (q: string) =>
+  /\b(safe\w*|unsafe|dangerous|danger|sketchy|crime\w*|risky|scary|shady|mugg\w*|robb\w*)\b/i.test(q);
+
+/** A trip asked about: where it starts and where it goes, as typed. Not a question judging the way. */
 export function tripOf(q: string): Trip | undefined {
+  return judgesTrip(q) ? undefined : tripEnds(q);
+}
+
+/** The two ends a question names ("from A to B", "to B from A", "if I live at A … to B"). */
+export function tripEnds(q: string): Trip | undefined {
   if (!TRAVEL.test(q)) return undefined;
   const home = LIVE.exec(q);
   if (home) {

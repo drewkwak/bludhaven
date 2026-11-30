@@ -21,7 +21,7 @@ import { lastFullYear } from "../../lib/lastFullYear";
 import { ratioText } from "../dossier/format";
 import { Spark } from "./Spark";
 import { People } from "./People";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE } from "../../lib/people";
 import { acsRentCap } from "./pumsRent";
 import type { Linked } from "./Focus";
 // Each of these shows only for one kind of answer (a comparison, a focus, a set, the breakdown tab),
@@ -36,7 +36,7 @@ import { activeMeasure, type SetFile } from "../../lib/sets";
 import type { Focus } from "../../lib/stats";
 import { onActivate } from "../../lib/activate";
 import { rateText } from "../../lib/per";
-import { lowerName } from "../../lib/lowerName";
+import { countWords, lowerName } from "../../lib/lowerName";
 import { StudyLinks } from "../studies/StudyLinks";
 
 // Panels that only show after a selection load on demand, keeping them out of the first view.
@@ -76,11 +76,13 @@ export function Dossier(p: DossierProps) {
   );
 }
 
-function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, setFile, eventFrame, withFrame, podium = 0, finding }: {
+function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect, focus, inside, onFocus, linked, ranked, mix, setFile, eventFrame, withFrame, podium = 0, finding }: {
   boot: Boot; r: Resolved; fr: Frame | undefined; places: Places | undefined; sel: { kind: string; id: string } | undefined;
   selIndex: number; search: ViewSearch; nav: Nav; onSelect: (id: string) => void;
   focus?: Focus; inside?: Set<string>; onFocus: (f: string | undefined) => void; linked: Linked;
   ranked?: { id: string; v: number | null; n?: number; per?: string }[];
+  /** Each ranked place's census mix, when the question asked who lives there. */
+  mix?: Record<string, string>;
   setFile?: SetFile; stepTracts?: Set<string>; eventFrame?: EventFrame;
   /** A second dataset asked with rent ("rent and crime in Bushwick"): its own answer beside rent's. */
   withFrame?: EventFrame;
@@ -102,13 +104,13 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   }
   // Drawn as dots, the same test the workspace uses (pinCat): a DCWP category with the businesses set.
   const pinned = search.layers[0] === "dcwp" && !!search.cat && !!boot.root.datasets.businesses;
-  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
+  const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} mix={mix} /> : null;
   // A dataset on the map leads the selected place's panel, at the place's own level.
   const lead = sel && eventFrame && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? eventFrame : undefined;
   if (sel && r.info.level === "tract" && sel.kind === "tract") return <TractDossier {...{ boot, r, fr, places, id: sel.id, selIndex, search, nav, onSelect, onFocus, ev: lead }} />;
   if (sel && fr && selIndex >= 0) return <AreaDossier {...{ boot, r, fr, places, id: sel.id, selIndex, nav, baseYear: boot.datasets.rent?.base_year, tractEntry: boot.datasets.rent?.cubes[LEVEL_CUBES.tract!], ev: lead }} />;
   // "Who lives in Astoria": People here leads, and rent folds away under it (QA-175).
-  const asksPeople = focus?.kind === "nta" && !!search.q && PEOPLE_RE.test(search.q) && !search.query;
+  const asksPeople = focus?.kind === "nta" && !!search.q && CENSUS_RE.test(search.q) && !search.query;
   if (focus && inside && fr && places && r.info.level === "tract")
     return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} typical={focus.kind === "nta" ? { ids: focus.ids, boot } : undefined} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
@@ -196,9 +198,10 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
 }
 
 /** The answer to a superlative question, first: the ten tracts, lit on the map. */
-function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0 }: {
+function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0, mix }: {
   r: Resolved; ranked: { id: string; v: number | null; n?: number; per?: string; capped?: boolean }[]; places: Places | undefined; rank?: "top" | "bottom";
   onSelect: (id: string) => void; linked: Linked; where?: string; ev?: EventFrame; skip?: number;
+  mix?: Record<string, string>;
 }) {
   const from = Math.max(0, Math.min(skip, ranked.length));
   const amount = r.lens === "amount" || !!ev;
@@ -209,11 +212,12 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
   const capped = ranked.filter((x) => x.capped);
   const unit = (ev ? ev.level : r.info.level) === "nta" ? "neighborhoods" : (ev ? ev.level : r.info.level) === "zip" ? "ZIPs" : "tracts";
   const evName = ev ? `${ev.catLabel ? `${lowerName(ev.catLabel)} ` : ""}${lowerName(LAYER_INFO[ev.dataset]?.name ?? ev.dataset)}` : "";
-  const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
+  const what = ev ? `${rank === "top" ? "Most" : "Fewest"} ${ev.catLabel ? countWords(ev) : evName}` : amount ? (rank === "top" ? "Highest rent" : "Lowest rent") : rank === "top" ? "Largest clear rises after inflation" : "Largest clear falls after inflation";
   return (
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{what}{perW ? ` per 1,000 ${perW}` : ""}{where ? ` in ${where}` : ""}</span><span>{ev ? ev.period : per(r, r.year)}</span></h3>
       <table {...stylex.props(s.table)}>
+        {perW ? <thead><tr><td {...stylex.props(s.td)} /><td {...stylex.props(s.td)} /><td {...stylex.props(s.td, s.v, s.dimText, s.nowrap)}>per 1,000 · all</td></tr></thead> : null}
         <tbody>
           {ranked.slice(from, Math.max(from, 10)).map((x, j) => {
             const i = j + from;
@@ -223,8 +227,8 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
                 onKeyDown={onActivate(() => onSelect(x.id))}
                 onMouseEnter={() => linked.setListHover(x.id)} onMouseLeave={() => linked.setListHover(null)}>
                 <td {...stylex.props(s.td, s.rk)} title={x.capped && capped.length > 1 ? "Tied at the Census cap" : undefined}>{x.capped && capped.length > 1 ? "=1" : i + 1}</td>
-                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : n0 ? n0[0] : unit === "ZIPs" ? `ZIP ${x.id}` : x.id}<span {...stylex.props(s.dimText)}>{t0 ? ` · ${places?.nta[t0[1]]?.[0] ?? ""}` : n0?.[1] ? ` · ${n0[1]}` : ""}</span></td>
-                <td {...stylex.props(s.td, s.v)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}{perW && x.n != null ? <span {...stylex.props(s.dimText)}> · {count(x.n)}</span> : null}</td>
+                <td {...stylex.props(s.td)}>{t0 ? `${t0[0].replace("Census tract", "Tract")}` : n0 ? n0[0] : unit === "ZIPs" ? `ZIP ${x.id}` : x.id}<span {...stylex.props(s.dimText)}>{t0 ? ` · ${places?.nta[t0[1]]?.[0] ?? ""}` : n0?.[1] ? ` · ${n0[1]}` : ""}</span>{mix?.[x.id] ? <span {...stylex.props(s.mixLine)}>{mix[x.id]}</span> : null}</td>
+                <td {...stylex.props(s.td, s.v, s.nowrap)}>{x.v != null ? `${fmt(x.v)}${x.capped ? "+" : ""}` : "–"}{perW && x.n != null ? <span {...stylex.props(s.dimText)}> · {count(x.n)}</span> : null}</td>
               </tr>
             );
           })}
@@ -232,7 +236,7 @@ function Ranked({ r, ranked, places, rank, onSelect, linked, where, ev, skip = 0
       </table>
       <p {...stylex.props(s.mth)}>
         {capped.length > 1 ? `${count(capped.length)} ${unit} are tied at the Census cap of ${fmt(capped[0]!.v!)}+ and can't be ranked. ` : ""}
-        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{perW ? ` Ordered by the rate per 1,000 ${perW}; the count follows it. Places with too few ${perW} to carry a rate are left out.` : ""}{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
+        {from ? `1 to ${from} are in the answer above. ` : ""}{ranked.length} {unit}, outlined on the map.{mix ? " Who lives there: census 5-year estimates, ±90% margin. Context, not a cause." : ""}{perW ? ` Ordered by the rate per 1,000 ${perW}; the count follows it. Places with too few ${perW} to carry a rate are left out.` : ""}{amount ? "" : " Changes within their margin of error, or too uncertain to rank, are left out."}
       </p>
     </div>
   );
@@ -706,6 +710,8 @@ const s = stylex.create({
   mth: { marginTop: "8px", marginBottom: 0, fontSize: t.sm, color: color.fg3 },
   pad: { paddingInline: "20px", paddingBlock: "12px" },
   dimText: { color: color.fg3, fontSize: t.sm },
+  mixLine: { display: "block", color: color.fg3, fontSize: t.sm },
+  nowrap: { whiteSpace: "nowrap", verticalAlign: "top" },
   inline: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg2, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px", cursor: "pointer",
     ":hover": { color: color.fg } },
   answer: { backgroundColor: color.raise },

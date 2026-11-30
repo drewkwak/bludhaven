@@ -116,3 +116,28 @@ export function contextOf(ctx: unknown): string | undefined {
   const out = new URLSearchParams(Object.entries(view).map(([k, v]) => [k, String(v)])).toString().slice(0, 400);
   return out || undefined;
 }
+
+/**
+ * What the app holds for every place whatever the dataset asked (the census set behind every rate
+ * and every place panel), and the true thing to say about it. A model that says one of these is
+ * "not available" is wrong, so that sentence is replaced (Ask must never claim we lack data we have).
+ */
+const HELD: { re: RegExp; says: string }[] = [
+  {
+    re: /\b(ethnic\w*|race|races|racial|demographic\w*|hispanic|latino|latinx|white|black|asian|diversity|who lives)\b/i,
+    says: "Who lives in each place (census race and Hispanic origin, with margins) is shown beside it.",
+  },
+  {
+    re: /\b(population|residents|households?|income|renters?|owners?|vacan\w*|housing units)\b/i,
+    says: "Each place's census figures (population, households, income, renters and owners) are on its panel.",
+  },
+];
+const ABSENT =
+  /\b(not (?:available|included|in (?:the|our) data|part of (?:the|our) data|tracked|recorded)|unavailable|no (?:data|information|breakdown)|(?:doesn't|does not|don't|do not|can't|cannot) (?:have|include|show|break)|isn't (?:available|in)|lacks?|missing)\b/i;
+
+/** A model message with any false "not in the data" about what the app holds put right. */
+export function fixHeldClaim(message: string | undefined): string | undefined {
+  if (!message || !ABSENT.test(message)) return message;
+  const held = HELD.find((h) => h.re.test(message));
+  return held ? held.says : message;
+}

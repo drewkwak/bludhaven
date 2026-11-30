@@ -9,6 +9,8 @@ import { compile } from "./compile";
 import { decide, DECISION_MODEL, type RunAI } from "./decide";
 import { costOf, POOL, PRICES, split } from "./budget";
 import { paidOf, verify } from "./stripe";
+import { passOf, type PassEnv } from "./pass";
+import { raceRankAnswer, ranksByRace } from "../lib/people";
 import { deepLoop, modelLoop, SMALL_MODEL, text } from "./loop";
 import { ASK_MAX_BODY, cleanProse, cleanWords, proseProblem, contextOf, publicHow, requestProblem } from "./guard";
 import { explain, whyPlace } from "./explain";
@@ -16,7 +18,7 @@ import type { AskLedger } from "./ledger";
 import type { PoolStatus } from "../lib/pool";
 import { grammarOf, logQuestion, newQid, outcomeOf, placeOf, sessionHash } from "../features/analytics/log.server";
 
-interface AskEnv {
+interface AskEnv extends PassEnv {
   AI?: Ai;
   AI_GATEWAY?: string;
   ASK_LEDGER?: DurableObjectNamespace<AskLedger>;
@@ -146,6 +148,7 @@ async function humanCheck(req: Request, sid: string): Promise<Response | undefin
   const e = env as unknown as AskEnv;
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
   if (!e.TURNSTILE_SECRET || !e.TURNSTILE_SITE_KEY || !ledger) return undefined;
+  if (await passOf(e, req.headers.get("cookie"))) return undefined;
   const token = req.headers.get("x-turnstile");
   if (token) {
     const form = new FormData();
@@ -173,6 +176,9 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const e = env as unknown as AskEnv;
   const previous = contextOf(body.context);
 
+  // A ranking of places by race is never planned or ranked (lib/people): the same built-in
+  // answer the browser gives, with no model and no draw on the pool.
+  if (ranksByRace(q)) return { answer: { ...raceRankAnswer(), how: { route: "local", models: [], cost: 0, ms: Date.now() - t0 } }, why: "race" };
   const cat = await askCatalog(async (p) => (await serverPubFetch(p)).json());
   const ledger = e.ASK_LEDGER?.get(e.ASK_LEDGER.idFromName("global"));
   const deep = body.deep === true;
@@ -194,7 +200,8 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
   const sid = sidIn ?? sessionOf(req);
   const ip = ipOf(req);
   const headers = sessionCookie(sid);
-  const seat = await ledger.reserve(sid, ip);
+  const pass = await passOf(e, req.headers.get("cookie"));
+  const seat = await ledger.reserve(sid, ip, pass?.who);
   if (!seat.ok) {
     if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
     // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the

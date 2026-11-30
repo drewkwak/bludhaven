@@ -103,6 +103,22 @@ describe("a corner is the place a follow-up is about (QA-277)", () => {
   });
 });
 
+describe("words that point back at the place asked about", () => {
+  const ctx = { q: "most noise complaints in Bedford-Stuyvesant", place: "Bedford-Stuyvesant" };
+  test("are the last place, not a new one", () => {
+    expect(followUp("by race in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, by race",
+    );
+    expect(followUp("rats there?", ctx, places).q).toBe("rats in Bedford-Stuyvesant");
+    expect(placeOf("by race in these tracts", places)).toBeUndefined();
+  });
+  test("a way to cut the answer after 'in' is not a place", () => {
+    expect(followUp("in ethnic demographic in these tracts", ctx, places).q).toBe(
+      "most noise complaints in Bedford-Stuyvesant, in ethnic demographic",
+    );
+    expect(followUp("in a table", ctx, places).q).toBe("most noise complaints in Bedford-Stuyvesant, in a table");
+  });
+});
 
 test("a place found by one of its words is named as typed (QA re-test 76)", () => {
   // "Washington" is a word of two neighborhood names, not the name the person typed.
@@ -116,6 +132,10 @@ test("a place found by one of its words is named as typed (QA re-test 76)", () =
   expect(placeOf("Washington Square", wh)).toBe("Washington Square");
   expect(placeOf("rats near Washington Square", wh)).toBe("Washington Square");
   expect(placeOf("Washington Heights", wh)).toBe("Washington Heights");
+});
+
+test("a written address is the place, not a neighborhood guessed from one of its words", () => {
+  expect(placeOf("has anyone at 1 Stuyvesant Oval complained about no heat this winter?", places)).toBe("1 Stuyvesant Oval");
 });
 
 describe("a follow-up to a comparison asks of every place in it", () => {

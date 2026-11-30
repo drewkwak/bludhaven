@@ -25,7 +25,7 @@ test("Server-Timing counts reads, kept files and the isolate's first request", a
       return new Response("ok");
     });
   const first = (await page()).headers.get("server-timing")!;
-  expect(first).toContain(`desc="2 reads, 3 KB, 1 kept"`);
+  expect(first).toContain(`desc="2 reads, 3 KB, 1 kept, 0 edge"`);
   expect(first).toMatch(/^app;dur=[\d.]+, pub;dur=[\d.]+/);
   expect(first).toContain("isolate;desc=cold");
   expect((await page()).headers.get("server-timing")).toContain("isolate;desc=warm");

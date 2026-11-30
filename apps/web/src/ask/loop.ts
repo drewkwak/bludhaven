@@ -8,7 +8,7 @@ import type { AskCatalog } from "./catalog";
 import { findDatasets } from "./catalog";
 import { compile, resolvePlace, yearOutside, type AskSpec, type Compiled } from "./compile";
 import { ONE_UNIT, type RunAI } from "./decide";
-import { cleanFollowup, cleanProse, cleanWords } from "./guard";
+import { cleanFollowup, cleanProse, cleanWords, fixHeldClaim } from "./guard";
 
 /** The default small model; ASK_MODEL overrides it (one of the priced models in budget.ts). */
 export const SMALL_MODEL = "meta/muse-ember-1.0";
@@ -30,6 +30,7 @@ Rent is median gross rent from the census; other datasets are yearly counts per 
 A question can relate two datasets ("X near Y", "X where Y is highest", "X in buildings with Y", "X vs Y"). Then dataset is X, the thing counted or measured, and join is Y: {dataset, cat or lens, cmp}. cmp is top (where Y is highest, most, rose most), bottom (lowest, least), any (near, with, has Y), none (without Y, away from Y) or vs (X compared with or correlated to Y). Joins work by census tract, so "near" means in the same tract. Public housing uses nycha, never join.
 Call find_datasets, describe_dataset or resolve_place when unsure, then call answer exactly once.
 When a current view is given, the question edits it: keep its dataset, place, category and years unless the question changes them.
+Every place also has census figures the app shows with any answer: population, households, median income, renters and owners, and race and Hispanic origin (ACS 5-year, with margins). Never say these are not in the data. Asked about a measure "by race" or "by demographics", answer with the measure; the app shows each place's census mix beside it. Never rank, sort or label places by race.
 A headline is a short sentence with slots the app fills: {value} {measure} {place} {period} {top} {topValue} {bottom} {bottomValue}. Never write a number or number word.
 When the exact thing is not in the data but a close dataset is (owners → violations by area), answer with the close dataset and say the substitution in message, without numbers.
 The app answers these questions itself, better than any map: ${shapesForPrompt()}. When the question means one of them (in other words: "sketchy" is safe, "sleep with the windows open" is noisy at night), or you would refuse but one comes close, put that question, filled in with the place asked about, as the first followup.
@@ -142,8 +143,12 @@ export async function modelLoop(run: RunAI, cat: AskCatalog, q: string, previous
           }
           const c = compile(cat, args as unknown as AskSpec, q);
           if (c.ok) {
-            const ups = Array.isArray(args.followups) ? args.followups.map(cleanFollowup).filter((x): x is string => !!x) : [];
-            const message = typeof args.message === "string" && !checkHeadline(args.message) ? cleanProse(args.message) : undefined;
+            const ups = Array.isArray(args.followups)
+              ? args.followups.map(cleanFollowup).filter((x): x is string => !!x)
+              : [];
+            const message = fixHeldClaim(
+              typeof args.message === "string" && !checkHeadline(args.message) ? cleanProse(args.message) : undefined,
+            );
             const j = (args.join ?? undefined) as AskSpec["join"] | undefined;
             trace.push(`It filled in the answer form with ${cat.byId.get(text(args.dataset))?.name ?? "a dataset"}${j?.dataset ? `, joined to ${cat.byId.get(text(j.dataset))?.name ?? "a second dataset"}` : ""}${cleanWords(text(args.place)) ? `, ${cleanWords(text(args.place))}` : ""}, and our checks accepted it`);
             return { compiled: ups.length ? { ...c, followups: ups.slice(0, 3) } : c, message, calls, trace };

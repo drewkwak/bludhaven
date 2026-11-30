@@ -22,11 +22,13 @@ test("a follow-up keeps the question before it and its place", async ({ page }) 
   await expect
     .poll(() => new URL(page.url()).searchParams.get("q"))
     .toBe("where did the murders happen in Bedford-Stuyvesant");
-  // The last question shows; the ones before it fold to one line, so the answer stays first.
-  await expect(before).toContainText("what sort of crimes in Bedford-Stuyvesant");
-  // A reload keeps the thread for the question on screen.
+  // The last question shows as typed; the ones before it fold to one line, so the answer stays first.
+  await expect(before).toContainText("what sort of crimes?");
+  await expect(commandLine(page)).toHaveValue("where did the murders happen");
+  // A reload keeps the thread for the question on screen, still as typed.
   await page.reload();
-  await expect(page.getByRole("list", { name: "Asked before" })).toContainText("what sort of crimes in Bedford-Stuyvesant");
+  await expect(page.getByRole("list", { name: "Asked before" })).toContainText("what sort of crimes?");
+  await expect(commandLine(page)).toHaveValue("where did the murders happen");
   await page.getByText("1 earlier question").click();
   // An earlier question opens again, and the thread after it goes.
   await page
