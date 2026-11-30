@@ -2,6 +2,7 @@
 // "hells kit", "uws"), so the dropdown shows the place above any business with the words in its name
 // By the city's own names and the nicknames the parser knows, never per word.
 import type { Places } from "./data";
+import { editsBetween } from "./edits";
 import { ALIASES } from "./parse";
 
 export interface PlaceTyped {
@@ -25,6 +26,8 @@ const loose = (s: string) => norm(s).replace(/ /g, "");
 
 /** At least this many letters typed before a prefix counts: "bed" is too little, "bedf" is a start. */
 const MIN_PREFIX = 4;
+/** Letters typed before a slip is forgiven: "harlme" is Harlem, "harl" is too little to tell. */
+const SLIP_MIN = 6;
 
 interface Entry {
   key: string;
@@ -76,6 +79,19 @@ export function placesTyped(text: string, places: Places | undefined, max = 3): 
   for (const e of entries(places)) {
     if (e.key === t) found.push({ e, rank: 0 });
     else if (t.length >= MIN_PREFIX && e.key.startsWith(t)) found.push({ e, rank: 1 + e.key.length / 100 });
+  }
+  // Nothing named or started: a whole name typed with a slip ("co-op cty", "harlme"), when one name is
+  // nearest. Six letters or more, one slip up to seven and two after, as for building names.
+  if (!found.length && t.length >= SLIP_MIN) {
+    const max = t.length <= 7 ? 1 : 2;
+    let best = max + 1;
+    let near: Entry[] = [];
+    for (const e of entries(places)) {
+      const d = editsBetween(t, e.key, max);
+      if (d < best) [best, near] = [d, [e]];
+      else if (d === best && d <= max) near.push(e);
+    }
+    if (best <= max && new Set(near.map((e) => e.go)).size === 1) found.push({ e: near[0]!, rank: 2 });
   }
   found.sort((a, b) => a.rank - b.rank);
   const out: PlaceTyped[] = [];

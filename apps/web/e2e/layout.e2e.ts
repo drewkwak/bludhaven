@@ -218,8 +218,20 @@ test.describe("phone, 390 px", () => {
     await expect(sheet.getByRole("button", { name: "Expand", exact: true })).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("the map gets most of the screen; the key starts short and opens with Key details", async ({ page }) => {
+    await open(page, "/?explore=1");
+    const map = (await page.getByRole("application").boundingBox())!;
+    expect(map.height).toBeGreaterThan(844 * 0.4);
+    await expect(page.getByRole("button", { name: "Play years" })).toBeHidden();
+    await page.getByRole("button", { name: "Key details" }).click();
+    await expect(page.getByRole("button", { name: "Play years" })).toBeVisible();
+    await page.getByRole("button", { name: "Less" }).click();
+    await expect(page.getByRole("button", { name: "Play years" })).toBeHidden();
+  });
+
   test("the key's play controls sit above the peeking sheet, not under it (QA-216)", async ({ page }) => {
     await open(page, "/?explore=1");
+    await page.getByRole("button", { name: "Key details" }).click();
     const play = (await page.getByRole("button", { name: "Play years" }).boundingBox())!;
     const sheet = (await page.getByRole("complementary", { name: "Dossier" }).boundingBox())!;
     expect(play.y + play.height).toBeLessThanOrEqual(sheet.y);

@@ -585,7 +585,12 @@ export async function loadCompare(
     const self = e.ref.kind as Grain;
     const usable = published.filter(
       (g) =>
-        g !== "lot" || (b && def.lane && known.has(def.lane.split(":")[0]!)),
+        g !== "lot" ||
+        (b &&
+          def.lane &&
+          known.has(def.lane.split(":")[0]!) &&
+          // A lane by type ("hpdcomp:HEAT/HOT WATER") only where the files split by type; else the tract's.
+          (!def.lane.includes(":") || Object.keys(b.lot.e).some((k) => k.startsWith(`${def.lane!.split(":")[0]}:`)))),
     );
     const r0 = resolveGrain(self, usable);
     if (!r0) return null;

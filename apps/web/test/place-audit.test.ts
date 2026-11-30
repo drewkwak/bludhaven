@@ -18,8 +18,8 @@ describe("place audit fixes", () => {
   test("a place with no rate per resident says why (cause J)", () => {
     expect(noRate("Central Park", ["MN6491"], acs)).toMatch(/^Few or no people live in Central Park/);
     expect(noRate("Tiny", ["BK0101"], acs)).toMatch(/^Only about 300 people live in Tiny/);
-    expect(noRate("Midtown", ["MN0502"], acs)).toMatch(/^Midtown has about 10 jobs for every resident/);
-    expect(noRate("Elsewhere", ["BK0102"], acs)).toMatch(/^There aren't records/);
+    expect(noRate("Midtown", ["MN0502"], acs)).toMatch(/^Midtown has about 10 jobs per resident/);
+    expect(noRate("Elsewhere", ["BK0102"], acs)).toMatch(/^No records for/);
   });
 
   test("percentile words never say 100% or 0% (cause D)", () => {
@@ -27,6 +27,9 @@ describe("place audit fixes", () => {
     expect(shareText(0.3, 2185, "tracts")).toBe("Among the lowest 1% of 2,185 tracts");
     expect(shareText(99.9, 2185, "tracts", "Faster", "Slower")).toBe("Among the fastest 1% of 2,185 tracts");
     expect(shareText(82.4, 196, "neighborhoods")).toBe("Higher than 82% of 196 neighborhoods");
+    // Rounded like standSentence, so the two never differ by one (spot-check, Nov 30).
+    expect(shareText(91.6, 196, "neighborhoods")).toBe("Higher than 92% of 196 neighborhoods");
+    expect(shareText(35.6, 196, "neighborhoods")).toBe("Lower than 64% of 196 neighborhoods");
     expect(shareText(20, 196, "neighborhoods")).toBe("Lower than 80% of 196 neighborhoods");
   });
 

@@ -2,6 +2,7 @@
 // place: the last full year against the year before and three years before, each said as a clear
 // rise, a clear fall or about level (Poisson), with the city's change beside and every year as a row.
 // The neighborhood on screen ("my", "here") or the one named; several NTAs ("Bushwick") are summed.
+import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type LayerId } from "@bludhaven/schema";
 import { LAYER_INFO } from "@bludhaven/catalog";
@@ -45,7 +46,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
     const placed = span ? placementWords(m?.quality, span.from, span.to) : undefined;
     return t ? { ...t, placed, partial, partialLabel: partial != null ? e.periods?.[String(partial)] : undefined, partialN: partial != null ? total(c, partial, pos, sc) : undefined, measure: e.measure } : null;
   }, [level, ids.join(), dataset, cat]).data;
-  const ntaName = () => { const ns = ids.map((k) => places?.nta[k]?.[0] ?? k); const base = ns[0]!.replace(/\s*\(.*\)$/, ""); return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and "); };
+  const ntaName = () => { return groupName(ids.map((k) => places?.nta[k]?.[0] ?? k)); };
   const name = level === "nta" ? ntaName() : level === "zip" ? `ZIP ${ids[0]}` : places?.tract[ids[0]!]?.[0] ?? `Tract ${ids[0]}`;
   const what = `${LAYER_INFO[dataset as LayerId]?.name ?? dataset}${cat ? ` (${cat.replace(/[-_]/g, " ")})` : ""}`;
   const one = d?.steps[0], three = d?.steps[1];
@@ -59,7 +60,7 @@ export function PlaceTrend({ level, ids, dataset, cat, boot, places, nav, ask }:
       headline={one ? <>{what} in {name} {verdict(one)} in {one.to}: {count(one.b)} against {count(one.a)} the year before ({pc(one.pct)}{one.city != null ? `; the city ${pc(one.city)}` : ""}){three ? `, and ${verdict(three) === "held about level" ? "about level" : verdict(three) === "rose" ? "up" : "down"} over three years (${pc(three.pct)})` : ""}.</> : `${what} in ${name}`}
       lede={d === undefined ? "Reading the yearly counts…" : d === null ? `${what} isn't counted by year for this place.`
         : <>{d.placed ? <><strong>{d.placed}</strong> </> : null}Records counted in the place each full year. A change is called a rise or a fall only when it is larger than chance would make it (twice the spread of a count this size); otherwise it is about level.{d.partialLabel && d.partialN != null ? ` ${d.partialLabel}: ${count(d.partialN)} so far, not compared.` : ""}</>}
-      note={d ? "Counts are records, not rates of harm: a rise can be more reporting, more enforcement or more people as well as more of the thing. Complaints are recorded where they were made, rounded to the place." : undefined}
+      note={d ? "Counts are records: a rise can be more reporting or enforcement." : undefined}
       next={ask ? [{ label: `How has ${name} changed?`, go: () => ask(`how has ${name} changed`) }, { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `${level}:${x}`), query: { op: "profile", entities: [{ kind: level, id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) }] : undefined}
     >
       {d ? (

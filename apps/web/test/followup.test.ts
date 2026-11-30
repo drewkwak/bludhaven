@@ -40,3 +40,62 @@ describe("a follow-up is read against the question before it", () => {
     expect(followUp("what sort of crimes", { q: "is crime going up" }, places)).toEqual({ q: "what sort of crimes" });
   });
 });
+
+describe("a follow-up keeps what the last question asked about, not only where", () => {
+  const safe = { q: "is Bushwick safe", place: placeOf("is Bushwick safe", places) };
+  const crime = { q: "is crime going up in bed stuy", place: placeOf("is crime going up in bed stuy", places) };
+  test('"why" asks why of the last question', () => {
+    expect(followUp("why?", safe, places).q).toBe("why is Bushwick safe");
+    expect(followUp("ok but why is that", crime, places).q).toBe("why is crime going up in bed stuy");
+  });
+  test("a turn of conversation is the last question with that turn", () => {
+    expect(followUp("what about at night", safe, places).q).toBe("is Bushwick safe, at night");
+    expect(followUp("where exactly?", safe, places).q).toBe("is Bushwick safe, where exactly");
+    expect(followUp("show me on the map", safe, places).q).toBe("is Bushwick safe, show me on the map");
+    expect(followUp("is that normal?", safe, places).q).toBe("is Bushwick safe, is that normal");
+    expect(followUp("last year", safe, places).q).toBe("is Bushwick safe, last year");
+  });
+  test("a time or an hour lasts until another is asked; other turns belong to one answer", () => {
+    const night = { q: "is Bushwick safe, at night", place: safe.place };
+    expect(followUp("last year", night, places).q).toBe("is Bushwick safe, at night, last year");
+    expect(followUp("on weekends", night, places).q).toBe("is Bushwick safe, on weekends");
+    const where = { q: "is Bushwick safe, where exactly", place: safe.place };
+    expect(followUp("last year", where, places).q).toBe("is Bushwick safe, last year");
+    const why = { q: "why is Bushwick safe", place: safe.place };
+    expect(followUp("what about Bed-Stuy", why, places).q).toBe("is Bed-Stuy safe");
+  });
+  test("a place alone swaps the place where it was said, keeping the topic", () => {
+    expect(followUp("what about Bed-Stuy?", safe, places).q).toBe("is Bed-Stuy safe");
+    expect(followUp("Bed-Stuy?", safe, places).q).toBe("is Bed-Stuy safe");
+    expect(followUp("and in Bushwick", crime, places).q).toBe("is crime going up in Bushwick");
+  });
+  test('"compare to" asks the last question of both places', () => {
+    expect(followUp("compare to Bushwick", crime, places).q).toBe(`is crime going up in ${crime.place} vs Bushwick`);
+    expect(followUp("how does it compare with Bed-Stuy?", safe, places).q).toBe(`is ${safe.place} vs Bed-Stuy safe`);
+    expect(followUp("how does it compare to the city", safe, places).q).toBe("is Bushwick safe");
+    expect(followUp("vs Bed-Stuy", safe, places).q).toBe(`is ${safe.place} vs Bed-Stuy safe`);
+  });
+  test("a new topic is asked in the last place, with what lasts from before", () => {
+    expect(followUp("what about rent", safe, places).q).toBe(`rent in ${safe.place}`);
+    expect(followUp("and murders", crime, places).q).toBe(`murders in ${crime.place}`);
+    expect(followUp("what about shootings", { q: "is Bushwick safe, last year", place: safe.place }, places).q).toBe(
+      `shootings in ${safe.place}, last year`,
+    );
+  });
+  test("words that only add to the last question are asked with it", () => {
+    expect(followUp("what about for someone walking alone", safe, places).q).toBe(
+      "is Bushwick safe, for someone walking alone",
+    );
+    expect(followUp("which buildings are worst", { q: "heat complaints in Brooklyn" }, places).q).toBe(
+      "heat complaints in Brooklyn, which buildings are worst",
+    );
+  });
+});
+
+describe("a corner is the place a follow-up is about (QA-277)", () => {
+  test("the two streets, not a neighborhood sharing a street's name", () => {
+    expect(placeOf("Broadway & Wall St", places)).toBe("Broadway & Wall St");
+    expect(placeOf("34th and 5th", places)).toBe("34th & 5th");
+  });
+});
+

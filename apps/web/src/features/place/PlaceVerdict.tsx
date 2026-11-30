@@ -3,11 +3,12 @@
 // typical neighborhood, with where the place falls among the others (lib/placeVerdict), and the map
 // of the first. A place with no fair rate per resident (a park, an airport, a business district) says
 // why, not that it has no records.
+import { listNames, sharedName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { useAsync, type Places } from "../../lib/data";
+import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { ntaCounts, ntaRates } from "../../lib/placeFacts";
 import {
   countStanding,
@@ -15,6 +16,8 @@ import {
   readCount,
   placeCall,
   placeReasons,
+  MEASURE_TOPIC,
+  measureTopic,
   PLACE_TOPICS,
   readMeasure,
   standing,
@@ -49,7 +52,15 @@ export function PlaceVerdict({
   nav: Nav;
   ask?: (q: string) => void;
 }) {
-  const t = PLACE_TOPICS[topic] ?? PLACE_TOPICS.safety!;
+  // A measure asked "is this common" about is named by its own category label ("heat/hot water").
+  const label = useAsync(async () => {
+    if (!topic.startsWith(MEASURE_TOPIC)) return undefined;
+    const [ds, cat] = topic.slice(MEASURE_TOPIC.length).split(".");
+    const m = await loadManifest(boot.root, boot.datasets, ds!).catch(() => undefined);
+    const cats = (m?.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories;
+    return cats?.find((c) => c.key === cat)?.label;
+  }, [topic]).data;
+  const t = PLACE_TOPICS[topic] ?? (topic.startsWith(MEASURE_TOPIC) ? measureTopic(topic, label) : PLACE_TOPICS.safety!);
   const d = useAsync(async () => {
     const acs = await loadAcs(boot);
     if (!acs) return null;
@@ -76,12 +87,15 @@ export function PlaceVerdict({
           )
         ).filter((x): x is NonNullable<typeof x> => !!x);
     return { ms: ok.map((x) => x.read), period: ok[0]?.period ?? counts[0]?.period, first: ok[0], acs, counts };
-  }, [topic, ids.join("+")]).data;
+  }, [topic, ids.join("+"), label]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
-  const base = ns[0]!.replace(/\s*\(.*\)$/, "");
-  // Several neighborhoods read as a list that takes "have" ("A, B and C have"), not "A and B and C has" (QA-227).
-  const many = !named && !ns.every((n) => n.startsWith(base));
-  const name = named ?? (many ? (ns.length < 3 ? ns.join(" and ") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`) : base);
+  // Parts of one place go by its name ("Astoria", QA-262); unrelated ones read as a list that takes
+  // "have" ("A, B and C have"), not "A and B and C has" (QA-227).
+  const shared = sharedName(ns);
+  const many = !named && !shared;
+  const name = named ?? shared ?? listNames(ns);
+  // The parts, named once in the small print, when the name stands for more than one (QA-262).
+  const parts = !named && shared && ns.length > 1 && ns.some((n) => n !== shared && !/^\S+ \((West|East|North|South|Central)\)$/.test(n)) ? ` ${shared} here is ${listNames(ns)}.` : "";
   const call = d ? placeCall(d.ms) : undefined;
   const first = d?.first;
   // The map: the first measure per 1,000 residents in every neighborhood, so the place sits among them.
@@ -156,15 +170,15 @@ export function PlaceVerdict({
         d === undefined
           ? "Reading the neighborhood's records and the census…"
           : d === null
-            ? "Residents per neighborhood (the census set) aren't published yet, so there's no fair comparison with the city."
+            ? "Population data not published yet; no per-resident comparison."
             : !d.ms.length
               ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
               : `${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length
-          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high. A neighborhood's streets differ block to block; walk it at the hours you'd be there. ${t.sources}`
-          : undefined
+          ? `Reported incidents per resident; visitor-heavy places read high.${t.key === "safety" ? " Walk it at your hours." : ""} ${t.sources}${parts}`
+          : parts.trim() || undefined
       }
       next={
         ask

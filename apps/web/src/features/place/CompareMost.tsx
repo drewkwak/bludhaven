@@ -150,11 +150,11 @@ export function CompareMost({
       lede={
         d === undefined
           ? "Reading rents, crime, violations and rats for each place…"
-          : `Rent first, then what a renter weighs: serious crime and shootings per 1,000 residents, housing-code violations per 1,000 homes and inspections that found rats, each beside the typical neighborhood's rate over the latest full year.${d.diffs.length ? " After those, the other records where the places differ most, by percentile among all neighborhoods." : ""}`
+          : `Rent, crime, violations and rats vs the typical neighborhood, latest full year.${d.diffs.length ? " Then the biggest other gaps, by percentile." : ""}`
       }
       note={
         d
-          ? `Rates are per resident or per home, so a place with more visitors than residents reads high. Rent is the median every renter pays, long-time tenants included; a + means the census caps it there. A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance.`
+          ? `Per resident or per home; visitor-heavy places read high. Rent is the median of all renters; + is the census cap.`
           : undefined
       }
       next={

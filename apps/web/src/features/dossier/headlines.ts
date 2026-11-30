@@ -153,10 +153,12 @@ export interface HomeFacts {
 
 /** One lot's facts from the lotstatus set, as the pipeline writes them; every field may be missing. */
 export interface LotStatus {
-  energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null };
+  energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null; shared?: number };
   landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
   /** What people call a residential complex (Stuyvesant Town), from the city's CommonPlace file. */
   named?: { name?: string | null };
+  /** A housing complex's name from its energy benchmarking filings (Lefrak City), where CommonPlace has none. */
+  complex?: { name?: string | null };
   vacate?: {
     open?: number;
     open_units?: number;
@@ -272,7 +274,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         tone: "worse",
         tag: "rent",
         title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
-        body: `${taxBreakIs(prog)}While it runs, ${owned ? "the rentals it covers" : "the rentals here"} have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.`,
+        body: `${taxBreakIs(prog)}Rentals stay stabilized until it ends, then may not. Check your lease rider.`,
         href: src("taxbreak"),
         go: "See the tax break records",
         score: 79,
@@ -285,36 +287,14 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         title: owned
           ? `A ${name} runs here until ${tb.ends}; rentals it covers must stay rent-stabilized while it does.`
           : `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
-        body: `${taxBreakIs(prog)}The owner pays less property tax in exchange, and the stabilized rent can only rise by a set amount each year. Your lease should have a rider that says so.`,
+        body: `${taxBreakIs(prog)}In exchange, rents are stabilized. Your lease should have a rider.`,
         href: src("taxbreak"),
         go: "See the tax break records",
         score: 58,
       });
   }
-  // Street trees: a small thing most people never counted.
-  const tr = st.trees;
-  if (tr?.trees && tr.species) {
-    const n = tr.trees;
-    out.push({
-      key: "trees",
-      tone: "better",
-      tag: "street",
-      title:
-        n === 1
-          ? `There's a ${tr.species.toLowerCase()} on the sidewalk out front.`
-          : `${count(n)} street trees line this lot, mostly ${tr.species.toLowerCase()}.`,
-      body: [
-        `From the city's last street tree census (2015)${n > 1 && tr.good ? `: ${count(tr.good)} in good health` : ""}.`,
-        tr.widest ? `The widest trunk is ${tr.widest} inches across.` : "",
-        "Call 311 if one is dead or needs pruning.",
-      ]
-        .filter(Boolean)
-        .join(" "),
-      href: src("trees"),
-      go: "See the tree census",
-      score: 28 + Math.min(n, 20) / 4,
-    });
-  }
+  // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
+  // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;
   // An order with no rescind date from over ten years ago is one HPD never closed (Stuy Town's 2015
   // order), not one in force.
@@ -350,7 +330,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "worst buildings",
       title: `The city had this building in its program for the worst-kept buildings until ${monthYear(aepEnd)}.`,
-      body: `The city's housing agency (HPD) put it in this program, the Alternative Enforcement Program, in ${monthYear(st.aep.start)} for its serious violations, and let it out once enough were fixed. Check that repairs have held.`,
+      body: `The city's housing agency (HPD) listed it for serious violations in ${monthYear(st.aep.start)}, then released it. Check repairs held.`,
       href: src("aep"),
       go: "See the program list",
       score: 70,
@@ -362,7 +342,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "worst buildings",
       title: `The city put this building in its program for the worst-kept buildings in ${monthYear(st.aep!.start)}.`,
-      body: "The city's housing agency (HPD) picks the buildings with the most serious violations for this program, the Alternative Enforcement Program; the city can make repairs itself and bill the owner.",
+      body: "The city's housing agency (HPD) picks the worst buildings; it can make repairs and bill the owner.",
       href: src("aep"),
       go: "See the program list",
       score: 91,
@@ -377,7 +357,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       // The set keeps the lot's latest filing, which in a complex may be another of its buildings, and
       // an unsafe facade is often unsafe the cycle before too (Patterson since 2019).
       title: `A facade here was filed as unsafe${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}.`,
-      body: `An engineer's inspection found a condition that could hurt someone on the street. ${/unsafe/i.test(st.facade!.prior ?? "") ? "It was unsafe at the inspection before too, so the problem is years old. " : ""}The owner must put up a shed and fix it.`,
+      body: `An engineer's inspection found a condition that could hurt someone on the street. ${/unsafe/i.test(st.facade!.prior ?? "") ? "Unsafe at the last inspection too. " : ""}The owner must shed and fix it.`,
       href: src("facade"),
       go: "See the facade filings",
       score: 86,
@@ -417,7 +397,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "worse",
       tag: "leaks and mold",
       title: `The city ordered the owner to fix the cause of leaks or mold here in ${monthYear(st.ucp!.issued)}.`,
-      body: "The city's housing agency (HPD) gives this order, under its Underlying Conditions Program, where patching kept failing; the order is still open.",
+      body: "The city's housing agency (HPD) ordered a root-cause repair after patches failed. Still open.",
       href: src("ucp"),
       go: "See the program list",
       score: 76,
@@ -445,7 +425,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "typical",
       tag: "landlord",
       title: "Before major work here, the owner has to prove it didn't harass tenants.",
-      body: `The city's housing agency (HPD) listed it in ${monthYear(st.conh.added)} for its Certification of No Harassment program: to get permits to demolish or rebuild, the owner has to show it didn't pressure tenants to leave.`,
+      body: `The city's housing agency (HPD) listed it in ${monthYear(st.conh.added)} : before demolishing or rebuilding, the owner must prove it didn't push tenants out.`,
       href: src("conh"),
       go: "See the program list",
       score: 58,
@@ -475,7 +455,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "typical",
       tag: "sidewalk shed",
       title: `A sidewalk shed has been up here since ${monthYear(since)}.`,
-      body: `${y >= 2 ? `About ${y} years. ` : ""}Sheds go up for facade work and often stay for years, because renting one costs less than doing the repair.`,
+      body: `${y >= 2 ? `About ${y} years. ` : ""}Sheds often stay because renting one costs less than the repair.`,
       href: src("shed"),
       go: "See the shed permits",
       score: 44 + Math.min(y, 8),
@@ -488,7 +468,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "typical",
       tag: "history",
       title: `This is an official city landmark: ${lm.landmark}.`,
-      body: `${[lm.style, lm.built ? `built ${lm.built.replace(/\s*-\s*/, "–")}` : null].filter(Boolean).join(", ")}${lm.style || lm.built ? ". " : ""}The owner needs the Landmarks Commission's OK to change the outside.`,
+      body: `${[lm.style, lm.built ? `built ${lm.built.replace(/\s*-\s*/, "–")}` : null].filter(Boolean).join(", ")}${lm.style || lm.built ? ". " : ""}Exterior changes need Landmarks approval.`,
       href: src("landmark"),
       go: "See the landmark record",
       score: 46,
@@ -499,7 +479,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
       tone: "typical",
       tag: "history",
       title: `This building is in the ${lm.district.replace(/\s+historic district$/i, "")} Historic District.`,
-      body: `${lm.style ? `${lm.style}${lm.built ? `, built ${lm.built.replace(/\s*-\s*/, "–")}` : ""}. ` : ""}The street's look is protected: changes to the outside need the Landmarks Commission's OK.`,
+      body: `${lm.style ? `${lm.style}${lm.built ? `, built ${lm.built.replace(/\s*-\s*/, "–")}` : ""}. ` : ""}Exterior changes need Landmarks approval.`,
       href: src("landmark"),
       go: "See the landmark record",
       score: 42,
@@ -514,6 +494,9 @@ export function inPage(bbl: string, hs: Headline[]): Headline[] {
   const self = `/b/${bbl}#`;
   return hs.map((h) => (h.href.startsWith(self) ? { ...h, href: h.href.slice(self.length - 1) } : h));
 }
+
+/** Homes on one tax lot that make it a complex of many buildings, not one building. */
+const COMPLEX_HOMES = 1000;
 
 export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
@@ -545,7 +528,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "typical",
       tag: "public housing",
       title: "This is public housing, run by the city's Housing Authority (NYCHA).",
-      body: "Rent is set at about 30% of household income, and you apply through NYCHA, not a landlord. Repairs are reported to NYCHA (the MyNYCHA app or 718-707-7771), not 311, so the city's housing-agency records here show only part of what goes wrong.",
+      body: "Rent is about 30% of income; apply through NYCHA. Repairs go to NYCHA (718-707-7771), so city records here are partial.",
       href: "https://www.nyc.gov/site/nycha/residents/mynycha.page",
       go: "See NYCHA's repair line",
       score: 95,
@@ -590,6 +573,9 @@ export function candidates(f: HomeFacts): Headline[] {
     const stale = all && years.length === named.length && years.length > 0 && Math.max(...years) <= monthOf(end).year - OLD_RECORD_YEARS;
     // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
     const few = homes >= 200 && c * 200 < homes;
+    // A lot this big is a whole complex (Parkchester's condo lot: 3,857 homes in many buildings), so a
+    // count for the lot says it is for all of them, not for one building (home report audit, Nov 30).
+    const complex = !few && homes >= COMPLEX_HOMES;
     // How many for the building's size: a few open in a big building is routine, and the surprise
     // there is elsewhere; one in a small building, or many for the size, leads.
     const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
@@ -606,7 +592,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "typical",
         tag: "old records",
         title: `${c === 1 ? "An immediately hazardous violation" : `${count(c)} immediately hazardous violations`} from ${lo === hi ? lo : `${lo} to ${hi}`} ${c === 1 ? "is" : "are"} still open on paper.`,
-        body: `The city's housing agency (HPD) never closed ${c === 1 ? "it" : "them"}. Old violations often stay open after a repair because nobody asked for a reinspection, so ask ${who} whether ${c === 1 ? "it was" : "they were"} fixed. ${count(f.open!.all)} violations are open in all.`,
+        body: `The city's housing agency (HPD) never closed ${c === 1 ? "it" : "them"}. Often fixed but never reinspected; ask ${who}. ${count(f.open!.all)} open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: 48,
@@ -616,8 +602,8 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "hazard",
         tone: "worse",
         tag: "right now",
-        title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-        body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} violations are open in all.`,
+        title: few || complex ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+        body: `Open: ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} in the last two months` : ""}. ${few ? `That's about 1 for every ${count(Math.round(homes / c))} homes. ` : complex ? `Counted across every building on this lot, about 1 for every ${count(Math.max(1, Math.round(homes / c)))} homes. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),
@@ -638,7 +624,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "winter heat",
         title: `Tenants made ${plural(n, "heat or hot-water complaint")} last winter.`,
-        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Landlords must keep apartments at 68°F by day from October to May.`,
+        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
         href: b("#lane-hpdcomp"),
         go: "See the complaints by month",
         score: 70 + Math.min(per100, 40) / 2,
@@ -647,8 +633,10 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // Rats.
-  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null) {
-    const ago = end - f.rat.lastRats;
+  // One or two inspections years ago ("1 of the last 1, in December 2023") is too thin to lead with.
+  const ratAgo = f.rat?.lastRats != null ? end - f.rat.lastRats : Infinity;
+  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null && (f.rat.n >= 3 || ratAgo <= 6)) {
+    const ago = ratAgo;
     out.push({
       key: "rats",
       tone: "worse",
@@ -690,7 +678,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "typical",
         tag: "rent",
         title: `${plural(Math.min(last.units, homes || last.units), "apartment")} here ${last.units === 1 ? "is" : "are"} rent-stabilized on the ${last.year} tax bill, down from ${count(peak.units)} on its first bills in ${peak.year}.`,
-        body: `${STABILIZED_MEANS} A new building's first tax bills can count stabilized apartments differently, so check yours: ask the state for your apartment's rent history, which is free.`,
+        body: `${STABILIZED_MEANS} New buildings' first bills can miscount; get your free rent history.`,
         href: b("#stabilized"),
         go: "See it year by year",
         score: 62,
@@ -704,7 +692,7 @@ export function candidates(f: HomeFacts): Headline[] {
           last.units === 0
             ? `This building had ${plural(peak.units, "rent-stabilized apartment")} in ${peak.year}. The latest tax bill lists none.`
             : `This building has lost ${plural(lost, "rent-stabilized apartment")} since ${peak.year}.`,
-        body: `${count(peak.units)} on the ${peak.year} tax bill, ${count(last.units)} on the ${last.year} bill. ${STABILIZED_MEANS} If you live here, ask the state for your apartment's rent history to see whether it should still be stabilized.`,
+        body: `${count(peak.units)} on the ${peak.year} tax bill, ${count(last.units)} on the ${last.year} bill. Yours may still be stabilized; get your free rent history.`,
         href: b("#stabilized"),
         go: "See it year by year",
         score: 80 + Math.min(lost / Math.max(peak.units, 1), 1) * 10,
@@ -723,7 +711,7 @@ export function candidates(f: HomeFacts): Headline[] {
               : shown >= homes / 2
                 ? "Most apartments here are rent-stabilized."
                 : `${plural(shown, "apartment")} here ${shown === 1 ? "is" : "are"} rent-stabilized.`,
-        body: `${count(shown)} of ${count(homes)} homes on the ${last.year} tax bill. If yours is one, your rent can only rise by what the city's Rent Guidelines Board allows each year, and you can ask the state for its rent history for free.`,
+        body: `${count(shown)} of ${count(homes)} homes on the ${last.year} tax bill. ${STABILIZED_MEANS}`,
         href: b("#stabilized"),
         go: "How to check yours",
         score: 56 + (shown / homes) * 10,
@@ -738,7 +726,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "typical",
       tag: "new owner",
       title: `The building sold ${f.sale.ago <= 1 ? "last month" : `${f.sale.ago} months ago`}.`,
-      body: `In similar rent-stabilized buildings (where rents can only rise by a set amount each year), about ${Math.round(f.sale.odds * 10)} in 10 lost stabilized apartments within two years of a sale${f.sale.construction ? `; ${plural(f.sale.construction, "construction complaint")} came in since this one sold` : ""}.`,
+      body: `About ${Math.round(f.sale.odds * 10)} in 10 similar stabilized buildings lost stabilized units within two years of a sale${f.sale.construction ? `; ${plural(f.sale.construction, "construction complaint")} came in since this one sold` : ""}.`,
       href: b("#sold"),
       go: "What to watch for",
       score: 74,
@@ -806,7 +794,7 @@ export function candidates(f: HomeFacts): Headline[] {
           r === 0
             ? "This building is in FEMA's coastal high-hazard flood zone."
             : "This building is in the 100-year floodplain.",
-        body: `A 1% chance of flooding in any year${sandy ? part ? ", and Hurricane Sandy's water reached some of its buildings in 2012" : ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance doesn't cover floods; a separate flood policy does.`,
+        body: `A 1% chance of flooding in any year${sandy ? part ? ", and Hurricane Sandy's water reached some of its buildings in 2012" : ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance excludes floods.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
         score: sandy ? 84 : 82,
@@ -817,7 +805,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "flood",
         title: part ? "Hurricane Sandy's flood water reached part of this complex in 2012." : "Hurricane Sandy's flood water reached this lot in 2012.",
-        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came ${part ? "to some of its buildings" : "here"} anyway. Ground-floor and basement apartments flood first, and renters' insurance doesn't cover floods; a separate flood policy does.`,
+        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came ${part ? "to some of its buildings" : "here"} anyway. Renters' insurance excludes floods.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
         score: 80,
@@ -828,7 +816,7 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "flood",
         title: `The street here floods in ${STORMS[sr]}.`,
-        body: `${r === 2 ? "It's also in the 500-year floodplain. " : "FEMA's map doesn't show it, because FEMA maps the sea, not rain. "}Basement and ground-floor apartments flood first.`,
+        body: `${r === 2 ? "It's also in the 500-year floodplain. " : "FEMA maps the sea, not rain. "}Low floors flood first.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
         score: 72,
@@ -897,7 +885,7 @@ export function candidates(f: HomeFacts): Headline[] {
         lot.y < 1898
           ? `Built in ${lot.y}, before the five boroughs were one city.`
           : `Built in ${lot.y}, before the first subway opened.`,
-      body: `${monthOf(end).year - lot.y} years old, by the city's tax lot file. Old buildings can hide lead paint and old wiring; ask what's been redone.`,
+      body: `${monthOf(end).year - lot.y} years old. Ask about lead paint and wiring.`,
       href: b("#facts"),
       go: "See the tax lot facts",
       score: 34,
@@ -915,7 +903,7 @@ export function candidates(f: HomeFacts): Headline[] {
       tone: "better",
       tag: "record",
       title: "No housing complaints or violations here in the last year.",
-      body: "Nothing filed with the city's housing or buildings departments, and inspectors found nothing open. A quiet record isn't a guarantee; ask current tenants.",
+      body: "No housing or buildings filings, nothing open. Still, ask current tenants.",
       href: b("#strip"),
       go: "See every record",
       score: 44,

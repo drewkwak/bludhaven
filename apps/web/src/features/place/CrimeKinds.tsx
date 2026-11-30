@@ -1,6 +1,7 @@
 // "What sort of crimes in Bed-Stuy?": crimes reported to NYPD in the place by
 // offense type, the last full year against the year before, most first. Each row colors the map by
 // that offense; murders also open as dots. The neighborhood named, its borough's, or the city's.
+import { groupName } from "../../lib/ntaName";
 import * as stylex from "@stylexjs/stylex";
 import { count, NO_VALUE, type Cube, type EntityRef, type LayerId } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -34,8 +35,7 @@ export function placeName(at: readonly EntityRef[], places: Places | undefined):
   if (!e || e.kind === "city") return "the city";
   if (e.kind === "borough") return places?.borough[e.id]?.[0] ?? e.id;
   const ns = at.map((x) => places?.nta[x.id]?.[0] ?? x.id);
-  const base = ns[0]!.replace(/\s*\(.*\)$/, "");
-  return ns.every((n) => n.startsWith(base)) ? base : ns.join(" and ");
+  return groupName(ns);
 }
 
 const sum = (c: Cube, year: number, pos: number[] | null, scale: number) => {
@@ -153,7 +153,7 @@ export function CrimeKinds({
       }
       note={
         d
-          ? "Complaints NYPD recorded, by where its published location puts them. NYPD leaves some complaints without a location (most often sex crimes), and those aren't counted here. A rise can be more reporting as well as more crime."
+          ? "NYPD complaints by published location. Unlocated ones (mostly sex crimes) are excluded."
           : undefined
       }
       next={

@@ -98,7 +98,7 @@ export function BuildingVerdict({ bbl, q = "", boot, ask }: { bbl: string; q?: s
       }
       note={
         v
-          ? "Records are what tenants and inspectors filed, not how a building feels to live in: a quiet building with a careless landlord can have no records, and a well-run building with vocal tenants can have many. Rent, light, noise and the landlord's manner aren't in them. Visit, and ask current tenants. Sources: HPD housing-code violations and complaints, HPD housing litigation, owners' yearly bedbug filings to HPD, and city marshal evictions."
+          ? "Records show what was filed, not what it's like to live here. Visit and ask tenants. Sources: HPD violations, complaints, litigation and bedbug filings; marshal evictions."
           : undefined
       }
       next={

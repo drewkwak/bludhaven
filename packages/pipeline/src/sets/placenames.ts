@@ -6,7 +6,8 @@
 //   - a short list of everyday short names (JFK, Stuy Town), each tied to an official name above.
 //
 //   - NYC Parks' properties of an acre or more, by sign name, with their bounding box;
-//   - two places no list carries under their everyday name (the World Trade Center).
+//   - two places no list carries under their everyday name (the World Trade Center);
+//   - housing complexes of 300 homes or more by the name their managers file for energy benchmarking.
 // One file, index.json: { v, as_of, kinds, places: [{ n, k, x, y, b?, lots?, bb?, a?, s }] }. Read lazily
 // by the app when a typed phrase isn't an address. No people's names: places only.
 import { Duck, q } from "../duck";
@@ -20,6 +21,7 @@ export const PLACE_SOURCES = {
   poi: { id: "t95h-5fsr", name: "CommonPlace (Points of Interest)" },
   lpc: { id: "gpmc-yuvp", name: "Individual Landmark and Historic District Building Database" },
   parks: { id: "enfh-gkve", name: "Parks Properties" },
+  ll84: { id: "5zyy-y8am", name: "Energy and Water Data Disclosure for Local Law 84" },
 } as const;
 
 const POI_WANT: Want = {
@@ -31,8 +33,21 @@ const POI_WANT: Want = {
   geom: ["the_geom"],
 };
 const PARKS_WANT: Want = { name: ["signname", "name311"], acres: ["acres"], geom: ["multipolygon", "the_geom"] };
+/** Housing filings from the two latest years: a complex that missed one year's filing still counts. */
+export const ll84Where = (c: Record<string, string>) =>
+  `${c.use} = 'Multifamily Housing' AND ${c.year} >= '${new Date().getUTCFullYear() - 2}'`;
 /** Parks this size or more are named places of their own; smaller ones come from CommonPlace when it has them. */
 export const PARK_MIN_ACRES = 1;
+export const LL84_WANT: Want = {
+  year: ["report_year"],
+  id: ["property_id"],
+  name: ["property_name"],
+  bbl: ["nyc_borough_block_and_lot"],
+  homes: ["multifamily_housing_total"],
+  use: ["largest_property_use_type"],
+  lat: ["latitude"],
+  lon: ["longitude"],
+};
 const LPC_WANT: Want = { bbl: ["bbl"], lm: ["lm_new", "lm_orig"], build: ["build_nme"], dist: ["hist_dist"] };
 
 /** CommonPlace facility_type codes whose meaning is clear from their rows; others read as "place". */
@@ -140,8 +155,8 @@ export interface Place {
   a?: string[];
   /** A park's bounding box [west, south, east, north]. */
   bb?: [number, number, number, number];
-  /** Source: poi, lpc, parks or manual. */
-  s: "poi" | "lpc" | "parks" | "manual";
+  /** Source: poi, lpc, parks, ll84 or manual. */
+  s: "poi" | "lpc" | "parks" | "ll84" | "manual";
 }
 
 type Row = Record<string, unknown>;
@@ -287,6 +302,95 @@ export function parkPlaces(rows: Row[]): Place[] {
   return out;
 }
 
+/**
+ * Housing complexes by the names their managers file them under each year for the city's energy
+ * benchmarking (Local Law 84): "Spring Creek Towers", "Big Six Towers", "Penn South", "Glen Oaks
+ * Village", names CommonPlace doesn't carry. A filed name is often several parts ("Metro - Big Six
+ * Towers - 59-55 47th Ave (child)"): the last part that is a name wins, so a manager's name in front
+ * and an address or building number after are dropped.
+ */
+export const COMPLEX_MIN_HOMES = 300;
+/** Degrees (about 2 km): a manager's name filed on buildings across the city is no complex. */
+const COMPLEX_SPAN = 0.02;
+/** One word alone is a complex's name only when this long ("Electchester"), never "Second" or "Windsor". */
+const ONE_WORD_MIN = 9;
+const STREET_END =
+  /\b(ST|STREET|AVE|AVENUE|AV|BLVD|BOULEVARD|RD|ROAD|PL|PLACE|PKWY|PARKWAY|DR|DRIVE|LANE|LN|TERRACE|TER|EXPWY|EXPRESSWAY|HWY|BROADWAY|WAY|LOOP|OVAL|SQ|SQUARE)$/;
+/** A building, section or phase of a complex after its name: "Esplanade Gardens Bldgs 5-6", "Glen Oaks Village Section A". */
+const PART = /\s+(?:bldgs?\.?|buildings?|section|sec\.?|phase|tower|wing|site)\s+[0-9a-z][\w&,-]*(?:\s*(?:-|&|and|,)\s*[0-9a-z]+)*$/i;
+const ORDINAL = /\s+\d+(?:st|nd|rd|th)\s+\w+$/i;
+const WHOLE = /\s+(?:full\s+)?(?:campus|complex|parent\s+property|parent|child|portfolio)$/i;
+const COMPANY =
+  /\s+(?:housing\s+)?(?:inc|llc|l\.?p|corp|corporation|co|company|associates|owners?|owners?\s+corp|hdfc|condominium|condo|cooperative|co-op)\.?$/i;
+
+/** The complex name in a filed property name, or undefined when it has none. */
+export function complexName(filed: string): string | undefined {
+  let keep: string | undefined;
+  for (const raw of filed.replace(/&amp;/g, "&").split(/\s+-\s*|\s*-\s+|_|\s+–\s+|\||\//)) {
+    let seg = raw.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    let part = false;
+    for (let i = 0; i < 3; i++) {
+      const was = seg;
+      seg = seg.replace(PART, "").replace(ORDINAL, "").replace(WHOLE, "").replace(COMPANY, "").trim();
+      if (seg !== was) part = true;
+      seg = seg.replace(/[:;.]+$/, "").trim();
+    }
+    const k = norm(seg);
+    const ws = k.split(" ");
+    if (!k || /\d/.test(seg) || seg.includes(",") || /^NOT AVAILABLE$|^PARENT PROPERTY$/.test(k) || STREET_END.test(k)) continue;
+    if (ws.length > 5 || !ws.some((w) => w.length >= 4)) continue;
+    if (ws.length === 1 && !(part && k.length >= ONE_WORD_MIN)) continue;
+    keep = seg;
+  }
+  return keep;
+}
+
+const lotsIn = (v: unknown) =>
+  str(v)
+    .split(/[;,]/)
+    .map((x) => x.replace(/\D/g, ""))
+    .filter((x) => /^[1-5]\d{9}$/.test(x));
+
+/** Benchmarking filings into complexes: one place per name, with its lots, kept when large and in one place. */
+export function benchmarkPlaces(rows: Row[]): Place[] {
+  type G = { n: string; lots: Set<string>; homes: Map<string, number>; xs: number[]; ys: number[] };
+  const by = new Map<string, G>();
+  for (const r of rows) {
+    const n = complexName(str(r.name));
+    if (!n) continue;
+    const k = norm(n);
+    const g: G = by.get(k) ?? { n, lots: new Set(), homes: new Map(), xs: [], ys: [] };
+    by.set(k, g);
+    for (const b of lotsIn(r.bbl)) g.lots.add(b);
+    // Homes per filing year, summed over the complex's properties: the largest year counts.
+    const y = str(r.year);
+    g.homes.set(y, (g.homes.get(y) ?? 0) + (Number(r.homes) || 0));
+    const x = Number(r.lon);
+    const yy = Number(r.lat);
+    if (x && yy) {
+      g.xs.push(x);
+      g.ys.push(yy);
+    }
+  }
+  const out: Place[] = [];
+  for (const g of by.values()) {
+    const homes = Math.max(0, ...g.homes.values());
+    if (homes < COMPLEX_MIN_HOMES || !g.xs.length || !g.lots.size) continue;
+    const span = Math.max(Math.max(...g.xs) - Math.min(...g.xs), Math.max(...g.ys) - Math.min(...g.ys));
+    if (span > COMPLEX_SPAN) continue;
+    const lots = [...g.lots].sort();
+    out.push({
+      n: titleCase(g.n),
+      k: "residential",
+      x: round(g.xs.reduce((a, b) => a + b, 0) / g.xs.length),
+      y: round(g.ys.reduce((a, b) => a + b, 0) / g.ys.length),
+      ...(lots.length === 1 ? { b: lots[0] } : { lots: lots.slice(0, 200) }),
+      s: "ll84",
+    });
+  }
+  return out;
+}
+
 /** LPC individual landmarks by designated name, on their lot's PLUTO point. */
 export function lpcPlaces(rows: Row[], points: Map<string, [number, number]>): Place[] {
   const out: Place[] = [];
@@ -309,13 +413,13 @@ const family = (k: string) => (k === "park" || k === "recreation" ? "park" : k);
 
 /**
  * One list. The same name on the same lot, or the same name and kind family within NEAR, is one place:
- * the first source wins (manual, LPC, parks, then CommonPlace), keeping any lots, box or lot the others had.
+ * the first source wins (manual, LPC, parks, CommonPlace, then benchmarking), keeping any lots, box or lot the others had.
  * Short names attach to the official name.
  */
-export function mergePlaces(lpc: Place[], poi: Place[], parks: Place[] = [], extra: Place[] = []) {
+export function mergePlaces(lpc: Place[], poi: Place[], parks: Place[] = [], extra: Place[] = [], ll84: Place[] = []) {
   const kept: Place[] = [];
   const byName = new Map<string, Place[]>();
-  for (const p of [...extra, ...lpc, ...parks, ...poi]) {
+  for (const p of [...extra, ...lpc, ...parks, ...poi, ...ll84]) {
     const k = norm(p.n);
     const same = (byName.get(k) ?? []).find(
       (h) =>
@@ -347,6 +451,7 @@ export const PLACE_EXPECT: Expectations = {
   places: { range: [10_000, 30_000], why: "CommonPlace lists about 15,000 named places outside complex members" },
   landmarks: { range: [900, 2_500], why: "LPC has designated about 1,450 individual landmarks" },
   parks: { range: [500, 2_500], why: "NYC Parks has about 1,000 properties of an acre or more" },
+  complexes_ll84: { range: [150, 1_500], why: "benchmarking names about 470 housing complexes of 300 homes or more" },
   aliased: { range: [5, 40], why: "the short-name list's official names, most of which CommonPlace or LPC carry" },
 };
 
@@ -369,17 +474,25 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
     PARKS_WANT,
     (c) => `${c.name} IS NOT NULL AND ${c.acres} >= ${PARK_MIN_ACRES}`,
   );
+  // The two latest filing years: a complex that missed one year's filing still counts.
+  const ll84 = await pull(
+    PLACE_SOURCES.ll84.id,
+    LL84_WANT,
+    ll84Where,
+  );
   const { places, unmatched } = mergePlaces(
     lpcPlaces(lpc.rows, points),
     poiPlaces(poi.rows, bins),
     parkPlaces(parks.rows),
     EXTRA_PLACES,
+    benchmarkPlaces(ll84.rows),
   );
   if (unmatched.length) log(`placenames: short names with no official name this build: ${unmatched.join(", ")}`);
   const headline = {
     places: places.length,
     landmarks: places.filter((p) => p.s === "lpc").length,
     parks: places.filter((p) => p.s === "parks").length,
+    complexes_ll84: places.filter((p) => p.s === "ll84").length,
     with_lot: places.filter((p) => p.b).length,
     complexes: places.filter((p) => p.lots).length,
     aliased: places.filter((p) => p.a).length,
@@ -393,6 +506,7 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
       [PLACE_SOURCES.poi.id]: poi.stamp,
       [PLACE_SOURCES.lpc.id]: lpc.stamp,
       [PLACE_SOURCES.parks.id]: parks.stamp,
+      [PLACE_SOURCES.ll84.id]: ll84.stamp,
     },
     sources: PLACE_SOURCES,
     kinds: KINDS,
@@ -405,7 +519,7 @@ export async function buildPlaceNames(opts: { accept?: boolean } = {}) {
       lots: "a complex's member lots",
       a: "short names",
       bb: "a park's bounding box [west, south, east, north]",
-      s: "poi | lpc | parks | manual",
+      s: "poi | lpc | parks | ll84 | manual",
     },
     places,
   };

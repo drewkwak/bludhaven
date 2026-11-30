@@ -3,6 +3,7 @@
 // so a wrong reading is fixed with two clicks and no retyping. Typing and Ask produce the same chips.
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
+import { withOverlay } from "../../lib/overlays";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -78,7 +79,7 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
     // Public restrooms: an overlay too.
     if (live.includes("restrooms") && (m("restroom") || m("bathroom") || m("toilet")))
       out.push({ title: "Places", items: [{ key: "restrooms", label: "Public restrooms", sub: "Open now, hours, access", on: search.layers.includes("restrooms"), overlay: true,
-        run: () => go({ layers: search.layers.includes("restrooms") ? search.layers.filter((l) => l !== "restrooms") : [...search.layers, "restrooms"] }) }] });
+        run: () => go(withOverlay(search, "restrooms")) }] });
     // Datasets nobody updates any more (2018 poll sites) sit last, under their own heading, so a
     // stale snapshot is only ever opened on purpose.
     // Another measure is another question: its own latest year, no carried-over ranking.
@@ -197,9 +198,11 @@ export function LensBar({ search, r, nav, places, live, ev, inputRef, here, draw
         clear={primary || rrAlone || r.lens !== "change" || search.cat ? () => go({ layers: ["rent", "boro"], lens: "change", cat: undefined }) : undefined} />}
       {overlay && !primary ? <Chip k="With" label={lowerName(LAYER_INFO[overlay]!.name)} sections={() => []} clear={() => go({ layers: ["rent", "boro"] })} /> : null}
       {search.steps.map((st, i) => <StepChip key={i} i={i} step={st} steps={search.steps} go={go} />)}
-      <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (rrAlone ? "all five boroughs" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
-        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />
-      <Chip k="When" keep label={whenLabel} sections={several ? () => [] : whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />
+      {/* Side by side, the place is in the map caption and the panel's title; one row of chips is all the header holds (QA-272). */}
+      {several ? null : <Chip k="Where" give label={focusName ?? lotName ?? (search.net && !search.query ? "where its lots are" : undefined) ?? (rrAlone ? "all five boroughs" : undefined) ?? `all five boroughs, by ${LEVEL_WORD[ev?.level ?? r.info.level] ?? ev?.level ?? r.info.level}`} sections={whereSections} filter="Type a neighborhood"
+        clear={focusName ? () => go({ focus: undefined, sel: [] }) : lotName ? () => go({ query: undefined, q: undefined }) : undefined} />}
+      {/* Side by side the years are fixed, and the panel's lede names them. */}
+      {several ? null : <Chip k="When" keep label={whenLabel} sections={whenSections} clear={search.year || search.from ? () => go({ year: undefined, from: undefined }) : undefined} />}
       {rankLabel ? <Chip k="Rank" label={rankLabel} sections={() => [{ items: [
         { key: "top", label: "Highest first", on: search.rank === "top", run: () => go({ rank: "top" }) },
         { key: "bottom", label: "Lowest first", on: search.rank === "bottom", run: () => go({ rank: "bottom" }) }] }]} clear={() => go({ rank: undefined })} /> : null}
@@ -350,7 +353,7 @@ const s = stylex.create({
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 }, fontSize: t.sm, containerType: { default: "inline-size", [media.phone]: "normal" },
     containerName: "lens" },
   // Stacked searches take more room than one row: the chips wrap instead of cutting Where to "W" (QA-155).
-  barWrap: { flexWrap: "wrap", overflow: "visible", rowGap: "4px", paddingBlock: "2px" },
+  barWrap: { flexWrap: { default: "nowrap", [media.phone]: "wrap" }, overflow: { default: "hidden", [media.phone]: "visible" }, rowGap: "4px", paddingBlock: "2px" },
   chip: { display: "inline-flex", alignItems: "center", flex: "0 1 auto", minWidth: 0, height: "22px", border: `1px solid ${color.rule2}`, paddingLeft: "7px", paddingRight: "2px", gap: "5px",
     backgroundColor: color.panel },
   keep: { flexShrink: 0 },
@@ -364,7 +367,8 @@ const s = stylex.create({
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   over: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: { default: color.fg3, ":hover": color.fg }, fontSize: t.sm, cursor: "pointer", flex: "none",
     textDecoration: "underline", textUnderlineOffset: "3px", minHeight: "22px", outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
-  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", display: { default: "block", [LENS_NO_HINT]: "none" } },
+  hint: { borderWidth: 0, backgroundColor: "transparent", padding: 0, color: color.fg3, fontSize: t.sm, cursor: "text", flex: "none", // On a phone the search box itself says "or ask"; the hint would take a row from the map.
+    display: { default: "block", [LENS_NO_HINT]: "none", [media.phone]: "none" } },
   menu: { position: "fixed", zIndex: 60, width: "320px", backgroundColor: color.panel, border: `1px solid ${color.rule2}`, display: "grid",
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   filter: { borderWidth: 0, borderBottom: `1px solid ${color.rule}`, backgroundColor: "transparent", color: color.fg, fontSize: t.md, padding: "10px 12px", outline: "none",

@@ -61,11 +61,20 @@ const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
   return strip(a) === strip(b);
 };
 
+// The browser's Back and Forward return to views already seen: they are not new steps (QA-101).
+let traversedAt = 0;
+export const noteTraversal = () => void (traversedAt = Date.now());
+if (typeof window !== "undefined") window.addEventListener("popstate", noteTraversal);
+
 /** Add a step, unless it repeats the last view; a step within two seconds of the last replaces it. */
 export function recordStep(s: Omit<CaseStep, "at">) {
   load();
   // While presenting, moving between steps must not rewrite the case.
   if (state.present != null) return;
+  if (Date.now() - traversedAt < 1500) {
+    traversedAt = 0;
+    if (state.steps.some((x) => same(x.search, s.search))) return;
+  }
   const last = state.steps[state.steps.length - 1];
   if (last && same(last.search, s.search)) {
     // Same view: keep the step, but take a better label (place names load late) or Ask's details.

@@ -1,9 +1,8 @@
 // The Restrooms layer: the city's public restrooms as dots colored for right now, its key in the
-// map's corner and, for a tapped dot, a card with the restroom's state, today's hours, access and
+// map's key dock and, for a tapped dot, a card with the restroom's state, today's hours, access and
 // changing tables. Loaded only with the layer; reads the restrooms set once.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -25,6 +24,8 @@ import {
 } from "../../lib/restrooms";
 import { useNyNow } from "../park/now";
 import { pickRestroomAt, usePickedRestroom } from "./store";
+import { MapCard } from "../shell/MapCard";
+import { Docked } from "../shell/KeyDock";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface RestroomMap {
@@ -48,19 +49,6 @@ export function loadRestrooms(boot: Boot): Promise<RestroomSet | undefined> {
   return pending;
 }
 
-const PHONE = "(max-width: 899.98px)";
-const phoneNow = () => matchMedia(PHONE).matches;
-const onPhoneChange = (f: () => void) => {
-  const q = matchMedia(PHONE);
-  q.addEventListener("change", f);
-  return () => q.removeEventListener("change", f);
-};
-/** On a phone the card leaves the short map for a sheet at the foot of the screen. */
-function Sheet({ children }: { children: ReactNode }) {
-  const phone = useSyncExternalStore(onPhoneChange, phoneNow, () => false);
-  return phone ? createPortal(children, document.body) : <>{children}</>;
-}
-
 export const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -69,17 +57,7 @@ export const day = (iso: string) =>
     timeZone: "UTC",
   });
 
-export function Restrooms({
-  boot,
-  m,
-  under,
-  keyless = false,
-}: {
-  boot: Boot;
-  m: RestroomMap;
-  under: boolean;
-  keyless?: boolean;
-}) {
+export function Restrooms({ boot, m, keyless = false }: { boot: Boot; m: RestroomMap; keyless?: boolean }) {
   const [set, setSet] = useState<RestroomSet | null | undefined>(undefined);
   const picked = usePickedRestroom();
   const now = useNyNow();
@@ -108,16 +86,6 @@ export function Restrooms({
     },
     [m],
   );
-  useEffect(() => {
-    if (picked == null) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      pickRestroomAt(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [picked]);
   const counts = useMemo(() => {
     const c = [0, 0, 0, 0];
     if (set && at) for (const r of set.rows) c[toneOf(openState(r, at))]!++;
@@ -129,48 +97,48 @@ export function Restrooms({
     <>
       {/* With the layer on alone the side panel (RestroomList) is the key, so the map stays clear. */}
       {keyless ? null : (
-        <aside aria-label="Public restrooms" {...stylex.props(k.key, under && k.keyUnder, !!row && k.keyBehind)}>
-          <div {...stylex.props(k.head)}>
-            <span {...stylex.props(k.title)}>Public restrooms</span>
-            {set ? <span {...stylex.props(k.n, k.wide)}>{set.rows.length.toLocaleString("en-US")}</span> : null}
-            {/* A phone's map is short: one line, the rest is a tap away. */}
-            {set ? <span {...stylex.props(k.n, k.narrow)}>{counts[0]!.toLocaleString("en-US")} open now</span> : null}
-          </div>
-          {set === null ? (
-            <p {...stylex.props(k.note)}>The restroom list didn't load. Try again in a minute.</p>
-          ) : !set ? (
-            <p {...stylex.props(k.note)}>Loading…</p>
-          ) : (
-            <>
-              <ul {...stylex.props(k.tones)}>
-                {(["Open now", "Can't tell", "Closed now", "Listed closed"] as const).map((label, i) => (
-                  <li key={label} {...stylex.props(k.tone)}>
-                    <i aria-hidden="true" {...stylex.props(k.dot, DOT[i])} />
-                    {label}
-                    <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString("en-US")}</span>
-                  </li>
-                ))}
-              </ul>
-              <p {...stylex.props(k.note, k.noteKey)}>
-                <a href={CITY_LIST} target="_blank" rel="noopener" {...stylex.props(k.a)}>
-                  City list
-                </a>
-                , {day(set.as_of)}
-                {stale ? ". May be out of date" : ""}. Hours as posted.
-              </p>
-            </>
-          )}
-        </aside>
+        <Docked>
+          <aside aria-label="Public restrooms" {...stylex.props(k.key, !!row && k.keyBehind)}>
+            <div {...stylex.props(k.head)}>
+              <span {...stylex.props(k.title)}>Public restrooms</span>
+              {set ? <span {...stylex.props(k.n, k.wide)}>{set.rows.length.toLocaleString("en-US")}</span> : null}
+              {/* A phone's map is short: one line, the rest is a tap away. */}
+              {set ? <span {...stylex.props(k.n, k.narrow)}>{counts[0]!.toLocaleString("en-US")} open now</span> : null}
+            </div>
+            {set === null ? (
+              <p {...stylex.props(k.note)}>The restroom list didn't load. Try again in a minute.</p>
+            ) : !set ? (
+              <p {...stylex.props(k.note)}>Loading…</p>
+            ) : (
+              <>
+                <ul {...stylex.props(k.tones)}>
+                  {(["Open now", "Can't tell", "Closed now", "Listed closed"] as const).map((label, i) => (
+                    <li key={label} {...stylex.props(k.tone)}>
+                      <i aria-hidden="true" {...stylex.props(k.dot, DOT[i])} />
+                      {label}
+                      <span {...stylex.props(k.n)}>{counts[i]!.toLocaleString("en-US")}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p {...stylex.props(k.note, k.noteKey)}>
+                  <a href={CITY_LIST} target="_blank" rel="noopener" {...stylex.props(k.a)}>
+                    City list
+                  </a>
+                  , {day(set.as_of)}
+                  {stale ? ". May be out of date" : ""}. Hours as posted.
+                </p>
+              </>
+            )}
+          </aside>
+        </Docked>
       )}
       {row && at ? (
-        <Sheet>
-          <div role="dialog" aria-label={row[2]} {...stylex.props(k.card)}>
-            <div {...stylex.props(k.head)}>
-              <span {...stylex.props(k.name)}>{row[2]}</span>
-              <button type="button" aria-label="Close" onClick={() => pickRestroomAt(null)} {...stylex.props(k.close)}>
-                Close
-              </button>
-            </div>
+        <MapCard
+          label={`Restroom at ${row[2]}`}
+          onClose={() => pickRestroomAt(null)}
+          head={<span {...stylex.props(k.name)}>{row[2]}</span>}
+        >
+          <div {...stylex.props(k.card)}>
             <p {...stylex.props(k.sub)}>{[RESTROOM_KINDS[row[3]], row[4]].filter(Boolean).join(" · ")}</p>
             {(() => {
               const st = openState(row, at);
@@ -206,7 +174,7 @@ export function Restrooms({
               Walking directions
             </a>
           </div>
-        </Sheet>
+        </MapCard>
       ) : null}
     </>
   );
@@ -276,42 +244,17 @@ const k = stylex.create({
     textDecoration: { default: "none", ":hover": "underline" },
     outline: { default: null, ":focus-visible": `${shape.focus} solid ${color.ice}` },
   },
-  card: {
-    // Under the map's buttons on a wide screen; a sheet at the foot of the screen on a phone, where
-    // the map is too short to hold it.
-    position: { default: "absolute", [media.phone]: "fixed" },
-    zIndex: { default: 6, [media.phone]: 40 },
-    left: { default: space.s3, [media.phone]: 0 },
-    top: { default: `calc(${space.s3} + ${layout.row} + ${space.s2})`, [media.phone]: "auto" },
-    bottom: { default: "auto", [media.phone]: 0 },
-    width: { default: layout.dossierNarrow, [media.phone]: "100%" },
-    maxHeight: { default: `calc(100% - ${layout.row} - 4 * ${space.s3})`, [media.phone]: "50dvh" },
-    overflowY: "auto",
-    backgroundColor: color.panel,
-    borderWidth: shape.border,
-    borderStyle: "solid",
-    borderColor: color.rule2,
-    paddingBlock: space.s2,
-    paddingInline: space.s3,
-    fontSize: t.sm,
-    display: "grid",
-    gap: space.s2,
-  },
+  card: { display: "grid", gap: space.s2, fontSize: t.sm },
   noteKey: { display: { default: "block", [media.phone]: "none" } },
   wide: { display: { default: null, [media.phone]: "none" } },
   narrow: { display: { default: "none", [media.phone]: "inline" } },
   /** A phone's map is short: the key steps aside while a card is open. */
   keyBehind: { display: { default: null, [media.phone]: "none" } },
   key: {
-    position: "absolute",
-    zIndex: 4,
-    right: space.s3,
-    bottom: {
-      default: `calc(${layout.strip} + ${space.s3})`,
-      [media.phone]: `calc(${layout.stripTouch} + ${space.s3})`,
-    },
+    flexShrink: 0,
+    pointerEvents: "auto",
     minWidth: layout.lanes0,
-    maxWidth: layout.rail,
+    maxWidth: "100%",
     backgroundColor: color.panel,
     borderWidth: shape.border,
     borderStyle: "solid",
@@ -319,12 +262,6 @@ const k = stylex.create({
     paddingBlock: space.s2,
     paddingInline: space.s3,
     fontSize: t.sm,
-  },
-  keyUnder: {
-    bottom: {
-      default: `calc(${layout.strip} + ${layout.legend} + ${space.s3})`,
-      [media.phone]: `calc(${layout.stripTouch} + ${layout.legend} + ${space.s3})`,
-    },
   },
 });
 const DOT = [k.dOpen, k.dUnsure, k.dShut, k.dListed];

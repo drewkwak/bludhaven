@@ -30,8 +30,7 @@ export default function LiveList({
               : "Asking NYC DOT…"}
         </span>
         <span {...stylex.props(s.go)}>
-          Click a ring on the map, or a camera below, to watch that corner: a new picture every 2 seconds. DOT publishes
-          stills, not video, and doesn't record them. Any building page shows its nearest camera.
+          Live stills, every 2s. Not recorded.
         </span>
       </div>
       {file ? (

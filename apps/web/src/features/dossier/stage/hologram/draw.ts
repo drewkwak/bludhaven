@@ -180,7 +180,7 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
   // Generous: the loop may shift the frame down to keep a strip clear at the top.
   ctx.clearRect(-cam.w, -cam.h, cam.w * 3, cam.h * 3);
   ctx.lineJoin = "round";
-  // Sunlit ground: a faint plate, cut back to the water where a building's shadow falls.
+  // Sunlit ground: a faint plate that fades at its rim, cut back to the water where a building's shadow falls.
   const byWall = new Map<string, number[]>();
   const lostHatch = sun?.plans?.length ? hatchOf(ctx, pal) : null;
   if (sun) {
@@ -196,8 +196,27 @@ export function draw(ctx: Ctx, scene: Scene, cam: Camera, pal: Palette, rise: nu
       else ctx.moveTo(q[0], q[1]);
     }
     ctx.closePath();
-    ctx.fillStyle = pal.sunGround;
-    ctx.fill();
+    // The plate fades out toward its rim, so it reads as light on the ground and not as a disc behind
+    // the buildings. The ground plane projects affinely, so a unit-circle gradient mapped onto the
+    // plate fades evenly along the ellipse.
+    const o = P(0, 0, 0),
+      ex = P(R, 0, 0),
+      ey = P(0, R, 0);
+    const m = [ex[0] - o[0], ex[1] - o[1], ey[0] - o[0], ey[1] - o[1]] as const;
+    if (Math.abs(m[0] * m[3] - m[1] * m[2]) > 1) {
+      ctx.save();
+      ctx.transform(m[0], m[1], m[2], m[3], o[0], o[1]);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, pal.sunGround);
+      g.addColorStop(0.6, pal.sunGround);
+      g.addColorStop(1, "transparent");
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = pal.sunGround;
+      ctx.fill();
+    }
     if (sun.sun.alt > 0.005) {
       const k = 1 / Math.tan(sun.sun.alt),
         sx = -Math.sin(sun.sun.az) * k,

@@ -54,9 +54,9 @@ export function BikeLaneEffect({ boot, places, nav, ask }: { boot: Boot; places:
         <>In the {n} neighborhoods that got a protected bike lane from {d.first} to {d.last}, cyclist injuries over the next {W} years went {d.median < 0 ? "down" : "up"} by a median {Math.abs(Math.round(d.median))} points more than in {d.least ? "the neighborhoods that got the least protected lane" : "neighborhoods that got none"} over the same years; {d.better} of {n} did better than the comparison.</>
       ) : "Does a new bike lane reduce crashes?"}
       lede={d === undefined ? "Reading bike lanes and crashes…" : d === null ? "Bike lanes by install year aren't published yet."
-        : !n ? `No neighborhood can be compared yet: a fair comparison needs neighborhoods that got almost no protected lane over the same years, with cyclists injured before and after.`
-        : <>For each neighborhood, the year it gained the most protected lane (DOT class I, at least 1 km). Cyclists injured in the {W} years before that year are set against the {W} after, and set beside the same years in the {d.control} neighborhoods that got {d.least ? "the least protected lane (under 1 km)" : "almost no protected lane"}. A row reads: the neighborhood's change, then how far it beat or trailed that comparison.</>}
-      note={d ? "This is not a controlled study. Lanes go where people already ride and where crashes were already a problem, more people ride once a lane is built (so injuries per rider can fall while counts rise), and NYPD crash reports miss many cyclist injuries. Neighborhoods with fewer than 10 injuries before are left out." : undefined}
+        : !n ? `No fair comparison yet: too few neighborhoods without new protected lanes.`
+        : <>Cyclist injuries {W} years before vs {W} after each neighborhood's biggest protected-lane year (1 km+), against {d.control} neighborhoods with {d.least ? "under 1 km" : "almost none"}.</>}
+      note={d ? "Not a controlled study: lanes go where riders and crashes already are, ridership rises after, and NYPD misses many cyclist injuries. Under 10 prior injuries: excluded." : undefined}
       next={ask ? [{ label: "Where cyclists get hit most", go: () => ask("where do cyclists get hit most") }] : undefined}
     >
       {shown.length && d ? (

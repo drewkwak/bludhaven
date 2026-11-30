@@ -11,14 +11,20 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
 import { lazy, Suspense } from "react";
 import { useMoney } from "../money/useMoney";
+import { MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
 
 // The sponsor line and "Chip in" (ADR 0030): loaded only when one is switched on.
 const SponsorFoot = lazy(() => import("../money/Sponsor").then((m) => ({ default: m.SponsorFoot })));
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
-const SUBWAY_MAP = { name: "Subway map", sub: "Lines, stations and next trains" };
-const RESTROOMS = { name: "Public restrooms", sub: "City list · open now, hours, access" };
+/** The overlays (lib/overlays), first in the drawer: any number can be on over any measure. */
+const OVERLAY_INFO: Record<MapOverlay, { name: string; sub: string }> = {
+  subwaymap: { name: "Subway map", sub: "Lines, stations and next trains" },
+  trafficcams: { name: "Live traffic cameras", sub: "NYC DOT stills, every 2 seconds" },
+  asp: { name: "Parking: street cleaning", sub: "Can I park here now, curb by curb" },
+  restrooms: { name: "Public restrooms", sub: "City list · open now, hours, access" },
+};
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
   const l = info ?? LAYER_INFO[id];
@@ -54,7 +60,7 @@ export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved
 
 function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   const details = useDetails();
-  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && LAYER_INFO[id]);
+  const liveIds = live.filter((id) => id !== "rent" && id !== "geo" && id !== "nycha" && !(MAP_OVERLAYS as readonly string[]).includes(id) && LAYER_INFO[id]);
   const toggle = (id: LayerId) => {
     const on = search.layers.includes(id);
     // One colored layer plus one overlay at a time keeps the map readable.
@@ -63,6 +69,10 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
   };
   return (
     <div>
+      <div {...stylex.props(s.grp)}>On the map</div>
+      {MAP_OVERLAYS.filter((id) => (id !== "asp" && id !== "restrooms") || live.includes(id)).map((id) => (
+        <LayerRow key={id} id={id} on={search.layers.includes(id)} info={OVERLAY_INFO[id]} toggle={() => nav(withOverlay(search, id), { push: true })} />
+      ))}
       <div {...stylex.props(s.grp)}>Lens</div>
       <div {...stylex.props(s.tabs)} role="group" aria-label="Lens">
         {(["amount", "change"] as const).map((l) => (
@@ -85,11 +95,6 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
         Layers <span {...stylex.props(s.num)}>{liveIds.length} datasets</span>
       </div>
       {(["rent", "boro"] as const).map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} />)}
-      {/* Restrooms draw over whatever is on, so they toggle on their own, like the subway map. */}
-      {live.includes("restrooms") ? (
-        <LayerRow id="restrooms" on={search.layers.includes("restrooms")} info={RESTROOMS}
-          toggle={() => nav({ layers: search.layers.includes("restrooms") ? search.layers.filter((l) => l !== "restrooms") : [...search.layers, "restrooms"] }, { push: true })} />
-      ) : null}
       {CATALOG.map((c) => {
         const ids = liveIds.filter((id) => domainOfId(id) === c.domain);
         if (!ids.length) return null;
@@ -101,11 +106,6 @@ function DataTab({ search, r, nav, live }: { search: ViewSearch; r: Resolved; na
               <span {...stylex.props(s.num)}>{onHere ? `${onHere} on · ` : ""}{ids.length}</span>
             </summary>
             {ids.map((id) => <LayerRow key={id} id={id} on={search.layers.includes(id)} toggle={toggle} notes={details?.[id]?.notes} />)}
-            {/* The subway map draws over whatever is on, so it toggles on its own (QA-257). */}
-            {c.domain === "transit" && ids.includes("subway") ? (
-              <LayerRow id="subwaymap" on={search.layers.includes("subwaymap")} info={SUBWAY_MAP}
-                toggle={() => nav({ layers: search.layers.includes("subwaymap") ? search.layers.filter((l) => l !== "subwaymap") : [...search.layers, "subwaymap"] }, { push: true })} />
-            ) : null}
           </details>
         );
       })}

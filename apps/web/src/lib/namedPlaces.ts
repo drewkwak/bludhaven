@@ -30,11 +30,21 @@ export const normName = (s: string) =>
     .trim()
     .replace(/^THE /, "");
 
+/**
+ * A name's short form in brackets, and the name without it: "Museum of Modern Art (Moma)" is also
+ * "Moma" and "Museum of Modern Art". A bracket holding a number or a single letter is no name.
+ */
+export function inParens(n: string): string[] {
+  const m = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(n);
+  if (!m || /\d/.test(m[2]!) || m[2]!.replace(/[^a-z]/gi, "").length < 3) return [];
+  return [m[1]!, m[2]!];
+}
+
 /** Every place by its name and by each of its short names. */
 export function indexNames(places: readonly PlaceName[]): NameIndex {
   const by: NameIndex = new Map();
   for (const p of places)
-    for (const n of [p.n, ...(p.a ?? [])]) {
+    for (const n of [p.n, ...(p.a ?? []), ...inParens(p.n)]) {
       const key = normName(n);
       if (!key) continue;
       const list = by.get(key);
@@ -96,6 +106,9 @@ function shapeOf(index: NameIndex): NameShape {
   return shape;
 }
 
+/** The last words that end many of the index's names ("Houses", "Plaza", "Towers"). */
+export const nameTails = (index: NameIndex): ReadonlySet<string> => shapeOf(index).tails;
+
 /**
  * A name typed the everyday way: "Breukelen Houses" for the index's "Breukelen", "Queensbridge
  * Houses" for "Queensbridge North Houses" (QA-228). The last word must be one that ends many names
@@ -135,6 +148,28 @@ export async function wholeName(text: string, boot: Boot): Promise<PlaceName | u
   const index = await loadNames(boot);
   const lead = index ? findLeading(text.trim(), index) : undefined;
   return lead && !lead.extra.replace(/[^a-z0-9]+/gi, "") ? lead.place : undefined;
+}
+
+/**
+ * A building a question names by its own name ("my apartment in Stuy Town", "at the Empire State
+ * Building"): the longest name leading the words after "in", "at", "of" or "for", with its lot.
+ */
+export function namedLotOf(q: string, index: NameIndex): { bbl: string; name: string } | undefined {
+  for (const m of q.matchAll(NAMED_AFTER)) {
+    const lead = findLeading(m[1]!, index);
+    const bbl = lead ? lotOfName(lead.place) : undefined;
+    if (bbl) return { bbl, name: lead!.name };
+  }
+  return undefined;
+}
+const NAMED_AFTER = /\b(?:at|in|of|for|near|by|around|outside)\s+(?:the\s+)?([a-z0-9][^,?.!;]*)/gi;
+/** A place a question names by its own name anywhere after "at", "near", "in" ("meeting a friend at Grand Central tonight"). */
+export function namedPlaceOf(q: string, index: NameIndex): { place: PlaceName; name: string } | undefined {
+  for (const m of q.matchAll(NAMED_AFTER)) {
+    const lead = findLeading(m[1]!, index);
+    if (lead) return { place: lead.place, name: lead.name };
+  }
+  return undefined;
 }
 
 /** The lot a named place opens: its own, else the first of its complex. */

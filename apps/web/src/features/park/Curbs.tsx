@@ -37,6 +37,8 @@ import {
 import type { Boot } from "../../lib/boot";
 import { curbsAsOf, curbTiles } from "./load";
 import { useNyNow } from "./now";
+import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
+import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
@@ -68,6 +70,7 @@ export function Curbs({
   under: boolean;
 }) {
   const v = useCurbView();
+  const phone = usePhone();
   const now = useNyNow();
   // The curbs in view, once the map is close enough to tell a block's two sides apart.
   useEffect(() => {
@@ -109,22 +112,27 @@ export function Curbs({
     addEventListener("keydown", esc, true);
     return () => removeEventListener("keydown", esc, true);
   }, [v.picked]);
-  return (
-    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder)}>
+  // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
+  // to show its week (QA-270); the key stays on the map, short.
+  const box = (
+    <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
       {v.picked ? (
         <CurbAnswer side={v.picked} now={now} onClose={() => pickCurb(null)} />
       ) : (
         <CurbKey far={v.far} loading={v.loading} none={!v.far && !v.loading && !v.sides.length} onLocate={onLocate} />
       )}
-      <Fine asOf={asOf} />
+      {v.picked ? <Fine asOf={asOf} /> : <span {...stylex.props(k.wideOnly)}><Fine asOf={asOf} /></span>}
     </aside>
   );
+  // On a laptop the key and a curb's answer sit in the map's key dock with the other overlays' keys.
+  return v.picked && phone ? <PhoneSheet>{box}</PhoneSheet> : <Docked>{box}</Docked>;
 }
 
-const TONES: [CurbState, string][] = [
-  [0, "Cleaning now: move the car"],
-  [1, `Cleaning within ${SOON_H} hours`],
-  [2, `No cleaning for ${SOON_H}+ hours`],
+/** Each color, in full for the laptop key and short for a phone's, which shares a short map (QA-270). */
+const TONES: [CurbState, string, string][] = [
+  [0, "Cleaning now: move the car", "Move now"],
+  [1, `Cleaning within ${SOON_H} hours`, `Within ${SOON_H} h`],
+  [2, `No cleaning for ${SOON_H}+ hours`, `OK ${SOON_H}+ h`],
 ];
 
 function CurbKey({
@@ -158,14 +166,15 @@ function CurbKey({
         <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
       </div>
       <ul {...stylex.props(k.tones)}>
-        {TONES.map(([tn, label]) => (
+        {TONES.map(([tn, label, short]) => (
           <li key={tn} {...stylex.props(k.tone)}>
             <i aria-hidden="true" {...stylex.props(k.swatch, TONE_BG[tn])} />
-            {label}
+            <span {...stylex.props(k.wideOnly)}>{label}</span>
+            <span {...stylex.props(k.phoneOnly)}>{short}</span>
           </li>
         ))}
       </ul>
-      <p {...stylex.props(k.note)}>
+      <p {...stylex.props(k.note, k.wideOnly)}>
         {far
           ? "Zoom in to a street to see each curb, or go to where you are."
           : loading
@@ -324,6 +333,8 @@ function Fine({ asOf }: { asOf: string | null }) {
 }
 
 const k = stylex.create({
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   box: {
     position: "absolute",
     zIndex: 5,
@@ -343,6 +354,17 @@ const k = stylex.create({
     flexDirection: "column",
     gap: space.s2,
   },
+  boxSheet: {
+    position: { default: "absolute", [media.phone]: "fixed" },
+    zIndex: { default: 5, [media.phone]: 40 },
+    left: { default: "auto", [media.phone]: 0 },
+    right: { default: "12px", [media.phone]: 0 },
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: 0 },
+    maxHeight: { default: "70%", [media.phone]: "60dvh" },
+  },
+  boxSheetUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: 0 } },
+  wideOnly: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "inline" } },
   boxUnder: { bottom: { default: `calc(${layout.strip} + 56px)`, [media.phone]: `calc(${layout.stripTouch} + 56px)` } },
   head: { display: "flex", alignItems: "baseline", gap: space.s2, justifyContent: "space-between" },
   title: { fontWeight: t.w600, color: color.fg, fontSize: t.md },
@@ -359,7 +381,7 @@ const k = stylex.create({
     flexShrink: 0,
     textDecoration: { default: "none", ":hover": "underline" },
   },
-  tones: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: space.s1 },
+  tones: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: { default: "column", [media.phone]: "row" }, flexWrap: "wrap", columnGap: space.s3, rowGap: space.s1 },
   tone: { display: "flex", alignItems: "center", gap: space.s2, color: color.fg2 },
   swatch: { display: "inline-block", width: space.s5, height: space.s1, flexShrink: 0 },
   note: { margin: 0, fontSize: t.sm, color: color.fg2, lineHeight: t.lh },

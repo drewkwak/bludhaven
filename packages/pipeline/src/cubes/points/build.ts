@@ -13,7 +13,7 @@
 //   - A C4 manifest with breaks, city lanes by category, a monthly city lane and the categories.
 import { mkdir, readdir } from "node:fs/promises";
 import { binHex, CubeFlag, encodeCube, packDots } from "@bludhaven/schema";
-import { cellOf } from "../cell";
+import { cellUnder, scaleFor } from "../cell";
 import { paths } from "../../config";
 import { Duck, q } from "../../duck";
 import { log } from "../../log";
@@ -126,6 +126,9 @@ export const FLOOD_MIN = 1000;
 export const FLOOD_TIMES = 5;
 export const FLOOD_RULE = `A spot (about 50 m) with more than ${FLOOD_TIMES}x the busiest 0.1% of spots' yearly count, and over ${FLOOD_MIN}, counts in its places only up to that line; the rest stays in the city total.`;
 
+export const floodRuleAt = (line: number) =>
+  `A spot (about 50 m) with more than ${line.toLocaleString("en-US")} records in a year (where the source records many at one office, such as a station house) counts in its places only up to that line; the rest stays in the city total.`;
+
 /** The line a spot's yearly count is capped at, from the 99.9th percentile of spot-years. */
 export const floodLine = (p999: number) => Math.max(FLOOD_MIN, Math.ceil(FLOOD_TIMES * p999));
 
@@ -137,7 +140,7 @@ export async function capFloods(d: Duck, s: PointSource, measures: string[], pri
     FROM ev WHERE lat IS NOT NULL AND lon IS NOT NULL GROUP BY ALL HAVING sum(n_${primary}) > 0`);
   const p = await d.one<{ p: number | null }>(`SELECT quantile_cont(t, 0.999)::DOUBLE p FROM spotyr`);
   if (!p?.p) return [];
-  const line = floodLine(p.p);
+  const line = s.floodLine ?? floodLine(p.p);
   await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
   const cells = await d.all<{ lat: number; lon: number; y: number; t: number }>(`SELECT lat, lon, y, t FROM flood ORDER BY t DESC`);
   if (!cells.length) return [];
@@ -268,9 +271,9 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       for (const k of [null, ...catList.map((c) => c.key)]) {
         const sel = rows.filter((r) => r.k === k);
         const name = [s.dataset, L.level, "2020", ...(m === primary ? [] : [m]), ...(k ? [k] : [])].join(".");
-        const max = Math.max(0, ...sel.map((r) => r.v[m] ?? 0));
         let negative = 0;
-        const scale = Math.max(1, Math.ceil(max / 65000));
+        const sf = scaleFor(sel.map((r) => r.v[m] ?? 0));
+        const scale = sf.scale;
         const isMedian = s.measures[m]!.startsWith("median:");
         const cyear = years.map((year) => {
           // Counts are 0 where nothing happened; a median with no sales has no value.
@@ -281,10 +284,10 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
             const i = idx.get(r.geo_id);
             const v = r.v[m];
             if (i !== undefined && v != null) {
-              const c = cellOf(v, scale);
+              const c = cellUnder(v, sf);
               value[i] = c.value;
               flags[i] = c.flags;
-              if (c.flags) negative++;
+              if (c.flags & CubeFlag.noEstimate) negative++;
             }
           }
           return { year, value, moe, flags };
@@ -358,7 +361,7 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
       throughDate: through,
       snapshot,
       matchedShare: placed.t ? Math.round((placed.ok / placed.t) * 1000) / 1000 : null,
-      ...(floods.length ? { floods: { rule: FLOOD_RULE, cells: floods } } : {}),
+      ...(floods.length ? { floods: { rule: s.floodLine ? floodRuleAt(s.floodLine) : FLOOD_RULE, cells: floods } } : {}),
     },
     changes: {
       kind: "publish",

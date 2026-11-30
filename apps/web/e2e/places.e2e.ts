@@ -229,15 +229,12 @@ test.describe("on a phone", () => {
   });
 });
 
-test("the home report's basics always give the winter sun, and a tap on it opens the 3D sun view", async ({ page }) => {
+test("the home report opens with a short winter-sun line, and its link opens the sun view on Dec 21", async ({ page }) => {
   const errors = await open(page, "/b/1009720001");
-  const basics = page.getByRole("region", { name: "What you might not know" }).getByLabel("The basics");
-  const sun = basics.getByRole("button", { name: /^\d+½? h top floor · \d+½? h ground$/ });
-  await expect(sun).toBeVisible();
-  // QA-179: the label under the value is part of the target too.
-  const label = await basics.getByText("direct sun in winter (Dec 21)").boundingBox();
-  if (!label) throw new Error("no sun label");
-  await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
+  const report = page.locator("p", { hasText: "Winter sun:" });
+  await expect(report).toBeVisible();
+  await expect(report).toContainText(/Winter sun:\s(~\d*½?\sh\stop\sfloor(,\s[a-z\s]+)? · ~\d*½?\sh\sground|~\d*½?\sh\severy\sfloor|~\d*½?\sh|almost\snone)/);
+  await report.getByRole("button", { name: "Sun by floor →" }).click();
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
@@ -284,4 +281,16 @@ test("on a phone, the 3D stage comes right after the first two headlines, not un
   expect(stage!.y).toBeGreaterThan(second!.y);
   expect(stage!.y).toBeLessThan(1200);
   expect(errors).toEqual([]);
+});
+
+// QA-120: leaving the place leaves the side-by-side view too, and a link without a place asks for one.
+test("Escape out of measures side by side goes back to the city, not a half-drawn view", async ({ page }) => {
+  await open(page, "/?explore=1&focus=nta:BK0301&op=relate&m=bedbugs,hpd");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/focus=/);
+  await expect(page).not.toHaveURL(/op=relate/);
+  await open(page, "/?explore=1&op=relate&m=bedbugs,hpd");
+  await expect(page.getByText("Pick a place to line these up in").first()).toBeVisible();
+  await expect(page.getByText("Reading each measure's tracts")).toHaveCount(0);
 });
