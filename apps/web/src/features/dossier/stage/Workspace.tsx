@@ -16,7 +16,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { TopBar, type Crumb } from "../Page";
 
-export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier" }: {
+export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right, rightLabel, layout: kind = "dossier", midFirst = false }: {
   /** The bar across the top; the dossier trail when absent. */
   header?: ReactNode;
   trail?: Crumb[];
@@ -27,6 +27,8 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   right: ReactNode;
   rightLabel: string;
   layout?: "dossier" | "pair" | "simple";
+  /** A pair page with one home waiting for the second: on a phone the map and its add box come first. */
+  midFirst?: boolean;
 }) {
   const pair = kind === "pair";
   const simple = kind === "simple";
@@ -35,7 +37,7 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
       {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
-      <main {...stylex.props(s.grid, pair && s.gridPair, one && s.gridPairOne, simple && s.gridSimple)}>
+      <main {...stylex.props(s.grid, pair && s.gridPair, one && s.gridPairOne, one && midFirst && s.gridPairOneMid, simple && s.gridSimple)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
@@ -97,6 +99,7 @@ const s = stylex.create({
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"mid mid" "left right"', [media.phone]: '"mid" "left" "right"' } },
   gridPairOne: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
+  gridPairOneMid: { gridTemplateAreas: { default: '"left mid"', [media.phone]: '"mid" "left"' } },
   gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
