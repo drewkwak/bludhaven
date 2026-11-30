@@ -74,7 +74,10 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
   // A flood question opens it led by the flood maps (QA-88), not two screens down under "Where it sits".
   if (/flood|storm surge|hurricane|sea level/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=flood`;
-  if (/storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  // Noise and safety open it led by their section (QA-201).
+  if (/nois|loud/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=noise`;
+  if (/crime|safe|dangerous|shooting|felon/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=safety`;
+  if (/storm|subway|train|station|crash/.test(s)) return homeView;
   const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"

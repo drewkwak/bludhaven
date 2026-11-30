@@ -1,0 +1,4 @@
+{
+  "reason": "QA-201: 'is it noisy' / 'is it safe' on a building page open its home view led by the Streets or Safety section. The routing words sit in the shared chunk that /b/$bbl and /o/$id carry.",
+  "routes": { "/b/$bbl": { "js": 1 }, "/o/$id": { "js": 1 } }
+}

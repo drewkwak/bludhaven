@@ -27,9 +27,9 @@ export const lotOfBin = createServerFn({ method: "GET" })
   .validator((bin: string) => bin)
   .handler(async ({ data }) => bblOfBin(data).catch(() => null));
 
-/** `at` opens the page led by one part of it: "schools" or "flood" for that question from Ask. */
+/** `at` opens the page led by one part of it: "schools", "flood", "noise" or "safety" for that question from Ask. */
 /** `n`: the addresses asked for, one per entity in `e`, "|" between (lib/asked). */
-interface Search { e: string; m: string; n?: string; at?: "schools" | "flood" }
+interface Search { e: string; m: string; n?: string; at?: "schools" | "flood" | "noise" | "safety" }
 
 export const Route = createFileRoute("/compare")({
   validateSearch: (raw: Record<string, unknown>): Search => ({
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/compare")({
     // The preset is checked on the server: the catalog stays out of the first view's bundle.
     m: typeof raw.m === "string" && /^@?[a-z0-9-]{1,32}$/.test(raw.m) ? raw.m.replace(/^@/, "") : "home",
     ...(typeof raw.n === "string" && raw.n ? { n: raw.n.replace(/[^A-Za-z0-9 .'|-]/g, "").slice(0, 260) } : {}),
-    ...(raw.at === "schools" || raw.at === "flood" ? { at: raw.at } : {}),
+    ...(raw.at === "schools" || raw.at === "flood" || raw.at === "noise" || raw.at === "safety" ? { at: raw.at } : {}),
   }),
   loaderDeps: ({ search }) => ({ e: search.e, m: search.m, ...(search.n ? { n: search.n } : {}) }),
   loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
