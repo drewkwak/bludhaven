@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
-import { kindSlug, type KindRow } from "@bludhaven/schema/businesses";
-import { kindOf, pinView } from "../src/lib/kinds";
+import { describe, expect, test } from "bun:test";
+import { kindSlug, type KindEntry, type KindRow } from "@bludhaven/schema/businesses";
+import { kindAsked, kindOf, pinView } from "../src/lib/kinds";
 import { withKinds } from "../src/ask/catalog";
 
 const rows: KindRow[] = [
@@ -35,4 +35,28 @@ test("the catalog lists every license category, the cube's first, each once", ()
     ],
   );
   expect(cats.map((c) => c.key)).toEqual(["tobacco-retail-dealer", "laundries"]);
+});
+
+describe("the license category a question names (QA-187)", () => {
+  const kinds: KindEntry[] = [
+    ["tobacco-retail-dealer", "Tobacco Retail Dealer", 3000, 2000],
+    ["electronic-cigarette-dealer", "Electronic Cigarette Dealer", 900, 600],
+    ["laundries", "Laundries", 218, 0],
+    ["pawnbroker", "Pawnbroker", 120, 100],
+    ["home-improvement-contractor", "Home Improvement Contractor", 9000, 8000],
+  ];
+  test("by everyday words", () => {
+    expect(kindAsked("smoke shops in Bed-Stuy", kinds)?.[0]).toBe("tobacco-retail-dealer");
+    expect(kindAsked("smokeshops in bedstuy", kinds)?.[0]).toBe("tobacco-retail-dealer");
+    expect(kindAsked("vape shops in astoria", kinds)?.[0]).toBe("electronic-cigarette-dealer");
+    expect(kindAsked("laundromats in Astoria", kinds)?.[0]).toBe("laundries");
+  });
+  test("by a distinctive word of the label", () => {
+    expect(kindAsked("pawnbrokers in harlem", kinds)?.[0]).toBe("pawnbroker");
+  });
+  test("not by a generic word, and not when nothing is named", () => {
+    expect(kindAsked("gyms in bed-stuy", kinds)).toBeUndefined();
+    expect(kindAsked("best dealer in town", kinds)).toBeUndefined();
+    expect(kindAsked("rats in astoria", kinds)).toBeUndefined();
+  });
 });

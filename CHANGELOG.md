@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 02:52 — Smoke shops, laundromats and other business types answer from the bar as dots
+
+- "Smoke shops in Bed-Stuy", "vape shops in Astoria" or "laundromats" open the licensed
+  businesses of that kind as dots on the map, read from the license categories themselves, with
+  no model call, so they work even at Ask's daily limit (QA-187).
+
 ## 2026-11-30 02:26 — A compare in a sentence opens side by side, even at Ask's daily limit
 
 - "My friend lives in Stuy Town, is it a good deal compared to the East Village?" opens the two
