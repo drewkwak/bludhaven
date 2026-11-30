@@ -95,6 +95,8 @@ export interface MapOptions {
   onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a place pin (setPins): its feature id; null when a click misses. */
   onPin?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a subway station (setSubway): its index in the map file; null when a click misses. */
+  onStation?: (c: { i: number; x: number; y: number } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -430,7 +432,7 @@ export class RentMap {
       const e = last;
       // A set shape (NYCHA development) under the cursor wins the readout; the tract under it stays outlined.
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
-      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins");
+      const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins") ?? this.camAt(e.point, false, "sub-st");
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
       const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
@@ -471,6 +473,9 @@ export class RentMap {
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
       const pin = live ? undefined : this.camAt(e.point, touch, "pins");
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
+      const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
+      this.o.onStation?.(sta ? { i: Number(sta.id), x: e.point.x, y: e.point.y } : null);
+      if (sta) return;
       const cam = live || pin ? undefined : this.camAt(e.point, touch);
       this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
       if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly) return;
@@ -558,9 +563,79 @@ export class RentMap {
     if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
   }
 
+  private subOn = false;
+
+  /**
+   * The subway (ADR 0033 addendum): each route's track in its line color (`c` on each feature), and
+   * the stations as small rings over it, bigger as you zoom in. Drawn over the areas and under the
+   * pins and cameras. null removes them.
+   */
+  setSubway(d: { lines: object; stations: object } | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.subOn = !!d;
+    const before = ["pins", "camw", "tcam"].find((l) => m.getLayer(l));
+    if (d) {
+      const ls = m.getSource("sub-l") as maplibregl.GeoJSONSource | undefined;
+      if (ls) {
+        void ls.setData(d.lines as GeoJSONData);
+        void (m.getSource("sub-s") as maplibregl.GeoJSONSource).setData(d.stations as GeoJSONData);
+      } else {
+        m.addSource("sub-l", { type: "geojson", data: d.lines as GeoJSONData });
+        m.addSource("sub-s", { type: "geojson", data: d.stations as GeoJSONData });
+        m.addSource("sub-f", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "sub-casing", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": P.water, "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 13, 5, 16, 9] } }, before);
+        m.addLayer({ id: "sub-l", type: "line", source: "sub-l", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 13, 3, 16, 6],
+            "line-opacity": ["case", ["boolean", ["feature-state", "dim"], false], 0.2, 1] } }, before);
+        m.addLayer({ id: "sub-walk", type: "line", source: "sub-f", filter: ["==", ["geometry-type"], "LineString"],
+          layout: { "line-cap": "round" },
+          paint: { "line-color": P.selection, "line-width": 2.5, "line-dasharray": [1, 2] } }, before);
+        m.addLayer({ id: "sub-st", type: "circle", source: "sub-s",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.5, 12, 3, 14, 5, 16, 7],
+            "circle-color": P.selection,
+            "circle-stroke-color": P.labelHalo,
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1.5],
+          } }, before);
+        m.addLayer({ id: "sub-home", type: "circle", source: "sub-f", filter: ["==", ["get", "home"], 1],
+          paint: { "circle-radius": 5, "circle-color": P.overlay, "circle-stroke-color": P.labelHalo, "circle-stroke-width": 1.5 } }, before);
+        m.addLayer({ id: "sub-here", type: "circle", source: "sub-f", filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "home"], 1]],
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 6, 14, 11, 16, 15],
+            "circle-opacity": 0,
+            "circle-stroke-color": P.overlay,
+            "circle-stroke-width": 2.5,
+          } }, before);
+      }
+    }
+    for (const l of ["sub-casing", "sub-l", "sub-walk", "sub-st", "sub-home", "sub-here"])
+      if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", d ? "visible" : "none");
+  }
+
+  /** A station ringed and, from a building, the walk to it as a dotted line; null clears them. */
+  setSubwayFocus(at: [number, number] | null, from: [number, number] | null = null) {
+    const src = this.booted ? (this.map.getSource("sub-f") as maplibregl.GeoJSONSource | undefined) : undefined;
+    if (!src) return;
+    const features: object[] = [];
+    if (at) features.push({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: at } });
+    if (at && from) {
+      features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [from, at] } });
+      features.push({ type: "Feature", properties: { home: 1 }, geometry: { type: "Point", coordinates: from } });
+    }
+    void src.setData({ type: "FeatureCollection", features } as GeoJSONData);
+  }
+
+  /** One line group bright and the rest faded (hovering a line in a station card); null shows them all. */
+  setSubwayLine(group: string | null) {
+    if (!this.booted || !this.map.getLayer("sub-l")) return;
+    this.map.setPaintProperty("sub-l", "line-opacity", group ? ["case", ["==", ["get", "group"], group], 1, 0.15] : 1);
+  }
+
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
-  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" = "camp") {
-    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : this.pinsOn)) return undefined;
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : this.pinsOn)) return undefined;
     const r = touch ? 22 : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: [layer] });
     let best: (typeof hits)[number] | undefined;
