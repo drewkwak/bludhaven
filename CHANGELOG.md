@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
+
+- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+  restaurants around that address again, instead of a map of all inspections (QA-192).
+- An address in more than one borough ("444 Lexington" is in Manhattan and Brooklyn), with no borough
+  named, now asks which one rather than picking one silently; the area it then reads is named after
+  the address (QA-200).
+- Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
+  listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
+
 ## 2026-11-30 04:20 — The 3D view is easier to read and to put back
 
 The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.

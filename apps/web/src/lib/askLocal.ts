@@ -28,7 +28,7 @@ export { addressesIn };
 
 /** The question with its (first) address swapped for another: "is 123 Main St good" at "123 Main St, Queens". */
 export function withAddress(q: string, address: string): string {
-  const old = addressesIn(q, 1)[0];
+  const old = addressesIn(q, 1)[0] ?? addressAt(q);
   if (!old) return `${q.replace(/[?.!\s]+$/, "")} at ${address}`;
   const i = q.toLowerCase().indexOf(old.toLowerCase());
   return i < 0 ? `${q.replace(/[?.!\s]+$/, "")} at ${address}` : q.slice(0, i) + address + q.slice(i + old.length);
@@ -588,23 +588,39 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const r = await routeLocal(q, c);
-  if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, (a) => tractOfAddress(a, c.signal)) };
+  const tractOf = (a: string) => addressTract(a, q, c.signal);
+  if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, tractOf) };
   // "Is it safe near 350 5th Ave": a question around an address that found no place of its own is
   // the same question in the address's neighborhood (QA-198). The words shown stay as typed.
   const unplaced = !r || (r.kind === "query" && r.query.entities.every((e) => e.kind === "city"));
   const around = unplaced ? nearAddress(q) : undefined;
   if (around) {
-    const hood = await neighborhoodOfAddress(around.address, c).catch(() => undefined);
+    const tract = await tractOf(around.address).catch(() => undefined);
+    if (typeof tract === "object") return { kind: "query", query: needQuery("which") };
+    const hood = tract ? await neighborhoodOfTract(tract, c).catch(() => undefined) : undefined;
     const again = hood ? await routeLocal(`${around.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
     if (again) return again;
   }
   return r;
 }
 
-/** The neighborhood name an address sits in, through its census tract (address index, then the places file). */
-async function neighborhoodOfAddress(address: string, c: LocalCtx): Promise<string | undefined> {
-  const tract = await tractOfAddress(address, c.signal);
-  if (!tract) return undefined;
+/** An address in more than one borough, with none named: the question asks which. */
+export type Which = { which: true };
+/** A borough named anywhere in the question ("near 444 Lexington, Manhattan"). */
+const BORO_IN = /\b(manhattan|brooklyn|queens|the bronx|bronx|staten island)\b/i;
+/**
+ * The census tract of an address a question is asked around, in the borough the question names.
+ * With no borough named and that address in two boroughs ("444 Lexington" is in Manhattan and
+ * Brooklyn), "which": the question asks which, never a silent pick of one (QA-200).
+ */
+async function addressTract(address: string, q: string, signal: AbortSignal): Promise<string | Which | undefined> {
+  const boro = BORO_IN.exec(q)?.[1];
+  if (!boro && !PLACE_HINT.test(q) && (await boroughsOfAddress(address, signal).catch(() => [])).length > 1) return { which: true };
+  return tractOfAddress(boro ? `${address}, ${boro}` : address, signal);
+}
+
+/** The neighborhood name a census tract is in (the places file). */
+async function neighborhoodOfTract(tract: string, c: LocalCtx): Promise<string | undefined> {
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   if (!geo) return undefined;
   const places = await loadPlaces(geo);
@@ -617,11 +633,14 @@ async function neighborhoodOfAddress(address: string, c: LocalCtx): Promise<stri
  * whole city stays at the one address the question names, as its census tract, the same place a
  * picked address selects (QA-192). Any other query, or an address not found, is left as it was.
  */
-export async function atTheAddress(q: string, query: Query, tractOf: (address: string) => Promise<string | undefined>): Promise<Query> {
+export async function atTheAddress(q: string, query: Query, tractOf: (address: string) => Promise<string | Which | undefined>): Promise<Query> {
   if (query.op !== "records" || query.entities.length !== 1 || query.entities[0]!.kind !== "city") return query;
+  // A question back to the asker ("which borough?") is about no place.
+  if (query.measures.some((m) => "dataset" in m && m.dataset === NEED)) return query;
   const a = addressAt(q);
   if (!a) return query;
   const tract = await tractOf(a).catch(() => undefined);
+  if (typeof tract === "object") return needQuery("which");
   return tract ? { ...query, entities: [{ kind: "tract", id: tract }] } : query;
 }
 

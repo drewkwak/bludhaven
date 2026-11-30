@@ -151,9 +151,13 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
+    // A list or a shape the map can't show ("failing restaurants near …") goes on to Ask, which keeps
+    // the address too (lib/askLocal), and so does an address in two boroughs, which Ask asks about.
     const around = places ? nearAddress(text) : undefined;
-    if (around && places) {
-      const spot = await tractAt(around.address, places).catch(() => undefined);
+    const listed = around && places ? (await import("../../lib/questions")).asksFirst(around.rest, parseQuestion(around.rest, places), boot.root.datasets) : false;
+    if (around && places && !listed) {
+      const spot = await tractAt(around.address, text, places).catch(() => undefined);
+      if (spot === "which") { setNote(null); return onAsk(text.trim()); }
       const p = spot ? parseQuestion(around.rest, places, spot) : undefined;
       if (spot && p?.understood && !p.compare && !measuresAsked(p)) {
         trackQuestion("parse", text, `tract:${spot.id}`);
@@ -548,11 +552,17 @@ function showPeople() {
   setTimeout(look, 50);
 }
 
-/** The census tract an address is in, as a place the map selects (address index, then the places file). */
-async function tractAt(address: string, places: Places): Promise<NonNullable<Parsed["place"]> | undefined> {
-  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(address)}`);
+/**
+ * The census tract an address is in, as a place the map selects, in the borough the text names.
+ * "which" when no borough is named and the address is in two (QA-200): never a silent pick.
+ */
+async function tractAt(address: string, text: string, places: Places): Promise<NonNullable<Parsed["place"]> | "which" | undefined> {
+  const boro = boroughNamed(text.slice(text.toLowerCase().indexOf(address.toLowerCase())));
+  if (!boro && (await (await import("../../lib/building")).boroughsOfAddress(address).catch(() => [])).length > 1) return "which";
+  const r = await fetch(`/api/v1/search?q=${encodeURIComponent(boro ? `${address}, ${boro}` : address)}`);
   if (!r.ok) return undefined;
-  const id = ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract;
-  const t = id ? places.tract[id] : undefined;
-  return id && t ? { kind: "tract", id, name: `${t[0]}, ${t[2]}`, center: [t[3], t[4]] } : undefined;
+  const hit = ((await r.json()) as { data?: { tract?: string | null; label?: string }[] }).data?.[0];
+  const t = hit?.tract ? places.tract[hit.tract] : undefined;
+  // Named by the address it was asked around, so the answer says which one it read (QA-200).
+  return hit?.tract && t ? { kind: "tract", id: hit.tract, name: `${t[0]}, ${t[2]} (around ${hit.label ?? address})`, center: [t[3], t[4]] } : undefined;
 }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
+  category,
+  realDay,
   companyName,
   dcwpBusinesses,
   foodBusinesses,
@@ -218,4 +220,16 @@ test("kinds: DCWP businesses by license category, on the map only, active by tha
     ["BA-1-2022", 1],
     ["BA-2-2022", 0],
   ]);
+});
+
+describe("license fields the city fills with codes and placeholders (QA-202)", () => {
+  test("a category without its numeric code", () => {
+    expect(category("Newsstand - 024")).toBe("Newsstand");
+    expect(category("Tobacco Retail Dealer")).toBe("Tobacco Retail Dealer");
+    expect(category("")).toBeNull();
+  });
+  test("a placeholder date is no date", () => {
+    expect(realDay("1900-12-31T00:00:00.000")).toBeNull();
+    expect(realDay("2023-04-05T00:00:00.000")).toBe("2023-04-05");
+  });
 });

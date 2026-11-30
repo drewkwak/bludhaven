@@ -319,7 +319,7 @@ export function dcwpBusinesses(
       by.get(uid) ??
       by.set(uid, { names: [], place: null, placeD: "", cats: new Set(), lic: [], insp: [], comp: [] }).get(uid)!;
     a.names.push({ name: t(r.name, 120), dba: t(r.dba, 120), d });
-    const c = t(r.cat, 60);
+    const c = category(r.cat);
     if (c) a.cats.add(c);
     // The address of the newest record that has one.
     if ((addressOf(r) || bbl10(r.bbl)) && d >= a.placeD) {
@@ -329,9 +329,9 @@ export function dcwpBusinesses(
     return a;
   };
   for (const r of licenses) {
-    const created = isoDay(r.created);
+    const created = realDay(r.created);
     const a = acc(r, created ?? "");
-    if (a) a.lic.push([t(r.nbr, 20) ?? "", t(r.cat, 60) ?? "", t(r.status, 30) ?? "", created, isoDay(r.expires)]);
+    if (a) a.lic.push([t(r.nbr, 20) ?? "", category(r.cat) ?? "", t(r.status, 30) ?? "", created, realDay(r.expires)]);
   }
   for (const r of inspections) {
     const d = isoDay(r.date);
@@ -411,6 +411,17 @@ export function nameFiles(entries: NameEntry[]) {
  * a place on the map, once in each category it holds, active when a license of that category is.
  * Categories, most businesses first.
  */
+/**
+ * A license category without the city's numeric code: "Newsstand - 024" is "Newsstand", so one
+ * business isn't listed under both (QA-202).
+ */
+export const category = (v: unknown) => t(v, 60)?.replace(/\s*-\s*\d{2,4}$/, "") || null;
+/** A date, or none for the city's placeholders (Dec 31, 1900 and the like), which are no date at all (QA-202). */
+export const realDay = (v: unknown) => {
+  const d = isoDay(v);
+  return d && d >= "1901-01-01" ? d : null;
+};
+
 export function kindFiles(d: readonly Business[]) {
   const by = new Map<string, { label: string; rows: KindRow[] }>();
   for (const b of d) {
