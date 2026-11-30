@@ -29,7 +29,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
@@ -154,8 +154,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null && !partialSale(x.usd, lot.u) ? usdShort(x.usd) : "deed" })) : undefined;
   const report = (() => {
     const b = sun.brief;
-    const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
-    const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length } : null;
+    const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
+    const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length, buildings: b.buildings } : null;
     return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: { ...v.home?.basics, sun: sunBasic } };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
@@ -394,6 +394,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
                   {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
                     : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
                   {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {(b.buildings ?? 1) > 1 ? ` Measured at ${acrossWords(b.buildings)}.` : ""}
                   {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
                     : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
                 </>}

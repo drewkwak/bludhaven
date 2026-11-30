@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 02:40 — The sun headline and the Sunlight box agree
+
+The home report's sun headline and the Sunlight box now grade a home the same way. A building that is sunny at the top but dark at street level reads "Sunny upstairs in winter, darker lower down." in the box, matching the headline's "The upper floors get sun", instead of "Fair winter sun." On a lot with several buildings, like Stuyvesant Town, the sun says it was measured at the sunniest wall of the lot's buildings.
+
 ## 2026-11-30 02:15 — The whole winter sun cell is tappable
 
 Tapping the "direct sun in winter" label under the hours now opens the sun view too, not only the yellow hours above it.

@@ -1,6 +1,7 @@
 // The part of the home report the browser runs (G15 keeps headlines.ts on the server): the sunlight
 // headline, which needs the 3D worker's numbers, and the pick of which headlines to show.
 import type { Headline } from "./headlines";
+import { acrossWords, sunLevel } from "./stage/hologram/days";
 
 const half = (h: number) => {
   const r = Math.round(h * 2) / 2;
@@ -8,32 +9,35 @@ const half = (h: number) => {
 };
 
 /** Direct sun on the shortest day: news when it's sunny anyway, or when almost none gets in. */
-export function sunHeadline(bbl: string, sun: { top: number; ground: number; up: number }): Headline | null {
+export function sunHeadline(bbl: string, sun: { top: number; ground: number; up: number; buildings?: number }): Headline | null {
   const { top, ground, up } = sun;
   if (!(up > 0)) return null;
   const href = `/b/${bbl}#sunlight`;
-  if (top >= up * 0.75)
+  const level = sunLevel(top, ground, up);
+  const across = acrossWords(sun.buildings ?? 1);
+  const at = across ? ` Measured at ${across}.` : "";
+  if (level === "sunny" || level === "upper")
     return {
       key: "sun",
       tone: "better",
       tag: "sun",
       // When the street level is much darker, say it's the upper floors, so the Sunlight box below agrees (QA-140).
-      title: ground >= up * 0.5 ? "Sunny even on the shortest day of the year." : "The upper floors get sun even on the shortest day of the year.",
-      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.`,
+      title: level === "sunny" ? "Sunny even on the shortest day of the year." : "The upper floors get sun even on the shortest day of the year.",
+      body: `About ${half(top)} hours of direct sun on the top floor on December 21${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}, of ${half(up)} hours of daylight.${at}`,
       href,
       go: "See the sun hour by hour",
       score: 46,
     };
-  if (top < 2)
+  if (level === "none" || level === "little")
     return {
       key: "sun",
       tone: "worse",
       tag: "sun",
       title:
-        top < 0.5
+        level === "none"
           ? "Almost no direct sun reaches this building in winter."
           : `Under ${top < 1 ? "an hour" : "2 hours"} of direct sun in winter, even on the top floor.`,
-      body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.`,
+      body: `On December 21 the buildings around it block the sun for most of the ${half(up)} hours it's up.${at}`,
       href,
       go: "See the sun hour by hour",
       score: 66,
@@ -44,7 +48,7 @@ export function sunHeadline(bbl: string, sun: { top: number; ground: number; up:
     tone: "typical",
     tag: "sun",
     title: `About ${half(top)} hours of direct sun in winter on the top floor${ground < top - 0.5 ? `, ${half(ground)} on the ground floor` : ""}.`,
-    body: `On December 21, the shortest day, of ${half(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.`,
+    body: `On December 21, the shortest day, of ${half(up)} hours of daylight. Lower floors facing a street or a tall neighbor get less.${at}`,
     href,
     go: "See the sun hour by hour",
     score: 30,

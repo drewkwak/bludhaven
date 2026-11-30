@@ -58,10 +58,28 @@ export function telling(d: { minutes: readonly number[]; floors: readonly (reado
  * A plain call on the winter sun (QA-117, "is 8 hours good?"): the share of the hours the sun is up that
  * the top and ground floors get, on average.
  */
-export function sunVerdict(top: number, ground: number, up: number): string {
-  const share = up > 0 ? (top + ground) / 2 / up : 0;
-  return share >= 0.7 ? "Sunny, even in winter." : share >= 0.4 ? "Fair winter sun." : share >= 0.1 ? "Little direct sun in winter." : "Almost no direct sun in winter.";
+/**
+ * How sunny a home is on the shortest day, the one grading that the Sunlight box and the home report's
+ * headline both use, so they never disagree (QA-183).
+ */
+export type SunLevel = "sunny" | "upper" | "fair" | "little" | "none";
+export function sunLevel(top: number, ground: number, up: number): SunLevel {
+  if (top < 0.5) return "none";
+  if (top < 2) return "little";
+  if (top >= up * 0.75) return ground >= up * 0.5 ? "sunny" : "upper";
+  return "fair";
 }
+const VERDICT: Record<SunLevel, string> = {
+  sunny: "Sunny, even in winter.",
+  upper: "Sunny upstairs in winter, darker lower down.",
+  fair: "Fair winter sun.",
+  little: "Little direct sun in winter.",
+  none: "Almost no direct sun in winter.",
+};
+export const sunVerdict = (top: number, ground: number, up: number): string => VERDICT[sunLevel(top, ground, up)];
+
+/** On a lot with several buildings, the hours are its sunniest wall on each floor: say so (QA-184). */
+export const acrossWords = (buildings: number) => (buildings > 1 ? `the sunniest wall of the lot's ${buildings} buildings` : "");
 
 /**
  * What the planned buildings take, the one answer the page's Sunlight box and the 3D view's label both
