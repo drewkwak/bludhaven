@@ -1,6 +1,7 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
+import { LANE_WORDS } from "./plain";
 import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
@@ -152,7 +153,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       {recent.length ? (
         <>
           In the twelve months to {monthLong(end)}, {recent.slice(0, 3).map((l, i, a) => (
-            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {l.label.toLowerCase().replace(/^hpd|^dob|^ecb/i, (x) => x.toUpperCase())}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
+            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {LANE_WORDS[l.key] ?? l.label.toLowerCase()}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
           ))}{recent.length > 3 ? `, among ${recent.length} kinds of record` : ""}.
         </>
       ) : <>No housing or building records were filed here in the twelve months to {monthLong(end)}.</>}
@@ -236,7 +237,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>Tax lot {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
