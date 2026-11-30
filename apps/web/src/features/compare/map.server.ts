@@ -71,14 +71,15 @@ function paths(t: Tile, size: number, x0: number, y0: number, w: number, h: numb
   return d;
 }
 
-export async function compareMap(places: MapPlace[], w = 760, h = 640): Promise<CompareMap | null> {
+// Wider than tall: the map sits under the verdict now, in a band about twice as wide as it is high.
+export async function compareMap(places: MapPlace[], w = 760, h = 440): Promise<CompareMap | null> {
   const pts = places.map((p) => p.at).filter((p): p is [number, number] => !!p);
   if (!pts.length) return null;
   const geo = await manifest("geo").catch(() => undefined);
   const tract = geo?.tiles?.["tract-2020"], land = geo?.tiles?.borough;
   if (!tract || !land) return null;
-  // Three or more homes: the verdict card also ranks every pair, so it reaches further down.
-  const { zoom, x0, y0 } = frameOf(pts, w, h, places.length > 2 ? 0.68 : 0.45);
+  // The verdict sits above the map, not over it (Nov 30), so only a margin is kept at the top.
+  const { zoom, x0, y0 } = frameOf(pts, w, h, 0.12);
   const [ta, tl] = await Promise.all([tiles(tract, zoom, x0, y0, w, h), tiles(land, zoom, x0, y0, w, h)]);
   if (!ta.list.length) return null;
   const mine = new Set(places.map((p) => p.tract).filter((x): x is string => !!x));
