@@ -5,6 +5,11 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
+
+- Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
+  units-with-bedbugs layer while it loaded. It now maps the units with bedbugs.
+
 ## 2026-11-30 13:45 — Side-by-side measures: one format, fewer words
 
 - The headline compares each measure with the city over the same three years as the maps, not every
