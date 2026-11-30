@@ -60,15 +60,15 @@ Production can serve staging's published data instead of a copy: set `SHARED_DAT
 the daily refresh and every data upload reach production at once, with no copy step. A **data** run
 then has nothing to copy and says so.
 
-Code reaches production once a day without anyone clicking. With the repository variable
-`RELEASE_DAILY=on`, the scheduler Worker (apps/cron, deployed with staging) starts
-**deploy-production** on `main` at 15:47 UTC, after the refresh's last retry. It skips the day's
-release while the newest finished staging deploy of `main` is red, and never starts a second one
-on a day that already has one queued, running or green. For it to run unattended, the `production`
-environment must have no required reviewers. Turn it off by unsetting `RELEASE_DAILY` (the next
-staging deploy updates the scheduler).
+Code reaches production only when **deploy-production** runs: by hand, when the owner says to
+release. Every merge still deploys to staging.
 
-To ship sooner, run **deploy-production** by hand. It is the same job.
+An optional daily release exists, off by default. With the repository variable `RELEASE_DAILY=on`,
+the scheduler Worker (apps/cron, deployed with staging) starts **deploy-production** on `main` at
+15:47 UTC, skips the day while the newest finished staging deploy of `main` is red, and never starts
+a second run on a day that already has one. It needs a `production` environment with no required
+reviewers. Unset `RELEASE_DAILY` to turn it off again (the next staging deploy updates the scheduler).
+
 
 ## Moving a custom domain from staging to production
 
