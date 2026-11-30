@@ -114,8 +114,8 @@ test("a question from the guide opens as the answer on its own; Explore the data
   await expect(page).toHaveURL(/simple=1/);
   const bar = page.getByRole("navigation", { name: "This answer" });
   await expect(bar).toBeVisible();
-  // No casefile, no chips, no timeline: the command line, the map and the answer.
-  await expect(page.getByRole("navigation", { name: "Casefile" })).toHaveCount(0);
+  // No sidebar, no chips, no timeline: the command line, the map and the answer.
+  await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "The question, as chips" })).toHaveCount(0);
   await expect(commandLine(page)).toBeVisible();
   // A second question keeps the simple view.
@@ -169,12 +169,16 @@ test("Explore the data opens the full workspace", async ({ page }) => {
   await expect(page.getByRole("region", { name: "New here" })).toContainText("Every public record about a New York City place");
 });
 
-test("a returning visitor reaches their saved cases from the home page (QA-56)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("bh-saved", JSON.stringify([{ id: "c1", name: "Rats in Bushwick", at: Date.now(), steps: [] }])));
+test("a returning visitor finds their recent searches on the home page and in the search box", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("bh-recent", JSON.stringify(["rats in Bushwick"])));
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await expect(guide.getByRole("group", { name: "Your recent searches, on this device" })).toContainText("rats in Bushwick");
   await open(page, "/?explore=1");
-  await page.getByRole("button", { name: "Saved · 1" }).or(page.getByRole("link", { name: "Saved · 1" })).click();
-  await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("navigation", { name: "Casefile" })).toContainText("Rats in Bushwick");
+  // The workspace has no sidebar until Layers is asked for.
+  await expect(page.getByRole("navigation", { name: "Layers" })).toHaveCount(0);
+  await commandLine(page).focus();
+  await expect(page.getByRole("listbox", { name: "Examples" }).getByRole("option").first()).toContainText("rats in Bushwick");
 });
 
 test.describe("on a phone", () => {
@@ -205,4 +209,19 @@ test("← Back takes one step back: from an answer to the guide it was asked fro
   await page.getByRole("navigation", { name: "This answer" }).getByRole("button", { name: "Back one step" }).click();
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
   await expect(page).not.toHaveURL(/q=/);
+});
+
+test("a measure typed in the guide opens it as typed (noise complaints)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("noise complaints");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/layers=311/);
+});
+
+test("the browser's Back to the home page opens the guide, even with the map moved (QA-150)", async ({ page }) => {
+  // This tab showed the guide at this URL before (its map moves wrote z): Back or a reload is not a shared link.
+  await page.addInitScript(() => sessionStorage.setItem("bh-guide-at", "?z=10.20%2F40.7000%2F-73.9400"));
+  await open(page, "/?z=10.20%2F40.7000%2F-73.9400");
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
 });

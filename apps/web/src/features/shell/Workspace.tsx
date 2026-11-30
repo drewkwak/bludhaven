@@ -29,8 +29,7 @@ import { corrWords, joinStats, loadSecond, withinAt, type Series } from "../../l
 import { anyShare, fitCounts } from "../../lib/countScale";
 import { domainOfId, LAYER_INFO } from "@bludhaven/catalog";
 import { CommandLine } from "../search/CommandLine";
-import { PanelIcon, Rail } from "./Rail";
-import { isRailKey, setRailShut, toggleRail, useRailShut } from "./railShut";
+import { Rail } from "./Rail";
 import { Stage, type StageApi } from "../viewer/Stage";
 import { Legend, type LegendKey } from "../legend/Legend";
 import { Lanes } from "../timeline/Lanes";
@@ -673,7 +672,6 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
   // The rail can be hidden for more map: its button, or the \ key anywhere but a text field.
-  const railShut = useRailShut();
   // The answer on its own (ADR 0029): no rail, no chips, no timeline; the answer first on a phone.
   const simple = search.simple;
   // Under a simple answer the map's rent legend would describe something nobody asked about (QA-86):
@@ -682,34 +680,37 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // repeating the caption.
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   const legendOff = simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  const hasRail = !(level0 && !search.rail) && !simple;
+  // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
+  // undoes one step and the map's chips show what is on it. It opens only when asked for (the
+  // "Layers" link, a phone's sheet), for the data catalog and saved cases.
+  const hasRail = !!search.rail && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
   const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
-  useEffect(() => {
-    if (!hasRail) return;
-    const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [hasRail]);
-  // Phones open the rail as a sheet (search.rail) and never show the strip, so the sheet wins there.
-  const shut = railShut && hasRail && !search.rail;
+  const shut = false;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
   // Moving the quiet map (z, pitch, bearing) keeps the guide, but a link that arrives with a map
   // position is a shared view: it opens the map there (QA re-test 24).
-  const sharedAt = useRef(serial.z);
+  // Not when this tab showed the guide at this URL (Back, Forward or a reload): that is this visitor's
+  // own home page with its map moved, and it opens on the guide as it was (QA-150).
+  const sharedAt = useRef(serial.z && !ownEntry() ? serial.z : undefined);
   // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
   if (!serial.z) sharedAt.current = undefined;
   const guide = !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   guideRef.current = guide;
+  // Remember the guide's own URL (its map moves write z), so Back to it opens the guide again (QA-150).
+  useEffect(() => {
+    if (!guide) return;
+    try { sessionStorage.setItem(GUIDE_AT, location.search); } catch { /* storage off: a moved guide map reads as a shared view */ }
+  });
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
 
   return (
-    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
+    <div {...stylex.props(s.app, shut ? s.appShut : null, level0 || !hasRail ? s.norail : null, level0 ? s.onelane : null, simple ? s.simple : null, guide ? s.guided : null)}>
       {guide ? <Guide onExplore={() => nav({ explore: true }, { push: true })} datasets={Object.keys(boot.root.datasets).length} goals={goalsFor(boot.root.datasets)}
         updated={boot.datasets.rent?.refreshed_at ? new Date(boot.datasets.rent.refreshed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }) : undefined} /> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -727,15 +728,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           stage.current?.fitBox([Math.min(...xs) - 0.03, Math.min(...ys) - 0.025, Math.max(...xs) + 0.03, Math.max(...ys) + 0.025]);
         }}
       />
-      {!hasRail ? null : shut ? (
-        <nav aria-label="Casefile" {...stylex.props(s.strip)}>
-          <button type="button" aria-label="Show the sidebar" title={"Show the sidebar (\\)"} onClick={() => setRailShut(false)} {...stylex.props(s.stripBtn)}>
-            <PanelIcon />
-          </button>
-        </nav>
-      ) : (
-        <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} current={questionPart} />
-      )}
+      {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
         focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
@@ -949,3 +942,13 @@ const s = stylex.create({
   empty: { display: "grid", placeContent: "center", height: "100%", color: color.fg2 },
   emptyH: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
 });
+
+const GUIDE_AT = "bh-guide-at";
+/** This tab showed the guide at this very URL before (Back, Forward or a reload): not a shared link. */
+function ownEntry(): boolean {
+  try {
+    return typeof location !== "undefined" && sessionStorage.getItem(GUIDE_AT) === location.search;
+  } catch {
+    return false;
+  }
+}
