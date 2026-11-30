@@ -37,6 +37,13 @@ function stormRank(st: (number | null)[] | null): number | null {
   return st.length && st[st.length - 1] != null ? 4 : null;
 }
 const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
+/** "An" before a number said with a vowel sound: an 8-story, an 11-story, an 18-story, an 80-story. */
+export const aOrAn = (n: number) => (/^(8|11|18)(\d{3})*$|^8/.test(String(Math.round(n))) ? "An" : "A");
+/**
+ * Heat complaints per 100 homes in one winter that read as "a lot". In a citywide sample of apartment
+ * buildings (6+ homes, winter 2025-26) the median was 0, a quarter had 10 or more, and about 1 in 6 had 20 or more.
+ */
+const HEAT_A_LOT = 20;
 /** The heat season (October to May) a month falls in, named by its starting year; null in summer. */
 const seasonOf = (m: number) => {
   const { year, month } = monthOf(m);
@@ -624,10 +631,11 @@ export function candidates(f: HomeFacts): Headline[] {
         tone: "worse",
         tag: "winter heat",
         title: `Tenants made ${plural(n, "heat or hot-water complaint")} last winter.`,
-        body: `${per100 >= 20 ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
+        body: `${per100 >= HEAT_A_LOT ? "That's a lot for a building this size" : "About one for every " + Math.max(2, Math.round(100 / per100)) + " homes; most apartment buildings had none"}${nowN ? `, and ${count(nowN)} so far this winter` : ""}. Required: 68°F by day, Oct–May.`,
         href: b("#lane-hpdcomp"),
         go: "See the complaints by month",
-        score: 70 + Math.min(per100, 40) / 2,
+        // Below HEAT_A_LOT it is true but not news, so it ranks under the building's other facts.
+        score: per100 >= HEAT_A_LOT ? 70 + Math.min(per100, 40) / 2 : 52 + per100,
       });
     }
   }
@@ -764,7 +772,7 @@ export function candidates(f: HomeFacts): Headline[] {
       key: "planned",
       tone: "typical",
       tag: "next door",
-      title: `A ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
+      title: `${aOrAn(p.stories)} ${count(p.stories)}-story building is ${p.status === "permitted" ? "permitted" : "approved"} ${count(p.distM)} m to the ${p.side}.`,
       body:
         kind === "none"
           ? "Expect construction nearby."

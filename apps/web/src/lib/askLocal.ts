@@ -1014,7 +1014,7 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
 
 /** The census tract (2020 GEOID) at an address, through the address index (/api/v1/search). */
 async function tractOfAddress(address: string, signal?: AbortSignal): Promise<string | undefined> {
-  const r = await fetch(`/api/v1/search?v=2&q=${encodeURIComponent(address)}`, { signal });
+  const r = await fetch(`/api/v1/search?v=3&q=${encodeURIComponent(address)}`, { signal });
   if (!r.ok) return undefined;
   return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }
