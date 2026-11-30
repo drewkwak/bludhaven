@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 15:40 — The 3D building stops turning on its own
+
+- The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+
 ## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
 
 - When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).

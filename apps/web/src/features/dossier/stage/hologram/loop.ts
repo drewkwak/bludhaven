@@ -1,6 +1,7 @@
-// The 3D view's clock: the building rises once, then turns slowly; a drag or an arrow key turns it by
-// hand and the slow turn picks up from there. Draws only while something moves, and not at all while
-// paused (off screen or a hidden tab). Shared by the worker and the main-thread fallback.
+// The 3D view's clock: the building rises once, then turns slowly for an eighth of a turn and stops; a
+// drag or an arrow key turns it by hand. Draws only while something moves, the slow turn on every other
+// frame, and not at all while paused (off screen or a hidden tab), so an open page doesn't drain a
+// phone's battery. Shared by the worker and the main-thread fallback.
 import { draw, pick, pitchFor, type Anchors, type Hit, type Palette, type SunLayer } from "./draw";
 import type { Scene } from "./scene";
 
@@ -25,6 +26,8 @@ export type In =
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 /** The first view: the building's long side toward the viewer, turned a little. */
 const YAW0 = -0.5;
+/** How far the slow turn goes before it stops: enough to show the building is 3D. */
+const TURN_SPAN = Math.PI / 4;
 
 export function start(o: {
   canvas: HTMLCanvasElement | OffscreenCanvas;
@@ -56,6 +59,8 @@ export function start(o: {
     queued = false,
     dirty = true,
     rise = o.still ? 1 : 0.002,
+    turned = 0,
+    tick = 0,
     hl: Hit | null = null,
     mark: string | null = null,
     layer: SunLayer | null = null;
@@ -74,11 +79,19 @@ export function start(o: {
     rise = o.still ? 1 : Math.max(0.002, easeOut((now - t0) / o.riseMs));
     const rising = rise < 1;
     // The slow turn holds while a lot is pointed at in the lists, so it can't swing behind the tower (QA r60).
-    const turning = !o.still && !held && !layer && !mark;
-    if (turning && !rising && last >= 0) yaw += ((now - last) / o.turnMs) * Math.PI * 2;
+    const turning = !o.still && !held && !layer && !mark && turned < TURN_SPAN;
+    if (turning && !rising && last >= 0) {
+      const by = Math.min(TURN_SPAN - turned, ((now - last) / o.turnMs) * Math.PI * 2);
+      yaw += by;
+      turned += by;
+      // The last step of the turn is always drawn, even on a skipped frame.
+      if (turned >= TURN_SPAN) dirty = true;
+    }
     last = now;
     const moving = rising || turning;
-    if (moving || dirty) {
+    // The slow turn is a fraction of a degree a frame: every other frame looks the same and costs half.
+    const skip = !rising && !dirty && tick++ % 2 === 1;
+    if ((moving || dirty) && !skip) {
       dirty = false;
       const a = draw(ctx, o.scene, { yaw, pitch, w: w - right, h: h - top }, o.pal, rise, layer, hl, mark);
       const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
@@ -106,6 +119,7 @@ export function start(o: {
       dirty = true;
     } else if (m.t === "reset") {
       yaw = YAW0;
+      turned = TURN_SPAN;
       dirty = true;
     } else if (m.t === "pick") {
       // Nothing is clickable while the building is still rising: the drawing isn't where it will be (QA-147).

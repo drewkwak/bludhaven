@@ -1,5 +1,5 @@
 // The building lifted out of the street map (ADR 0022): a hidden-line model of the lot's building and
-// its block, which rises once and turns slowly, with callouts for its height and the floors HPD
+// its block, which rises once and turns slowly for an eighth of a turn, with callouts for its height and the floors HPD
 // recorded open violations on. Loaded on its own chunk after the page is idle; the drawing runs in a
 // worker where the browser can hand it the canvas. In the sun view (ADR 0023) it stops turning and
 // shows one moment of a day: walls in direct sun and the shadows on the ground.
