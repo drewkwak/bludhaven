@@ -217,7 +217,9 @@ const s = stylex.create({
   strip: { paddingTop: "12px", paddingBottom: "14px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
   map: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block", color: "transparent" },
   noMap: { position: "absolute", inset: 0, display: "grid", placeContent: "center", color: color.fg3, fontSize: t.sm },
-  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2 },
+  // On the panel color, so the map's own street names under it don't run through its words.
+  legend: { position: "absolute", right: "14px", bottom: "10px", display: "flex", gap: "16px", alignItems: "center", fontSize: t.sm, color: color.fg2,
+    backgroundColor: color.panel, paddingBlock: "2px", paddingInline: "8px" },
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px", borderWidth: "1.5px", borderStyle: "solid", borderColor: color.ice },
   attr: { color: color.fg3 },
   boro: { margin: 0, paddingTop: "7px", borderTop: "1px solid", borderTopColor: "inherit", opacity: 0.7, fontSize: "0.8125rem" },

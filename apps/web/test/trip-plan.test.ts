@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { planTrip, ridesOf, type TripGraph } from "../src/lib/tripPlan";
+import { planTrip, ridesOf, withHomeWalk, type TripGraph } from "../src/lib/tripPlan";
 import { isWork, stationNamed } from "../src/lib/tripWhere";
-import { tripToOf } from "../src/lib/tripAsk";
+import { tripOf, tripToOf } from "../src/lib/tripAsk";
 import type { Station } from "../src/lib/transit";
 
 // Three stations on a line running north (0.01 degrees apart, about 1.1 km), and a fourth across the
@@ -82,5 +82,42 @@ describe("trip words", () => {
     expect(tripToOf("is it close to the subway")).toBeUndefined();
     expect(tripToOf("rent from 2020 to 2024")).toBeUndefined();
     expect(tripToOf("from Bushwick to Midtown by subway")).toBeUndefined();
+  });
+});
+
+describe("trip from a home asked about", () => {
+  test("living somewhere and the commute from there", () => {
+    expect(tripOf("if I live at 1 Stuyvesant Oval how long is my commute to Grand Central?")).toEqual({
+      from: "1 Stuyvesant Oval",
+      to: "Grand Central",
+    });
+    expect(tripOf("if I lived at 350 5th Ave, how long would it take to get to Barclays Center")).toEqual({
+      from: "350 5th Ave",
+      to: "Barclays Center",
+    });
+    expect(tripOf("we're moving to Astoria, what's the commute to Midtown")).toEqual({ from: "Astoria", to: "Midtown" });
+    expect(tripOf("I live in Bushwick and commute to Union Sq")).toEqual({ from: "Bushwick", to: "Union Sq" });
+  });
+  test("living somewhere with no trip asked is not a trip", () => {
+    expect(tripOf("if I live at 1 Stuyvesant Oval is it safe")).toBeUndefined();
+  });
+});
+
+describe("walk to the station the panel names", () => {
+  const plan = {
+    minutes: 20,
+    walkOnly: false,
+    steps: [
+      { kind: "walk" as const, min: 5.4, to: "1 Av" },
+      { kind: "walk" as const, min: 2, to: "" },
+    ],
+  };
+  test("takes the panel's walk and keeps the total in step", () => {
+    const out = withHomeWalk(plan, { name: "1 Av", min: 4 });
+    expect(out.steps[0]).toEqual({ kind: "walk", min: 4, to: "1 Av" });
+    expect(out.minutes).toBeCloseTo(18.6);
+  });
+  test("leaves a trip from another station alone", () => {
+    expect(withHomeWalk(plan, { name: "3 Av", min: 4 })).toBe(plan);
   });
 });
