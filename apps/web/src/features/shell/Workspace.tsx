@@ -820,7 +820,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepKey, where, paint?.title]);
 
-  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
+  const addHere = !ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null;
   // No timeline under the legend: on a phone its row closes up instead of leaving a gap.
   const noLanes = !!(paint || search.simple || camOnly || liveOnly || aspOnly || netView || (several && stack));
   const [around, setAround] = useState<AroundAt | null>(null);
@@ -1028,7 +1028,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             second lines both up in its neighborhood, block by block (ADR 0028). */}
         {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
           <Suspense fallback={null}>
-            <AddMeasure current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+            <AddMeasure kinds={(evFrame?.categories.length ?? 0) > 1} current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
               place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
               nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
           </Suspense>

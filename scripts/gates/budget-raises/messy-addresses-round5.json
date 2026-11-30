@@ -1,0 +1,4 @@
+{
+  "reason": "Messy searches round 5 (QA-288): a loose neighborhood guess also tries the whole typed name, so 'Washington Square' opens the park. About 0.1 KB in the command line; '/' already measured 270.1 of 270 on main.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

@@ -11,6 +11,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
 - A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
 - A comparison has a "Share" button (the phone's share sheet, or copy the link), and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+## 2026-11-30 15:30 — Place pages open faster on a first visit
+
+- Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
+  first visit to a place reads one small file instead of a dozen data files (about 2.9 MB).
+
 ## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
 
 - When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
