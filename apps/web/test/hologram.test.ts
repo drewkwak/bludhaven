@@ -146,10 +146,16 @@ test("a lot pointed at in the page's lists is drawn solid, like the building (An
       },
     ) as unknown as CanvasRenderingContext2D;
     const pal = { face: "face", roof: "roof", ghostFace: "ghost", ghostRoof: "ghostRoof", edge: "e", ghostEdge: "ge", floor: "f" } as Palette;
-    draw(ctx, s, { yaw: -0.5, pitch: 0.6, w: 760, h: 450 }, pal, 1, null, null, mark);
-    return seen;
+    const a = draw(ctx, s, { yaw: -0.5, pitch: 0.6, w: 760, h: 450 }, pal, 1, null, null, mark);
+    return Object.assign(seen, { a });
   };
   const solid = (f: string[]) => f.filter((x) => x === "face" || x === "roof").length;
   expect(solid(fills())).toBeLessThan(solid(fills("1009720005")));
   expect(fills("1009720005")).not.toContain("ghostRoof");
+  // Its name tag hangs from its roof (QA r60); nothing to hang it from without a mark, or for an unknown lot.
+  expect(fills().a.mark).toBeNull();
+  expect(fills("1000000000").a.mark).toBeNull();
+  const m = fills("1009720005").a.mark!;
+  expect(m[0]).toBeGreaterThan(0);
+  expect(m[1]).toBeGreaterThan(0);
 });

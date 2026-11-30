@@ -352,6 +352,9 @@ const canon = (v: unknown): string =>
   : JSON.stringify(v);
 export const sameQuality = (a: DatasetQuality | undefined, b: DatasetQuality) => !!a && canon({ ...a, checked_at: "" }) === canon({ ...b, checked_at: "" });
 
+/** Datasets checked at once; each check reads its cubes from the bucket. */
+const QUALITY_CONCURRENCY = 8;
+
 export async function runQuality(args: string[] = []) {
   const only = args.filter((a) => !a.startsWith("--"));
   const dry = args.includes("--dry");
@@ -370,11 +373,24 @@ export async function runQuality(args: string[] = []) {
 
   const report: QualityReport = { version: QUALITY_VERSION, generated_at: new Date().toISOString(), datasets: {}, totals: {} };
   let published = 0;
-  for (const [ds, e] of Object.entries(root.datasets)) {
-    if (ds === "geo" || e.paused || (only.length && !only.includes(ds))) continue;
-    const m = J<DatasetManifest>(await store.get(PUB + e.manifest));
-    if (!Object.keys(m.cubes).length) continue;
-    const { quality, cubes, cubesChanged } = await checkDataset(store, m, ids, facts, nowYear, details);
+  // Checked eight at a time: one by one, reading every cube from the bucket took over 22 minutes for
+  // 466 datasets and ran the refresh's points job out of time (Nov 30). Results are then reported
+  // and republished one at a time, in the root's order, as before.
+  const todo = Object.entries(root.datasets).filter(([ds, e]) => !(ds === "geo" || e.paused || (only.length && !only.includes(ds))));
+  const checked = new Map<string, { m: DatasetManifest } & Awaited<ReturnType<typeof checkDataset>>>();
+  let next = 0, done = 0;
+  await Promise.all(Array.from({ length: Math.min(QUALITY_CONCURRENCY, todo.length) }, async () => {
+    while (next < todo.length) {
+      const [ds, e] = todo[next++]!;
+      const m = J<DatasetManifest>(await store.get(PUB + e.manifest));
+      if (Object.keys(m.cubes).length) checked.set(ds, { m, ...(await checkDataset(store, m, ids, facts, nowYear, details)) });
+      if (++done % 50 === 0) log(`quality: ${done} of ${todo.length} datasets checked`);
+    }
+  }));
+  for (const [ds] of todo) {
+    const c = checked.get(ds);
+    if (!c) continue;
+    const { m, quality, cubes, cubesChanged } = c;
     const held = Object.values(quality.measures).reduce((s, x) => s + Object.values(x.held ?? {}).reduce((a, b) => a + (b ?? 0), 0), 0);
     report.datasets[ds] = { issues: quality.issues, held, ...(quality.stale ? { stale: true } : {}) };
     for (const i of quality.issues) report.totals[i.check] = (report.totals[i.check] ?? 0) + 1;

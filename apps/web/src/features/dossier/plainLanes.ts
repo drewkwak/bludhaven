@@ -13,7 +13,8 @@ export const PLAIN_LANES: Record<string, { many: string; one: string }> = {
   filings: { many: "Construction filings", one: "construction filing" },
   sales: { many: "Sales", one: "sale" },
   evict: { many: "Evictions", one: "eviction" },
-  "311": { many: "311 calls", one: "311 call" },
+  // "161 311 calls" ran two numbers together (QA r60).
+  "311": { many: "Requests to 311", one: "request to 311" },
 };
 
 /** The plain name for a lane, falling back to its own label. */
