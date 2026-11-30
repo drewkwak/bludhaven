@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 09:55 — Sunlight shows with the page
+
+- A home's winter and summer sun, floor by floor, is now worked out ahead for every lot (the lotsun set, about half an hour for the whole city), so the sun line on the home report and the Sunlight box show as the page opens instead of after the 3D view loads. A lot without it, or with planned buildings nearby, is still worked out live, with the same code.
+
 ## 2026-11-30 07:00 — The building page speaks plainly
 
 - Record types use everyday names: "Housing code violations" instead of HPD violations, "Building code fines" instead of ECB, "Housing court cases" instead of litigation. The city's own name is in the tooltip.

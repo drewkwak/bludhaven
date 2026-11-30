@@ -35,6 +35,7 @@ import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
+import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
 import { StudyLinks } from "../studies/StudyLinks";
@@ -61,7 +62,7 @@ const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ defaul
 
 export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; asked?: string; simple?: boolean }) {
   const { lot, place, meta } = v;
-  const sun = useSun();
+  const sun = useSun(v.sun);
   const money = useMoney();
   // On a phone the stage sits after the first two headlines, not three screens down (Karen r26). Null
   // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
@@ -473,7 +474,7 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
 /** media.phone's query, for script (StyleX consts are compiled away). */
 const PHONE_Q = "(max-width: 899.98px)";
 
-function useSun() {
+function useSun(stored?: BuildingView["sun"]) {
   const [mode, setMode] = useState<"3d" | "plan" | "sun">("3d");
   const [days] = useState(() => sunDays());
   const [key, setKey] = useState<SunKey>("today");
@@ -482,7 +483,8 @@ function useSun() {
   // Planned buildings stand in the sun view until switched off (ADR 0025).
   const [plans, setPlans] = useState(true);
   // The page's sunlight brief: undefined while it is worked out, null when there is no 3D view to work it out in.
-  const [brief, setBrief] = useState<SunBrief | null | undefined>(undefined);
+  // Worked out ahead for most lots (the lotsun set), so it shows with the page.
+  const [brief, setBrief] = useState<SunBrief | null | undefined>(() => (stored ? briefOf(stored.lot, stored.days) : undefined));
   const briefDay = days.find((d) => d.key === "dec")!.day;
   const summerDay = days.find((d) => d.key === "jun")!.day;
   const day = days.find((d) => d.key === key)!.day;
@@ -645,7 +647,8 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
         <Suspense fallback={null}>
           <Hologram bbl={v.bbl} lon={lot.lon} lat={lot.lat} floors={lot.f ?? null} year={lot.y ?? null} name={title} cells={v.footprints!}
             onFloors={v.openViol?.onFloors ?? []} open={Object.values(v.openViol?.open ?? {}).reduce((a, b) => a + (b ?? 0), 0)}
-            onState={(ok) => { setOk3d(ok); if (!ok) sun.setBrief(null); }} brief={sun.briefDay} briefSummer={sun.summerDay} onBrief={sun.setBrief}
+            onState={(ok) => { setOk3d(ok); if (!ok && !v.sun) sun.setBrief(null); }} onBrief={sun.setBrief}
+            {...(!v.sun || v.planned?.length ? { brief: sun.briefDay, briefSummer: sun.summerDay } : {})}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
             onTurned={setTurned} reset={reset} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
