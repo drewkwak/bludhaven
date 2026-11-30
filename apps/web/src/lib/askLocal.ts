@@ -119,15 +119,27 @@ export const heatQuery = (bbl: string): Query => ({ op: "records", entities: [{ 
 /** "How noisy is this block at night?": 311 noise between 10 pm and 7 am (features/place/NightNoise). */
 export const nightNoiseQuery = (es: EntityRef[]): Query => ({ op: "trend", entities: es.slice(0, 4), time: { kind: "series" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: "noise311", cat: "night" }] });
 /** A neighborhood or tract named in a night-noise question; a building's comes through the lot plan. */
-export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus">): Promise<Query | undefined> {
+/**
+ * The places on screen: the one selected, or else the places the answer on screen is about
+ * ("Where: Bushwick" after a Bushwick answer, QA-127), when they are neighborhoods or tracts.
+ */
+export function placesHere(s: Pick<ViewSearch, "sel" | "focus" | "query">): EntityRef[] {
+  const one = profileEntity(s);
+  if (one) return [one];
+  if (s.sel.length || s.focus) return [];
+  const es = s.query?.entities ?? [];
+  const kind = es[0]?.kind;
+  return es.length && es.length <= 4 && (kind === "nta" || kind === "tract") && es.every((e) => e.kind === kind) ? es : [];
+}
+export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewSearch, "sel" | "focus" | "query">): Promise<Query | undefined> {
   if (!nightNoiseQuestion(q)) return undefined;
   const geo = await loadManifest(boot.root, boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   if (p.place && (p.place.kind === "nta" || p.place.kind === "tract")) return nightNoiseQuery(p.place.id.split("+").map((id) => ({ kind: p.place!.kind as "nta" | "tract", id })));
   // "Is my street noisy at night?" with a neighborhood or tract on screen: that place (QA-127).
-  const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? profileEntity(search) : undefined;
-  return here && (here.kind === "nta" || here.kind === "tract") ? nightNoiseQuery([here]) : undefined;
+  const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? placesHere(search).filter((e) => e.kind === "nta" || e.kind === "tract") : [];
+  return here.length ? nightNoiseQuery(here) : undefined;
 }
 /** "Is my street noisy at night?": a street or block is a place for night noise, not a building to name (QA-127). */
 export const asksStreetNoise = (q: string) => nightNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
@@ -472,13 +484,15 @@ export const NEED = "ask";
 export const needQuery = (need: Need): Query => ({ op: "records", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "raw" }, measures: [{ dataset: NEED, cat: need }] });
 
 /** Before any route: a question about "this building" or "my neighborhood" with nothing on screen to read. */
-export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; building?: string }): Need | undefined {
+export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; building?: string }): Need | undefined {
   if (c.building || addressesIn(q).length || namedBuilding(q)) return undefined;
   if (asksLotHere(q) && !asksStreetNoise(q)) return "building";
   // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
-  if ((asksPlaceHere(q) || asksStreetNoise(q)) && !profileEntity(c.search)) return "place";
+  // Night noise reads the places the answer on screen is about too ("my street" after Bushwick, QA-127).
+  if (nightNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
+  if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
   return undefined;
 }
 
@@ -519,7 +533,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
   if (!cats.length) return undefined;
   return { op: "rank", entities: [{ kind: "city", id: "nyc" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "residents" }, measures: [{ dataset: ds, cat: catOf(q, cats) }] };
 }
-export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
+export async function localRoute(q: string, c: { search: Pick<ViewSearch, "sel" | "focus" | "query">; boot: Boot; building?: string; /** The on-screen building's name as its page shows it ("350 5th Avenue"). */ buildingName?: string; routes: Record<string, unknown>; signal: AbortSignal; onStep: (s: string) => void }):
   Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   // Two addresses are two homes to compare, before any reading of the words around them as a map
   // ("compare 350 5th Ave with 1 Stuyvesant Oval" names no measure, and isn't a rent map).

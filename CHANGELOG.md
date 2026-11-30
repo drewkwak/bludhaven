@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 20:09 — "My street at night" right after a neighborhood answer
+
+After an answer about Bushwick, "is my street noisy at night" answers for Bushwick instead of asking which neighborhood. A building's tract reads "240 1st Avenue's census tract", not "240 1 Avenue's".
+
 ## 2026-11-29 19:58 — "Cheap 2 bedroom near the L train", and a clearer daily limit
 
 - A place to rent near a subway line ("cheap 2 bedroom near the L train", "affordable studio near the G") now answers from the data: the cheapest neighborhoods within a 10-minute walk of one of that line's stations, with the walk on each row. It no longer needs Ask, so it still answers after the daily limit. A size asked for is noted: neighborhood rents aren't split by apartment size.
