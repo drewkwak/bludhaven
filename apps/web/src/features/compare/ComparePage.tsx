@@ -114,6 +114,8 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 
 /** The part of the page a question from Ask asked about, answered first. */
 export type CompareAt = "schools" | "flood" | "noise" | "safety";
+/** What the heading says the page leads with (QA-209). */
+const AT_TITLE: Record<CompareAt, string> = { schools: "school zones", flood: "flood risk", noise: "noise", safety: "safety" };
 /** A question about noise or safety opens the page led by the section holding its rows (QA-201). */
 const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
 const ledBy = (groups: Pair["groups"], at?: CompareAt) => {
@@ -136,7 +138,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
   const remove = (i: number) => compareHref(refs.filter((_, j) => j !== i), names.filter((_, j) => j !== i), m);
   // Asked-for homes the city's files don't have (or a link that names none), said plainly instead of an empty box.
   const gone = !!v?.notFound?.length || (!!e && !entities.length);
-  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${at === "flood" ? "flood risk" : "school zones"}` : entities[0]!.title) : "Compare two homes";
+  const title = entities.length >= 2 ? `Compare ${entities.map((x) => x.title).join(" and ")}` : entities.length ? (at ? `${entities[0]!.title}: ${AT_TITLE[at]}` : entities[0]!.title) : "Compare two homes";
 
   return (
     <Workspace
@@ -166,7 +168,9 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
           {two && p ? <Strip p={entities.length > 2 ? pairAll(v!) : p} letters={entities.length > 2 ? LETTERS.slice(0, entities.length) : letters} months={v!.lotMonths} window={v!.lotWindow} /> : null}
       </>}
       rightLabel={two ? p!.es[1]!.title : entities.length ? "Compare with another home" : "Add a home"}
-      right={<>
+      // An answer led by one part of a home (at=flood, schools, noise, safety) is not a comparison: no
+      // second-home column (QA-208). "Compare with another home" stays on the building's own page.
+      right={entities.length === 1 && at && !gone ? null : <>
           {gone && entities.length >= 1 ? <div {...stylex.props(s.addPanel)}><Gone gone={v!.notFound} /></div> : null}
           {entities.length > 2 ? (
             <div role="tablist" aria-label="Compare A with" {...stylex.props(s.tabs)}>
@@ -222,8 +226,9 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
         <div {...stylex.props(s.hdRow)}>
-          <span {...stylex.props(s.hdKind)}><Letter l={letters[i]!} />{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
-          <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a>
+          {/* One home alone (an answer from the search box, QA-208): no letter and no Remove, which read as deleting what was asked. */}
+          <span {...stylex.props(s.hdKind)}>{p.es.length > 1 ? <Letter l={letters[i]!} /> : null}{KIND[x.ref.kind as keyof typeof KIND] ?? "Place"}</span>
+          {p.es.length > 1 ? <a href={remove} aria-label={`Remove ${x.title}`} {...stylex.props(s.remove)}>Remove</a> : null}
         </div>
         <a href={x.href} {...stylex.props(s.title)}>{x.title}</a>
         {x.listed ? <div {...stylex.props(s.where)}>{x.ref.kind === "lot" ? "Tax lot listed as" : "Shown for"} {x.listed}</div> : null}
@@ -325,7 +330,16 @@ function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: Compar
   const open = g.rows.filter((r) => !two || outcome(r).differs);
   const folded = two ? g.rows.filter((r) => !outcome(r).differs) : [];
   const c0 = g.rows.map((r) => r.cells[i]).find((c) => c);
-  const unit = !c0 ? "" : c0.grain === "lot" ? "last 12 months" : c0.per != null ? `per 1,000 ${c0.denom}, ${c0.area.name}` : c0.area.name;
+  const busy = g.rows.map((r) => r.cells[i]?.busy).find((b) => b);
+  const unit = !c0
+    ? ""
+    : c0.grain === "lot"
+      ? "last 12 months"
+      : c0.per != null
+        ? `per 1,000 ${c0.denom}, ${c0.area.name}`
+        : busy
+          ? `${c0.area.name}: about ${count(Math.round(busy))} jobs for every resident, so counts, not rates per resident`
+          : c0.area.name;
   return (
     <section {...stylex.props(s.sec)} aria-label={g.title}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{g.title}</h2><span {...stylex.props(s.secUnit)}>{unit}</span></div>

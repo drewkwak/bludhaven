@@ -1,0 +1,4 @@
+{
+  "reason": "QA-208/209: /compare names its noise or safety lead in the heading and, for one home's answer, drops the letter, Remove and the second-home column.",
+  "routes": { "/compare": { "js": 1 } }
+}

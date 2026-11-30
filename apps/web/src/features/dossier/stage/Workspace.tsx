@@ -29,15 +29,17 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
 }) {
   const pair = kind === "pair";
   const simple = kind === "simple";
+  // A pair page with nothing on the right (one home's answer, QA-208): two columns, no empty third.
+  const one = pair && right == null;
   return (
     <div {...stylex.props(s.page, pair && s.pagePair)}>
       {header ?? <TopBar trail={trail ?? []} {...(trail?.length ? { about: trail.at(-1)!.label } : {})} />}
-      <main {...stylex.props(s.grid, pair && s.gridPair, simple && s.gridSimple)}>
+      <main {...stylex.props(s.grid, pair && s.gridPair, one && s.gridPairOne, simple && s.gridSimple)}>
         {leftLabel
           ? <aside aria-label={leftLabel} {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</aside>
           : <div {...stylex.props(s.col, s.left, pair && s.colPair)}>{left}</div>}
         <section aria-label={midLabel ?? "Map"} {...stylex.props(s.col, s.mid, pair && s.midPair)}>{mid}</section>
-        {simple ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
+        {simple || one ? null : <aside aria-label={rightLabel} {...stylex.props(s.col, s.right, pair && s.colPair, pair && s.rightPair)}>{right}</aside>}
       </main>
     </div>
   );
@@ -86,6 +88,8 @@ const s = stylex.create({
   gridPair: { minHeight: { default: 0, [media.phone]: "auto" }, gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
+  gridPairOne: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
+    gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
   gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },

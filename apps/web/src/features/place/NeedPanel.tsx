@@ -9,7 +9,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { Need } from "../../lib/askLocal";
 import { addressesIn, withAddress, withPlace } from "../../lib/askLocal";
-import { namedBuilding } from "../../lib/addresses";
+import { addressAt, namedBuilding } from "../../lib/addresses";
 import { boroughsOfAddress } from "../../lib/building";
 import type { Places } from "../../lib/data";
 import { isResidentialNta } from "../../lib/rates";
@@ -87,7 +87,8 @@ export function NeedPanel({
     );
   }
   if (need === "which") {
-    const typed = addressesIn(question, 1)[0] ?? "That address";
+    // "near 444 Lexington" with no suffix is the address too (QA-200).
+    const typed = addressesIn(question, 1)[0] ?? addressAt(question) ?? "That address";
     return (
       <Answer
         label="Which borough?"

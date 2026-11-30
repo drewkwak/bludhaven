@@ -7,7 +7,7 @@ import type { Boot } from "./boot";
 import { loadManifest } from "./data";
 import { pubJson } from "./pub";
 
-import { MIN_DENOMINATOR, shrunkRates, type Per } from "./per";
+import { isBusy, MIN_DENOMINATOR, shrunkRates, type Per } from "./per";
 import { isResidentialNta } from "./view";
 export { isResidentialNta } from "./view";
 export { MIN_DENOMINATOR, perFor, type Per } from "./per";
@@ -38,6 +38,8 @@ export function ratesPer(acs: AcsSet, level: "tract" | "nta" | "zip", per: Per, 
   const out: RateRow[] = [];
   for (const r of rows) {
     if (level === "nta" && !isResidentialNta(r.id)) continue;
+    // A business district would lead every per-resident rank on its commuters (ADR 0032).
+    if (per === "residents" && isBusy(acs, level, r.id)) continue;
     const den = acsValue(acs, acs[level][r.id], field).e;
     if (den == null || den < min) continue;
     out.push({ id: r.id, v: Math.round((r.v * 10000) / den) / 10, n: r.v, den, score: 0 });
