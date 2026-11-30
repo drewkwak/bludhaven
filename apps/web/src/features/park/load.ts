@@ -68,6 +68,15 @@ export async function findSpot(boot: Boot, text: string): Promise<Found> {
   // it, which would be a guess.
   if (!/\d+\s*\S*\s+\S/.test(text.replace(/^\s*\d+(st|nd|rd|th)\s+/i, "")) && !corner && STREET_ONLY.test(text.trim()))
     return { street: text.trim() };
+  // A place known by its name ("Grand Central", "Stuy Town") is where the name index puts it; the
+  // address search answers a bare name with some street that shares a word with it.
+  if (!/^\s*\d/.test(text) && boot.root.datasets.placenames) {
+    const m = await import("../../lib/namedPlaces");
+    const index = await m.loadNames(boot).catch(() => undefined);
+    const lead = index ? m.findLeading(text.trim(), index) : undefined;
+    if (lead && !lead.extra.replace(/[^a-z0-9]+/gi, ""))
+      return { spot: { lon: lead.place.x, lat: lead.place.y, label: lead.place.n } };
+  }
   const named = /\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i.test(text);
   const c = (await geocodeAll(named ? text : `${text}, New York`).catch(() => []))[0];
   if (!c) return { none: true };
