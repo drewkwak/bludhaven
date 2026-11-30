@@ -152,7 +152,7 @@ export function CompareMost({
       }
       note={
         d
-          ? "Rates are per resident or per home, so a place with more visitors than residents reads high. Rent is the median every renter pays, long-time tenants included; a + means the census caps it there. A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance."
+          ? `Rates are per resident or per home, so a place with more visitors than residents reads high. Rent is the median every renter pays, long-time tenants included; a + means the census caps it there. A percentile says where a place falls among all neighborhoods, not whether a gap is clear of chance.`
           : undefined
       }
       next={
@@ -188,10 +188,15 @@ export function CompareMost({
                   </span>
                   {d.rent.map((v, i) => (
                     <span key={i} {...stylex.props(s.val, s.strong)}>
-                      {v == null ? "–" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
+                      {v == null ? "no estimate" : `${usd(v)}${d.capped[i] ? "+" : ""}`}
                     </span>
                   ))}
                 </button>
+                {d.rent.some((v) => v == null) ? (
+                  <p {...stylex.props(s.sub)}>
+                    No census median for {shown.filter((_, i) => d.rent![i] == null).join(" and ")}: too few sampled homes, or rents above its top bracket.
+                  </p>
+                ) : null}
               </li>
             ) : null}
             {d.facts.map((x) => (
