@@ -103,12 +103,40 @@ describe("study cards", () => {
   test("Greenpoint's pages, its ZIP and its tracts link the study; other places don't", () => {
     expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
     expect(studiesFor({ zip: "11222" }).map((c) => c.slug)).toContain("is-greenpoint-toxic");
-    expect(studiesFor({ nta: "BK0102", zip: "11211" })).toHaveLength(0);
+    expect(studiesFor({ nta: "BK0102", zip: "11211" }).map((c) => c.slug)).not.toContain("is-greenpoint-toxic");
+    expect(studiesFor({ nta: "BK0601" }).map((c) => c.slug)).not.toContain("you-might-be-rent-stabilized");
     expect(studiesFor({})).toHaveLength(0);
   });
   test("questions about pollution in Greenpoint ask for it; other Greenpoint questions don't", () => {
     for (const q of ["is greenpoint toxic?", "Greenpoint pollution", "was greenpoint built on a landfill", "is the tap water in greenpoint safe", "newtown creek", "oil spill 11222"])
       expect(studyAsked(q)?.slug).toBe("is-greenpoint-toxic");
     for (const q of ["greenpoint rent", "rats in greenpoint", "is bushwick toxic", "greenpoint"]) expect(studyAsked(q)).toBeUndefined();
+  });
+});
+
+describe("the renter studies", () => {
+  const myth = (slug: string) => studyOf(slug) as MythStudy;
+  test("both are listed, with a card, and every claim has its evidence", () => {
+    for (const slug of ["you-might-be-rent-stabilized", "the-building-not-the-block"]) {
+      const st = myth(slug);
+      expect(st.kind).toBe("myth");
+      expect(st.approved).toBe(true);
+      expect(STUDY_CARDS.some((c) => c.slug === slug)).toBe(true);
+      for (const c of st.claims) expect(c.evidence.length).toBeGreaterThan(0);
+      for (const b of st.blocks.rows) expect(b.todo.length).toBeGreaterThan(20);
+      expect(st.notShown.length).toBeGreaterThan(40);
+    }
+  });
+  test("the stabilized table is sorted by share, ranks fit, and the typical share is the same on every row", () => {
+    const rows = myth("you-might-be-rent-stabilized").measures.rows;
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.place).toBeLessThanOrEqual(rows[i - 1]!.place);
+    for (const r of rows) expect(r.rank!).toBeLessThanOrEqual(r.of!);
+    expect(new Set(rows.map((r) => r.typical)).size).toBe(1);
+  });
+  test("the building study's top 2% always draws far more than its share of homes", () => {
+    for (const r of myth("the-building-not-the-block").measures.rows) {
+      expect(r.place).toBeGreaterThan(r.typical * 4);
+      expect(r.extra).toMatch(/^\d+%$/);
+    }
   });
 });
