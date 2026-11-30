@@ -179,6 +179,8 @@ describe("subway facts and headlines", () => {
     // A station the ridership table doesn't cover gets no crowd line at all.
     const none: SubwayIndex = { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, day: 0 } } };
     expect(subwayFacts(none, [-73.9, 40.75], "1", 120)!.crowd).toBeNull();
+    const sir: SubwayIndex = { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, r: "SI", day: 600 } } };
+    expect(subwayFacts(sir, [-73.9, 40.75], "1", 120)!.crowd).toBeNull();
   });
   test("a usual 20-minute night wait is news only with a station nearby that does better", () => {
     const at = (home: number, alt: number) =>

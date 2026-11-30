@@ -160,8 +160,12 @@ export function subwayFacts(
   let crowd: SubwayFacts["crowd"] = null;
   // No entries means the ridership table doesn't cover the station (the Staten Island Railway), not
   // that nobody rides it.
-  if (home.c.day != null && home.c.day > 0 && home.c.h) {
+  // The Staten Island Railway collects fares at St George and Tompkinsville only, so its counts can't
+  // be ranked against subway stations.
+  const sir = routes(home.c.r).some((r) => r === "SI" || r === "SIR");
+  if (!sir && home.c.day != null && home.c.day > 0 && home.c.h) {
     const days = Object.values(ix.complexes)
+      .filter((c) => !routes(c.r).some((r) => r === "SI" || r === "SIR"))
       .map((c) => c.day ?? 0)
       .filter((d) => d > 0);
     const rank = days.filter((d) => d > home.c.day!).length + 1;
