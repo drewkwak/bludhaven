@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildingCard, FACT_MAX, line, pickFacts, placeCard, studyCard, type Fact } from "../src/card";
+import { buildingCard, compareCard, FACT_MAX, line, pickFacts, placeCard, studyCard, type Fact } from "../src/card";
 import { project } from "../src/render";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 
@@ -68,5 +68,20 @@ describe("share cards", () => {
     const [x, y] = project([-73.985712, 40.748451]);
     expect(x).toBeGreaterThan(400); expect(x).toBeLessThan(600);
     expect(y).toBeGreaterThan(250); expect(y).toBeLessThan(450);
+  });
+
+  test("a comparison names both homes, letters each fact, pins both and never shows an owner", () => {
+    const a = building({ home: { pool: [h("open", "1 immediately hazardous violation is still open here.")] } } as never);
+    const b = building({ bbl: "1009720001", lot: { ...building().lot, a: "1 STUYVESANT OVAL", lon: -73.9776, lat: 40.7317, o: "OTHER OWNER LP" },
+      place: { tract: "1", tractName: null, nta: "MN0603", ntaName: "Stuyvesant Town-Peter Cooper Village", borough: "Manhattan" } } as never);
+    const c = compareCard([a, b]);
+    expect(c.title).toBe("338\u00a05th\u00a0Ave vs 1\u00a0Stuyvesant\u00a0Oval");
+    expect(c.sub).toBe("Both in Manhattan · 2.0 km apart");
+    expect(c.facts.map((f) => f.tag)).toEqual(["A · 338 5th Ave", "B · 1 Stuyvesant Oval"]);
+    expect(c.facts[0]!.text).toBe("1 immediately hazardous violation is still open here.");
+    expect(c.facts.every((f) => f.text.length <= FACT_MAX)).toBe(true);
+    expect(c.map.pins?.map((p) => p.label)).toEqual(["A", "B"]);
+    expect(c.map.nta).toEqual(["MN0501", "MN0603"]);
+    expect(JSON.stringify(c)).not.toMatch(/OVAL LLC|OWNER LP/);
   });
 });

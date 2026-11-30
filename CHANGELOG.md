@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:50 — Start a comparison from anywhere, and share it
+
+- Building pages have "Compare with another home" and "Share" buttons on the first screen, under the address. The compare link used to sit near the bottom of the page.
+- Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
+- A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
+- A comparison has a "Share" button, and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+
 ## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
 
 - The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.

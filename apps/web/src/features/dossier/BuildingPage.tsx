@@ -3,6 +3,7 @@
 // What: the strip of monthly records is the thing people check first.
 import type { SubwayFacts } from "../../lib/subway";
 import { BackButton } from "../shell/BackButton";
+import { Share } from "../findings/Share";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
@@ -266,6 +267,11 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {/* One name a renter can read: a second LLC name here read as a second owner (review, Nov 30). */}
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
+            {/* On the first screen: weighing two homes starts here, and the link opens on the same home. */}
+            <div {...stylex.props(s.doRow)}>
+              <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a>
+              <Share title={title} text={`${title}: what the city's own records say about this building.`} label="Share" style={s.doBtn} />
+            </div>
           </header>
           <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} sunLine={report.sunLine}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
@@ -292,7 +298,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>
             {place.tract ? <a href={`/?sel=tract:${place.tract}`} {...stylex.props(ps.action)}>Open the tract on the map</a> : null}
-            <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(ps.action)}>Compare with another home</a>
           </div>
           <dl {...stylex.props(s.facts)} aria-label="Tax lot facts" id="facts">
             {facts.map(([k, x]) => <div key={k}><dt {...stylex.props(s.fk)}>{k}</dt><dd {...stylex.props(s.fv)}>{x}</dd></div>)}
@@ -816,6 +821,11 @@ const s = stylex.create({
   where: { color: color.fg2 },
   lotLine: { color: color.fg3, fontSize: t.sm, marginTop: "10px", marginBottom: "14px" },
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
+  doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
+  doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
+    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", border: `1px solid ${color.rule2}`,
+    backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+  doMain: { borderColor: color.fg3 },
   lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },
   actions: { display: "flex", flexWrap: "wrap", columnGap: "20px", paddingBlock: "8px", paddingInline: "24px", borderTop: `1px solid ${color.rule}` },
   facts: { marginTop: "auto", marginBottom: 0, paddingTop: "12px", paddingInline: "24px", borderTop: `1px solid ${color.rule}`,

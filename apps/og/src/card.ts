@@ -29,7 +29,13 @@ export interface Card {
   /** The identifier in the map's corner ("BBL 1-00835-0041", "NTA MN0501"). */
   ref: string;
   /** What the map shows: a point ([lon, lat]) and the 2020 neighborhoods (NTA codes) to light up. */
-  map: { at: [number, number] | null; nta: string[] };
+  map: { at: [number, number] | null; nta: string[]; pins?: Pin[] };
+}
+
+/** A lettered point on the map: the homes of a comparison, A first. */
+export interface Pin {
+  at: [number, number];
+  label: string;
 }
 
 /** A fact longer than this does not fit two lines of the card's fact type. */
@@ -58,6 +64,51 @@ export function pickFacts(all: Fact[], inOrder = false): Fact[] {
 export const line = (parts: (string | null | undefined | false)[], max = SUB_MAX) =>
   parts.filter((p): p is string => !!p).reduce((out, p) => (!out ? p : `${out} · ${p}`.length <= max ? `${out} · ${p}` : out), "");
 
+/** "350 5th Ave": the street word shortened, so two addresses fit the title together. */
+const shortAddress = (s: string) =>
+  s.replace(/\b(Avenue|Street|Road|Place|Boulevard|Parkway|Drive|Lane|Court|Terrace)\b/g, (w) => SHORT[w] ?? w);
+const SHORT: Record<string, string> = { Avenue: "Ave", Street: "St", Road: "Rd", Place: "Pl", Boulevard: "Blvd", Parkway: "Pkwy", Drive: "Dr", Lane: "Ln", Court: "Ct", Terrace: "Ter" };
+
+/** Straight-line meters between two [lon, lat] points. */
+function apart([x1, y1]: [number, number], [x2, y2]: [number, number]) {
+  const r = Math.PI / 180;
+  const a = Math.sin(((y2 - y1) * r) / 2) ** 2 + Math.cos(y1 * r) * Math.cos(y2 * r) * Math.sin(((x2 - x1) * r) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
+}
+const distanceText = (m: number) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m apart` : `${(m / 1000).toFixed(1)} km apart`);
+
+export const LETTERS = ["A", "B", "C", "D"];
+
+/**
+ * A comparison's card: the homes by name, where they sit against each other, and each home's own
+ * most telling fact under its letter. Each fact is that building's own (its home report's headline),
+ * so the card never claims a winner the page's full verdict might not back.
+ */
+export function compareCard(vs: BuildingView[]): Card {
+  const one = vs.map((v) => buildingCard(v));
+  const names = one.map((c) => shortAddress(c.title));
+  const ntas = [...new Set(vs.map((v) => v.place.nta).filter((n): n is string => !!n))];
+  const hoods = [...new Set(vs.map((v) => v.place.ntaName).filter((n): n is string => !!n))];
+  const boroughs = [...new Set(vs.map((v) => v.place.borough).filter((n): n is string => !!n))];
+  const pins: Pin[] = vs.flatMap((v, i) => (v.lot.lon != null && v.lot.lat != null ? [{ at: [v.lot.lon, v.lot.lat] as [number, number], label: LETTERS[i]! }] : []));
+  const far = pins.length === 2 ? distanceText(apart(pins[0]!.at, pins[1]!.at)) : null;
+  const where = hoods.length === 1 ? `Both in ${hoods[0]}` : boroughs.length === 1 ? `Both in ${boroughs[0]}` : boroughs.join(" and ");
+  // Under each letter, that home's first fact that fits; a home with none says so rather than borrowing.
+  const facts: Fact[] = vs.slice(0, 2).map((v, i) => {
+    const f = factsOf(v).find(fits);
+    return { tag: `${LETTERS[i]} · ${names[i]}`, text: f?.text ?? "Nothing stands out in the city's records here.", tone: f?.tone ?? "typical" };
+  });
+  return {
+    kicker: vs.length > 2 ? `Compare · ${vs.length} homes` : "Compare two homes",
+    // No break inside an address: the title wraps only between the homes ("350 / 5th Ave" read as two).
+    title: names.map((n) => n.replace(/ /g, "\u00a0")).join(vs.length > 2 ? ", " : " vs "),
+    sub: line([where, far]),
+    facts,
+    ref: `${vs.length} HOMES`,
+    map: { at: null, nta: ntas, pins },
+  };
+}
+
 /** "1931", "102 floors", "8,764 homes": what the building is, in one line. */
 function buildingSub(v: BuildingView, named: boolean) {
   const { lot } = v;
@@ -73,12 +124,10 @@ function buildingSub(v: BuildingView, named: boolean) {
   ];
 }
 
-export function buildingCard(v: BuildingView): Card {
-  const { lot, place } = v;
-  const addr = prettyAddress(lot.a);
+/** A building's facts, best first: its home report's headlines, then record counts. */
+function factsOf(v: BuildingView): Fact[] {
+  const { lot } = v;
   const landmark = v.status?.landmark?.landmark?.trim();
-  const named = v.status?.named?.name?.trim();
-  const title = landmark || named || addr || `Tax lot ${formatBbl(v.bbl)}`;
   // The home report's own headlines, best first: the page's most telling facts, in its words.
   // One that only repeats the title (the landmark line on a landmark's card) says nothing new.
   const home: Fact[] = (v.home?.pool ?? [])
@@ -93,11 +142,20 @@ export function buildingCard(v: BuildingView): Card {
     ...(hpd ? [{ tag: "housing code", text: `${count(hpd)} HPD ${hpd === 1 ? "violation" : "violations"} on record since ${START}.`, tone: "typical" as const }] : []),
     ...(n311 ? [{ tag: "311", text: `${count(n311)} ${n311 === 1 ? "call" : "calls"} to 311 about this address since ${START}.`, tone: "typical" as const }] : []),
   ];
+  return [...home, ...records];
+}
+
+export function buildingCard(v: BuildingView): Card {
+  const { lot, place } = v;
+  const addr = prettyAddress(lot.a);
+  const landmark = v.status?.landmark?.landmark?.trim();
+  const named = v.status?.named?.name?.trim();
+  const title = landmark || named || addr || `Tax lot ${formatBbl(v.bbl)}`;
   return {
     kicker: kicker("Building", place.ntaName, place.borough),
     title,
     sub: line(buildingSub(v, title !== addr)),
-    facts: pickFacts([...home, ...records]),
+    facts: pickFacts(factsOf(v)),
     ref: `BBL ${formatBbl(v.bbl)}`,
     map: { at: lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null, nta: place.nta ? [place.nta] : [] },
   };

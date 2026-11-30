@@ -44,11 +44,18 @@ export const Route = createFileRoute("/compare")({
   loader: ({ deps }): Promise<CompareResult> | CompareResult => (deps.e ? getCompare({ data: deps }) : { ok: true, v: null }),
   staleTime: 300_000,
   head: ({ matches, loaderData }) => {
-    const names = loaderData?.ok && loaderData.v ? loaderData.v.entities.map((x) => x.title) : [];
+    const es = loaderData?.ok && loaderData.v ? loaderData.v.entities : [];
+    const names = es.map((x) => x.title);
+    const lots = es.filter((x) => x.ref.kind === "lot").map((x) => x.ref.id);
+    // The link carries the homes, so a shared comparison opens on the same homes; its card shows them.
+    const e = es.map((x) => `${x.ref.kind}:${x.ref.id}`).join(",");
     return seoHead(siteOf(matches), {
       title: names.length > 1 ? `${names.join(" vs ")}` : "Compare homes",
-      description: "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
-      path: "/compare",
+      description: names.length > 1
+        ? `${names.join(" and ")}, side by side: building records, the landlord, evictions, crime, noise, rats, flooding and rent, from the city's open data.`
+        : "Two New York City homes side by side: building records, the landlord, evictions, crime, crashes, noise, rats and rent, from the city's open data.",
+      path: e ? `/compare?e=${encodeURIComponent(e)}` : "/compare",
+      ...(lots.length >= 2 && lots.length === es.length ? { image: `/og/c/${lots.join("-")}.png`, imageAlt: `${names.join(" and ")} compared` } : {}),
       noindex: true,
     });
   },
