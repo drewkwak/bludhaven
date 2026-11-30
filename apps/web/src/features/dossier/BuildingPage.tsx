@@ -53,6 +53,7 @@ const Utilities = lazy(() => import("./Utilities").then((m) => ({ default: m.Uti
 const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
+const StreetCleaning = lazy(() => import("../park/StreetCleaning"));
 const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
@@ -379,6 +380,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </Panel>
           ) : null}
           {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} /></Suspense> : null}
+          {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),

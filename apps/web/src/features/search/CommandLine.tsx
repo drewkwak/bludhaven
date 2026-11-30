@@ -143,6 +143,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const pages = [
     { href: "/compare", label: "Compare two homes" },
     ...(boot.root.datasets.findings ? [{ href: "/findings", label: "Findings" }] : []),
+    ...(boot.root.datasets.asp ? [{ href: "/park", label: "Is my car OK here? (street cleaning)" }] : []),
     { href: "/places", label: "Every neighborhood and ZIP" },
     { href: "/catalog", label: `All ${Object.keys(boot.root.datasets).length} datasets` },
   ];
