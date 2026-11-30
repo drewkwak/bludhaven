@@ -141,7 +141,8 @@ export async function capFloods(d: Duck, s: PointSource, measures: string[], pri
   await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
   const cells = await d.all<{ lat: number; lon: number; y: number; t: number }>(`SELECT lat, lon, y, t FROM flood ORDER BY t DESC`);
   if (!cells.length) return [];
-  const keep = (w: string) => measures.map((m) => `n_${m} * ${w} AS n_${m}`).join(", ");
+  // Qualified, so each reads the record's own column, never an alias of the same name.
+  const keep = (w: string) => measures.map((m) => `e.n_${m} * ${w} AS n_${m}`).join(", ");
   await d.run(`CREATE OR REPLACE TEMP TABLE ev AS
     SELECT e.* REPLACE (${keep("coalesce(f.w, 1)")}) FROM ev e LEFT JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y
     UNION ALL BY NAME
@@ -183,13 +184,16 @@ async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openSt
   await d.run(`CREATE OR REPLACE TEMP TABLE ev AS SELECT e.*, g.tract, g.nta, coalesce(g.zip, (SELECT z FROM zipok WHERE z = e.zip0)) zip
     FROM ev0 e LEFT JOIN pg g ON g.lat = round(e.lat, 6) AND g.lon = round(e.lon, 6)`);
   const floods = await capFloods(d, s, measures, primary, meds.length > 0);
+  // What a record weighs in placement and category ranks: its count, or one row for a set of medians
+  // (CDC PLACES has no count column: 'Referenced column "n_obesity" not found', Nov 30).
+  const W = meds.includes(primary) ? "1.0" : `n_${primary}`;
 
-  const placed = (await d.one<{ t: number; ok: number }>(`SELECT sum(n_${primary})::DOUBLE t, sum(n_${primary}) FILTER (WHERE ${s.loc.kind === "zip" ? "zip" : "tract"} IS NOT NULL)::DOUBLE ok FROM ev`))!;
+  const placed = (await d.one<{ t: number; ok: number }>(`SELECT sum(${W})::DOUBLE t, sum(${W}) FILTER (WHERE ${s.loc.kind === "zip" ? "zip" : "tract"} IS NOT NULL)::DOUBLE ok FROM ev`))!;
 
   // Categories: the largest topK, plus any the source always keeps; the rest are "Other".
   // Ranked by what lands on the map: licenses held by people (tour guides, tow drivers) have no place.
   const placedCol = s.loc.kind === "zip" ? "zip" : "tract";
-  const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(n_${primary}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
+  const cats = await d.all<{ c: string; n: number }>(`SELECT c, coalesce(sum(${W}) FILTER (WHERE ${placedCol} IS NOT NULL), 0)::DOUBLE n FROM ev GROUP BY c ORDER BY n DESC, c`);
   if (!cats.length) return log(`${s.dataset}: no rows in range, skipped`);
   const topK = s.topK ?? 8;
   // A generated (tier 2) category column whose values are dates, numbers or one-off identifiers is
