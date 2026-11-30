@@ -654,8 +654,12 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const shut = railShut && hasRail && !search.rail;
 
   // A bare "/" opens on the guide (ADR 0027): any question, place, setting or explore=1 is the workspace.
-  // Moving the quiet map (z, pitch, bearing) keeps the guide.
-  const guide = !ask && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
+  // Moving the quiet map (z, pitch, bearing) keeps the guide, but a link that arrives with a map
+  // position is a shared view: it opens the map there (QA re-test 24).
+  const sharedAt = useRef(serial.z);
+  // Panning it keeps the workspace; "New question" (a bare "/") goes back to the guide.
+  if (!serial.z) sharedAt.current = undefined;
+  const guide = !ask && !sharedAt.current && Object.keys(serial).every((k) => k === "z" || k === "pitch" || k === "bearing");
   guideRef.current = guide;
 
   if (!r) return <main {...stylex.props(s.empty)}><h1 {...stylex.props(s.emptyH)}>No rent data is published yet.{import.meta.env.DEV ? <> Run <code>bun pipeline all</code>.</> : " Check back shortly."}</h1></main>;
