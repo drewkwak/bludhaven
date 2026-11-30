@@ -117,6 +117,7 @@ describe("home headlines", () => {
   test("the city's standing: an open vacate order leads, with its month", () => {
     const h = homeHeadlines(
       base({
+        lot: lot({ u: 6, ut: 6 }),
         status: {
           vacate: {
             open: 1,
@@ -140,6 +141,15 @@ describe("home headlines", () => {
     );
     expect(h[0]!.key).toBe("vacate");
     expect(h[0]!.title).toBe("An order to vacate after fire damage is still in force here, from January 2026.");
+    const big = candidates(
+      base({
+        status: {
+          vacate: { open: 1, open_units: 1, orders: [["2026-01-02", "Partial", "Fire Damage", 1, null]], total: 1 },
+        },
+      }),
+    ).find((x) => x.key === "vacate")!;
+    expect(big.title).toStartWith("An apartment here is under an order to vacate");
+    expect(big.score).toBeLessThan(h[0]!.score);
     const k = h.map((x) => x.key);
     expect(k).toContain("lead");
     expect(k).toContain("shed");
