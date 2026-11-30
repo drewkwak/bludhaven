@@ -8,3 +8,5 @@ const later = (f: (m: Awaited<ReturnType<typeof load>>) => void) => { if (typeof
 export const track = (k: EventKind, x?: string, qid?: string) => later((m) => m.track(k, x, qid));
 export const trackView = (path: string) => later((m) => m.trackView(path));
 export const trackQuestion = (path: LocalPath, q: string, place?: string) => later((m) => m.trackQuestion(path, q, place));
+/** A visit to a place, counted by its neighborhood only (ADR 0030): "BK0302", never finer. */
+export const trackArea = (nta: string) => later((m) => m.trackArea(nta));

@@ -8,6 +8,16 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-29 22:20 — Sunlight and 3D are easier on a phone
 
 On a phone, "See what it would take" and "See the sun hour by hour" bring the drawing to the top of the screen with the floors' sun right under it. The drawing (and the map on neighborhood, tract and ZIP pages) is taller, and its notes sit in one readable block in the corner instead of pointing lines across the model. The key wraps to the stage's full width. A planned building's card spans the stage and has a bigger close button. The hour scale under the floors shows just sunrise, noon and sunset, and the paragraph on how the sun is worked out is folded under "How this is worked out". The 3D view no longer freezes as a flat slab for several seconds on dense blocks: the page's sunlight figures are worked out apart from the drawing, and nothing in the drawing can be clicked until the building has risen, so an early click can't open the wrong building (QA-147). The hover hint flips to the left of the pointer near the right edge.
+## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
+
+"smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let
+one unknown word through. Now any word it doesn't know, beside a place and no measure, sends the
+question to Ask, which matches the subject against the catalog of everything the app holds. Borough
+names, "area" and "please" are not unknown. Test: test/parse "<thing> in <place>".
+
+"Here", "near me" and "my block" mean the place on screen, which the bar can't see, so those go to
+Ask too (QA-146: "highest noise complaints here" with a tract selected ranked the whole city). A word
+that names a category of its dataset picks it: "noise complaints" is 311's Noise, not every request.
 
 ## 2026-11-29 21:33 — Click buildings in the 3D and Sunlight views
 
