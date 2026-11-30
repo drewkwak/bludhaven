@@ -111,3 +111,8 @@ test("only rows whose content changed are kept; a snapshot also records what dis
   d.close();
   await rm(dir, { recursive: true, force: true });
 });
+
+test("ACRIS starts from its recent loads, not 17 million documents", () => {
+  for (const k of ["acris-master", "acris-legals"])
+    expect(ARCHIVE.find((s) => s.key === k)!.baseline).toMatch(/^:updated_at > '\d{4}-\d{2}-\d{2}'$/);
+});

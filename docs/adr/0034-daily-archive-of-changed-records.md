@@ -48,8 +48,10 @@ and `hashes.parquet` (key and hash of the last version of every record seen). Ne
 nor `state/` is under `pub/`, so the app never serves them.
 
 **The first run** takes only what can still change: open HPD violations (about 2.9M), open
-complaints, active DOB and ECB violations, and open 311 requests. Cursor sources without a baseline
-(ACRIS) start empty. From then on the archive is a change log. A record closed after the first run
+complaints, active DOB and ECB violations (572k and 283k, about 4 minutes each), open 311 requests,
+and ACRIS's last two monthly loads (all 17M documents would take about 6 hours). Registrations are
+pulled whole (187k and 114k corporate owners, under a minute). Snapshot sources run first, so a
+slow first pull can't hold them up. From then on the archive is a change log. A record closed after the first run
 has both its open and closed versions.
 
 **People's names.** Columns are every column the portal lists, minus any whose name can carry a
@@ -58,6 +60,9 @@ agent, contact, first, last or middle name, phone and email (the `PERSON` rule i
 `archive/archive.ts`, tested). This is the rule ADR 0013 uses for owners. The one name kept is a
 registration's corporate owner, and only when it reads as an organization (`asOrg`). A person
 registered as owner is kept as null.
+
+Two judgment calls stay as they are: DOB's free-text disposition comments are kept although they
+could mention a person, and a corporate owner's business address is kept, as ADR 0013 keys on it.
 
 **Not archived.** Rent-stabilized counts come once a year from tax bills, and every year is
 already kept (`meta.rentstab` on building pages), so a daily copy adds nothing.

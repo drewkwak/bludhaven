@@ -42,6 +42,11 @@ export interface ArchiveSource {
   clean?: (col: string, v: string | null) => string | null;
 }
 
+/** A first pull of the rows the portal loaded in the last two months. */
+function recentLoads() {
+  return `:updated_at > ${q(new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10))}`;
+}
+
 export const ARCHIVE: ArchiveSource[] = [
   {
     key: "hpd-violations",
@@ -84,13 +89,23 @@ export const ARCHIVE: ArchiveSource[] = [
     where: "agency in('HPD','DOB')",
     baseline: "status != 'Closed'",
   },
-  { key: "acris-master", id: "bnx9-e6tj", name: "ACRIS documents", rowKey: ["document_id"], mode: "cursor" },
+  // ACRIS has no "open": its first pull is the last two monthly loads, not 17M documents (about
+  // 6 hours anonymously, Nov 30).
+  {
+    key: "acris-master",
+    id: "bnx9-e6tj",
+    name: "ACRIS documents",
+    rowKey: ["document_id"],
+    mode: "cursor",
+    baseline: recentLoads(),
+  },
   {
     key: "acris-legals",
     id: "8h5j-fqxa",
     name: "ACRIS document lots",
     rowKey: ["document_id", "borough", "block", "lot", "easement", "partial_lot", "unit"],
     mode: "cursor",
+    baseline: recentLoads(),
   },
   {
     key: "hpd-registrations",
@@ -310,7 +325,9 @@ export async function runArchive(only: string[] = []) {
   const d = await Duck.open();
   const date = new Date().toISOString().slice(0, 10);
   const failed: string[] = [];
-  for (const s of ARCHIVE) {
+  // The snapshots first: they are quick, and a slow first pull of a cursor source shouldn't hold them up.
+  const order = [...ARCHIVE].sort((a, b) => Number(a.mode === "cursor") - Number(b.mode === "cursor"));
+  for (const s of order) {
     if (only.length && !only.includes(s.key)) continue;
     try {
       await runOne(store, d, s, date);
