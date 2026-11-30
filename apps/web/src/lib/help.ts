@@ -5,6 +5,7 @@ import {
   HELP_FLAG,
   HELP_KINDS,
   HELP_LABEL,
+  addDays,
   helpState,
   type HelpKind,
   type HelpSet,
@@ -16,6 +17,7 @@ import { clock, type NyTime } from "./asp";
 import { stateText, toneOf, wallOf } from "./restrooms";
 
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Help rows are numbered after the restrooms, so one id names any point: restrooms 0.., help HELP_ID.. */
 export const HELP_ID = 100_000;
@@ -52,7 +54,7 @@ export function helpText(s: HelpState, at: HelpTime): string {
       ? ""
       : o.days < 7 && o.dow !== at.dow
         ? `${SHORT_DAYS[o.dow]} `
-        : `${SHORT_DAYS[o.dow]} in ${o.days} days, `;
+        : `${SHORT_DAYS[o.dow]} ${MONTHS[addDays(at, o.days).month - 1]} ${addDays(at, o.days).date}, `;
   return `Closed now · opens ${when}${clock(o.min)}${o.what ? ` (${o.what.toLowerCase()})` : ""}`;
 }
 

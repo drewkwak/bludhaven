@@ -684,7 +684,8 @@ export class RentMap {
     const stroke: maplibregl.ExpressionSpecification = ["case", isPicked, HELP.casing, shut, kind, HELP.casing];
     const radius: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
       10, ["case", isPicked, 5, small, 0.8, 2.5], 13, ["case", isPicked, 7, small, 1.4, 4], 16, ["case", isPicked, 10, small, 3, 6.5]];
-    const width: maplibregl.ExpressionSpecification = ["case", small, 0, ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 1.5]];
+    // Zoom must lead the expression: interpolate on the outside, the small-point case inside.
+    const width: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, ["case", small, 0, 1], 14, ["case", small, 0, 1.5]];
     if (src && fc) void src.setData(fc as GeoJSONData);
     else if (fc) {
       m.addSource("rr", { type: "geojson", data: fc as GeoJSONData });

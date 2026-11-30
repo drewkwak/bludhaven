@@ -106,6 +106,8 @@ export function KindChips({ points }: { points: readonly HelpPoint[] | null }) {
         All
       </button>
       {HELP_KINDS.map((kind, i) => {
+        // A kind with no places yet (its list isn't published) isn't offered.
+        if (!counts[i]) return null;
         const on = !all && kinds.has(i);
         return (
           <button
