@@ -7,7 +7,7 @@ import * as stylex from "@stylexjs/stylex";
 import { count, type LayerId } from "@bludhaven/schema";
 import { useAnswerMap } from "../../lib/answerPaint";
 import type { Boot } from "../../lib/boot";
-import { useAsync, type Places } from "../../lib/data";
+import { loadManifest, useAsync, type Places } from "../../lib/data";
 import { ntaCounts, ntaRates } from "../../lib/placeFacts";
 import {
   countStanding,
@@ -15,6 +15,8 @@ import {
   readCount,
   placeCall,
   placeReasons,
+  MEASURE_TOPIC,
+  measureTopic,
   PLACE_TOPICS,
   readMeasure,
   standing,
@@ -49,7 +51,15 @@ export function PlaceVerdict({
   nav: Nav;
   ask?: (q: string) => void;
 }) {
-  const t = PLACE_TOPICS[topic] ?? PLACE_TOPICS.safety!;
+  // A measure asked "is this common" about is named by its own category label ("heat/hot water").
+  const label = useAsync(async () => {
+    if (!topic.startsWith(MEASURE_TOPIC)) return undefined;
+    const [ds, cat] = topic.slice(MEASURE_TOPIC.length).split(".");
+    const m = await loadManifest(boot.root, boot.datasets, ds!).catch(() => undefined);
+    const cats = (m?.headline as { categories?: { key: string; label: string }[] } | undefined)?.categories;
+    return cats?.find((c) => c.key === cat)?.label;
+  }, [topic]).data;
+  const t = PLACE_TOPICS[topic] ?? (topic.startsWith(MEASURE_TOPIC) ? measureTopic(topic, label) : PLACE_TOPICS.safety!);
   const d = useAsync(async () => {
     const acs = await loadAcs(boot);
     if (!acs) return null;
@@ -76,7 +86,7 @@ export function PlaceVerdict({
           )
         ).filter((x): x is NonNullable<typeof x> => !!x);
     return { ms: ok.map((x) => x.read), period: ok[0]?.period ?? counts[0]?.period, first: ok[0], acs, counts };
-  }, [topic, ids.join("+")]).data;
+  }, [topic, ids.join("+"), label]).data;
   const ns = ids.map((k) => places?.nta[k]?.[0] ?? k);
   const base = ns[0]!.replace(/\s*\(.*\)$/, "");
   // Several neighborhoods read as a list that takes "have" ("A, B and C have"), not "A and B and C has" (QA-227).
@@ -163,7 +173,7 @@ export function PlaceVerdict({
       }
       note={
         d?.ms.length
-          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high. A neighborhood's streets differ block to block; walk it at the hours you'd be there. ${t.sources}`
+          ? `Counts are what was reported, not every incident, and rates are per resident, so places with many visitors and few residents read high.${t.key === "safety" ? " A neighborhood's streets differ block to block; walk it at the hours you'd be there." : ""} ${t.sources}`
           : undefined
       }
       next={

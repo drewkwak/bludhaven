@@ -12,12 +12,12 @@ import { catOf } from "./categoryRank";
 import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
-import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace } from "./parse";
+import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
 import { findLeading, findName, loadNames, lotOfName, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
-import { placeTopicOf } from "./placeVerdict";
+import { commonAsked, MEASURE_TOPIC, measureTopic, placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 import { crimeKindsAsked, violenceAsked } from "./crime";
 
@@ -261,17 +261,26 @@ export async function crimeQuery(q: string, c: { search: Pick<ViewSearch, "sel" 
 
 /** "Is Bushwick safe?", "is Astoria noisy?": a neighborhood judgment, not a trend ("is crime going up") or a rank. */
 export const placeVerdictQuestion = (q: string) => (trendQuestion(q) ? undefined : placeTopicOf(q));
+/** "Is that normal in Bushwick", "lots of bedbugs in Astoria?": the measure the words name, judged for the place (lib/placeVerdict measureTopic). */
+function commonMeasure(q: string, p: Parsed): { dataset: string; cat?: string } | undefined {
+  if (!commonAsked(q) || trendQuestion(q)) return undefined;
+  const layer = p.patch.layers?.find((l) => l !== "boro" && l !== "rent");
+  return layer ? (p.patch.cat ? { dataset: layer, cat: p.patch.cat } : { dataset: layer }) : undefined;
+}
 /**
  * The judgment on the neighborhood named, or the one on screen for "is my neighborhood safe"
  * (features/place/PlaceVerdict): the place against the city per resident, as a compare with the city.
  */
 export async function placeVerdictQuery(q: string, c: { search: Pick<ViewSearch, "sel" | "focus">; boot: Boot }): Promise<Query | undefined> {
-  const t = placeVerdictQuestion(q);
-  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
+  const t0 = placeVerdictQuestion(q);
+  if (!t0 && !commonAsked(q)) return undefined;
   const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
   if (!geo?.files?.places) return undefined;
   const p = parseQuestion(q, await loadPlaces(geo));
   if (p.compare) return undefined;
+  const cm = t0 ? undefined : commonMeasure(q, p);
+  const t = t0 ?? (cm ? measureTopic(`${MEASURE_TOPIC}${cm.dataset}${cm.cat ? `.${cm.cat}` : ""}`) : undefined);
+  if (!t || (t.key !== "rent" && !c.boot.root.datasets.acs) || !t.measures.some((m) => c.boot.root.datasets[m.dataset])) return undefined;
   const here = !p.place && /\b(my|our|this|here|the selected)\b/i.test(q) ? profileEntity(c.search) : undefined;
   // A borough is its neighborhoods summed (features/place/PlaceVerdict), not a dead end (Ask audit Q12).
   if (p.place?.kind === "borough" && t.key !== "rent")
@@ -566,6 +575,7 @@ const GATED: readonly (readonly [datasets: readonly string[], test: (q: string) 
   [["buildings"], topLotsQuery],
   [["buildings"], ownHomeProblem],
   [["asp"], parkingQuestion],
+  [["acs"], commonAsked],
   [["bikelanes", "collisions"], bikeLaneQuery],
   [["rent", "pluto"], relateRentQuery],
   [["intersections"], intersectionQuery],
@@ -769,7 +779,12 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // A why-question is for the explanation, not a panel of the numbers.
   if (asksWhy(q)) return undefined;
   // "My heat doesn't work at Stuyvesant Town": the asker's own building, before any neighborhood reading (QA-232).
-  if (ownHomeProblem(q) && c.boot.root.datasets.buildings) return lotRoute(q, c);
+  // "…is that normal in Bushwick" with no building named: the neighborhood's judgment below, not "which building?".
+  if (ownHomeProblem(q) && c.boot.root.datasets.buildings) {
+    const own = await lotRoute(q, c);
+    const asksBuilding = own?.kind === "query" && own.query.measures.some((m) => "dataset" in m && m.dataset === NEED && m.cat === "building");
+    if (own && !(asksBuilding && commonAsked(q))) return own;
+  }
   const season = await seasonQuery(q, c).catch(() => undefined);
   if (season) return { kind: "query", query: season };
   const named = asksProfile(q) ? await namedProfileQuery(q, c.boot).catch(() => undefined) : undefined;

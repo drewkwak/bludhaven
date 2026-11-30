@@ -105,6 +105,34 @@ export const PLACE_TOPICS: Record<string, PlaceTopic> = {
   },
 };
 
+/**
+ * "Is this common?" about any measure the question names ("my heat doesn't work, is that normal in
+ * Bushwick", "lots of bedbugs in Astoria?"): the same judgment as the topics above, for that measure
+ * alone, so a renter's "is it just me" gets the place against the typical neighborhood (renter questions
+ * audit, Nov 30). The topic key is "m:" and the measure ("m:311x.heat-hot-water").
+ */
+export const MEASURE_TOPIC = "m:";
+export const commonAsked = (q: string) =>
+  /\b(is (this|that|it) (common|normal|usual|typical|unusual|bad)|how (common|normal|bad|often)|(common|normal|usual|typical) (in|for|around|here|there)|a (big |real )?problem|a lot of|lots of|so many|everywhere)\b/i.test(q);
+export function measureTopic(key: string, label?: string): PlaceTopic {
+  const [dataset, cat] = key.slice(MEASURE_TOPIC.length).split(".") as [string, string | undefined];
+  const what = (label ?? (cat ?? dataset).replace(/[-_]+/g, " ")).toLowerCase();
+  const words = dataset.startsWith("311") ? `${what} complaints` : `${what} reports`;
+  return {
+    key,
+    label: "Is this common here",
+    measures: [cat ? { dataset, cat, words } : { dataset, words }],
+    calls: {
+      yes: "Less common here than in most neighborhoods",
+      typical: "About as common as in most neighborhoods",
+      mixed: "Mixed",
+      no: "More common here than in most neighborhoods",
+    },
+    sources: dataset.startsWith("311") ? "Source: complaints to 311." : "Source: NYC Open Data.",
+    more: (n) => [[`Everything about ${n}`, `everything about ${n}`]],
+  };
+}
+
 /** "Is Bushwick safe", "is Astoria noisy", "does Bed-Stuy have rats": one place's judgment, not a rank. */
 export function placeTopicOf(q: string): PlaceTopic | undefined {
   const s = q.toLowerCase();
@@ -118,7 +146,10 @@ export function placeTopicOf(q: string): PlaceTopic | undefined {
   if (/\b(neighbou?rhoods|areas|places|tracts|zip codes|zips)\b/.test(s)) return undefined;
   // A building's or a block's question is lib/buildingVerdict's or the dossier's.
   if (/\b(building|apartment|apt|block|street|landlord|address)\b/.test(s)) return undefined;
+  // "Is the water safe", "safe to drink", "is the air safe": the thing named is the question, not crime.
+  const notCrime = /\b(water|air|food|tap|drink\w*|eat\w*|lead|soil|gas|paint|mold|asbestos|swim\w*)\b/.test(s);
   if (
+    !notCrime &&
     /\b(safe|safety|unsafe|dangerous|crime|crimes|criminal|sketchy|shady|violent)\b/.test(s) &&
     /^\s*(is|are|how|would|should|will|can|does|do)\b|\b(safe|dangerous|sketchy|shady) (to|for|at|enough)\b|\bsafe\??\s*$/.test(
       s,
@@ -129,7 +160,8 @@ export function placeTopicOf(q: string): PlaceTopic | undefined {
   if (
     /\b(noisy|noise|loud|quiet)\b/.test(s) &&
     !/\b(night|nights|late|evening|weekends?|sleep)\b/.test(s) &&
-    /^\s*(is|are|how|would|will|does|do)\b/.test(s)
+    // "Noisy neighbors in Williamsburg?": the word that judges is enough; "noise complaints in X" is the map.
+    (/^\s*(is|are|how|would|will|does|do)\b/.test(s) || /\b(noisy|loud|quiet)\b/.test(s))
   )
     return PLACE_TOPICS.noise;
   if (
@@ -283,6 +315,9 @@ export function placeVerdictOf(query: Query): { topic: string; ids: string[]; bo
       ? Object.values(PLACE_TOPICS).find((x) => x.measures[0]!.dataset === m.dataset && x.measures[0]!.cat === m.cat)
       : undefined;
   if (t && boro) return { topic: t.key, ids: [], borough: boro };
+  // Any other one measure, per resident against the city: "is this common" about it.
+  if (!t && m && "dataset" in m && query.measures.length === 1 && query.norm.kind === "per" && query.norm.denominator === "residents" && ids.length && ids.length === query.entities.length - 1)
+    return { topic: `${MEASURE_TOPIC}${m.dataset}${m.cat ? `.${m.cat}` : ""}`, ids };
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
 }
 

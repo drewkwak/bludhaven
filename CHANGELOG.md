@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 10:50 — "Is that normal here?" gets an answer for anything you name
+
+- "My heat doesn't work, is that normal in Bushwick", "lots of bed bugs in Bushwick?", "is it normal to have rats in Harlem" set the neighborhood against the typical one, per resident, for the thing named, with a plain call ("More common here than in most neighborhoods"). Heat used to ask which building, and bedbugs went to a written answer.
+- "Is the water safe in Bushwick" is no longer read as a crime question.
+- "Noisy neighbors in Williamsburg?" gets the noise judgment, not only the complaints map.
+
 ## 2026-11-30 09:25 — The murder map's caption is about murders
 
 - The map under "where did the murders happen" says "one dot per murder, at the spot NYPD publishes", not the business-license caption (QA-246).
