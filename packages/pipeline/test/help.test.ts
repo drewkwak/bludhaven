@@ -187,3 +187,13 @@ test("Family Justice Centers: named by borough, weekday hours from 'M-F - 9 AM -
 test("hours that name days the parser can't read aren't taken as every day", () => {
   expect(scheduleOf("Tuesdays and alternate Fridays, 10 AM - 2 PM")).toBeNull();
 });
+
+test("HRA back offices (referral-only, call centers) are left off the map", () => {
+  const bac = src("9d9t-bmk7");
+  const at = { lat: "40.7362", lon: "-73.9879" };
+  expect(bac.row({ ...at, name: "Special Project Center", hours: "Primarily serves ACS youth that have been referred." })).toBeNull();
+  expect(bac.row({ ...at, name: "Family Services Call Center, Bronx Satellite", hours: "Monday-Friday 8:30am to 5:00pm" })).toBeNull();
+  expect(bac.row({ ...at, name: "Transportation Unit", hours: "" })).toBeNull();
+  expect(bac.row({ ...at, name: "HRA Benefits Access Center Lower Manhattan", hours: "Monday-Friday 8:30am to 5:00pm" })).not.toBeNull();
+  expect(bac.row({ ...at, name: "Refugee and Immigrant Service Center", hours: "" })).not.toBeNull();
+});

@@ -147,8 +147,16 @@ const place = (
   };
 };
 
+/**
+ * Offices that serve only people sent to them or one group's paperwork ("Primarily serves ACS youth
+ * that have been referred", call centers, a transportation unit): not a door to walk up to.
+ */
+export const backOffice = (name: string, comments: string) =>
+  /\bprimarily\b|\breferred\b/i.test(comments) || /\bcall cent(er|re)\b|\bunit\b/i.test(name);
+
 /** HRA's offices: hours in a comments column, phone in another. */
 const hra = (sub: string) => (r: Record<string, unknown>) => {
+  if (backOffice(str(r.name), str(r.hours))) return null;
   const hours = text(r.hours, 200);
   return place("benefits", sub, r, {
     phone: phoneOf(r.phone),
@@ -190,7 +198,7 @@ export const SOURCES: Source[] = [
     agency: "HRA",
     name: "HRA Benefits Access Centers",
     want: HRA_WANT,
-    expect: 20,
+    expect: 15,
     row: hra("Benefits Access Center"),
   },
   {
