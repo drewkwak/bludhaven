@@ -16,7 +16,9 @@ export function lotListedAt(block: BlockFile, bbl: string, asked: string | undef
   if (!a) return undefined;
   const here = block.lots[bbl];
   if (here?.a && sameAddress(a, here.a)) return undefined;
-  const hits = Object.entries(block.lots).filter(([k, l]) => k !== bbl && !!l.a && sameAddress(a, l.a));
+  // Only a lot PLUTO places on the map: a condo's base lot can linger in the file with an address but no
+  // point, zip or footprint, a thinner page than the lot the geocoder found (QA-204).
+  const hits = Object.entries(block.lots).filter(([k, l]) => k !== bbl && !!l.a && l.lon != null && sameAddress(a, l.a));
   // Several lots under one address (a condo's billing and base lots): the building, then the most homes.
   hits.sort(([ka, la], [kb, lb]) => Number(billing(ka)) - Number(billing(kb)) || (lb.u ?? 0) - (la.u ?? 0));
   return hits[0]?.[0];
