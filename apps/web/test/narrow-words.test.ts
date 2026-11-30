@@ -73,6 +73,15 @@ test("a question about no dataset suggests none (QA-163)", () => {
   expect(namedDatasets(withWords, "rats in astoria", 3).length).toBeGreaterThan(0);
 });
 
+test("bare hits among a long category list name nothing (QA-188)", () => {
+  // Business licenses carry dozens of category labels, so "who", "new" and "york" can each hit one.
+  const dcwp = withWords.byId.get("dcwp")!;
+  const piled = { ...dcwp, categories: [{ label: "Newsstand" }, { label: "New York tours" }, { label: "Who's who" }] } as typeof dcwp;
+  const cat = { ...withWords, datasets: [piled], byId: new Map([["dcwp", piled]]) } as AskCatalog;
+  expect(namedDatasets(cat, "who is the mayor of new york", 3)).toEqual([]);
+  expect(namedDatasets(cat, "smoke shops in bed stuy", 3).map((d) => d.id)).toEqual(["dcwp"]);
+});
+
 test("smoke shops reach business licenses, not cannabis (QA-166)", () => {
   expect(findDatasets(withWords, "smoke shops in Bed-Stuy", 1).map((d) => d.id)).toEqual(["dcwp"]);
   expect(listed(withWords, "vape shops in astoria")).toContain("dcwp");

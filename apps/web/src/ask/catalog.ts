@@ -167,7 +167,16 @@ export function datasetScore(d: AskDataset, words: string): number {
  * Only the datasets a question names by one of their own plain words: a word that merely appears in
  * a name ("new york" in Green New York's loan portfolio, for "who is the mayor of new york") is not a match.
  */
-export const namedDatasets = (cat: AskCatalog, words: string, n = 5) => findDatasets(cat, words, n).filter((d) => datasetScore(d, words) >= 3);
+export const namedDatasets = (cat: AskCatalog, words: string, n = 5) => findDatasets(cat, words, n).filter((d) => namesOwnWord(d, words));
+
+/**
+ * Whether the question holds one of the dataset's own plain words. A pile of bare name or category
+ * hits ("who", "new", "york" among the license categories) adds up in the score but names nothing (QA-188).
+ */
+export function namesOwnWord(d: AskDataset, words: string): boolean {
+  const q = ` ${words.toLowerCase().replace(/[^a-z0-9 ]+/g, " ")} `;
+  return d.words.some((w) => q.includes(` ${w}`));
+}
 
 /** Words-overlap search over the catalog, for the model's find_datasets tool. */
 export function findDatasets(cat: AskCatalog, words: string, n = 5): AskDataset[] {
