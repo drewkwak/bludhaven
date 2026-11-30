@@ -13,6 +13,7 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A building's heat answer leads with "is this common": its complaints per 100 homes last winter against the typical apartment building nearby, then the totals (QA-232).
 - "What's being built near the Empire State Building, will there be construction noise" opens the building's block: permits and work around it, with the new tower next door one click away. It used to map every permit in the city (QA-251).
 - A question Ask can't write an answer to about a named place offers that neighborhood's profile when nothing closer fits (QA-249).
+- The home report's "Heat and hot water problems" row counts the building's own HPD heat complaints over the last 12 months, where its records split complaints by type, so it agrees with the heat answer. It used to show the census tract's figure under the building.
 
 ## 2026-11-30 09:25 — The murder map's caption is about murders
 

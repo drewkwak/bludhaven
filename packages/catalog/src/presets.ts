@@ -63,9 +63,11 @@ export const HOME: Preset = {
           label: "Heat and hot water problems",
           polarity: "worse",
           denominator: "homes",
+          // The building's own HPD heat complaints when its file splits them by type, so the home report
+          // and the heat answer count the same thing (Karen round 33: "21" here, 217 in the answer).
+          lane: "hpdcomp:HEAT/HOT WATER",
           dataset: "hpdcomplaints",
           cat: "heat-hot-water",
-          note: "Counted for the tract: the building files don't split complaints by type yet.",
         },
         {
           id: "dobviol",
