@@ -25,6 +25,8 @@ const index = indexNames([
   p("Dakota Apartments", "landmark", "1011250025"),
   p("Bushwick Houses", "residential", null, { lots: ["3031290001"] }),
   p("Mott Haven Houses", "residential", null, { lots: ["2023040001"] }),
+  // A complex name read from energy filings that is also a neighborhood's name.
+  { ...p("Mott Haven", "residential", null, { lots: ["2023040001"] }), s: "ll84" },
   p("Hotel Chelsea", "landmark", "1007720064"),
 ]);
 const ntas = ["Co-op City", "Parkchester", "Stuyvesant Town-Peter Cooper Village", "Bushwick (West)", "Bushwick (East)", "Mott Haven-Port Morris", "Chelsea-Hudson Yards"];

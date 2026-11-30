@@ -136,9 +136,20 @@ jobs:
         working-directory: apps/tiles
         run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
       - name: Deploy the share-image Worker
+        # It may fail on its own without holding the app back: the app binds whichever version is
+        # live, and share images fall back to the default card. On Nov 30 Cloudflare's API kept
+        # refusing this upload (code 10002, then a malformed response), and staging missed two
+        # app deploys behind it. A failure is flagged below and the next deploy tries it again.
+        id: og
         if: steps.changed.outputs.og == 'true'
+        continue-on-error: true
         working-directory: apps/og
         run: bunx wrangler deploy -c wrangler.local.jsonc --message "$GITHUB_SHA"
+      - name: Flag a share-image Worker that did not deploy
+        if: steps.og.outcome == 'failure'
+        run: |
+          echo "::warning::The share-image Worker did not deploy; the app goes ahead and share images stay on the version already live."
+          echo "Share-image Worker not deployed in this run (see the step above); the next deploy retries it." >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy the refresh scheduler
         # Staging only: Cron Triggers that start refresh.yml (apps/cron). Its token is a fine-grained
         # GitHub token for this repository with Actions read and write; it goes up as a Worker
