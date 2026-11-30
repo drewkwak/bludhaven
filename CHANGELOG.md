@@ -8,6 +8,25 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-30 04:20 — The 3D view is easier to read and to put back
 
 The 3D view's key now names what you see: this building, its neighbors and any planned building. After you drag it around, a Reset view button next to Plan / 3D / Sunlight brings back the first view. The Sunlight view says you can drag it too. On a phone, the owner tab no longer covers the building's name and height at the top of the 3D view. On touch screens, the key adds that tapping a neighbor opens it.
+## 2026-11-30 04:07 — "Near" an address keeps any measure there
+
+- "Rat complaints near 350 5th Ave", "crime near 444 Lexington" and any other measure asked near an
+  address now open that measure with the address's census tract selected, the same as picking the
+  address, instead of the whole city. A question Ask answers ("is it safe near 350 5th Ave") is
+  answered for the address's neighborhood. The text stays as typed (QA-198).
+
+## 2026-11-30 03:18 — A restaurant question asked at an address stays at that address
+
+- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+  restaurants around that address, not the whole city. Any list that would default to the city
+  (restaurants, plate readers) now keeps the one address the question names, as its census tract,
+  the same place a picked address selects (QA-192).
+- "Is it noisy" no longer opens a café whose name starts with "Noi": a question opens a business
+  only by its whole name, and a longer word matches a name word only as its plural. On a building
+  page, "is it noisy" or "does it flood" is about that building (QA-193).
+- The business dots' key says its count is citywide, and business licenses load again: the city
+  renamed the business license type, so the pull found none and every shop read as unlicensed. The
+  build now stops rather than publish a set with no licenses (QA-195).
 
 ## 2026-11-30 03:05 — The home report no longer reshuffles when the sun is worked out
 

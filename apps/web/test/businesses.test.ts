@@ -106,3 +106,15 @@ describe("a question around a business name (QA-41)", () => {
     expect(rankBusinesses("is pizza clean in brooklyn", shops).some((h) => h.named)).toBe(false);
   });
 });
+
+describe("a question is not a business name (QA-193)", () => {
+  const cafes: NameEntry[] = [["n1", "NOI DUE CAFE", "143 W 69TH ST, Manhattan", "A"]];
+  test("a longer word that only starts a name word is not that word", () => {
+    expect(rankBusinesses("is it noisy", cafes)).toEqual([]);
+    expect(rankBusinesses("noi due", cafes)[0]?.id).toBe("n1");
+  });
+  test("the hit says how much of the name was left out", () => {
+    expect(rankBusinesses("noi", cafes)[0]?.rest).toBe(2);
+    expect(rankBusinesses("noi due cafe", cafes)[0]?.rest).toBe(0);
+  });
+});

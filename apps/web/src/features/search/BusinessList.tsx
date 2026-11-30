@@ -43,10 +43,16 @@ const cached =
  * full ("is joe's pizza clean"), a line asking which one, so the question doesn't fall through to a
  * citywide map. Null when no business is named, or the names don't load within a second.
  */
+/** Text that reads as a question, not a name typed to find. */
+const QUESTION = /^\s*(is|are|was|were|does|do|did|can|could|should|would|will|how|what|whats|what's|where|when|why|who|which|any|tell me|show me)\b/i;
+
 export async function nameMatch(q: string, files: BusinessFiles): Promise<{ id: string } | { which: string } | null> {
   const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => {
     const b = h[0];
     if (!b) return null;
+    // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a
+    // word of the question that starts a name is not a pick (QA-193).
+    if (QUESTION.test(q) && b.rest > 0) return null;
     if (b.whole) return { id: b.id };
     return b.named && b.branches > 1
       ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }
