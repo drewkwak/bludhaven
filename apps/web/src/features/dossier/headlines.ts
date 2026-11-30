@@ -122,7 +122,8 @@ export interface HomeFacts {
   } | null;
   planned?: PlanNear | null;
   sale?: SaleWatch | null;
-  flood?: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | null } | null;
+  /** sandy: true when the lot's point was inside Sandy's surge, "part" when only some of its buildings were. */
+  flood?: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | "part" | null } | null;
   school?: { name: string; ela?: [number, number | null]; math?: [number, number | null] } | null;
   station?: { name: string; routes: string; m: number } | null;
   network?: { n: number; units: number; record?: NetworkRecord | null } | null;
@@ -707,6 +708,8 @@ export function candidates(f: HomeFacts): Headline[] {
     const r = femaRank(f.flood.fema);
     const sr = stormRank(f.flood.storm);
     const sandy = !!f.flood.sandy;
+    // A campus the surge reached at its edge (QA-207): said as part of the complex, not the whole lot.
+    const part = f.flood.sandy === "part";
     if (r <= 1) {
       out.push({
         key: "flood",
@@ -716,7 +719,7 @@ export function candidates(f: HomeFacts): Headline[] {
           r === 0
             ? "This building is in FEMA's coastal high-hazard flood zone."
             : "This building is in the 100-year floodplain.",
-        body: `A 1% chance of flooding in any year${sandy ? ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance doesn't cover floods; a separate flood policy does.`,
+        body: `A 1% chance of flooding in any year${sandy ? part ? ", and Hurricane Sandy's water reached some of its buildings in 2012" : ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance doesn't cover floods; a separate flood policy does.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
         score: sandy ? 84 : 82,
@@ -726,8 +729,8 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "sandy",
         tone: "worse",
         tag: "flood",
-        title: "Hurricane Sandy's flood water reached this lot in 2012.",
-        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came here anyway. Ground-floor and basement apartments flood first, and renters' insurance doesn't cover floods; a separate flood policy does.`,
+        title: part ? "Hurricane Sandy's flood water reached part of this complex in 2012." : "Hurricane Sandy's flood water reached this lot in 2012.",
+        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came ${part ? "to some of its buildings" : "here"} anyway. Ground-floor and basement apartments flood first, and renters' insurance doesn't cover floods; a separate flood policy does.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
         score: 80,

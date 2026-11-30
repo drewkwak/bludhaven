@@ -65,7 +65,8 @@ function lastRecordMonth(v: BuildingView) {
 export function buildingSeo(site: Site | undefined, v: BuildingView): PageSeo {
   const { lot, place } = v;
   const addr = prettyAddress(lot.a);
-  const name = addr ?? `Tax lot ${formatBbl(v.bbl)}`;
+  // An official landmark by its name (QA-206); the address stays in the description.
+  const name = v.status?.landmark?.landmark?.trim() || (addr ?? `Tax lot ${formatBbl(v.bbl)}`);
   const where = [place.ntaName, place.borough].filter(Boolean).join(", ");
   const title = `${name}, ${place.borough}${lot.z ? ` NY ${lot.z}` : ""}`;
   const kind = buildingClass(lot.c);

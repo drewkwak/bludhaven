@@ -90,6 +90,22 @@ export interface AcsSet {
   city: { nyc: AcsRow };
   /** How median household income was made and where it is capped (ADR 0021). Absent in sets before it. */
   income?: AcsIncome;
+  /**
+   * Jobs located in each place (LEHD LODES workplace counts, all jobs), so a rate per resident can be
+   * read against who is actually there by day (ADR 0032). Absent in sets before it, or when LODES
+   * could not be read; a place missing from a map has no jobs on file.
+   */
+  jobs?: AcsJobs;
+}
+
+export interface AcsJobs {
+  /** e.g. "LODES 8 WAC 2022". */
+  source: string;
+  year: number;
+  tract: Record<string, number>;
+  nta: Record<string, number>;
+  zip: Record<string, number>;
+  city: { nyc: number };
 }
 
 /**
