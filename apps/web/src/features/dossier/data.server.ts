@@ -11,6 +11,7 @@ import { keptHit } from "../../lib/timing.server";
 import type { Places } from "../../lib/data";
 import type { BuildingView, NetworkRecord, NetworkSummary, NetworkView, PlaceEvents, PlaceKind, PlaceView, RentSeries } from "./types";
 import { blockNeighbors, placeLinks } from "./links";
+import { lotListedAt } from "./listedLot";
 import { basemapBase, placeMapSrc, streetMapSrc } from "./stage/streetmap.server";
 import { groundSrc } from "../owners/ground.server";
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
@@ -248,6 +249,13 @@ async function worthOfLot(bbl: string): Promise<Worth | null> {
 
 /** One block file (hashed, so kept). */
 export const blockFile = (path: string) => immutable(path, () => json<BlockFile>(path));
+
+/** The lot on the same block that the city lists under the asked address, when this lot isn't listed under it. */
+export async function listedElsewhere(bbl: string, asked: string): Promise<string | undefined> {
+  const b = await buildingsFiles();
+  const block = b && (await blockFile(`${b.lots}${blockOf(bbl)}.json`).catch(() => undefined));
+  return block ? lotListedAt(block, bbl, asked) : undefined;
+}
 
 export async function loadBuilding(bbl: string): Promise<BuildingView | { missing: "data" | "lot" }> {
   const b = await buildingsFiles();

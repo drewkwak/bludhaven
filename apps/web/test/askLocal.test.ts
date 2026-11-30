@@ -47,7 +47,11 @@ describe("lotHref", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(`${home}&at=flood`);
     expect(lotHref("What school zone is this address in?", "3018350041", home)).toBe(`${home}&at=schools`);
     expect(lotHref("Which schools is 12 Elm St zoned for?", "3018350041", "/compare")).toBe("/compare?at=schools");
-    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(home);
+    // Noise and safety lead with their section (QA-201).
+    expect(lotHref("How noisy is this block at night?", "3018350041", home)).toBe(`${home}&at=noise`);
+    expect(lotHref("is it noisy", "3018350041", home)).toBe(`${home}&at=noise`);
+    expect(lotHref("is it safe around here?", "3018350041", home)).toBe(`${home}&at=safety`);
+    expect(lotHref("How far is the subway?", "3018350041", home)).toBe(home);
   });
 });
 
@@ -173,5 +177,16 @@ describe("a fact about a lot, answered in a sentence", () => {
     // The network or the owner's record is a different question.
     expect(lotFactAsked("Who owns this building, and what else do they own?")).toBeUndefined();
     expect(lotFactAsked("does this landlord have a lot of violations")).toBeUndefined();
+  });
+});
+
+describe("noise at one building (QA-201)", () => {
+  test("any noise question leads with the noise answer; a loud train stays the subway's", async () => {
+    const { lotNoiseQuestion } = await import("../src/lib/askLocal");
+    expect(lotNoiseQuestion("is it noisy")).toBe(true);
+    expect(lotNoiseQuestion("Is this building quiet?")).toBe(true);
+    expect(lotNoiseQuestion("how loud is it here")).toBe(true);
+    expect(lotNoiseQuestion("is the elevated train loud")).toBe(false);
+    expect(lotNoiseQuestion("is it a good building")).toBe(false);
   });
 });

@@ -301,7 +301,14 @@ export class RentMap {
     const m = this.map;
     const id = this.active;
     const before = m.getLayer("bl") ? "bl" : undefined;
+    // Flat, the areas are a plain fill: an extrusion at zero height still draws walls and a depth
+    // pass, which on a mid-range phone was the whole difference between a smooth and a juddering pan.
+    // The extrusion shows only while the relief is up (or easing down).
+    m.addLayer({ id: "tf", type: "fill", source: id, "source-layer": "geo",
+      layout: { visibility: this.relief ? "none" : "visible" },
+      paint: { "fill-color": this.colorExpr() as maplibregl.ExpressionSpecification, "fill-opacity": 0.97, "fill-color-transition": { duration: 0, delay: 0 } } }, before);
     m.addLayer({ id: "tx", type: "fill-extrusion", source: id, "source-layer": "geo",
+      layout: { visibility: this.relief ? "visible" : "none" },
       paint: {
         "fill-extrusion-color": this.colorExpr() as maplibregl.ExpressionSpecification,
         "fill-extrusion-height": ["coalesce", ["feature-state", "h"], 0],
@@ -331,6 +338,30 @@ export class RentMap {
 
   private neutral = false;
   private stackOn = false;
+  private flatTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The area layer that is drawn now, for hit tests: hidden layers aren't queryable. */
+  private areaLayer() {
+    return this.map.getLayoutProperty("tx", "visibility") === "visible" ? "tx" : "tf";
+  }
+
+  /** Repaint both area layers with the current color expression. */
+  private recolor() {
+    const c = this.colorExpr() as maplibregl.ExpressionSpecification;
+    this.map.setPaintProperty("tf", "fill-color", c);
+    this.map.setPaintProperty("tx", "fill-extrusion-color", c);
+  }
+
+  /** Raised areas draw as an extrusion; flat ones as a fill, swapped once the heights have settled. */
+  private extrude(on: boolean, ms: number) {
+    clearTimeout(this.flatTimer);
+    const set = (x: boolean) => {
+      this.map.setLayoutProperty("tx", "visibility", x ? "visible" : "none");
+      this.map.setLayoutProperty("tf", "visibility", x ? "none" : "visible");
+    };
+    if (on || !ms) set(on);
+    else this.flatTimer = setTimeout(() => this.booted && !this.relief && set(false), ms);
+  }
 
   /** No measure asked: every area one quiet color, no textures, so the set on top is the subject. */
   setNeutral(on: boolean) {
@@ -339,7 +370,7 @@ export class RentMap {
       return;
     }
     this.neutral = on;
-    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    this.recolor();
     for (const l of ["p-wm", "p-tc", "p-nd"]) if (this.map.getLayer(l)) this.map.setLayoutProperty(l, "visibility", on || this.relief ? "none" : "visible");
   }
 
@@ -396,7 +427,7 @@ export class RentMap {
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       const cam = this.camAt(e.point) ?? this.camAt(e.point, false, "tcam") ?? this.camAt(e.point, false, "pins");
       m.getCanvas().style.cursor = dev || cam ? "pointer" : "";
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0] as MapGeoJSONFeature | undefined;
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0] as MapGeoJSONFeature | undefined;
       const id = f ? String(f.id ?? f.properties.geo_id) : null;
       if (id !== this.hovered) {
         if (this.hovered) m.setFeatureState({ source: this.active, sourceLayer: "geo", id: this.hovered }, { hov: false });
@@ -422,7 +453,7 @@ export class RentMap {
       this.emitMove();
     });
     m.on("contextmenu", (e) => {
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
       if (!f) return;
       e.preventDefault();
       this.o.onContext?.(String(f.id ?? f.properties.geo_id), e.point.x, e.point.y);
@@ -440,7 +471,7 @@ export class RentMap {
       if (live || pin || cam || this.camOnly || this.tcamOnly || this.pinsOnly) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
-      const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
+      const f = m.queryRenderedFeatures(e.point, { layers: [this.areaLayer()] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
   }
@@ -601,14 +632,14 @@ export class RentMap {
   setBivariate(on: boolean) {
     if (on === this.bi) return;
     this.bi = on;
-    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    if (this.booted) this.recolor();
   }
 
   /** The margin fade on the areas (ADR 0019): class colors at four strengths by each area's `f`. */
   setFade(on: boolean) {
     if (on === this.fade) return;
     this.fade = on;
-    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    if (this.booted) this.recolor();
   }
 
   /**
@@ -651,7 +682,7 @@ export class RentMap {
   /** Repaint the areas after a mark over them came or went. */
   private areasUnder() {
     const m = this.map;
-    m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    this.recolor();
     for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", this.overAreas || this.relief || this.neutral ? "none" : "visible");
     const prev = this.states;
     this.states = new Map();
@@ -709,7 +740,7 @@ export class RentMap {
     for (const l of ["sk-fill", "sk-line-under", "sk-line", "sk-dot"]) if (m.getLayer(l)) m.removeLayer(l);
     if (m.getSource("sk-dots")) m.removeSource("sk-dots");
     this.stackOn = !!st;
-    m.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    this.recolor();
     for (const l of ["p-wm", "p-tc", "p-nd"]) if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", st || this.neutral || this.relief ? "none" : "visible");
     if (!st) return;
     const below = m.getLayer("hov") ? "hov" : undefined;
@@ -853,7 +884,7 @@ export class RentMap {
     this.pin = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(m);
     this.fly({ center: [lon, lat], zoom }, "place");
     await new Promise<void>((res) => m.once("idle", () => res()));
-    const f = m.queryRenderedFeatures(m.project([lon, lat]), { layers: ["tx"] })[0];
+    const f = m.queryRenderedFeatures(m.project([lon, lat]), { layers: [this.areaLayer()] })[0];
     return f ? String(f.id ?? f.properties.geo_id) : null;
   }
 
@@ -879,7 +910,7 @@ export class RentMap {
       this.active = layer;
       return;
     }
-    for (const l of ["tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
+    for (const l of ["tf", "tx", "p-wm", "p-tc", "p-nd", "edges", "hov", "hl", "selg", "sel"]) this.map.removeLayer(l);
     this.active = layer;
     this.hovered = null;
     this.addAreaLayers();
@@ -892,7 +923,7 @@ export class RentMap {
   setRamp(colors: string[], dimmed = false) {
     this.ramp = colors;
     this.dimmed = dimmed;
-    if (this.booted) this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    if (this.booted) this.recolor();
   }
 
   /** Recolor through feature-state only. Areas missing from `next` become no data. */
@@ -944,12 +975,13 @@ export class RentMap {
       this.map.setPaintProperty("hx", "fill-extrusion-height-transition", { duration: ms, delay: 0 });
       this.map.setPaintProperty("hx", "fill-extrusion-height", this.hexHeight());
     }
-    this.map.setPaintProperty("tx", "fill-extrusion-color", this.colorExpr() as maplibregl.ExpressionSpecification);
+    this.recolor();
     const prev = this.states;
     this.states = new Map();
     this.setStates(prev);
     if (this.selected) this.setSelected(this.selected);
     this.applyReliefVisibility();
+    this.extrude(on, ms);
     const cam = { pitch: on ? 42 : 0, bearing: on ? -20 : 0 };
     if (ms) this.map.easeTo({ ...cam, duration: ms, easing: EASE_IN_OUT });
     else this.map.jumpTo(cam);

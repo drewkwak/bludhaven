@@ -74,7 +74,10 @@ export function lotHref(q: string, bbl: string, homeView: string, asked?: string
   if (/\bschools?\b|\bp\.?s\.? \d+\b/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=schools`;
   // A flood question opens it led by the flood maps (QA-88), not two screens down under "Where it sits".
   if (/flood|storm surge|hurricane|sea level/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=flood`;
-  if (/storm|subway|train|station|noisy|noise|loud|crime|safe|dangerous|crash/.test(s)) return homeView;
+  // Noise and safety open it led by their section (QA-201).
+  if (/nois|loud/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=noise`;
+  if (/crime|safe|dangerous|shooting|felon/.test(s)) return `${homeView}${homeView.includes("?") ? "&" : "?"}at=safety`;
+  if (/storm|subway|train|station|crash/.test(s)) return homeView;
   const at = /\b(own|owner|owns|landlord|management|llc)\b/.test(s) ? "network"
     : /\b(sold|sale|sell|price|paid|worth)\b/.test(s) ? "sales"
     : /stabiliz|regulated/.test(s) ? "stabilized"
@@ -187,6 +190,8 @@ export async function nightNoisePlace(q: string, boot: Boot, search?: Pick<ViewS
   const here = search && (asksStreetNoise(q) || asksPlaceHere(q)) ? placesHere(search).filter((e) => e.kind === "nta" || e.kind === "tract") : [];
   return here.length ? nightNoiseQuery(here) : undefined;
 }
+/** "Is it noisy?", "is this building quiet?": noise around one building, not a train's or a lane's. */
+export const lotNoiseQuestion = (q: string) => /\b(nois\w*|loud\w*|quiet\w*)\b/i.test(q) && !/\b(subway|train|trains|el|elevated|station|airport|planes?)\b/i.test(q);
 /** "Is my street noisy at night?": a street or block is a place for night noise, not a building to name (QA-127). */
 export const asksStreetNoise = (q: string) => nightNoiseQuestion(q) && /\b(?:my|our) (?:street|block)\b/i.test(q);
 
@@ -762,7 +767,10 @@ async function lotRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query:
   const bbls = picked ? [picked] : "bbls" in plan ? plan.bbls : await Promise.all(plan.addresses.map((a) => bblOfAddress(c.boot, a, c.signal).catch(() => undefined)));
   // An address the city's address points don't have: say so and ask again, never a model's guess.
   if (bbls.some((b) => !b)) return "addresses" in plan && plan.addresses.length === 1 ? { kind: "query", query: needQuery("unfound") } : undefined;
-  if (bbls.length === 1 && c.boot.root.datasets.noise311 && nightNoiseQuestion(q)) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
+  // Any noise question about one building ("is it noisy", "is it quiet here") leads with the noise
+  // answer, night first since that is when noise costs sleep (QA-201), not the general home view.
+  // Its own complaints ("noise complaints at this building") stay a lane; a loud train stays the subway's.
+  if (bbls.length === 1 && c.boot.root.datasets.noise311 && (nightNoiseQuestion(q) || (lotNoiseQuestion(q) && !laneAsked(q)))) return { kind: "query", query: nightNoiseQuery([{ kind: "lot", id: bbls[0]! }]) };
   if (bbls.length === 1 && heatQuestion(q)) return { kind: "query", query: heatQuery(bbls[0]!) };
   if (bbls.length === 1 && verdictQuestion(q) && !laneAsked(q)) return { kind: "query", query: verdictQuery(bbls[0]!) };
   const lane = bbls.length === 1 && laneAsked(q) ? laneOf(q) : undefined;

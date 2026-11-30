@@ -27,7 +27,7 @@ import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
-import { keyText, networkTitle } from "../owners/words";
+import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
@@ -192,6 +192,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </nav>
             <header {...stylex.props(s.hd)}>
               <h1 {...stylex.props(s.h1)}>{title}</h1>
+              {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
@@ -217,7 +218,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
             {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
-              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
+              {v.network && !sameOwner(lot.o, v.network.name) ? looksLikeAddress(v.network.name)
+                ? <>, part of an <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>unnamed landlord group</a></>
+                : <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} />
@@ -556,8 +559,10 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
                 {/* The owner of record and the network's name differ more often than not: say how they relate (QA-33). */}
                 {v.lot.o && !sameOwner(v.lot.o, net.name) ? (
                   <>
-                    This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.
-                    The network is named after {net.office ? "the office they share" : "the owner on most of its lots"}, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.
+                    This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.{" "}
+                    {looksLikeAddress(net.name)
+                      ? <>The <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>network</a> has no company name on file and holds {count(net.units)} homes in all.</>
+                      : <>The network is named after the owner on most of its lots, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.</>}
                   </>
                 ) : (
                   <>
@@ -642,7 +647,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{networkTitle(net.name, net.office)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });

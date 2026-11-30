@@ -4,7 +4,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parseBbl } from "@bludhaven/schema/building";
-import { loadBuilding } from "../features/dossier/data.server";
+import { listedElsewhere, loadBuilding } from "../features/dossier/data.server";
 import type { BuildingResult } from "../features/dossier/buildingRoute";
 import { seoHead, siteOf } from "../features/seo/head";
 import { buildingSeo } from "../features/seo/pages";
@@ -12,8 +12,11 @@ import { currentSite } from "../features/seo/site.server";
 import { BuildingRoute } from "../features/dossier/buildingRoute";
 
 const getBuilding = createServerFn({ method: "GET" })
-  .validator((bbl: string) => bbl)
-  .handler(async ({ data: bbl }): Promise<BuildingResult> => {
+  .validator((d: { bbl: string; a?: string }) => d)
+  .handler(async ({ data: { bbl, a } }): Promise<BuildingResult> => {
+    // The address asked for, when the city lists it as another lot on the block, opens that lot (QA-198).
+    const to = a ? await listedElsewhere(bbl, a) : undefined;
+    if (to) throw redirect({ to: "/b/$bbl", params: { bbl: to }, search: { a }, hash: "home-report" });
     try {
       const v = await loadBuilding(bbl);
       return { ok: true, v, ...("missing" in v ? {} : { seo: buildingSeo(currentSite(), v) }) };
@@ -30,11 +33,12 @@ export const Route = createFileRoute("/b/$bbl")({
     const simple = raw.simple === 1 || raw.simple === "1";
     return { ...(a ? { a } : {}), ...(simple ? { simple: 1 as const } : {}) };
   },
-  loader: ({ params }): Promise<BuildingResult> | BuildingResult => {
+  loaderDeps: ({ search }) => ({ a: search.a }),
+  loader: ({ params, deps }): Promise<BuildingResult> | BuildingResult => {
     const bbl = parseBbl(params.bbl);
     // One URL per lot: 1-00835-0041 and 1/835/41 redirect to /b/1008350041.
     if (bbl && bbl !== params.bbl) throw redirect({ to: "/b/$bbl", params: { bbl }, statusCode: 301 });
-    return bbl ? getBuilding({ data: bbl }) : { ok: true, v: { missing: "bad" } };
+    return bbl ? getBuilding({ data: { bbl, a: deps.a } }) : { ok: true, v: { missing: "bad" } };
   },
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) => {

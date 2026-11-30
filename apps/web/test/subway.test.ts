@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { arrivalsAt, fields, soonest } from "../src/lib/gtfsrt";
 import { feedsFor, subwayResponse } from "../src/features/subway/live.server";
-import { subwayFacts, theLines, type SubwayComplex, type SubwayIndex } from "../src/lib/subway";
+import { subwayFacts, theLines, walkMinutes, type SubwayComplex, type SubwayIndex } from "../src/lib/subway";
 import { subwayCandidates } from "../src/features/dossier/headlineSubway";
 import { candidates, type HomeFacts } from "../src/features/dossier/headlines";
 import { monthIndex, type Lot } from "@bludhaven/schema/building";
@@ -164,6 +164,24 @@ describe("subway facts and headlines", () => {
     expect(by["subway-crowd"]!.tone).toBe("better");
     expect(h.every((x) => x.href === "#subway")).toBe(true);
   });
+  test("audit fixes: stairs news needs a real extra walk, partial step-free counts, no ridership is not quiet", () => {
+    // Stairs only, but the step-free station is barely farther: not news.
+    const close = subwayFacts(IX, [-73.895, 40.757], "1")!;
+    expect(walkMinutes(close.stepFree!.m)).toBeGreaterThanOrEqual(8);
+    expect(subwayCandidates("4000010001", close).find((x) => x.key === "subway-stairs")).toBeUndefined();
+    // A partly step-free complex nearer than the fully step-free one is the one named.
+    const part: SubwayIndex = {
+      ...IX,
+      complexes: { ...IX.complexes, "9": { ...IX.complexes["2"]!, n: "Part Step Free", x: -73.894, ada: 2 } },
+    };
+    const pf = subwayFacts(part, [-73.9, 40.75], "1", 120)!;
+    expect(pf.stepFree?.id).toBe("9");
+    // A station the ridership table doesn't cover gets no crowd line at all.
+    const none: SubwayIndex = { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, day: 0 } } };
+    expect(subwayFacts(none, [-73.9, 40.75], "1", 120)!.crowd).toBeNull();
+    const sir: SubwayIndex = { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, r: "SI", day: 600 } } };
+    expect(subwayFacts(sir, [-73.9, 40.75], "1", 120)!.crowd).toBeNull();
+  });
   test("a usual 20-minute night wait is news only with a station nearby that does better", () => {
     const at = (home: number, alt: number) =>
       subwayCandidates(
@@ -185,6 +203,7 @@ describe("subway facts and headlines", () => {
     const h = subwayCandidates("1000010001", g);
     expect(h.map((x) => x.key)).toEqual(["subway-delays", "subway-crowd"]);
     expect(h[0]!.tone).toBe("better");
+    expect(h[0]!.body).toContain("No other line of the 24 does better");
     expect(h[1]!.title).toBe("Big Hub is one of the 20 busiest stations in the city.");
   });
   test("an elevator out for weeks is news; a step-free station around the corner keeps stairs quiet", () => {

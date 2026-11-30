@@ -67,11 +67,14 @@ function board(live: { at: number; rows: StationArrivals[] } | null, failed: boo
     .flatMap((a) => {
       const i = c.g.indexOf(a.station);
       const [north, south] = c.dl[i] ?? ["Northbound", "Southbound"];
-      return (["N", "S"] as const).map((d) => ({
-        key: `${a.station}${d}`,
-        label: (d === "N" ? north : south) || (d === "N" ? "Northbound" : "Southbound"),
-        trains: a.next.filter((x) => x.dir === d).slice(0, 4),
-      }));
+      return (["N", "S"] as const).map((d) => {
+        const all = a.next.filter((x) => x.dir === d);
+        // A complex has one platform per line group, so name the lines: two bare "Uptown" headers
+        // can't be told apart.
+        const lines = [...new Set(all.map((x) => routeName(x.route)))].sort().join(" ");
+        const dir = (d === "N" ? north : south) || (d === "N" ? "Northbound" : "Southbound");
+        return { key: `${a.station}${d}`, label: lines ? `${dir} · ${lines}` : dir, trains: all.slice(0, 4) };
+      });
     })
     .filter((b) => b.trains.length);
   if (!boards.length) return <p {...stylex.props(s.note)}>No trains are due here in the next hour.</p>;
@@ -131,7 +134,7 @@ export default function SubwayPanel({ f }: { f: SubwayFacts }) {
         ? c.el
           ? `Step-free. ${c.el.n === 1 ? "Its elevator worked" : `Its ${c.el.n} elevators worked`} ${Math.round(c.el.avail * 1000) / 10}% of the time over the last year`
           : "Step-free"
-        : `${c.ada === 2 ? "Only some platforms are step-free" : "Stairs only"}${f.stepFree ? `. Nearest step-free: ${f.stepFree.c.n}, a ${walkMinutes(f.stepFree.m)}-minute walk` : ""}`,
+        : `${c.ada === 2 ? "Only some platforms are step-free" : "Stairs only"}${f.stepFree ? `. Nearest step-free: ${f.stepFree.c.n}${f.stepFree.c.ada === 2 ? " (some platforms)" : ""}, a ${walkMinutes(f.stepFree.m)}-minute walk` : ""}`,
   });
   if (f.delays.length)
     rows.push({

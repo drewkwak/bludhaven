@@ -43,7 +43,19 @@ import { addRecent, useRecent } from "../../lib/recent";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
-  place?: NonNullable<Parsed["place"]> }
+  place?: NonNullable<Parsed["place"]>;
+  /** A suggestion from the city's geocoder while typing, not a "which one" pick. */
+  city?: true }
+
+const titled = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+/** The geocoder's candidates that are the typed address, one per borough, as suggestions: "341 8 Avenue, Manhattan". */
+const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): AddressHit[] => {
+  const boro = boroughNamed(typed);
+  return perBorough(geo.filter((c) => c.place.bbl && sameAddress(typed, c.house, c.street) && (!boro || c.borough === boro))).map((c, i) => {
+    const label = `${titled(`${c.house} ${c.street}`)}${c.borough ? `, ${c.borough}` : ""}`;
+    return { id: -1000 - i, label, lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, city: true, place: { ...c.place, name: label } };
+  });
+};
 
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
@@ -102,7 +114,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const t = setTimeout(() => {
       fetch(`/api/v1/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ data: AddressHit[] }>) : { data: [] as AddressHit[] }))
-        .then((j: { data: AddressHit[] }) => { setHits(j.data ?? []); setActive(0); })
+        // Not in our address points (a number inside a building's range, like "341 8th Ave", or "1000
+        // Richmond Terrace" whose points are 1000A to 1000V): the city's geocoder, this very address only (QA-198).
+        .then(async (j: { data: AddressHit[] }) => j.data?.length ? j.data : cityHits(q, await geocodeAll(q).catch(() => [])))
+        .then((h) => { if (!ctl.signal.aborted) { setHits(h); setActive(0); } })
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -397,7 +412,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           <ul id="bh-address-list" role="listbox" aria-label={away.current && note ? note : undefined} {...stylex.props(s.list)}
             style={listAt(away.current?.isConnected ? away.current : input.current, !!away.current?.isConnected)}>
             {away.current?.isConnected && note ? <li role="presentation" {...stylex.props(s.listNote)}>{note}</li>
-              : hits.some((h) => h.id < 0) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>Which one?</li> : null}
+              : hits.some((h) => h.id < 0 && !h.city) ? <li role="presentation" {...stylex.props(s.optSub, s.which)}>Which one?</li> : null}
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
