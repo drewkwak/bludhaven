@@ -34,6 +34,8 @@ import type { AnswerPaint } from "../../lib/answerMap";
 import { title as titleCase } from "../place/SetDossier";
 import type { Nav } from "../shell/Workspace";
 import { lowerName } from "../../lib/lowerName";
+// The page already preloads this file for its own text; the map sets street names in it too.
+import interUrl from "../../fonts/inter-sub.woff2?url";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -118,7 +120,7 @@ export const Stage = forwardRef<StageApi, {
   const pendingFly = useRef<{ center: [number, number]; zoom: number } | null>(null);
   const [hover, setHover] = useState<{ id: string; name: string; x: number; y: number; cell?: number } | null>(null);
   // The camera card: a clicked pin's index in the set, where it was clicked.
-  const [cam, setCam] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [cam, setCam] = useState<{ i: number; x: number; y: number; streets?: string[] } | null>(null);
   const [inst, setInst] = useState({ zoom: LANDING.zoom, lat: LANDING.center[1], lon: LANDING.center[0], bearing: 0, pitch: 0, cursor: undefined as [number, number] | undefined });
   const geo = boot.datasets.geo!;
   const frRef = useRef(fr);
@@ -183,6 +185,7 @@ export const Stage = forwardRef<StageApi, {
         layers: Object.fromEntries(Object.values(TILE_KEY).map((k) => [k, tl(k)])),
         active: TILE_KEY[r.info.level] ?? "tract-2020",
         labels,
+        font: new URL(interUrl, location.href).href,
         camera: pendingFly.current ? pendingFly.current
           : z ? { center: [z.lon, z.lat], zoom: z.zoom, pitch: search.pitch ?? 0, bearing: search.bearing ?? 0 }
           : { center: LANDING.center, zoom: phone ? LANDING.phoneZoom : LANDING.zoom },
@@ -504,7 +507,10 @@ export const Stage = forwardRef<StageApi, {
           })() : null}
         </div>
       ) : null}
-      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} /></Suspense> : null}
+      {cameras ? <Suspense fallback={null}><Cameras v={cameras} cam={cam} under={!!cap} focus={camFocus} onClose={() => setCam(null)} onStreet={(i) => {
+        const c = cameras.set.cameras[i];
+        if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
+      }} /></Suspense> : null}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
