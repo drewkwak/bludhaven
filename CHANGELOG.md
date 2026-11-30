@@ -5,6 +5,12 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 12:15 — Winter sun line matches the floor bars
+
+- The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
+- "Every floor" only when the top and ground floors round to the same hours, so the line never disagrees with the floor bars.
+- In the Sunlight view, the sunlit ground fades out at its rim instead of ending in a hard oval, which read as a backing plate on phones.
+
 ## 2026-11-30 11:30 — Building and neighborhood facts, checked against the city
 
 - A transfer for $1,000 or less is never "this building sold for $0"; in a co-op or condo the report card's sale is "Last apartment sale", not the building's deed; "$1000k" reads "$1M".

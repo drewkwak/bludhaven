@@ -137,17 +137,19 @@ export function sunWhen(hours: number, pm: number | undefined, up: number): stri
 }
 
 /**
- * The home report's short line on winter sun: "~9 h top floor · ~7½ h ground", or "~2 h · mostly
- * afternoon" for one floor. When the sun comes is the top floor's, where most of it is.
+ * The home report's short line on winter sun: "~9 h top floor, mostly afternoon · ~7½ h ground", or
+ * "~2 h, mostly afternoon" for one floor. When the sun comes is the top floor's, where most of it is.
  */
 export function winterSunLine(b: { hours: number[]; pm?: number[]; up: number }): string {
   const n = b.hours.length;
   const top = b.hours[n - 1] ?? 0,
     ground = b.hours[0] ?? 0;
   if (top < 0.25) return "almost none";
+  // When the sun comes sits next to the floor it describes, not at the end where it reads as the whole building's.
   const when = sunWhen(top, b.pm?.[n - 1], b.up);
-  const tail = when ? ` · ${when}` : "";
+  const tail = when ? `, ${when}` : "";
   if (n <= 1) return `${sunHoursShort(top)}${tail}`;
-  if (Math.abs(top - ground) < 0.5) return `${sunHoursShort(top)} every floor${tail}`;
-  return `${sunHoursShort(top)} top floor · ${sunHoursShort(ground)} ground${tail}`;
+  // "Every floor" only when the two round the same, so it never contradicts the floor bars.
+  if (sunHoursShort(top) === sunHoursShort(ground)) return `${sunHoursShort(top)} every floor${tail}`;
+  return `${sunHoursShort(top)} top floor${tail} · ${sunHoursShort(ground)} ground`;
 }
