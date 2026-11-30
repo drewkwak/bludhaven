@@ -55,7 +55,9 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
         <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 2 && s.crumbFar)}>
+            // The page's own name is its heading and the search box's placeholder: in the trail too it only
+            // squeezed the crumbs that lead somewhere (Andrew, Nov 30), so it stays for screen readers only.
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, !c.href && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
@@ -156,7 +158,9 @@ const s = stylex.create({
   sep: { color: color.rule2, paddingInline: "8px" },
   // On a phone only the last two steps show, and each shortens with an ellipsis instead of
   // running over the next (QA-70: "Bedford-Stuyvesant (West)", "Tract 269" and the address overlapped).
-  crumbFar: { display: { default: "inline-flex", [media.phone]: "none" } },
+  // The borough shows only with room to spare; the neighborhood and tract come first.
+  crumbFar: { display: { default: "none", [media.wide]: "inline-flex" } },
+  crumbSr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
   crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.

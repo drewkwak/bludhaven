@@ -13,7 +13,7 @@ type Box = ComponentType<{ title: string; aside?: ReactNode; caption?: ReactNode
 
 const shortAway = (m: number) => awayText(m).replace(/, about .*$/, "");
 
-export default function NearestCam({ lon, lat, n = 1, within = 1200, Box }: {
+export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded = false }: {
   lon: number;
   lat: number;
   /** How many to offer: a building or a shop shows one, a neighborhood a few. */
@@ -21,9 +21,20 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box }: {
   within?: number;
   /** The page's own section frame (the dossier Panel or the page Section). */
   Box: Box;
+  /** One row until asked (a building page, Andrew, Nov 30: the picture crowded the top of the rail).
+   *  The jump line near the top of the page (#trafficcam) opens it. Nothing is fetched while folded. */
+  folded?: boolean;
 }) {
   const [near, setNear] = useState<{ cam: TrafficCam; m: number }[] | null>(null);
   const [pick, setPick] = useState(0);
+  const [shown_, setShown] = useState(!folded);
+  useEffect(() => {
+    if (!folded) return;
+    const go = () => location.hash === "#trafficcam" && setShown(true);
+    go();
+    addEventListener("hashchange", go);
+    return () => removeEventListener("hashchange", go);
+  }, [folded]);
   useEffect(() => {
     let live = true;
     void loadTrafficCams().then((f) => {
@@ -40,10 +51,17 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box }: {
   const [x, y] = cur.cam;
   return (
     <Box title={n > 1 ? "Live traffic cameras nearby" : "Nearest traffic camera"} aside={awayText(cur.m)} id="trafficcam"
-      caption="Live from NYC DOT, a new picture every 2 seconds. DOT publishes stills, not video, and doesn't record them. Press the picture to open it big; ← and → step through the cameras nearby.">
-      <p {...stylex.props(s.name)}>{camTitle(cur.cam[2])}</p>
-      <LiveStill key={cur.cam[4]} id={cur.cam[4]} label={camTitle(cur.cam[2])} nearby={shots} />
-      {shown.length > 1 ? (
+      caption={shown_ ? "NYC DOT stills, a new one every 2 s while live. Not recorded." : undefined}>
+      <p {...stylex.props(s.name, folded && s.row)}>
+        <span>{camTitle(cur.cam[2])}</span>
+        {folded ? (
+          <button type="button" aria-expanded={shown_} onClick={() => setShown(!shown_)} {...stylex.props(s.toggle)}>
+            {shown_ ? "Hide" : "Show"} <span aria-hidden="true">{shown_ ? "▴" : "▾"}</span>
+          </button>
+        ) : null}
+      </p>
+      {shown_ ? <LiveStill key={cur.cam[4]} id={cur.cam[4]} label={camTitle(cur.cam[2])} nearby={shots} /> : null}
+      {shown_ && shown.length > 1 ? (
         <div role="group" aria-label="Choose a camera" {...stylex.props(s.list)}>
           {shown.map((c, i) => (
             <button key={c.cam[4]} type="button" aria-pressed={i === pick} onClick={() => setPick(i)} {...stylex.props(s.pick, i === pick && s.pickOn)}>
@@ -52,9 +70,9 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box }: {
           ))}
         </div>
       ) : null}
-      <p {...stylex.props(s.more)}>
+      {shown_ ? <p {...stylex.props(s.more)}>
         <a href={`/?explore=1&layers=trafficcams,boro&z=16/${y}/${x}`} {...stylex.props(s.a)}>Every traffic camera on the map</a>
-      </p>
+      </p> : null}
     </Box>
   );
 }
@@ -85,6 +103,9 @@ const s = stylex.create({
   jump: { margin: "12px 0 0", fontSize: t.sm, display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "6px" },
   dot: { display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", backgroundColor: color.fg, flexShrink: 0, alignSelf: "center" },
   name: { margin: 0, color: color.fg, fontSize: t.sm },
+  row: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" },
+  toggle: { flexShrink: 0, padding: 0, borderWidth: 0, borderStyle: "none", backgroundColor: "transparent", color: color.ice, fontSize: t.sm, cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   more: { margin: "8px 0 0", fontSize: t.sm },
   a: { color: color.ice, textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   list: { display: "grid", gap: "2px", marginTop: "8px" },

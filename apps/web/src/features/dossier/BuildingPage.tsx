@@ -334,7 +334,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       right={
         <>
           {watch ? <SaleWatch w={watch} /> : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
@@ -342,7 +341,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
                 Units the owner reported as rent-stabilized on the lot's property tax bill each year. The dashed line is the homes on the lot today;
                 a year with no bar had no bill on file. Sources: {meta.rentstab?.sources.join("; ") ?? "DOF tax bills"}.
               </>}>
-              <p {...stylex.props(s.rentLede)}>{stabLede(stab, lot.u, lot.y)}</p>
+              {/* The report's Rent line and the chart's own label already say it (Andrew, Nov 30: said three times). */}
               <Stabilized years={stab.years} homes={lot.u} />
             </Panel>
           ) : null}
@@ -385,6 +384,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </Panel>
           ) : null}
           {v.asp?.blocks.length && lot.lon != null && lot.lat != null ? <Suspense fallback={null}><StreetCleaning near={v.asp} at={[lot.lon, lot.lat]} /></Suspense> : null}
+          {/* Low in the rail and one row until asked (Andrew, Nov 30: the picture crowded the top on a laptop). */}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} folded /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),
@@ -787,23 +788,6 @@ function usdShort(v: number) {
   if (v >= 1e6 || Math.round(v / 1e3) >= 1000) return `$${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.?0+$/, "")}M`;
   if (v >= 1e4) return `$${Math.round(v / 1e3)}k`;
   return usd(v);
-}
-
-/** "293 of 293 homes were rent-stabilized in 2007; 81 are on the 2024 bill, down 212." */
-function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number | null, built?: number | null) {
-  const { first, last, peak } = st;
-  const of = homes ? ` of ${count(homes)} homes` : "";
-  if (homes && last.units > homes)
-    return <>Every home here, <b {...stylex.props(ps.b)}>{count(homes)}</b>, is rent-stabilized on the {last.year} tax bill, which lists {count(last.units)} (a bill can count units the city's lot file doesn't).</>;
-  if (first.year === last.year) return <><b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} on the {last.year} tax bill.</>;
-  const d = last.units - peak.units;
-  return (
-    <>
-      <b {...stylex.props(ps.b)}>{count(last.units)}</b>{of} rent-stabilized on the {last.year} tax bill
-      {d < 0 && youngPeak(st, built) ? <>; its first bills, in {peak.year}, listed {count(peak.units)}, and a new building's first bills can count differently.</>
-        : d < 0 ? <>, down {count(-d)} from {count(peak.units)} in {peak.year}.</> : last.units > first.units ? <>, up from {count(first.units)} in {first.year}.</> : <>, the same as in {first.year}.</>}
-    </>
-  );
 }
 
 const s = stylex.create({
