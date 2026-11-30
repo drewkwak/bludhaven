@@ -25,7 +25,7 @@ import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
 import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
-import { addressesIn, asksAboutAddress, namedBuilding, nearAddress } from "../../lib/addresses";
+import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
@@ -182,7 +182,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
-    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }
+    // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
+    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
     if (zip) {

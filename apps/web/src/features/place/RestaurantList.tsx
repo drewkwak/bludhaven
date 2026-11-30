@@ -38,7 +38,7 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
     return xy && typeof xy[0] === "number" && typeof xy[1] === "number" ? { lon: xy[0], lat: xy[1] } : undefined;
   })();
   const d = useAsync(async () => {
-    const m = await loadManifest(boot.root, boot.datasets, "restaurants");
+    const m = await loadManifest(boot.root, boot.datasets, "restaurantlists");
     const f = m?.files;
     if (!f?.index) return null;
     const index = await pubJson<RestaurantsIndex>(f.index);
@@ -74,7 +74,9 @@ export function RestaurantList({ kind, at: given, q = "", boot, places, nav, ask
   const placeName = (lv: At["level"], id: string) => id.split("+").map((x) => oneName(lv, x)).join(" and ");
   // "Near 444 Lexington": named by the address the question gave, measured from its tract (QA-192).
   const address = at?.level === "tract" ? addressAt(q) : undefined;
-  const where = address ? `the census tract at ${titleCase(address)}` : at ? placeName(at.level, at.id) : "the city";
+  // With its borough, so the answer says which copy of the address it read (QA-205).
+  const boro = address && at?.level === "tract" ? places?.tract[at.id]?.[2] : undefined;
+  const where = address ? `the census tract at ${titleCase(address)}${boro ? `, ${boro}` : ""}` : at ? placeName(at.level, at.id) : "the city";
   // "Best Chinese food grades in Flushing": the cleanest list kept to the cuisine named.
   const cuisine = kind === "best" && d ? cuisineOf(q, [...new Set(d.rows.map((r) => r.cuisine).filter(Boolean))]) : undefined;
   const pool = d ? (cuisine ? d.rows.filter((r) => r.cuisine === cuisine) : d.rows) : [];

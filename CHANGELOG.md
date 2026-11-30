@@ -17,9 +17,13 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "444 Lexington" typed without "Ave" now matches the city's 444 Lexington Avenue in each borough,
   so a two-borough address is caught and asked about (or read as the tower) instead of the address
   index's one copy (QA-200).
-- "Who is the landlord of Stuyvesant Town" no longer opens "Landlord or Real Estate Agent" business
-  licenses: a "who" question isn't a kind of business, and an owner asked about by a place's name asks
-  for the building's address (QA-210).
+- "Who is the landlord of Stuyvesant Town" and "who owns the Empire State Building" answer with the
+  owner, through the city geocoder's exact place name; a name that isn't one building asks for the
+  address. A "who" question is never a kind of business ("Landlord or Real Estate Agent" licenses)
+  (QA-210, with the address thread's fix).
+- Restaurant lists (failing near a place, closures, best grades) publish under their own id,
+  restaurantlists. The points pipeline's "restaurants" counts kept replacing their manifest, so every
+  list said "aren't published as a list yet" (QA-192). The list names the address's borough (QA-205).
 
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 

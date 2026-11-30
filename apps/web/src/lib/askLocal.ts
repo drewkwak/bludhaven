@@ -12,7 +12,7 @@ import { catOf } from "./categoryRank";
 import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
-import { DATASET_WORDS, parseQuestion } from "./parse";
+import { DATASET_WORDS, geocodeAll, parseQuestion } from "./parse";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -20,7 +20,7 @@ import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
-import { addressAt, addressesIn, namedBuilding, nearAddress } from "./addresses";
+import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -102,6 +102,13 @@ async function landmarkOf(boot: Boot, labels: string[], signal: AbortSignal): Pr
   const known = lots.filter((x): x is { bbl: string; floors: number } => !!x).sort((a, b) => b.floors - a.floors);
   const [top, next] = known;
   return top && top.floors >= LANDMARK_FLOORS && (!next || top.floors >= LANDMARK_RATIO * Math.max(1, next.floors)) && known.length === labels.length ? top.bbl : undefined;
+}
+
+/** A building's lot by its name, when the city's geocoder knows a place by exactly that name ("Stuyvesant Town", "the Empire State Building"). */
+export async function bblOfName(name: string): Promise<string | undefined> {
+  const norm = (x: string) => x.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const want = norm(name);
+  return (await geocodeAll(name)).find((h) => !!h.place.bbl && norm(h.place.name.split(",")[0]!) === want)?.place.bbl;
 }
 
 /** "Who owns 1 Stuyvesant Oval", "what did this building last sell for": a fact about the lot, answered in a sentence. */
@@ -546,9 +553,6 @@ export function contextNeed(q: string, c: { search: Pick<ViewSearch, "sel" | "fo
   // "Is 1 City Point a good building to rent in?": a building by name, which the address points don't
   // have. Ask for its address rather than open the citywide map (QA-84).
   if (verdictQuestion(q) && /\b(building|apartment|apt|landlord)\b/i.test(q)) return "building";
-  // "Who is the landlord of Stuyvesant Town": an owner or a sale belongs to one building, so ask for
-  // its address rather than answer with a place's businesses or the city's landlords (QA-210).
-  if (lotFactAsked(q)) return "building";
   // Night noise reads the places the answer on screen is about too ("my street" after Bushwick, QA-127).
   if (nightNoiseQuestion(q) && (asksPlaceHere(q) || asksStreetNoise(q))) return placesHere(c.search).length ? undefined : "place";
   if (asksPlaceHere(q) && !profileEntity(c.search)) return "place";
@@ -683,6 +687,15 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (ytd) return { kind: "query", query: ytd };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  // "Who is the landlord of Stuyvesant Town": the building the city's geocoder knows by that name,
+  // answered as "who owns 1 Stuyvesant Oval" is, not a map of the neighborhood's business licenses (QA-210).
+  const ownerName = c.boot.root.datasets.buildings && !c.building ? ownerOfName(q) : undefined;
+  if (ownerName) {
+    c.onStep("Finding the building by its name");
+    const bbl = await bblOfName(ownerName).catch(() => undefined);
+    // A name it doesn't know as one building ("Parkchester" is a neighborhood of many): ask for the address.
+    return { kind: "query", query: bbl ? lotFactQuery(bbl, "owner") : needQuery("building") };
+  }
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
   if (stq) return { kind: "query", query: stq };
   const nh = c.boot.root.datasets["housing-database-project-level"] ? newHomesQuery(q) : undefined;
