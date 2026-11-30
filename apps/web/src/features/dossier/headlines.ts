@@ -76,7 +76,7 @@ export interface HomeFacts {
   } | null;
   planned?: PlanNear | null;
   sale?: SaleWatch | null;
-  flood?: { fema: string | null; storm: (number | null)[] | null } | null;
+  flood?: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | null } | null;
   school?: { name: string; ela?: [number, number | null]; math?: [number, number | null] } | null;
   station?: { name: string; routes: string; m: number } | null;
   network?: { n: number; units: number; record?: NetworkRecord | null } | null;
@@ -106,6 +106,9 @@ export interface LotStatus {
   watch?: { deed?: string | null; price?: number | null; cap_rate?: number | null; boro_cap_rate?: number | null };
   conh?: { added?: string | null };
   lead?: { class?: string | null; lines?: number };
+  /** DOF's J-51 and 421-a exemptions: [program, code, label, first year, last year, units] and the last benefit year. */
+  taxbreak?: { year?: number; programs?: [string, string, string, number | null, number | null, number | null][]; ends?: number | null };
+  trees?: { trees?: number; good?: number; fair?: number; poor?: number; dead?: number; species?: string | null; widest?: number | null };
 }
 
 const MON = [
@@ -173,6 +176,8 @@ const SRC = {
   conh: "bzxi-2tsw",
   lead: "jqfp-uff7",
   landmark: "gpmc-yuvp",
+  taxbreak: "muvi-b6kx",
+  trees: "uvpi-gqnh",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
 /** A city program still running: no discharge date and no closed wording. */
@@ -182,6 +187,59 @@ const running = (p: { status?: string | null; end?: string | null } | undefined)
 /** Headlines from the building's standing with the city, only where a renter would care: orders, programs, an unsafe facade, lead pipes, a years-old shed, a landmark. Routine inspections and energy grades stay out. */
 export function statusCandidates(st: LotStatus, end: number, homes = 0): Headline[] {
   const out: Headline[] = [];
+  const now = monthOf(end).year;
+  // A tax break that keeps the rentals stabilized: news when it is ending, good news while it runs.
+  const tb = st.taxbreak;
+  if (tb?.ends && homes >= 6 && tb.ends >= now - 1) {
+    const prog = tb.programs?.find((p) => p[4] === tb.ends)?.[0] ?? tb.programs?.[0]?.[0] ?? "tax";
+    const name = prog === "tax" ? "tax break" : `${prog} tax break`;
+    if (tb.ends <= now + 2)
+      out.push({
+        key: "taxbreak-end",
+        tone: "worse",
+        tag: "rent",
+        title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
+        body: "While it runs, the rentals here have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.",
+        href: src("taxbreak"),
+        go: "See the tax break records",
+        score: 79,
+      });
+    else
+      out.push({
+        key: "taxbreak",
+        tone: "better",
+        tag: "rent",
+        title: `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
+        body: "The owner pays less property tax in exchange. Your lease should have a rider that says so.",
+        href: src("taxbreak"),
+        go: "See the tax break records",
+        score: 58,
+      });
+  }
+  // Street trees: a small thing most people never counted.
+  const tr = st.trees;
+  if (tr?.trees && tr.species) {
+    const n = tr.trees;
+    out.push({
+      key: "trees",
+      tone: "better",
+      tag: "street",
+      title:
+        n === 1
+          ? `There's a ${tr.species.toLowerCase()} on the sidewalk out front.`
+          : `${count(n)} street trees line this lot, mostly ${tr.species.toLowerCase()}.`,
+      body: [
+        `From the city's last street tree census (2015)${n > 1 && tr.good ? `: ${count(tr.good)} in good health` : ""}.`,
+        tr.widest ? `The widest trunk is ${tr.widest} inches across.` : "",
+        "Call 311 if one is dead or needs pruning.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      href: src("trees"),
+      go: "See the tree census",
+      score: 28 + Math.min(n, 20) / 4,
+    });
+  }
   const v = st.vacate;
   const open = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
   if (v?.open && open.length) {
@@ -510,6 +568,7 @@ export function candidates(f: HomeFacts): Headline[] {
   if (f.flood) {
     const r = femaRank(f.flood.fema);
     const sr = stormRank(f.flood.storm);
+    const sandy = !!f.flood.sandy;
     if (r <= 1) {
       out.push({
         key: "flood",
@@ -519,10 +578,21 @@ export function candidates(f: HomeFacts): Headline[] {
           r === 0
             ? "This building is in FEMA's coastal high-hazard flood zone."
             : "This building is in the 100-year floodplain.",
-        body: "A 1% chance of flooding in any year. Renters' insurance doesn't cover floods; a separate flood policy does.",
+        body: `A 1% chance of flooding in any year${sandy ? ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance doesn't cover floods; a separate flood policy does.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
-        score: 82,
+        score: sandy ? 84 : 82,
+      });
+    } else if (sandy) {
+      out.push({
+        key: "sandy",
+        tone: "worse",
+        tag: "flood",
+        title: "Hurricane Sandy's flood water reached this lot in 2012.",
+        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came here anyway. Ground-floor and basement apartments flood first, and renters' insurance doesn't cover floods; a separate flood policy does.`,
+        href: `/compare?e=lot:${bbl}&at=flood`,
+        go: "See the flood maps",
+        score: 80,
       });
     } else if (sr != null && sr <= 1) {
       out.push({

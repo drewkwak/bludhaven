@@ -192,6 +192,22 @@ describe("home headlines", () => {
     ).not.toContain("energy");
   });
 
+  test("Sandy, a tax break running out, and street trees", () => {
+    expect(keys(base({ flood: { fema: null, storm: [0, 0, 0, 0], sandy: true } }))).toContain("sandy");
+    const fl = candidates(base({ flood: { fema: "AE", storm: null, sandy: true } }));
+    expect(fl.map((x) => x.key)).not.toContain("sandy");
+    expect(fl.find((x) => x.key === "flood")!.body).toContain("Hurricane Sandy");
+    const tb = (ends: number) => candidates(base({ status: { taxbreak: { year: 2027, programs: [["421-a", "5116", "421A 20 YR NO CAP", 2007, ends, 1]], ends } } }));
+    expect(tb(2026).find((x) => x.key === "taxbreak-end")!.title).toBe("The building's 421-a tax break runs out in 2026.");
+    expect(tb(2032).find((x) => x.key === "taxbreak")!.tone).toBe("better");
+    expect(tb(2020).some((x) => x.key.startsWith("taxbreak"))).toBe(false);
+    const t = candidates(base({ status: { trees: { trees: 213, good: 194, dead: 2, species: "honeylocust", widest: 23 } } })).find((x) => x.key === "trees")!;
+    expect(t.title).toBe("213 street trees line this lot, mostly honeylocust.");
+    expect(t.body).toBe(
+      "From the city's last street tree census (2015): 194 in good health. The widest trunk is 23 inches across. Call 311 if one is dead or needs pruning.",
+    );
+  });
+
   test("walk minutes", () => {
     expect(walkMin(190)).toBe(3);
     expect(walkMin(10)).toBe(1);
