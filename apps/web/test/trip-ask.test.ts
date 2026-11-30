@@ -16,6 +16,12 @@ describe("tripOf", () => {
   test("to B from A", () => {
     expect(tripOf("best way to commute to Midtown from Astoria")).toEqual({ from: "Astoria", to: "Midtown" });
   });
+  test("a trip with the transit word after the place", () => {
+    expect(tripOf("how do I get to Grand Central from Astoria by train")).toEqual({
+      from: "Astoria",
+      to: "Grand Central",
+    });
+  });
   test("the building on screen", () => {
     expect(fromHere(tripOf("how long to get from here to Grand Central")!.from)).toBe(true);
     expect(fromHere(tripOf("commute from my apartment to Times Square")!.from)).toBe(true);
