@@ -383,7 +383,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     : share.any === 0 ? `None anywhere here: every one of the ${share.of.toLocaleString("en-US")} ${areaPl} has 0.`
     : share.any / share.of < 0.4 ? `Most ${areaPl} have none: only ${share.any.toLocaleString("en-US")} of ${share.of.toLocaleString("en-US")} have any. Plain gray is 0; any blue is at least 1.`
     : undefined;
+  // Dots alone: the caption and legend are about the dots, not a tract shading that isn't drawn (QA-167).
+  const pinsAlone = pinsOn && (!pinShade || !evRaw);
   const caption = !r ? undefined
+    : pinsAlone
+      ? `${pins!.label}: one dot per business, bright while its license is active. Click one for its card.`
     : several && stack
       ? `${stack.measures.length} measures on one map, tract by tract. The numbers match the list.${focus ? ` Gray: outside ${focus.name}.` : ""}`
     : liveOnly && !camOnly
@@ -704,7 +708,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // An Ask answer that draws nothing (a refusal, the daily limit, a subject the data doesn't hold)
   // leaves the city plain, not the default rent map, which read as the answer (Andrew, Nov 30).
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
-  const legendOff = askBlank || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
+  const legendOff = askBlank || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // The casefile sidebar is gone from the workspace (Andrew, Nov 30: "it just adds clutter"): Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
   // "Layers" link, a phone's sheet), for the data catalog and saved cases.
@@ -756,7 +760,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       {hasRail ? <Rail search={search} r={r} nav={nav} live={Object.keys(boot.root.datasets)} /> : null}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff || (pinsOn && (!pinShade || !evRaw))} stack={several ? stack?.layer : null}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} pins={pinsOn ? { v: pins!, shade: pinShade && !!evRaw, onShade: evRaw ? setPinShade : undefined } : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff} stack={several ? stack?.layer : null}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><StackFeed boot={boot} places={places} focusId={severalAt} refs={several} onStack={setStack} /></Suspense> : null}
       {several && !guide && STACK_SIDE ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}

@@ -16,6 +16,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A question that draws nothing shows no rent block for the city under it, and suggests only datasets
   the question names by their own words, or none (QA-163).
 - The business suggestions under the bar are solid while typing, never see-through (QA-164).
+- "Smoke shops in Bed-Stuy" draws the smoke shops as dots: a kind of business is matched against
+  every license category, not read as all licenses (QA-166). With dots alone, the caption and key
+  describe the dots, not a tract shading that isn't drawn (QA-167).
 ## 2026-11-29 22:58 — "Here" answers without Ask; a blank answer leaves the city plain
 
 - "Highest noise complaints here" with a tract selected ranks noise in that tract's neighborhood
