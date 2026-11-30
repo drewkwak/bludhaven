@@ -71,7 +71,7 @@ export function Utilities({
             </>
           ) : (
             <p {...stylex.props(s.p)}>
-              Not matched to the FCC's map. Look up the address on the{" "}
+              No FCC data for this block. Check the address on the{" "}
               <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                 FCC's map
               </a>
@@ -103,7 +103,7 @@ export function Utilities({
         </>
       ) : (
         <p {...stylex.props(s.p)}>
-          No grade on file (only buildings over 25,000 sq ft that file).
+          No grade: only buildings over 25,000 sq ft report.
         </p>
       )}
       <p {...stylex.props(s.cap)}>

@@ -1,0 +1,4 @@
+{
+  "reason": "Trip to work from a building (PR #475): /places measured 126.0x against 126. The search box routes a to-only trip question (\"how long to Grand Central\") from a building page; the trip planner, place lookup and box stay in the lazy Subway panel chunk.",
+  "routes": { "/places": { "js": 0.5, "total": 0.5 } }
+}

@@ -35,6 +35,8 @@ const rate = (v: number) =>
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** A time of day or week asked of a judgment ("is Bushwick safe at night"). */
+/** A year asked of a judgment ("last year", "in 2023"): it reads the latest full year, and says which. */
+const YEARS = /\b(?:last|this|past|previous) year\b|\b(?:19|20)\d\d\b|\byears? ago\b/i;
 const HOURS = /\b(night|nights|nighttime|after dark|late|evening|overnight|morning|daytime|during the day|weekends?|rush hour)\b/i;
 
 export function PlaceVerdict({
@@ -179,7 +181,7 @@ export function PlaceVerdict({
             ? "Population data not published yet; no per-resident comparison."
             : !d.ms.length
               ? `${noRate(name, ids, d.acs)}${d.counts.length ? " So these are counts, set against every neighborhood's count over the same year." : ""}`
-              : `${t.key === "safety" && q && HOURS.test(q) ? "Crime counts cover all hours; there is no by-hour figure. " : ""}${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
+              : `${q && YEARS.test(q) && d.period ? `${d.period} is the latest full year here. ` : ""}${t.key === "safety" && q && HOURS.test(q) ? "Crime counts cover all hours; there is no by-hour figure. " : ""}${t.caveat ? `${t.caveat} ` : ""}Each measure is ${name}'s count per 1,000 residents against the typical (middle) neighborhood's, over the same year. A measure counts against it only when it is at least a quarter above the typical rate and in the upper third of neighborhoods.`
       }
       note={
         d?.ms.length

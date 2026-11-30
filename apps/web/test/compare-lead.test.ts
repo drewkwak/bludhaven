@@ -39,3 +39,14 @@ test("a smaller gap reads as a percentage, and none at all says so", () => {
   );
   expect(compareLead(["A", "B", "C"], [1, 2, 3], [], per)).toBe("Median rents run $1 in A, $2 in B and $3 in C.");
 });
+
+test("asked about one judgment, its first measure that differs leads, in order of weight", () => {
+  const facts = [
+    [m("nypd.felony", "serious crimes reported", 400, 10), m("nypd.felony", "serious crimes reported", 600, 15)],
+    [m("collisions", "pedestrians hurt by cars", 50, 1), m("collisions", "pedestrians hurt by cars", 100, 2)],
+  ];
+  expect(compareLead(["A", "B"], undefined, facts, per)).toMatch(/pedestrians hurt by cars/);
+  expect(compareLead(["A", "B"], undefined, facts, per, "serious crimes reported and pedestrians hurt by cars")).toBe(
+    "B has about 50% more serious crimes reported per resident than A.",
+  );
+});
