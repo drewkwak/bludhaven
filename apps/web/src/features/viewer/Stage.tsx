@@ -9,6 +9,7 @@ import { letSwipeBack } from "../../lib/swipe";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { resumeLocating, useMe } from "../../lib/me";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -124,6 +125,12 @@ export const Stage = forwardRef<StageApi, {
   const stageEl = useRef<HTMLElement>(null);
   const mapRef = useRef<MapInst | null>(null);
   const [ready, setReady] = useState(false);
+  // "You are here", once someone asked for their location (lib/me): on every map, kept current.
+  const meAt = useMe();
+  useEffect(() => resumeLocating(), []);
+  useEffect(() => {
+    if (ready) mapRef.current?.setMe(meAt);
+  }, [ready, meAt]);
   const poster = usePoster(boot, r, search, eventFrame, quiet);
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;

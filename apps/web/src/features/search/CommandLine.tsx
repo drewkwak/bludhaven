@@ -39,6 +39,7 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { startLocating } from "../../lib/me";
 import { curbMapHref, parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
@@ -555,7 +556,10 @@ function locateCurbs(setNote: (s: string | null) => void) {
   if (!navigator.geolocation) return setNote("This browser can't share its location. Type the corner or address.");
   setNote("Finding you…");
   navigator.geolocation.getCurrentPosition(
-    (pos) => pageLoad(curbMapHref(pos.coords.longitude, pos.coords.latitude)),
+    (pos) => {
+      startLocating({ lon: pos.coords.longitude, lat: pos.coords.latitude, acc: pos.coords.accuracy });
+      pageLoad(curbMapHref(pos.coords.longitude, pos.coords.latitude));
+    },
     () => setNote("Your location wasn't shared. Type the corner or address where you parked."),
     { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
   );
@@ -572,6 +576,7 @@ function locate(places: Places | undefined, onPlace: (p: NonNullable<Parsed["pla
   if (!navigator.geolocation || !places) return off();
   navigator.geolocation.getCurrentPosition((pos) => {
     const { longitude: x, latitude: y } = pos.coords;
+    startLocating({ lon: x, lat: y, acc: pos.coords.accuracy });
     let best: [string, number] | undefined;
     for (const [id, t] of Object.entries(places.tract)) {
       const d = (t[3] - x) ** 2 * 0.58 + (t[4] - y) ** 2;

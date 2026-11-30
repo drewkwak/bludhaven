@@ -13,6 +13,7 @@ import { LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
 import { curb as CURB } from "@bludhaven/ui/tokens/curb";
+import { me as ME } from "@bludhaven/ui/tokens/me";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
@@ -548,6 +549,33 @@ export class RentMap {
       m.setPaintProperty("curb-p", "circle-stroke-color", casing);
     }
     for (const id of ["curb-case", "curb-l", "curb-p"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", fc ? "visible" : "none");
+    // The "you are here" dot stays on top (setMe).
+    for (const id of ["me-area", "me-dot"]) if (m.getLayer(id)) m.moveLayer(id);
+  }
+
+  /**
+   * "You are here": a blue dot ringed white, over a circle as wide as the phone's accuracy (metres,
+   * drawn to scale at every zoom). Above everything else. null removes it.
+   */
+  setMe(at: { lon: number; lat: number; acc: number } | null) {
+    if (!this.booted) return;
+    const m = this.map;
+    const fc = { type: "FeatureCollection", features: at ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [at.lon, at.lat] } }] : [] };
+    const src = m.getSource("me") as maplibregl.GeoJSONSource | undefined;
+    if (src) void src.setData(fc as GeoJSONData);
+    else {
+      if (!at) return;
+      m.addSource("me", { type: "geojson", data: fc as GeoJSONData });
+      m.addLayer({ id: "me-area", type: "circle", source: "me", paint: { "circle-color": ME.area, "circle-stroke-color": ME.areaEdge, "circle-stroke-width": 1, "circle-pitch-alignment": "map" } });
+      m.addLayer({ id: "me-dot", type: "circle", source: "me", paint: { "circle-color": ME.dot, "circle-radius": 7, "circle-stroke-color": ME.ring, "circle-stroke-width": 3 } });
+    }
+    if (at) {
+      // Metres to pixels: 156,543 m a pixel at zoom 0 at the equator, halving with each zoom.
+      const m0 = 156_543.03 * Math.cos((at.lat * Math.PI) / 180);
+      m.setPaintProperty("me-area", "circle-radius", ["interpolate", ["exponential", 2], ["zoom"], 0, at.acc / m0, 22, (at.acc / m0) * 2 ** 22]);
+    }
+    // Over the curbs and the pins: it's the one thing on the map about the person.
+    for (const id of ["me-area", "me-dot"]) if (m.getLayer(id)) m.moveLayer(id);
   }
 
   /** The curb nearest a point, within a finger's reach. */

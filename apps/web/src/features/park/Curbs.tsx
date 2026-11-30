@@ -44,6 +44,7 @@ import type { Boot } from "../../lib/boot";
 import { curbsAsOf, curbTiles } from "./load";
 import { useNyNow } from "./now";
 import { pickCurb, setCurbView, setHorizon, useCurbView } from "./store";
+import { startLocating } from "../../lib/me";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -287,6 +288,7 @@ function CurbKey({
     navigator.geolocation.getCurrentPosition(
       (p) => {
         setNote(null);
+        startLocating({ lon: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy });
         onLocate(p.coords.longitude, p.coords.latitude);
       },
       () => setNote("Your location wasn't shared. Type the address or corner in the search box instead."),
