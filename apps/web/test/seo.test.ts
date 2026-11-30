@@ -65,7 +65,7 @@ describe("head tags", () => {
     const h = seoHead(prod, { title: "A", description: "B", path: "/b/1" });
     expect(h.links).toEqual([{ rel: "canonical", href: "https://example.org/b/1" }]);
     expect(meta(h, "og:url")).toBe("https://example.org/b/1");
-    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=2");
+    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=3");
     expect(meta(h, "twitter:card")).toBe("summary_large_image");
     expect(meta(h, "robots")).toStartWith("index");
     expect((h.meta[0] as { title: string }).title).toBe("A · bludhaven");
@@ -158,6 +158,8 @@ describe("map views", () => {
   test("the canonical drops camera state and sorts keys", () => {
     expect(viewPath({ z: "12/40.7/-73.9", pitch: "40", year: "2020", lens: "amount", junk: "1" })).toBe("/?lens=amount&year=2020");
     expect(viewPath({ lens: "change", layers: "rent,boro" })).toBe("/");
+    // A map without the rent layer is not titled as a rent map.
+    expect(viewSeo({ layers: "asp,boro" }).title).toBe("The New York City map");
   });
 
   test("the canonical keys agree with the schema's serializer", () => {
