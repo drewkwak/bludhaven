@@ -125,9 +125,9 @@ test("an address picked in the command line opens its building page", async ({ p
 
 test("a count clicked elsewhere opens the building page on that lane, named and lit", async ({ page }) => {
   await open(page, "/b/1009720001#lane-hpdcomp");
-  const box = page.getByRole("region", { name: "What you clicked: Problems reported to HPD" });
+  const box = page.getByRole("region", { name: "What you clicked: Housing problems reported" });
   await expect(box).toBeVisible();
-  await expect(box).toContainText(/Problems reported to HPD: \d+ at this building in the twelve months/);
+  await expect(box).toContainText(/Housing problems reported: \d+ at this building in the twelve months/);
   await expect(page.locator("#strip")).toBeInViewport();
   await page.screenshot({ path: test.info().outputPath("lane-focus.png") });
   await box.getByRole("link", { name: "Show every record type" }).click();
@@ -161,7 +161,7 @@ test("an opened record type names its records when they're published", async ({ 
     total: { hpdcomp: 2 },
   } } }));
   await open(page, "/b/1009720001#lane-hpdcomp");
-  const box = page.getByRole("region", { name: /^What you clicked: Problems reported to HPD/ });
+  const box = page.getByRole("region", { name: /^What you clicked: Housing problems reported/ });
   await expect(box.getByRole("list", { name: /newest first$/ }).getByRole("listitem").filter({ hasText: "Apr 14, 2026" })).toContainText("Entire building");
   await expect(box).toContainText("All 2 since January 2024");
   await box.screenshot({ path: "test-results/lane-records.png" });
