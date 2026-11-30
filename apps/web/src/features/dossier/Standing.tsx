@@ -30,7 +30,8 @@ export function StandRow({ s: st, title, of, name, stack = false, hideValue = fa
   // The axis runs from the 1st to the 99th percentile, widened to keep the place's bracket in view.
   const a = Math.min(st.q[1]!, st.lo), b = Math.max(st.q[99]!, st.hi);
   const pad = (b - a) * 0.02;
-  const d0 = a - pad, d1 = b + pad;
+  // A count never reads below zero at the axis's end (QA-196: "-1,031" under a ZIP's 311 strip).
+  const d0 = st.kind === "count" && a >= 0 ? Math.max(0, a - pad) : a - pad, d1 = b + pad;
   const X = (v: number) => ((Math.min(d1, Math.max(d0, v)) - d0) / (d1 - d0 || 1)) * W;
   const ramp = st.kind === "amount" ? palettes.dark.amount : st.kind === "count" ? palettes.dark.count : palettes.dark.change;
   const edges = [d0, ...st.breaks.filter((x) => x > d0 && x < d1), d1];
