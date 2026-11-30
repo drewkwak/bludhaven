@@ -1,38 +1,72 @@
 import { describe, expect, test } from "bun:test";
-import { buildingCard, placeCard } from "../src/card";
+import { buildingCard, FACT_MAX, line, pickFacts, placeCard, studyCard, type Fact } from "../src/card";
+import { project } from "../src/render";
 import type { BuildingView, PlaceView } from "../../web/src/features/dossier/types";
 
 const m = (y: number, mo = 1) => (y - 2000) * 12 + mo - 1;
 
-const building = (over: Partial<BuildingView["lot"]> = {}): BuildingView => ({
-  bbl: "3018500001",
-  lot: { a: "350 5TH AVE", z: "11216", t: "36047025400", u: 8, ut: 9, y: 1910, f: 4, c: "C1", lu: "2", lon: null, lat: null,
-    e: { hpdviol: [m(2012), 3, m(2012, 6), 2, m(2020), 4], "hpdviol:C": [m(2012), 1] }, o: "EXAMPLE OVAL LLC", ...over },
-  place: { tract: "36047025400", tractName: "Census tract 254", nta: "BK0302", ntaName: "Bedford-Stuyvesant (West)", borough: "Brooklyn" },
+const building = (over: Partial<BuildingView> = {}): BuildingView => ({
+  bbl: "1008350041",
+  lot: { a: "338 5 AVENUE", z: "10001", t: "36061007600", u: 0, ut: 0, y: 1931, f: 102, c: "O4", lu: "5", lon: -73.985712, lat: 40.748451,
+    e: { "311": [m(2012), 3, m(2012, 6), 2, m(2020), 4] }, o: "EXAMPLE OVAL LLC" },
+  place: { tract: "36061007600", tractName: "Census tract 76", nta: "MN0501", ntaName: "Midtown South-Flatiron-Union Square", borough: "Manhattan" },
   rent: null, owner: null, around: null,
-  meta: { set: "x", plutoAsOf: null, owners: true, lots: 1, lanes: [{ key: "hpdviol", sources: [], first: m(2010), last: m(2024, 6), lots: 1 }], refreshed: "2026-11-28T00:00:00Z" },
-});
+  meta: { set: "x", plutoAsOf: null, owners: true, lots: 1, lanes: [{ key: "311", sources: [], first: m(2010), last: m(2024, 6), lots: 1 }], refreshed: "2026-11-28T00:00:00Z" },
+  ...over,
+} as BuildingView);
+
+const h = (key: string, title: string, tone: Fact["tone"] = "worse") => ({ key, tone, tag: key, title, body: "", href: "", go: "", score: 1 });
 
 describe("share cards", () => {
-  test("a building card counts HPD violations per year and never names the owner", () => {
-    const c = buildingCard(building());
-    expect(c.title).toBe("350 5th Avenue");
-    expect(c.kicker).toBe("Building · BBL 3-01850-0001");
-    expect(c.stats.map((s) => s.value)).toEqual(["8", "9"]);
-    expect(c.chart!.values.length).toBe(2024 - 2010 + 1);
-    expect(c.chart!.values[2]).toBe(5);
+  test("a landmark is titled by its name, never shows the owner, and falls back to record counts", () => {
+    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building", style: "Art Deco" } } } as never));
+    expect(c.title).toBe("Empire State Building");
+    expect(c.sub).toBe("338 5th Avenue · Art Deco landmark · built 1931");
+    expect(c.kicker).toBe("Building · Midtown South");
+    expect(c.facts.map((f) => f.text)).toEqual(["9 calls to 311 about this address since 2010."]);
+    expect(c.map).toEqual({ at: [-73.985712, 40.748451], nta: ["MN0501"] });
     expect(JSON.stringify(c)).not.toContain("OVAL LLC");
   });
 
-  test("a place card states a rent change only when it is clear of the margin", () => {
+  test("a building card leads with the home report's headlines, skipping one that repeats the title", () => {
+    const home = { pool: [h("landmark", "This is an official city landmark: Empire State Building."), h("rats", "Rats were found on 4 of the last 19 inspections."), h("stab", "Every apartment here is rent-stabilized.", "better")], basics: {} };
+    const c = buildingCard(building({ status: { landmark: { landmark: "Empire State Building" } }, home } as never));
+    expect(c.facts.map((f) => f.tag)).toEqual(["rats", "stab"]);
+  });
+
+  test("facts that would not fit two lines give way to ones that do; a lone long one stays", () => {
+    const long = { tag: "a", text: "x".repeat(FACT_MAX + 1), tone: "typical" as const };
+    const short = { tag: "b", text: "short", tone: "typical" as const };
+    expect(pickFacts([long, short, short]).map((f) => f.tag)).toEqual(["b", "b"]);
+    expect(pickFacts([long])).toEqual([long]);
+    expect(pickFacts([long, short], true)).toEqual([long]);
+  });
+
+  test("a place card states a rank and a change only when the margins allow", () => {
     const base: PlaceView = {
-      kind: "nta", id: "BK0302", name: "Bedford-Stuyvesant (West)", parents: [{ kind: "borough", id: "", name: "Brooklyn" }], children: [],
-      events: [], lots: null, buildingsRefreshed: null,
+      kind: "nta", id: "MN0501", name: "Midtown South-Flatiron-Union Square", parents: [{ kind: "borough", id: "", name: "Manhattan" }], children: [],
+      events: [], lots: null, buildingsRefreshed: null, at: [-73.98844, 40.74312],
       rent: { level: "nta", baseYear: 2024, source: "ACS", refreshed: null, points: [
-        { year: 2010, period: "2006–10", v: 1300, m: 40, top: false }, { year: 2023, period: "2019–23", v: 1780, m: 50, top: false }] },
+        { year: 2010, period: "2006–10", v: 1300, m: 40, top: false }, { year: 2023, period: "2019–23", v: 1780, m: 50, top: false }],
+        stand: { amount: { pctLo: 96.9, pctHi: 98, of: 199 } as never, change: null, basePeriod: "2006–10" } },
     };
-    expect(placeCard(base).stats.map((s) => s.value)).toEqual(["$1,780", "+37%"]);
-    const wide = { ...base, rent: { ...base.rent!, points: base.rent!.points.map((p) => ({ ...p, m: 600 })) } };
-    expect(placeCard(wide).stats.map((s) => s.value)).toEqual(["$1,780"]);
+    const c = placeCard(base);
+    expect(c.facts.map((f) => f.text)).toEqual(["$1,780 median rent, higher than 96% of neighborhoods.", "Up 37% after inflation since 2006–10."]);
+    expect(c.map.nta).toEqual(["MN0501"]);
+    const wide = { ...base, rent: { ...base.rent!, stand: undefined, points: base.rent!.points.map((p) => ({ ...p, m: 600 })) } };
+    expect(placeCard(wide).facts.map((f) => f.text)).toEqual(["$1,780 median rent."]);
+  });
+
+  test("a study card leads with the first sentence of its line", () => {
+    const c = studyCard({ slug: "s", title: "T", line: "The landfill story is mostly a myth. What it means on your block.", nta: ["BK0101"], zip: [] });
+    expect(c.facts.map((f) => f.text)).toEqual(["The landfill story is mostly a myth.", "What it means on your block."]);
+    expect(c.map.nta).toEqual(["BK0101"]);
+  });
+
+  test("the sub line keeps whole parts that fit, and the map frame puts Manhattan inside the city", () => {
+    expect(line(["a".repeat(30), "b".repeat(30), "c"])).toBe(`${"a".repeat(30)} · c`);
+    const [x, y] = project([-73.985712, 40.748451]);
+    expect(x).toBeGreaterThan(400); expect(x).toBeLessThan(600);
+    expect(y).toBeGreaterThan(250); expect(y).toBeLessThan(450);
   });
 });

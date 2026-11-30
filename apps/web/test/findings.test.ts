@@ -35,9 +35,9 @@ describe("findings in the app", () => {
   test("the share card states the ratio, the records and that it held, and says it is not a cause", () => {
     const c = findingCard(f);
     expect(c.kicker).toBe("Finding · Greenpoint");
-    expect(c.stats.map((s) => s.value)).toEqual(["2.5×", "1,234", "Held"]);
-    expect(c.where).toContain("not why");
-    expect(c.chart!.values).toEqual([30, 40]);
+    expect(c.facts[0]!.text).toMatch(/^2\.5× .*1,234 records/);
+    expect(c.facts[1]!.text).toContain("held");
+    expect(c.sub).toContain("not why");
   });
 });
 

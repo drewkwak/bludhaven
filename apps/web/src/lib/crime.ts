@@ -82,6 +82,7 @@ export function violencePins(rows: readonly Incident[], t: Violence, where: stri
   const w = WORDS[t];
   return {
     label: w.title,
+    caption: `${w.title}: one dot per ${w.one}, at the spot NYPD publishes${latest && Number(latest) > from ? `, bright for ${latest}` : ""}. Click one for its card.`,
     where,
     n: rows.length,
     legend: latest

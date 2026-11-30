@@ -7,6 +7,7 @@ import { config, paths } from "../config";
 import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, putHashed, PUB } from "../publish/publish";
+import { viewMeta } from "../sources/socrata/meta";
 
 export const BIKE_ID = "mzxg-pwib";
 /** DOT facility classes, in the order of each row's values. */
@@ -29,7 +30,7 @@ export function byYear(rows: { y: number | null; c: string; km: number }[]) {
 
 export async function buildBikeLanes() {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${BIKE_ID}.json`, { headers })).json()) as { rowsUpdatedAt: number };
+  const meta = await viewMeta(BIKE_ID);
   const stamp = new Date(meta.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", BIKE_ID);
   await mkdir(dir, { recursive: true });
