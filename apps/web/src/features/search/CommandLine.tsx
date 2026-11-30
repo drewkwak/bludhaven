@@ -102,12 +102,14 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       const tag = (document.activeElement?.tagName ?? "").toLowerCase();
       if (e.key === "Escape" && tag !== "input" && !e.defaultPrevented) {
         if (search.sel.length) nav({ sel: [] }, { push: true });
-        else if (search.focus) nav({ focus: undefined }, { push: true });
+        // Measures side by side only mean something in a place: leaving the place leaves them too,
+        // rather than a half-drawn view over the whole city (QA-120).
+        else if (search.focus) nav({ focus: undefined, ...(search.query?.op === "relate" ? { query: undefined } : {}) }, { push: true });
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [nav, search.sel.length, search.focus]);
+  }, [nav, search.sel.length, search.focus, search.query?.op]);
 
   // Address typeahead from our own index (/api/v1/search), debounced 150 ms.
   const [hits, setHits] = useState<AddressHit[]>([]);
