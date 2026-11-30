@@ -81,7 +81,7 @@ const s = stylex.create({
   gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
-  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehavior: "contain", scrollbarWidth: "thin" },
+  col: { minWidth: 0, minHeight: { default: 0, [media.narrow]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
   colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },

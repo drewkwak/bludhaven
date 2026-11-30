@@ -13,6 +13,7 @@ import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
 import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
+import { nearbyCells, NEARBY_MIN_HOMES, type NearbyLot } from "./nearby";
 import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
 import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
 
@@ -367,6 +368,25 @@ export async function buildBuildings() {
     log(`buildings: peers file from ${groups.reduce((a, g) => a + g.lots, 0).toLocaleString()} lots in ${groups.length} borough size bands`);
   }
 
+  // The nearby grid (buildings/nearby.ts): rental buildings by cell, for the home report's "Better
+  // nearby". Small, and written beside the set like the peers file, so a later build adds it.
+  const nearby = `${base}nearby/${thisYear}/`;
+  if (!(await store.exists(`${PUB}${nearby}done.json`))) {
+    const since36 = monthIndex(new Date().getFullYear(), new Date().getMonth() + 1) - 35;
+    const rows = await d.all<NearbyLot>(`
+      WITH h AS (SELECT bbl, sum(n)::INT hpd FROM ev WHERE lane = 'hpdviol' AND m >= ${since36} GROUP BY bbl),
+      o AS (SELECT bbl, (sum(n) FILTER (WHERE c = 'C'))::INT c FROM ev WHERE lane = 'hpdviol.open' GROUP BY bbl),
+      r AS (SELECT bbl, sum(n)::INT rats FROM ev WHERE lane = 'rodent' AND c LIKE 'FAILED FOR RAT ACTIVITY%' AND m >= ${since36} GROUP BY bbl),
+      s AS (SELECT bbl, arg_max(u, y)::INT rs FROM rs GROUP BY bbl)
+      SELECT l.bbl, l.a, l.lon, l.lat, l.u::INT u, s.rs, h.hpd, o.c, r.rats, l.y::INT y FROM lots l
+        LEFT JOIN h USING (bbl) LEFT JOIN o USING (bbl) LEFT JOIN r USING (bbl) LEFT JOIN s USING (bbl)
+      WHERE coalesce(l.u, 0) >= ${NEARBY_MIN_HOMES} AND l.lon IS NOT NULL AND l.lat IS NOT NULL`);
+    const cells = nearbyCells(rows.map((r) => ({ ...r, lon: Number(r.lon), lat: Number(r.lat) })));
+    for (const [k, list] of cells) await store.put(`${PUB}${nearby}${k}.json`, JSON.stringify({ v: 1, b: list }), "application/json");
+    await store.put(`${PUB}${nearby}done.json`, JSON.stringify({ at: new Date().toISOString(), cells: cells.size }));
+    log(`buildings: nearby grid, ${rows.length.toLocaleString()} rental buildings in ${cells.size.toLocaleString()} cells`);
+  }
+
   // Sitemap shards for the building pages: every lot with an address, 45,000 to a file (a sitemap
   // holds at most 50,000 URLs). The web Worker turns each list into /sitemaps/buildings-N.xml.
   const sitemap = `${base}sitemap/`;
@@ -410,7 +430,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, nearby, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,
