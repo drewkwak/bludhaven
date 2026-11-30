@@ -11,6 +11,9 @@ import palettes from "@bludhaven/ui/palettes.json";
 import { EASE_IN_OUT, MOTION_MS } from "@bludhaven/ui/tokens/motion.stylex";
 import { LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
+import { crossStreets, type NamedRoad } from "./streets";
+
+const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
 const P = palettes.dark;
 type GeoJSONData = Parameters<maplibregl.GeoJSONSource["setData"]>[0];
@@ -59,6 +62,8 @@ export interface MapOptions {
   active: string;
   labels: [number, string, number, number][];
   camera: { center: [number, number]; zoom: number; pitch?: number; bearing?: number };
+  /** The app's own text font file (woff2). With a basemap it sets street and place names on the map. */
+  font?: string;
   /** cell: the count in the hex cell under the cursor, when hex bins are drawn. */
   onHover?: (h: { id: string; name: string; x: number; y: number; cell?: number } | null) => void;
   /** add: shift-click, which adds the area to a comparison instead of replacing the selection. */
@@ -67,7 +72,7 @@ export interface MapOptions {
   onContext?: (id: string, x: number, y: number) => void;
   onMove?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number; cursor?: [number, number] }) => void;
   /** A click on a camera pin (setCameras): its index in the set, and the point in the map box; null when a click misses. */
-  onCamera?: (c: { i: number; x: number; y: number } | null) => void;
+  onCamera?: (c: { i: number; x: number; y: number; streets?: string[] } | null) => void;
   onMoveEnd?: (m: { zoom: number; lat: number; lon: number; bearing: number; pitch: number }) => void;
   reducedMotion?: boolean;
 }
@@ -135,7 +140,12 @@ export class RentMap {
       fadeDuration: 0,
       dragRotate: true,
       pitchWithRotate: true,
-      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }] },
+      style: {
+        version: 8,
+        ...(o.font ? { "font-faces": { Inter: o.font } } : {}),
+        sources: {},
+        layers: [{ id: "bg", type: "background", paint: { "background-color": P.water } }],
+      },
     });
     addEventListener("keydown", this.onKey, true);
     addEventListener("pointerdown", this.onPointer, true);
@@ -189,6 +199,7 @@ export class RentMap {
     }
     m.addLayer({ id: "bl", type: "line", source: "borough", "source-layer": "geo",
       paint: { "line-color": P.boroughLine, "line-width": 0.8, "line-opacity": 0.28, "line-dasharray": [3, 2] } });
+    if (this.o.basemap && this.o.font) this.addNames();
 
     for (const [isB, name, x, y] of this.o.labels) {
       const wrap = document.createElement("div");
@@ -211,6 +222,52 @@ export class RentMap {
     // A map opened at a URL's view hasn't moved yet: report where it is, so the scale and center
     // readouts don't keep the landing view's (QA-110: "5 km" at street zoom).
     this.emitMove();
+  }
+
+  /**
+   * Street and landmark names, so a street-level view says where it is: avenues and major roads
+   * from z13, every named street from z15, stations from z14 and parks, schools and libraries from
+   * z15.5. Quiet grey type with the map-label halo, under the data marks drawn later.
+   */
+  private addNames() {
+    const m = this.map;
+    const major: maplibregl.ExpressionSpecification = ["in", ["get", "kind"], ["literal", ["highway", "major_road"]]];
+    m.addLayer({ id: "road-names", type: "symbol", source: "base", "source-layer": "roads", minzoom: 13,
+      filter: ["all", ["has", "name"], ["any", major, ["all", ["==", ["get", "kind"], "minor_road"], [">=", ["zoom"], 15]]]],
+      layout: {
+        "symbol-placement": "line",
+        "symbol-spacing": 280,
+        "text-field": ["get", "name"],
+        "text-font": ["Inter"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13, ["case", major, 10, 9], 16, ["case", major, 12.5, 11.5]],
+        "text-max-angle": 30,
+        "text-padding": 6,
+        "text-letter-spacing": 0.02,
+      },
+      paint: {
+        "text-color": ["interpolate", ["linear"], ["zoom"], 13, P.labelBoroughSolid, 15, P.labelSolid],
+        "text-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", major, 0.75, 0], 15, ["case", major, 0.85, 0.7]],
+        "text-halo-color": P.labelHalo,
+        "text-halo-width": 1.6,
+      } });
+    m.addLayer({ id: "poi-names", type: "symbol", source: "base", "source-layer": "pois", minzoom: 14,
+      filter: ["all", ["has", "name"], ["any",
+        ["==", ["get", "kind"], "station"],
+        ["all", [">=", ["zoom"], 15.5], ["in", ["get", "kind"], ["literal", ["park", "school", "library", "hospital", "university", "college", "attraction", "museum"]]]]]],
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Inter"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 9.5, 16, 11],
+        "text-max-width": 9,
+        "text-padding": 8,
+        "symbol-sort-key": ["match", ["get", "kind"], "station", 0, "park", 1, 2],
+      },
+      paint: {
+        "text-color": P.labelBoroughSolid,
+        "text-opacity": 0.8,
+        "text-halo-color": P.labelHalo,
+        "text-halo-width": 1.6,
+      } });
   }
 
   private addAreaLayers() {
@@ -346,13 +403,29 @@ export class RentMap {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
       const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
       const cam = this.camAt(e.point, touch);
-      this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y } : null);
+      this.o.onCamera?.(cam ? { i: Number(cam.id), x: e.point.x, y: e.point.y, streets: this.streetsAt((cam.geometry as { coordinates: [number, number] }).coordinates) } : null);
       if (cam || this.camOnly) return;
       const dev = m.getLayer("set-fill") ? m.queryRenderedFeatures(e.point, { layers: ["set-fill"] })[0] : undefined;
       if (dev) return this.o.onSelect?.(`nycha:${String(dev.properties.geo_id)}`);
       const f = m.queryRenderedFeatures(e.point, { layers: ["tx"] })[0];
       this.o.onSelect?.(f ? String(f.id ?? f.properties.geo_id) : null, e.originalEvent.shiftKey);
     });
+  }
+
+  /** The named streets at a point, from the basemap tiles already loaded (empty without a basemap). */
+  private streetsAt(p: [number, number]): string[] {
+    if (!this.o.basemap) return [];
+    const box = 0.005; // about 400 m around the point
+    const roads: NamedRoad[] = [];
+    for (const f of this.map.querySourceFeatures("base", { sourceLayer: "roads" })) {
+      const name = f.properties.name;
+      if (typeof name !== "string" || !ROAD_KINDS.has(String(f.properties.kind))) continue;
+      const g = f.geometry;
+      const lines = g.type === "LineString" ? [g.coordinates as [number, number][]] : g.type === "MultiLineString" ? (g.coordinates as [number, number][][]) : [];
+      const near = lines.filter((l) => l.some((v) => Math.abs(v[0] - p[0]) < box && Math.abs(v[1] - p[1]) < box));
+      if (near.length) roads.push({ name, lines: near });
+    }
+    return crossStreets(p, roads);
   }
 
   private camOn = false;
@@ -710,6 +783,18 @@ export class RentMap {
     const bearing = this.relief ? -20 : 0;
     if (this.o.reducedMotion || this.keyboard || !this.booted) return this.map.jumpTo({ ...o, pitch, bearing });
     this.map.flyTo({ ...o, pitch, bearing, duration: MOTION_MS[kind], easing: EASE_IN_OUT, curve: 1.2, essential: true });
+  }
+
+  /**
+   * Brings a camera pin to street level, where the street names are drawn and the basemap has every
+   * street, then reopens its card there with the cross streets.
+   */
+  showCamera(i: number, at: [number, number]) {
+    this.map.once("idle", () => {
+      const pt = this.map.project(at);
+      this.o.onCamera?.({ i, x: pt.x, y: pt.y, streets: this.streetsAt(at) });
+    });
+    this.fly({ center: at, zoom: Math.max(this.map.getZoom(), 16) }, "place");
   }
 
   rotateBy(deg: number) {
