@@ -220,7 +220,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!p.place && !p.compare) {
       const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles), () => null);
       if (biz && "id" in biz) return openBiz(biz.id);
-      if (biz) return setNote(biz.which);
+      // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
+      // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
+      if (biz && !p.understood) return setNote(biz.which);
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }
@@ -274,6 +276,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // Typed in another box (the home guide): its choices and notes show under that box, where the eyes are (QA-141).
       const box = (document.activeElement as HTMLElement | null)?.closest("form")?.querySelector("input");
       away.current = box && box !== input.current ? box : null;
+      // Typing there again clears the note and the choices shown under it.
+      away.current?.addEventListener("input", () => { setNote(null); setHits([]); }, { once: true });
       setQ(q);
       void submitRef.current(q);
     };
@@ -341,6 +345,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
+        {note && !hits.length && away.current?.isConnected ? createPortal(
+          <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>

@@ -210,3 +210,11 @@ test("← Back takes one step back: from an answer to the guide it was asked fro
   await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
   await expect(page).not.toHaveURL(/q=/);
 });
+
+test("a measure typed in the guide opens it as typed (noise complaints)", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("noise complaints");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/layers=311/);
+});
