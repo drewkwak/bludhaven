@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { binHex, cellOf, centerOf, encodingOf, encodingsFor, fadeOf, hexFeatures, parseSearch, radiusFor, ringOf, serializeSearch, uncertaintyOf } from "../src";
+import { DOTS_MAX, binHex, dotsFeatures, packDots, cellOf, centerOf, encodingOf, encodingsFor, fadeOf, hexFeatures, parseSearch, radiusFor, ringOf, serializeSearch, uncertaintyOf } from "../src";
 
 const base = { unit: "count", uncertainty: "poisson", hex: false, change: false, joined: false } as const;
 
@@ -25,6 +25,14 @@ describe("encodingOf", () => {
     expect(encodingOf({ ...base, hex: true, asked: "areas" })).toBe("areas");
     expect(encodingOf({ ...base, asked: "hex" })).toBe("areas");
     expect(encodingOf({ ...base, asked: "fade" })).toBe("areas");
+  });
+  test("few enough located events are drawn one by one, ahead of hexagons", () => {
+    expect(encodingOf({ ...base, hex: true, dots: true })).toBe("dots");
+    expect(encodingsFor({ ...base, hex: true, dots: true })).toEqual(["dots", "hex", "areas"]);
+    expect(encodingOf({ ...base, dots: true, change: true })).toBe("areas");
+    expect(encodingOf({ ...base, dots: true, joined: true })).toBe("bivariate");
+    expect(encodingOf({ ...base, dots: true, unit: "usd" })).toBe("areas");
+    expect(encodingOf({ ...base, hex: true, dots: true, asked: "hex" })).toBe("hex");
   });
   test("areas is always allowed, and always last", () => {
     for (const hex of [true, false]) for (const joined of [true, false]) for (const change of [true, false])
@@ -97,5 +105,24 @@ describe("enc in the URL", () => {
     expect(serializeSearch(parseSearch({ enc: "hex" })).enc).toBe("hex");
     expect(parseSearch({ enc: "glow" }).enc).toBeUndefined();
     expect(serializeSearch(parseSearch({})).enc).toBeUndefined();
+  });
+});
+
+describe("dots", () => {
+  test("pack and unpack: one dot per place, counts summed over the chosen years", () => {
+    const f = packDots([[-73.98571, 40.74844, 1, 0], [-73.98571, 40.74844, 2, 1], [-73.9, 40.7, 1, 1], [-73.9, 40.7, 0, 0]], ["2024", "2025"])!;
+    expect(f.pts.length / 4).toBe(3);
+    const all = dotsFeatures(f, "all").features;
+    expect(all.map((d) => d.properties.v).sort((a, b) => a - b)).toEqual([1, 3]);
+    const y25 = dotsFeatures(f, [1]).features;
+    expect(y25).toHaveLength(2);
+    const esb = y25.find((d) => d.properties.v === 2)!;
+    expect(esb.geometry.coordinates[0]).toBeCloseTo(-73.98571, 5);
+    expect(esb.geometry.coordinates[1]).toBeCloseTo(40.74844, 5);
+  });
+  test("too many places, or none, writes no file", () => {
+    const many = Array.from({ length: DOTS_MAX + 1 }, (_, i) => [-74 + i * 1e-5, 40.7, 1, 0] as [number, number, number, number]);
+    expect(packDots(many, ["2025"])).toBeUndefined();
+    expect(packDots([], ["2025"])).toBeUndefined();
   });
 });
