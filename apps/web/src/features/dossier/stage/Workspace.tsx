@@ -9,6 +9,7 @@
 //     takes what the strip leaves). On a phone everything stacks.
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
+import { Caption } from "./Caption";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -69,7 +70,7 @@ export function Panel({ title, aside, caption, children, id }: { title: string; 
     <section {...stylex.props(s.blk)} aria-labelledby={id}>
       <h2 id={id} {...stylex.props(s.h2)}><span {...stylex.props(s.h2L)}>{title}</span>{aside ? <span>{aside}</span> : null}</h2>
       {children}
-      {caption ? <p {...stylex.props(s.cap)}>{caption}</p> : null}
+      {caption ? <Caption>{caption}</Caption> : null}
     </section>
   );
 }
@@ -121,5 +122,4 @@ const s = stylex.create({
   h2: { marginTop: 0, marginBottom: "10px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
     fontVariantNumeric: "tabular-nums" },
   h2L: { color: color.fg, fontWeight: t.w500 },
-  cap: { marginTop: "10px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh },
 });

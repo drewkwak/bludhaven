@@ -291,30 +291,8 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         score: 58,
       });
   }
-  // Street trees: a small thing most people never counted.
-  const tr = st.trees;
-  if (tr?.trees && tr.species) {
-    const n = tr.trees;
-    out.push({
-      key: "trees",
-      tone: "better",
-      tag: "street",
-      title:
-        n === 1
-          ? `There's a ${tr.species.toLowerCase()} on the sidewalk out front.`
-          : `${count(n)} street trees line this lot, mostly ${tr.species.toLowerCase()}.`,
-      body: [
-        `From the city's last street tree census (2015)${n > 1 && tr.good ? `: ${count(tr.good)} in good health` : ""}.`,
-        tr.widest ? `The widest trunk is ${tr.widest} inches across.` : "",
-        "Call 311 if one is dead or needs pruning.",
-      ]
-        .filter(Boolean)
-        .join(" "),
-      href: src("trees"),
-      go: "See the tree census",
-      score: 28 + Math.min(n, 20) / 4,
-    });
-  }
+  // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
+  // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;
   // An order with no rescind date from over ten years ago is one HPD never closed (Stuy Town's 2015
   // order), not one in force.
@@ -515,6 +493,9 @@ export function inPage(bbl: string, hs: Headline[]): Headline[] {
   return hs.map((h) => (h.href.startsWith(self) ? { ...h, href: h.href.slice(self.length - 1) } : h));
 }
 
+/** Homes on one tax lot that make it a complex of many buildings, not one building. */
+const COMPLEX_HOMES = 1000;
+
 export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
@@ -590,6 +571,9 @@ export function candidates(f: HomeFacts): Headline[] {
     const stale = all && years.length === named.length && years.length > 0 && Math.max(...years) <= monthOf(end).year - OLD_RECORD_YEARS;
     // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
     const few = homes >= 200 && c * 200 < homes;
+    // A lot this big is a whole complex (Parkchester's condo lot: 3,857 homes in many buildings), so a
+    // count for the lot says it is for all of them, not for one building (home report audit, Nov 30).
+    const complex = !few && homes >= COMPLEX_HOMES;
     // How many for the building's size: a few open in a big building is routine, and the surprise
     // there is elsewhere; one in a small building, or many for the size, leads.
     const per100 = homes ? (c * 100) / homes : HAZARD_DENSE;
@@ -616,8 +600,8 @@ export function candidates(f: HomeFacts): Headline[] {
         key: "hazard",
         tone: "worse",
         tag: "right now",
-        title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
-        body: `Open: ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} in the last two months` : ""}. ${few ? `That's about 1 for every ${count(Math.round(homes / c))} homes. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} open in all.`,
+        title: few || complex ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+        body: `Open: ${who} hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} in the last two months` : ""}. ${few ? `That's about 1 for every ${count(Math.round(homes / c))} homes. ` : complex ? `Counted across every building on this lot, about 1 for every ${count(Math.max(1, Math.round(homes / c)))} homes. ` : `${CLASS_C_MEANS} `}${count(f.open!.all)} open in all.`,
         href: b("#card"),
         go: `See the ${count(f.open!.all)} open violations`,
         score: few ? 70 + Math.min(c, 10) : dense ? 92 + Math.min(c, 10) + (topic ? 4 : 0) : 78 + (topic ? 4 : 0),
@@ -647,8 +631,10 @@ export function candidates(f: HomeFacts): Headline[] {
   }
 
   // Rats.
-  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null) {
-    const ago = end - f.rat.lastRats;
+  // One or two inspections years ago ("1 of the last 1, in December 2023") is too thin to lead with.
+  const ratAgo = f.rat?.lastRats != null ? end - f.rat.lastRats : Infinity;
+  if (f.rat && f.rat.rats > 0 && f.rat.lastRats != null && (f.rat.n >= 3 || ratAgo <= 6)) {
+    const ago = ratAgo;
     out.push({
       key: "rats",
       tone: "worse",

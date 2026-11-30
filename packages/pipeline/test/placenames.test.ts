@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  benchmarkPlaces,
+  COMPLEX_MIN_HOMES,
+  complexName,
   EXTRA_PLACES,
   secondName,
   lpcPlaces,
@@ -194,4 +197,51 @@ test("a parent answers to its buildings' shared name only when it is the parent'
   expect(secondName("Coney Island Beach", "Coney Island")).toBe(false);
   expect(secondName("Franklin Ave I Conventional Houses", "Franklin Avenue I Conventional Buiding")).toBe(false);
   expect(secondName("Throggs Neck Addition Houses", "Throggs Neck")).toBe(false);
+});
+
+test("a filed benchmarking name keeps the complex's name, not the manager, address or building number", () => {
+  const cases: [string, string | undefined][] = [
+    ["Metro - Big Six Towers - 59-55 47TH AVE (child)", "Big Six Towers"],
+    ["Mutual Redevelopment -Penn South - Building 1", "Penn South"],
+    ["Century - North Shore Towers (Parent Property)", "North Shore Towers"],
+    ["Esplanade Gardens Bldgs 5-6", "Esplanade Gardens"],
+    ["Glen Oaks Village Section A - BIN 4453395", "Glen Oaks Village"],
+    ["Glen Oaks Village Campus", "Glen Oaks Village"],
+    ["Manhattan Plaza (mn38) - 400 W 43rd St Bldg A", "Manhattan Plaza"],
+    ["Electchester 3rd House", "Electchester"],
+    ["Spring Creek Towers", "Spring Creek Towers"],
+    ["Amalgamated Housing Corporation", "Amalgamated"],
+    ["LSS_59-17 Junction Blvd (1 Lefrak Plaza)", undefined],
+    ["Blumberg, Lefrak, and Powerplant", undefined],
+    ["153-52 76th Rd, Fresh Meadows, NY 11366", undefined],
+    ["Second Section B", undefined],
+    ["Tower Owners Corp", undefined],
+    ["Not Available", undefined],
+  ];
+  for (const [filed, name] of cases) expect([filed, complexName(filed)]).toEqual([filed, name]);
+});
+
+test("benchmarking complexes: one place per name with its lots, only when large and in one place", () => {
+  const row = (name: string, bbl: string, homes: number, lon: number, lat: number, year = "2025") => ({ name, bbl, homes, lon, lat, year });
+  const places = benchmarkPlaces([
+    row("Spring Creek Towers", "3044520085;3044520001", 4000, -73.884, 40.648),
+    row("Spring Creek Towers", "3-04435-0001", 1092, -73.885, 40.651),
+    // Earlier years don't add up: the largest year counts.
+    row("Penn South - Building 1", "1007470001", 186, -73.998, 40.746, "2024"),
+    row("Penn South - Building 2", "1007480001", 186, -73.999, 40.747, "2025"),
+    // A manager filing across the city is no complex.
+    row("Spread Management - Building 1", "1000010001", 400, -74.0, 40.7),
+    row("Spread Management - Building 2", "4000010001", 400, -73.8, 40.75),
+  ]);
+  expect(places).toEqual([
+    {
+      n: "Spring Creek Towers",
+      k: "residential",
+      x: -73.8845,
+      y: 40.6495,
+      lots: ["3044350001", "3044520001", "3044520085"],
+      s: "ll84",
+    },
+  ]);
+  expect(COMPLEX_MIN_HOMES).toBe(300);
 });
