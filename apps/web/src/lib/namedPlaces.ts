@@ -76,7 +76,9 @@ export function findLeading(phrase: string, index: NameIndex, near?: readonly [n
   for (let n = words.length; n >= 1; n--) {
     const name = words.slice(0, n).join(" ");
     if (normName(name).replace(/[^A-Z]/g, "").length < 3) break;
-    const place = findName(name, index, near) ?? looseName(name, index, near) ?? leadingPlace(name, index);
+    // The names that start with the words before a looser reading of them: "Washington Square" is
+    // Washington Square Park, never a place called Washington (QA-288).
+    const place = findName(name, index, near) ?? leadingPlace(name, index) ?? looseName(name, index, near);
     if (place) return { place, name, extra: words.slice(n).join(" ") };
   }
   return undefined;
@@ -86,21 +88,28 @@ export function findLeading(phrase: string, index: NameIndex, near?: readonly [n
  * What the index's names share, read from the names themselves: the last words that end many of
  * them ("Houses" ends hundreds of housing developments), and each name by its leading words and last word.
  */
-interface NameShape { tails: Set<string>; leads: Map<string, string> }
+interface NameShape { tails: Set<string>; leads: Map<string, string | null> }
 const shapes = new WeakMap<NameIndex, NameShape>();
 const TAIL_MIN = 20;
 function shapeOf(index: NameIndex): NameShape {
   const known = shapes.get(index);
   if (known) return known;
   const ends = new Map<string, number>();
-  const leads = new Map<string, string>();
+  const leads = new Map<string, string | null>();
+  const near = (a: string, b: string) => {
+    const [p, q] = [index.get(a)![0]!, index.get(b)![0]!];
+    return Math.abs(p.x - q.x) <= CLUSTER && Math.abs(p.y - q.y) <= CLUSTER;
+  };
   for (const key of index.keys()) {
     const ws = key.split(" ");
     if (ws.length > 1) ends.set(ws.at(-1)!, (ends.get(ws.at(-1)!) ?? 0) + 1);
     // By its leading words and its last word: "QUEENSBRIDGE|HOUSES" is Queensbridge North Houses.
     for (let n = 1; n < ws.length - 1; n++) {
       const lead = `${ws.slice(0, n).join(" ")}|${ws.at(-1)}`;
-      if (!leads.has(lead)) leads.set(lead, key);
+      // Names far apart that share the lead are no one place: "Trinity … Church" is many churches.
+      const had = leads.get(lead);
+      if (had === undefined) leads.set(lead, key);
+      else if (had && !near(had, key)) leads.set(lead, null);
     }
   }
   const shape = { tails: new Set([...ends].filter(([, c]) => c >= TAIL_MIN).map(([w]) => w)), leads };

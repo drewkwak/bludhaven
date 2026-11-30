@@ -136,13 +136,16 @@ export async function capFloods(d: Duck, s: PointSource, measures: string[], pri
   // Only caller-located sources: a lot-located count (a big complex's HPD record) is the building's own.
   const kind = s.loc.kind;
   if (hasMedians || !s.date || (kind !== "latlon" && kind !== "point")) return [];
-  await d.run(`CREATE OR REPLACE TEMP TABLE spotyr AS SELECT round(lat, 6)::DOUBLE lat, round(lon, 6)::DOUBLE lon, y, sum(n_${primary})::DOUBLE t
-    FROM ev WHERE lat IS NOT NULL AND lon IS NOT NULL GROUP BY ALL HAVING sum(n_${primary}) > 0`);
+  // Each spot keeps the places it sits in, so a place's page can say which of its counts were capped.
+  await d.run(`CREATE OR REPLACE TEMP TABLE spotyr AS SELECT round(lat, 6)::DOUBLE lat, round(lon, 6)::DOUBLE lon, y, sum(n_${primary})::DOUBLE t,
+      any_value(tract) tract, any_value(nta) nta, any_value(zip) zip
+    FROM ev WHERE lat IS NOT NULL AND lon IS NOT NULL GROUP BY round(lat, 6), round(lon, 6), y HAVING sum(n_${primary}) > 0`);
   const p = await d.one<{ p: number | null }>(`SELECT quantile_cont(t, 0.999)::DOUBLE p FROM spotyr`);
   if (!p?.p) return [];
   const line = s.floodLine ?? floodLine(p.p);
-  await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
-  const cells = await d.all<{ lat: number; lon: number; y: number; t: number }>(`SELECT lat, lon, y, t FROM flood ORDER BY t DESC`);
+  await d.run(`CREATE OR REPLACE TEMP TABLE flood AS SELECT lat, lon, y, t, tract, nta, zip, ${line}::DOUBLE / t w FROM spotyr WHERE t > ${line}`);
+  type Cell = { lat: number; lon: number; y: number; t: number; tract: string | null; nta: string | null; zip: string | null };
+  const cells = await d.all<Cell>(`SELECT lat, lon, y, t, tract, nta, zip FROM flood ORDER BY t DESC`);
   if (!cells.length) return [];
   // Qualified, so each reads the record's own column, never an alias of the same name.
   const keep = (w: string) => measures.map((m) => `e.n_${m} * ${w} AS n_${m}`).join(", ");
@@ -151,7 +154,10 @@ export async function capFloods(d: Duck, s: PointSource, measures: string[], pri
     UNION ALL BY NAME
     SELECT e.* REPLACE (${keep("(1 - f.w)")}, NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL AS tract, NULL AS nta, NULL AS zip) FROM ev e JOIN flood f ON f.lat = round(e.lat, 6) AND f.lon = round(e.lon, 6) AND f.y = e.y`);
   log(`${s.dataset}: ${cells.length} flooded spot-years capped at ${line.toLocaleString()} (99.9th percentile ${Math.round(p.p).toLocaleString()}); largest ${Math.round(cells[0]!.t).toLocaleString()} at ${cells[0]!.lat}, ${cells[0]!.lon} in ${cells[0]!.y}`);
-  return cells.map((c) => ({ lat: c.lat, lon: c.lon, year: c.y, count: Math.round(c.t), counted: line }));
+  return cells.map((c) => ({
+    lat: c.lat, lon: c.lon, year: c.y, count: Math.round(c.t), counted: line,
+    ...(c.tract ? { tract: String(c.tract) } : {}), ...(c.nta ? { nta: String(c.nta) } : {}), ...(c.zip ? { zip: String(c.zip) } : {}),
+  }));
 }
 
 async function buildOne(d: Duck, s: PointSource, store: ReturnType<typeof openStore>, geo: { ids: Record<string, string> }) {

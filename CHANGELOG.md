@@ -13,6 +13,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 ## 2026-11-30 15:40 — The 3D building stops turning on its own
 
 - The building in the 3D view now turns slowly for about 15 seconds after it rises, then stops and draws only when you drag it, so a page left open doesn't keep a phone busy. While it turns, it redraws on every other frame, which looks the same at that speed.
+## 2026-11-30 15:30 — Place pages open faster on a first visit
+
+- Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the
+  first visit to a place reads one small file instead of a dozen data files (about 2.9 MB).
 
 ## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
 

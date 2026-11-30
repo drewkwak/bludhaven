@@ -232,6 +232,11 @@ jobs:
         # so published ones ride along.
         if: ${{ !cancelled() }}
         run: bun pipeline standouts
+      - name: Place pages
+        # Every tract, neighborhood and ZIP page's data, built with the app's code from what is
+        # published now, so a first visit reads one small file. Last: it reads the standouts.
+        if: ${{ !cancelled() }}
+        run: bun pipeline placeviews
       - name: App releases
         # CHANGELOG.md as pub/releases.json for /changelog, so a reworded entry reaches the site
         # the next morning (the root rebuild merges it with the data log).
@@ -258,6 +263,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:asp; else echo "asp: Mondays only"; fi
+      - name: Public restrooms
+        # The city's Public Restrooms list with hours read into a week (sets/restrooms.ts). The list
+        # changes every few weeks, so Mondays only.
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:restrooms; else echo "restrooms: Mondays only"; fi
       - name: Murders and shootings as points
         # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
         if: ${{ !cancelled() }}

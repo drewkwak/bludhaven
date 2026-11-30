@@ -61,8 +61,8 @@ await Bun.write(
       icons: [
         { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
         { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      // The mark sits inside the central 80% circle, so Android's masks (circle, squircle) never clip it.
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        // The mark sits inside the central 80% circle, so Android's masks (circle, squircle) never clip it.
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
     null,
