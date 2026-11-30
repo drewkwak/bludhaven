@@ -147,7 +147,7 @@ export const pageStyles = stylex.create({
 
 const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel, color: color.fg },
-  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
+  top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
@@ -160,7 +160,8 @@ const s = stylex.create({
   crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
-  form: { display: "flex", alignItems: "center", gap: "10px", flex: "0 1 420px", minWidth: "180px", paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
+  // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
+  form: { display: "flex", alignItems: "center", gap: "10px", flex: { default: "0 1 420px", [media.phone]: "1 1 0" }, minWidth: { default: "180px", [media.phone]: 0 }, paddingInline: "12px", height: { default: "34px", [media.phone]: layout.touch },
     border: `1px solid ${color.rule2}`, backgroundColor: color.void,
     borderColor: { default: color.rule2, ":focus-within": color.ice } },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
