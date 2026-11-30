@@ -168,7 +168,8 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
         {catNow != null && now != null ? <><b {...stylex.props(s.b)}>{count(catNow)}</b> {ev.catLabel!.toLowerCase()} in {ev.year}, of {count(now)} across all categories{prev ? ` (all categories ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1})` : ""}.</>
           : now != null ? <><b {...stylex.props(s.b)}>{count(now)}</b> in {ev.year}{ev.catLabel ? " across all categories" : ""}{prev ? `, ${pct((now / prev - 1) * 100, 0)} on ${ev.year - 1}` : ""}.</> : "–"}
       </p>}
-      {lane && !noCount ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
+      {/* The lane is every category; beside one category's count it would read as that category's trend (QA Re-test 60). */}
+      {lane && !noCount && catNow == null ? <Spark values={yi >= 0 ? lane.values.slice(0, yi + 1) : lane.values} w={300} h={36} /> : null}
       {ranked ? null : <table {...stylex.props(s.table)}>
         <tbody>
           {rows.map((x, i) => (
