@@ -28,14 +28,15 @@ export const Route = createRootRoute({
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
+      // Ownership checks come right after the charset, where verifiers look first. Some read
+      // value= rather than content=, so both carry the token.
+      ...(loaderData?.site.verify ?? []).map((t) => ({ name: t.name, content: t.content, value: t.content })),
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "color-scheme", content: "dark" },
       { title: `${HOME_TITLE} · ${SITE_NAME}` },
       { name: "description", content: HOME_DESCRIPTION },
       { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
       { property: "og:site_name", content: SITE_NAME },
-      // Some checkers read value= rather than content=, so both carry the token.
-      ...(loaderData?.site.verify ?? []).map((t) => ({ name: t.name, content: t.content, value: t.content })),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
