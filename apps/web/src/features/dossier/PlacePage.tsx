@@ -18,6 +18,7 @@ import { NY_DATE, prettyAddress, rentChange } from "./format";
 import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
+import { StudyLinks } from "../studies/StudyLinks";
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -102,6 +103,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           </header>
           <p {...stylex.props(s.lede)}>{lede}</p>
           <ReportCard title="At a glance" aside={latest ? latest.period : undefined} rows={glance} id="glance" />
+          <StudyLinks nta={v.kind === "nta" ? v.id : v.parents.find((p) => p.kind === "nta")?.id} zip={v.kind === "zip" ? v.id : undefined} />
           <Worth w={v.worth} name={title} />
           <div {...stylex.props(s.actions)}><a href={mapHref} {...stylex.props(ps.action)}>Open on the map</a></div>
         </>

@@ -29,6 +29,7 @@ const BusinessSuggest = lazy(() => import("./BusinessList").then((m) => ({ defau
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
+import { studyAsked, studyHref } from "../studies/cards";
 import { useCase } from "../../lib/casefile";
 import { openRailOn } from "../shell/railShut";
 
@@ -132,6 +133,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!text.trim()) return;
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
+    // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
+    const study = looksLikeAddress(text) ? undefined : studyAsked(text);
+    if (study) { trackQuestion("parse", text); setNote(null); return pageLoad(studyHref(study.slug)); }
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
     if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }

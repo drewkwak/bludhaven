@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { STUDY_CARDS, studiesFor, studyAsked } from "../src/features/studies/cards";
 import { STUDIES, studyOf, studyPath, type EventStudy, type MythStudy, type SeasonStudy } from "../src/features/studies/data.server";
 
 const ev = (slug: string) => studyOf(slug) as EventStudy;
@@ -73,9 +74,9 @@ test("the stabilized lead explains the routes and what the data cannot say", () 
 
 describe("is Greenpoint toxic", () => {
   const st = () => studyOf("is-greenpoint-toxic") as MythStudy;
-  test("stays a draft until Andrew approves it", () => {
+  test("is listed: Andrew approved it on Nov 30", () => {
     expect(st().kind).toBe("myth");
-    expect(st().approved).toBe(false);
+    expect(st().approved).toBe(true);
   });
   test("checks the claims people make, with myths and truths both", () => {
     const v = st().claims.map((c) => c.verdict);
@@ -90,5 +91,23 @@ describe("is Greenpoint toxic", () => {
   test("ranks fit the neighborhoods counted, and the headline matches the first measure", () => {
     for (const r of st().measures.rows) if (r.rank) expect(r.rank).toBeLessThanOrEqual(r.of!);
     expect(st().figure).toBe(`${Math.round(st().measures.rows[0]!.place)}%`);
+  });
+});
+
+describe("study cards", () => {
+  test("every card is an approved study, and every approved study has a card", () => {
+    for (const c of STUDY_CARDS) expect(studyOf(c.slug)?.approved).toBe(true);
+    for (const st of STUDIES) if (st.approved) expect(STUDY_CARDS.some((c) => c.slug === st.slug)).toBe(true);
+  });
+  test("Greenpoint's pages, its ZIP and its tracts link the study; other places don't", () => {
+    expect(studiesFor({ nta: "BK0101" }).map((c) => c.slug)).toEqual(["is-greenpoint-toxic"]);
+    expect(studiesFor({ zip: "11222" })).toHaveLength(1);
+    expect(studiesFor({ nta: "BK0102", zip: "11211" })).toHaveLength(0);
+    expect(studiesFor({})).toHaveLength(0);
+  });
+  test("questions about pollution in Greenpoint ask for it; other Greenpoint questions don't", () => {
+    for (const q of ["is greenpoint toxic?", "Greenpoint pollution", "was greenpoint built on a landfill", "is the tap water in greenpoint safe", "newtown creek", "oil spill 11222"])
+      expect(studyAsked(q)?.slug).toBe("is-greenpoint-toxic");
+    for (const q of ["greenpoint rent", "rats in greenpoint", "is bushwick toxic", "greenpoint"]) expect(studyAsked(q)).toBeUndefined();
   });
 });
