@@ -22,7 +22,22 @@ export async function loadTopStandouts(root: RootManifest, inline: Record<string
   const m = await loadManifest(root, inline, "standouts");
   if (!m) return null;
   const top = (m.headline as { top?: TopStandout[] } | undefined)?.top;
-  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number" && live(x.s.m)) : [];
+  return Array.isArray(top) ? top.filter((x) => x && typeof x.id === "string" && x.s && typeof x.s.score === "number" && live(x.s.m) && readable(x.s.label)) : [];
+}
+
+/**
+ * A measure that reads as words in a sentence. Some catalog names are the source's title cut at 70
+ * characters ("Local Law 8 of 2020 – Complaints of Illegal Parking of Vehicles Operat") and some
+ * categories are a record's full resolution text ("(the police department responded to the complaint
+ * and …)"); neither is said to a renter unasked (QA-261).
+ */
+const NAME_MAX = 56;
+const CATEGORY_MAX = 48;
+export function readable(label: string | undefined): boolean {
+  if (!label) return false;
+  const i = label.indexOf(": ");
+  const [name, cat] = i < 0 ? [label, ""] : [label.slice(0, i), label.slice(i + 2)];
+  return name.length <= NAME_MAX && cat.length <= CATEGORY_MAX && !/[()]/.test(cat);
 }
 
 /** A measure from a dataset that is still updated: one frozen years ago (2018 poll sites) is never offered unasked. */
@@ -30,7 +45,7 @@ const live = (m: string | undefined) => !indexEntry(String(m ?? "").split(".")[0
 
 /** What a view shows: what clears the bar, strongest first, leaving out the measures it already shows (`dataset` or `dataset.cat`) and datasets no longer updated. */
 export const shownOf = (a: StandoutArea | null | undefined, skip: ReadonlySet<string> = new Set(), k = STANDOUT_SHOWN): Standout[] =>
-  (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m) && live(s.m)).slice(0, k);
+  (a?.items ?? []).filter((s) => s.score >= STANDOUT_BAR && !skip.has(s.m) && live(s.m) && readable(s.label)).slice(0, k);
 
 const ORD = ["", "", "second ", "third ", "fourth ", "fifth "];
 const times = (r: number) => (r >= 10 ? Math.round(r).toLocaleString("en-US") : r.toFixed(1).replace(/\.0$/, ""));

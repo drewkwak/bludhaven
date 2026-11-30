@@ -306,8 +306,12 @@ export default function Hologram(p: HologramProps) {
         if (!r.width) return;
         width.current = r.width;
         const n = notes.current;
-        const top = n && matchMedia(PHONE_Q).matches ? n.offsetTop + n.offsetHeight : 0;
-        send.current?.({ t: "size", w: r.width, h: r.height, dpr, top });
+        const phone = matchMedia(PHONE_Q).matches;
+        const top = n && phone ? n.offsetTop + n.offsetHeight : 0;
+        // On a wider stage the callouts stand in a column on the right: the model is centred in what is
+        // left, so a tower's lines never run under them (the loop caps this at 40% of the width).
+        const right = phone ? 0 : LABEL_W + LABEL_RIGHT + LABEL_GAP;
+        send.current?.({ t: "size", w: r.width, h: r.height, dpr, top, right });
       };
       const ro = new ResizeObserver(resize);
       ro.observe(el);
@@ -681,6 +685,7 @@ const LABEL_RIGHT = 16;
 const LABEL_W = 240;
 const LABEL_TOP = 56;
 const LABEL_STEP = 62;
+const LABEL_GAP = 24;
 
 const s = stylex.create({
   box: {

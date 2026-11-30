@@ -96,6 +96,9 @@ function shapeOf(index: NameIndex): NameShape {
   return shape;
 }
 
+/** The last words that end many of the index's names ("Houses", "Plaza", "Towers"). */
+export const nameTails = (index: NameIndex): ReadonlySet<string> => shapeOf(index).tails;
+
 /**
  * A name typed the everyday way: "Breukelen Houses" for the index's "Breukelen", "Queensbridge
  * Houses" for "Queensbridge North Houses" (QA-228). The last word must be one that ends many names
