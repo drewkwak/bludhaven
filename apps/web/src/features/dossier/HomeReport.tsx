@@ -12,15 +12,26 @@ import type { Life } from "./life";
 import { RouteBullets } from "../subway/RouteBullet";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
-const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
+export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
 
 export interface Basics {
   /** `panel`: the page has the Subway panel to jump to. */
-  station?: { name: string; routes: string; m: number; panel?: boolean; trip?: boolean } | null;
+  station?: {
+    name: string;
+    routes: string;
+    m: number;
+    panel?: boolean;
+    trip?: boolean;
+  } | null;
   school?: { name: string; above: boolean | null } | null;
   landlord?: { name: string; href: string; sub: string } | null;
   /** Direct sun on the shortest day, worked out in the browser: always shown, so sunlight is found without hunting. */
-  sun?: { top: number; ground: number; floors: number; buildings?: number } | null;
+  sun?: {
+    top: number;
+    ground: number;
+    floors: number;
+    buildings?: number;
+  } | null;
   /** The best internet on the block and the energy grade (utilityWords.ts), each linking to the page's #utilities. */
   internet?: { v: string; sub: string } | null;
   energy?: { v: string; sub: string } | null;
@@ -59,8 +70,14 @@ export function HomeReport({
     sun && !sunLine
       ? {
           k: "sun",
-          v: sun.floors > 1 ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground` : `${half(sun.top)} h`,
-          sub: (sun.buildings ?? 1) > 1 ? `direct sun in winter (Dec 21), sunniest of ${sun.buildings} buildings` : "direct sun in winter (Dec 21)",
+          v:
+            sun.floors > 1
+              ? `${half(sun.top)} h top floor · ${half(sun.ground)} h ground`
+              : `${half(sun.top)} h`,
+          sub:
+            (sun.buildings ?? 1) > 1
+              ? `direct sun in winter (Dec 21), sunniest of ${sun.buildings} buildings`
+              : "direct sun in winter (Dec 21)",
           ...(onSun ? { on: onSun } : {}),
         }
       : null,
@@ -69,9 +86,13 @@ export function HomeReport({
           k: "subway",
           v: `${walkMin(basics.station.m)} min · ${basics.station.name}`,
           // The way to "how long to work from here" starts at the station a person would walk to.
-          sub: basics.station.routes ? `nearest subway (${basics.station.routes})` : "nearest subway",
+          sub: basics.station.routes
+            ? `nearest subway (${basics.station.routes})`
+            : "nearest subway",
           ...(basics.station.panel ? { href: "#subway" } : {}),
-          ...(basics.station.panel && basics.station.trip ? { go: { t: "how long to work? →", href: "#trip" } } : {}),
+          ...(basics.station.panel && basics.station.trip
+            ? { go: { t: "how long to work? →", href: "#trip" } }
+            : {}),
         }
       : null,
     basics.school
@@ -85,11 +106,31 @@ export function HomeReport({
         }
       : null,
     basics.landlord
-      ? { k: "landlord", v: basics.landlord.name, sub: basics.landlord.sub, href: basics.landlord.href }
+      ? {
+          k: "landlord",
+          v: basics.landlord.name,
+          sub: basics.landlord.sub,
+          href: basics.landlord.href,
+        }
       : null,
-    basics.internet ? { k: "internet", ...basics.internet, href: "#utilities" } : null,
-    basics.energy ? { k: "energy", ...basics.energy, href: "#utilities" } : null,
-  ].filter((x): x is { k: string; v: string; sub: string; href?: string; go?: { t: string; href: string }; on?: () => void } => !!x);
+    basics.internet
+      ? { k: "internet", ...basics.internet, href: "#utilities" }
+      : null,
+    basics.energy
+      ? { k: "energy", ...basics.energy, href: "#utilities" }
+      : null,
+  ].filter(
+    (
+      x,
+    ): x is {
+      k: string;
+      v: string;
+      sub: string;
+      href?: string;
+      go?: { t: string; href: string };
+      on?: () => void;
+    } => !!x,
+  );
   const list = (part: Headline[], from: number) =>
     part.length ? (
       <ol start={from + 1} {...stylex.props(s.list)}>
@@ -112,7 +153,9 @@ export function HomeReport({
                 <p {...stylex.props(s.p)}>{h.body}</p>
                 <a
                   href={h.href}
-                  {...(h.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                  {...(h.href.startsWith("http")
+                    ? { target: "_blank", rel: "noreferrer" }
+                    : {})}
                   {...stylex.props(s.go)}
                 >
                   {h.go} →
@@ -124,21 +167,10 @@ export function HomeReport({
       </ol>
     ) : null;
   const sunRow = sunLine ? (
-    <p {...stylex.props(s.sun)}>
-      <span aria-hidden="true" {...stylex.props(s.sunMark)}>
-        ☀
-      </span>
-      <span>
-        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(sunLine)}{" "}
-        {onSun ? (
-          <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
-            Sun by floor →
-          </button>
-        ) : null}
-      </span>
-    </p>
+    <SunRow line={sunLine} {...(onSun ? { onSun } : {})} />
   ) : null;
-  if (!items.length && !cells.length && !sunRow) return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
+  if (!items.length && !cells.length && !sunRow)
+    return slot ? <div {...stylex.props(s.slotAlone)}>{slot}</div> : null;
   return (
     <section aria-labelledby="home-report-h" {...stylex.props(s.wrap)}>
       {sunRow}
@@ -176,7 +208,11 @@ export function HomeReport({
               </dt>
               <dd {...stylex.props(s.cellV)}>
                 {c.on ? (
-                  <button type="button" onClick={c.on} {...stylex.props(s.cellBtn)}>
+                  <button
+                    type="button"
+                    onClick={c.on}
+                    {...stylex.props(s.cellBtn)}
+                  >
                     {c.v}
                   </button>
                 ) : c.href ? (
@@ -191,56 +227,140 @@ export function HomeReport({
           ))}
         </dl>
       ) : null}
-      {!items.length && slot ? <div {...stylex.props(s.slot)}>{slot}</div> : null}
-      {better?.list.length ? (
-        <div {...stylex.props(s.better)}>
-          <h3 {...stylex.props(s.h)}>Better nearby</h3>
-          <p {...stylex.props(s.p)}>
-            {better.vs
-              ? `This building has more ${better.vs.kind === "hazards" ? "open hazardous violations" : "violations per home"} than ${better.vs.pct}% of the ${better.vs.peers} similar buildings within a 10-minute walk. `
-              : ""}
-            The ones below have no open hazardous violations, no rats in three years and at most half its violations per
-            home. Here: {better.here} per 100 homes in three years.
-          </p>
-          <ul {...stylex.props(s.betterList)}>
-            {better.list.map((b) => (
-              <li key={b.bbl} {...stylex.props(s.betterRow)}>
-                <a href={`/b/${b.bbl}#home-report`} {...stylex.props(s.cellA)}>
-                  {b.address}
-                </a>
-                <span {...stylex.props(s.cellSub)}>
-                  {b.walkMin} min · {b.per100} per 100 homes{b.stabilized ? " · rent-stabilized" : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {!items.length && slot ? (
+        <div {...stylex.props(s.slot)}>{slot}</div>
       ) : null}
-      {life?.events.length ? (
-        <div id="life" {...stylex.props(s.better)}>
-          <h3 {...stylex.props(s.h)}>Life of the building</h3>
-          <ol {...stylex.props(s.betterList)}>
-            {life.events.map((e, i) => (
-              <li key={i} {...stylex.props(s.lifeRow)}>
-                <span {...stylex.props(s.cellSub, e.tone === "worse" && s.worseYear)}>
-                  {e.ahead ? `${e.y}, ahead` : e.m ? `${MON3[e.m - 1]} ${e.y}` : e.y}
-                </span>
-                <span>{e.text}</span>
-              </li>
-            ))}
-          </ol>
-          <p {...stylex.props(s.p)}>
-            Deeds and loans from the city's property records (ACRIS) since 2003
-            {life.through ? `, through ${MON3[Number(life.through.slice(5, 7)) - 1]} ${life.through.slice(0, 4)}` : ""}
-            {life.loans ? `; the newest of ${life.loans} loan papers shown` : ""}. A deed's amount isn't always a sale
-            price: lenders and restructurings record deeds too.{" "}
-            <a href="https://data.cityofnewyork.us/d/bnx9-e6tj" target="_blank" rel="noreferrer" {...stylex.props(s.go)}>
-              See the property records
-            </a>
-          </p>
-        </div>
-      ) : null}
+      {better?.list.length ? <BetterNearby better={better} /> : null}
+      {life?.events.length ? <LifeOfBuilding life={life} /> : null}
     </section>
+  );
+}
+
+/** Winter sun in one line, with the way into the sun view. */
+export function SunRow({ line, onSun }: { line: string; onSun?: () => void }) {
+  return (
+    <p {...stylex.props(s.sun)}>
+      <span aria-hidden="true" {...stylex.props(s.sunMark)}>
+        ☀
+      </span>
+      <span>
+        <b {...stylex.props(s.sunB)}>Winter sun:</b> {keepParts(line)}{" "}
+        {onSun ? (
+          <button type="button" onClick={onSun} {...stylex.props(s.sunGo)}>
+            Sun by floor →
+          </button>
+        ) : null}
+      </span>
+    </p>
+  );
+}
+
+/** Headlines as a plain list (one group's, on the page at a glance): tag, sentence, and the link to the records. */
+export function HeadlineList({ items }: { items: Headline[] }) {
+  if (!items.length) return null;
+  return (
+    <ul {...stylex.props(s.list, s.listPad)}>
+      {items.map((h) => (
+        <li key={h.key + h.title} {...stylex.props(s.item, s.itemFlat)}>
+          <div {...stylex.props(s.body)}>
+            <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
+            {h.routes?.length ? (
+              <>
+                {" "}
+                <RouteBullets routes={h.routes} />
+              </>
+            ) : null}
+            <h3 {...stylex.props(s.title)}>{h.title}</h3>
+            <p {...stylex.props(s.p)}>{h.body}</p>
+            <a
+              href={h.href}
+              {...(h.href.startsWith("http")
+                ? { target: "_blank", rel: "noreferrer" }
+                : {})}
+              {...stylex.props(s.go)}
+            >
+              {h.go} →
+            </a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Similar buildings nearby with a cleaner record. */
+export function BetterNearby({
+  better,
+}: {
+  better: { here: number; list: Better[]; vs?: BetterVs };
+}) {
+  return (
+    <div {...stylex.props(s.better)}>
+      <h3 {...stylex.props(s.h)}>Better nearby</h3>
+      <p {...stylex.props(s.p)}>
+        {better.vs
+          ? `This building has more ${better.vs.kind === "hazards" ? "open hazardous violations" : "violations per home"} than ${better.vs.pct}% of the ${better.vs.peers} similar buildings within a 10-minute walk. `
+          : ""}
+        The ones below have no open hazardous violations, no rats in three years
+        and at most half its violations per home. Here: {better.here} per 100
+        homes in three years.
+      </p>
+      <ul {...stylex.props(s.betterList)}>
+        {better.list.map((b) => (
+          <li key={b.bbl} {...stylex.props(s.betterRow)}>
+            <a href={`/b/${b.bbl}#home-report`} {...stylex.props(s.cellA)}>
+              {b.address}
+            </a>
+            <span {...stylex.props(s.cellSub)}>
+              {b.walkMin} min · {b.per100} per 100 homes
+              {b.stabilized ? " · rent-stabilized" : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Deeds and loans over the years. */
+export function LifeOfBuilding({ life }: { life: Life }) {
+  return (
+    <div id="life" {...stylex.props(s.better)}>
+      <h3 {...stylex.props(s.h)}>Life of the building</h3>
+      <ol {...stylex.props(s.betterList)}>
+        {life.events.map((e, i) => (
+          <li key={i} {...stylex.props(s.lifeRow)}>
+            <span
+              {...stylex.props(s.cellSub, e.tone === "worse" && s.worseYear)}
+            >
+              {e.ahead
+                ? `${e.y}, ahead`
+                : e.m
+                  ? `${MON3[e.m - 1]} ${e.y}`
+                  : e.y}
+            </span>
+            <span>{e.text}</span>
+          </li>
+        ))}
+      </ol>
+      <p {...stylex.props(s.p)}>
+        Deeds and loans from the city's property records (ACRIS) since 2003
+        {life.through
+          ? `, through ${MON3[Number(life.through.slice(5, 7)) - 1]} ${life.through.slice(0, 4)}`
+          : ""}
+        {life.loans ? `; the newest of ${life.loans} loan papers shown` : ""}. A
+        deed's amount isn't always a sale price: lenders and restructurings
+        record deeds too.{" "}
+        <a
+          href="https://data.cityofnewyork.us/d/bnx9-e6tj"
+          target="_blank"
+          rel="noreferrer"
+          {...stylex.props(s.go)}
+        >
+          See the property records
+        </a>
+      </p>
+    </div>
   );
 }
 
@@ -251,10 +371,27 @@ const keepParts = (line: string) =>
     .map((p) => p.replace(/ /g, "\u00a0"))
     .join(" · ");
 
-const MON3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MON3 = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 const s = stylex.create({
-  wrap: { paddingTop: space.s3, paddingBottom: space.s2, paddingInline: space.s6 },
+  wrap: {
+    paddingTop: space.s3,
+    paddingBottom: space.s2,
+    paddingInline: space.s6,
+  },
   slotAlone: { marginBlock: space.s3 },
   // The one line on winter sun: first on the report, in the sun's color, with a visible way into the sun view.
   sun: {
@@ -265,7 +402,9 @@ const s = stylex.create({
     marginBottom: space.s3,
     paddingBlock: space.s2,
     // Only a rule below: the header's own rule sits just above, and a second one read as a doubled line.
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
@@ -275,7 +414,11 @@ const s = stylex.create({
   // The link is one line of small text; an invisible margin around it makes a finger-sized target on phones.
   sunGo: {
     position: "relative",
-    "::after": { content: '""', position: "absolute", inset: `calc(-1 * ${space.s3}) calc(-1 * ${space.s2})` },
+    "::after": {
+      content: '""',
+      position: "absolute",
+      inset: `calc(-1 * ${space.s3}) calc(-1 * ${space.s2})`,
+    },
     display: "block",
     padding: 0,
     borderWidth: 0,
@@ -289,7 +432,12 @@ const s = stylex.create({
   },
   // Edge to edge, like the stage in the middle column.
   slot: { marginInline: `calc(-1 * ${space.s6})`, marginBlock: space.s3 },
-  hd: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.s3 },
+  hd: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space.s3,
+  },
   h: {
     margin: 0,
     fontSize: t.xs,
@@ -300,14 +448,24 @@ const s = stylex.create({
   },
   aside: { fontSize: t.xs, color: color.fg3 },
   list: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0 },
+  // On its own in a group's tab: in line with the page's other sections.
+  listPad: { paddingInline: space.s6, marginTop: 0 },
+  itemFlat: { gridTemplateColumns: "minmax(0,1fr)" },
   item: {
     display: "grid",
     gridTemplateColumns: `${space.s5} minmax(0,1fr)`,
     columnGap: space.s2,
     paddingBlock: space.s3,
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
   },
-  n: { fontSize: t.xs, color: color.fg3, fontVariantNumeric: "tabular-nums", paddingTop: space.s0 },
+  n: {
+    fontSize: t.xs,
+    color: color.fg3,
+    fontVariantNumeric: "tabular-nums",
+    paddingTop: space.s0,
+  },
   body: { minWidth: 0 },
   tag: {
     display: "inline-block",
@@ -318,8 +476,21 @@ const s = stylex.create({
     paddingInline: space.s1,
     paddingBlock: space.s0,
   },
-  title: { margin: 0, marginTop: space.s1, fontSize: t.md, fontWeight: t.w600, lineHeight: t.lh, color: color.fg },
-  p: { margin: 0, marginTop: space.s0, fontSize: t.sm, lineHeight: t.lh, color: color.fg3 },
+  title: {
+    margin: 0,
+    marginTop: space.s1,
+    fontSize: t.md,
+    fontWeight: t.w600,
+    lineHeight: t.lh,
+    color: color.fg,
+  },
+  p: {
+    margin: 0,
+    marginTop: space.s0,
+    fontSize: t.sm,
+    lineHeight: t.lh,
+    color: color.fg3,
+  },
   go: {
     display: "inline-block",
     marginTop: space.s1,
@@ -328,25 +499,43 @@ const s = stylex.create({
     textDecoration: { default: "none", ":hover": "underline" },
     // A thumb-sized hit area around one line of small text, without adding space between items.
     position: "relative",
-    "::after": { content: '""', position: "absolute", insetInline: 0, insetBlock: `calc((100% - ${layout.touch}) / 2)` },
+    "::after": {
+      content: '""',
+      position: "absolute",
+      insetInline: 0,
+      insetBlock: `calc((100% - ${layout.touch}) / 2)`,
+    },
   },
   basics: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",
     margin: 0,
     marginTop: space.s2,
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
   },
   cell: {
     display: "flex",
     flexDirection: "column-reverse",
     paddingBlock: space.s2,
     paddingInlineEnd: space.s3,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
     minWidth: 0,
   },
-  cellV: { margin: 0, fontSize: t.sm, fontWeight: t.w600, color: color.fg, overflowWrap: "anywhere" },
-  cellA: { color: color.fg, textDecoration: { default: "none", ":hover": "underline" } },
+  cellV: {
+    margin: 0,
+    fontSize: t.sm,
+    fontWeight: t.w600,
+    color: color.fg,
+    overflowWrap: "anywhere",
+  },
+  cellA: {
+    color: color.fg,
+    textDecoration: { default: "none", ":hover": "underline" },
+  },
   cellBtn: {
     padding: 0,
     borderWidth: 0,
@@ -363,15 +552,29 @@ const s = stylex.create({
   },
   cellOn: { position: "relative" },
   cellSub: { fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
-  cellGo: { color: color.fg2, textDecoration: "underline", textUnderlineOffset: space.s0 },
+  cellGo: {
+    color: color.fg2,
+    textDecoration: "underline",
+    textUnderlineOffset: space.s0,
+  },
   better: { marginTop: space.s3 },
-  betterList: { listStyle: "none", margin: 0, marginTop: space.s1, padding: 0, borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule },
+  betterList: {
+    listStyle: "none",
+    margin: 0,
+    marginTop: space.s1,
+    padding: 0,
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: color.rule,
+  },
   lifeRow: {
     display: "grid",
     gridTemplateColumns: "4.5rem minmax(0,1fr)",
     columnGap: space.s2,
     paddingBlock: space.s1,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
     fontSize: t.sm,
     lineHeight: t.lh,
     color: color.fg2,
@@ -384,13 +587,16 @@ const s = stylex.create({
     gap: space.s2,
     flexWrap: "wrap",
     paddingBlock: space.s1,
-    borderBottomWidth: "1px", borderBottomStyle: "solid", borderBottomColor: color.rule,
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: color.rule,
     fontSize: t.sm,
   },
 });
 
-const TAG: Record<Tone, ReturnType<typeof stylex.create>[string]> = stylex.create({
-  worse: { color: color.worse, backgroundColor: color.worseTint },
-  typical: { color: color.typical, backgroundColor: color.typicalTint },
-  better: { color: color.better, backgroundColor: color.betterTint },
-});
+const TAG: Record<Tone, ReturnType<typeof stylex.create>[string]> =
+  stylex.create({
+    worse: { color: color.worse, backgroundColor: color.worseTint },
+    typical: { color: color.typical, backgroundColor: color.typicalTint },
+    better: { color: color.better, backgroundColor: color.betterTint },
+  });

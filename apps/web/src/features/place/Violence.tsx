@@ -1,5 +1,5 @@
 // "Where did the murders happen in Bed-Stuy?": every murder (or shooting) NYPD
-// recorded in the place, as dots on the map (features/shell/Workspace draws them) and here by year
+// recorded in the place, as numbered marks on the map that light with their rows, and here by year
 // and most recent first. At NYPD's generalized locations, by month; no victim or suspect details
 // exist in the set, so none are worded.
 import * as stylex from "@stylexjs/stylex";
@@ -18,9 +18,14 @@ import {
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { ntasOf, placeName } from "./CrimeKinds";
+import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
+import { AnswerMarks } from "../../lib/answerMap";
+import { useContext, useEffect, useState } from "react";
 
 const SHOWN = 12;
-const COLS = "minmax(0,1fr) auto";
+const COLS = "20px minmax(0,1fr) auto";
+/** The most incidents drawn as marks, newest first. */
+const MARKED = 300;
 
 /** The violence set's incidents of one kind in the place asked about (about 2 MB, read on demand). */
 export async function violenceIn(boot: Boot, t: Kind, ntas: string[] | undefined) {
@@ -51,6 +56,21 @@ export function Violence({
   const last = top?.m.slice(0, 4);
   const years = d && last ? perYear(d.rows, d.from, Number(last)) : [];
   const other: Kind = t === "murder" ? "shooting" : "murder";
+  // Each one a numbered mark, newest first as in the list; the list shows them all on request.
+  const [all, setAll] = useState(false);
+  const marked = d ? d.rows.slice(0, MARKED) : [];
+  useAnswerMap(d && marked.length ? {
+    kind: "marks",
+    marks: marked.map((r) => ({ lon: r.x, lat: r.y })),
+    title: w.title,
+    unit: `${count(marked.length)}${marked.length < d.rows.length ? ` most recent of ${count(d.rows.length)}` : ""} in ${name} since ${d.from}`,
+  } : null, [d, name]);
+  const mk = useMarkRow();
+  const picked = useContext(AnswerMarks).picked;
+  useEffect(() => {
+    if (picked && picked.i >= SHOWN) setAll(true);
+  }, [picked]);
+  const listed = d ? (all ? marked : d.rows.slice(0, SHOWN)) : [];
   return (
     <Answer
       label={`${w.title} in ${name}`}
@@ -76,7 +96,7 @@ export function Violence({
           `${w.title} by location aren't published yet.`
         ) : (
           <>
-            Each dot on the map is one, at the location NYPD publishes. NYPD moves each to the middle of its block or
+            Each numbered dot on the map is one, at the location NYPD publishes. NYPD moves each to the middle of its block or
             the nearest intersection, so a dot marks the block, not the building.{" "}
             {years.length
               ? `By year: ${years.map((y) => `${y.year} ${count(y.n)}`).join(", ")}${Number(last) === new Date().getFullYear() ? " (so far)" : ""}.`
@@ -105,17 +125,21 @@ export function Violence({
     >
       {d?.rows.length ? (
         <ol aria-label={`Most recent ${w.many}`} {...stylex.props(s.rows)}>
-          {d.rows.slice(0, SHOWN).map((r, i) => (
-            <li key={`${r.m}:${i}`} {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
-              <span {...stylex.props(s.name)}>
-                {placeOf(r)}
-                {!ntas && r.nta ? ` · ${places?.nta[r.nta]?.[0] ?? ""}` : ""}
-              </span>
-              <span {...stylex.props(s.val)}>{monthOf(r.m)}</span>
+          {listed.map((r, i) => (
+            <li key={`${r.m}:${i}`}>
+              <button type="button" {...mk.row(i)} {...stylex.props(s.row, s.button, mk.lit === i && s.lit)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(s.n, mk.lit === i && s.nLit)}>{i + 1}</span>
+                <span {...stylex.props(s.name)}>
+                  {placeOf(r)}
+                  {!ntas && r.nta ? ` · ${places?.nta[r.nta]?.[0] ?? ""}` : ""}
+                </span>
+                <span {...stylex.props(s.val)}>{monthOf(r.m)}</span>
+              </button>
             </li>
           ))}
         </ol>
       ) : null}
+      {marked.length > SHOWN ? <button type="button" onClick={() => setAll(!all)} {...stylex.props(s.more)}>{all ? "Show fewer" : `Show all ${count(marked.length)}`}</button> : null}
     </Answer>
   );
 }

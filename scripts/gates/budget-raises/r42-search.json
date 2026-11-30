@@ -1,0 +1,4 @@
+{
+  "reason": "Round 42 search fixes (QA-305..307): energy-filing names never outrank a neighborhood, the subway overlay named like the other street overlays, Compare only on lots with homes. About 0.1 KB; '/' measured 279.5 of 279 on main before this change.",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}
