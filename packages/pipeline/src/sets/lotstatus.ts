@@ -211,6 +211,36 @@ export function bblsIn(v: unknown) {
   ];
 }
 
+/**
+ * One lot's energy fact from its LL84 reports. A lot often has several in a year: one per building,
+ * one for the whole campus, a garage, and sometimes one report covering several developments
+ * (Nov 30 audit: Castleton showed one building's score of 1 instead of the campus's 44; Baruch
+ * Houses showed a score filed for five NYCHA developments together). So: the latest year with a
+ * score, reports naming only this lot first, then the biggest floor area (the whole property).
+ * A score from a report that names several lots says so (shared).
+ */
+export function energyOf(rows: Row[]): Fact | null {
+  const scored = rows.filter((x) => num(x.score) !== null);
+  const pool = scored.length ? scored : rows.filter((x) => num(x.eui) !== null);
+  if (!pool.length) return null;
+  const year = (x: Row) => day(x.year)?.slice(0, 4) ?? "";
+  const top = pool.reduce((m, x) => (year(x) > m ? year(x) : m), "");
+  const lots = (x: Row) => Math.max(1, bblsIn(x.bbl).length);
+  const r = pool
+    .filter((x) => year(x) === top)
+    .sort((a, b) => lots(a) - lots(b) || (num(b.gfa) ?? 0) - (num(a.gfa) ?? 0))[0]!;
+  const score = num(r.score);
+  const shared = lots(r);
+  return {
+    year: top || null,
+    score,
+    grade: energyGrade(score),
+    eui: num(r.eui),
+    type: text(r.type, 60),
+    ...(shared > 1 ? { shared } : {}),
+  };
+}
+
 export const STATUS_SOURCES: StatusSource[] = [
   {
     key: "energy",
@@ -222,34 +252,16 @@ export const STATUS_SOURCES: StatusSource[] = [
       score: ["energy_star_score"],
       eui: ["site_eui_kbtu_ft", "site_eui_kbtu_ft2"],
       type: ["primary_property_type", "largest_property_use_type"],
+      gfa: ["property_gfa_self_reported", "property_gfa_calculated"],
     },
-    reduce: (rows) => {
-      // The latest year with a score (the grade is what people look for), else the latest with energy use.
-      const r =
-        latest(
-          rows.filter((x) => num(x.score) !== null),
-          (x) => day(x.year),
-        ) ??
-        latest(
-          rows.filter((x) => num(x.eui) !== null),
-          (x) => day(x.year),
-        );
-      if (!r) return null;
-      const score = num(r.score);
-      return {
-        year: day(r.year)?.slice(0, 4) ?? null,
-        score,
-        grade: energyGrade(score),
-        eui: num(r.eui),
-        type: text(r.type, 60),
-      };
-    },
+    reduce: (rows) => energyOf(rows),
     fields: {
       year: "reporting year",
       score: "ENERGY STAR score, 1–100",
       grade: "Local Law 33 letter from the score (A–D)",
       eui: "site energy use, kBtu per sq ft",
       type: "primary property type",
+      shared: "the score is for this many tax lots reported together (absent: this lot alone)",
     },
   },
   {
