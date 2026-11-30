@@ -1,4 +1,4 @@
 {
-  "reason": "Tract, neighborhood and ZIP panels show who lives there (census race and Hispanic origin), per-resident rankings set apart one-spot pile-ups, and a selected tract offers '+ Add a measure' (Andrew, Nov 30).",
+  "reason": "Tract, neighborhood and ZIP panels show who lives there (census race and Hispanic origin), per-resident rankings set apart one-spot pile-ups, and a selected tract offers '+ Add a measure'.",
   "routes": { "/": { "js": 3, "total": 3 }, "/b/$bbl": { "js": 1, "total": 1 } }
 }

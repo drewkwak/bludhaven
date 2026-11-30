@@ -14,7 +14,7 @@ import {
   sunDay,
   wallCells,
 } from "../src/features/dossier/stage/hologram/sun";
-import { sunDays, nyToday, nyMinuteNow } from "../src/features/dossier/stage/hologram/days";
+import { sunDays, nyToday, nyMinuteNow, sunHoursShort, winterSunLine } from "../src/features/dossier/stage/hologram/days";
 import type { Prism, Scene, XY } from "../src/features/dossier/stage/hologram/scene";
 
 const LAT = 40.7,
@@ -140,4 +140,23 @@ test("words for the view", () => {
   expect(floorsShown(102, 5)).toEqual([102, 77, 51, 26, 5, 1]);
   expect(sideOf(0, -1)).toBe("south");
   expect(sideOf(1, 1)).toBe("north-east");
+});
+
+test("daylight is said to the quarter hour, as the sun view's clock shows it (QA r67b)", async () => {
+  const { daylightHours } = await import("../src/features/dossier/stage/hologram/days");
+  expect(daylightHours(9 + 15 / 60)).toBe("9¼");
+  expect(daylightHours(9.27)).toBe("9¼");
+  expect(daylightHours(15.1)).toBe("15");
+  expect(daylightHours(15.5)).toBe("15½");
+  expect(daylightHours(0.2)).toBe("¼");
+});
+
+test("the winter sun line is short: hours by floor, and when in the day when it's known", () => {
+  expect(winterSunLine({ hours: [7.5, 8, 9], up: 9.25 })).toBe("~9 h top floor · ~7½ h ground");
+  expect(winterSunLine({ hours: [7.5, 9], pm: [5, 6.5], up: 9.25 })).toBe("~9 h top floor · ~7½ h ground · mostly afternoon");
+  expect(winterSunLine({ hours: [2], pm: [0.4], up: 9.25 })).toBe("~2 h · mostly morning");
+  expect(winterSunLine({ hours: [8, 8.2], pm: [4, 4.1], up: 9.25 })).toBe("~8 h every floor · all day");
+  expect(winterSunLine({ hours: [0.1, 0.2], up: 9.25 })).toBe("almost none");
+  expect(sunHoursShort(0.6)).toBe("~½ h");
+  expect(sunHoursShort(0.2)).toBe("<½ h");
 });

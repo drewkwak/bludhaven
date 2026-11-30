@@ -532,7 +532,7 @@ export function MeasurePanel({
           ) : null}
         </div>
       ))}
-      {/* Who lives in the place, under its measures, as in the mockup Andrew picked ("I want it listed"). */}
+      {/* Who lives in the place, under its measures, listed rather than behind a click. */}
       {focusId?.startsWith("nta:") ? <People boot={boot} level="nta" id={focusId.slice(4)} /> : null}
     </Answer>
   );

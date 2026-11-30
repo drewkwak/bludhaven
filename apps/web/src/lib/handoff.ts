@@ -2,7 +2,7 @@
 // about the page it was typed on: the page hands over `/#ask=<question>&on=<bbl:…|zip:…>&label=<name>`
 // and the workspace reads it once on load. A hash, so nothing about it reaches the server or the logs.
 // `?via=page` (no question in it) tells the server-drawn workspace to show "Searching…" rather than
-// the home guide while the question finds its page (Andrew, Nov 30: a search from a report flashed home).
+// the home guide while the question finds its page (otherwise a search from a report flashes the home page).
 
 export interface Here {
   ref: string;

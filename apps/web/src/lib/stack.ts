@@ -1,5 +1,4 @@
-// Stacked searches (Andrew, Nov 30: "People just would want to search and then add another search on
-// top of their previous one"). With a measure on the map for one place, a new search for another
+// Stacked searches: people search, then add another search on top of the previous one. With a measure on the map for one place, a new search for another
 // measure, with no other place named, is added beside it instead of replacing it. "Start over" and
 // the × on each chip take it apart again.
 import { LAYER_INFO } from "@bludhaven/catalog";

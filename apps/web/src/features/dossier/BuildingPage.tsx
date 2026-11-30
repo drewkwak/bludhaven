@@ -34,7 +34,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { acrossWords, daylightHours, winterSunLine, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
@@ -65,7 +65,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const { lot, place, meta } = v;
   const sun = useSun(v.sun);
   const money = useMoney();
-  // On a phone the stage sits after the first two headlines, not three screens down (Karen r26). Null
+  // On a phone the stage sits after the first two headlines, not three screens down. Null
   // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
   // size in the phone's place, then moves there on a phone.
   const [phone, setPhone] = useState<boolean | null>(null);
@@ -184,7 +184,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
     const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length, buildings: b.buildings } : null;
-    return { items: withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic } };
+    // The sun has its own line at the top of the report (winterSunLine), so it isn't also a headline.
+    const line = b && b.hours.length ? winterSunLine(b) : null;
+    return { items: line ? pickHeadlines(v.home?.pool ?? []) : withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic }, sunLine: line };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [
@@ -257,7 +259,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
+          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} sunLine={report.sunLine}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
@@ -265,7 +267,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
-          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (Karen r30, QA-234). */}
+          {/* High on the page: on a phone it sat about eight screens down, past "On this block" (QA-234). */}
           {v.subway ? <Suspense fallback={null}><SubwayPanel f={v.subway} at={lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : undefined} /></Suspense> : null}
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
@@ -441,10 +443,10 @@ function Sunlight({ v, sun }: { v: BuildingView; sun: SunState }) {
                   <b {...stylex.props(ps.b)}>{sunVerdict(b.hours[n - 1] ?? 0, b.hours[0] ?? 0, b.up)}</b>{" "}
                   {n <= 1 ? <>It gets <b {...stylex.props(ps.b)}>{aboutHours(b.hours[0] ?? 0)}</b> of direct sun</>
                     : <>Top floor: <b {...stylex.props(ps.b)}>{aboutHours(b.hours[n - 1]!)}</b> of direct sun, ground floor <b {...stylex.props(ps.b)}>{bare(b.hours[0]!)}</b></>}
-                  {`, of the ${bare(b.up).replace(/^about /, "")} hours the sun is up.`}
+                  {`, of the ${daylightHours(b.up)} hours the sun is up.`}
                   {(b.buildings ?? 1) > 1 ? ` Measured at ${acrossWords(b.buildings)}.` : ""}
-                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${bare(b.summer.up).replace(/^about /, "")}.`
-                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${bare(b.summer.up).replace(/^about /, "")}.`) : ""}
+                  {b.summer ? (n <= 1 ? ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[0] ?? 0)} of ${daylightHours(b.summer.up)}.`
+                    : ` On Jun 21, the longest day: ${aboutHours(b.summer.hours[b.summer.hours.length - 1] ?? 0)} at the top and ${bare(b.summer.hours[0] ?? 0).replace(/^about /, "")} on the ground floor, of ${daylightHours(b.summer.up)}.`) : ""}
                 </>}
             {" "}<button type="button" onClick={() => sun.open(false)} {...stylex.props(s.planBtn)}>See the sun hour by hour, floor by floor</button>
           </p>
@@ -555,7 +557,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const [ok3d, setOk3d] = useState<boolean | null>(null);
   const { mode, setMode } = sun;
   // Fetch the 3D view's code and the footprints around the lot at once, which costs the page nothing;
-  // drawing waits for idle, so the building rises soon after instead of seconds later (Karen r26).
+  // drawing waits for idle, so the building rises soon after instead of seconds later.
   useEffect(() => {
     if (!can3d) return;
     void import("./stage/hologram/Hologram").catch(() => {});
@@ -851,7 +853,7 @@ const s = stylex.create({
   sw: { display: "inline-block", width: "10px", height: "10px", marginRight: "6px", verticalAlign: "-1px" },
   swThis: { backgroundColor: color.fg },
   swNear: { borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, boxSizing: "border-box" },
-  // On a phone the 3D view's notes take the stage's top left, where the owner tab sits (Karen r24).
+  // On a phone the 3D view's notes take the stage's top left, where the owner tab sits.
   phoneGone: { display: { default: null, [media.phone]: "none" } },
   swSun: { backgroundColor: color.sun },
   swLost: { backgroundImage: `repeating-linear-gradient(135deg, ${color.sun} 0 1.5px, transparent 1.5px 4px)` },
@@ -869,7 +871,7 @@ const s = stylex.create({
     ":hover": { borderColor: color.fg2 }, outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   swBlock: { borderWidth: "1.5px", borderStyle: "solid", borderColor: color.fg3 },
   attr: { color: color.fg3 },
-  // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling (Karen r20).
+  // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling.
   intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },

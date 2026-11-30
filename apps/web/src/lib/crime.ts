@@ -1,4 +1,4 @@
-// "What sort of crimes" and "where did the murders happen" (Andrew, Nov 30): the crimes reported in
+// "What sort of crimes" and "where did the murders happen": the crimes reported in
 // a place by NYPD's offense type (the crimetypes set), and murders and shootings as dots at the
 // locations NYPD publishes, which it generalizes to mid-block or the nearest intersection (the
 // violence set). Pure: the question tests, the place's incidents and the dots.

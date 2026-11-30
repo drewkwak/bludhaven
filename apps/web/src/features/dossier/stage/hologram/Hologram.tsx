@@ -89,7 +89,7 @@ export default function Hologram(p: HologramProps) {
   const tag = useRef<HTMLSpanElement | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [day, setDay] = useState<DaySummary | null>(null);
-  // Click to open (Andrew, Nov 30): what the pointer is over, and the planned building whose card is open.
+  // Click to open: what the pointer is over, and the planned building whose card is open.
   const [hover, setHover] = useState<Hit | null>(null);
   // Turned by hand: the page shows a Reset view button, and bumping `reset` brings back the first view.
   const [turned, setTurned] = useState(false);
@@ -174,7 +174,7 @@ export default function Hologram(p: HologramProps) {
     const gotBrief = (b: SunBrief) => {
       if (!dead) briefSink.current?.(b);
     };
-    // The drawing's worker starts loading while the footprints download, not after (Karen r26: a
+    // The drawing's worker starts loading while the footprints download, not after (otherwise a
     // couple of seconds of the flat street map before the building rose).
     const early = "transferControlToOffscreen" in canvas ? new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }) : null;
     if (early) stop = () => early.terminate();
@@ -331,7 +331,7 @@ export default function Hologram(p: HologramProps) {
     // The lot is fixed for the page's life; a new lot mounts a new view.
   }, [p.bbl]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A row pointed at in the page's lists lights its lot here (Andrew, Nov 30); nothing when it is out of view.
+  // A row pointed at in the page's lists lights its lot here; nothing when it is out of view.
   useEffect(() => {
     if (info) send.current?.({ t: "mark", bbl: p.mark ?? null });
   }, [info, p.mark]);

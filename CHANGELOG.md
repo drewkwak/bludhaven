@@ -12,6 +12,15 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - "No complaints or violations in the last year" now also needs no buildings-department complaints or ECB violations.
 - Arrests NYPD records at the station house no longer pile up in the station's tract: a spot counts at most 300 a year in its neighborhood, the rest in the city total.
 - Neighborhood pages say "Problems reported to HPD" (the count is problems, not complaints), give the same rent percentile in both places, and name the rent's dollars.
+## 2026-11-30 11:25 — Winter sun at the top of the home report
+
+- Every building page opens its report with one short line, "Winter sun: ~9 h top floor · ~7½ h ground", and a "Sun by floor →" link into the Sunlight view on Dec 21, on desktop and phone.
+- The stored sun data now keeps how much of each floor's sun comes after midday, so the line can say "mostly afternoon" or "mostly morning".
+
+## 2026-11-30 11:05 — Daylight to the quarter hour
+
+- The sun line and the Sunlight box give the hours of daylight to the quarter hour ("9¼"), so they agree with the sun view's sunrise and sunset clock (QA r67b).
+
 ## 2026-11-30 09:25 — The murder map's caption is about murders
 
 - The map under "where did the murders happen" says "one dot per murder, at the spot NYPD publishes", not the business-license caption (QA-246).

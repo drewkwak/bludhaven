@@ -5,7 +5,8 @@
 // The stored form and its reading live here, light enough for the page; the working out is in lotsunOf.ts.
 import type { SunBrief } from "./sunwork";
 
-export const LOTSUN_FORMAT = 1;
+// 2 (Nov 30): wp, the afternoon share, for "mostly in the afternoon".
+export const LOTSUN_FORMAT = 2;
 
 /**
  * One lot: minutes of direct sun on each floor, bottom first, on the shortest day (w) and the longest
@@ -13,6 +14,8 @@ export const LOTSUN_FORMAT = 1;
  */
 export interface LotSun {
   w: number[];
+  /** Of w, the minutes after the middle of the day (format 2; absent in format 1 files). */
+  wp?: number[];
   wu: number;
   s: number[];
   su: number;
@@ -21,7 +24,7 @@ export interface LotSun {
 
 /** A lotsun block file: one per tax block's first six BBL digits, like the buildings set. */
 export interface LotSunFile {
-  v: typeof LOTSUN_FORMAT;
+  v: number;
   lots: Record<string, LotSun>;
 }
 
@@ -36,6 +39,7 @@ const minutes = (h: number) => Math.round(h * 60);
 /** A brief in the stored form. */
 export const toLotSun = (b: SunBrief): LotSun => ({
   w: b.hours.map(minutes),
+  ...(b.pm ? { wp: b.pm.map(minutes) } : {}),
   wu: minutes(b.up),
   s: b.summer?.hours.map(minutes) ?? [],
   su: minutes(b.summer?.up ?? 0),
@@ -46,6 +50,7 @@ export const toLotSun = (b: SunBrief): LotSun => ({
 export const briefOf = (x: LotSun, days: LotSunDays): SunBrief => ({
   day: days.winter,
   hours: x.w.map((m) => m / 60),
+  ...(x.wp ? { pm: x.wp.map((m) => m / 60) } : {}),
   kept: null,
   up: x.wu / 60,
   buildings: x.n ?? 1,
