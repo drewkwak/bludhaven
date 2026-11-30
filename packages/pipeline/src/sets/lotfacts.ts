@@ -21,6 +21,7 @@ export const LOTFACT_SOURCES = {
   hs: { domain: "nyc", id: "ruu9-egea", name: "School Zones 2024-2025 (High School)" },
   parks: { domain: "nyc", id: "enfh-gkve", name: "Parks Properties" },
   subway: { domain: "nys", id: "i9wp-a4ja", name: "MTA Subway Entrances and Exits" },
+  sandy: { domain: "nyc", id: "5xsi-dfpx", name: "Sandy Inundation Zone" },
 } as const;
 
 /** Park kinds a resident would call a park. Plazas, strips, malls, parkways, cemeteries and lots are left out. */
@@ -33,15 +34,27 @@ export const LOTFACT_EXPECT: Expectations = {
   stations: { range: [380, 520], why: "the subway has about 420 station complexes" },
   fema_1pct: { range: [15_000, 150_000], why: "FEMA's 1% zones hold tens of thousands of NYC lots" },
   storm_any: { range: [10_000, 400_000], why: "DEP's stormwater maps flood tens of thousands of lots in the extreme scenario" },
+  sandy: { range: [30_000, 150_000], why: "Sandy's surge reached tens of thousands of NYC lots (about 88,700 buildings, per the city)" },
   storm_missing: { range: [0, 1], why: "DEP publishes four scenarios; one (Limited, current sea levels) is in a format GDAL can't read" },
 };
+/**
+ * The pieces of a table's polygons on the STORM_TILE grid: each multipolygon split into polygons,
+ * each cut by the grid squares it touches, keeping the `keep` columns. A point join against big
+ * citywide shapes walks every vertex; against the pieces the join's R-tree finds a few small ones.
+ */
+export const tiledSql = (from: string, keep: string) => `
+  WITH parts AS (SELECT ${keep}, unnest(ST_Dump(geom)).geom geom FROM ${from}),
+  tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
+    FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
+  SELECT ${keep.split(",").map((k) => `p.${k.trim()}`).join(", ")}, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`;
+
 /** Stormwater polygons are cut on a grid this many degrees wide (~1 km) before the point join. */
 export const STORM_TILE = 0.01;
 /** Nothing farther than this counts as nearest (metres). */
 export const MAX_DISTANCE = 5000;
 
 /** The columns of each lot row, in order. Zone values are ids in index.zones; station and park ids are keys in index.stations / index.parks. */
-export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm"] as const;
+export const LOTFACT_FIELDS = ["es", "ms", "hs", "station", "station_m", "park", "park_m", "large_park", "large_park_m", "fema", "storm", "sandy"] as const;
 
 // ── nearest-point search on a grid (metres on a local plane; fine at city scale) ───────────────────
 const KX = 111_320 * Math.cos((40.7 * Math.PI) / 180), KY = 110_950;
@@ -235,11 +248,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     await d.run(`CREATE OR REPLACE TEMP TABLE sw1 AS SELECT c, ST_MakeValid(${feet ? "ST_Transform(geom, 'EPSG:2263', 'EPSG:4326', always_xy := true)" : "geom"}) geom FROM sw0`);
     // Each category is one citywide multipolygon, so a point test walks millions of vertices: split
     // it into its polygons, then cut those on a ~1 km grid, so the join's R-tree finds small pieces.
-    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS
-      WITH parts AS (SELECT c, unnest(ST_Dump(geom)).geom geom FROM sw1),
-      tiles AS (SELECT ST_MakeEnvelope(-74.3 + i * ${STORM_TILE}, 40.45 + j * ${STORM_TILE}, -74.3 + (i + 1) * ${STORM_TILE}, 40.45 + (j + 1) * ${STORM_TILE}) t
-        FROM range(0, ${Math.ceil(0.7 / STORM_TILE)}) a(i), range(0, ${Math.ceil(0.5 / STORM_TILE)}) b(j))
-      SELECT p.c, ST_Intersection(p.geom, t.t) geom FROM parts p JOIN tiles t ON ST_Intersects(p.geom, t.t)`);
+    await d.run(`CREATE OR REPLACE TEMP TABLE sw AS ${tiledSql("sw1", "c")}`);
     await d.run(`DELETE FROM sw WHERE geom IS NULL OR ST_IsEmpty(geom)`);
     log(`lotfacts: stormwater ${STORM_SCENARIOS[i]!.key}: ${(await d.one<{ n: number }>(`SELECT count(*)::INT n FROM sw`))?.n ?? 0} pieces`);
     stormCats[STORM_SCENARIOS[i]!.key] = (await d.all<{ c: number }>(`SELECT DISTINCT c FROM sw ORDER BY c`)).map((r) => String(r.c));
@@ -249,6 +258,13 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
       stormOf.set(r.bbl, a);
     }
   }
+
+  // Sandy: lots inside the 2012 surge's mapped extent (NYC OEM / USGS, field-verified).
+  await d.run(`CREATE TEMP TABLE sz1 AS SELECT 1 k, ST_MakeValid(geom) geom FROM ST_Read(${q(src.sandy.file)}) WHERE geom IS NOT NULL`);
+  await d.run(`CREATE TEMP TABLE sz AS ${tiledSql("sz1", "k")}`);
+  await d.run(`DELETE FROM sz WHERE geom IS NULL OR ST_IsEmpty(geom)`);
+  const sandyLots = new Set((await d.all<{ bbl: string }>(`SELECT DISTINCT l.bbl FROM lots l JOIN sz s ON ST_Contains(s.geom, l.g)`)).map((r) => r.bbl));
+  log(`lotfacts: Sandy inundation zone holds ${sandyLots.size.toLocaleString()} lots`);
 
   const lots = await d.all<{ bbl: string; lon: number; lat: number; es: string | null; ms: string | null; hs: string | null }>(`
     SELECT l.bbl, l.lon, l.lat, e.id es, m.id ms, h.id hs FROM lots l LEFT JOIN l_es e USING (bbl) LEFT JOIN l_ms m USING (bbl) LEFT JOIN l_hs h USING (bbl) ORDER BY l.bbl`);
@@ -262,7 +278,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     const pk = ip ? { v: ip.id, d: 0 } : near.nearest(x, y, MAX_DISTANCE);
     const lg = ip?.large ? { v: ip.large, d: 0 } : nearLarge.nearest(x, y, MAX_DISTANCE);
     const row = [l.es, l.ms, l.hs, st?.v ?? null, st ? Math.round(st.d) : null, pk?.v ?? null, pk ? Math.round(pk.d) : null, lg?.v ?? null, lg ? Math.round(lg.d) : null,
-      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null];
+      femaOf.get(l.bbl) ?? null, stormOf.get(l.bbl) ?? null, sandyLots.has(l.bbl) ? 1 : 0];
     const b = blocks.get(blockOf(l.bbl)) ?? {};
     b[l.bbl] = row;
     blocks.set(blockOf(l.bbl), b);
@@ -275,6 +291,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     fema_1pct: femaVals.filter((c) => c !== "0.2%").length,
     storm_any: stormOf.size,
     storm_missing: stormMissing.length,
+    sandy: sandyLots.size,
   }, LOTFACT_EXPECT, opts.accept);
 
   const list = [...blocks];
@@ -298,6 +315,8 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     large_park_acres: LARGE_PARK_ACRES,
     /** fema: FEMA zone at the lot's point, worst first: VE/V (coastal 1%, waves), AE/AO/AH/A (1%), "0.2%" (500-year); null outside. */
     fema_zones: FEMA_RANK,
+    /** sandy: 1 when the lot's point is inside Hurricane Sandy's 2012 surge extent, else 0. */
+    sandy_source: LOTFACT_SOURCES.sandy.id,
     /** storm: one number per scenario, in this order; 0 = no flooding, else DEP's flooding category in that scenario (see storm_categories). */
     storm_scenarios: STORM_SCENARIOS.map((s) => [s.key, s.label]),
     storm_categories: stormCats,
@@ -317,7 +336,7 @@ export async function buildLotFacts(opts: { accept?: boolean } = {}) {
     breaks: {},
     cubes: {},
     files: { index: `${base}index.json`, lots: `${base}lots/` },
-    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
+    headline: { lots: lots.length, blocks: blocks.size, zoned_elementary: zoned, fema_1pct: [...femaOf.values()].filter((c) => c !== "0.2%").length, fema_02pct: [...femaOf.values()].filter((c) => c === "0.2%").length, storm_any: stormOf.size, sandy: sandyLots.size, stations: Object.keys(stations).length, parks: Object.keys(parkIndex).length },
     changes: { kind: "publish", summary: root.datasets.lotfacts ? "Lot facts refreshed" : `School zones, nearest subway and nearest park for ${lots.length.toLocaleString("en-US")} tax lots` },
   });
   log(`lotfacts: ${lots.length.toLocaleString()} lots in ${blocks.size.toLocaleString()} blocks, ${zoned.toLocaleString()} in an elementary zone, ${Object.keys(stations).length} stations, ${Object.keys(parkIndex).length} parks; ${v}`);

@@ -270,3 +270,22 @@ test("certificates of occupancy: legal homes sum each building's latest certific
     count: 4,
   });
 });
+
+test("condo units fold into their block's one billing lot", async () => {
+  const { condoFolder } = await import("../src/sets/lotstatus");
+  const fold = condoFolder(["1003780001", "1003787501", "1004007501", "1004007502"]);
+  expect(fold("1003781001")).toBe("1003787501");
+  expect(fold("1003780001")).toBeUndefined();
+  expect(fold("1004001001")).toBeUndefined();
+});
+
+test("tax breaks: the latest roll, one entry per code, units counted once", async () => {
+  const { taxBreaksOf } = await import("../src/sets/lotstatus");
+  const f = taxBreaksOf([
+    { bbl: "1003781001", year: "2027", code: "5114", start: "+2012", years: "25" },
+    { bbl: "1003781001", year: "2027", code: "5114", start: "+2012", years: "25" },
+    { bbl: "1003781002", year: "2027", code: "5114", start: "+2012", years: "25" },
+    { bbl: "1003781002", year: "2026", code: "1920", start: "+2010", years: "14" },
+  ]);
+  expect(f).toEqual({ year: 2027, programs: [["421-a", "5114", "421A 25 YR NO CAP", 2012, 2036, 2]], ends: 2036 });
+});
