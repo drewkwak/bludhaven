@@ -67,6 +67,21 @@ describe("traffic cameras", () => {
         : new Response("<html>", { headers: { "content-type": "text/html" } });
     expect((await trafficResponse(`/${A}.jpg`, fetcher, Date.parse("2026-11-30T03:00:00Z"))).status).toBe(502);
   });
+  test("a crowd watching one camera is one DOT request every 2 seconds", async () => {
+    let stills = 0;
+    const fetcher = async (url: string) => {
+      if (url.endsWith("/api/cameras")) return new Response(JSON.stringify(RAW));
+      stills++;
+      return new Response(new Uint8Array([0xff, 0xd8]), { headers: { "content-type": "image/jpeg" } });
+    };
+    const t0 = Date.parse("2026-11-30T05:00:00Z");
+    const crowd = await Promise.all(Array.from({ length: 50 }, (_, i) => trafficResponse(`/${A}.jpg`, fetcher, t0 + i * 10)));
+    expect(crowd.every((r) => r.status === 200)).toBe(true);
+    expect((await crowd[49]!.arrayBuffer()).byteLength).toBe(2);
+    expect(stills).toBe(1);
+    await trafficResponse(`/${A}.jpg`, fetcher, t0 + 2500);
+    expect(stills).toBe(2);
+  });
   test("plain words turn the layer on", () => {
     for (const q of ["traffic cameras", "live traffic cams in midtown", "dot cameras", "webcams"])
       expect(parseQuestion(q, undefined).patch.layers).toContain("trafficcams");

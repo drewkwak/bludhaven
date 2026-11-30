@@ -43,6 +43,7 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
+const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
 
@@ -211,6 +212,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <StudyLinks nta={place.nta} />
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
@@ -278,6 +281,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       right={
         <>
           {watch ? <SaleWatch w={watch} /> : null}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
@@ -321,7 +325,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),

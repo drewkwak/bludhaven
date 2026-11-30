@@ -4,7 +4,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
@@ -19,6 +19,8 @@ import type { PlaceView } from "./types";
 import { placeTitle } from "./meta";
 import { busiestHref } from "./links";
 import { StudyLinks } from "../studies/StudyLinks";
+
+const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const KIND = { tract: "Census tract", nta: "Neighborhood", zip: "ZIP code" } as const;
 const OF = { tract: "tract", nta: "neighborhood", zip: "ZIP code" } as const;
@@ -161,6 +163,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
               ) : <Empty>No records in the last 36 months.</Empty>}
             </Panel>
           ) : null}
+          {v.at ? <Suspense fallback={null}><NearestCam lon={v.at[0]} lat={v.at[1]} n={v.kind === "tract" ? 2 : 4} within={v.kind === "tract" ? 1200 : 1800} Box={Panel} /></Suspense> : null}
           {v.parents.length ? <Panel title="Inside" id="inside">
             <LinkList rows={v.parents.filter((p) => p.kind === "nta").map((p) => ({ href: `/n/${p.id}`, label: p.name, sub: "neighborhood" }))} />
             {v.parents.some((p) => p.kind === "borough") ? <p {...stylex.props(s.boro)}>{v.parents.find((p) => p.kind === "borough")!.name}</p> : null}

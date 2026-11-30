@@ -3,7 +3,7 @@
 // words; a DCWP business shows its licenses, inspections and consumer complaints. Both link to the
 // building page, where the lot's 311 complaints, violations and owner are.
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { count } from "@bludhaven/schema/format";
 import { formatBbl } from "@bludhaven/schema/building";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -14,6 +14,8 @@ import { NY_DATE, prettyAddress } from "../dossier/format";
 import { businessTitle } from "../../lib/businessSearch";
 import type { BusinessView } from "./types";
 import { gradeNow, inspectionWords, isClosure, scoreBand, type GradeNow } from "./words";
+
+const NearestCam = lazy(() => import("../traffic/NearestCam"));
 
 const SHOWN = 12;
 const day = (d: string) => NY_DATE(`${d}T12:00:00Z`);
@@ -112,6 +114,7 @@ export function BusinessPage({ v }: { v: BusinessView }) {
               />
             </Section>
           ) : null}
+          {b.lon != null && b.lat != null ? <Suspense fallback={null}><NearestCam lon={b.lon} lat={b.lat} within={800} Box={Section} /></Suspense> : null}
           <Section
             title="Sources"
             id="sources"
