@@ -26,11 +26,8 @@ const femaRank = (z: string | null) => (z == null ? 3 : z === "0.2%" ? 2 : z.sta
 const STORMS = ["a limited downpour today", "a moderate downpour today"];
 function stormRank(st: (number | null)[] | null): number | null {
   if (!st) return 4;
-  for (let i = 0; i < st.length; i++) {
-    if (st[i] == null) return null;
-    if (st[i]! > 0) return i;
-  }
-  return 4;
+  for (let i = 0; i < st.length; i++) if (st[i] != null && st[i]! > 0) return i;
+  return st.length && st[st.length - 1] != null ? 4 : null;
 }
 const HEAT_CAT = "hpdcomp:HEAT/HOT WATER";
 /** The heat season (October to May) a month falls in, named by its starting year; null in summer. */

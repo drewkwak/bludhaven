@@ -46,16 +46,16 @@ const DEPTH: Record<number, string> = {
 };
 
 /**
- * The mildest scenario that floods the lot, 0..3, or 4 when none does. Lower is worse. Null when a
- * scenario milder than the first known flooding one couldn't be read: the answer isn't known.
+ * The mildest known scenario that floods the lot, 0..3, or 4 when none does. Lower is worse. DEP's
+ * scenarios nest (rain that floods a street in a milder storm floods it in a worse one), so a map
+ * this build couldn't read is skipped: a flood in a worse scenario is still a flood, and a lot dry in
+ * the worst known one is dry in the milder ones. Null when the worst scenario after the last dry one
+ * is unread, or none was read: the answer isn't known.
  */
 export const stormRank = (st: (number | null)[] | null): number | null => {
   if (!st) return STORMS.length;
-  for (let i = 0; i < st.length; i++) {
-    if (st[i] == null) return null;
-    if (st[i]! > 0) return i;
-  }
-  return STORMS.length;
+  for (let i = 0; i < st.length; i++) if (st[i] != null && st[i]! > 0) return i;
+  return st.length && st[st.length - 1] != null ? STORMS.length : null;
 };
 
 export function stormText(st: (number | null)[] | null): { head: string; sub: string } {
@@ -63,17 +63,21 @@ export function stormText(st: (number | null)[] | null): { head: string; sub: st
   if (i == null)
     return {
       head: "Not known",
-      sub: "The city's stormwater flood maps couldn't be read in this build, so this is left blank rather than called dry",
+      sub: "Part of the city's stormwater flood maps couldn't be read in this build, so this is left blank rather than called dry",
     };
+  const unread = (st ?? []).some((c) => c == null);
   if (i >= STORMS.length)
     return {
       head: "Stays dry",
-      sub: "in all four of the city's rainfall scenarios, up to an extreme downpour with 2080 sea levels",
+      sub: unread
+        ? "in every rainfall scenario the city's maps cover here, up to an extreme downpour with 2080 sea levels"
+        : "in all four of the city's rainfall scenarios, up to an extreme downpour with 2080 sea levels",
     };
   const worst = Math.max(...st!.map((c) => c ?? 0));
+  const milder = st!.slice(0, i).some((c) => c == null);
   return {
     head: `Floods in ${STORMS[i]}`,
-    sub: `Up to ${DEPTH[worst] ?? "flooding"} in the worst scenario`,
+    sub: `Up to ${DEPTH[worst] ?? "flooding"} in the worst scenario${milder ? `; the map for ${STORMS[0]} couldn't be read, so it may flood in milder rain too` : ""}`,
   };
 }
 

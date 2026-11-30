@@ -74,6 +74,8 @@ describe("home headlines", () => {
     expect(keys(base({ flood: { fema: "AE", storm: null } }))).toContain("flood");
     expect(keys(base({ flood: { fema: null, storm: [0, 1, 1, 2] } }))).toContain("storm");
     expect(keys(base({ flood: { fema: null, storm: [null, null, null, null] } }))).not.toContain("storm");
+    // The Limited map is unreadable in this build; a flood in a moderate downpour still shows.
+    expect(keys(base({ flood: { fema: null, storm: [null, 1, 1, 2] } }))).toContain("storm");
   });
 
   test("never more than four pieces of bad news, and good news is kept", () => {
