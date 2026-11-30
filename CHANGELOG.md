@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
+
+- The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
+
 ## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
 
 - A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).

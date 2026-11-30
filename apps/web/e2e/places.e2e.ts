@@ -234,7 +234,9 @@ test("the home report opens with a short winter-sun line, and its link opens the
   const report = page.locator("p", { hasText: "Winter sun:" });
   await expect(report).toBeVisible();
   await expect(report).toContainText(/Winter sun:\s(~\d*½?\sh\stop\sfloor(,\s[a-z\s]+)? · ~\d*½?\sh\sground|~\d*½?\sh\severy\sfloor|~\d*½?\sh|almost\snone)/);
-  await report.getByRole("button", { name: "Sun by floor →" }).click();
+  // The target is finger-sized: a tap just above the one line of text still opens the sun view.
+  const go = (await report.getByRole("button", { name: "Sun by floor →" }).boundingBox())!;
+  await page.mouse.click(go.x + go.width / 2, go.y - 8);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Dec 21" })).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
