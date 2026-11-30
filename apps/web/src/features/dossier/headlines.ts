@@ -112,6 +112,8 @@ export interface Headline {
   href: string;
   go: string;
   score: number;
+  /** Subway lines the headline is about, drawn as route bullets beside its tag (ADR 0033). */
+  routes?: string[];
 }
 
 /** What the home report knows about one lot. Everything but the lot is optional: a build without a set leaves its headline out. */

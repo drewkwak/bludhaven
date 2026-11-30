@@ -52,6 +52,8 @@ export interface HologramProps {
   onTurned?: (turned: boolean) => void;
   /** Bumped by the page's Reset view button. */
   reset?: number;
+  /** A lot pointed at in the page's lists (Most active nearby, On this block): drawn solid while it is. */
+  mark?: string | null;
 }
 
 const PAL: Palette = {
@@ -316,6 +318,11 @@ export default function Hologram(p: HologramProps) {
     };
     // The lot is fixed for the page's life; a new lot mounts a new view.
   }, [p.bbl]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A row pointed at in the page's lists lights its lot here (Andrew, Nov 30); nothing when it is out of view.
+  useEffect(() => {
+    if (info) send.current?.({ t: "mark", bbl: p.mark ?? null });
+  }, [info, p.mark]);
 
   // The sun view: the wider ring of cells is fetched the first time it opens, then each change of
   // day or minute goes to the worker.
