@@ -21,7 +21,21 @@ export interface Shot {
   away?: string;
 }
 
-/** The latest still of one camera while `playing`: its URL, whether it loads, and when it came. */
+/** Whether an element is on screen; true where the browser can't tell. */
+function useOnScreen(el: React.RefObject<Element | null>) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const node = el.current;
+    if (!node || typeof IntersectionObserver !== "function") return;
+    const io = new IntersectionObserver(([e]) => setOn(!!e?.isIntersecting));
+    io.observe(node);
+    return () => io.disconnect();
+  }, [el]);
+  return on;
+}
+
+/** The latest still of one camera while `playing`: its URL, whether it loads, and when it came.
+ *  Nothing is asked for while the tab is hidden. */
 function useLive(id: string, playing: boolean) {
   const [src, setSrc] = useState(() => stillUrl(id, Math.floor(Date.now() / EVERY_MS)));
   const [state, setState] = useState<"loading" | "ok" | "off">("loading");
@@ -48,9 +62,15 @@ function useLive(id: string, playing: boolean) {
     load();
     if (!playing) return () => void (live = false);
     const timer = setInterval(load, EVERY_MS);
+    // Back to the tab: a fresh picture now, not up to 2 seconds later.
+    const back = () => {
+      if (!document.hidden) load();
+    };
+    document.addEventListener("visibilitychange", back);
     return () => {
       live = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [id, playing]);
   return { src, state, at };
@@ -85,11 +105,14 @@ function Caption({ at, playing, onToggle }: { at?: Date; playing: boolean; onTog
 
 export function LiveStill({ id, label, nearby }: { id: string; label: string; nearby?: readonly Shot[] }) {
   const [playing, setPlaying] = usePlaying();
-  const { src, state, at } = useLive(id, playing);
   const [big, setBig] = useState(false);
+  // Scrolled away, or open big (that view asks for its own): this one stops asking.
+  const fig = useRef<HTMLElement>(null);
+  const onScreen = useOnScreen(fig);
+  const { src, state, at } = useLive(id, playing && onScreen && !big);
   const alt = `NYC DOT traffic camera at ${label}, ${playing ? "now" : "paused"}`;
   return (
-    <figure {...stylex.props(s.fig)}>
+    <figure ref={fig} {...stylex.props(s.fig)}>
       {state === "off" ? (
         <div {...stylex.props(s.empty)}>No picture from this camera right now.</div>
       ) : state === "loading" ? (
