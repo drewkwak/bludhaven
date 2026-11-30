@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { landlordSub, networkRecordText } from "../src/features/dossier/networkRecord";
+import { landlordSub, networkRecordText, portfolioVerdict } from "../src/features/dossier/networkRecord";
 import type { NetworkRecord } from "../src/features/dossier/types";
 
 const m = (y: number, mo: number) => (y - 2000) * 12 + mo - 1;
@@ -49,5 +49,34 @@ describe("landlordSub", () => {
   });
   test("without the index it gives the size alone", () => {
     expect(landlordSub({ n: 2, units: 20, orgs: 1 }, "3000000002", addr)).toBe("2 buildings and 20 homes.");
+  });
+});
+
+describe("portfolioVerdict", () => {
+  test("a high rate leads with a plain verdict, then the numbers", () => {
+    const v = portfolioVerdict(base, 42);
+    expect(v.head).toBe("Worse than most landlords");
+    expect(v.bad).toBe(true);
+    expect(v.body).toBe(
+      "HPD issued 3,210 housing-code violations across its 42 buildings from Dec 2023 to Nov 2026: 268 for every 100 homes. That rate is higher than 81% of landlords with 50 or more homes.",
+    );
+  });
+  test("a low rate reads as better than most", () => {
+    const v = portfolioVerdict({ ...base, pct: 10 }, 42);
+    expect(v.head).toBe("Better than most landlords");
+    expect(v.bad).toBe(false);
+    expect(v.body).toEndWith("That rate is lower than 90% of landlords with 50 or more homes.");
+  });
+  test("the middle is said as a little worse or better, never alarming", () => {
+    expect(portfolioVerdict({ ...base, pct: 60 }, 42).head).toBe("A little worse than average");
+    expect(portfolioVerdict({ ...base, pct: 40 }, 42).head).toBe("A little better than average");
+  });
+  test("an unranked landlord gets no verdict word, and none means none", () => {
+    expect(portfolioVerdict({ ...base, ranked: false }, 3).head).toBe("Its housing-code record");
+    expect(portfolioVerdict({ ...base, violations: 0 }, 1)).toEqual({
+      head: "No housing-code violations",
+      body: "HPD issued no housing-code violations from Dec 2023 to Nov 2026.",
+      bad: false,
+    });
   });
 });
