@@ -3,6 +3,7 @@
 // browser never talks to the network: no script, no image, no cookie, and the request carries
 // neither their IP address nor their browser. The view is counted from here, once per line served.
 import { env, waitUntil } from "cloudflare:workers";
+import { BRAND_NAME } from "@bludhaven/ui/brand";
 import { lineFromDecision, moneyFrom, publisherOk, type MoneyEnv, type SponsorLine } from "./config";
 
 interface SponsorEnv extends MoneyEnv {
@@ -15,6 +16,8 @@ const e = () => env as unknown as SponsorEnv;
 
 export const currentMoney = () => moneyFrom(e());
 
+// The network asks publishers to name themselves in the User-Agent; the site's name, never the visitor's browser.
+const UA = BRAND_NAME.toLowerCase();
 const DECISION = "https://server.ethicalads.io/api/v1/decision/";
 // What the site is about, so the network picks a fitting advertiser; nothing about the visitor.
 const KEYWORDS = ["housing", "real-estate", "open-data", "civic-tech", "new-york"];
@@ -41,7 +44,7 @@ export async function sponsorResponse(): Promise<Response> {
           headers: {
             authorization: `Token ${token}`,
             "content-type": "application/json",
-            "user-agent": `bludhaven +${pub}`,
+            "user-agent": `${UA} +${pub}`,
           },
           body: JSON.stringify({
             publisher: pub,
@@ -53,7 +56,7 @@ export async function sponsorResponse(): Promise<Response> {
       : await fetch(
           `${DECISION}?${new URLSearchParams({ publisher: pub, div_ids: "bh-sponsor", ad_types: adType, keywords: KEYWORDS.join("|") })}`,
           {
-            headers: { "user-agent": `bludhaven +${pub}` },
+            headers: { "user-agent": `${UA} +${pub}` },
             signal: AbortSignal.timeout(1500),
           },
         );
@@ -67,7 +70,7 @@ export async function sponsorResponse(): Promise<Response> {
   // The network counts the view when its view URL is fetched; done after answering, never by the browser.
   if (viewUrl)
     waitUntil(
-      fetch(viewUrl, { headers: { "user-agent": `bludhaven +${pub}` } }).then(
+      fetch(viewUrl, { headers: { "user-agent": `${UA} +${pub}` } }).then(
         () => {},
         () => {},
       ),

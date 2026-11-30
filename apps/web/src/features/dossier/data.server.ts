@@ -214,8 +214,13 @@ async function eventsFor(level: "tract" | "nta" | "zip", id: string): Promise<Pl
     const here = seriesAt(cb, i, scale);
     // The median area, so a count reads against a typical place of the same kind.
     const typical = typicalOf(cb, scale, "middle", level === "nta" ? list : undefined);
-    const h = m.headline as { partialYear?: number | null; throughDate?: string | null } | undefined;
+    const h = m.headline as {
+      partialYear?: number | null; throughDate?: string | null;
+      floods?: { cells?: { year: number; count: number; counted: number; tract?: string; nta?: string; zip?: string }[] };
+    } | undefined;
+    const capped = (h?.floods?.cells ?? []).filter((f) => f[level] === id).map(({ year, count, counted }) => ({ year, count, counted }));
     return {
+      ...(capped.length ? { capped } : {}),
       ds, label: label ?? indexEntry(ds)?.name ?? ds, unit: c.measure,
       years: here.map((p) => p.year), values: here.map((p) => p.v), typical,
       partialYear: h?.partialYear ?? null, through: h?.throughDate ?? null,
@@ -278,7 +283,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const nearP = import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null);
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
   const showUtil = utilitiesOn(opts.preview);
-  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames] = await Promise.all([
+  const [pl, geo, rent, owner, around, network, worth, worthLot, openViol, foot, planned, near, status, nearby, deeds, internet, sun, subway, asp, transit, placenames, restroom] = await Promise.all([
     plP,
     manifest("geo"),
     lot.t
@@ -305,6 +310,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
     at ? manifest("transit").catch(() => undefined) : undefined,
     at ? manifest("placenames").catch(() => undefined) : undefined,
+    at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
   ]);
   const tiles = basemapBase(geo?.tiles?.basemap?.url);
   const geoM = at ? geo : undefined;
@@ -332,6 +338,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     // Published file paths only: a destination is placed in the browser, so it never reaches the server.
     trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
+    restroom,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,

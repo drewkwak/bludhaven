@@ -13,7 +13,7 @@ import { space } from "@bludhaven/ui/tokens/space.stylex";
 import { shape } from "@bludhaven/ui/tokens/shape.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { pubJson } from "../../lib/pub";
-import { planTrip, ridesOf, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
+import { planTrip, ridesOf, withHomeWalk, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
 import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { bulletOf } from "../../lib/subway";
 import { isWork, stationNamed } from "../../lib/tripWhere";
@@ -108,7 +108,7 @@ type State =
   | { kind: "none"; q: string }
   | { kind: "done"; spot: Spot; plan: TripPlan };
 
-export function Trip({ from, files }: { from: P; files: TripFiles }) {
+export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: { name: string; min: number } }) {
   const [q, setQ] = useState("");
   const [st, setSt] = useState<State>({ kind: "idle" });
   const [saved, setSaved] = useState<Saved>({ recent: [] });
@@ -139,7 +139,7 @@ export function Trip({ from, files }: { from: P; files: TripFiles }) {
     setSt({ kind: "busy" });
     const tg = await load.current!.graph();
     if (!tg) return setSt({ kind: "none", q: spot.label });
-    setSt({ kind: "done", spot, plan: planTrip(tg, from, spot.at) });
+    setSt({ kind: "done", spot, plan: withHomeWalk(planTrip(tg, from, spot.at), home) });
     remember(spot, asWork);
   };
   const go = async (text: string) => {
