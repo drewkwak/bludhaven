@@ -85,6 +85,29 @@ export interface HomeFacts {
   network?: { n: number; units: number; record?: NetworkRecord | null } | null;
   /** Direct sun on the shortest day, once the 3D worker has it: top and ground floor hours, and hours the sun is up. */
   sun?: { top: number; ground: number; up: number } | null;
+  /** The building's standing with the city (the lotstatus set): one sparse object per lot. */
+  status?: LotStatus | null;
+}
+
+/** One lot's facts from the lotstatus set, as the pipeline writes them; every field may be missing. */
+export interface LotStatus {
+  energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null };
+  landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
+  vacate?: {
+    open?: number;
+    open_units?: number;
+    orders?: [string | null, string | null, string | null, number | null, string | null][];
+    total?: number;
+  };
+  shed?: { since?: string | null; jobs?: number };
+  facade?: { cycle?: number | null; filed?: string | null; status?: string | null; prior?: string | null };
+  boiler?: { boilers?: number; latest?: string | null; defects?: number };
+  aep?: { start?: string | null; status?: string | null; end?: string | null };
+  ucp?: { issued?: string | null; status?: string | null };
+  heat?: { start?: string | null; status?: string | null; end?: string | null };
+  watch?: { deed?: string | null; price?: number | null; cap_rate?: number | null; boro_cap_rate?: number | null };
+  conh?: { added?: string | null };
+  lead?: { class?: string | null; lines?: number };
 }
 
 const MON = [
@@ -131,6 +154,230 @@ const TOPIC = {
   lead: "lead paint",
   mold: "mold",
 } as const;
+
+/** "January 2026" from an ISO day. */
+const monthYear = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+/** Whole years from an ISO day to the month with data. */
+const yearsTo = (d: string, end: number) => {
+  const e = monthOf(end);
+  return (e.year * 12 + e.month - (Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)))) / 12;
+};
+/** NYC Open Data ids for the city records behind the status headlines. */
+const SRC = {
+  vacate: "tb8q-a3ar",
+  shed: "w9ak-ipjd",
+  facade: "xubg-57si",
+  boiler: "52dp-yji6",
+  aep: "hcir-3275",
+  ucp: "xpbf-ithr",
+  heat: "h4mf-f24e",
+  watch: "adax-9mit",
+  conh: "bzxi-2tsw",
+  lead: "jqfp-uff7",
+  energy: "5zyy-y8am",
+  landmark: "gpmc-yuvp",
+} as const;
+const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
+/** A city program still running: no discharge date and no closed wording. */
+const running = (p: { status?: string | null; end?: string | null } | undefined) =>
+  !!p && !p.end && !/discharg|closed|rescind|complete|inactive|removed/i.test(p.status ?? "");
+
+/** Headlines from the building's standing with the city: orders, programs, the facade, the pipes. */
+export function statusCandidates(st: LotStatus, end: number): Headline[] {
+  const out: Headline[] = [];
+  const v = st.vacate;
+  const open = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
+  if (v?.open && open.length) {
+    const [day, type, reason] = open[0]!;
+    const why = reason ? ` after ${reason.toLowerCase()}` : "";
+    out.push({
+      key: "vacate",
+      tone: "worse",
+      tag: "right now",
+      title:
+        v.open === 1
+          ? `An order to vacate${why} is still in force here, from ${monthYear(day!)}.`
+          : `${count(v.open)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
+      body: `The city ordered ${v.open_units ? plural(v.open_units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
+      href: src("vacate"),
+      go: "See HPD's vacate orders",
+      score: 90 + Math.min(v.open, 5),
+    });
+  }
+  if (running(st.aep) && st.aep!.start) {
+    out.push({
+      key: "aep",
+      tone: "worse",
+      tag: "worst buildings",
+      title: `The city put this building in its program for the worst-kept buildings in ${monthYear(st.aep!.start)}.`,
+      body: "HPD's Alternative Enforcement Program picks buildings with the most serious violations; the city can make repairs itself and bill the owner.",
+      href: src("aep"),
+      go: "See the program list",
+      score: 91,
+    });
+  }
+  const fs = st.facade?.status ?? "";
+  if (/unsafe/i.test(fs)) {
+    out.push({
+      key: "facade",
+      tone: "worse",
+      tag: "facade",
+      title: `The facade was filed as unsafe${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}.`,
+      body: "An engineer's inspection found a condition that could hurt someone on the street. The owner must put up a shed and fix it.",
+      href: src("facade"),
+      go: "See the facade filings",
+      score: 86,
+    });
+  }
+  const ld = st.lead?.class;
+  if (ld === "lead" || ld === "galvanized") {
+    out.push({
+      key: "lead",
+      tone: "worse",
+      tag: "water",
+      title:
+        ld === "lead"
+          ? "The water pipe from the street into this building is lead."
+          : "The water pipe into this building is galvanized steel, which can carry lead.",
+      body: "From the city's map of service lines. Run the tap cold for a minute before drinking, and ask 311 for a free lead test kit.",
+      href: src("lead"),
+      go: "See the service line map",
+      score: ld === "lead" ? 80 : 62,
+    });
+  }
+  if (running(st.heat) && st.heat!.start) {
+    out.push({
+      key: "heat-sensor",
+      tone: "worse",
+      tag: "winter heat",
+      title: `The owner had to put heat sensors in apartments here in ${monthYear(st.heat!.start)}.`,
+      body: "HPD orders sensors after repeated no-heat complaints, and they're still required.",
+      href: src("heat"),
+      go: "See the program list",
+      score: 78,
+    });
+  }
+  if (running(st.ucp) && st.ucp!.issued) {
+    out.push({
+      key: "ucp",
+      tone: "worse",
+      tag: "leaks and mold",
+      title: `The city ordered the owner to fix the cause of leaks or mold here in ${monthYear(st.ucp!.issued)}.`,
+      body: "HPD's Underlying Conditions Program is for buildings where patching kept failing; the order is still open.",
+      href: src("ucp"),
+      go: "See the program list",
+      score: 76,
+    });
+  }
+  if (st.watch?.deed) {
+    const w = st.watch;
+    out.push({
+      key: "watch",
+      tone: "typical",
+      tag: "new owner",
+      title: `The city put this building on its Speculation Watch List after a sale in ${monthYear(w.deed!)}.`,
+      body:
+        w.cap_rate != null && w.boro_cap_rate != null
+          ? `The price implied a ${w.cap_rate}% return against ${w.boro_cap_rate}% for the borough: a buyer paying that much expects rents to rise.`
+          : "The price suggested the buyer expects rents to rise. The list flags buildings where tenants may be pushed out.",
+      href: src("watch"),
+      go: "See the watch list",
+      score: 72,
+    });
+  }
+  if (st.conh?.added) {
+    out.push({
+      key: "conh",
+      tone: "typical",
+      tag: "landlord",
+      title: "Before major work here, the owner has to prove it didn't harass tenants.",
+      body: `HPD listed the building for its Certification of No Harassment program in ${monthYear(st.conh.added)}.`,
+      href: src("conh"),
+      go: "See the program list",
+      score: 58,
+    });
+  }
+  if ((st.boiler?.defects ?? 0) > 0) {
+    const b = st.boiler!;
+    out.push({
+      key: "boiler",
+      tone: "worse",
+      tag: "winter heat",
+      title:
+        (b.boilers ?? 1) > 1
+          ? `${count(b.defects!)} of ${count(b.boilers!)} boilers had defects at their last inspection.`
+          : "The boiler had defects at its last inspection.",
+      body: `Boilers are inspected every year${b.latest ? `; the newest report is from ${monthYear(b.latest)}` : ""}.`,
+      href: src("boiler"),
+      go: "See the boiler inspections",
+      score: 54,
+    });
+  }
+  const since = st.shed?.since;
+  if (since && yearsTo(since, end) >= 1) {
+    const y = Math.floor(yearsTo(since, end));
+    out.push({
+      key: "shed",
+      tone: "typical",
+      tag: "sidewalk shed",
+      title: `A sidewalk shed permit has been on file here since ${monthYear(since)}.`,
+      body: `${y >= 2 ? `About ${y} years. ` : ""}Sheds go up for facade work and often stay for years, because renting one costs less than doing the repair.`,
+      href: src("shed"),
+      go: "See the shed permits",
+      score: 44 + Math.min(y, 8),
+    });
+  }
+  if (/swarmp/i.test(fs) && !/swarmp/i.test(st.facade?.prior ?? "x")) {
+    out.push({
+      key: "facade-repair",
+      tone: "typical",
+      tag: "facade",
+      title: "The facade passed its last inspection, but needs repairs.",
+      body: `Filed as safe with a repair program${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}; the owner must fix it before the next inspection.`,
+      href: src("facade"),
+      go: "See the facade filings",
+      score: 40,
+    });
+  }
+  const lm = st.landmark;
+  if (lm?.landmark) {
+    out.push({
+      key: "landmark",
+      tone: "typical",
+      tag: "history",
+      title: `This is an official city landmark: ${lm.landmark}.`,
+      body: `${[lm.style, lm.built ? `built ${lm.built.replace(/\s*-\s*/, "–")}` : null].filter(Boolean).join(", ")}${lm.style || lm.built ? ". " : ""}The owner needs the Landmarks Commission's OK to change the outside.`,
+      href: src("landmark"),
+      go: "See the landmark record",
+      score: 46,
+    });
+  } else if (lm?.district && !/individual landmark/i.test(lm.district)) {
+    out.push({
+      key: "landmark",
+      tone: "typical",
+      tag: "history",
+      title: `This building is in the ${lm.district.replace(/\s+historic district$/i, "")} Historic District.`,
+      body: `${lm.style ? `${lm.style}${lm.built ? `, built ${lm.built.replace(/\s*-\s*/, "–")}` : ""}. ` : ""}The street's look is protected: changes to the outside need the Landmarks Commission's OK.`,
+      href: src("landmark"),
+      go: "See the landmark record",
+      score: 42,
+    });
+  }
+  const g = st.energy?.grade;
+  if ((g === "D" || g === "A") && st.energy?.score != null) {
+    out.push({
+      key: "energy",
+      tone: g === "A" ? "better" : "typical",
+      tag: "energy",
+      title: `The building's energy grade is ${g === "A" ? "an A" : "a D"}.`,
+      body: `An ENERGY STAR score of ${st.energy.score} out of 100 in ${st.energy.year ?? "its latest report"}. The letter has to be posted by the entrance.${g === "D" ? " Drafty, inefficient buildings cost more to heat and cool." : ""}`,
+      href: src("energy"),
+      go: "See the energy reports",
+      score: g === "A" ? 30 : 36,
+    });
+  }
+  return out;
+}
 
 /** Every candidate this home has, unsorted. */
 export function candidates(f: HomeFacts): Headline[] {
@@ -394,6 +641,7 @@ export function candidates(f: HomeFacts): Headline[] {
       score: 44,
     });
   }
+  if (f.status) out.push(...statusCandidates(f.status, end));
   return out;
 }
 
@@ -428,6 +676,7 @@ export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basic
       : null,
     station: near?.station ?? null,
     network: v.network ? { n: v.network.n, units: v.network.units, record: v.network.record ?? null } : null,
+    status: v.status ?? null,
   })
     .sort((a, b) => b.score - a.score)
     .slice(0, 12);

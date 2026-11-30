@@ -21,7 +21,7 @@ import { decodeRing, footXY } from "@bludhaven/schema/footprints";
 import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/planned";
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
-import { homeOf } from "./headlines";
+import { homeOf, type LotStatus } from "./headlines";
 
 const LIVE_MS = 60_000;
 // A place page reads about 25 files (a dataset manifest, ids and a cube for each of a dozen
@@ -267,9 +267,10 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
   ]);
   const at: [number, number] | null = lot.lon != null && lot.lat != null ? [lot.lon, lot.lat] : null;
   // lotfacts for the home report; imported here, not at the top, since compare's loader imports this file.
-  const [planned, near] = await Promise.all([
+  const [planned, near, status] = await Promise.all([
     at && foot ? plannedNear(bbl, at[0], at[1]).catch(() => null) : Promise.resolve(null),
     import("../compare/data.server").then((m) => m.lotNear(bbl, at)).catch(() => null),
+    lotStatus(bbl).catch(() => null),
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -290,10 +291,20 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     footprints: lot.lon != null && lot.lat != null ? (foot?.files?.cells ?? null) : null,
     planned,
     near,
+    status,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
   return { ...view, home: homeOf(view) };
+}
+
+/** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */
+async function lotStatus(bbl: string): Promise<LotStatus | null> {
+  const dir = (await manifest("lotstatus").catch(() => undefined))?.files?.lots;
+  if (!dir) return null;
+  const path = `${dir}${bbl.slice(0, 6)}.json`;
+  const f = await immutable(path, () => json<{ lots?: Record<string, LotStatus> }>(path));
+  return f?.lots?.[bbl] ?? null;
 }
 
 /** How far the planned set looks around a lot, metres, and how many it sends. */

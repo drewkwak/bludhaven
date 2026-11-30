@@ -114,6 +114,66 @@ describe("home headlines", () => {
     expect(keys(base())).toContain("quiet");
   });
 
+  test("the city's standing: an open vacate order leads, with its month", () => {
+    const h = homeHeadlines(
+      base({
+        status: {
+          vacate: {
+            open: 1,
+            open_units: 1,
+            orders: [
+              ["2026-01-02", "Partial", "Fire Damage", 1, null],
+              ["2019-11-21", "Partial", "Fire Damage", 1, "2019-12-19"],
+            ],
+            total: 2,
+          },
+          lead: { class: "galvanized", lines: 1 },
+          shed: { since: "2019-08-13", jobs: 6 },
+          landmark: {
+            landmark: "Empire State Building",
+            district: "Individual Landmark",
+            built: "1929 - 1931",
+            style: "Art Deco",
+          },
+        },
+      }),
+    );
+    expect(h[0]!.key).toBe("vacate");
+    expect(h[0]!.title).toBe("An order to vacate after fire damage is still in force here, from January 2026.");
+    const k = h.map((x) => x.key);
+    expect(k).toContain("lead");
+    expect(k).toContain("shed");
+    const lm = candidates(
+      base({
+        status: {
+          landmark: {
+            landmark: "Empire State Building",
+            district: "Individual Landmark",
+            built: "1929 - 1931",
+            style: "Art Deco",
+          },
+        },
+      }),
+    ).find((x) => x.key === "landmark")!;
+    expect(lm.body).toStartWith("Art Deco, built 1929–1931.");
+  });
+
+  test("finished programs, a district that is really a landmark, and unknown pipes say nothing", () => {
+    const k = keys(
+      base({
+        status: {
+          aep: { start: "2019-01-01", status: "Discharged", end: "2021-03-01" },
+          heat: { start: "2022-01-01", status: "Active", end: "2023-01-01" },
+          landmark: { district: "Individual Landmark" },
+          lead: { class: "unknown" },
+          shed: { since: "2026-09-01", jobs: 1 },
+        },
+      }),
+    );
+    for (const x of ["aep", "heat-sensor", "landmark", "lead", "shed"]) expect(k).not.toContain(x);
+    expect(keys(base({ status: { aep: { start: "2024-02-01", status: "Active" } } }))).toContain("aep");
+  });
+
   test("walk minutes", () => {
     expect(walkMin(190)).toBe(3);
     expect(walkMin(10)).toBe(1);

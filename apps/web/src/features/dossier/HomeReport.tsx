@@ -60,7 +60,11 @@ export function HomeReport({ items, basics }: { items: Headline[]; basics: Basic
                   <span {...stylex.props(s.tag, TAG[h.tone])}>{h.tag}</span>
                   <h3 {...stylex.props(s.title)}>{h.title}</h3>
                   <p {...stylex.props(s.p)}>{h.body}</p>
-                  <a href={h.href} {...stylex.props(s.go)}>
+                  <a
+                    href={h.href}
+                    {...(h.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                    {...stylex.props(s.go)}
+                  >
                     {h.go} →
                   </a>
                 </div>
