@@ -12,6 +12,7 @@ import type { MapStation } from "../../lib/subwayMap";
 import { RouteBullet } from "./RouteBullet";
 import { NextTrains } from "./SubwayPanel";
 import { MapCard } from "../shell/MapCard";
+import { Docked } from "../shell/KeyDock";
 
 export function SubwayMap({
   stations,
@@ -32,12 +33,13 @@ export function SubwayMap({
 }) {
   return (
     <>
-      <aside aria-label="Subway map" {...stylex.props(k.key, !!open && k.keyBehind)}>
+      <Docked>
+      <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
         <div {...stylex.props(k.head)}>
           <span {...stylex.props(k.title)}>Subway</span>
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
         </div>
-        <p {...stylex.props(k.note)}>
+        <p {...stylex.props(k.note, !failed && k.wideNote)}>
           {failed
             ? "The subway map didn't load. Try again in a minute."
             : stations == null
@@ -45,6 +47,7 @@ export function SubwayMap({
               : "Tap a station for its next trains. Lines follow the MTA's published routes."}
         </p>
       </aside>
+      </Docked>
       {open ? (
         <MapCard label={`Next trains at ${open.n}`} onClose={onClose} head={
           <span {...stylex.props(k.lines)} onMouseLeave={() => onLine(null)}>
@@ -74,8 +77,12 @@ const k = stylex.create({
   lines: { display: "flex", flexWrap: "wrap", gap: space.s0 },
   n: { marginInlineStart: "auto", color: color.fg3, fontVariantNumeric: "tabular-nums", fontSize: t.xs },
   note: { margin: 0, marginTop: space.s1, fontSize: t.xs, color: color.fg3, lineHeight: t.lh },
+  // On a phone the key is one line, so several overlays' keys fit the short map; a failure still shows.
+  wideNote: { display: { default: "block", [media.phone]: "none" } },
   /** A phone's map is short: the key steps aside while a station card is open. */
   keyBehind: { display: { default: null, [media.phone]: "none" } },
+  // In the map's key dock (features/shell/KeyDock), which places it.
+  docked: { position: "static", left: "auto", right: "auto", bottom: "auto", maxWidth: "100%", flexShrink: 0, pointerEvents: "auto" },
   key: {
     position: "absolute",
     zIndex: 4,

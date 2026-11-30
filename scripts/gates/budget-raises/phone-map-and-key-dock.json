@@ -1,0 +1,38 @@
+{
+  "reason": "Phone map (#446): the short key, the lower answer sheet, the shared bottom-sheet card and the overlays' key dock add a few atomic classes to the shared stylesheet every route loads; it went 0.04 KB over 18 KB. The home route also carries the overlay switching.",
+  "routes": {
+    "/": {
+      "js": 1,
+      "css": 1,
+      "total": 2
+    },
+    "/t/$geoid": {
+      "css": 1,
+      "total": 1
+    },
+    "/b/$bbl": {
+      "css": 1,
+      "total": 1
+    },
+    "/places": {
+      "css": 1,
+      "total": 1
+    },
+    "/catalog": {
+      "css": 1,
+      "total": 1
+    },
+    "/changelog": {
+      "css": 1,
+      "total": 1
+    },
+    "/o/$id": {
+      "css": 1,
+      "total": 1
+    },
+    "/compare": {
+      "css": 1,
+      "total": 1
+    }
+  }
+}
