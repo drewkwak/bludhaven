@@ -18,7 +18,6 @@ import { useAsync, type Places } from "../../lib/data";
 import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
-import { nameParts } from "../../lib/placeNames";
 import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
 
 /** The tallest column, in CSS pixels before the tilt. */
@@ -29,7 +28,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
 const valueOf = (d: SkylineData, n: number) => (d.lens.money ? money(n) : fmt(n));
 /** A neighborhood's first name of the ones the city joins with hyphens, so the list reads whole: "Financial District". */
-const shortName = (n: string) => nameParts(n)[0] ?? n;
+const shortName = (n: string) => n.split(/-(?=[A-Z])/)[0]!.replace(/\s*\(.*\)$/, "");
 
 /** A small, fixed scatter for a ZIP's dots: the same every render, denser where there are more. */
 function scatter(zip: string, n: number): [number, number][] {
