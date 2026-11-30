@@ -2,7 +2,7 @@
 // its side panel and the search box. Kept in the link's hash (#hk=food,wifi) so a shared link shows
 // the same kinds; no hk means every kind.
 import { useSyncExternalStore } from "react";
-import { hashWithKinds, kindsFromHash } from "../../lib/help";
+import { hashWithKinds, kindsFromHash } from "../../lib/helpKinds";
 
 let kinds: Set<number> | null = null;
 const subs = new Set<() => void>();
