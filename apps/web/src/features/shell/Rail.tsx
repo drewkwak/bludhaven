@@ -156,7 +156,8 @@ const s = stylex.create({
     backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` }, outlineOffset: "-2px",
   },
-  box: { width: "12px", height: "12px", border: `1px solid ${color.rule2}`, marginTop: "3px", display: "grid", placeItems: "center" },
+  // An empty box when off, so the row reads as a switch. Longhands: the shorthand never reached the page.
+  box: { width: "12px", height: "12px", borderWidth: "1px", borderStyle: "solid", borderColor: color.fg3, marginTop: "3px", display: "grid", placeItems: "center" },
   boxOn: { borderColor: color.fg2 },
   tick: { width: "6px", height: "6px", backgroundColor: color.fg },
   n: { color: color.fg2 },

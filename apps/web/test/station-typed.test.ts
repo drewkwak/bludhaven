@@ -1,6 +1,6 @@
 // A subway station typed by its name opens that station (search, Nov 30).
 import { expect, test } from "bun:test";
-import { oneStop, stationsTyped, stationWords } from "../src/lib/stationTyped";
+import { namesNeighborhood, oneStop, stationsTyped, stationWords } from "../src/lib/stationTyped";
 import type { StationRow } from "../src/lib/subwayMap";
 
 const R = (id: string, n: string, r: string, x: number, y: number): StationRow => [id, n, r, x, y, [], [], ""];
@@ -53,4 +53,12 @@ test("a question, or too little, is no station", () => {
   expect(ids("is Times Square safe?")).toEqual([]);
   expect(ids("Av")).toEqual([]);
   expect(ids("St")).toEqual([]);
+});
+
+test("a neighborhood an NTA name joins with a hyphen is the neighborhood, not its station", () => {
+  const ntas = ["Flushing-Willets Point", "St. George-New Brighton", "Jamaica"];
+  expect(namesNeighborhood("Flushing", ntas)).toBe(true);
+  expect(namesNeighborhood("st george", ntas)).toBe(true);
+  expect(namesNeighborhood("Saint George", ntas)).toBe(true);
+  expect(namesNeighborhood("Flushing Main St", ntas)).toBe(false);
 });

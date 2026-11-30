@@ -16,6 +16,7 @@ import { groundResponse } from "./features/owners/ground.server";
 import { blockFile } from "./features/dossier/data.server";
 import { vitalsResponse } from "./features/perf/field.server";
 import { withTiming } from "./lib/timing.server";
+import { immutablePub, setPubOrigin } from "./lib/pub.server";
 import { eventsResponse } from "./features/analytics/log.server";
 import { opsGate } from "./features/analytics/access.server";
 import { reportHtml, type Report } from "./features/analytics/report";
@@ -55,7 +56,7 @@ async function servePub(req: Request, path: string): Promise<Response | undefine
   if (tile) return tile;
   const obj = await b.get(`pub/${path}`);
   if (!obj) return new Response("not found", { status: 404 });
-  const hashed = /\.[0-9a-f]{8}\.[a-z]+$/.test(path) || path.startsWith("manifests/") || path.startsWith("profiles/") || path.startsWith("buildings/") || path.startsWith("owners/");
+  const hashed = immutablePub(path);
   return new Response(obj.body, {
     headers: {
       "content-type": pubType(path, obj.httpMetadata?.contentType),
@@ -91,6 +92,7 @@ async function opsResponse(req: Request, md: boolean): Promise<Response> {
 export default createServerEntry({
   async fetch(req) {
     const url = new URL(req.url);
+    setPubOrigin(url.origin);
     const moved = toSiteOrigin(url, (env as { SITE_ORIGIN?: string }).SITE_ORIGIN);
     if (moved) return Response.redirect(moved, 301);
     const nonce = makeNonce();

@@ -64,9 +64,11 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   const dollars = r.basis === "nominal" ? "nominal dollars" : `${rent.base_year} dollars${r.basis === "real-rent" ? " (rent CPI)" : ""}`;
   let sub = amount
     ? `$ a month, ${dollars}, ${per(r.year)}`
-    : `${per(r.from)} to ${per(r.year)}. Violet fell, amber rose${dim ? "" : ", dotted is within the margin of error"}`;
+    : `${per(r.from)} to ${per(r.year)}${dim ? "" : ". Violet fell, amber rose, dotted is within the margin of error"}`;
+  // Under any other layer the ramp is gray, so the key says so instead of naming colors it no longer shows.
   const ov = search.layers.find((l) => LAYER_INFO[l]?.overlay);
   if (ov) sub += ". Shown in gray under the rings";
+  else if (dim) sub += ". Shown in gray under the layer on top";
   if (search.relief) sub += ". Height, same value";
   if (fade) sub += ". Faded where the survey's margin is wide";
 
