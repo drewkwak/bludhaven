@@ -188,7 +188,7 @@ function DidYouMean({ typed, question, ask, exact }: { typed: string; question: 
   if (!hits.length) return null;
   return (
     <div role="group" aria-label={exact ? "Which one" : "Did you mean"} {...stylex.props(s.mean)}>
-      <span {...stylex.props(s.label)}>{exact ? "Which one" : "Did you mean"}</span>
+      <span {...stylex.props(s.meanLabel)}>{exact ? "Which one" : "Did you mean"}</span>
       {hits.map((h) => (
         <button key={h} type="button" onClick={() => ask(question.includes(typed) ? swapAddress(question, typed, h) : withAddress(question, h))} {...stylex.props(a.chip)}>
           {h}
@@ -258,6 +258,7 @@ function Ask({
 const s = stylex.create({
   mean: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.s2, marginTop: space.s1 },
   form: { display: "flex", alignItems: "flex-end", gap: space.s2, marginTop: space.s1 },
+  meanLabel: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap" },
   label: {
     display: "flex",
     flexDirection: "column",
