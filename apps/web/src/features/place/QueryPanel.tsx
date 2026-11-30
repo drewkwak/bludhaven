@@ -3,7 +3,7 @@
 import { lazy, Suspense } from "react";
 import type { MeasureRef, Query } from "@bludhaven/schema";
 import type { Need } from "../../lib/askLocal";
-import { placeVerdictOf } from "../../lib/placeVerdict";
+import { boroughNtas, placeVerdictOf } from "../../lib/placeVerdict";
 import type { Boot } from "../../lib/boot";
 import type { Places } from "../../lib/data";
 import { BORO_OF_FIPS } from "../../lib/monthly";
@@ -78,7 +78,11 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (ytdM && one) el = <YearToDate key={`${ytdM.dataset}.${ytdM.cat}.${one.id}`} dataset={ytdM.dataset} cat={ytdM.cat} boro={one.kind === "borough" ? BORO_OF_FIPS[one.id] : undefined} where={one.kind === "borough" ? places?.borough[one.id]?.[0] ?? "The borough" : "New York City"} boot={boot} nav={nav} ask={ask} />;
   else if (since) el = <ChangeSince key={since} id={since} from={query.time.kind === "span" ? query.time.from : undefined} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (pv?.topic === "rent") el = <RentVerdict key={pv.ids.join()} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
-  else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (pv?.borough) {
+    const ids = places ? boroughNtas(pv.borough, places.nta) : [];
+    const name = ids.length ? places!.nta[ids[0]!]?.[1] : undefined;
+    el = ids.length ? <PlaceVerdict key={`${pv.topic}:${pv.borough}`} topic={pv.topic} ids={ids} name={name === "Bronx" ? "The Bronx" : name} boot={boot} places={places} nav={nav} ask={ask} /> : null;
+  } else if (pv) el = <PlaceVerdict key={`${pv.topic}:${pv.ids.join()}`} topic={pv.topic} ids={pv.ids} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (cmp) el = <CompareMost key={cmp.join()} ids={cmp} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && ds?.dataset === "noise311" && ds.cat === "night" && one && (one.kind === "lot" || one.kind === "tract" || one.kind === "nta")) el = <NightNoise key={query.entities.map((e) => e.id).join()} at={{ kind: one.kind, ids: query.entities.filter((e) => e.kind === one.kind).map((e) => e.id) }} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "trend" && query.time.kind === "series" && ds && one && (one.kind === "tract" || one.kind === "nta" || one.kind === "zip") && query.entities.every((e) => e.kind === one.kind)) el = <PlaceTrend key={`${ds.dataset}.${ds.cat}:${query.entities.map((e) => e.id).join()}`} level={one.kind} ids={query.entities.map((e) => e.id)} dataset={ds.dataset} cat={ds.cat} boot={boot} places={places} nav={nav} ask={ask} />;

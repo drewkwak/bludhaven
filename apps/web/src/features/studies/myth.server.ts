@@ -65,7 +65,7 @@ export const MYTH_STUDIES: MythStudy[] = [
         claim: "The tap water is toxic.",
         verdict: "myth",
         answer:
-          "Greenpoint drinks the same upstate reservoir water as the rest of the city. The polluted groundwater under parts of the neighborhood isn't anyone's drinking water. 311 calls about drinking water in Greenpoint run at 0.14 a year per 1,000 homes, close to the city's typical 0.08 and 34th of 197 neighborhoods. In an old building, the pipes inside are the thing to check, as anywhere.",
+          "Greenpoint drinks the same upstate reservoir water as the rest of the city. The polluted groundwater under parts of the neighborhood isn't anyone's drinking water. 311 calls about drinking water in Greenpoint run at 0.14 a year per 1,000 homes, nearly twice the city's typical 0.08 and 34th of 197 neighborhoods, but that is 11 calls in three years. In an old building, the pipes inside are the thing to check, as anywhere.",
         evidence: "311 Drinking Water requests, 2023 to 2025, per home.",
       },
       {
@@ -161,7 +161,7 @@ export const MYTH_STUDIES: MythStudy[] = [
           unit: "",
           rank: 34,
           of: 197,
-          note: "Near the middle of the pack",
+          note: "In the top fifth, but only 11 calls in three years",
         },
         {
           label: "311 indoor air complaints",
