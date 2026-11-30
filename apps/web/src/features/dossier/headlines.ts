@@ -174,7 +174,6 @@ const SRC = {
   watch: "adax-9mit",
   conh: "bzxi-2tsw",
   lead: "jqfp-uff7",
-  energy: "5zyy-y8am",
   landmark: "gpmc-yuvp",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
@@ -182,26 +181,30 @@ const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`
 const running = (p: { status?: string | null; end?: string | null } | undefined) =>
   !!p && !p.end && !/discharg|closed|rescind|complete|inactive|removed/i.test(p.status ?? "");
 
-/** Headlines from the building's standing with the city: orders, programs, the facade, the pipes. */
-export function statusCandidates(st: LotStatus, end: number): Headline[] {
+/** Headlines from the building's standing with the city, only where a renter would care: orders, programs, an unsafe facade, lead pipes, a years-old shed, a landmark. Routine inspections and energy grades stay out. */
+export function statusCandidates(st: LotStatus, end: number, homes = 0): Headline[] {
   const out: Headline[] = [];
   const v = st.vacate;
   const open = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
   if (v?.open && open.length) {
     const [day, type, reason] = open[0]!;
     const why = reason ? ` after ${reason.toLowerCase()}` : "";
+    const units = v.open_units ?? 0;
+    // In a big complex a few vacated apartments are someone else's problem; in a small building it's the building.
+    const few = homes >= 20 && units > 0 && units <= homes * 0.05;
     out.push({
       key: "vacate",
       tone: "worse",
-      tag: "right now",
-      title:
-        v.open === 1
+      tag: few ? "vacate orders" : "right now",
+      title: few
+        ? `${units === 1 ? "An apartment here is" : `${count(units)} apartments here are`} under an order to vacate, the latest${why} in ${monthYear(day!)}.`
+        : v.open === 1
           ? `An order to vacate${why} is still in force here, from ${monthYear(day!)}.`
           : `${count(v.open)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
-      body: `The city ordered ${v.open_units ? plural(v.open_units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
+      body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
       href: src("vacate"),
       go: "See HPD's vacate orders",
-      score: 90 + Math.min(v.open, 5),
+      score: few ? 66 : 90 + Math.min(v.open, 5),
     });
   }
   if (running(st.aep) && st.aep!.start) {
@@ -327,18 +330,6 @@ export function statusCandidates(st: LotStatus, end: number): Headline[] {
       score: 44 + Math.min(y, 8),
     });
   }
-  if (/swarmp/i.test(fs) && !/swarmp/i.test(st.facade?.prior ?? "x")) {
-    out.push({
-      key: "facade-repair",
-      tone: "typical",
-      tag: "facade",
-      title: "The facade passed its last inspection, but needs repairs.",
-      body: `Filed as safe with a repair program${st.facade!.filed ? ` in ${monthYear(st.facade!.filed)}` : ""}; the owner must fix it before the next inspection.`,
-      href: src("facade"),
-      go: "See the facade filings",
-      score: 40,
-    });
-  }
   const lm = st.landmark;
   if (lm?.landmark) {
     out.push({
@@ -361,19 +352,6 @@ export function statusCandidates(st: LotStatus, end: number): Headline[] {
       href: src("landmark"),
       go: "See the landmark record",
       score: 42,
-    });
-  }
-  const g = st.energy?.grade;
-  if ((g === "D" || g === "A") && st.energy?.score != null) {
-    out.push({
-      key: "energy",
-      tone: g === "A" ? "better" : "typical",
-      tag: "energy",
-      title: `The building's energy grade is ${g === "A" ? "an A" : "a D"}.`,
-      body: `An ENERGY STAR score of ${st.energy.score} out of 100 in ${st.energy.year ?? "its latest report"}. The letter has to be posted by the entrance.${g === "D" ? " Drafty, inefficient buildings cost more to heat and cool." : ""}`,
-      href: src("energy"),
-      go: "See the energy reports",
-      score: g === "A" ? 30 : 36,
     });
   }
   return out;
@@ -641,7 +619,7 @@ export function candidates(f: HomeFacts): Headline[] {
       score: 44,
     });
   }
-  if (f.status) out.push(...statusCandidates(f.status, end));
+  if (f.status) out.push(...statusCandidates(f.status, end, homes));
   return out;
 }
 
