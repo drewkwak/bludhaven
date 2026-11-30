@@ -540,10 +540,11 @@ export const Stage = forwardRef<StageApi, {
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
       {quiet ? null : (
         // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
-        // On the map's corner, not in the strip, which is full at laptop widths.
+        // On the map's corner, not in the strip, which is full at laptop widths. Cameras alone, so the
+        // panel and chips are about them, not the rent under them; off goes back to rent.
         <button type="button" aria-pressed={liveLayer}
-          onClick={() => nav({ layers: liveLayer ? search.layers.filter((l) => l !== "trafficcams") : [...search.layers.slice(0, 5), "trafficcams"] }, { push: true })}
-          {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
+          onClick={() => nav(liveLayer ? { layers: ["rent", "boro"] } : { layers: ["trafficcams", "boro"], cat: undefined, steps: [], year: undefined, from: undefined, rank: undefined }, { push: true })}
+          {...stylex.props(s.modeBtn, s.liveBtn, !!cap && s.liveBtnUnder, liveLayer && s.modeOn)}>
           ◎ Live cameras
         </button>
       )}
@@ -696,6 +697,8 @@ const s = stylex.create({
   },
   liveBtn: { position: "absolute", zIndex: 3, top: "12px", left: "12px", minHeight: { default: "28px", [media.phone]: layout.touch },
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
+  // Below the caption bar (30px) when there is one.
+  liveBtnUnder: { top: "42px" },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
