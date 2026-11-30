@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion } from "../src/lib/parse";
-import { stackOnto } from "../src/lib/stack";
+import { stackListed, stackOnto } from "../src/lib/stack";
 import { relateQuery } from "../src/lib/measures";
 import type { Places } from "../src/lib/data";
 import type { ViewSearch } from "@bludhaven/schema";
@@ -65,5 +65,25 @@ describe("a new search stacks on the one on the map", () => {
       focus: "nta:QN0101",
     };
     expect(stackOnto(now, p("crime"), ntaOf)).toEqual({ full: true });
+  });
+});
+
+describe("several measures in one question", () => {
+  test("rats, noise complaints and heat complaints in Astoria stack at once", () => {
+    const q = "rats, noise complaints and heat complaints in Astoria";
+    const out = stackListed(base, q, p(q), p, ntaOf);
+    expect(out && "refs" in out ? { ds: out.refs.map((r) => r.dataset), focus: out.focus } : out).toEqual({
+      ds: ["rodents", "311x", "311x"],
+      focus: "nta:QN0101",
+    });
+  });
+  test("one measure, no place, or a borough is not a list", () => {
+    expect(stackListed(base, "rats in Astoria", p("rats in Astoria"), p, ntaOf)).toBeUndefined();
+    expect(stackListed(base, "rats and noise", p("rats and noise"), p, ntaOf)).toBeUndefined();
+    const now: Now = { ...base, focus: "nta:MN0603" };
+    expect(stackListed(now, "rats and noise", p("rats and noise"), p, ntaOf)).toEqual({
+      refs: [{ dataset: "rodents" }, { dataset: "311x", cat: "noise" }],
+      focus: "nta:MN0603",
+    });
   });
 });

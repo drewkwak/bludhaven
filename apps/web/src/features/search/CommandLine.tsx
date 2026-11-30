@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { stackOnto } from "../../lib/stack";
+import { stackListed, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
@@ -223,6 +223,16 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
       // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
       if (biz && !p.understood) return setNote(biz.which);
+    }
+    // "rats, noise complaints and heat complaints in Bed-Stuy": every measure named goes on the map at once.
+    const listed = stackListed(search, text, p, (piece) => parseQuestion(piece, places), (t) => places?.tract[t]?.[1]);
+    if (listed && "full" in listed) return setNote(`Four searches is the most at once. Ask for up to four, or add them one at a time.`);
+    if (listed) {
+      trackQuestion("parse", text);
+      setNote(null);
+      setQ("");
+      input.current?.blur();
+      return nav({ query: relateQuery(listed.refs), focus: listed.focus, sel: [], q: text, rank: undefined }, { push: true });
     }
     // Shapes the map can't show (a year to date, a trend in one place, named restaurants…) go to Ask (lib/questions).
     if ((await import("../../lib/questions")).asksFirst(text, p, boot.root.datasets)) { setNote(null); return onAsk(text.trim()); }

@@ -54,3 +54,33 @@ export function stackOnto(now: Now, p: Parsed, ntaOf: (tract: string) => string 
   if (have.length >= MAX_MEASURES) return { full: true };
   return { refs: [...have, next], focus };
 }
+
+/** The one overlay measure a parsed piece of a question names, whatever place it also names. */
+function measureIn(p: Parsed): MeasureRef | undefined {
+  if (p.compare || p.set) return undefined;
+  const ds = (p.patch.layers ?? []).filter((l: LayerId) => l !== "boro" && l !== "rent" && LAYER_INFO[l]?.overlay);
+  if (ds.length !== 1) return undefined;
+  return p.patch.cat ? { dataset: ds[0]!, cat: p.patch.cat } : { dataset: ds[0]! };
+}
+
+/**
+ * Several measures named in one question ("rats, noise complaints and heat complaints in Bed-Stuy"):
+ * each piece between commas and "and" is read on its own, and two or more measures stack at once.
+ * The place is the one the question names, or the one on the map. Undefined: not a list of measures.
+ */
+export function stackListed(
+  now: Now, text: string, p: Parsed, parse: (piece: string) => Parsed, ntaOf: (tract: string) => string | undefined,
+): Stacked | undefined {
+  const pieces = text.split(/\s*(?:,|;|&|\+|\band\b|\bplus\b)\s*/i).filter((x) => x.trim());
+  if (pieces.length < 2 || p.compare) return undefined;
+  const refs: MeasureRef[] = [];
+  for (const piece of pieces) {
+    const r = measureIn(parse(piece));
+    if (r && !refs.some((x) => refKey(x) === refKey(r))) refs.push(r);
+  }
+  if (refs.length < 2) return undefined;
+  const focus = p.place ? (p.place.kind === "nta" ? `nta:${p.place.id}` : undefined) : stackPlace(now, ntaOf);
+  if (!focus) return undefined;
+  if (refs.length > MAX_MEASURES) return { full: true };
+  return { refs, focus };
+}

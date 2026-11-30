@@ -1,0 +1,4 @@
+{
+  "reason": "Several measures in one question ('rats, noise complaints and heat complaints in Bed-Stuy') stack on the map at once instead of dropping all but the first (QA re-test 35). The search box is in the shared shell chunk, so /changelog carries it too.",
+  "routes": { "/changelog": { "js": 1 } }
+}
