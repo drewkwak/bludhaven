@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { studyOf } from "../src/features/studies/data.server";
+import { STUDY_LINKS, studiesFor } from "../src/features/studies/places";
 import type { FloodStudy } from "../src/features/studies/flood.server";
 import {
   countAtLevel,
@@ -57,7 +58,10 @@ describe("greenpoint flood simulation", () => {
     const low = f.lots.find((l) => l.door > MARKS[0].h && l.door <= MARKS[1].h)!;
     expect(oddsToday(low)).toContain("1%");
   });
-  test("stays a draft until Andrew approves it", () => {
-    expect(st.approved).toBe(false);
+  test("is approved and linked from Greenpoint and the places inside it", () => {
+    expect(st.approved).toBe(true);
+    expect(studiesFor(["BK0101"]).map((l) => l.slug)).toContain("greenpoint-flood");
+    expect(studiesFor(["MN0501"])).toHaveLength(0);
+    for (const l of STUDY_LINKS) expect(studyOf(l.slug)?.approved).toBe(true);
   });
 });

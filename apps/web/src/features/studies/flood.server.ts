@@ -33,7 +33,7 @@ export const FLOOD_STUDIES: FloodStudy[] = [
   {
     kind: "flood",
     slug: "greenpoint-flood",
-    approved: false,
+    approved: true,
     kicker: "Simulation · Greenpoint, Brooklyn",
     place: "Greenpoint",
     figure: "3,800",
