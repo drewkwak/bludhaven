@@ -756,6 +756,12 @@ function FloodMap({
           <i data-ink="flood" {...stylex.props(x.sw, x.swFlood)} />
           Floodwater
         </span>
+        {sandy ? (
+          <span {...stylex.props(x.key)}>
+            <i aria-hidden="true" {...stylex.props(x.swSandy)} />
+            Where Sandy's water reached, 2012
+          </span>
+        ) : null}
         <span {...stylex.props(x.key)}>
           <i aria-hidden="true" {...stylex.props(x.glyph)}>
             □
@@ -820,6 +826,7 @@ const x = stylex.create({
   swDoor: { backgroundColor: color.typical },
   swFloor: { backgroundColor: color.worse },
   swFlood: { backgroundColor: color.ice, opacity: 0.6 },
+  swSandy: { display: "inline-block", width: "14px", height: 0, borderTop: `2px dashed ${color.ice}`, flexShrink: 0 },
   odds: { margin: 0, fontSize: t.sm, color: color.fg2, borderLeft: `2px solid ${color.ice}`, paddingLeft: "10px" },
   glyph: { fontStyle: "normal", color: color.fg2, fontSize: t.sm, lineHeight: 1 },
   hidden: { display: "none" },
