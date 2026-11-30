@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   EXTRA_PLACES,
+  secondName,
   lpcPlaces,
   mergePlaces,
   norm,
@@ -185,4 +186,12 @@ test("the same name far apart stays two places; the World Trade Center is listed
   expect(places.filter((p) => p.n === "PS 1")).toHaveLength(2);
   expect(places.find((p) => p.n === "One World Trade Center")?.a).toBeDefined();
   expect(unmatched).not.toContain("WORLD TRADE CENTER");
+});
+
+test("a parent answers to its buildings' shared name only when it is the parent's second name", () => {
+  expect(secondName("Stuyvesant Town Peter Cooper Village", "Peter Cooper Village")).toBe(true);
+  expect(secondName("East River Houses", "East River")).toBe(false);
+  expect(secondName("Coney Island Beach", "Coney Island")).toBe(false);
+  expect(secondName("Franklin Ave I Conventional Houses", "Franklin Avenue I Conventional Buiding")).toBe(false);
+  expect(secondName("Throggs Neck Addition Houses", "Throggs Neck")).toBe(false);
 });

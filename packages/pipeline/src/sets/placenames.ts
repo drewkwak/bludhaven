@@ -213,11 +213,22 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
       y: round(p[1]),
       ...(b ? { b } : {}),
       ...(lots.length > 1 || (lots.length === 1 && lots[0] !== b) ? { lots: lots.slice(0, 200) } : {}),
-      ...(also && norm(also) !== norm(name) ? { a: [also] } : {}),
+      ...(also && secondName(name, also) ? { a: [also] } : {}),
       s: "poi",
     });
   }
   return out;
+}
+
+/**
+ * A parent named for two places ("Stuyvesant Town Peter Cooper Village") answers to its second one on
+ * its own. Buildings' shared names that are the parent's own start ("East River" of East River Houses),
+ * a rewording or a typo would instead let a complex answer a neighborhood or street search.
+ */
+export function secondName(parent: string, shared: string) {
+  const p = norm(parent).split(" ");
+  const s = norm(shared).split(" ");
+  return p.length - s.length >= 2 && p.slice(-s.length).join(" ") === s.join(" ");
 }
 
 /** Sign names that say what a thing is, not which one: not places anyone searches for by name. */
