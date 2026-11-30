@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clip, graph, seoHead, siteFrom, type Site } from "../src/features/seo/head";
+import { clip, graph, seoHead, siteFrom, verifyTags, type Site } from "../src/features/seo/head";
 import { buildingSeo, placeSeo } from "../src/features/seo/pages";
 import { viewPath, viewSeo } from "../src/features/seo/view";
 import { robotsTxt, sitemapIndex, SITEMAP_MAX, urlset } from "../src/features/seo/crawl";
@@ -196,5 +196,19 @@ describe("crawling", () => {
     expect(d.boroughs.map((b) => b.name)).toEqual(["Manhattan", "Brooklyn"]);
     expect(d.boroughs[1]!.zips).toEqual(["11216"]);
     expect(d.boroughs[1]!.ntas.find((n) => n.id === "BK0302")!.tracts).toBe(2);
+  });
+});
+
+describe("verifyTags", () => {
+  test("reads name=token pairs and skips anything else", () => {
+    expect(verifyTags("impact-site-verification=1a2b-3c, google-site-verification=Ab_9 <script>=x bad")).toEqual([
+      { name: "impact-site-verification", content: "1a2b-3c" },
+      { name: "google-site-verification", content: "Ab_9" },
+    ]);
+    expect(verifyTags(undefined)).toEqual([]);
+  });
+  test("rides on the site config only when set", () => {
+    expect(siteFrom({ SITE_VERIFY: "x-check=abc" }, "https://preview.example.net/").verify).toEqual([{ name: "x-check", content: "abc" }]);
+    expect("verify" in siteFrom({}, "https://preview.example.net/")).toBe(false);
   });
 });

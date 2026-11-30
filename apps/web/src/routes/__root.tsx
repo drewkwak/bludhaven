@@ -34,6 +34,8 @@ export const Route = createRootRoute({
       { name: "description", content: HOME_DESCRIPTION },
       { name: "robots", content: loaderData?.site.index ? "index, follow" : "noindex, follow" },
       { property: "og:site_name", content: SITE_NAME },
+      // Some checkers read value= rather than content=, so both carry the token.
+      ...(loaderData?.site.verify ?? []).map((t) => ({ name: t.name, content: t.content, value: t.content })),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
