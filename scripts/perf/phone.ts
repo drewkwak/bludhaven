@@ -303,6 +303,8 @@ for (const pg of PAGES.filter((x) => !ONLY || x.name === ONLY)) {
   const worst = (k: keyof Probe) => runs.reduce((a, b) => ((b[k] as number) > (a[k] as number) ? b : a));
   notes.push(`**${pg.name}** \`${pg.path}\``);
   notes.push(`- LCP element: ${worst("lcp").lcpEl}`);
+  // The slowest first byte's Server-Timing: app and read time, and which files were biggest and slowest.
+  notes.push(`- slowest TTFB ${worst("ttfb").ttfb} ms: ${worst("ttfb").server || "no Server-Timing"}`);
   notes.push(
     `- slowest inputs: ${
       worst("inp")
