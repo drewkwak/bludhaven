@@ -27,7 +27,7 @@ import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
-import { keyText, networkTitle } from "../owners/words";
+import { keyText, landlordName, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
@@ -557,7 +557,7 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
                 {v.lot.o && !sameOwner(v.lot.o, net.name) ? (
                   <>
                     This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.
-                    The network is named after {net.office ? "the office they share" : "the owner on most of its lots"}, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.
+                    The network is named after the owner on most of its lots, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.
                   </>
                 ) : (
                   <>
@@ -642,7 +642,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   // Who owns it, first: the network behind the LLC (never a person's name), how big, its worst building.
   const net = v.network;
   if (net)
-    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{networkTitle(net.name, net.office)}</a>,
+    out.push({ q: "Who's the landlord?", a: <a href={`/o/${net.id}`} {...stylex.props(ps.a)}>{landlordName(lot.o, net)}</a>,
       sub: landlordSub(net, v.bbl, (a) => prettyAddress(a) ?? "a building"), bad: (net.record?.pct ?? 0) >= 75 });
   else if (lot.o && v.owner && v.owner.n > 1)
     out.push({ q: "Who's the landlord?", a: prettyOwner(lot.o), sub: `Owns ${count(v.owner.n)} lots and ${count(v.owner.units)} homes under this name` });

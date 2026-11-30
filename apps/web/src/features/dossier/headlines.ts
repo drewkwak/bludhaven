@@ -10,7 +10,7 @@ import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
 import { lastBedbug, openCounts, rodents, stabilized } from "./card";
 import { saleWatch } from "./afterSale";
-import { networkTitle } from "../owners/words";
+import { landlordName } from "../owners/words";
 import type { Basics } from "./HomeReport";
 import type { OpenViolation } from "./openviol";
 import type { BuildingView, PlanNear, NetworkRecord } from "./types";
@@ -781,9 +781,10 @@ export function homeOf(
       school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,
       landlord: v.network
         ? {
-            name: networkTitle(v.network.name, v.network.office),
+            // This lot's own owner of record first (audit M), the network only for the group's size.
+            name: landlordName(lot.o, v.network) ?? "",
             href: `/o/${v.network.id}`,
-            sub: `landlord · ${count(v.network.n)} buildings, ${count(v.network.units)} homes`,
+            sub: `landlord · part of a group of ${count(v.network.n)} buildings, ${count(v.network.units)} homes`,
           }
         : null,
     },

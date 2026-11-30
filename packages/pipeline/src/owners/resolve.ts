@@ -394,13 +394,15 @@ export function resolve(facts: Map<string, LotFact>, contacts: Contact[], hash: 
       orgN.set(label, (orgN.get(label) ?? 0) + 1);
     }
     const orgs = [...orgN].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    // Named after the organization on most lots, unless a shown business address links many more:
-    // a landlord with a hundred one-building LLCs is better known by its office.
+    // Anchored (for a stable id) on the organization on most lots, unless a shown business address
+    // links many more: then the office anchors it and `office` is set.
     const named = ks.find((k) => k.kind === "org" && k.label);
     const office = ks.find((k) => k.kind === "addr" && k.label);
     const byOffice = !!office && (!named || office.lots.length >= 3 * named.lots.length);
     const anchor = byOffice ? office!.key : named ? named.key : `addr:${plutoAddressKey(facts.get(lots[0]!)?.a ?? null, facts.get(lots[0]!)?.z ?? null) ?? lots[0]}`;
-    const name = byOffice ? office!.label! : named?.label ?? office?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
+    // The name is always an organization when one owns any lot: the one owning the most lots, then the
+    // one on the most registrations. An address is a name only when no organization is on file (audit M).
+    const name = orgs[0]?.[0] ?? named?.label ?? office?.label ?? facts.get(lots[0]!)?.a ?? lots[0]!;
     let nid = id(anchor);
     for (let i = 1; used.has(nid); i++) nid = id(`${anchor}#${i}`);
     used.add(nid);
