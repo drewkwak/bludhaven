@@ -785,9 +785,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
         {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
             second lines both up in its neighborhood, block by block (ADR 0028). */}
-        {primaryDs && !several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+        {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
           <Suspense fallback={null}>
-            <AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }}
+            <AddMeasure current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
               place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
               nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
           </Suspense>
