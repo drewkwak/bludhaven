@@ -96,3 +96,16 @@ test("a shooting is fatal when a murder complaint is recorded beside it that day
   ];
   expect([...fatalShootings(shots, murders)]).toEqual(["A"]);
 });
+
+test("NYPD's own murder flag decides wherever the archive has the incident", () => {
+  const shots = [
+    { key: "A", date: "2017-03-01T00:00:00.000", lat: "40.8", lon: "-73.9" },
+    { key: "B", date: "2017-03-01T00:00:00.000", lat: "40.7", lon: "-73.95" },
+  ];
+  const murders = [{ date: "2017-03-01T00:00:00.000", lat: "40.7", lon: "-73.95" }];
+  const flagged = new Map([
+    ["A", true],
+    ["B", false],
+  ]);
+  expect([...fatalShootings(shots, murders, flagged)]).toEqual(["A"]);
+});
