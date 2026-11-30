@@ -129,7 +129,7 @@ test("the floor callouts and the rest add up to the open total (QA-52)", () => {
   expect(restOpen(10, lit.slice(0, 2), lit)).toEqual({ unplaced: 2, sub: "on other floors" });
 });
 
-test("a lot pointed at in the page's lists is drawn solid, like the building (Andrew, Nov 30)", () => {
+test("a lot pointed at in the page's lists is drawn solid, like the building", () => {
   const cell = cellWith([
     { bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) },
     { bbl: "1009720005", h: 12, ring: box(3, -6, 6, 12) },

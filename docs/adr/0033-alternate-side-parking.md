@@ -39,7 +39,7 @@ the 311 portal's calendar endpoint fails without a session, and the 311 API need
 
 ## Amendment, 2026-11-30: on the map
 
-Andrew found the separate page clumsy ("it should just be on the map"). Street cleaning is now a map
+A separate page was clumsy: street cleaning belongs on the map. Street cleaning is now a map
 layer, `asp`, and the page is gone:
 
 1. With the layer on (the Parking button in the map's corner, the Measure menu, or a parking

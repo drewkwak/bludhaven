@@ -2,7 +2,7 @@
 // the workspaces' dependencies and everything they pull in, read from bun.lock. Dev-only tools
 // (Wrangler, Vite, TypeScript and what they pull in, such as sharp's LGPL libvips via Miniflare)
 // never reach the built app or a self-hoster's deploy, so they are listed but do not fail the gate.
-// Decided by Andrew, Nov 28 2026.
+// Policy set by the maintainers, Nov 2026.
 import { parseJsonc } from "../setup";
 
 const ALLOW = /^(\(?(MIT|ISC|BSD-2-Clause|BSD-3-Clause|0BSD|Apache-2\.0|MPL-2\.0|OFL-1\.1|BlueOak-1\.0\.0|CC0-1\.0|Unlicense|Python-2\.0|CC-BY-4\.0)( (OR|AND) )?)+\)?$/;

@@ -1,4 +1,4 @@
-// "What sort of crimes in Bed-Stuy?" (Andrew, Nov 30): crimes reported to NYPD in the place by
+// "What sort of crimes in Bed-Stuy?": crimes reported to NYPD in the place by
 // offense type, the last full year against the year before, most first. Each row colors the map by
 // that offense; murders also open as dots. The neighborhood named, its borough's, or the city's.
 import * as stylex from "@stylexjs/stylex";

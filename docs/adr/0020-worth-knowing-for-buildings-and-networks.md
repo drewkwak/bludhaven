@@ -48,7 +48,7 @@ mostly find big landlords.
 
 - Building pages can say what stands out about a building, with the same template and bar as
   places. A lot under six homes never gets a standout file entry.
-- Network findings sit in review until Andrew approves them; the review list states the evidence
+- Network findings sit in review until a maintainer approves them; the review list states the evidence
   (observed, expected, the lots above expected, the ratio without the worst lot).
 - Records are not conditions: more violations can mean more inspections. Every standout and
   finding carries its lane's caveat.
