@@ -27,3 +27,10 @@ test("a borough named after the address narrows it", () => {
   expect(boroughNamed("1 Main St")).toBeUndefined();
   expect(boroughNamed("100 Queens Blvd")).toBeUndefined();
 });
+
+test("a street typed without its kind is that street (QA-200)", () => {
+  expect(sameAddress("444 Lexington", "444", "LEXINGTON AVENUE")).toBe(true);
+  expect(sameAddress("444 Lexington", "444", "LEXINGTON")).toBe(true);
+  expect(sameAddress("444 Lexington", "445", "LEXINGTON AVENUE")).toBe(false);
+  expect(sameAddress("444 Lexington", "444", "EAST LEXINGTON AVENUE")).toBe(false);
+});

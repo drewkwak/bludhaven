@@ -14,6 +14,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
 - "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
   (place audit H and I).
+- "444 Lexington" typed without "Ave" now matches the city's 444 Lexington Avenue in each borough,
+  so a two-borough address is caught and asked about (or read as the tower) instead of the address
+  index's one copy (QA-200).
 
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 
