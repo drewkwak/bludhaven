@@ -10,8 +10,8 @@ test("an area with no station inside names the nearest one and the walk (QA-263)
       ["635", "14 St-Union Sq", "4 5 6 L N Q R W", -73.9903, 40.7347, [], [], "4 5 6"],
     ],
   );
-  expect(line).toContain("No station sits inside Stuyvesant Town-Peter Cooper Village's boundary");
+  expect(line).toContain("No station inside Stuyvesant Town-Peter Cooper Village");
   expect(line).toContain("1 Av (L)");
-  expect(line).toMatch(/about a \d+-minute walk/);
+  expect(line).toMatch(/~\d+ min walk/);
   expect(noStationLine("Nowhere", [0, 0], [])).toBeNull();
 });

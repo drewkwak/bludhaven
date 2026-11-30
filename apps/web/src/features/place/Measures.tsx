@@ -297,13 +297,11 @@ function Lines({ series, name }: { series: { m: MeasureSeries; i: number }[]; na
       </p>
       {jumps.map(({ l, j }) => (
         <p key={l.def.label} {...stylex.props(s.say)}>
-          {l.def.label} more than doubled from {j.from} to {j.to} (circled). A jump that big in one year is more often
-          a change in how the records are filed or counted than in what they measure.
+          {l.def.label} more than doubled from {j.from} to {j.to} (circled); likely a recording change.
         </p>
       ))}
       <p {...stylex.props(s.dim)}>
-        Lines that rise together over the years often share something else, like more inspectors or a citywide
-        change, so this shows timing, not that one causes the other.
+        Shared timing, not cause.
       </p>
     </section>
   );
@@ -347,8 +345,7 @@ export function MeasureStage({
       )}
       {v.series?.length ? (
         <p {...stylex.props(s.dim)}>
-          Each map is the same place shaded on its own scale: brighter is more per 1,000, {v.series[0]!.m.from} to{" "}
-          {v.series[0]!.m.to}. Point at a tract to see it in every map.
+          Each map on its own scale, per 1,000, {v.series[0]!.m.from}–{v.series[0]!.m.to}. Brighter is more.
         </p>
       ) : null}
       {v.series ? <Lines series={v.series} name={v.name} /> : null}

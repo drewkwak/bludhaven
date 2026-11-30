@@ -59,8 +59,8 @@ export function ShareRank({ dataset, cats, q = "", boot, places, nav, ask }: { d
         <>{name(top.id)} has the highest share of {words.what} {words.part}: {pct(top.share)}, {count(top.n)} of {count(top.total)}{d.city != null ? `, against ${pct(d.city)} across the city${times && times >= 1.5 ? ` (${times.toFixed(1)}×)` : ""}` : ""}.</>
       ) : `Where the most ${words.what} are ${words.part}`}
       lede={d === undefined ? `Reading ${words.what}…` : d === null ? `${words.what[0]!.toUpperCase()}${words.what.slice(1)} by category aren't published at this level.`
-        : `The share of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what} ${words.part}, among ${d.rows.length} ${WORD[level]} with at least ${MIN[level]}. Each rail is every one of them: the notch is the median.`}
-      note={words.note ?? (d ? "A share depends on what was counted: places with few records swing more, so small ones are left out." : undefined)}
+        : `The share of each ${level === "nta" ? "neighborhood" : level === "zip" ? "ZIP code" : "tract"}'s ${words.what} ${words.part}, ${d.rows.length} ${WORD[level]} with ${MIN[level]}+. Notch: median.`}
+      note={words.note ?? (d ? "Places with few records are left out." : undefined)}
       next={top && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         dying ? { label: "Healthiest trees instead", go: () => ask(`where are street trees healthiest`) } : { label: "Where trees are dying", go: () => ask(`where are street trees dying`) },

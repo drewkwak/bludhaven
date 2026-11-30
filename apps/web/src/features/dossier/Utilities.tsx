@@ -60,8 +60,7 @@ export function Utilities({
                 </p>
               ) : null}
               <p {...stylex.props(s.cap)}>
-                As providers report it to the FCC{when ? `, ${when}` : ""}. These are the fastest plans advertised, not
-                measured speeds, and the FCC counts by city block, not by building. Check your exact address on the{" "}
+                As providers report it to the FCC{when ? `, ${when}` : ""}. Advertised top speeds, by block. Check your address on the{" "}
                 <a href={FCC_MAP} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
                   FCC's map
                 </a>{" "}
@@ -79,8 +78,7 @@ export function Utilities({
           )}
           {nycha ? (
             <p {...stylex.props(s.p)}>
-              NYCHA homes: the city's Big Apple Connect program has given NYCHA residents free internet and basic cable.
-              Ask the management office whether it covers this development.
+              NYCHA: Big Apple Connect gives residents free internet and basic cable. Ask management.
             </p>
           ) : null}
         </>
@@ -102,7 +100,7 @@ export function Utilities({
         </>
       ) : (
         <p {...stylex.props(s.p)}>
-          No grade on file. The city grades buildings over 25,000 square feet, and only those that file a score.
+          No grade on file (only buildings over 25,000 sq ft that file).
         </p>
       )}
       <p {...stylex.props(s.cap)}>
@@ -110,8 +108,7 @@ export function Utilities({
         <a href={LL84} target="_blank" rel="noreferrer" {...stylex.props(s.a)}>
           NYC energy and water benchmarking (Local Law 84)
         </a>
-        . We don't estimate utility bills: the city's data covers whole buildings, and in many rentals the landlord pays
-        for heat.
+        . Whole-building data, not your bill.
       </p>
     </section>
   );

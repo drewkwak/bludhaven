@@ -48,8 +48,8 @@ export function LotLane({ bbl, lane, boot, ask }: { bbl: string; lane: string; b
         : <>No {what} at {here} since {first}{theirs ? `; the rest of the block had ${rate(theirs)} per 100 homes` : ""}.</>
       ) : `${meta.label} at ${here}`}
       lede={d === undefined ? "Reading the building's records…" : d === null ? "The building records for this block aren't published yet."
-        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Each year reads per 100 homes, here and on the rest of the block, so a large building isn't judged by its size.</>}
-      note={d ? `Counts are records filed against the lot, not people or verified events: one case can carry several records. ${lane === "evict" ? "Evictions are those a city marshal carried out, from 2017; cases settled or dropped in housing court are not evictions. " : ""}Years before the source's records begin read as none.` : undefined}
+        : <>Each year's {what} on the lot from {first}, from {meta.group === "Housing code" ? "HPD" : "the city's"} records (source {meta.source}), against the other {count(d.blockLots)} buildings with homes on the tax block ({count(d.blockUnits)} homes){homes ? `; this one has ${count(homes)}` : ""}. Per 100 homes.</>}
+      note={d ? `Records, not verified events.${lane === "evict" ? " Evictions: marshal-executed, from 2017." : ""}` : undefined}
       next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Does this landlord have a lot of violations?", go: () => ask("does this landlord have a lot of violations") }] : undefined}
     >
       {d ? (

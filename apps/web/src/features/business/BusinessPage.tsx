@@ -220,7 +220,7 @@ function FoodMain({ v, g }: { v: BusinessView; g: GradeNow }) {
         title="Inspections"
         id="inspections"
         aside={`${count(ins.length)} since ${ins.length ? day(ins[ins.length - 1]![0]) : "–"}`}
-        caption="Fewer points is better: 0 to 13 is an A, 14 to 27 a B, 28 or more a C. A first inspection that scores 14 or more gets no grade until it is inspected again. Critical violations are the ones most likely to make people sick."
+        caption="Fewer points is better: A 0–13, B 14–27, C 28+. Critical: most likely to make people sick."
       >
         {ins.length ? (
           <ol {...stylex.props(s.list)}>
@@ -381,7 +381,7 @@ function DcwpMain({ v }: { v: BusinessView }) {
         title="Consumer complaints"
         id="complaints"
         aside={b.complaints?.length ? count(b.complaints.length) : undefined}
-        caption="Complaints people filed with DCWP, and how DCWP closed them. A complaint is a claim, not a finding."
+        caption="DCWP complaints and outcomes. A complaint is a claim, not a finding."
       >
         {b.complaints?.length ? (
           <Table

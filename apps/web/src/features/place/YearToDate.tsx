@@ -40,8 +40,8 @@ export function YearToDate({ dataset, cat, boro, where, boot, nav, ask }: { data
       kick={`Trend · ${what || dataset} · ${where} · year to date`}
       headline={d ? <>{where === "Bronx" ? "The Bronx" : where} recorded {count(d.now)} {what} from {span} {d.year}, against {count(d.last)} in the same months of {d.year - 1}: {pc(d.pct)}, {d.clear ? `a ${d.now > d.last ? "rise" : "drop"} beyond normal year-to-year swings` : "within normal year-to-year swings"}.</> : "This year against last"}
       lede={d === undefined ? "Reading the monthly counts…" : d === null ? "Monthly counts for this dataset aren't published yet."
-        : <>Each year counts the same months, {span}, so the partial year compares fairly. A change is called clear when the gap is more than twice the spread two Poisson counts that size would show by chance.</>}
-      note={d ? "Counts are records as the city publishes them: late reports can still add to recent months, and a change in how records are kept moves the count without the thing changing." : undefined}
+        : <>Same months each year ({span}). Clear: beyond 2× Poisson spread.</>}
+      note={d ? "Late reports can still add to recent months." : undefined}
       next={ask && d ? [{ label: `${MONTH[d.through - 1]} against past years, every dataset`, go: () => ask("what changed in NYC this month") }] : undefined}
     >
       {rows.length && d ? (

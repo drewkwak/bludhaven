@@ -79,7 +79,7 @@ export function HealthRank({ ind, measure, low = false, boot, nav, ask }: { ind:
       ) : "Health by neighborhood"}
       lede={d === undefined ? "Reading the Health Department's data…" : d === null ? "This indicator isn't published by place yet."
         : <>{d.indicator.about ? `${d.indicator.about} ` : ""}{d.meas.type}{unit && unit !== "%" ? unit : ""}, {d.period}, for {d.rows.length} {GEO_WORD[d.geo]}, {hi} first.{/age-adjusted/i.test(d.meas.type) ? " Age-adjusted, so places with older or younger residents compare fairly." : ""} Each rail is every district: the notch is the median.</>}
-      note={d ? <>From the Health Department's Environment and Health Data Portal{d.meas.geos.includes("CD") ? "" : "; UHF neighborhoods are groups of ZIP codes the Health Department reports by"}. A district's rate covers all of its neighborhoods, so a row selects them together.</> : undefined}
+      note={d ? <>From the Health Department's Environment and Health Data Portal{d.meas.geos.includes("CD") ? "" : "; UHF neighborhoods are groups of ZIP codes the Health Department reports by"}.</> : undefined}
       next={top && d && ask ? [
         { label: `Map ${name(top.id)}`, go: () => go(top.id) },
         ...d.siblings.map((x) => ({ label: x.name, go: () => ask(`${x.name} by neighborhood`) })),
