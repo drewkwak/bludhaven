@@ -54,11 +54,12 @@ describe("streetAlone", () => {
     expect(streetAlone(["subwaymap", "trafficcams", "boro"])).toBe("live traffic cameras");
     expect(streetAlone(["asp", "restrooms", "boro"])).toBe("street cleaning + public restrooms");
     expect(streetAlone(["help", "boro"])).toBe("free help");
+    // A station opened from search: the subway, not the rent the map would default to.
+    expect(streetAlone(["subwaymap", "boro"])).toBe("subway lines and next trains");
   });
   test("a measure on the map, or nothing street-level, is not one", () => {
     expect(streetAlone(["rent", "asp", "boro"])).toBeUndefined();
     expect(streetAlone(["alpr", "restrooms", "boro"])).toBeUndefined();
-    expect(streetAlone(["subwaymap", "boro"])).toBeUndefined();
     expect(streetAlone(["boro"])).toBeUndefined();
   });
 });

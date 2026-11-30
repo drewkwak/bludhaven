@@ -272,7 +272,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
             {/* On the first screen: weighing two homes starts here, and the link opens on the same home. */}
             <div {...stylex.props(s.doRow)}>
-              <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a>
+              {/* A lot with no homes (a terminal, a stadium, an office tower) has no home to weigh. */}
+              {(lot.u ?? 0) > 0 ? <a href={`/compare?e=lot:${v.bbl}`} {...stylex.props(s.doBtn, s.doMain)}>Compare with another home</a> : null}
               <Share title={title} text={`${title}: what the city's own records say about this building.`} label="Share" style={s.doBtn} />
             </div>
           </header>
