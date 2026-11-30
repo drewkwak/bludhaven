@@ -45,7 +45,9 @@ export interface Report {
   trending: { term: string; now: number; before: number; isNew: boolean }[];
   coverage: { total: number; templated: number; answered: number; templates: { id: string; n: number }[]; grammar: { g: string; n: number }[] };
   supportNext: Cluster[];
-  product: { views: { route: string; n: number }[]; events: { kind: string; detail: string; n: number }[]; vitals: VitalRec[] };
+  product: { views: { route: string; n: number }[]; events: { kind: string; detail: string; n: number }[]; vitals: VitalRec[];
+    /** Place and building visits by neighborhood (ADR 0030), most first: what a local sponsor would ask. */
+    areas?: { nta: string; n: number }[] };
 }
 
 const DAY = 86_400_000;
@@ -208,7 +210,8 @@ export function buildReport(a: {
     supportNext,
     product: {
       views: top(tally(a.events.filter((e) => e.kind === "view"), (e) => e.detail || e.route, (e) => e.w), 20).map(([route, c]) => ({ route, n: c })),
-      events: top(tally(a.events.filter((e) => e.kind !== "view"), (e) => `${e.kind}|${e.detail}`, (e) => e.w), 30).map(([k, c]) => ({ kind: k.split("|")[0]!, detail: k.split("|")[1]!, n: c })),
+      areas: top(tally(a.events.filter((e) => e.kind === "area" && e.detail.startsWith("nta:")), (e) => e.detail.slice(4), (e) => e.w), 60).map(([nta, c]) => ({ nta, n: c })),
+      events: top(tally(a.events.filter((e) => e.kind !== "view" && e.kind !== "area"), (e) => `${e.kind}|${e.detail}`, (e) => e.w), 30).map(([k, c]) => ({ kind: k.split("|")[0]!, detail: k.split("|")[1]!, n: c })),
       vitals: a.vitals,
     },
   };
@@ -255,6 +258,10 @@ export function reportMarkdown(r: Report): string {
     ...r.product.views.map((x) => `- views ${x.route}: ${x.n}`),
     ...r.product.events.map((x) => `- ${x.kind}${x.detail ? ` (${x.detail})` : ""}: ${x.n}`),
     ...r.product.vitals.map((x) => `- ${x.metric} p75 ${x.route} ${x.device}: ${Math.round(x.p75)} (${x.n})`),
+    "",
+    "## Visits by neighborhood",
+    "",
+    ...(r.product.areas?.length ? r.product.areas.map((x) => `- ${x.nta}: ${x.n}`) : ["- None yet."]),
   ];
   return `${lines.join("\n")}\n`;
 }
@@ -281,6 +288,8 @@ th{font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}.dim{co
 <h2>Coverage</h2><p>Answered ${pct(r.coverage.answered, r.coverage.total)}. Matched a template ${pct(r.coverage.templated, r.coverage.total)}.</p>
 <table><tr><th>Template or grammar call</th><th class="n">Questions</th></tr>${rows([...r.coverage.templates.map((x) => [td(`template ${x.id}`), td(x.n, true)]), ...r.coverage.grammar.map((x) => [td(x.g), td(x.n, true)])])}</table>
 <h2>Product</h2><table><tr><th>What</th><th class="n">Count</th></tr>${rows([...r.product.views.map((x) => [td(`views ${x.route}`), td(x.n, true)]), ...r.product.events.map((x) => [td(`${x.kind}${x.detail ? ` (${x.detail})` : ""}`), td(x.n, true)])])}</table>
+<h2>Visits by neighborhood</h2><p class="dim">Place and building pages seen, counted by the neighborhood they are in. No visitor or building is kept.</p>
+<table><tr><th>Neighborhood</th><th class="n">Visits</th></tr>${r.product.areas?.length ? rows(r.product.areas.map((x) => [`<td><a href="/n/${esc(x.nta)}">${esc(x.nta)}</a></td>`, td(x.n, true)])) : `<tr><td class="dim">None yet.</td><td></td></tr>`}</table>
 <h2>Core Web Vitals (p75)</h2><table><tr><th>Route</th><th>Device</th><th>Metric</th><th class="n">p75</th><th class="n">Samples</th></tr>${rows(r.product.vitals.map((x) => [td(x.route), td(x.device), td(x.metric), td(Math.round(x.p75), true), td(Math.round(x.n), true)]))}</table>
 </body></html>`;
 }
