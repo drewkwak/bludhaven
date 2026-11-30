@@ -2,6 +2,7 @@
 // the map stage in the middle with its instrument strip, legend and lanes under it, the dossier
 // right. Panels sit flush, divided by hairlines; nothing floats. Below 900 px the dossier becomes
 // a bottom sheet. Layout is chosen by CSS media queries only, so nothing shifts at hydration.
+import { BackButton } from "./BackButton";
 import { placeList } from "../../lib/placeNames";
 import * as stylex from "@stylexjs/stylex";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -753,6 +754,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       <Sheet full={sheetFull} setFull={setSheetFull}>
         {simple ? (
           <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
+            <BackButton />
             <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
             <TextButton onClick={() => nav({ explore: true, simple: false }, { push: true })}>Explore the data</TextButton>
           </nav>
@@ -854,7 +856,7 @@ const s = stylex.create({
     gridTemplateAreas: { default: '"cmd cmd" "stage dos" "lanes dos"', [media.phone]: '"cmd" "stage" "lanes"' },
   },
   simpleBar: {
-    display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
+    display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "20px",
     paddingBlock: "8px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}`, fontSize: t.sm,
   },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },

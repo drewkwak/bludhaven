@@ -1,6 +1,7 @@
 // /b/{BBL}: one tax lot. Who owns it, what it is, every record filed against it month by month,
 // what rent looks like in its tract, and the owner's other buildings. Modeled on JustFix's Who Owns
 // What: the strip of monthly records is the thing people check first.
+import { BackButton } from "../shell/BackButton";
 import { cleanAsked } from "../../lib/asked";
 import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
@@ -166,6 +167,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
         left={
           <>
             <nav aria-label="This answer" {...stylex.props(s.simpleBar)}>
+              <BackButton />
               <a href="/" {...stylex.props(s.simpleLink)}>New question</a>
               <a href={`/b/${v.bbl}${asked ? `?${new URLSearchParams({ a: asked })}` : ""}`} {...stylex.props(s.simpleLink)}>Everything about this building</a>
             </nav>
@@ -650,7 +652,7 @@ function stabLede(st: NonNullable<ReturnType<typeof stabilized>>, homes: number 
 }
 
 const s = stylex.create({
-  simpleBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.s3, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
+  simpleBar: { display: "flex", alignItems: "center", justifyContent: "flex-start", columnGap: space.s5, paddingInline: space.s5, borderBottom: `1px solid ${color.rule}`, fontSize: t.sm },
   simpleLink: { color: { default: color.fg2, ":hover": color.fg }, textDecoration: "none", minHeight: layout.touch, display: "inline-flex", alignItems: "center" },
   hd: { paddingTop: "20px", paddingBottom: "16px", paddingInline: "24px", borderBottom: `1px solid ${color.rule}` },
   ty: { display: "flex", justifyContent: "space-between", gap: "12px", fontSize: t.sm, color: color.fg3 },

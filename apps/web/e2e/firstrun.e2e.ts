@@ -195,3 +195,14 @@ test("a shared link with a map position opens the map there, not the guide", asy
   await expect(page.getByRole("region", { name: "Start here" })).toHaveCount(0);
   await expect(page).toHaveURL(/z=15/);
 });
+
+test("← Back takes one step back: from an answer to the guide it was asked from", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("is Bushwick safe");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
+  await page.getByRole("navigation", { name: "This answer" }).getByRole("button", { name: "Back one step" }).click();
+  await expect(page.getByRole("region", { name: "Start here" })).toBeVisible();
+  await expect(page).not.toHaveURL(/q=/);
+});
