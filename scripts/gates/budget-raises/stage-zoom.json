@@ -1,0 +1,13 @@
+{
+  "reason": "Building stage zoom and expand (+/− buttons, wheel and pinch, a full-window view) for the plan, 3D and sunlight views; the 3D drawing stays in its worker chunk. Main already sat at or just over the CSS cap (19.0/19) on every route and / at 279.9/279 JS, so every route gets +0.5 KB CSS and total, and / +1.5 KB JS and total.",
+  "routes": {
+    "/": { "js": 1.5, "css": 0.5, "total": 1.5 },
+    "/t/$geoid": { "css": 0.5, "total": 0.5 },
+    "/b/$bbl": { "css": 0.5, "total": 0.5 },
+    "/places": { "css": 0.5, "total": 0.5 },
+    "/catalog": { "css": 0.5, "total": 0.5 },
+    "/changelog": { "css": 0.5, "total": 0.5 },
+    "/o/$id": { "css": 0.5, "total": 0.5 },
+    "/compare": { "css": 0.5, "total": 0.5 }
+  }
+}
