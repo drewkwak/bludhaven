@@ -784,7 +784,7 @@ const s = stylex.create({
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
-    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "12px" }, paddingInline: { default: "14px", [media.phone]: "16px 4px" },
+    display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "8px" }, paddingInline: { default: "14px", [media.phone]: "12px 4px" },
     borderTop: `1px solid ${color.rule}`, backgroundColor: color.panel, fontSize: t.sm, fontVariantNumeric: "tabular-nums",
     color: color.fg2, zIndex: 3, whiteSpace: "nowrap", containerType: "inline-size", containerName: "strip",
   },
@@ -812,7 +812,7 @@ const s = stylex.create({
   modeLab: { fontSize: t.sm, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.phone]: "none" } },
   modeBtn: {
     borderWidth: 0, backgroundColor: { default: "transparent", [media.hover]: { default: "transparent", ":hover": color.raise } },
-    paddingInline: { default: "10px", [media.phone]: "12px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
+    paddingInline: { default: "10px", [media.phone]: "9px" }, paddingBlock: 0, minHeight: { default: "22px", [media.phone]: layout.touch },
     fontSize: t.sm, color: { default: color.fg2, [media.hover]: { default: color.fg2, ":hover": color.fg } },
     transitionProperty: "transform", transitionDuration: motion.press, transitionTimingFunction: motion.easeOut,
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
