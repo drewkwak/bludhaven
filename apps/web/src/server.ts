@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { tileResponse } from "../../tiles/src/handler";
 import { makeApp, type Db } from "../../api/src/app";
 import { askStatus, handleAsk, handleStripe } from "./ask/handler";
+import { PASS_PATH, passResponse, type PassEnv } from "./ask/pass";
 import { crawlResponse } from "./features/seo/crawl.server";
 import { siteFor } from "./features/seo/site.server";
 import { verifyMetaHtml, verifyTags } from "./features/seo/head";
@@ -112,6 +113,7 @@ async function route(req: Request, url: URL, nonce: string): Promise<Response> {
   {
     if (url.pathname === "/api/v1/ask" && req.method === "POST") return handleAsk(req);
     if (url.pathname === "/api/v1/ask/status") return askStatus();
+    if (url.pathname === PASS_PATH) return passResponse(req, url, env as PassEnv);
     if (url.pathname === "/api/v1/vitals" && req.method === "POST") return vitalsResponse(req);
     if (url.pathname === "/api/v1/events" && req.method === "POST") return eventsResponse(req);
     if (url.pathname === "/api/v1/sponsor" && req.method === "GET") return sponsorResponse();

@@ -1,12 +1,13 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { typedAs } from "../../lib/typed";
 import { boroughOfZip, listingAddress } from "../../lib/listing";
 import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, ranksByRace } from "../../lib/people";
 import { relateQuery } from "../../lib/measures";
 import * as stylex from "@stylexjs/stylex";
 import { Logo } from "../brand/Logo";
@@ -94,7 +95,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setQ(search.q ?? ""), [search.q]);
+  // A follow-up shows as typed; the question it was read as stays in the address (lib/typed).
+  useEffect(() => setQ(typedAs(search.q)?.typed ?? search.q ?? ""), [search.q]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -183,8 +185,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     pageLoad(bbl ? `/compare?e=${encodeURIComponent(`lot:${bbl}`)}` : "/compare");
   };
 
-  const submit = async (text: string, forceAsk = false) => {
-    if (!text.trim()) return;
+  const submit = async (typed: string, forceAsk = false) => {
+    if (!typed.trim()) return;
+    // Sent again unchanged, a follow-up shown as typed is the question it was read as.
+    let text = search.q && typedAs(search.q)?.typed === typed.trim() ? search.q : typed;
     // A question sent closes the business suggestions under it until the next keystroke (QA-153).
     picked.current = text;
     addRecent(text);
@@ -207,6 +211,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       setNote("Finding the spot…");
       return pageLoad(await parkHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
     }
+    // A ranking of places by race gets Ask's built-in answer, never a ranked map (lib/people).
+    if (ranksByRace(text)) { setNote(null); return onAsk(text.trim()); }
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (aboutPage(text, here, places)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -370,7 +376,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const shown = shownPlace(search, places);
     const p = parseQuestion(text, places, shown);
     // "Who lives here", "ethnic makeup": the place's People here block (census race and origin).
-    if (PEOPLE_RE.test(text) && !Object.keys(p.patch).length) {
+    if (CENSUS_RE.test(text) && !Object.keys(p.patch).length) {
       const named = p.place && p.place.kind !== "address" && p.place.kind !== "borough" ? `${p.place.kind}:${p.place.id}` : undefined;
       const open = named ?? (search.sel.length === 1 ? search.sel[0] : search.focus?.startsWith("nta:") && !search.focus.includes("+") && !measuresOf(search.query) ? search.focus : undefined);
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);

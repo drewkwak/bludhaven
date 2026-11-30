@@ -10,7 +10,7 @@ import { layout as size } from "@bludhaven/ui/tokens/space.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { fillHeadline, type AskAnswer, type Slot, type ViewSearch } from "@bludhaven/schema";
-import type { BodyData, Layout, NextView } from "../../lib/answer";
+import { rankHeadline, type BodyData, type Layout, type NextView } from "../../lib/answer";
 import type { PoolStatus } from "../../lib/pool";
 import { Body, BodySkeleton, Enter } from "./Blocks";
 // The pool line and the Turnstile check load with the first answer, not with the first view.
@@ -36,7 +36,7 @@ export type AskState =
 /** A follow-up: a view that opens at once, or a question that goes back to Ask. */
 export type Next = { kind: "view"; label: string; patch: Partial<ViewSearch> } | { kind: "ask"; label: string };
 
-export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report, pool, onToken, onHow }: {
+export function AnswerCard({ state, values, layout, body, next, onAsk, onView, onClose, onHover, onPick, report, pool, onToken, onHow, asked }: {
   state: AskState; values: Partial<Record<Slot, string>>;
   layout?: Layout; body?: BodyData; next: Next[];
   onAsk: (q: string) => void; onView: (v: NextView) => void; onClose: () => void;
@@ -49,9 +49,12 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
   pool?: PoolStatus;
   /** A Turnstile token for the question being checked: ask it again with the token. */
   onToken: (token: string) => void;
+  /** A follow-up's words as typed, and the question it followed (lib/typed). */
+  asked?: (q: string) => { typed: string; after?: string } | undefined;
 }) {
   const [how, setHow] = useState(false);
   const q = state.status === "done" ? state.answer.q : state.q;
+  const typed = asked?.(q);
   const deep = (state.status === "asking" && state.deep) || (state.status === "done" && !!state.answer.report);
   return (
     <section aria-label="Answer" {...stylex.props(s.card)}>
@@ -62,7 +65,8 @@ export function AnswerCard({ state, values, layout, body, next, onAsk, onView, o
         </span>
         <button type="button" onClick={onClose} aria-label="Close the answer" {...stylex.props(s.x)}>×</button>
       </div>
-      <p {...stylex.props(s.q)}>{q}</p>
+      <p {...stylex.props(s.q)}>{typed?.typed ?? q}</p>
+      {typed?.after ? <p {...stylex.props(s.after)}>Follow-up to: {typed.after}</p> : null}
       <div aria-live="polite">
         {state.status === "asking" ? (
           <Working steps={state.steps} deep={state.deep} />
@@ -106,7 +110,7 @@ function Done({ a, values, layout, body, next, onAsk, onView, onHover, onPick, h
     <>
       <Enter i={i++}>
         {a.report && report ? <>{a.report.title.toLowerCase() !== a.q.toLowerCase() ? <p {...stylex.props(s.h)}>{a.report.title}</p> : null}{report(a)}</>
-          : a.headline ? <p {...stylex.props(s.h)}>{fillHeadline(a.headline, values)}</p> : null}
+          : a.headline ? <p {...stylex.props(s.h)}>{fillHeadline(body?.kind === "podium" ? rankHeadline(a.headline, body.dir) : a.headline, values)}</p> : null}
         {a.message ? <p {...stylex.props(s.msg)}>{a.message}</p> : null}
       </Enter>
       {!a.report && layout !== "closest" ? <Enter i={i++}>{body ? <Body data={body} onHover={onHover} onPick={onPick} /> : <BodySkeleton />}</Enter> : null}
@@ -164,6 +168,7 @@ const s = stylex.create({
   x: { borderWidth: 0, backgroundColor: "transparent", padding: 0, width: "24px", height: "24px", color: { default: color.fg3, ":hover": color.fg }, fontSize: t.lg,
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` } },
   q: { margin: "2px 0 8px", fontSize: t.md, color: color.fg2 },
+  after: { marginTop: 0, marginBottom: "8px", fontSize: t.sm, color: color.fg3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   h: { margin: "0 0 10px", fontSize: t.lg, lineHeight: t.lhLede, color: color.fg, fontWeight: t.w500, textWrap: "pretty", fontVariantNumeric: "tabular-nums" },
   msg: { margin: "0 0 10px", fontSize: t.md, lineHeight: t.lhLede, color: color.fg2 },
   wait: { position: "relative", overflow: "hidden", paddingTop: "8px", minHeight: "54px" },

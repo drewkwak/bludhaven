@@ -51,7 +51,8 @@ import { PresentBar } from "../casefile/Present";
 import { askQuestion, slotValues } from "../../lib/ask";
 import { track, trackQuestion } from "../analytics/lazy";
 import { ChallengeError, loadPool, type PoolStatus } from "../../lib/pool";
-import { PEOPLE_RE } from "../../lib/people";
+import { CENSUS_RE, mixLine, PEOPLE_RE, raceRankAnswer, ranksByRace } from "../../lib/people";
+import { keepTyped, typedAs } from "../../lib/typed";
 import { areaName, bodyData, boroughOf, layoutOf, localAnswer, modelFollowups, nextViews, suggestedLayer, yearlyTotals } from "../../lib/answer";
 import { recordStep } from "../../lib/casefile";
 import { measuresOf, profileQuery } from "../../lib/profileRef";
@@ -114,7 +115,7 @@ const RESTROOM_TEXT = { title: "Public restrooms", sub: "Teal: open now. Yellow:
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "One dot per reader, from OpenStreetMap" };
 
-type Asked = { q: string; said?: string; search: ViewSearch };
+type Asked = { q: string; typed?: string; said?: string; search: ViewSearch };
 const TRAIL_KEY = "bh-thread";
 /** The thread kept for this tab, when the question on screen is the one it was kept for. */
 function readTrail(q: string | undefined): Asked[] {
@@ -288,11 +289,14 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // A dataset question without rent ("crime in bushwick"): that dataset colors the map.
   // A joined view can be drawn at a coarser level (ZIP codes) than the primary's finest.
   const joinView = search.steps.some((x) => x.kind === "where");
+  // "Which neighborhoods have the most crime": a ranking asked by neighborhood reads the dataset's
+  // neighborhood counts, so the list names neighborhoods, not their tracts.
+  const evAt = joinView || (!!search.rank && search.level === "nta") ? search.level : undefined;
   const primaryDs = !search.layers.includes("rent") ? search.layers.find((l) => LAYER_INFO[l]?.overlay && boot.root.datasets[l]) : undefined;
   const evf = useAsync(
     // A dataset has its own years: the asked year, else its latest full year (not rent's).
-    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, joinView ? search.level : undefined) : undefined; } : null,
-    [primaryDs, search.year, search.cat, search.lens, search.from, joinView ? search.level : ""],
+    primaryDs && r ? async () => { const m = await loadManifest(boot.root, boot.datasets, primaryDs); return m ? eventFrame(m, search.year ?? 9999, search.cat, search.lens === "change" ? search.from : undefined, evAt) : undefined; } : null,
+    [primaryDs, search.year, search.cat, search.lens, search.from, evAt ?? ""],
   ).data;
   // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
   const paintOver = paintOverDataset(!!search.query, paintRaw);
@@ -502,7 +506,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             ? `Outlined: ${search.rank === "top" ? "top" : "bottom"} ${ranked.length} ${areaWords} by ${r.lens === "change" ? "rent change" : "rent"}.`
             : focus && inside
               // "Who lives in Astoria": the map is plain, so the caption names the place only (QA-172).
-              ? search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
+              ? search.q && CENSUS_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro"
                 ? `Outlined: ${focus.name}.`
                 : `${focus.name}: ${inside.size} tracts, by ${measureWord}.`
               : undefined;
@@ -666,6 +670,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     runAskRef.current = runAsk;
     askCtl.current?.abort();
     if (turnstile) return askModel(q, deep, turnstile, via);
+    // A ranking of places by race: the built-in answer, with no model and no ranked view (lib/people).
+    // A place named in it ("… in Astoria") is the one offered.
+    if (ranksByRace(q)) {
+      const ctl = (askCtl.current = new AbortController());
+      askFor.current = q;
+      if (search.q !== q) navUrl({ q }, { push: true, fresh: true });
+      trackQuestion("parse", q);
+      void import("../../lib/parse").then(({ parseQuestion }) => {
+        if (ctl.signal.aborted) return;
+        const named = places ? parseQuestion(q, places).place : undefined;
+        const a = { ...raceRankAnswer(named && (named.kind === "nta" || named.kind === "tract") ? named.name : undefined), q };
+        answers.current.set(q, { status: "done", answer: a });
+        setAsk({ status: "done", answer: a });
+      });
+      return;
+    }
     // A new question replaces the view at once: the old place, layers and panel go now, not when
     // the answer arrives, and Back returns to the view it was asked from.
     const from = search;
@@ -771,10 +791,21 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     return [{ label: lit, ids: stepTracts }, { label: "Every other tract", ids: rest }];
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
-  const askBody = useMemo(() => (answer && askLayout && r
+  const askBody0 = useMemo(() => (answer && askLayout && r
     ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankApart: rankedAll?.apart, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
+  // A ranking asked with people in it ("noise complaints … by ethnic demographic"): each place's
+  // census mix beside its measure, as facts with their margins. The ranking stays the measure's.
+  const peopleMix = useMemo((): Record<string, string> | undefined => {
+    const q = answer?.q ?? search.q ?? "";
+    if (!ranked?.length || !PEOPLE_RE.test(q) || !rates?.acs || !evFrame) return undefined;
+    const level = rates.acs[evFrame.level as "tract" | "nta" | "zip"];
+    if (!level) return undefined;
+    const mix = Object.fromEntries(ranked.slice(0, 10).flatMap((x) => { const l = mixLine(rates.acs, level[x.id]); return l ? [[x.id, l]] : []; }));
+    return Object.keys(mix).length ? mix : undefined;
+  }, [ranked, answer?.q, search.q, rates, evFrame?.level]);
+  const askBody = useMemo(() => (askBody0?.kind === "podium" && peopleMix ? { ...askBody0, mix: peopleMix } : askBody0), [askBody0, peopleMix]);
   const askNext = useMemo((): Next[] => {
     if (!answer) return [];
     if (askLayout === "closest")
@@ -859,7 +890,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   const askBlank = !!ask && (ask.status !== "done" || !Object.keys(ask.answer.search).length) && !paint && !search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // "Who lives in Astoria" is answered by the People here block; there is no map of it, so the map
   // stays plain rather than showing rent nobody asked about (QA-172).
-  const peopleAsked = !!search.q && PEOPLE_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
+  const peopleAsked = !!search.q && CENSUS_RE.test(search.q) && !search.query && search.layers.join() === "rent,boro";
   const legendOff = askBlank || peopleAsked || pinsAlone || simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   // The casefile sidebar is gone from the workspace, as clutter: Back
   // undoes one step and the map's chips show what is on it. It opens only when asked for (the
@@ -908,7 +939,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const { followUp: read } = await import("../../lib/followup");
     const f = read(text, { q: search.q, place: about }, places);
     const said = ask?.status === "done" && ask.answer.headline ? fillHeadline(ask.answer.headline, askValues) : undefined;
-    setTrail((t) => [...t, { q: search.q!, ...(said ? { said } : {}), search }]);
+    const was = typedAs(search.q)?.typed;
+    setTrail((t) => [...t, { q: search.q!, ...(was ? { typed: was } : {}), ...(said ? { said } : {}), search }]);
+    // Read with the question before, shown as typed (lib/typed).
+    keepTyped(f.q, text, was ?? search.q);
     following.current = f.q;
     track("followup", "typed", answer?.how.qid);
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: f.q }));
@@ -993,7 +1027,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
           </nav>
         ) : null}
         {trail.length ? <Suspense fallback={null}><Thread trail={trail} onOpen={openAsked} /></Suspense> : null}
-        {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} layout={askLayout} body={askBody} next={askNext} pool={pool}
+        {ask ? <Suspense fallback={null}><AnswerCard state={ask} values={askValues} asked={typedAs} layout={askLayout} body={askBody} next={askNext} pool={pool}
           onAsk={(q) => { track("followup", "ask", answer?.how.qid); runAsk(q, false, undefined, "followup"); }}
           onHow={() => track("how", answer?.how.route, answer?.how.qid)}
           onToken={(tok) => { if (ask.status === "checking") runAsk(ask.q, ask.deep, tok); }} onClose={() => { askCtl.current?.abort(); askFor.current = undefined; setAsk(null); }}
@@ -1076,7 +1110,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         {((search.query || search.net || liveOnly || aspOnly || restroomsOnly) && !sel && !search.focus) || several || (simple && search.query) || askBlank ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
-            linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
+            linked={{ setHighlight, setListHover }} ranked={ranked} mix={peopleMix} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
         </div>}
         {/* Asked from the guide, the answer comes first and stacking another measure follows it: on a
             phone the sheet opens half up, and its first lines must be the answer. */}
