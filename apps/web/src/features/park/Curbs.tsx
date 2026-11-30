@@ -129,9 +129,13 @@ export function Curbs({
   // to show its week (QA-270); the key stays on the map, short.
   const box = (
     <aside aria-label="Street cleaning" aria-live="polite" {...stylex.props(k.box, under && k.boxUnder, !!v.picked && k.boxSheet, !!v.picked && under && k.boxSheetUnder, !(v.picked && phone) && k.docked)}>
-      {hs.length ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
+      {/* In a phone's sheet the answer leads; the time buttons follow it. */}
+      {hs.length && !(v.picked && phone) ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
       {v.picked && phone ? (
-        <CurbAnswer side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} />
+        <>
+          <CurbAnswer side={v.picked} now={now} hz={hz} onClose={() => pickCurb(null)} />
+          {hs.length ? <When hs={hs} on={hz?.id ?? "now"} /> : null}
+        </>
       ) : v.picked && now ? (
         // On a laptop the verdict is big at the top of the map; the dock has the week and the reminder.
         <CurbMore side={v.picked} now={now} />
@@ -294,7 +298,8 @@ function CurbKey({
   };
   return (
     <>
-      <div {...stylex.props(k.head)}>
+      {/* A phone's map is short: the time buttons and the colors say it; Near me is in the top bar. */}
+      <div {...stylex.props(k.head, k.wideOnly)}>
         <span {...stylex.props(k.title)}>Street cleaning · can I park here?</span>
       </div>
       <ul {...stylex.props(k.tones)}>
@@ -315,7 +320,7 @@ function CurbKey({
               ? "No street cleaning signs on record in this view."
               : "Each line is one side of the street. Tap the side your car is on."}
       </p>
-      <button type="button" onClick={locate} {...stylex.props(k.primary)}>
+      <button type="button" onClick={locate} {...stylex.props(k.primary, k.wideOnly)}>
         Use my location
       </button>
       {note ? (
