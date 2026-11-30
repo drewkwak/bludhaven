@@ -10,8 +10,6 @@ import { seoHead, siteOf } from "../features/seo/head";
 import { buildingSeo } from "../features/seo/pages";
 import { currentSite } from "../features/seo/site.server";
 import { BuildingRoute } from "../features/dossier/buildingRoute";
-import { cleanAsked } from "../lib/asked";
-import { askedTitle, sameAddress } from "../lib/askedName";
 
 const getBuilding = createServerFn({ method: "GET" })
   .validator((bbl: string) => bbl)
@@ -44,10 +42,12 @@ export const Route = createFileRoute("/b/$bbl")({
     if (loaderData?.ok && loaderData.seo) {
       // The tab says the address the person searched, as the page's name does (QA-165), when the lot is listed under another.
       const seo = loaderData.seo;
-      const ask = cleanAsked((matches.find((m) => m.routeId === "/b/$bbl")?.search as { a?: string } | undefined)?.a);
-      const lot = "lot" in loaderData.v ? loaderData.v.lot : undefined;
-      const rest = seo.title.split(", ").slice(1).join(", ");
-      return seoHead(site, ask && rest && !(lot?.a && sameAddress(ask, lot.a)) ? { ...seo, title: `${askedTitle(ask)}, ${rest}` } : seo);
+      // Kept import-free: this file is in every page's bundle. validateSearch already cleaned `a`.
+      const ask = (matches.find((m) => m.routeId === "/b/$bbl")?.search as { a?: string } | undefined)?.a?.trim();
+      const [name, ...rest] = seo.title.split(", ");
+      const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const shown = ask?.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+      return seoHead(site, shown && rest.length && key(ask!) !== key(name!) ? { ...seo, title: `${shown}, ${rest.join(", ")}` } : seo);
     }
     return seoHead(site, { title: "No such tax lot", description: "There is no New York City tax lot with this number.", path: `/b/${params.bbl}`, noindex: true });
   },
