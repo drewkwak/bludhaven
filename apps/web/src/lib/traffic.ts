@@ -48,9 +48,21 @@ const SUFFIX = new Set(["ST", "AVE", "AV", "RD", "PL", "DR", "PKWY", "BLVD", "EX
 const word = (w: string) =>
   /^[A-Z]+$/.test(w) && (w.length > 3 || SUFFIX.has(w)) ? w[0] + w.slice(1).toLowerCase() : w;
 
+// Some names carry DOT's own codes and shorthand ("C4-WST-07-Med_at_W_23rd_St", "Lincoln Tun
+// Approach(Bet 9Ave & 10Ave) at W31 ST"): drop the code, and space and spell out the shorthand.
 export function camTitle(name: string) {
   return name
+    .replace(/&amp;/g, "&")
+    .replace(/_/g, " ")
+    .replace(/^[A-Z]\d*-[A-Z]+-\d+(-[A-Za-z]+)?\s+(@\s*|at\s+)?/, "")
+    .replace(/(\S)\(/g, "$1 (")
+    .replace(/\bBet\b\.?/g, "between")
+    .replace(/\bTun\b\.?/g, "Tunnel")
+    .replace(/\b(\d+)(Ave?|AVE?|St|ST|Rd|RD|Pl|PL)\b/g, "$1 $2")
+    .replace(/\b([NSEW])(\d)/g, "$1 $2")
     .replace(/\s*@\s*/g, " at ")
+    .replace(/\s+/g, " ")
+    .trim()
     .replace(/\s*\/\s*/g, " / ")
     .replace(/[A-Za-z]+/g, word);
 }
