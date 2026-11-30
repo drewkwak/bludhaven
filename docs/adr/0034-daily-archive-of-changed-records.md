@@ -27,7 +27,7 @@ Nothing about the portal's stamps is uniform. We checked on 2026-11-30:
 
 `bun pipeline archive` runs every day as its own job in the refresh workflow, in parallel with the
 others. It writes only to the bucket the refresh uses, which is staging. Production gets nothing
-until Andrew decides otherwise.
+until production is approved for it on its own.
 
 **What changed.** Each source uses one of two modes:
 
