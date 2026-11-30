@@ -154,7 +154,7 @@ export function Restrooms({ boot, m, keyless = false }: { boot: Boot; m: Restroo
                   <dd {...stylex.props(k.dd)}>{row[8]}</dd>
                 </>
               ) : null}
-              <dt {...stylex.props(k.dt)}>Access</dt>
+              <dt {...stylex.props(k.dt)}>Wheelchair</dt>
               <dd {...stylex.props(k.dd)}>{accessText(row)}</dd>
               <dt {...stylex.props(k.dt)}>Changing table</dt>
               <dd {...stylex.props(k.dd)}>{changingText(row)}</dd>
