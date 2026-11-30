@@ -36,6 +36,11 @@ function localPub(): Plugin {
     middlewares.use(async (req, res, next) => {
       const path = (req.url ?? "").split("?")[0]!;
       if (path !== "/live/trafficcams" && !path.startsWith("/live/trafficcams/")) return next();
+      // Tests never reach DOT: a test that wants cameras answers these routes itself.
+      if (E2E) {
+        res.statusCode = 503;
+        return res.end();
+      }
       const r = await trafficResponse(path.slice("/live/trafficcams".length));
       res.statusCode = r.status;
       r.headers.forEach((v, k) => res.setHeader(k, v));
