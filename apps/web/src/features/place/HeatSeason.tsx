@@ -8,6 +8,7 @@ import type { Boot } from "../../lib/boot";
 import { loadManifest, useAsync } from "../../lib/data";
 import { HEAT_CAT, heatSeasons, seasonName, seasonOf } from "../../lib/heatSeason";
 import { medianOf } from "../../lib/gentrify";
+import { pageLoad } from "../../lib/pageLoad";
 import { pubJson } from "../../lib/pub";
 import { Answer, s } from "./Answer";
 import { titleCase } from "./failing";
@@ -59,7 +60,12 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
         : !d.categorized ? "HPD complaints are counted for this building, but the published records don't yet say which were about heat, so this can't separate them. The building page shows all its HPD complaints by month."
         : <>Complaints to HPD about heat or hot water in each heat season, October 1 to May 31, when landlords must keep apartments at 68°F by day and 62°F at night{d.full && d.units ? `. Per 100 homes in ${seasonName(d.full.start)}, this building had ${per100(d.full.n, d.units).toFixed(1)}${d.others != null ? `; the typical apartment building on its block, ${d.others.toFixed(1)} (${d.nOthers} buildings)` : ""}` : ""}.</>}
       note={d?.categorized ? `A complaint is one call about one apartment: a building-wide outage can bring dozens, and a tenant who calls every cold night counts each time. ${d.summer ? `${count(d.summer)} more came outside the season, mostly about hot water.` : ""} No heat or hot water now: report it to 311 (call or online). HPD can inspect and issue violations, and when the owner doesn't fix it, make emergency repairs and bill the owner.` : undefined}
-      next={ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Who owns this building?", go: () => ask("who owns this building") }] : undefined}
+      next={[
+        // "Is this common?" for a building with no others on its block to set it against (Stuy Town is one
+        // lot on a superblock): the home report ranks its heat complaints among every building (QA-232).
+        { label: "How it compares with other buildings", go: () => pageLoad(`/compare?${new URLSearchParams({ e: `lot:${bbl}` })}`) },
+        ...(ask ? [{ label: "Is this a good building to rent in?", go: () => ask("is this a good building to rent in") }, { label: "Who owns this building?", go: () => ask("who owns this building") }] : []),
+      ]}
     >
       {d?.categorized ? (
         <>
