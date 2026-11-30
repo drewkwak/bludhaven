@@ -17,6 +17,9 @@ env:
   SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
   # The acs set reads the earlier income vintage from the Census Data API, which refuses keyless calls.
   CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+  # The broadband set reads the FCC's public data API, which needs a free account's username and token.
+  FCC_BDC_USERNAME: ${{ secrets.FCC_BDC_USERNAME }}
+  FCC_BDC_TOKEN: ${{ secrets.FCC_BDC_TOKEN }}
   R2_BUCKET: ${{ vars.R2_BUCKET }}
   DATA_DIR: .data
   AWS_DEFAULT_REGION: auto

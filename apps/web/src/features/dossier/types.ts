@@ -63,6 +63,15 @@ export interface BuildingView {
   status?: import("./headlines").LotStatus | null;
   /** The subway from this address (subway set): station, trains above ground, elevators, delays, late nights. */
   subway?: import("../../lib/subway").SubwayFacts | null;
+  /** Internet on the lot's census block (broadband set) and the energy grade, in words (utilityWords.ts); only while shown. */
+  utilities?: {
+    internet: import("./utilityWords").InternetView | null;
+    energy: import("./utilityWords").EnergyView | null;
+    /** NYCHA homes: the city's free internet program is worth asking about. */
+    nycha: boolean;
+    /** Does anyone live here (housingKind is not "none")? */
+    homes: boolean;
+  } | null;
   /** The home report's candidates (headlines.ts), worked out on the server, and the basics row; the page adds sunlight and picks. */
   home?: {
     pool: import("./headlines").Headline[];

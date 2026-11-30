@@ -48,6 +48,7 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 // The renters-insurance referral (ADR 0030): its own chunk, loaded only when a referral link is set.
+const Utilities = lazy(() => import("./Utilities").then((m) => ({ default: m.Utilities })));
 const InsuranceLine = lazy(() => import("../money/Insurance").then((m) => ({ default: m.InsuranceLine })));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
 const SubwayPanel = lazy(() => import("../subway/SubwayPanel"));
@@ -255,6 +256,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {v.utilities ? <Suspense fallback={null}><Utilities {...v.utilities} /></Suspense> : null}
           {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
           {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
