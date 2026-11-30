@@ -41,6 +41,7 @@ import type { Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { parkHref, parkingQuestion, CURB_MAP_HREF } from "../../lib/parkAsk";
+import { restroomHref, restroomQuestion } from "../../lib/restroomAsk";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
 import { addRecent, useRecent } from "../../lib/recent";
@@ -179,6 +180,11 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // "Is my car OK on 1st Ave & E 17th St?", "alternate side parking", "can I leave my car near
     // Stuyvesant Town tomorrow": the street cleaning map at that spot (ADR 0033), before any business
     // or address reading of the words (QA-240, QA-243). From a building page, at that building (QA-244).
+    if (boot.root.datasets.restrooms && restroomQuestion(text)) {
+      trackQuestion("parse", text);
+      setNote("Finding restrooms…");
+      return pageLoad(await restroomHref(boot, text, here?.ref.startsWith("bbl:") ? here.label : undefined, search.z));
+    }
     if (boot.root.datasets.asp && parkingQuestion(text)) {
       trackQuestion("parse", text);
       setNote("Finding the spot…");

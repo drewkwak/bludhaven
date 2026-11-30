@@ -295,12 +295,13 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
     at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
   ]);
-  const [subway, asp, transit, placenames, geoM] = await Promise.all([
+  const [subway, asp, transit, placenames, geoM, restroom] = await Promise.all([
     at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
     at ? manifest("transit").catch(() => undefined) : undefined,
     at ? manifest("placenames").catch(() => undefined) : undefined,
     at ? manifest("geo").catch(() => undefined) : undefined,
+    at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -326,6 +327,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     // Published file paths only: a destination is placed in the browser, so it never reaches the server.
     trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
+    restroom,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
       : null,
