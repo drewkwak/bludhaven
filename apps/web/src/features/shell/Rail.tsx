@@ -6,16 +6,10 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import type { LayerId, Level, ViewSearch } from "@bludhaven/schema";
 import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
-import { lazy, Suspense, useState } from "react";
 import { useDetails } from "../../lib/data";
-import { useCase } from "../../lib/casefile";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
-import { setRailShut, takeRailTab } from "./railShut";
 
-// The case file's tabs open on a click; their code loads then.
-const CaseTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.CaseTab })));
-const SavedTab = lazy(() => import("../casefile/CaseTab").then((m) => ({ default: m.SavedTab })));
 
 const LEVEL_LABEL: Partial<Record<Level, string>> = { tract: "Tracts", nta: "Neighborhoods", zip: "ZIPs" };
 
@@ -32,43 +26,20 @@ function LayerRow({ id, on, toggle, notes }: { id: string; on: boolean; toggle: 
   );
 }
 
-/** The Casefile (interaction model v4): the left drawer with the case's steps, saved cases, and the
- * Data tab (lens, geography and every layer), which is what the rail used to be. */
-export function Rail({ search, r, nav, live, current }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[]; current: Record<string, string | number> }) {
-  const { steps } = useCase();
-  const [tab, setTab] = useState<"case" | "saved" | "data" | null>(takeRailTab);
-  const shown = tab ?? (steps.length > 1 ? "case" : "data");
+/**
+ * The Layers drawer: lens, geography and every layer. It opens only when asked for (the Layers link)
+ * and closes with Done. The Casefile's Case and Saved tabs are gone (Andrew, Nov 30: "it just adds
+ * clutter"): Back undoes one step, and the search box lists recent searches.
+ */
+export function Rail({ search, r, nav, live }: { search: ViewSearch; r: Resolved; nav: Nav; live: string[] }) {
   return (
-    <nav aria-label="Casefile" {...stylex.props(s.rail, search.rail && s.railOpen)}>
-      <div {...stylex.props(s.phoneHead)}>
-        <b>Casefile</b>
+    <nav aria-label="Layers" {...stylex.props(s.rail, search.rail && s.railOpen)}>
+      <div {...stylex.props(s.head)}>
+        <b>Layers</b>
         <button type="button" onClick={() => nav({ rail: false }, { push: true })} {...stylex.props(s.done)}>Done</button>
       </div>
-      <div {...stylex.props(s.tabs, s.top)}>
-        <div role="tablist" aria-label="Casefile" {...stylex.props(s.tablist)}>
-          {(["case", "saved", "data"] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={shown === k} onClick={() => setTab(k)} {...stylex.props(s.tab, shown === k && s.tabOn)}>
-              {k === "case" ? `Case${steps.length ? ` · ${steps.length}` : ""}` : k === "saved" ? "Saved" : "Data"}
-            </button>
-          ))}
-        </div>
-        <button type="button" aria-label="Hide the sidebar" title={"Hide the sidebar (\\)"} onClick={() => setRailShut(true)} {...stylex.props(s.shut)}>
-          <PanelIcon />
-        </button>
-      </div>
-      {shown === "case" ? <Suspense fallback={null}><CaseTab nav={nav} current={current} /></Suspense>
-        : shown === "saved" ? <Suspense fallback={null}><SavedTab nav={nav} /></Suspense> : <DataTab search={search} r={r} nav={nav} live={live} />}
+      <DataTab search={search} r={r} nav={nav} live={live} />
     </nav>
-  );
-}
-
-/** A panel with its left column marked: the sidebar. Drawn in the text color. */
-export function PanelIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
-      <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-      <path d="M6 2.5v11" />
-    </svg>
   );
 }
 
@@ -136,7 +107,7 @@ const s = stylex.create({
   },
   // On phones the rail is a full-screen sheet, opened from the Layers button.
   railOpen: { display: "block", position: { default: "static", [media.phone]: "fixed" }, inset: { default: null, [media.phone]: 0 }, zIndex: { default: null, [media.phone]: 40 } },
-  phoneHead: { display: { default: "none", [media.phone]: "flex" }, alignItems: "center", justifyContent: "space-between", paddingInline: "20px", height: "52px",
+  head: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInline: { default: "20px", [media.narrow]: "16px" }, height: "52px", color: color.fg,
     borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel, zIndex: 1 },
   done: { border: `1px solid ${color.rule2}`, backgroundColor: "transparent", color: color.fg, minHeight: "44px", paddingInline: "16px", fontSize: t.md },
   grp: { paddingBlock: "22px 8px", paddingInline: { default: "20px", [media.narrow]: "16px" }, fontSize: t.sm, color: color.fg2, fontWeight: t.w500, display: "flex", justifyContent: "space-between" },

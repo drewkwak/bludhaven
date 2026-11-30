@@ -13,6 +13,7 @@ import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
+import { useRecent } from "../../lib/recent";
 import { exampleOf, type Goal } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
@@ -26,6 +27,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
     setNudge(false);
     input.current?.focus();
   };
+  const recent = useRecent();
   const run = () => {
     const q = text.trim();
     if (!q) {
@@ -89,6 +91,21 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
             </span>
           </button>
         </form>
+
+        {recent.length ? (
+          <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
+            <p id={`${id}-re`} {...stylex.props(s.label)}>
+              Your recent searches, on this device
+            </p>
+            <div {...stylex.props(s.recent)}>
+              {recent.map((q) => (
+                <button key={q} type="button" onClick={() => dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }))} {...stylex.props(s.again)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <div role="group" aria-labelledby={`${id}-ex`} {...stylex.props(s.set)}>
           <p id={`${id}-ex`} {...stylex.props(s.label)}>
@@ -247,6 +264,22 @@ const s = stylex.create({
     backgroundColor: { default: "transparent", ":hover": color.raise },
     transitionProperty: "background-color",
     transitionDuration: motion.press,
+  },
+  recent: { display: "flex", flexWrap: "wrap", gap: space.s2 },
+  again: {
+    font: "inherit",
+    fontSize: t.sm,
+    color: { default: color.fg2, ":hover": color.fg },
+    backgroundColor: { default: "transparent", ":hover": color.raise },
+    border: `1px solid ${color.rule2}`,
+    paddingInline: space.s3,
+    minHeight: layout.touch,
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
   goalOn: { backgroundColor: color.raise, borderLeftColor: color.fg },
   goalName: { fontSize: t.md, fontWeight: t.w500, color: color.fg, whiteSpace: "nowrap" },

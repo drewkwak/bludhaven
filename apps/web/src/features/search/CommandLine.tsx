@@ -35,8 +35,7 @@ import type { Nav } from "../shell/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { studyHref } from "../studies/cards";
 import { studyAsked } from "../studies/asked";
-import { useCase } from "../../lib/casefile";
-import { openRailOn } from "../shell/railShut";
+import { addRecent, useRecent } from "../../lib/recent";
 
 interface AddressHit { id: number; label: string; lon: number; lat: number; tract: string | null; nta: string | null; bin?: string | null;
   /** A geocoder candidate offered when an address is in several boroughs: opens as itself. */
@@ -63,7 +62,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   drawn?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const { saved } = useCase();
+  // The last searches on this device first, then one example of each kind.
+  const recent = useRecent();
+  const rows = useMemo(() => [...recent.map((q, i) => ({ group: i ? "" : "Recent", q, opens: "" })), ...EXAMPLES], [recent]);
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -136,6 +137,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
 
   const submit = async (text: string, forceAsk = false) => {
     if (!text.trim()) return;
+    addRecent(text);
     // "Are there bedbugs at this address?" asked from a building page: about that building.
     if (here && asksHere(text)) { setNote(null); return onAsk(text.trim()); }
     // "Is Greenpoint toxic?": a question a listed study answers opens the study (features/studies/cards).
@@ -294,8 +296,6 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         <h1 {...stylex.props(s.h1)}><a href="/" {...stylex.props(s.name)}>bludhaven<span {...stylex.props(s.srOnly)}>: New York City public data</span></a></h1>
         <span {...stylex.props(s.back)}><BackButton /></span>
         {level0 ? <Link sx={s.lyr} onClick={() => nav({ rail: true }, { push: true })}>Layers</Link> : null}
-        {/* A returning visitor's saved cases (QA-56): the rail is hidden on the first view, so name them here. */}
-        {level0 && saved.length ? <Link sx={s.lyr} onClick={() => { openRailOn("saved"); nav({ rail: true }, { push: true }); }}>Saved · {saved.length}</Link> : null}
       </div>
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
@@ -305,9 +305,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
               if (showEx && !e.metaKey && !e.ctrlKey) {
-                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(EXAMPLES.length - 1, i + 1)); }
+                if (e.key === "ArrowDown") { e.preventDefault(); return setEx((i) => Math.min(rows.length - 1, i + 1)); }
                 if (e.key === "ArrowUp") { e.preventDefault(); return setEx((i) => Math.max(0, i - 1)); }
-                if (e.key === "Enter") { e.preventDefault(); return runExample(EXAMPLES[ex]!.q); }
+                if (e.key === "Enter") { e.preventDefault(); return runExample(rows[ex]!.q); }
                 if (e.key === "Escape") { e.preventDefault(); return setExClosed(true); }
               }
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.shiftKey) { e.preventDefault(); if (q.trim()) onAsk(q.trim(), true); return; }
@@ -340,7 +340,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
           ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
-        {showEx ? <Suspense fallback={null}><Examples anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
+        {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note ? <div {...stylex.props(s.parse)} aria-live="polite"><span {...stylex.props(s.note)}>{note}</span></div>
           : simple ? (stackOn ? <div role="group" aria-label="On the map" {...stylex.props(s.stack)}><StackChips refs={stackOn} nav={nav} /></div> : null) : <LensBar search={search} r={r} nav={nav} places={places} live={Object.keys(boot.root.datasets)} ev={ev} inputRef={input} here={here} drawn={drawn} />}
       </div>

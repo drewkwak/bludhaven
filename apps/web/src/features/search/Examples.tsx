@@ -6,15 +6,17 @@ import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { EXAMPLES, EXAMPLES_ID } from "../../lib/examples";
+import { EXAMPLES_ID, type Example } from "../../lib/examples";
 
 export function Examples({
+  rows,
   anchor,
   active,
   onPick,
   onHover,
   pages,
 }: {
+  rows: Example[];
   anchor: DOMRect;
   active: number;
   onPick: (q: string) => void;
@@ -29,9 +31,9 @@ export function Examples({
     >
       <p {...stylex.props(s.head)}>Type a place or a question. Each line shows what it opens.</p>
       <ul id={EXAMPLES_ID} role="listbox" aria-label="Examples" {...stylex.props(s.list)}>
-        {EXAMPLES.map((x, i) => (
+        {rows.map((x, i) => (
           <li
-            key={x.q}
+            key={`${i}:${x.q}`}
             id={`${EXAMPLES_ID}-${i}`}
             role="option"
             aria-selected={i === active}
