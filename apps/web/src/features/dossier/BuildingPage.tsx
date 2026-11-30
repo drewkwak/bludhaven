@@ -9,6 +9,7 @@ import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
 import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
 import { pubJson } from "../../lib/pub";
+import { plainCount, plainLane } from "./plainLanes";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
@@ -86,7 +87,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       if (!strong.size) strong = undefined;
     }
     return {
-      key: l.key, label: l.label, group: l.group, cells, ...(strong ? { strong } : {}),
+      key: l.key, label: plainLane(l.key, l.label), title: `${plainLane(l.key, l.label)} (${l.label} in the city's data)`, group: l.group, cells, ...(strong ? { strong } : {}),
       from: m ? Math.max(START, m.first ?? START) : null,
       recent: m ? laneSum(packed, end - 11, end) : null,
       total: m ? laneSum(packed, START, end) : null,
@@ -150,7 +151,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       {recent.length ? (
         <>
           In the twelve months to {monthLong(end)}, {recent.slice(0, 3).map((l, i, a) => (
-            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {l.label.toLowerCase().replace(/^hpd|^dob|^ecb/i, (x) => x.toUpperCase())}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
+            <span key={l.key}>{i > 0 ? (i === a.length - 1 ? " and " : ", ") : ""}<b {...stylex.props(ps.b)}>{count(l.recent!)}</b> {plainCount(l.key, l.label, l.recent!)}{l.key === "hpdviol" && hazardous ? ` (${count(hazardous)} immediately hazardous)` : ""}</span>
           ))}{recent.length > 3 ? `, among ${recent.length} kinds of record` : ""}.
         </>
       ) : <>No housing or building records were filed here in the twelve months to {monthLong(end)}.</>}
@@ -234,7 +235,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {/* #home-report lands here, on the name, so the first screen says whose report it is (QA-165). */}
           <div id="home-report" {...stylex.props(s.top)}>
           <header {...stylex.props(s.hd)}>
-            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
+            <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)} title="The city's borough, block and lot number for this property (BBL)">Tax lot {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
             {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
@@ -289,7 +290,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               ticks={ticks} fmt={monthLong} {...(marks?.length ? { marks } : {})}
               caption={<>
                 Every record filed against this lot, one mark per month; taller means more, on a square-root scale so a single record still shows.
-                Brighter HPD marks are class C violations, immediately hazardous; brighter rodent marks are visits that found rats. Hatching is before a source starts.
+                Brighter housing code marks are the most serious violations, the ones the city calls immediately hazardous (class C); brighter rat marks are inspections that found rats. Hatching is before a source starts.
                 {marks?.length ? " Dashed lines are recorded sales." : ""}
                 {notLoaded.length ? ` Not loaded in this build yet: ${notLoaded.join(", ")}.` : ""}
                 {" "}Sources: NYC Open Data (HPD, DOB, DOF, DOHMH, DOI marshals, 311), through {monthShort(end)}.
@@ -359,8 +360,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           </Panel>}
           {v.around && v.around.top.length ? (
             <Panel title="Most active nearby" aside="this tract, 36 months" id="around"
-              caption="Lots in the same tract with the most HPD violations, then the most records of any kind, in the last 36 months.">
-              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : `${count(all)}` }))} />
+              caption="Lots in the same census tract with the most housing code violations, then the most records of any kind, in the last 36 months.">
+              <LinkList rows={v.around.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} ${h === 1 ? "violation" : "violations"}` : `${count(all)} ${all === 1 ? "record" : "records"}` }))} />
             </Panel>
           ) : null}
           {v.block?.length ? (
@@ -688,7 +689,7 @@ function reportCard({ v, open, openLoaded, bed, rat, sold, stab, salesLoaded }: 
   if (openLoaded) {
     const issued = laneSum(lot.e.hpdviol);
     out.push(open.all
-      ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} class C` : ""}</>, bad: open.c > 0,
+      ? { q: "Violations fixed?", a: <>{count(open.all)} open{open.c ? ` · ${count(open.c)} immediately hazardous` : ""}</>, bad: open.c > 0,
           sub: issued >= open.all ? `${count(issued - open.all)} of ${count(issued)} on file are closed` : "HPD closes a violation when it records the fix" }
       : { q: "Violations fixed?", a: "None open", sub: issued ? `All ${count(issued)} on file are closed` : "No HPD violations on file" });
   }
