@@ -39,7 +39,7 @@ const problem = (status: number, title: string, detail?: string) =>
 const REFUSAL_TEXT: Record<string, string> = {
   no_data: "None of our datasets covers that yet.",
   private_person: "Ask covers places, not people, so it can't answer questions about a specific person.",
-  advice: "Ask shows public data and doesn't make predictions or give advice, but the datasets below may help.",
+  advice: "Ask shows public data, not predictions or advice. These datasets may help.",
   outside_nyc: "Ask only covers New York City.",
   not_data: "Ask answers questions about New York City's public data.",
 };
@@ -199,11 +199,11 @@ async function answerAsk(req: Request, body: AskRequest, q: string, step: (text:
     if (seat.reason === "empty") return { answer: fallback("The shared question pool is empty, so here are the datasets that match your words."), headers, why: "empty" };
     // The pool meter beside this still shows questions left (QA-129): say which limit this is, so the
     // two don't read as a contradiction, and what still answers without Ask.
-    const why = seat.reason === "month" ? "Ask has used this month's budget, so it is resting until the 1st"
-      : seat.reason === "day" ? "The shared pool is spread over the month so it lasts, and today's part of it is used up. The questions left are for the days ahead"
-      : seat.reason === "ip" ? "Your network has asked a lot of written questions today. To make the shared pool last for everyone, each network gets a daily limit, and yours resets tomorrow"
-      : "Thanks for all the questions! To make the shared pool last for everyone, each visitor gets a daily limit of written answers, and yours resets tomorrow";
-    return { answer: fallback(`${why}. Questions about rent, safety, a building or a neighborhood still answer, because they read the data directly; the map, building pages and typed searches all still work. Here are the datasets that match your words.`), headers, why: seat.reason };
+    const why = seat.reason === "month" ? "Ask is out of this month's budget until the 1st"
+      : seat.reason === "day" ? "Today's share of the pool is used up; the rest is for later this month"
+      : seat.reason === "ip" ? "Your network hit today's limit. It resets tomorrow"
+      : "You've hit today's limit for written answers. It resets tomorrow";
+    return { answer: fallback(`${why}. Rent, safety, building and neighborhood questions still answer, and the map and search still work. Matching datasets:`), headers, why: seat.reason };
   }
 
   const models: string[] = [];
