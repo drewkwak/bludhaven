@@ -41,7 +41,7 @@ describe("lotHref", () => {
     expect(lotHref("Who owns this building, and what else do they own?", "3018350041", home)).toBe("/b/3018350041#network");
     expect(lotHref("What did this building last sell for?", "3018350041", home)).toBe("/b/3018350041#sales");
     expect(lotHref("Are there bedbug reports at this address?", "3018350041", home)).toBe("/b/3018350041#strip");
-    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041");
+    expect(lotHref("Is 123 Main St a good building to rent in?", "3018350041", home)).toBe("/b/3018350041#home-report");
   });
   test("opens the home view for what is around the building", () => {
     expect(lotHref("Is this block in a flood zone?", "3018350041", home)).toBe(`${home}&at=flood`);

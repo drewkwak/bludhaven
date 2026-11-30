@@ -21,12 +21,12 @@ export const GOALS: Goal[] = [
   {
     id: "building",
     tab: "A building",
-    short: "complaints, repairs, pests",
-    before: "Is",
-    after: "a good building to rent in?",
+    short: "what you might not know",
+    before: "What should I know about",
+    after: "?",
     example: "1 Stuyvesant Oval, Manhattan",
     label: "Type an address",
-    hint: "Complaints, repairs, pests and who owns it, compared with buildings like it.",
+    hint: "Open problems, pests, rent stabilization, flooding, sunlight and who owns it, most important first.",
   },
   {
     id: "sun",
@@ -103,7 +103,7 @@ export function questionFor(id: GoalId, blank: string): string {
   const b = blank.trim().replace(/[?.!]+$/, "");
   switch (id) {
     case "building":
-      return `is ${b} a good building to rent in?`;
+      return b;
     case "sun":
       return `how much sun does ${b} get?`;
     case "safe":

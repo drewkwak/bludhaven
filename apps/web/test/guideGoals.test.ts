@@ -4,7 +4,7 @@ import { sunQuestion } from "../src/lib/askLocal";
 
 describe("guide goals", () => {
   test("each goal fills its blank into a question Ask already answers", () => {
-    expect(questionFor("building", "350 5th Ave")).toBe("is 350 5th Ave a good building to rent in?");
+    expect(questionFor("building", "350 5th Ave")).toBe("350 5th Ave");
     expect(questionFor("safe", " Bushwick? ")).toBe("is Bushwick safe");
     expect(questionFor("rent", "Astoria")).toBe("rent in Astoria");
     expect(questionFor("compare", "Williamsburg vs Bushwick")).toBe("Williamsburg vs Bushwick");
