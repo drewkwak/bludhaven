@@ -591,7 +591,7 @@ export async function categoryRankQuery(q: string, boot: Boot): Promise<Query | 
 }
 export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query"; query: Query } | { kind: "href"; href: string } | undefined> {
   const r = await routeLocal(q, c);
-  const tractOf = (a: string) => addressTract(a, q, c.signal);
+  const tractOf = (a: string) => addressTract(a, q, c);
   if (r?.kind === "query" && r.query.op === "records") return { kind: "query", query: await atTheAddress(q, r.query, tractOf) };
   // "Is it safe near 350 5th Ave": a question around an address that found no place of its own is
   // the same question in the address's neighborhood (QA-198). The words shown stay as typed.
@@ -616,10 +616,17 @@ const BORO_IN = /\b(manhattan|brooklyn|queens|the bronx|bronx|staten island)\b/i
  * With no borough named and that address in two boroughs ("444 Lexington" is in Manhattan and
  * Brooklyn), "which": the question asks which, never a silent pick of one (QA-200).
  */
-async function addressTract(address: string, q: string, signal: AbortSignal): Promise<string | Which | undefined> {
+export async function addressTract(address: string, q: string, c: LocalCtx): Promise<string | Which | undefined> {
   const boro = BORO_IN.exec(q)?.[1];
-  if (!boro && !PLACE_HINT.test(q) && (await boroughsOfAddress(address, signal).catch(() => [])).length > 1) return { which: true };
-  return tractOfAddress(boro ? `${address}, ${boro}` : address, signal);
+  if (boro || PLACE_HINT.test(q)) return tractOfAddress(boro ? `${address}, ${boro}` : address, c.signal);
+  const boros = await boroughsOfAddress(address, c.signal).catch(() => []);
+  if (boros.length < 2) return tractOfAddress(address, c.signal);
+  // One copy that towers over the rest (444 Lexington's office tower, not the Brooklyn row house) is
+  // the one meant, the same as a building question reads it (landmarkOf); two ordinary ones ask which.
+  const one = await landmarkOf(c.boot, boros, c.signal).catch(() => undefined);
+  const m = one ? await loadManifest(c.boot.root, c.boot.datasets, "buildings").catch(() => undefined) : undefined;
+  const block = one && m?.files?.lots ? await pubJson<BlockFile>(`${m.files.lots}${blockOf(one)}.json`).catch(() => null) : null;
+  return (one && block?.lots[one]?.t) || { which: true };
 }
 
 /** The neighborhood name a census tract is in (the places file). */
@@ -750,7 +757,7 @@ async function tractOfAddress(address: string, signal?: AbortSignal): Promise<st
   return ((await r.json()) as { data?: { tract?: string | null }[] }).data?.[0]?.tract ?? undefined;
 }
 
-type LocalCtx = Parameters<typeof routeLocal>[1];
+export type LocalCtx = Parameters<typeof routeLocal>[1];
 /** A borough or a ZIP in the question: the address is pinned to one borough. */
 const PLACE_HINT = /\b(manhattan|brooklyn|bklyn|bk|queens|qns|bronx|bx|staten island|si|new york,? ny|ny 1\d{4}|1[01]\d{3})\b/i;
 /** A building question: its addresses resolved to lots, then its page, its view, or the homes side by side. */
