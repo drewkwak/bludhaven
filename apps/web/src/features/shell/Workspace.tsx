@@ -354,7 +354,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       ? "License-plate readers as volunteers have mapped them on OpenStreetMap, one dot each, colored by who runs it. Zoom in for the way each faces; click one to check or fix it."
     : paint
       ? paint.kind === "points"
-        ? paint.points.length === 1 ? search.simple ? `${paint.title.split(": ").slice(1).join(": ") || paint.title}, ringed on the map.` : `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
+        ? paint.points.length === 1 ? search.simple ? `${paint.title}, ringed on the map.` : `${paint.title}, ${paint.unit}. Rent is grayed under it.` : `${paint.title}: ${paint.unit}. Rent is grayed under them.`
         : `${[paint.title, ...paint.unit.split(", ").filter((u) => !paint.title.includes(u))].join(", ")}. Lighter is ${paint.high}, darker is ${paint.low}; hatched has no value.`
     : join && joined
       ? join.cmp === "vs" && encoding.bi
