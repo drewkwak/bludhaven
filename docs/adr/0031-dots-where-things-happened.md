@@ -8,7 +8,7 @@ Date: 2026-11-30
 ADR 0019 draws located events as counts: per tract, or in 250 m hexagons. For big sets (311,
 NYPD complaints) that is right; one dot per call would be an unreadable smear. For small sets it
 hides the one thing people want. Asked "smoke shops in Bed-Stuy", the map colored 17 of 44
-tracts blue, and Andrew asked: "why show it as a heatmap? I'd rather see locations or dots."
+tracts blue, when what people want is the locations themselves, as dots.
 There are 333 tobacco retail licenses in the whole city. Each one fits on the map, at the
 corner where it is.
 

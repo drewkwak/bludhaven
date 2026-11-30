@@ -460,7 +460,7 @@ describe("tournament (three or more homes)", () => {
   });
 });
 
-test("the flood answer's first line leads with Sandy when the surge reached the lot (Karen round 28)", () => {
+test("the flood answer's first line leads with Sandy when the surge reached the lot", () => {
   expect(floodLede({ fema: null, storm: [0, 0, 0, 0], sandy: "part" })).toBe(
     "Hurricane Sandy's storm surge reached some of its buildings in 2012. Outside FEMA's flood zones. No rain flooding on the city's maps.",
   );

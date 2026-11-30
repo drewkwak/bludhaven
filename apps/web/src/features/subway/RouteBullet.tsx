@@ -1,7 +1,7 @@
 // A subway line as people know it from the station signs: a colored circle with the letter or number
 // inside, a diamond for an express run (ADR 0033). Drawn as a small SVG from the line tokens, so the
 // glyph is centered on its cap height (Inter's 0.727 em) rather than on the font's line box, which
-// sat it low and to one side in CSS (Andrew, Nov 30).
+// sat it low and to one side in CSS.
 import * as stylex from "@stylexjs/stylex";
 import { lines } from "@bludhaven/ui/tokens/lines.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";

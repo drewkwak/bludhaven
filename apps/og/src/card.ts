@@ -195,12 +195,12 @@ export function findingCard(f: Finding): Card {
 }
 
 export const DEFAULT_CARD: Card = {
-  kicker: "New York City · public records",
-  title: "Look up any address in New York City",
-  sub: "Every building, block and neighborhood",
+  kicker: "New York City · the city's own records",
+  title: "Check any building in New York City",
+  sub: "Every address, block and neighborhood",
   facts: [
-    { tag: "for renters", text: "Violations, rats, rent stabilization and flood risk for any building.", tone: "typical" },
-    { tag: "rent", text: "Median rent for every block since 2000, with its margin of error.", tone: "typical" },
+    { tag: "your building", text: "Violations, the landlord, rats, heat and flood risk, from city records.", tone: "typical" },
+    { tag: "your block", text: "Crime, noise, the subway, parking rules, sunlight, internet and rent.", tone: "typical" },
   ],
   ref: "NYC · 5 BOROUGHS",
   map: { at: null, nta: [] },

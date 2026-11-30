@@ -133,7 +133,7 @@ for (const size of SIZES) {
   }
 }
 
-// Andrew, Nov 30: on a MacBook the "City-wide this year" box covered the home map, and the measure
+// At laptop widths the "City-wide this year" box once covered the home map, and the measure
 // tabs wrapped under it. The tabs stay on one row at every laptop width, and nothing is drawn over
 // the middle of the map.
 for (const size of [...SIZES, { width: 1920, height: 1080 }]) {
@@ -201,7 +201,7 @@ test.describe("phone, 390 px", () => {
   });
 
   test("pulled all the way up, the sheet reads as a layer over the map, and a tap above it lowers it", async ({ page }) => {
-    // Andrew, Nov 30: fully up it covered the screen in the page's own color, and only the grab line said it was a drawer.
+    // Fully up it once covered the screen in the page's own color, and only the grab line said it was a drawer.
     await open(page, "/?explore=1");
     const sheet = page.getByRole("complementary", { name: "Dossier" });
     await sheet.getByRole("button", { name: "Expand", exact: true }).click();

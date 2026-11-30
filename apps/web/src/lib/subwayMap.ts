@@ -59,9 +59,15 @@ export function subwayFeatures(f: SubwayMapFile, colors: Record<string, string>)
 }
 
 /** The station and walk asked for in a link from a building page: `#st=<complex id>&from=<lon>,<lat>`. */
-export function subwayHash(hash: string): { st?: string; from?: P } {
+/** A building page's link: its station (st), the building (from) and the walk to it in minutes (walk). */
+export function subwayHash(hash: string): { st?: string; from?: P; walk?: number } {
   const q = new URLSearchParams(hash.replace(/^#/, ""));
   const st = q.get("st") ?? undefined;
   const f = q.get("from")?.split(",").map(Number);
-  return { st, from: f && f.length === 2 && f.every(Number.isFinite) ? [f[0]!, f[1]!] : undefined };
+  const w = Number(q.get("walk"));
+  return {
+    st,
+    from: f && f.length === 2 && f.every(Number.isFinite) ? [f[0]!, f[1]!] : undefined,
+    ...(Number.isFinite(w) && w > 0 ? { walk: Math.round(w) } : {}),
+  };
 }

@@ -1,4 +1,4 @@
 {
-  "reason": "Stacked searches (Andrew, Nov 30): a new search for another measure is added beside the one on the map, with numbered chips, a × on each and Start over; 'who lives here' opens People here; address choices sit under the box that asked (QA-141); recent searches replace the Casefile; the landlord card folds on phones.",
+  "reason": "Stacked searches: a new search for another measure is added beside the one on the map, with numbered chips, a × on each and Start over; 'who lives here' opens People here; address choices sit under the box that asked (QA-141); recent searches replace the Casefile; the landlord card folds on phones.",
   "routes": { "/": { "js": 3, "total": 4 }, "/b/$bbl": { "js": 1, "total": 1 } }
 }

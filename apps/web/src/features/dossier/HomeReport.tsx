@@ -49,7 +49,7 @@ export function HomeReport({
   life?: Life | null;
   /** Opens the 3D view on the sun, for the basics row's winter sun. */
   onSun?: () => void;
-  /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down (Karen r26). */
+  /** Shown after the first two headlines: the page's 3D stage on a phone, so it isn't three screens down. */
   slot?: ReactNode;
   /** Winter sun in one short line (days.ts winterSunLine), first on the report, with the way into the sun view. */
   sunLine?: string | null;

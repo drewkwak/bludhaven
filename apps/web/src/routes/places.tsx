@@ -25,7 +25,7 @@ export const Route = createFileRoute("/places")({
     const o = site?.origin ?? "";
     return seoHead(site, {
       title: "Every neighborhood and ZIP code in New York City",
-      description: "Every neighborhood, census tract and ZIP code in New York City, by borough, each with rent and its margin of error, housing code, building, 311 and crime records.",
+      description: "Every neighborhood, census tract and ZIP code in New York City, by borough, each with what the city's records say: violations, 311, crime, crashes, flooding and rent.",
       path: "/places",
       ld: graph([{ "@type": "BreadcrumbList", itemListElement: [
         { "@type": "ListItem", position: 1, name: "New York City", item: `${o}/` },
