@@ -11,10 +11,11 @@ export const Route = createFileRoute("/s/$slug")({
   staleTime: 300_000,
   head: ({ loaderData, matches, params }) => {
     const st = loaderData?.st ?? null;
+    const seo = loaderData?.seo ?? null;
     return seoHead(
       siteOf(matches),
-      st
-        ? { title: st.title, description: st.lede, path: path(st.slug), image: `/og/s/${encodeURIComponent(st.slug)}.png`, imageAlt: st.title, type: "article", noindex: !st.approved }
+      st && seo
+        ? { title: seo.title, description: st.lede, path: seo.path, image: seo.image, imageAlt: st.title, type: "article", noindex: !st.approved, ld: seo.ld }
         : { title: "No such study", description: "This study does not exist.", path: path(params.slug), noindex: true },
     );
   },

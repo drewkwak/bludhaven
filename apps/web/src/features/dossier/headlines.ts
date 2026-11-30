@@ -185,6 +185,8 @@ export interface LotStatus {
   /** DOF's J-51 and 421-a exemptions: [program, code, label, first year, last year, units] and the last benefit year. */
   taxbreak?: { year?: number; programs?: [string, string, string, number | null, number | null, number | null][]; ends?: number | null };
   trees?: { trees?: number; good?: number; fair?: number; poor?: number; dead?: number; species?: string | null; widest?: number | null };
+  /** HPD's yearly registration: the latest end date on the lot. */
+  reg?: { end?: string | null };
 }
 
 const MON = [
@@ -254,8 +256,14 @@ const SRC = {
   landmark: "gpmc-yuvp",
   taxbreak: "muvi-b6kx",
   trees: "uvpi-gqnh",
+  reg: "tesw-yqqr",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
+/**
+ * Years a registration may be past its end before it is news: every registration ends on September 1
+ * and many are renewed weeks late, so only one still lapsed half a year on is said (spot-check, Nov 30).
+ */
+const REG_GRACE_YEARS = 0.5;
 /** Years after leaving HPD's worst-buildings program that it still makes a headline. */
 const AEP_RECENT_YEARS = 5;
 /** Open class C violations per 100 homes at which they lead the report, and the building size below which any do. */
@@ -300,6 +308,19 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0, kind: Ho
         score: 58,
       });
   }
+  // A rental whose landlord let its HPD registration lapse: it can't evict for unpaid rent until it registers.
+  const regEnd = st.reg?.end;
+  if (regEnd && homes >= 3 && kind === "rental" && yearsTo(regEnd, end) >= REG_GRACE_YEARS)
+    out.push({
+      key: "reg",
+      tone: "worse",
+      tag: "landlord",
+      title: `The landlord's registration with the city ran out in ${monthYear(regEnd)}.`,
+      body: "Owners of 3+ homes must register yearly. Until they do, they can't evict a tenant for unpaid rent.",
+      href: src("reg"),
+      go: "See the registrations",
+      score: 62,
+    });
   // Street trees (the 2015 census) are no headline: on 6 of 10 phone reports they filled a slot with
   // something nobody needed (home report audit, Nov 30). They stay in the lot's facts.
   const v = st.vacate;

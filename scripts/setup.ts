@@ -40,6 +40,8 @@ export function parseJsonc(text: string): Record<string, unknown> {
 
 export interface Deployment {
   accountId?: string;
+  /** The scheduler also deploys main to production once a day (RELEASE_DAILY=on). Staging only. */
+  releaseDaily?: boolean;
   bucket: string;
   suffix: string;
   d1?: { id: string; name: string };
@@ -108,6 +110,7 @@ export function deploymentFromEnv(): Deployment | undefined {
     accessTeam: env("ACCESS_TEAM_DOMAIN"),
     accessAud: env("ACCESS_AUD"),
     repo: env("REFRESH_REPO") ?? env("GITHUB_REPOSITORY"),
+    releaseDaily: /^(1|on|true|yes)$/i.test(env("RELEASE_DAILY") ?? ""),
   };
 }
 
@@ -205,14 +208,15 @@ export function tilesConfig(base: Record<string, unknown>, d: Deployment) {
   };
 }
 
-/** The refresh scheduler (apps/cron): its Cron Triggers start refresh.yml in `repo`. Staging only. */
+/** The scheduler (apps/cron): its Cron Triggers start refresh.yml in `repo` and, with
+ * RELEASE_DAILY=on, the daily production release. Staging only. */
 export function cronConfig(base: Record<string, unknown>, d: Deployment) {
   return {
     ...base,
     name: `${nameOf(base)}${d.suffix}`,
     ...(d.accountId ? { account_id: d.accountId } : {}),
     workers_dev: false,
-    vars: { ...(base.vars as object), REFRESH_REPO: d.repo ?? "" },
+    vars: { ...(base.vars as object), REFRESH_REPO: d.repo ?? "", ...(d.releaseDaily ? { RELEASE_WORKFLOW: "deploy-production.yml" } : {}) },
   };
 }
 

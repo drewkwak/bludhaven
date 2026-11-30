@@ -159,7 +159,9 @@ function CurbKey({
       <div {...stylex.props(k.head)}>
         <span {...stylex.props(k.title, k.titleKey)}>
           <span {...stylex.props(k.wideOnly)}>Street cleaning · can I park here?</span>
-          <span {...stylex.props(k.phoneOnly)}>Parking: tap a curb</span>
+          <span {...stylex.props(k.phoneOnly)}>
+            {far ? "Parking: zoom in to a street" : none ? "No street cleaning here · check meters and signs" : "Parking: tap a curb"}
+          </span>
         </span>
       </div>
       <ul {...stylex.props(k.tones, k.tonesWide)}>
@@ -177,7 +179,7 @@ function CurbKey({
           : loading
             ? "Reading the signs on these streets…"
             : none
-              ? "No street cleaning signs on record in this view."
+              ? "No street cleaning rules on these blocks. Check the meters and posted signs."
               : "Each line is one side of the street, colored for right now. Tap the side your car is on."}
       </p>
       <button type="button" onClick={locate} {...stylex.props(k.primary, k.primaryWide)}>
