@@ -1,7 +1,9 @@
 // The first things a new visitor types: the examples under the command line, an address inside a
 // sentence, Enter before the suggestions arrive, and a ZIP code alone.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { commandLine, open } from "./helpers";
+
+const guideBox = (guide: Locator) => guide.getByLabel("Type an address, a place or a question");
 
 test("the empty command line shows working examples, each saying what it opens", async ({ page }) => {
   await open(page, "/?explore=1");
@@ -79,7 +81,7 @@ test("Enter on an address after the suggestions arrive opens the highlighted one
   await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
 });
 
-test("a first visit opens on the guide: pick a goal, fill the blank, get the answer (ADR 0027)", async ({ page }) => {
+test("a first visit opens on the guide: one open box, asked exactly as typed (ADR 0027)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
   await expect(guide).toBeVisible();
@@ -87,19 +89,27 @@ test("a first visit opens on the guide: pick a goal, fill the blank, get the ans
   await expect(commandLine(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Table" })).toBeHidden();
   await page.screenshot({ path: "test-results/home-guide.png" });
-  await guide.getByRole("radio", { name: /Safety/ }).check();
-  await guide.getByLabel("Neighborhood, ZIP code or address").fill("Bushwick");
-  await expect(guide).toContainText("Is Bushwick safe?");
+  // An example fills the box with its whole question; nothing is picked ahead.
+  await guide.getByRole("button", { name: /^Is Bushwick safe\?/ }).click();
+  await expect(guideBox(guide)).toHaveValue("Is Bushwick safe?");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
-  await expect(page).toHaveURL(/q=is\+Bushwick\+safe/);
+  await expect(page).toHaveURL(/q=Is\+Bushwick\+safe/);
   await expect(guide).toBeHidden();
+});
+
+test("whatever is typed in the guide is asked as typed, never wrapped in a template", async ({ page }) => {
+  await open(page, "/");
+  const guide = page.getByRole("region", { name: "Start here" });
+  await guideBox(guide).fill("noise complaints");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/q=noise\+complaints(&|$)/);
+  await expect(page).not.toHaveURL(/good\+building/);
 });
 
 test("a question from the guide opens as the answer on its own; Explore the data opens the workspace (ADR 0029)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("radio", { name: /Safety/ }).check();
-  await guide.getByLabel("Neighborhood, ZIP code or address").fill("Bushwick");
+  await guideBox(guide).fill("is Bushwick safe");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/simple=1/);
   const bar = page.getByRole("navigation", { name: "This answer" });
@@ -119,21 +129,20 @@ test("a question from the guide opens as the answer on its own; Explore the data
   await expect(page.getByRole("group", { name: "The question, as chips" })).toBeVisible();
 });
 
-test("Enter on the empty blank asks for an address instead of answering the example (QA-107)", async ({ page }) => {
+test("Enter on the empty box asks for something to type instead of answering an example (QA-107)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByLabel("Address").press("Enter");
+  await guideBox(guide).press("Enter");
   await expect(guide).toContainText("Type one first");
   await expect(page).not.toHaveURL(/q=/);
-  await expect(guide.getByLabel("Address")).toBeFocused();
+  await expect(guideBox(guide)).toBeFocused();
 });
 
-test("the Sunlight goal opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
+test("the sunlight example opens the building's sunlight on its own, with everything else one link away (QA-116, QA-118)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("radio", { name: /Sunlight/ }).check();
-  await guide.getByLabel("Address").fill("1 Stuyvesant Oval");
-  await guide.getByLabel("Address").press("Enter");
+  await guide.getByRole("button", { name: /^How much sun does/ }).click();
+  await guideBox(guide).press("Enter");
   await expect(page).toHaveURL(/\/b\/1009720001\?.*simple=1.*#sunlight$/);
   await expect(page.getByRole("button", { name: "Sunlight", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#sunlight")).toBeVisible();
@@ -144,12 +153,12 @@ test("the Sunlight goal opens the building's sunlight on its own, with everythin
   await expect(page.locator("#card")).toBeVisible();
 });
 
-test("an address in the building blank asks for that building's verdict", async ({ page }) => {
+test("an address typed in the guide opens that building", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByLabel("Address").fill("1 Stuyvesant Oval");
-  await guide.getByLabel("Address").press("Enter");
-  await expect(page).toHaveURL(/e=lot%3A1009720001/);
+  await guideBox(guide).fill("1 Stuyvesant Oval");
+  await guideBox(guide).press("Enter");
+  await expect(page).toHaveURL(/\/b\/1009720001/, { timeout: 15_000 });
 });
 
 test("Explore the data opens the full workspace", async ({ page }) => {

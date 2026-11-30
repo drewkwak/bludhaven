@@ -70,11 +70,10 @@ test("a question around a business name in the main bar opens the business (QA-4
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
 
-test("the home page's restaurant goal opens the business, not a citywide map (QA-102)", async ({ page }) => {
+test("a restaurant question on the home page opens the business, not a citywide map (QA-102)", async ({ page }) => {
   await open(page, "/");
   const guide = page.getByRole("region", { name: "Start here" });
-  await guide.getByRole("radio", { name: /A restaurant/ }).check();
-  await guide.getByLabel("Restaurant name and street").fill("Ovals Fixture Bagels");
+  await guide.getByLabel("Type an address, a place or a question").fill("is Ovals Fixture Bagels clean");
   await guide.getByRole("button", { name: /Get the answer/ }).click();
   await expect(page).toHaveURL(/\/biz\/90000001$/);
 });
