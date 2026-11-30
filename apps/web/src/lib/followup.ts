@@ -108,6 +108,10 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
   q = notHere(q) || q;
   const parsed = parseQuestion(q, places);
   const p = parsed.place;
+  // A written address is the place over a loose guess from one of its words ("1 Stuyvesant Oval", not "Stuyvesant").
+  const written = addressesIn(q, 1)[0];
+  const inside = (name: string) => written!.toLowerCase().includes(name.toLowerCase().split(/[\s(]+/)[0]!);
+  if (written && (!p || p.loose || p.kind === "address" || inside(p.name))) return written;
   // A loose guess from one word ("Washington" of "Washington Square") is named as the person typed it.
   if (p?.loose && p.kind !== "address") {
     const word = p.name.toLowerCase();
@@ -115,8 +119,7 @@ export function placeOf(q: string, places: Places | undefined): string | undefin
     if (said && said.toLowerCase().split(/\s+/).includes(word) && said.length > p.name.length) return said;
   }
   if (p && p.kind !== "address") return p.name.replace(/\s*\(around .*\)$/, "");
-  const a = addressesIn(q, 1)[0];
-  return a ?? trailingPlace(q)?.name;
+  return trailingPlace(q)?.name;
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

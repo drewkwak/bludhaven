@@ -133,3 +133,7 @@ test("a place found by one of its words is named as typed (QA re-test 76)", () =
   expect(placeOf("rats near Washington Square", wh)).toBe("Washington Square");
   expect(placeOf("Washington Heights", wh)).toBe("Washington Heights");
 });
+
+test("a written address is the place, not a neighborhood guessed from one of its words", () => {
+  expect(placeOf("has anyone at 1 Stuyvesant Oval complained about no heat this winter?", places)).toBe("1 Stuyvesant Oval");
+});

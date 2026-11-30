@@ -76,7 +76,8 @@ export function HeatSeason({ bbl, boot, ask }: { bbl: string; boot: Boot; ask?: 
         : d.full && d.units && d.others != null ? (() => {
           const mine = per100(d.full.n, d.units), r = d.others > 0 ? mine / d.others : mine > 0 ? Infinity : 1;
           const cmp = r >= 1.25 ? "more than" : r <= 0.8 ? "fewer than" : "about the same as";
-          return <>In {seasonName(d.full.start)}, {here} had {mine.toFixed(1)} heat complaints per 100 homes, {cmp} the typical building {d.nearby ? "nearby" : "on its block"} ({d.others.toFixed(1)}).</>;
+          // A season under way leads: "this winter" is the one people ask about (QA r41).
+          return <>{cur ? `${count(cur.n)} so far this season (${seasonName(cur.start)}). ` : ""}In {seasonName(d.full.start)}, {here} had {mine.toFixed(1)} heat complaints per 100 homes, {cmp} the typical building {d.nearby ? "nearby" : "on its block"} ({d.others.toFixed(1)}).</>;
         })()
         : <>{here} had {count(total)} heat or hot water {total === 1 ? "complaint" : "complaints"} to HPD over the last {d.seasons.length} heat seasons{worst && worst.n ? `, most in ${seasonName(worst.start)} (${count(worst.n)})` : ""}{cur ? `; ${count(cur.n)} so far this season` : ""}.</>)
         : `Heat complaints at ${here}`}

@@ -131,6 +131,15 @@ export function AffordableRank({ q = "", boot, places, nav, ask }: { q?: string;
     >
       {shown.length && d ? (
         <>
+          {/* The two numbers each row carries, named once above them (QA r41). */}
+          {d.hasCrime ? (
+            <div aria-hidden="true" {...stylex.props(s.row)} style={{ gridTemplateColumns: COLS }}>
+              <span />
+              <span />
+              <span {...stylex.props(s.sub, s.val)}>Rent</span>
+              <span {...stylex.props(s.sub, s.val)}>Felonies / 1,000</span>
+            </div>
+          ) : null}
           <ol {...stylex.props(s.rows)}>
             {shown.map((r, i) => (
               <li key={r.id}>
