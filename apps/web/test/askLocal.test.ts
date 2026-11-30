@@ -150,6 +150,18 @@ describe("nearest subway", () => {
     expect(subwayQuestion("subway ridership by station")).toBe(false);
     expect(subwayQuery("1000010001").measures[0]).toEqual({ dataset: "transit", cat: "near" });
   });
+  test("elevators, delays, crowds and next trains go to the building's Subway panel (QA-177)", async () => {
+    const { subwayDetailQuestion, subwayQuestion, subwayHref } = await import("../src/lib/askLocal");
+    expect(subwayDetailQuestion("how bad is the subway near 1 Stuyvesant Oval, are the elevators ever broken?")).toBe(true);
+    expect(subwayDetailQuestion("is the train near here reliable")).toBe(true);
+    expect(subwayDetailQuestion("when is the next train")).toBe(true);
+    expect(subwayDetailQuestion("is the station wheelchair accessible")).toBe(true);
+    expect(subwayDetailQuestion("How far is the nearest subway?")).toBe(false);
+    expect(subwayDetailQuestion("does the building have a broken elevator")).toBe(false);
+    expect(subwayDetailQuestion("subway ridership by station")).toBe(false);
+    expect(subwayQuestion("How far is the nearest subway?")).toBe(true);
+    expect(subwayHref("1009720001", "1 Stuyvesant Oval")).toBe("/b/1009720001?a=1+Stuyvesant+Oval#subway");
+  });
 });
 
 describe("a fact about a lot, answered in a sentence", () => {

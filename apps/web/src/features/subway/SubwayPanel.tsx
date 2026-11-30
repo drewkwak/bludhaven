@@ -84,6 +84,10 @@ function NextTrains({ f }: { f: SubwayFacts }) {
 
 export default function SubwayPanel({ f }: { f: SubwayFacts }) {
   const c = f.home.c;
+  // The panel loads after the page, so a link that lands on #subway (Ask, the home report) is scrolled here once it's in.
+  useEffect(() => {
+    if (location.hash === "#subway") document.getElementById("subway")?.scrollIntoView({ block: "start" });
+  }, []);
   const rows: { k: string; label: string; v: string }[] = [];
   rows.push({
     k: "station",
