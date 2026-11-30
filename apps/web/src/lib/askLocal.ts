@@ -13,7 +13,7 @@ import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
 import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace, type Parsed } from "./parse";
-import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, tractOfName } from "./namedPlaces";
+import { findLeading, findName, loadNames, lotOfName, namedLotOf, namedPlaceOf, nearestTract, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -26,7 +26,7 @@ const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047
 import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { parkHref, parkingQuestion } from "./parkAsk";
 import { restroomHref, restroomQuestion } from "./restroomAsk";
-import { fromHere, SUBWAY_MAP_HREF, subwayMapHref, tripOf, tripToOf, type Trip } from "./tripAsk";
+import { fromHere, judgesTrip, SUBWAY_MAP_HREF, subwayMapHref, tripEnds, tripOf, tripToOf, type Trip } from "./tripAsk";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -828,6 +828,30 @@ async function nearestFrom(boot: Boot, at: [number, number]) {
   return nearestStation(at, file.stations);
 }
 
+/**
+ * A judgment of the way between two places ("is it safe to walk from A to B"): the same judgment
+ * asked of the neighborhoods at either end, one when they share it, side by side when not.
+ */
+async function judgedWay(q: string, way: Trip, c: LocalCtx): Promise<{ kind: "query"; query: Query } | undefined> {
+  const geo = await loadManifest(c.boot.root, c.boot.datasets, "geo");
+  if (!geo?.files?.places) return undefined;
+  const places = await loadPlaces(geo);
+  const ends = [way.from, way.to].filter((x) => !fromHere(x));
+  const ntas: string[] = [];
+  for (const end of ends) {
+    const at = await tripStart(end, c.boot);
+    const tract = at ? nearestTract(at, places) : undefined;
+    const nta = tract ? places.tract[tract]?.[1] : undefined;
+    if (nta && !ntas.includes(nta)) ntas.push(nta);
+  }
+  if (!ntas.length) return undefined;
+  const topic = placeVerdictQuestion(q)?.key === "safety" ? "safe" : (placeVerdictQuestion(q)?.key ?? "safe");
+  const names = ntas.map((id) => places.nta[id]![0]);
+  const asked = names.length > 1 ? `is ${names.join(" vs ")} ${topic}` : `is ${names[0]} ${topic}`;
+  const r = await localRoute(asked, c);
+  return r?.kind === "query" ? r : undefined;
+}
+
 /** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
 async function neighborhoodOfName(name: string, c: LocalCtx): Promise<{ hood: string; extra: string } | undefined> {
   const index = await loadNames(c.boot);
@@ -908,7 +932,14 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   // and Ask as from the search box (QA-275).
   if (c.boot.root.datasets.restrooms && restroomQuestion(q))
     return { kind: "href", href: await restroomHref(c.boot, q, c.buildingName) };
-  const toOnly = c.building ? tripToOf(q) : undefined;
+  // "Is it safe to walk from Grand Central to the Empire State Building at night": the judgment for
+  // the neighborhoods the way runs through, never a trip plan (QA-303).
+  const way = judgesTrip(q) ? tripEnds(q) : undefined;
+  if (way) {
+    const along = await judgedWay(q, way, c).catch(() => undefined);
+    if (along) return along;
+  }
+  const toOnly = c.building && !judgesTrip(q) ? tripToOf(q) : undefined;
   const trip = c.boot.root.datasets.subwayfacts ? (tripOf(q) ?? (toOnly ? { from: "here", to: toOnly } : undefined)) : undefined;
   if (trip) return { kind: "href", href: await tripHref(trip, c) };
   // Two addresses are two homes to compare, before any reading of the words around them as a map
