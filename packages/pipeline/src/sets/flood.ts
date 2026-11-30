@@ -43,6 +43,29 @@ export const femaQuery = (bbox: string, offset: number) => ({
   f: "geojson",
 });
 
+/**
+ * A request and its body read, tried again with backoff. The timeout covers the body too, so a
+ * server that sends headers and then stalls, or drops the connection, retries instead of ending
+ * the run (lotfacts publishes, Nov 30: a FEMA timeout at 5:00 and an ECONNRESET on cmjf-yawu).
+ */
+export async function patiently<T>(what: string, timeoutMs: number, fn: (signal: AbortSignal) => Promise<T>, { attempts = 5, wait = 3000 } = {}): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn(AbortSignal.timeout(timeoutMs));
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      if (attempt >= attempts - 1) throw new Error(`${what}: ${why}`);
+      log(`${what}: ${why}; trying again`);
+      await Bun.sleep(wait * 2 ** attempt);
+    }
+  }
+}
+/** The response, or an error that patiently() retries. */
+export const ok = (res: Response) => {
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+};
+
 /** FEMA's flood hazard zones over the city, as one GeoJSON file; pulled once a month. */
 export async function pullFema() {
   const stamp = new Date().toISOString().slice(0, 7);
@@ -55,13 +78,8 @@ export async function pullFema() {
     for (let offset = 0; ; offset += 1000) {
       const u = new URL(config.fema.nfhlZones + "/query");
       for (const [k, v] of Object.entries(femaQuery(bbox, offset))) u.searchParams.set(k, v);
-      let body: { features?: unknown[]; properties?: { exceededTransferLimit?: boolean }; exceededTransferLimit?: boolean } | null = null;
-      for (let attempt = 0; attempt < 5 && !body; attempt++) {
-        const res = await fetch(u, { signal: AbortSignal.timeout(300_000) }).catch((e) => e as Error);
-        if (!(res instanceof Error) && res.ok) body = await res.json();
-        else await Bun.sleep(3000 * 2 ** attempt);
-      }
-      if (!body) throw new Error(`FEMA NFHL: tile ${bbox} failed`);
+      type Body = { features?: unknown[]; properties?: { exceededTransferLimit?: boolean }; exceededTransferLimit?: boolean };
+      const body = await patiently(`FEMA NFHL tile ${bbox} from ${offset}`, 300_000, async (signal) => (await ok(await fetch(u, { signal })).json()) as Body);
       features.push(...(body.features ?? []));
       if (!(body.exceededTransferLimit || body.properties?.exceededTransferLimit) && (body.features?.length ?? 0) < 1000) break;
     }
@@ -88,15 +106,14 @@ export const scenarioOf = (path: string) => STORM_SCENARIOS.findIndex((s) => s.m
 /** The Stormwater Flood Maps zip (a portal file, not a table) and the geodatabases inside it, by scenario. */
 export async function pullStormwater() {
   const headers: Record<string, string> = config.socrata.appToken ? { "X-App-Token": config.socrata.appToken } : {};
-  const meta = (await (await fetch(`${config.socrata.domain}/api/views/${STORMWATER_ID}.json`, { headers })).json()) as { viewLastModified?: number; rowsUpdatedAt?: number; createdAt: number };
+  type Meta = { viewLastModified?: number; rowsUpdatedAt?: number; createdAt: number };
+  const meta = await patiently(`${STORMWATER_ID} metadata`, 60_000, async (signal) => (await ok(await fetch(`${config.socrata.domain}/api/views/${STORMWATER_ID}.json`, { headers, signal })).json()) as Meta);
   const stamp = new Date((meta.rowsUpdatedAt ?? meta.viewLastModified ?? meta.createdAt) * 1000).toISOString().slice(0, 10);
   const dir = paths.raw("socrata", STORMWATER_ID);
   await mkdir(dir, { recursive: true });
   const file = `${dir}/${stamp}.zip`;
   if (!(await Bun.file(file).exists())) {
-    const res = await fetch(`${config.socrata.domain}/download/${STORMWATER_ID}/application%2Fzip`, { headers, signal: AbortSignal.timeout(900_000) });
-    if (!res.ok) throw new Error(`${STORMWATER_ID}: HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
+    const body = await patiently(`${STORMWATER_ID} download`, 900_000, async (signal) => new Uint8Array(await ok(await fetch(`${config.socrata.domain}/download/${STORMWATER_ID}/application%2Fzip`, { headers, signal })).arrayBuffer()), { attempts: 3 });
     await Bun.write(file, body);
     await Bun.write(`${file}.sha256`, createHash("sha256").update(body).digest("hex") + "\n");
   }
