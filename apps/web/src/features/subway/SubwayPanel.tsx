@@ -135,7 +135,8 @@ function board(
             <span {...stylex.props(s.trains)}>
               {b.trains.map((x, i) => {
                 const m = Math.max(0, Math.round((x.at - now) / 60));
-                const soon = catchable === -1 ? true : i < catchable;
+                // No walk known (the map's station card): nothing is faded (QA-255: "the 0-minute walk").
+                const soon = walk > 0 && (catchable === -1 ? true : i < catchable);
                 if (soon) early = true;
                 return (
                   <span
@@ -282,7 +283,7 @@ export default function SubwayPanel({ f, at }: { f: SubwayFacts; at?: [number, n
       <NextTrains c={c} walk={walkMinutes(f.home.m)} />
       {at ? (
         <a
-          href={`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}`}
+          href={`/?explore=1&layers=subwaymap,boro&z=15/${c.y}/${c.x}#st=${encodeURIComponent(f.home.id)}&from=${at[0]},${at[1]}&walk=${walkMinutes(f.home.m)}`}
           {...stylex.props(s.map)}
         >
           See the walk and the lines on the subway map →

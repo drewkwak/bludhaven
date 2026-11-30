@@ -40,7 +40,7 @@ async function sideways(page: Page) {
   });
 }
 
-const PAGES = ["/b/1009720001", "/n/BK0301", "/t/36047026900", "/z/11216", "/?q=is+Bushwick+safe&simple=1"];
+const PAGES = ["/b/1009720001", "/n/BK0401", "/t/36061004400", "/z/10001", "/?q=is+Bushwick+safe&simple=1"];
 for (const width of [1440, 900, 390, 320]) {
   test.describe(`${width} px wide`, () => {
     test.use({ viewport: { width, height: 900 } });

@@ -12,7 +12,7 @@ export const EXAMPLES: Example[] = [
   { group: "Sunlight", q: "how much sun does 1 Stuyvesant Oval get?", opens: "Hours of direct sun on each floor, winter and summer" },
   { group: "", q: "is anything being built near 350 5th Ave?", opens: "New buildings approved nearby, and the sun they'd take" },
   { group: "Places", q: "Astoria", opens: "The neighborhood: rent, change, every dataset" },
-  { group: "", q: "11216", opens: "The ZIP code page" },
+  { group: "", q: "10001", opens: "The ZIP code page" },
   { group: "Questions", q: "rats in Bushwick", opens: "Mapped by tract, ranked, with the records behind it" },
   { group: "", q: "evictions in the Bronx", opens: "Where they are, and how 2025 compares" },
   { group: "Compare", q: "Williamsburg vs Bushwick", opens: "Side by side on every dataset we rank" },

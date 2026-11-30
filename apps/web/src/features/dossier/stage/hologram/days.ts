@@ -118,3 +118,36 @@ export function daylightHours(up: number): string {
   const part = ["", "¼", "½", "¾"][Math.round((q - whole) * 4)]!;
   return `${whole || (part ? "" : "0")}${part}`;
 }
+
+/** "~7½ h", "<½ h", "none": hours of sun rounded to the half hour, short. */
+export function sunHoursShort(h: number): string {
+  const r = Math.round(h * 2) / 2;
+  if (r <= 0) return h > 0 ? "<½ h" : "none";
+  const whole = Math.floor(r);
+  return `~${r % 1 ? `${whole || ""}½` : whole} h`;
+}
+
+/** When in the day a floor's sun comes: "mostly afternoon", or null with too little sun to say. */
+export function sunWhen(hours: number, pm: number | undefined, up: number): string | null {
+  if (pm == null || hours < 0.5) return null;
+  const share = pm / hours;
+  if (share >= 0.65) return "mostly afternoon";
+  if (share <= 0.35) return "mostly morning";
+  return hours >= 0.6 * up ? "all day" : "midday";
+}
+
+/**
+ * The home report's short line on winter sun: "~9 h top floor · ~7½ h ground", or "~2 h · mostly
+ * afternoon" for one floor. When the sun comes is the top floor's, where most of it is.
+ */
+export function winterSunLine(b: { hours: number[]; pm?: number[]; up: number }): string {
+  const n = b.hours.length;
+  const top = b.hours[n - 1] ?? 0,
+    ground = b.hours[0] ?? 0;
+  if (top < 0.25) return "almost none";
+  const when = sunWhen(top, b.pm?.[n - 1], b.up);
+  const tail = when ? ` · ${when}` : "";
+  if (n <= 1) return `${sunHoursShort(top)}${tail}`;
+  if (Math.abs(top - ground) < 0.5) return `${sunHoursShort(top)} every floor${tail}`;
+  return `${sunHoursShort(top)} top floor · ${sunHoursShort(ground)} ground${tail}`;
+}

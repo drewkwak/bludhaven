@@ -36,6 +36,8 @@ export interface SunBrief {
   up: number;
   /** How many buildings the lot has: with more than one, the hours are its sunniest wall (QA-184). */
   buildings: number;
+  /** Of each floor's hours, those after the middle of the day, so the page can say "mostly in the afternoon". */
+  pm?: number[];
   /** The same for a summer day, when asked for (QA-117: "I'm moving in June"). */
   summer: { day: string; hours: number[]; up: number } | null;
 }
@@ -43,6 +45,15 @@ const hoursOf = (row: ArrayLike<number>) => {
   let n = 0;
   for (let i = 0; i < row.length; i++) n += row[i]!;
   return (n * SUN_STEP) / 60;
+};
+/** A floor's hours of sun after the middle of the day (halfway from sunrise to sunset). */
+const pmOf = (d: SunDay) => {
+  const mid = (d.sunrise + d.sunset) / 2;
+  return (row: ArrayLike<number>) => {
+    let n = 0;
+    for (let i = 0; i < row.length; i++) if (d.minutes[i]! >= mid) n += row[i]!;
+    return (n * SUN_STEP) / 60;
+  };
 };
 
 export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: number; lon: number }) {
@@ -94,6 +105,7 @@ export function sunWork(scene: Scene, inner: readonly FootCell[], at: { lat: num
       return {
         day: d,
         hours: base.floors.map(hoursOf),
+        pm: base.floors.map(pmOf(base)),
         kept: w ? w.floors.map(hoursOf) : null,
         up: (base.sunset - base.sunrise) / 60,
         buildings: mine.length,
