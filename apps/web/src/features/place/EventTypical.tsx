@@ -16,12 +16,10 @@ import { isResidentialNta } from "../../lib/view";
 import { lowerName } from "../../lib/lowerName";
 import { loadManifest } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { DETOUR } from "../../lib/transit";
-import type { SubwayMapFile } from "../../lib/subwayMap";
+import { nearestStation, type SubwayMapFile } from "../../lib/subwayMap";
 
 /** Counted at stations, not where people live: a rate per resident means nothing (QA-263). */
 const AT_STATIONS = new Set(["subway", "citibike"]);
-const WALK_M_PER_MIN = 80;
 
 /**
  * Ridership is summed over the stations inside an area, so an area with none inside reads "0", which
@@ -29,17 +27,9 @@ const WALK_M_PER_MIN = 80;
  * nearest station to the area's middle with the walk.
  */
 export function noStationLine(name: string, at: [number, number], stations: SubwayMapFile["stations"]): string | null {
-  let best: { n: string; r: string; m: number } | null = null;
-  const k = Math.cos((at[1] * Math.PI) / 180);
-  for (const s of stations) {
-    const dx = (s[3] - at[0]) * 111_320 * k;
-    const dy = (s[4] - at[1]) * 110_540;
-    const m = Math.hypot(dx, dy);
-    if (!best || m < best.m) best = { n: s[1], r: s[2], m };
-  }
+  const best = nearestStation(at, stations);
   if (!best) return null;
-  const walk = Math.max(1, Math.round((best.m * DETOUR) / WALK_M_PER_MIN));
-  return `No station sits inside ${name}'s boundary, so its ridership counts none. That doesn't mean no train: the nearest station to its middle is ${best.n} (${best.r}), about a ${walk}-minute walk.`;
+  return `No station sits inside ${name}'s boundary, so its ridership counts none. That doesn't mean no train: the nearest station to its middle is ${best.name} (${best.lines}), about a ${best.walk}-minute walk.`;
 }
 
 /** Each neighborhood's count in the frame: the frame's own when it is by neighborhood, else its tracts summed. */
