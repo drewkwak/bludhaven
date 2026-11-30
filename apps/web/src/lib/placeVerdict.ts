@@ -268,17 +268,29 @@ export function standing(m: Pick<MeasureRead, "pct" | "below" | "above" | "ties"
   return m.pct >= 50 ? `higher than ${m.below}% of ${of}` : `lower than ${m.above}% of ${of}`;
 }
 
-/** The topic of a place-verdict query (its first measure), for features/place/QueryPanel. */
-export function placeVerdictOf(query: Query): { topic: string; ids: string[] } | undefined {
+/**
+ * The topic of a place-verdict query (its first measure), for features/place/QueryPanel: its
+ * neighborhoods, or a borough ("is the Bronx dangerous" ended in a loop with no answer, Ask audit
+ * Q12), whose neighborhoods the panel sums.
+ */
+export function placeVerdictOf(query: Query): { topic: string; ids: string[]; borough?: string } | undefined {
   if (query.op !== "compare" || query.entities.at(-1)?.kind !== "city") return undefined;
   const ids = query.entities.filter((e) => e.kind === "nta").map((e) => e.id);
+  const boro = query.entities.length === 2 && query.entities[0]!.kind === "borough" ? query.entities[0]!.id : undefined;
   const m = query.measures[0];
   const t =
     m && "dataset" in m
       ? Object.values(PLACE_TOPICS).find((x) => x.measures[0]!.dataset === m.dataset && x.measures[0]!.cat === m.cat)
       : undefined;
+  if (t && boro) return { topic: t.key, ids: [], borough: boro };
   return t && ids.length && ids.length === query.entities.length - 1 ? { topic: t.key, ids } : undefined;
 }
+
+/** NTA code prefixes by county FIPS. */
+const NTA_PREFIX: Record<string, string> = { "36005": "BX", "36047": "BK", "36061": "MN", "36081": "QN", "36085": "SI" };
+/** A borough's residential neighborhoods, from the places file's NTA ids. */
+export const boroughNtas = (fips: string, nta: Record<string, unknown>) =>
+  Object.keys(nta).filter((id) => id.startsWith(NTA_PREFIX[fips] ?? "--") && isResidentialNta(id));
 
 /** The rent topic's call: the place's median rent against the typical neighborhood's, and its standing. */
 export function rentSide(ratio: number, pct: number): Side {

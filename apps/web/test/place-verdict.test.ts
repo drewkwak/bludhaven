@@ -5,6 +5,7 @@ import {
   placeReasons,
   placeTopicOf,
   placeVerdictOf,
+  boroughNtas,
   readMeasure,
   standing,
   rentSide,
@@ -143,4 +144,18 @@ test("place audit: ties, zeros and the typical neighborhood (causes D and E)", (
 
 test("the rats measures count inspections that found rats and something else too (cause F)", () => {
   expect(PLACE_TOPICS.rats!.measures[0]!.also).toEqual(["failed-for-rat-activity-and-other-reason"]);
+});
+
+test("a borough gets a verdict over its neighborhoods (Ask audit Q12)", () => {
+  expect(
+    placeVerdictOf({
+      op: "compare",
+      entities: [{ kind: "borough", id: "36005" }, { kind: "city", id: "nyc" }],
+      time: { kind: "latest" },
+      norm: { kind: "per", denominator: "residents" },
+      measures: [{ dataset: "nypd", cat: "felony" }, { dataset: "shootings" }],
+    }),
+  ).toEqual({ topic: "safety", ids: [], borough: "36005" });
+  // Residential neighborhoods only: the Bronx's parks are left out.
+  expect(boroughNtas("36005", { BX0101: 1, BX0102: 1, BX0391: 1, BK0101: 1 })).toEqual(["BX0101", "BX0102"]);
 });
