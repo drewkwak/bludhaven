@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  brandWord,
   energyCell,
   energyView,
   internetCell,
@@ -47,19 +48,28 @@ describe("internet on the block", () => {
     expect(v.fiber).toBe("some");
   });
 
-  test("nothing on most of the block: no basics cell", () => {
-    const v = internetView({ as_of: null, offers: [["Spectrum", 40, 1000, 35, 20]] });
+  test("nothing on most of the block, or no FCC data: a plain line, never a gap", () => {
+    const v = internetView({ as_of: null, offers: [["Spectrum", 40, 1000, 35, 30]] });
     expect(v.best).toBeNull();
-    expect(internetCell(v)).toBeNull();
+    expect(internetCell(v)).toEqual({ v: "Varies by building", sub: "home internet on this block" });
+    expect(internetCell(null)).toEqual({ v: "Not on FCC map", sub: "home internet" });
+    expect(internetCell(internetView({ as_of: null, offers: [] }))?.v).toBe("Not on FCC map");
+  });
+
+  test("brands lose their company suffix", () => {
+    expect(brandWord("Starry Inc")).toBe("Starry");
+    expect(brandWord("Example Networks, LLC")).toBe("Example Networks");
+    expect(brandWord("AT&T")).toBe("AT&T");
+    expect(internetView({ as_of: null, offers: [["Starry Inc", 70, 300, 100, 100]] }).rows[0]?.brand).toBe("Starry");
   });
 
   test("words", () => {
     expect(speed(940)).toBe("940 Mbps");
     expect(speed(1000)).toBe("1 Gbps");
     expect(speed(2300)).toBe("2.3 Gbps");
-    expect(shareWords(100)).toBe("nearly every address on the block");
-    expect(shareWords(60)).toBe("over half the block");
-    expect(shareWords(30)).toBe("part of the block");
+    expect(shareWords(100)).toBe("whole block");
+    expect(shareWords(60)).toBe("most of block");
+    expect(shareWords(30)).toBe("part of block");
   });
 });
 
