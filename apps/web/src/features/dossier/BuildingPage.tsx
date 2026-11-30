@@ -826,7 +826,7 @@ const s = stylex.create({
   owner: { marginTop: "10px", fontSize: t.sm, color: color.fg3 },
   doRow: { display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" },
   doBtn: { appearance: "none", display: "inline-flex", alignItems: "center", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, textDecoration: "none", cursor: "pointer",
-    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", border: `1px solid ${color.rule2}`,
+    minHeight: { default: "32px", [media.phone]: layout.hit }, paddingInline: "12px", borderWidth: 1, borderStyle: "solid", borderColor: color.rule2,
     backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   doMain: { borderColor: color.fg3 },
   lede: { margin: 0, paddingBlock: "16px", paddingInline: "24px", fontSize: "0.9375rem", lineHeight: t.lhLede, color: color.fg2, borderBottom: `1px solid ${color.rule}`, textWrap: "pretty" },

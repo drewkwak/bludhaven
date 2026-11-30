@@ -905,7 +905,7 @@ const s = stylex.create({
     border: `1px dashed ${color.fg3}`, backgroundColor: { default: "transparent", ":hover": color.raise }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   barAdd: { flexBasis: "100%", maxWidth: "28rem" },
   shareBtn: { appearance: "none", font: "inherit", fontSize: t.sm, fontWeight: t.w500, color: color.fg, cursor: "pointer", minHeight: "32px", paddingInline: "12px", marginInlineStart: "auto",
-    border: `1px solid ${color.rule2}`, backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
+    borderWidth: 1, borderStyle: "solid", borderColor: color.rule2, backgroundColor: { default: color.raise, ":hover": color.instrument }, outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` } },
   all: { paddingBottom: "10px", marginBottom: "10px", borderBottom: `1px solid ${color.rule2}` },
   vkPair: { marginTop: "2px" },
   // With three or more homes the pair under the ranking reads smaller, so the card leaves the pins in view.
