@@ -1,4 +1,4 @@
 {
   "reason": "Map follows the panel (#404): the list-hover outline and the paint-over rule live in the shared map and stage code, which the building page loads too; it went 0.1 KB over.",
-  "routes": { "/b/$bbl": { "js": 1 } }
+  "routes": { "/b/$bbl": { "js": 1, "total": 1 } }
 }
