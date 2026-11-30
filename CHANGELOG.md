@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 05:20 — On a phone, the 3D building comes right after the top two findings
+
+On a phone, the building page's 3D view (with Sunlight) now sits right after the first two items in "What you might not know", instead of three screens down under the whole report. Wide screens are unchanged.
+
 ## 2026-11-30 05:05 — The 3D building rises sooner
 
 The building page now starts downloading the 3D view's code and the building outlines around it as soon as it opens. Before, it waited until the page had finished loading. The 3D drawing also starts loading its code while those outlines download, not after. You see the flat street map for less time before the building rises.

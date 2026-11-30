@@ -44,13 +44,21 @@ export function Workspace({ header, trail, left, leftLabel, mid, midLabel, right
 }
 
 /** The middle column of a dossier: the map stage, then everything under it. */
-export function MapColumn({ stage, children }: { stage: ReactNode; children: ReactNode }) {
+export function MapColumn({ stage, children, phoneElsewhere }: { stage: ReactNode; children: ReactNode; phoneElsewhere?: boolean }) {
   return (
     <>
-      <div {...stylex.props(s.stage)}>{stage}</div>
+      {stage ? <div {...stylex.props(s.stage, phoneElsewhere && s.deskOnly)}>{stage}</div> : null}
       <div {...stylex.props(s.below)}>{children}</div>
     </>
   );
+}
+
+/**
+ * The stage where a page puts it on a phone (higher up, inside the left column) instead of the middle
+ * column; the page passes `phoneElsewhere` to MapColumn so only one shows at each width.
+ */
+export function PhoneStage({ children }: { children: ReactNode }) {
+  return <div {...stylex.props(s.stage, s.phoneOnly)}>{children}</div>;
 }
 
 /** A block inside a workspace column: the same header line as a page section, tighter padding. */
@@ -89,6 +97,8 @@ const s = stylex.create({
     minHeight: { default: 0, [media.phone]: "70vh" } },
   right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
   rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
+  deskOnly: { display: { default: null, [media.phone]: "none" } },
+  phoneOnly: { display: { default: "none", [media.phone]: "block" } },
   stage: { position: "relative", overflow: "hidden", height: { default: "clamp(320px, 52vh, 640px)", [media.phone]: "clamp(300px, 52vh, 440px)" }, borderBottom: `1px solid ${color.rule}` },
   below: { backgroundColor: color.panel },
   blk: { paddingBlock: "16px", paddingInline: "20px", borderBottom: `1px solid ${color.rule}` },
