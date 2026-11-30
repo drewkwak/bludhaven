@@ -75,7 +75,8 @@ export function PlacePage({ v }: { v: PlaceView }) {
     <>
       {latest ? (
         <>Median gross rent is <b {...stylex.props(ps.b)}>{usd(latest.v!, latest.m)}{latest.top ? " or more" : ""}</b> a month
-          {latest.m != null ? ` (${moeUsd(latest.m, latest.v!)}, ${latest.period})` : ` (${latest.period})`}
+          {/* The figure is inflation-adjusted, so say which dollars (spot-check, Nov 30). */}
+          {` (${[latest.m != null ? moeUsd(latest.m, latest.v!) : null, latest.period, v.rent?.baseYear ? `in ${v.rent.baseYear} dollars` : null].filter(Boolean).join(", ")})`}
           {ch ? (ch.clear ? <>, <b {...stylex.props(ps.b)}>{pct(ch.pct)}</b> since {base!.period} after inflation{v.kind === "nta" && base!.year > 2010 ? ` (estimates on the 2020 neighborhood lines start with ${base!.period}, so this span is shorter than a tract's)` : ""}. </> : <>, {pct(ch.pct)} since {base!.period}, within the margin of error. </>) : ". "}</>
       ) : <>The Census Bureau publishes no median rent for this {OF[v.kind]}. </>}
       {v.lots ? <>{count(v.lots.lots)} tax lots hold {count(v.lots.units)} homes. </> : null}
