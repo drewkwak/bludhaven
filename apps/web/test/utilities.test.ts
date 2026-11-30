@@ -80,3 +80,27 @@ test("held back until the first-time-visitor test passes, previewable", () => {
   expect(utilitiesOn()).toBe(false);
   expect(utilitiesOn("utilities")).toBe(true);
 });
+
+describe("Nov 30 audit fixes", () => {
+  test("0/0 rows are dropped, and one provider's technologies group together", async () => {
+    const { byProvider } = await import("../src/features/dossier/utilityWords");
+    const v = internetView({
+      as_of: null,
+      offers: [
+        ["Astound", 40, 1500, 50, 100],
+        ["Astound", 50, 1500, 1500, 30],
+        ["T-Mobile", 71, 0, 0, 100],
+      ],
+    });
+    expect(v.rows.map((r) => r.brand)).toEqual(["Astound", "Astound"]);
+    expect(byProvider(v.rows).map((p) => [p.brand, p.techs.map((t) => t.tech)])).toEqual([["Astound", ["fiber", "cable"]]]);
+  });
+  test("nearby blocks say so", () => {
+    const v = internetView({ as_of: null, offers: [["Spectrum", 40, 1000, 35, 100]], near: true });
+    expect(internetCell(v)?.sub).toBe("best home internet nearby");
+  });
+  test("a score filed for several lots says how many", () => {
+    expect(energyView({ year: "2023", score: 65, grade: "C", shared: 5 })?.shared).toBe(5);
+    expect(energyView({ year: "2025", score: 72, grade: "B" })?.shared).toBeNull();
+  });
+});
