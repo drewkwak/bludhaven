@@ -1,0 +1,4 @@
+{
+  "reason": "Tract, neighborhood and ZIP panels show who lives there (census race and Hispanic origin), and per-resident rankings set apart one-spot pile-ups (Andrew, Nov 30).",
+  "routes": { "/": { "js": 1, "total": 1 } }
+}

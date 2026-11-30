@@ -291,19 +291,23 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     return acs ? { acs, m } : null;
   } : null, [!!search.rank && !!evFrame]).data;
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
-  const ranked = useMemo((): { id: string; v: number | null; n?: number; capped?: boolean }[] | undefined => {
+  // Per resident, a place whose rate dwarfs every other's (repeat reports from one spot) is set
+  // apart from the ranking and named under it (lib/rates setApart).
+  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
     if (search.rank && evFrame) {
       // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
-      if (!evFrame.rankable) return [];
+      if (!evFrame.rankable) return { rows: [] };
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
       // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
       if (rates && rankPer) {
-        const rs = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
-        return rankTop(rs.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        const all = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
+        const { kept, apart } = search.rank === "top" ? rates.m.setApart(all) : { kept: all, apart: [] };
+        const rows = rankTop(kept.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        return apart.length ? { rows, apart: apart.map(({ id, v, n }) => ({ id, v, n })) } : { rows };
       }
-      return rankTop(xs, search.rank).rows;
+      return { rows: rankTop(xs, search.rank).rows };
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
@@ -311,8 +315,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const lv = r.info.level;
     const within = lv === "nta" || lv === "zip" ? withinAt(lv, inside, places) : inside;
     const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!within || within.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
-    return rankTop(xs, search.rank).rows;
+    return { rows: rankTop(xs, search.rank).rows };
   }, [search.rank, fr, inside, r?.lens, r?.info.level, evFrame, evWorking, rates, rankPer, places]);
+  const ranked = rankedAll?.rows;
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -587,7 +592,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankApart: rankedAll?.apart, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
   const askNext = useMemo((): Next[] => {
