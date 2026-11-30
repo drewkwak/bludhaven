@@ -133,7 +133,7 @@ export async function geocodeAll(text: string): Promise<GeoCandidate[]> {
   });
 }
 
-const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods tract tracts zip zips".split(" "));
+const KNOWN = new Set("the a an in of on at for to and or is are was were what whats where which how show me map by per with near around from since between vs versus did does do has have had my our this that it them there those these about all every city nyc new york five boroughs borough neighborhood neighborhoods area tract tracts zip zips please manhattan brooklyn queens bronx staten island".split(" "));
 /** Words left after removing the place name and words the parser knows. */
 function unknownWords(s: string, placeName: string): string[] {
   const p = ` ${norm(placeName)} `;
@@ -242,7 +242,8 @@ export function parseQuestion(text: string, places: Places | undefined): Parsed 
   // only a place ("bushwick").
   const measured = !!lens || !!patch.layers || !!set;
   if (patch.rank && !measured) understood = false;
-  if (place && !measured && unknownWords(s, place.name).length > 1) understood = false;
+  // Even one: "smokeshops in bed stuy" is about smoke shops, not the place's rent (Nov 30).
+  if (place && !measured && unknownWords(s, place.name).length > 0) understood = false;
   if (compare) understood = true;
   return { patch, place, compare, understood, set, rel, refersBack };
 }

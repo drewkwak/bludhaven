@@ -5,6 +5,13 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-29 21:00 — Ask: a subject the bar doesn't know goes to Ask, never to the place's rent
+
+"smokeshops in bedstuy" opened Bed-Stuy's rent map: the bar knew the place, not "smokeshops", and let
+one unknown word through. Now any word it doesn't know, beside a place and no measure, sends the
+question to Ask, which matches the subject against the catalog of everything the app holds. Borough
+names, "area" and "please" are not unknown. Test: test/parse "<thing> in <place>".
+
 ## 2026-11-29 20:47 — Fixes from the staging check of the new Ask answers
 
 - "Near the L train" counts a neighborhood when any part of it is near a station, so Bushwick, Ridgewood and Canarsie are no longer missed (QA-133).

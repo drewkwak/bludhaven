@@ -111,3 +111,17 @@ test("plain topic words open their datasets, and a named dataset still wins", ()
   expect(parseQuestion("where to eat in astoria", places).patch.layers).toEqual(["restaurants", "boro"]);
   expect(parseQuestion("safest streets for crashes", places).patch.layers).toEqual(["collisions", "boro"]);
 });
+
+describe("a subject the parser doesn't know goes to Ask, never to the place's rent", () => {
+  test("<thing> in <place>, whatever the thing", () => {
+    for (const q of ["smokeshops in bedstuy", "laundromats in Bushwick", "gyms in bed-stuy", "hair salons near Astoria"])
+      expect(parseQuestion(q, places).understood).toBe(false);
+  });
+  test("a place alone, or with its borough, is still the place", () => {
+    for (const q of ["bushwick", "Bushwick, Brooklyn", "the astoria area"]) expect(parseQuestion(q, places).understood).toBe(true);
+  });
+  test("a named measure with a place is understood", () => {
+    expect(parseQuestion("rent in bushwick", places).understood).toBe(true);
+    expect(parseQuestion("rats in bed stuy", places).understood).toBe(true);
+  });
+});
