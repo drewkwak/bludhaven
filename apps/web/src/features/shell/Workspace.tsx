@@ -839,8 +839,10 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
   // Any other answer opens half up on a phone: its first lines read above the fold and the map it
   // drew stays in view (QA-171). Before, a simple answer opened full and covered its own map.
+  // Only a new question does this: adding a measure to the answer clears the question, and the
+  // sheet the reader opened to add it stays open for the next one.
   useEffect(() => {
-    if (search.simple && !lotAnswer) setSheetFull(false);
+    if (search.simple && search.q && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
