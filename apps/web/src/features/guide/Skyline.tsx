@@ -18,6 +18,7 @@ import { useAsync, type Places } from "../../lib/data";
 import { sideways } from "../../lib/swipe";
 import { RUN_EVENT } from "../brief/Brief";
 import { offsetOf } from "../poster/geometry";
+import { nameParts } from "../../lib/placeNames";
 import { LENSES, loadSkyline, perDot, type Column, type Lens, type SkylineData } from "./skylineData";
 
 /** The tallest column, in CSS pixels before the tilt. */
@@ -27,6 +28,8 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 // The census tops rent out at $3,501 ("$3,500 or more").
 const money = (n: number) => (n >= 3501 ? "$3,500+" : `$${fmt(Math.round(n))}`);
 const valueOf = (d: SkylineData, n: number) => (d.lens.money ? money(n) : fmt(n));
+/** A neighborhood's first name of the ones the city joins with hyphens, so the list reads whole: "Financial District". */
+const shortName = (n: string) => nameParts(n)[0] ?? n;
 
 /** A small, fixed scatter for a ZIP's dots: the same every render, denser where there are more. */
 function scatter(zip: string, n: number): [number, number][] {
@@ -260,7 +263,7 @@ export function Skyline({
           </span>
           <span {...stylex.props(s.tipS)}>
             {data.lens.money
-              ? rank === 1 ? "The highest ZIP" : `${ordinal(rank)} highest of ${data.columns.length}`
+              ? hotCol?.capped ? "At the census cap, so not ranked" : rank === 1 ? "The highest ZIP" : `${ordinal(rank)} highest of ${data.columns.length}`
               : rank === 1 ? "The most of any ZIP" : `${ordinal(rank)} most of ${data.columns.length}`}{" "}
             · click to ask
           </span>
@@ -300,10 +303,14 @@ export function Skyline({
               <span {...stylex.props(s.readV)}>{data.lens.money ? money(median) : fmt(data.total)}</span>{" "}
               {data.lens.money ? `typical median rent a month, across ${data.columns.length} ZIP codes` : `city-wide this year, in ${data.columns.length} ZIP codes`}
             </p>
-            <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
-              {data.lens.money ? "Highest" : "Most"} ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
-            </button>
-            {topOpen ? (
+            {/* No top list for rent: the census tops out at $3,500, so the highest ZIPs all read the
+                same and their order is unknown. The tiles and the city's figure still say it. */}
+            {data.lens.money ? null : (
+              <button type="button" aria-expanded={topOpen} onClick={() => setTopOpen((o) => !o)} {...stylex.props(s.more)}>
+                Most ZIP codes <span aria-hidden="true">{topOpen ? "▴" : "▾"}</span>
+              </button>
+            )}
+            {topOpen && !data.lens.money ? (
               <ol {...stylex.props(s.list)}>
                 {data.columns.slice(0, ROWS).map((c) => (
                   <li key={c.zip}>
@@ -316,7 +323,7 @@ export function Skyline({
                       title={data.lens.ask(c.zip)}
                     >
                       <span {...stylex.props(s.zip)}>{c.zip}</span>
-                      <span {...stylex.props(s.near)}>{c.near}</span>
+                      <span {...stylex.props(s.near)}>{shortName(c.near)}</span>
                       <span {...stylex.props(s.bar)}>
                         <i {...stylex.props(s.fill)} style={{ width: `${(c.count / max) * 100}%` }} />
                       </span>
