@@ -356,18 +356,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // businesses draw as dots and the areas stay plain unless shading is asked for (ADR 0030).
   const pinCat = search.layers[0] === "dcwp" && search.cat && boot.root.datasets.businesses ? search.cat : undefined;
   const [pinShade, setPinShade] = useState(false);
-  // Murders or shootings asked about ("where did the murders happen in Bed-Stuy") draw as dots the same way.
-  const m0 = search.query?.op === "records" ? search.query.measures[0] : undefined;
-  const violenceT = m0 && "dataset" in m0 && m0.dataset === "violence" && (m0.cat === "murder" || m0.cat === "shooting") ? m0.cat : undefined;
-  const violenceAt = violenceT ? search.query!.entities : undefined;
-  const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
-  const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
-    const [{ violenceIn }, { ntasOf, placeName }, { violencePins, placeAsked }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
-    const at = placeAsked(violenceAt, search.q, places);
-    const d = await violenceIn(boot, violenceT, ntasOf(at, places));
-    const name = placeName(at, places);
-    return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
-  } : null, [violenceKey, search.q, !!places]).data;
+  // Murders or shootings asked about ("where did the murders happen in Bed-Stuy") are a list, so their
+  // panel draws them as numbered marks (lib/answerMap), like any record list about a place.
   const pins0 = useAsync(pinCat ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "businesses");
     const f = m?.files;
@@ -376,8 +366,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
     const k = kindOf(index.kinds, pinCat);
     return k ? pinView(k[1], await pubJson<KindRow[]>(`${f.kinds}${k[0]}.json`)) : undefined;
   } : null, [pinCat]).data;
-  const pins = pinCat ? pins0 : violenceAt ? violencePinsV : undefined;
-  const pinsOn = (!!pinCat || !!violenceAt) && !!pins;
+  const pins = pinCat ? pins0 : undefined;
+  const pinsOn = !!pinCat && !!pins;
   // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
   const liveOn = search.layers.includes("trafficcams");
   const live = useAsync(liveOn ? async () => {

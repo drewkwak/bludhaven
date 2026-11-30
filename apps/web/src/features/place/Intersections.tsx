@@ -1,7 +1,7 @@
 // "Most dangerous intersections in Queens", "where do cyclists get hit most?" (usefulness Q26, Q27):
 // the intersections set's citywide worst list, filtered to a borough when one is named, ranked by
-// people killed then injured (or by pedestrians or cyclists injured). Each row maps crashes in its
-// neighborhood.
+// people killed then injured (or by pedestrians or cyclists injured). Each is a numbered mark on the
+// map; a row and its mark light each other, and picking a row takes the map to it.
 import * as stylex from "@stylexjs/stylex";
 import { count } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
@@ -11,7 +11,9 @@ import { bikeAt, bikeTally, boroughIn, rankIntersections, X, xName, type XBy, ty
 import type { Nav } from "../shell/Workspace";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { Answer, s } from "./Answer";
-import { useAnswerMap } from "../../lib/answerPaint";
+import { useAnswerMap, useMarkRow } from "../../lib/answerPaint";
+import { AnswerMarks } from "../../lib/answerMap";
+import { useContext, useEffect, useState } from "react";
 
 /** Intersections drawn as rings: the worst ones, more than the list shows. */
 const MAPPED = 100;
@@ -27,7 +29,7 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const st = stylex.create({ none: { color: color.fg2 } });
 const title = (b: string) => b.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
-export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
+export function IntersectionRank({ by, q, boot, places, ask }: { by: XBy; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask?: (q: string) => void }) {
   const ix = useAsync(async () => {
     const m = await loadManifest(boot.root, boot.datasets, "intersections");
     return m?.files?.index ? pubJson<XIndex>(m.files.index) : null;
@@ -36,14 +38,20 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
   const rows = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, SHOWN) : [];
   const head = by === "cyc" ? X.cyc : by === "ped" ? X.ped : undefined;
   const all = ix ? rankIntersections(ix.top, ix.ranked_from, by, boro).slice(0, MAPPED) : [];
-  const size = head ?? X.injured;
-  useAnswerMap(ix ? {
-    kind: "points",
-    points: all.flatMap(({ row, t: v }) => (row[3] != null && row[4] != null ? [[row[3], row[4], v[size]!] as [number, number, number]] : [])),
+  // The worst intersections, each a numbered mark as in the list; the list shows them all on request.
+  const [showAll, setShowAll] = useState(false);
+  const listed = showAll ? all : rows;
+  useAnswerMap(ix && all.length ? {
+    kind: "marks",
+    marks: all.map(({ row }) => (row[3] != null && row[4] != null ? { lon: row[3], lat: row[4] } : null)),
     title: `${TITLE[by]}${boro ? ` in ${title(boro)}` : ""}`,
-    unit: `${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people injured"} since ${ix.ranked_from}, one ring per intersection, the worst ${count(all.length)}`,
+    unit: `the worst ${count(all.length)} by ${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people hurt"} since ${ix.ranked_from}`,
   } : null, [ix, by, boro]);
-  const go = (nta: string | null) => nta && nav({ layers: ["collisions", "boro"], sel: [`nta:${nta}`], level: "nta", rank: undefined, steps: [], cat: by === "cyc" ? "cyclists_injured" : by === "ped" ? "pedestrians_injured" : undefined, query: undefined }, { push: true });
+  const mk = useMarkRow();
+  const picked = useContext(AnswerMarks).picked;
+  useEffect(() => {
+    if (picked && picked.i >= SHOWN) setShowAll(true);
+  }, [picked]);
   // Cyclist rankings read against the street: which of the worst corners have a bike lane at all.
   const near = ix?.bike_near_m ?? BIKE_NEAR_M;
   const bikes = by === "cyc" ? bikeTally(rows.map((r) => r.row)) : undefined;
@@ -67,10 +75,10 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
     >
       {rows.length ? (
         <ol {...stylex.props(s.rows)}>
-          {rows.map(({ row, t: v }, i) => (
+          {listed.map(({ row, t: v }, i) => (
             <li key={`${row[0]}|${row[1]}|${row[2]}`}>
-              <button type="button" onClick={() => go(row[5])} {...stylex.props(s.row, s.button)} style={{ gridTemplateColumns: COLS }}>
-                <span {...stylex.props(s.n)}>{i + 1}</span>
+              <button type="button" {...mk.row(i)} {...stylex.props(s.row, s.button, mk.lit === i && s.lit)} style={{ gridTemplateColumns: COLS }}>
+                <span {...stylex.props(s.n, mk.lit === i && s.nLit)}>{i + 1}</span>
                 <span {...stylex.props(s.who)}>
                   <span {...stylex.props(s.name, i === 0 && s.strong)}>{xName(row)}</span>
                   <span {...stylex.props(s.sub)}>
@@ -86,6 +94,7 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
           ))}
         </ol>
       ) : null}
+      {all.length > SHOWN ? <button type="button" onClick={() => setShowAll(!showAll)} {...stylex.props(s.more)}>{showAll ? "Show fewer" : `Show all ${count(all.length)}`}</button> : null}
     </Answer>
   );
 }
