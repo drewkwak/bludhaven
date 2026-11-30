@@ -12,6 +12,7 @@ type C = {
   ada: number;
   st: string;
   late: number;
+  nw?: number;
   lr: string;
   day?: number;
   we?: number;
@@ -70,6 +71,17 @@ console.log(
   all
     .filter(([, c]) => c.late === 0)
     .map(([, c]) => `${c.n} (${c.r})`)
+    .join("; "),
+);
+console.log(
+  "night wait (minutes each way, 1 to 5 am)",
+  JSON.stringify(by((c) => String(c.nw ?? "none")).sort((a, b) => Number(a[0]) - Number(b[0]))),
+  "longest",
+  [...all]
+    .filter(([, c]) => c.nw != null)
+    .sort((a, b) => b[1].nw! - a[1].nw!)
+    .slice(0, 25)
+    .map(([, c]) => `${c.n} (${c.r}) ${c.nw}`)
     .join("; "),
 );
 console.log(

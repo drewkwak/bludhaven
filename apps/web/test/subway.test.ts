@@ -98,12 +98,13 @@ const IX: SubwayIndex = {
       y: 40.75,
       ada: 0,
       st: "Elevated",
-      late: 0,
-      lr: "",
+      late: 12,
+      lr: "7",
+      nw: 40,
       day: 900,
       h: Array.from({ length: 24 }, (_, i) => (i === 8 ? 200 : 20)),
     }),
-    "2": cx({ n: "Step Free St", r: "7", x: -73.89, y: 40.75, ada: 1, st: "Elevated", late: 30, lr: "7", day: 50_000 }),
+    "2": cx({ n: "Step Free St", r: "7", x: -73.89, y: 40.75, ada: 1, st: "Elevated", late: 30, lr: "7", nw: 20, day: 50_000 }),
     "3": cx({
       n: "Big Hub",
       r: "A C",
@@ -140,7 +141,7 @@ describe("subway facts and headlines", () => {
     expect(f.track).toMatchObject({ trains: 620, night: 60, routes: ["7"], structure: "Elevated" });
     expect(Math.round(f.track!.m)).toBe(45);
     expect(f.stepFree?.id).toBe("2");
-    expect(f.lateAlt?.id).toBe("2");
+    expect(f.nightAlt?.id).toBe("2");
     expect(f.delays).toEqual([{ route: "7", d: IX.lines["7"]!, rank: 1, of: 24 }]);
     expect(f.crowd).toMatchObject({ peakHour: 8, rank: 63, of: 63 });
     expect(theLines(["A", "C", "E"])).toBe("the A, C and E");
@@ -157,9 +158,25 @@ describe("subway facts and headlines", () => {
       "Elevated Av, the nearest station, has no elevator; the nearest that does is a 13-minute walk.",
     );
     expect(by["subway-delays"]!.title).toBe("Delays on the 7 cost a weekday commuter about 30 hours a year.");
-    expect(by["subway-late"]!.body).toContain("Step Free St (the 7)");
+    expect(by["subway-late"]!.title).toBe("After 1 am, trains at Elevated Av come only about every 40 minutes.");
+    expect(by["subway-late"]!.body).toContain("Step Free St (the 7), a 13-minute walk, has one about every 20.");
     expect(by["subway-crowd"]!.tone).toBe("better");
     expect(h.every((x) => x.href === "#subway")).toBe(true);
+  });
+  test("a usual 20-minute night wait is news only with a station nearby that does better", () => {
+    const at = (home: number, alt: number) =>
+      subwayCandidates(
+        "4000010001",
+        subwayFacts(
+          { ...IX, complexes: { ...IX.complexes, "1": { ...IX.complexes["1"]!, nw: home }, "2": { ...IX.complexes["2"]!, nw: alt } } },
+          [-73.9, 40.75],
+          "1",
+          120,
+        )!,
+      ).find((x) => x.key === "subway-late");
+    expect(at(20, 10)!.title).toBe("After 1 am, Step Free St has a train about every 10 minutes; Elevated Av only every 20.");
+    expect(at(20, 20)).toBeUndefined();
+    expect(at(10, 10)).toBeUndefined();
   });
   test("a well-served station near no track says little, and good lines read as good news", () => {
     const g = subwayFacts(IX, [-73.98, 40.75], "3", 100)!;

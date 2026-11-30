@@ -197,24 +197,38 @@ export function aboveGround(feed: Feed, structure: Map<string, string>): TrackCe
   return out;
 }
 
-/** Weekday trains leaving each station (GTFS parent id) from 1 to 5 am, both directions, and the routes that run then. */
-export function lateService(feed: Feed): Map<string, { trains: number; routes: string[] }> {
+/**
+ * Weekday trains leaving each station 1 to 5 am, the routes then, and the wait: for each direction the
+ * minutes between trains on average over those four hours, and the station's `wait` is the longer of
+ * its two directions (a terminal has one). No trains that way, no wait.
+ */
+export function lateService(feed: Feed): Map<string, { trains: number; routes: string[]; wait: number | null }> {
   const parent = new Map(feed.stops.map((r) => [r.stop_id!, r.parent_station || r.stop_id!]));
   const weekday = new Set(feed.calendar.filter((c) => c.monday === "1").map((c) => c.service_id!));
   const route = new Map(feed.trips.filter((t) => weekday.has(t.service_id!)).map((t) => [t.trip_id!, t.route_id!]));
-  const out = new Map<string, { trains: number; routes: Set<string> }>();
-  for (const st of feed.stops) if (!st.parent_station) out.set(st.stop_id!, { trains: 0, routes: new Set() });
+  const out = new Map<string, { trains: number; routes: Set<string>; dir: Map<string, Set<number>> }>();
+  const get = (p: string) => out.get(p) ?? out.set(p, { trains: 0, routes: new Set(), dir: new Map() }).get(p)!;
+  for (const st of feed.stops) if (!st.parent_station) get(st.stop_id!);
   for (const st of feed.stopTimes) {
     const r = route.get(st.trip_id!);
     if (!r) continue;
     const t = secs(st.departure_time!) % 86400;
     if (t < LATE[0] || t >= LATE[1]) continue;
     const p = parent.get(st.stop_id!) ?? st.stop_id!;
-    const o = out.get(p) ?? out.set(p, { trains: 0, routes: new Set() }).get(p)!;
+    const o = get(p);
     o.trains++;
     o.routes.add(r);
+    // Platform stop ids end in N or S; the same minute twice (two weekday calendars) is one train.
+    const d = st.stop_id!.slice(-1);
+    (o.dir.get(d) ?? o.dir.set(d, new Set()).get(d)!).add(t);
   }
-  return new Map([...out].map(([k, v]) => [k, { trains: v.trains, routes: [...v.routes].sort() }]));
+  const span = (LATE[1] - LATE[0]) / 60;
+  return new Map(
+    [...out].map(([k, v]) => {
+      const waits = [...v.dir.values()].filter((x) => x.size).map((x) => span / x.size);
+      return [k, { trains: v.trains, routes: [...v.routes].sort(), wait: waits.length ? Math.round(Math.max(...waits)) : null }];
+    }),
+  );
 }
 
 // ---- Elevators -------------------------------------------------------------------------------
@@ -501,6 +515,8 @@ export interface ComplexOut {
   /** Weekday trains leaving 1 to 5 am, all directions, and the routes then. */
   late: number;
   lr: string;
+  /** Minutes between trains 1 to 5 am on a weeknight, each way, at the complex's best-served station. */
+  nw?: number;
   el?: ElevatorStat;
   /** Average weekday entries by hour, a weekday, and a weekend day. */
   h?: number[];
@@ -549,6 +565,7 @@ export async function buildSubway() {
     const c = cx ? complexes[cx] : undefined;
     if (!c) continue;
     c.late += v.trains;
+    if (v.wait != null) c.nw = c.nw == null ? v.wait : Math.min(c.nw, v.wait);
     c.lr = [...new Set([...c.lr.split(" "), ...v.routes].filter(Boolean))].sort().join(" ");
   }
 

@@ -65,8 +65,8 @@ describe("subway set", () => {
 
   test("late service counts weekday trains leaving 1 to 5 am", () => {
     const late = lateService(feed);
-    expect(late.get("A")).toEqual({ trains: 1, routes: ["7"] });
-    expect(late.get("C")).toEqual({ trains: 1, routes: ["7"] });
+    expect(late.get("A")).toEqual({ trains: 1, routes: ["7"], wait: 240 });
+    expect(late.get("C")).toEqual({ trains: 1, routes: ["7"], wait: 240 });
   });
 
   test("elevator availability is hours up over hours, escalators left out", () => {

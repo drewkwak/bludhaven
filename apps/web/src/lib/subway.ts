@@ -20,6 +20,8 @@ export interface SubwayComplex {
   dl: [string, string][];
   late: number;
   lr: string;
+  /** Minutes between trains 1 to 5 am on a weeknight, each way, at its best-served station. */
+  nw?: number;
   el?: ElevatorStat;
   h?: number[];
   day?: number;
@@ -59,6 +61,15 @@ export const walkMinutes = (m: number) => Math.max(1, Math.round((m * 1.25) / 80
 
 /** Above-ground track this close counts as "next to" the building. */
 export const TRACK_NEAR_M = 150;
+/**
+ * A wait this long between trains after 1 am is news on its own. Most of the city waits 20 minutes,
+ * stations where lines share track 10; the Staten Island Railway 30 and the far A branches 22 (Nov 2026).
+ */
+export const NIGHT_WAIT_LONG = 25;
+/** From this wait on, a station nearby with trains half again as often is worth saying. */
+export const NIGHT_ALT_FROM = 20;
+/** A station this close with trains this much more often at night is worth the walk. */
+export const NIGHT_ALT_M = 1200;
 
 export interface SubwayFacts {
   /** The station complex a person would walk to (lotfacts' nearest entrance, else the nearest station). */
@@ -67,8 +78,8 @@ export interface SubwayFacts {
   track: { m: number; trains: number; night: number; routes: string[]; structure: string } | null;
   /** When the home station isn't step-free: the nearest fully accessible one. */
   stepFree: { id: string; c: SubwayComplex; m: number } | null;
-  /** When no trains stop at the home station 1 to 5 am: the nearest one where they do. */
-  lateAlt: { id: string; c: SubwayComplex; m: number } | null;
+  /** When trains come rarely (or never) at the home station 1 to 5 am: the nearest one with trains at least half again as often, within NIGHT_ALT_M. */
+  nightAlt: { id: string; c: SubwayComplex; m: number } | null;
   /** The home station's routes with delay figures, worst first, and every route's hours for ranking. */
   delays: { route: string; d: LineDelay; rank: number; of: number }[];
   /** The home station's place among all stations by weekday entries (1 = busiest), and its busiest weekday hour. */
@@ -124,7 +135,9 @@ export function subwayFacts(
   }
 
   const stepFree = home.c.ada === 1 ? null : nearestWhere(ix, p, (c) => c.ada === 1);
-  const lateAlt = home.c.late > 0 ? null : nearestWhere(ix, p, (c) => c.late > 0);
+  const hw = home.c.late > 0 ? home.c.nw : undefined;
+  const near = hw == null || hw >= NIGHT_ALT_FROM ? nearestWhere(ix, p, (c) => c.nw != null && (hw == null || c.nw * 1.5 <= hw)) : null;
+  const nightAlt = near && near.m <= NIGHT_ALT_M ? near : null;
 
   // The J and Z share one row in the MTA's table; rank it once.
   const ranked = Object.entries(ix.lines)
@@ -154,7 +167,7 @@ export function subwayFacts(
     home,
     track,
     stepFree,
-    lateAlt,
+    nightAlt,
     delays,
     crowd,
     elevatorAvail: ix.totals?.elevatorAvail ?? null,
