@@ -43,6 +43,7 @@ const SunPanel = lazy(() => import("./stage/hologram/SunPanel"));
 // Only a link from a clicked count (#lane-…) shows it, so it loads then (G15).
 const LaneFocus = lazy(() => import("./LaneFocus"));
 const NearestCam = lazy(() => import("../traffic/NearestCam"));
+const CamLink = lazy(() => import("../traffic/NearestCam").then((m) => ({ default: m.CamLink })));
 
 
 
@@ -141,7 +142,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     ["Homes", lot.u != null ? count(lot.u) : "–"], ["All units", lot.ut != null ? count(lot.ut) : "–"],
     ["ZIP", lot.z ? <a href={`/z/${lot.z}`} {...stylex.props(ps.a)}>{lot.z}</a> : "–"],
   ];
-  const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null ? usdShort(x.usd) : "sale" })) : undefined;
+  const marks = has("sales.usd") ? sold.filter((x) => x.m >= START).map((x) => ({ at: x.m, label: x.usd != null && !partialSale(x.usd, lot.u) ? usdShort(x.usd) : "deed" })) : undefined;
   const report = (() => {
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up }) : null;
@@ -207,10 +208,12 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={report.basics} />
+          <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} />
           <p {...stylex.props(s.lede)}>{lede}</p>
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
+          {/* On a phone the camera panel is far down the page (QA-138): a line on the first screen jumps to it. */}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><CamLink lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
           <StudyLinks nta={place.nta} />
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
@@ -278,6 +281,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
       right={
         <>
           {watch ? <SaleWatch w={watch} /> : null}
+          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} Box={Panel} /></Suspense> : null}
           {stab ? (
             <Panel title="Rent-stabilized homes" aside={`${stab.first.year} to ${stab.last.year} bills`} id="stabilized"
               caption={<>
@@ -291,7 +295,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           {has("sales.usd") && sold.length ? (
             <Panel title="Sales" aside={`${count(laneSum(lot.e.sales))} recorded`} id="sales"
               caption="Deeds the Department of Finance recorded with a price over $10,000. A sale of several lots shows its whole price on each one; two sales in one month show their total.">
-              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
+              <Facts single rows={sold.slice(0, 8).map((x) => [monthShort(x.m), x.usd != null ? <>{usd(x.usd)}{partialSale(x.usd, lot.u) ? <span {...stylex.props(ps.dim)}> · a deed for part of it, not the building's price</span> : x.n > 1 ? <span {...stylex.props(ps.dim)}> · {x.n} sales</span> : null}</> : <span {...stylex.props(ps.dim)}>no price</span>])} />
             </Panel>
           ) : null}
           {v.network ? (
@@ -321,7 +325,6 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               <LinkList rows={v.block.map(([b, a, u]) => ({ href: `/b/${b}`, label: prettyAddress(a) ?? formatBbl(b), value: u ? `${count(u)} ${u === 1 ? "home" : "homes"}` : null }))} />
             </Panel>
           ) : null}
-          {lot.lon != null && lot.lat != null ? <Suspense fallback={null}><NearestCam lon={lot.lon} lat={lot.lat} /></Suspense> : null}
           <Panel title="Inside" id="inside">
             <LinkList rows={[
               ...(place.tract ? [{ href: `/t/${place.tract}`, label: place.tractName?.replace("Census tract", "Tract") ?? place.tract, sub: "census tract" }] : []),

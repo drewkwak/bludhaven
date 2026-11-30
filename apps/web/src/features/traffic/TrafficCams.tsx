@@ -7,7 +7,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
-import { camTitle, type TrafficCamsFile } from "../../lib/traffic";
+import { awayText, camTitle, nearestCams, type TrafficCamsFile } from "../../lib/traffic";
 import { LiveStill } from "./LiveStill";
 
 export function TrafficCams({
@@ -45,7 +45,7 @@ export function TrafficCams({
           </div>
           {row[3] ? <div {...stylex.props(k.sub)}>{row[3]} · NYC DOT traffic camera</div> : null}
           {row[5] ? (
-            <LiveStill id={row[4]} label={camTitle(row[2])} />
+            <LiveStill key={row[4]} id={row[4]} label={camTitle(row[2])} nearby={nearestCams(file!.cams, [row[0], row[1]], 8, 3000).map(({ cam, m }) => ({ id: cam[4], label: camTitle(cam[2]), away: m < 5 ? "here" : awayText(m).replace(/, about .*$/, "") }))} />
           ) : (
             <p {...stylex.props(k.note)}>DOT lists this camera as off right now.</p>
           )}

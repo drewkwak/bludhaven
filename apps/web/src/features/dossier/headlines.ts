@@ -17,6 +17,8 @@ import type { BuildingView, PlanNear, NetworkRecord } from "./types";
 import type { SaleWatch } from "./afterSale";
 import { monthOf } from "@bludhaven/schema/building";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { betterNearby, type Better, type NearbyRow } from "./betterNearby";
+import { prettyAddress } from "./format";
 export { pickHeadlines, sunHeadline };
 
 // Kept here rather than imported from compare/flood and lib/heatSeason, so the building page's first
@@ -76,7 +78,7 @@ export interface HomeFacts {
   } | null;
   planned?: PlanNear | null;
   sale?: SaleWatch | null;
-  flood?: { fema: string | null; storm: (number | null)[] | null } | null;
+  flood?: { fema: string | null; storm: (number | null)[] | null; sandy?: boolean | null } | null;
   school?: { name: string; ela?: [number, number | null]; math?: [number, number | null] } | null;
   station?: { name: string; routes: string; m: number } | null;
   network?: { n: number; units: number; record?: NetworkRecord | null } | null;
@@ -106,6 +108,9 @@ export interface LotStatus {
   watch?: { deed?: string | null; price?: number | null; cap_rate?: number | null; boro_cap_rate?: number | null };
   conh?: { added?: string | null };
   lead?: { class?: string | null; lines?: number };
+  /** DOF's J-51 and 421-a exemptions: [program, code, label, first year, last year, units] and the last benefit year. */
+  taxbreak?: { year?: number; programs?: [string, string, string, number | null, number | null, number | null][]; ends?: number | null };
+  trees?: { trees?: number; good?: number; fair?: number; poor?: number; dead?: number; species?: string | null; widest?: number | null };
 }
 
 const MON = [
@@ -173,6 +178,8 @@ const SRC = {
   conh: "bzxi-2tsw",
   lead: "jqfp-uff7",
   landmark: "gpmc-yuvp",
+  taxbreak: "muvi-b6kx",
+  trees: "uvpi-gqnh",
 } as const;
 const src = (k: keyof typeof SRC) => `https://data.cityofnewyork.us/d/${SRC[k]}`;
 /** A city program still running: no discharge date and no closed wording. */
@@ -182,6 +189,59 @@ const running = (p: { status?: string | null; end?: string | null } | undefined)
 /** Headlines from the building's standing with the city, only where a renter would care: orders, programs, an unsafe facade, lead pipes, a years-old shed, a landmark. Routine inspections and energy grades stay out. */
 export function statusCandidates(st: LotStatus, end: number, homes = 0): Headline[] {
   const out: Headline[] = [];
+  const now = monthOf(end).year;
+  // A tax break that keeps the rentals stabilized: news when it is ending, good news while it runs.
+  const tb = st.taxbreak;
+  if (tb?.ends && homes >= 6 && tb.ends >= now - 1) {
+    const prog = tb.programs?.find((p) => p[4] === tb.ends)?.[0] ?? tb.programs?.[0]?.[0] ?? "tax";
+    const name = prog === "tax" ? "tax break" : `${prog} tax break`;
+    if (tb.ends <= now + 2)
+      out.push({
+        key: "taxbreak-end",
+        tone: "worse",
+        tag: "rent",
+        title: tb.ends < now ? `The building's ${name} ran out in ${tb.ends}.` : `The building's ${name} runs out in ${tb.ends}.`,
+        body: "While it runs, the rentals here have to be rent-stabilized. Apartments stabilized only because of it can leave stabilization when it ends, if the lease said so. Check your lease for a rider about it, and ask the state for your apartment's rent history.",
+        href: src("taxbreak"),
+        go: "See the tax break records",
+        score: 79,
+      });
+    else
+      out.push({
+        key: "taxbreak",
+        tone: "better",
+        tag: "rent",
+        title: `A ${name} runs here until ${tb.ends}, and the rentals must stay rent-stabilized while it does.`,
+        body: "The owner pays less property tax in exchange. Your lease should have a rider that says so.",
+        href: src("taxbreak"),
+        go: "See the tax break records",
+        score: 58,
+      });
+  }
+  // Street trees: a small thing most people never counted.
+  const tr = st.trees;
+  if (tr?.trees && tr.species) {
+    const n = tr.trees;
+    out.push({
+      key: "trees",
+      tone: "better",
+      tag: "street",
+      title:
+        n === 1
+          ? `There's a ${tr.species.toLowerCase()} on the sidewalk out front.`
+          : `${count(n)} street trees line this lot, mostly ${tr.species.toLowerCase()}.`,
+      body: [
+        `From the city's last street tree census (2015)${n > 1 && tr.good ? `: ${count(tr.good)} in good health` : ""}.`,
+        tr.widest ? `The widest trunk is ${tr.widest} inches across.` : "",
+        "Call 311 if one is dead or needs pruning.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      href: src("trees"),
+      go: "See the tree census",
+      score: 28 + Math.min(n, 20) / 4,
+    });
+  }
   const v = st.vacate;
   const open = (v?.orders ?? []).filter((o) => !o[4] && o[0]);
   if (v?.open && open.length) {
@@ -201,7 +261,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
           : `${count(v.open)} orders to vacate are in force here, the latest${why} in ${monthYear(day!)}.`,
       body: `The city ordered ${units ? plural(units, "home") : `${(type ?? "part").toLowerCase()} of the building`} emptied and shows no date the ${v.open === 1 ? "order was" : "orders were"} lifted. ${count(v.total ?? v.open)} on record in all.`,
       href: src("vacate"),
-      go: "See HPD's vacate orders",
+      go: "See the city's vacate orders",
       score: few ? 66 : 90 + Math.min(v.open, 5),
     });
   }
@@ -360,7 +420,8 @@ export function candidates(f: HomeFacts): Headline[] {
   const out: Headline[] = [];
   const { lot, bbl, end } = f;
   const homes = lot.u ?? 0;
-  const b = (h: string) => `/b/${bbl}${h}`;
+  // The report sits on the building page, so its own sections are plain anchors: a full /b/ link drops ?a= (QA-143).
+  const b = (h: string) => h;
 
   // Hazards open right now.
   const c = f.open?.c ?? 0;
@@ -369,19 +430,22 @@ export function candidates(f: HomeFacts): Headline[] {
     const recent = (f.worst ?? []).filter(
       (w) => w.cls === "C" && w.issued && Date.now() - Date.parse(w.issued) < 62 * 864e5,
     ).length;
+    // In a big complex a handful is a small share; say so, so the first line doesn't read as a crisis (QA-139).
+    const few = homes >= 200 && c * 200 < homes;
+    const what = topic
+      ? c === 1
+        ? `An immediately hazardous violation is open here: ${TOPIC[topic]}`
+        : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}`
+      : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here`;
     out.push({
       key: "hazard",
       tone: "worse",
       tag: "right now",
-      title: topic
-        ? c === 1
-          ? `An immediately hazardous violation is open here: ${TOPIC[topic]}.`
-          : `${count(c)} immediately hazardous violations are open here, including ${TOPIC[topic]}.`
-        : `${plural(c, "immediately hazardous violation")} ${c === 1 ? "is" : "are"} still open here.`,
-      body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and the landlord hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${count(f.open!.all)} violations are open in all.`,
+      title: few ? `${what}, across ${count(homes)} homes.` : `${what}.`,
+      body: `The city's housing inspectors found ${c === 1 ? "it" : "them"} and the landlord hasn't fixed ${c === 1 ? "it" : "them"} yet${recent ? `; ${count(recent)} issued in the last two months` : ""}. ${few ? `That's few for a complex this size, about 1 for every ${count(Math.round(homes / c))} homes, but check whether yours is one. ` : ""}${count(f.open!.all)} violations are open in all.`,
       href: b("#card"),
       go: `See the ${count(f.open!.all)} open violations`,
-      score: 92 + Math.min(c, 10) + (topic ? 4 : 0),
+      score: few ? 70 + Math.min(c, 10) : 92 + Math.min(c, 10) + (topic ? 4 : 0),
     });
   }
 
@@ -510,6 +574,7 @@ export function candidates(f: HomeFacts): Headline[] {
   if (f.flood) {
     const r = femaRank(f.flood.fema);
     const sr = stormRank(f.flood.storm);
+    const sandy = !!f.flood.sandy;
     if (r <= 1) {
       out.push({
         key: "flood",
@@ -519,10 +584,21 @@ export function candidates(f: HomeFacts): Headline[] {
           r === 0
             ? "This building is in FEMA's coastal high-hazard flood zone."
             : "This building is in the 100-year floodplain.",
-        body: "A 1% chance of flooding in any year. Renters' insurance doesn't cover floods; a separate flood policy does.",
+        body: `A 1% chance of flooding in any year${sandy ? ", and Hurricane Sandy's water reached it in 2012" : ""}. Renters' insurance doesn't cover floods; a separate flood policy does.`,
         href: `/compare?e=lot:${bbl}&at=flood`,
         go: "See the flood maps",
-        score: 82,
+        score: sandy ? 84 : 82,
+      });
+    } else if (sandy) {
+      out.push({
+        key: "sandy",
+        tone: "worse",
+        tag: "flood",
+        title: "Hurricane Sandy's flood water reached this lot in 2012.",
+        body: `${r === 2 ? "It's in the 500-year floodplain" : "FEMA's flood map leaves it out"}, but the surge came here anyway. Ground-floor and basement apartments flood first, and renters' insurance doesn't cover floods; a separate flood policy does.`,
+        href: `/compare?e=lot:${bbl}&at=flood`,
+        go: "See the flood maps",
+        score: 80,
       });
     } else if (sr != null && sr <= 1) {
       out.push({
@@ -630,7 +706,10 @@ export function homeHeadlines(f: HomeFacts, n = 6, maxWorse = 4): Headline[] {
  * The home report for a building view, worked out on the server so headlines.ts stays out of the
  * page's first-view JS (G15): every candidate but sunlight, best first, and the basics row.
  */
-export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basics: Basics } {
+export function homeOf(
+  v: Omit<BuildingView, "home">,
+  nearby: NearbyRow[] | null = null,
+): { pool: Headline[]; basics: Basics; better?: { here: number; list: Better[] } | null } {
   const { lot } = v;
   const end = Math.max(...v.meta.lanes.map((l) => l.last ?? 0), monthIndex(2011, 1));
   const near = v.near;
@@ -660,8 +739,27 @@ export function homeOf(v: Omit<BuildingView, "home">): { pool: Headline[]; basic
     es?.m.ela && es.m.math && es.m.ela[1] != null && es.m.math[1] != null
       ? es.m.ela[0] - es.m.ela[1] + (es.m.math[0] - es.m.math[1])
       : null;
+  const st = stabilized(lot);
+  const better =
+    nearby && lot.lon != null && lot.lat != null
+      ? betterNearby(
+          {
+            bbl: v.bbl,
+            at: [lot.lon, lot.lat],
+            homes: lot.u ?? 0,
+            hpd: laneSum(lot.e.hpdviol, end - 35, end),
+            openC: openCounts(lot, v.openViol?.open).c,
+            rats: rodents(lot, end - 35, end).rats,
+            stabilized: (st?.last.units ?? 0) > 0,
+          },
+          nearby,
+        )
+      : null;
   return {
     pool,
+    better: better?.list.length
+      ? { here: better.here, list: better.list.map((b) => ({ ...b, address: prettyAddress(b.address) ?? b.address })) }
+      : null,
     basics: {
       station: near?.station ?? null,
       school: es ? { name: es.name, above: diff == null || Math.abs(diff) < 0.2 ? null : diff > 0 } : null,

@@ -42,6 +42,14 @@ interface AddressHit { id: number; label: string; lon: number; lat: number; trac
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
+/** Where the suggestion list sits: under the field that asked, kept inside the screen. */
+function listAt(r: DOMRect, other: boolean) {
+  const vw = typeof innerWidth === "number" ? innerWidth : 1024;
+  const width = other ? r.width : Math.min(Math.max(360, r.width * 0.7), vw - 16);
+  const left = other ? r.left : Math.max(8, Math.min(r.left - 8, vw - width - 8));
+  return { left, top: r.bottom + 6, width };
+}
+
 export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, drawn }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** The answer on its own (ADR 0029): no question chips and no Layers. */
@@ -60,6 +68,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   drawn?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  /** Another field that handed its question over (the guide), so suggestions show under it. */
+  const anchor = useRef<HTMLInputElement | null>(null);
   const { saved } = useCase();
   const [q, setQ] = useState(search.q ?? "");
   const [note, setNote] = useState<string | null>(null);
@@ -237,7 +247,15 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   const submitRef = useRef(submit);
   submitRef.current = submit;
   useEffect(() => {
-    const run = (e: Event) => { const q = (e as CustomEvent<string>).detail; if (typeof q === "string" && q) { setQ(q); void submitRef.current(q); } };
+    // The guide's own field asked: its suggestions go under that field, not under this (hidden) bar (QA-141).
+    const run = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      if (typeof q !== "string" || !q) return;
+      const el = document.activeElement;
+      anchor.current = el instanceof HTMLInputElement && el !== input.current ? el : null;
+      setQ(q);
+      void submitRef.current(q);
+    };
     addEventListener("bh-run", run);
     return () => removeEventListener("bh-run", run);
   }, []);
@@ -263,7 +281,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       <div {...stylex.props(s.q)}>
         <form role="search" onSubmit={(e) => { e.preventDefault(); void submit(q); }} {...stylex.props(s.form)}>
           <span aria-hidden="true" {...stylex.props(s.prompt)}>⌘K</span>
-          <input ref={input} onFocus={() => { setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} onFocus={() => { anchor.current = null; setFocused(true); setExClosed(false); void import("../../lib/questions"); }} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={hits.length > 0 || showEx} aria-controls={showEx ? EXAMPLES_ID : "bh-address-list"}
             aria-activedescendant={hits.length ? `bh-addr-${active}` : showEx ? `${EXAMPLES_ID}-${ex}` : undefined}
             onKeyDown={(e) => {
@@ -291,7 +309,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         </form>
         {hits.length && input.current ? createPortal(
           <ul id="bh-address-list" role="listbox" {...stylex.props(s.list)}
-            style={{ left: input.current.getBoundingClientRect().left - 8, top: input.current.getBoundingClientRect().bottom + 6, width: Math.max(360, input.current.getBoundingClientRect().width * 0.7) }}>
+            style={listAt((anchor.current?.isConnected ? anchor.current : input.current).getBoundingClientRect(), !!anchor.current?.isConnected)}>
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
