@@ -16,7 +16,6 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
-import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { EventStrip, type StripLane } from "./EventStrip";
 import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
