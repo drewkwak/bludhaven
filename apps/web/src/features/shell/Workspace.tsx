@@ -669,6 +669,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   const legendOff = simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   const hasRail = !(level0 && !search.rail) && !simple;
+  // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
+  // outlines them on the map, so the place is plain to see without picking it (QA-128).
+  const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
+  const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
+  const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   useEffect(() => {
     if (!hasRail) return;
     const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
@@ -719,7 +724,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       )}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} neutral={camOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} neutral={camOnly || legendOff}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -791,7 +796,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
           </a>
         ) : null}
         {search.net && !sel ? <Suspense fallback={null}><NetLots boot={boot} id={search.net} /></Suspense> : null}
-        {((search.query || search.net) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
+            shift-click) answered something nobody asked (QA-128). */}
+        {((search.query || search.net) && !sel && !search.focus) || several || (simple && search.query) ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />
