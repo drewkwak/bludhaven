@@ -33,7 +33,7 @@ export function SubwayMap({
   return (
     <>
       <aside aria-label="Subway map" {...stylex.props(k.key, !!open && k.keyBehind)}>
-        <div {...stylex.props(k.head)}>
+        <div {...stylex.props(k.head, k.wide)}>
           <span {...stylex.props(k.title)}>Subway</span>
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
         </div>
@@ -42,7 +42,12 @@ export function SubwayMap({
             ? "The subway map didn't load. Try again in a minute."
             : stations == null
               ? "Drawing the lines…"
-              : "Tap a station for its next trains. Lines follow the MTA's published routes."}
+              : (
+                  <>
+                    <span {...stylex.props(k.wide)}>Tap a white dot (a station) for its next trains. Lines follow the MTA's routes.</span>
+                    <span {...stylex.props(k.narrow)}>Tap a white dot for next trains</span>
+                  </>
+                )}
         </p>
       </aside>
       {open ? (
@@ -115,15 +120,20 @@ const k = stylex.create({
   },
   /** A phone's map is short: the key steps aside while a station card is open. */
   keyBehind: { display: { default: null, [media.phone]: "none" } },
+  /** Desktop only: a phone's map is about 170 px tall, so its key is one line in the top corner. */
+  wide: { display: { default: null, [media.phone]: "none" } },
+  narrow: { display: { default: "none", [media.phone]: "inline" } },
   key: {
     position: "absolute",
     zIndex: 4,
     right: space.s3,
+    // On a phone the key sat over the middle of the short map and hid the stations under it.
+    top: { default: "auto", [media.phone]: space.s3 },
     bottom: {
       default: `calc(${layout.strip} + ${space.s3})`,
-      [media.phone]: `calc(${layout.stripTouch} + ${space.s3})`,
+      [media.phone]: "auto",
     },
-    maxWidth: layout.rail,
+    maxWidth: { default: layout.rail, [media.phone]: "45%" },
     backgroundColor: color.panel,
     borderWidth: shape.border,
     borderStyle: "solid",
