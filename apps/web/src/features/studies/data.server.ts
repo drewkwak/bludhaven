@@ -3,6 +3,7 @@
 // (`approved: true`), so a draft can be reviewed on staging by its link alone.
 
 import { SEASON_STUDIES, type SeasonStudy } from "./season.server";
+import { FLOOD_STUDIES, type FloodStudy } from "./flood.server";
 
 export type Cut = { label: string; sold: number; control?: number };
 /** A study around one event (a sale): the rate by month either side of it, against a comparison group. */
@@ -43,8 +44,8 @@ export type EventStudy = {
   date: string;
 };
 
-export type Study = EventStudy | SeasonStudy;
-export type { SeasonStudy };
+export type Study = EventStudy | SeasonStudy | FloodStudy;
+export type { SeasonStudy, FloodStudy };
 
 const EVENT_STUDIES: EventStudy[] = [
   {
@@ -164,7 +165,7 @@ const EVENT_STUDIES: EventStudy[] = [
   },
 ];
 
-export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES];
+export const STUDIES: Study[] = [...EVENT_STUDIES, ...SEASON_STUDIES, ...FLOOD_STUDIES];
 
 export const studyOf = (slug: string) => STUDIES.find((s) => s.slug === slug) ?? null;
 export const studyPath = (slug: string) => `/s/${slug}`;
