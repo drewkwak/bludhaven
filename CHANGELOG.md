@@ -11,6 +11,11 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - Address suggestions in search have a "Compare" button: it opens a comparison on that home with the box for the second one ready.
 - A comparison with one home now shows the add box above the map, on a phone too, instead of below the whole first dossier.
 - A comparison has a "Share" button (the phone's share sheet, or copy the link), and its link previews as a card naming both homes, each with its most telling record, and pins A and B on the map.
+## 2026-11-30 15:55 — Adding measures on a phone
+
+- On a phone, adding a second measure to an answer no longer lowers the sheet, so the next
+  "+ Add a measure" is right there instead of behind Expand.
+
 ## 2026-11-30 15:30 — Place pages open faster on a first visit
 
 - Every tract, neighborhood and ZIP page's data is now prepared during the nightly refresh, so the

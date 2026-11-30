@@ -13,6 +13,7 @@ import { LABEL_ZOOM, labelStyle } from "./labels";
 import { bivariateRamp, fadeRamp, hexRamp } from "./fade";
 import { crossStreets, type NamedRoad } from "./streets";
 import { curb as CURB } from "@bludhaven/ui/tokens/curb";
+import { restroom as RESTROOM } from "@bludhaven/ui/tokens/restroom";
 
 const ROAD_KINDS = new Set(["highway", "major_road", "medium_road", "minor_road"]);
 
@@ -102,6 +103,8 @@ export interface MapOptions {
   onTrafficCam?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a street cleaning curb (setCurbs): its feature id; null when a click misses. */
   onCurb?: (c: { i: number; x: number; y: number } | null) => void;
+  /** A click on a public restroom (setRestrooms): its feature id; null when a click misses. */
+  onRestroom?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a place pin (setPins): its feature id; null when a click misses. */
   onPin?: (c: { i: number; x: number; y: number } | null) => void;
   /** A click on a subway station (setSubway): its index in the map file; null when a click misses. */
@@ -501,6 +504,10 @@ export class RentMap {
       // camera or station standing on a street with street cleaning on.
       const live = this.camAt(e.point, touch, "tcam");
       this.o.onTrafficCam?.(live ? { i: Number(live.id), x: e.point.x, y: e.point.y } : null);
+      // A restroom next: its dots sit over the areas and the subway.
+      const rr = live ? undefined : this.camAt(e.point, touch, "rr");
+      this.o.onRestroom?.(rr ? { i: Number(rr.id), x: e.point.x, y: e.point.y } : null);
+      if (rr) return;
       const pin = live ? undefined : this.camAt(e.point, touch, "pins");
       this.o.onPin?.(pin ? { i: Number(pin.id), x: e.point.x, y: e.point.y } : null);
       const sta = live || pin ? undefined : this.camAt(e.point, touch, "sub-st");
@@ -656,6 +663,38 @@ export class RentMap {
     if (m.getLayer("pins")) m.setLayoutProperty("pins", "visibility", fc ? "visible" : "none");
   }
 
+  private rrOn = false;
+
+  /**
+   * Public restrooms: a dot each, colored by `t` (0 open now, 1 can't tell, 2 closed now, 3 listed
+   * closed, drawn hollow), cased dark so they read over any map. The `picked` id draws white and
+   * larger. Over everything but the live cameras. null removes them.
+   */
+  setRestrooms(fc: object | null, picked: number | null = null) {
+    if (!this.booted) return;
+    const m = this.map;
+    this.rrOn = !!fc;
+    const src = m.getSource("rr") as maplibregl.GeoJSONSource | undefined;
+    const tone: maplibregl.ExpressionSpecification = ["match", ["get", "t"], 0, RESTROOM.tone[0]!, 1, RESTROOM.tone[1]!, 2, RESTROOM.tone[2]!, RESTROOM.tone[3]!];
+    const isPicked: maplibregl.ExpressionSpecification = ["==", ["id"], picked ?? -1];
+    const fill: maplibregl.ExpressionSpecification = ["case", isPicked, RESTROOM.picked, ["==", ["get", "t"], 3], RESTROOM.casing, tone];
+    const stroke: maplibregl.ExpressionSpecification = ["case", isPicked, RESTROOM.casing, ["==", ["get", "t"], 3], tone, RESTROOM.casing];
+    const radius: maplibregl.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, ["case", isPicked, 5, 2.5], 13, ["case", isPicked, 7, 4], 16, ["case", isPicked, 10, 6.5]];
+    if (src && fc) void src.setData(fc as GeoJSONData);
+    else if (fc) {
+      m.addSource("rr", { type: "geojson", data: fc as GeoJSONData });
+      m.addLayer({ id: "rr", type: "circle", source: "rr",
+        paint: { "circle-radius": radius, "circle-color": fill, "circle-stroke-color": stroke,
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 1.5] } }, m.getLayer("tcam") ? "tcam" : undefined);
+    }
+    if (fc) {
+      m.setPaintProperty("rr", "circle-color", fill);
+      m.setPaintProperty("rr", "circle-stroke-color", stroke);
+      m.setPaintProperty("rr", "circle-radius", radius);
+    }
+    if (m.getLayer("rr")) m.setLayoutProperty("rr", "visibility", fc ? "visible" : "none");
+  }
+
   private subOn = false;
 
   /**
@@ -752,11 +791,11 @@ export class RentMap {
   }
 
   /** The camera pin nearest a point, within a finger's reach (QA-111: small dots were hard to hit at the neighborhood zoom). */
-  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" = "camp") {
-    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : this.pinsOn)) return undefined;
-    // A station on a phone gets a fingertip's reach (about 9 mm): the dots are small and the lines
-    // run close, and a miss used to select the tract under it instead.
-    const r = touch ? (layer === "sub-st" ? 32 : 22) : 14;
+  private camAt(pt: maplibregl.Point, touch = false, layer: "camp" | "tcam" | "pins" | "sub-st" | "rr" = "camp") {
+    if (!(layer === "camp" ? this.camOn : layer === "tcam" ? this.tcamOn : layer === "sub-st" ? this.subOn : layer === "rr" ? this.rrOn : this.pinsOn)) return undefined;
+    // A station or restroom on a phone gets a fingertip's reach (about 9 mm): the dots are small and
+    // sit close, and a miss used to select the tract under it instead.
+    const r = touch ? (layer === "sub-st" || layer === "rr" ? 32 : 22) : 14;
     const hits = this.map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: [layer] });
     let best: (typeof hits)[number] | undefined;
     let bd = Infinity;

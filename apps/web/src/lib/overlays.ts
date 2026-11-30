@@ -1,9 +1,9 @@
 // Map overlays: things drawn over whatever measure the map shows (subway lines, live traffic cameras,
-// street-cleaning curbs). Any number can be on at once; turning one on or off leaves the others alone.
+// street-cleaning curbs, public restrooms). Any number can be on at once; turning one on or off leaves the others alone.
 import type { LayerId, ViewSearch } from "@bludhaven/schema";
 
 /** The overlays, in the order their buttons and keys appear. */
-export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp"] as const;
+export const MAP_OVERLAYS = ["subwaymap", "trafficcams", "asp", "restrooms"] as const;
 export type MapOverlay = (typeof MAP_OVERLAYS)[number];
 
 const isOverlay = (l: LayerId) => (MAP_OVERLAYS as readonly string[]).includes(l);
