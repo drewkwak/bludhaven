@@ -99,7 +99,7 @@ const GROUP = "(?:black|white|asian|hispanic|latin[oax]s?|latine|african[- ]amer
 /** What may follow the group word: people, places or the end. "White noise" and "black mold" never match. */
 const AFTER = "(?=\\s*(?:$|[?.!,;:]|(?:people|persons?|residents?|population|folks|families|households?|kids|children|new yorkers|americans|neighbou?rhoods?|areas?|parts?|communit\\w*|zip ?codes?|tracts?|blocks?|boroughs?|in|of|on|live|living|lives)\\b))";
 const RANK_RACE = [
-  new RegExp(`\\b(?:most|least|fewest|highest|lowest|biggest|largest|smallest|greatest|more|fewer|less|top|bottom)\\b(?:\\s+(?:amount|number|share|percent\\w*|proportion|concentration|density|population|count)\\s+of)?(?:\\s+(?:the|a))?\\s+${GROUP}${AFTER}`, "i"),
+  new RegExp(`\\b(?:most|least|fewest|highest|lowest|biggest|largest|smallest|greatest|more|fewer|less|top|bottom)\\b(?:\\s+(?:amount|number|share|percent\\w*|%|proportion|concentration|density|population|count)\\s+of)?(?:\\s+(?:the|a))?\\s+${GROUP}${AFTER}`, "i"),
   /\b(?:whitest|blackest|(?:most|least) (?:racially |ethnically )?(?:diverse|segregated|integrated))\b/i,
   new RegExp(`\\bwhere (?:do|does|are|is) (?:most |the most |all )?(?:the )?${GROUP}${AFTER}`, "i"),
   new RegExp(`\\b(?:which|what|list|top|rank)\\b.{0,40}?\\b${GROUP} (?:neighbou?rhoods?|areas?|parts|zip ?codes?|blocks?)\\b`, "i"),

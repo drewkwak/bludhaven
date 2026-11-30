@@ -45,7 +45,7 @@ test("census questions open the census block; rent and records questions don't",
 describe("ranking places by race", () => {
   test("a ranking of places by who lives there is caught", () => {
     for (const q of ["which neighborhood has the least amount of black people?", "whitest neighborhood in brooklyn", "neighborhoods with the most hispanic residents",
-      "most diverse neighborhood", "where do most asian people live", "which are the black neighborhoods in queens", "rank neighborhoods by race", "highest hispanic population in the bronx"])
+      "most diverse neighborhood", "where do most asian people live", "which are the black neighborhoods in queens", "rank neighborhoods by race", "highest hispanic population in the bronx", "which neighborhood has the least percentage of black people?", "lowest % of black residents"])
       expect(ranksByRace(q)).toBe(true);
   });
   test("a measure by race, a place's mix, and look-alike words are not", () => {
