@@ -2,7 +2,8 @@
 // "Housing code violations" before "HPD violations". The agency's own name stays in the tooltip.
 export const PLAIN_LANES: Record<string, { many: string; one: string }> = {
   hpdviol: { many: "Housing code violations", one: "housing code violation" },
-  hpdcomp: { many: "Housing complaints", one: "housing complaint" },
+  // The dataset has one row per problem, and one call to HPD often lists several, so a row is a problem, not a complaint.
+  hpdcomp: { many: "Housing problems reported", one: "housing problem reported" },
   litig: { many: "Housing court cases", one: "housing court case" },
   bedbug: { many: "Bedbug filings", one: "bedbug filing" },
   rodent: { many: "Rat inspections", one: "rat inspection" },
@@ -20,7 +21,7 @@ export const PLAIN_LANES: Record<string, { many: string; one: string }> = {
 /** The plain name for a lane, falling back to its own label. */
 export const plainLane = (key: string, label: string) => PLAIN_LANES[key]?.many ?? label;
 
-/** "2 housing code violations", "1 housing complaint": the count's noun in plain words. */
+/** "2 housing code violations", "1 housing problem reported": the count's noun in plain words. */
 export const plainCount = (key: string, label: string, n: number) => {
   const p = PLAIN_LANES[key];
   if (!p) return label.toLowerCase();

@@ -536,7 +536,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   const netCaption = net && search.net === net.id ? net.caption : undefined;
   const cap = netCaption ?? caption;
   return (
-    <main ref={stageEl} {...stylex.props(s.stage)}>
+    <main ref={stageEl} {...stylex.props(s.stage, !!cap && !netCaption && s.cardsUnderWide, !!cap && !!netCaption && s.cardsUnder)}>
       {cap ? (
         <p {...stylex.props(s.caption, !netCaption && s.capWide)} aria-live="polite" title={cap}>
           {cap}
@@ -577,11 +577,11 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
             {pf && paint?.kind === "areas" ? (
               <>{paint.title}: {ha.value == null ? "no value" : ha.value.toFixed(paint.digits ?? 0)}</>
             ) : eventFrame && dots && hover.cell ? (
-              <>{hover.cell === 1 ? "One here" : `${count(hover.cell)} at this place`}{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
+              <>{hover.cell === 1 ? "One here" : `${counted(eventFrame, hover.cell)} at this place`}, {eventFrame.period}{ha.value != null ? <><br />{count(ha.value)} in the whole {AREA_ONE[eventFrame.level] ?? "area"}</> : null}</>
             ) : eventFrame && hex && hover.cell ? (
-              <>{count(hover.cell)} in this {hex.width} m cell{ha.value != null ? `, ${count(ha.value)} in the ${eventFrame.level === "tract" ? "tract" : "area"}` : ""}, {eventFrame.period}</>
+              <>{counted(eventFrame, hover.cell)} in this hexagon, {eventFrame.period}{ha.value != null ? <><br />{count(ha.value)} in the whole {AREA_ONE[eventFrame.level] ?? "area"}</> : null}</>
             ) : eventFrame ? (
-              <>{ha.value == null ? "No data" : `${count(ha.value)} ${lowerName(LAYER_INFO[eventFrame.dataset]?.name ?? "")}`}, {eventFrame.period}</>
+              <>{ha.value == null ? "No data" : counted(eventFrame, ha.value)}, {eventFrame.period}</>
             ) : r.lens === "amount" ? (
               ha.value == null ? "No estimate" : <>{usd(ha.value, ha.moe)}{ha.top ? "+" : ""} a month{ha.moe != null ? `, ${moeUsd(ha.moe, ha.value)}` : ""}, {per(r.year)}{fade && fadeOf(ha.value, ha.moe) >= 2 ? ". A loose estimate" : ""}</>
             ) : ha.change == null ? (
@@ -590,6 +590,8 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
               <>{pct(ha.change)} since {per(r.from)}, after inflation{ha.clear ? "" : ", within margin of error"}</>
             )}
           </div>
+          {/* A click opens the area's dossier: say so, since the shapes give no other sign of it. */}
+          <div {...stylex.props(s.tipHint)}>Click for this {AREA_ONE[eventFrame?.level ?? r.info.level] ?? "area"}'s details</div>
           {(() => {
             // A park, an airport: say why rent is blank, or whose a count is.
             const use = placeUse(eventFrame?.level ?? r.info.level, hover.id, places);
@@ -712,6 +714,16 @@ const STRIP_M_NO_CURSOR = "@container strip (max-width: 959.98px)";
 const STRIP_M_NO_BEARING = "@container strip (max-width: 799.98px)";
 const STRIP_M_SHORT_CREDIT = "@container strip (max-width: 699.98px)";
 
+const AREA_ONE: Record<string, string> = { tract: "tract", nta: "neighborhood", zip: "ZIP code" };
+/** A count's noun where the dataset's name would run into the number ("1,593 311 service requests"). */
+const COUNT_NOUN: Record<string, string> = { "311x": "requests to 311", noise311: "noise complaints to 311" };
+/** "1,593 requests to 311 about noise", or "1,593 · building permits" for the rest. */
+function counted(ev: EventFrame, n: number): string {
+  const noun = COUNT_NOUN[ev.dataset];
+  if (noun) return `${count(n)} ${noun}${ev.catLabel && ev.dataset === "311x" ? ` about ${lowerName(ev.catLabel)}` : ""}`;
+  return `${count(n)} · ${lowerName(LAYER_INFO[ev.dataset]?.name ?? "")}`;
+}
+
 const s = stylex.create({
   gone: { display: "none" },
   // The stage clips everything the map draws, DOM labels included, so nothing ever sits on a panel.
@@ -757,6 +769,7 @@ const s = stylex.create({
   },
   tipA: { fontWeight: t.w500 },
   tipB: { fontSize: t.sm, color: color.fg2, marginTop: "2px", fontVariantNumeric: "tabular-nums" },
+  tipHint: { fontSize: t.xs, color: color.fg3, marginTop: "4px" },
   strip: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: { default: layout.strip, [media.phone]: layout.stripTouch },
     display: "flex", alignItems: "center", gap: { default: "20px", [media.narrow]: "12px", [media.phone]: "8px" }, paddingInline: { default: "14px", [media.phone]: "12px 4px" },
@@ -811,6 +824,9 @@ const s = stylex.create({
     backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   // Below the caption bar (30px) when there is one.
   liveBtnUnder: { top: "42px" },
+  // A map card (shell/MapCard) opens below the corner buttons, which move down under a caption.
+  cardsUnder: { "--map-card-top": "calc(42px + 28px + 8px)" },
+  cardsUnderWide: { "--map-card-top": { default: "calc(42px + 28px + 8px)", [media.phone]: null } },
   liveBtnUnderWide: { top: { default: "42px", [media.phone]: "12px" } },
   liveMore: { display: { default: "inline", [media.phone]: "none" } },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },

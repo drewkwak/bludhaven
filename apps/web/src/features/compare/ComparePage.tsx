@@ -4,6 +4,7 @@
 // the verdict, and under it the buildings' own records month by month. Every row links to the
 // records behind it. Nothing animates on load; links answer hover with a quick fade.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { Workspace } from "../dossier/stage/Workspace";
 import { pageLoad } from "../../lib/pageLoad";
 import { askedNames, namesParam } from "../../lib/asked";
@@ -154,7 +155,7 @@ export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string;
       layout="pair"
       header={
         <header {...stylex.props(s.top)}>
-          <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+          <a href="/" {...stylex.props(s.brand)}><Logo /></a>
           <div {...stylex.props(s.cmd)}>
             <h1 {...stylex.props(s.q)}>{title}</h1>
             <div {...stylex.props(s.chips)}>
@@ -799,7 +800,6 @@ const s = stylex.create({
   // On a phone: the name and the way out on one row, the question under them, nothing off the right edge.
   top: { display: "grid", gridTemplateColumns: { default: `${layout.dossier} minmax(0, 1fr) auto`, [media.phone]: "minmax(0, 1fr) auto" }, alignItems: "stretch", borderBottom: `1px solid ${color.rule}`, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", paddingInline: "16px", minHeight: layout.touch, fontWeight: t.w600, fontSize: t.lg, color: color.fg, textDecoration: "none", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: 0 } },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   cmd: { display: "grid", alignContent: "center", gap: "4px", paddingInline: { default: "24px", [media.phone]: "16px" }, paddingBlockEnd: { default: 0, [media.phone]: "10px" }, minWidth: 0, gridColumn: { default: null, [media.phone]: "1 / -1" }, gridRow: { default: null, [media.phone]: 2 } },
   q: { margin: 0, fontSize: t.lg, fontWeight: t.w500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone the lens line wraps instead of being cut mid-word at the edge (QA re-test 57).

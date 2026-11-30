@@ -3,10 +3,11 @@
 // with its caption and source. A wide main column carries the strip and the rent chart; a narrow
 // column carries the connected things (owner, other buildings, the places it sits inside).
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { useEffect, useRef, type ReactNode } from "react";
 import { handoffHref, hereOf } from "../../lib/handoff";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
-import { layout } from "@bludhaven/ui/tokens/space.stylex";
+import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 
@@ -52,7 +53,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
   }, []);
   return (
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <nav aria-label="Where this is" {...stylex.props(s.trail)}>
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
@@ -152,7 +153,6 @@ const s = stylex.create({
   top: { height: layout.cmd, display: "flex", alignItems: "center", gap: { default: "24px", [media.phone]: "12px" }, paddingInline: "16px", borderBottom: `1px solid ${color.rule}`,
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
   trail: { display: "flex", alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
@@ -197,7 +197,9 @@ const s = stylex.create({
   side: { minWidth: 0 },
   blk: { paddingTop: "22px", paddingBottom: "20px", borderBottom: `1px solid ${color.rule}` },
   h2: { marginTop: 0, marginBottom: "12px", fontSize: t.sm, fontWeight: t.w400, color: color.fg3, display: "flex", justifyContent: "space-between", gap: "12px",
-    fontVariantNumeric: "tabular-nums" },
+    fontVariantNumeric: "tabular-nums",
+    // A link to a section (#stabilized) lands with its heading clear of the sticky top bar (QA-281).
+    scrollMarginTop: `calc(${layout.cmd} + ${space.s5})` },
   h2L: { color: color.fg, fontWeight: t.w500 },
   cap: { marginTop: "12px", marginBottom: 0, fontSize: t.sm, color: color.fg3, lineHeight: t.lh, maxWidth: "78ch" },
   dl: { margin: 0, display: "grid", gridTemplateColumns: { default: "1fr 1fr", [media.phone]: "1fr" }, columnGap: "32px" },
