@@ -1,7 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
-import { measuresAsked, stackOnto } from "../../lib/stack";
+import { measuresAsked, placeOf, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
 import { relateQuery } from "../../lib/measures";
 import { BackButton } from "../shell/BackButton";
@@ -278,7 +278,10 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
     // the map, and the note says so and how to see them all, so none is dropped silently.
     const several = measuresAsked(p);
-    if (p.place) onPlace(p.place, { ...p.patch, q: text });
+    // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
+    // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
+    const at = placeOf(p, shown);
+    if (at) onPlace(at, { ...p.patch, q: text });
     else nav({ ...p.patch, q: text }, { push: true, fresh: true });
     if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
   };

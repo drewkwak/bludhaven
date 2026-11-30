@@ -49,6 +49,11 @@ export function measuresAsked(p: Parsed): MeasureRef[] | undefined {
   return refs.length > 1 ? refs : undefined;
 }
 
+/** The place a search is about: the one it names, else, for a measure asked alone, the place on screen (QA-156). */
+export function placeOf(p: Parsed, shown: Parsed["place"]): Parsed["place"] {
+  return p.place ?? (shown && (measuresAsked(p) || measureAsked(p)) ? shown : undefined);
+}
+
 /** What a search adds: every measure it names, or its one measure. */
 const asked = (p: Parsed): MeasureRef[] => measuresAsked(p) ?? (measureAsked(p) ? [measureAsked(p)!] : []);
 

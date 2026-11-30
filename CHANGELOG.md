@@ -18,6 +18,8 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   neighborhood named, it says only the first is on and how to see them all.
 - "What's unusual about Bed-Stuy" is answered about Bed-Stuy: a neighborhood in parts gets its
   profile, and the city's standouts come up only when no place is named (QA-158).
+- A measure typed alone is about the place on screen: "rats" with Astoria selected shows Astoria's
+  rats, and "noise complaints" next stacks beside it instead of the city starting over (QA-156).
 
 ## 2026-11-29 22:02 — Smoke shops, laundries and every licensed business type as dots (ADR 0030)
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseQuestion } from "../src/lib/parse";
-import { stackOnto } from "../src/lib/stack";
+import { placeOf, stackOnto } from "../src/lib/stack";
 import { relateQuery } from "../src/lib/measures";
 import type { Places } from "../src/lib/data";
 import type { ViewSearch } from "@bludhaven/schema";
@@ -87,5 +87,24 @@ describe("a search naming several measures stacks every one (QA, Re-test 35)", (
   });
   test("several measures with no neighborhood: not a stack (the bar says how to see them all)", () => {
     expect(stackOnto(base, p("rats, noise and heat"), ntaOf)).toBeUndefined();
+  });
+});
+
+describe("a measure asked alone is about the place on screen (QA-156)", () => {
+  const astoria = { kind: "nta" as const, id: "QN0101", name: "Astoria (Central)", center: [-73.92, 40.765] as [number, number] };
+  test("rats with Astoria selected is Astoria's rats", () => {
+    expect(placeOf(p("rats"), astoria)?.id).toBe("QN0101");
+  });
+  test("a place named wins over the one on screen", () => {
+    expect(placeOf(p("rats in stuyvesant town"), astoria)?.id).toBe("MN0603");
+  });
+  test("a question that isn't a measure keeps no place", () => {
+    expect(placeOf(p("median rent"), astoria)).toBeUndefined();
+    expect(placeOf(p("rats"), undefined)).toBeUndefined();
+  });
+  test("then the next measure stacks there", () => {
+    const now = { ...base, layers: ["rent", "boro", "rodents"], focus: "nta:QN0101" } as Now;
+    const s = stackOnto(now, p("noise complaints"), ntaOf);
+    expect(s && "refs" in s ? s.refs.length : 0).toBe(2);
   });
 });
