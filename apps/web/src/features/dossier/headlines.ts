@@ -99,7 +99,8 @@ export interface LotStatus {
     orders?: [string | null, string | null, string | null, number | null, string | null][];
     total?: number;
   };
-  shed?: { since?: string | null; jobs?: number };
+  /** DOB's live shed permits: since is the first permit of the oldest shed still up. */
+  shed?: { since?: string | null; jobs?: number; expires?: string | null };
   facade?: { cycle?: number | null; filed?: string | null; status?: string | null; prior?: string | null };
   boiler?: { boilers?: number; latest?: string | null; defects?: number };
   aep?: { start?: string | null; status?: string | null; end?: string | null };
@@ -323,7 +324,7 @@ export function statusCandidates(st: LotStatus, end: number, homes = 0): Headlin
       key: "shed",
       tone: "typical",
       tag: "sidewalk shed",
-      title: `A sidewalk shed permit has been on file here since ${monthYear(since)}.`,
+      title: `A sidewalk shed has been up here since ${monthYear(since)}.`,
       body: `${y >= 2 ? `About ${y} years. ` : ""}Sheds go up for facade work and often stay for years, because renting one costs less than doing the repair.`,
       href: src("shed"),
       go: "See the shed permits",
