@@ -16,7 +16,7 @@ import { pubJson } from "../../lib/pub";
 import { planTrip, ridesOf, withHomeWalk, type Step, type TripGraph, type TripPlan } from "../../lib/tripPlan";
 import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { bulletOf } from "../../lib/subway";
-import { isWork, stationNamed } from "../../lib/tripWhere";
+import { isWork, sameName, stationNamed } from "../../lib/tripWhere";
 import { findLeading, indexNames, type NameIndex, type PlaceName } from "../../lib/namedPlaces";
 import { geocodeAll, parseQuestion } from "../../lib/parse";
 import type { Places } from "../../lib/data";
@@ -88,12 +88,16 @@ async function placeTyped(
   const st = stationNamed(stations, x);
   if (st) return { label: st[1], at: [st[2], st[3]] };
   if (!ADDRESS.test(x)) {
+    const pl = await places();
+    const p = pl ? parseQuestion(x, pl).place : undefined;
+    const hood = p && p.kind !== "address" && !p.loose ? p : undefined;
+    // A neighborhood by its own whole name before the name index, which also holds businesses named
+    // after one; a landmark in a neighborhood's name ("Union Square") is where the index puts it.
+    if (hood && sameName(hood.name, x)) return { label: hood.name, at: hood.center };
     const index = await names();
     const hit = index ? findLeading(x, index, near) : undefined;
     if (hit && !hit.extra.trim()) return { label: hit.place.n, at: [hit.place.x, hit.place.y] };
-    const pl = await places();
-    const p = pl ? parseQuestion(x, pl).place : undefined;
-    if (p && p.kind !== "address" && !p.loose) return { label: p.name, at: p.center };
+    if (hood) return { label: hood.name, at: hood.center };
   }
   const named = /\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i.test(x);
   const c = (await geocodeAll(named ? x : `${x}, New York`).catch(() => []))[0];
