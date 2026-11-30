@@ -168,10 +168,16 @@ export function Trip({ from, files, home }: { from: P; files: TripFiles; home?: 
     setSaved(readSaved());
     // "How long to Grand Central from here", asked in the search box, lands here with the place. The
     // place comes off the address bar at once, so a shared link never carries it.
+    // From the subway map the place rides in the hash (#st=…&from=…&to=…), which the map reads too.
     const u = new URL(location.href);
-    const asked = u.searchParams.get("to");
+    const h = new URLSearchParams(u.hash.replace(/^#/, ""));
+    const asked = u.searchParams.get("to") ?? h.get("to");
     if (asked) {
       u.searchParams.delete("to");
+      if (h.has("to")) {
+        h.delete("to");
+        u.hash = h.toString();
+      }
       history.replaceState(history.state, "", u.toString());
       void go(asked);
     }
