@@ -466,7 +466,10 @@ export function businessFiles(
 export async function buildBusinesses() {
   const since = `${new Date().getUTCFullYear() - DCWP_YEARS}-01-01`;
   const food = await pull(FOOD, FOOD_WANT, () => "inspection_date > '1901-01-01'");
-  const lic = await pull(LICENSES, LICENSE_WANT, () => "license_type = 'Business'");
+  // Every license that isn't a person's: the city renamed the business type once (from "Business"),
+  // and an equality on the old word pulled nothing, so every business read as unlicensed (QA-195).
+  const lic = await pull(LICENSES, LICENSE_WANT, () => "license_type != 'Individual'");
+  if (!lic.rows.length) throw new Error(`businesses: ${LICENSES} returned no business licenses; check its license_type values before publishing`);
   const indiv = await pull(LICENSES, { uid: ["business_unique_id"] }, () => "license_type = 'Individual'");
   const insp = await pull(DCWP_INSPECTIONS, DCWP_INSP_WANT, (c) => `${c.date} >= '${since}'`);
   const comp = await pull(COMPLAINTS, COMPLAINT_WANT, (c) => `${c.date} >= '${since}'`);

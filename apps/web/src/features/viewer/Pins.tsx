@@ -34,9 +34,8 @@ export function Pins({
       <aside aria-label={v.label} {...stylex.props(c.key)}>
         <div {...stylex.props(c.headRow)}>
           <span {...stylex.props(c.head)}>{v.label}</span>
-          <span {...stylex.props(c.n)} title="Mapped citywide">
-            {n(v.rows.length)}
-          </span>
+          {/* The dots cover the city, so the count says so (QA-195), whatever place the map frames. */}
+          <span {...stylex.props(c.n)}>{n(v.rows.length)} citywide</span>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} {...stylex.props(c.btn, c.fold)}>
             {open ? "Hide" : "Show"}
           </button>
