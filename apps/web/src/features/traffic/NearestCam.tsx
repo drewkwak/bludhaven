@@ -51,7 +51,7 @@ export default function NearestCam({ lon, lat, n = 1, within = 1200, Box, folded
   const [x, y] = cur.cam;
   return (
     <Box title={n > 1 ? "Live traffic cameras nearby" : "Nearest traffic camera"} aside={awayText(cur.m)} id="trafficcam"
-      caption={shown_ ? "NYC DOT stills, a new one every 2 s while live. Not recorded." : undefined}>
+      caption={shown_ ? "NYC DOT · live still, every 2s" : undefined}>
       <p {...stylex.props(s.name, folded && s.row)}>
         <span>{camTitle(cur.cam[2])}</span>
         {folded ? (
