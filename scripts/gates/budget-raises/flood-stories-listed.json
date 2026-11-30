@@ -1,0 +1,4 @@
+{
+  "reason": "#286, four listed flood stories: their study cards (title, one line, NTAs and ZIPs) and the words that ask for them sit in the command line's first view, about 0.6 KB gzip; the simulations themselves are static files fetched by the study page. / measured 255.1 against 255 and /b 189.1 against 189 total.",
+  "routes": { "/": { "js": 1, "total": 1 }, "/b/$bbl": { "js": 1, "total": 1 } }
+}
