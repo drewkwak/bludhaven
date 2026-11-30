@@ -538,6 +538,15 @@ export const Stage = forwardRef<StageApi, {
         if (c) mapRef.current?.showCamera(i, [c[0], c[1]]);
       }} /></Suspense> : null}
       {live ? <Suspense fallback={null}><TrafficCams file={live.file} failed={live.failed} cam={tcam} under={!!cap} stacked={!!cameras} onClose={() => setTcam(null)} /></Suspense> : null}
+      {quiet ? null : (
+        // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
+        // On the map's corner, not in the strip, which is full at laptop widths.
+        <button type="button" aria-pressed={liveLayer}
+          onClick={() => nav({ layers: liveLayer ? search.layers.filter((l) => l !== "trafficcams") : [...search.layers.slice(0, 5), "trafficcams"] }, { push: true })}
+          {...stylex.props(s.modeBtn, s.liveBtn, liveLayer && s.modeOn)}>
+          ◎ Live cameras
+        </button>
+      )}
       <div {...stylex.props(s.strip, quiet && s.gone)}>
         {simple ? null : <div {...stylex.props(s.mode)} role="group" aria-label="View as">
           {(["map", "table"] as const).map((v) => (
@@ -548,14 +557,6 @@ export const Stage = forwardRef<StageApi, {
             </button>
           ))}
         </div>}
-        {quiet ? null : (
-          // NYC DOT's live cameras, one press from any map (Andrew: "I want people to be able to see this").
-          <button type="button" aria-pressed={liveLayer}
-            onClick={() => nav({ layers: liveLayer ? search.layers.filter((l) => l !== "trafficcams") : [...search.layers.slice(0, 5), "trafficcams"] }, { push: true })}
-            {...stylex.props(s.modeBtn, liveLayer && s.modeOn)}>
-            ◎ Live cameras
-          </button>
-        )}
         <div {...stylex.props(s.scale)}>
           <div {...stylex.props(s.bar)} style={{ width: Math.round(sc / mpp) }} />
           {sc >= 1000 ? `${sc / 1000} km` : `${sc} m`}
@@ -693,6 +694,8 @@ const s = stylex.create({
     transform: { default: null, ":active:not(:focus-visible)": "scale(0.97)" },
     outline: { default: null, ":focus-visible": `1px solid ${color.ice}` },
   },
+  liveBtn: { position: "absolute", zIndex: 3, top: "12px", left: "12px", minHeight: { default: "28px", [media.phone]: layout.touch },
+    backgroundColor: { default: color.panel, [media.hover]: { default: color.panel, ":hover": color.raise } }, border: `1px solid ${color.rule2}`, cursor: "pointer" },
   modeOn: { color: { default: color.fg, [media.hover]: { default: color.fg, ":hover": color.fg } }, backgroundColor: { default: color.rule2, [media.hover]: { default: color.rule2, ":hover": color.rule2 } } },
 });
 
