@@ -60,7 +60,8 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   const sun = useSun();
   const money = useMoney();
   // On a phone the stage sits after the first two headlines, not three screens down (Karen r26). Null
-  // until hydrated: both places render, and CSS shows the one that fits the width.
+  // until hydrated: the stage renders in the middle column (hidden on a phone) with an empty box of its
+  // size in the phone's place, then moves there on a phone.
   const [phone, setPhone] = useState<boolean | null>(null);
   useEffect(() => {
     const q = matchMedia(PHONE_Q);
@@ -243,7 +244,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
-            slot={phone !== false ? <><PhoneStage>{stage}</PhoneStage>{phone ? sunPanel : null}</> : null} />
+            // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
+            // screen), so the street map is requested once, by the one stage that is mounted.
+            slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
           </div>
           {money.insurance ? <Suspense fallback={null}><InsuranceLine items={report.items} /></Suspense> : null}
           <p {...stylex.props(s.lede)}>{lede}</p>
