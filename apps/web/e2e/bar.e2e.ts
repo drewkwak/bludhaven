@@ -307,7 +307,7 @@ test("'when's the cheapest time to rent in Astoria?' names the month, the gap an
     /^February is the cheapest month to rent in Astoria: asking rents in January and February run about 5% under July and August\.$/,
     { timeout: 30_000 },
   );
-  await expect(v).toContainText("start looking in October or November");
+  await expect(v).toContainText("Look in October or November");
   await expect(v).toContainText("Source: StreetEasy");
   await readsClean(page, "when's the cheapest time to rent in Astoria?");
 });
