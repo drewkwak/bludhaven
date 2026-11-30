@@ -14,6 +14,17 @@ describe("rates", () => {
     expect(perFor("housing")).toBe("homes");
     expect(perFor("311")).toBe("residents");
   });
+  test("a business district (2+ jobs a resident) has no per-resident rate or rank (ADR 0032)", async () => {
+    const { isBusy, jobsPerResident, perThousand } = await import("../src/lib/per");
+    const busy = { ...acs, jobs: { source: "t", year: 2022, tract: { a: 30000, c: 3000 }, nta: {}, zip: {}, city: { nyc: 1 } } } as unknown as AcsSet;
+    expect(jobsPerResident(busy, "tract", "a")).toBe(15);
+    expect(isBusy(busy, "tract", "c")).toBe(false);
+    expect(ratesPer(busy, "tract", "residents", [{ id: "a", v: 40 }, { id: "c", v: 100 }]).map((r) => r.id)).toEqual(["c"]);
+    expect(ratesPer(busy, "tract", "homes", [{ id: "a", v: 8 }])).toHaveLength(1);
+    expect(perThousand(busy, "tract", "a", 40, null, "residents")).toBeNull();
+    // Without jobs in the set, nothing changes.
+    expect(isBusy(acs, "tract", "a")).toBe(false);
+  });
 });
 
 // QA-82: "illegal parking hotspots" led with Gowanus tract 63, 1,904 residents and 5,521 requests

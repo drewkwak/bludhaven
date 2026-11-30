@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseAcsTable, rollUp, sumEst } from "../src/sets/acs";
+import { blockZcta, parseAcsTable, rollUp, sumEst, sumJobs } from "../src/sets/acs";
 import { FAIL, failFlags, recentClosures, worstFirst } from "../src/sets/restaurants";
 
 const B25002 = [
@@ -489,3 +489,14 @@ test("intersections: crashes with the borough left blank join the same pair in i
   expect(all.get("QUEENS|MAIN ST|OAK ST").years.get(2024)).toBeUndefined();
   expect([...all.keys()].some((k) => k.startsWith("?"))).toBe(false);
 });
+
+test("LODES jobs (ADR 0032): C000 summed by tract, and by ZCTA through the crosswalk", () => {
+    const wac = "w_geocode,C000,CA01\n360610076001000,1200,5\n360610076001001,300,1\n360470001001000,40,2\n";
+    const t = sumJobs(wac, (b) => b.slice(0, 11));
+    expect(t.get("36061007600")).toBe(1500);
+    expect(t.get("36047000100")).toBe(40);
+    const z = blockZcta("tabblk2020,st,trct,zcta\n360610076001000,36,36061007600,10018\n360610076001001,36,36061007600,10036\n360470001001000,36,36047000100,99999\n");
+    expect(z.size).toBe(2);
+    const byZip = sumJobs(wac, (b) => z.get(b));
+    expect(Object.fromEntries(byZip)).toEqual({ "10018": 1200, "10036": 300 });
+  });

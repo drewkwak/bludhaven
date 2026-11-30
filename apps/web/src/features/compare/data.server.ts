@@ -41,7 +41,7 @@ import { districtOf, isNegative, metersApart, nearestSchools, pickWorth, worthSk
 import { isStandoutArea, isStandoutBlock, STANDOUT_MIN_HOMES, type StandoutLevel } from "@bludhaven/schema";
 import { lotStandoutFacts, lotStandoutSentence, standoutFacts, standoutSentence } from "../../lib/standouts";
 import { laneHref } from "../dossier/links";
-import { MIN_DENOMINATOR } from "../../lib/per";
+import { BUSY_RATIO, jobsPerResident, MIN_DENOMINATOR } from "../../lib/per";
 
 export interface CompareEntity {
   ref: EntityRef;
@@ -234,18 +234,18 @@ async function acs(): Promise<AcsSet | undefined> {
 async function areaDenoms(
   grain: "tract" | "nta" | "zip",
   id: string,
-): Promise<Record<Denom, number | null>> {
+): Promise<Record<Denom, number | null> & { busy: number | null }> {
   const set = await acs();
   const row = set?.[grain][id];
   const homes = set ? acsValue(set, row, "housing_units").e : null;
   const residents = set ? acsValue(set, row, "population").e : null;
-  if (homes != null) return { homes, residents };
+  if (homes != null) return { homes, residents, busy: set ? jobsPerResident(set, grain, id) : null };
   const bf = grain === "nta" ? undefined : await buildingsFiles();
   const p = bf?.places ? `${bf.places}${grain}/${id}.json` : undefined;
   const lots = p
     ? await immutable(p, () => json<PlaceLots>(p)).catch(() => undefined)
     : undefined;
-  return { homes: lots?.units ?? null, residents };
+  return { homes: lots?.units ?? null, residents, busy: set ? jobsPerResident(set, grain, id) : null };
 }
 
 type SchoolsSet = { schools: Record<string, SchoolRow> };
@@ -628,7 +628,9 @@ export async function loadCompare(
           : null;
     // Too few residents or homes for a rate to mean anything (a tract of offices: "159 felonies per
     // 1,000 residents", QA-201): the bare count instead, as the area pages do.
-    const base = use && (dn![use] ?? 0) >= MIN_DENOMINATOR[use] ? dn![use] : null;
+    // In a business district a rate per resident counts the commuters (ADR 0032): the bare count, said why.
+    const busy = use === "residents" && (dn!.busy ?? 0) >= BUSY_RATIO ? dn!.busy : null;
+    const base = use && !busy && (dn![use] ?? 0) >= MIN_DENOMINATOR[use] ? dn![use] : null;
     return {
       v,
       per: perThousand(v, base),
@@ -641,6 +643,7 @@ export async function loadCompare(
       typical: c.median,
       pctile: i == null ? null : percentileOf(c.sorted, v),
       href: mapHref(def.dataset!, def.cat, r.grain, area.id),
+      ...(busy ? { busy } : {}),
     };
   };
 

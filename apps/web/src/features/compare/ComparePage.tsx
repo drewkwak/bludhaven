@@ -325,7 +325,16 @@ function DosSection({ g, i, two, lotMonths }: { g: { title: string; rows: Compar
   const open = g.rows.filter((r) => !two || outcome(r).differs);
   const folded = two ? g.rows.filter((r) => !outcome(r).differs) : [];
   const c0 = g.rows.map((r) => r.cells[i]).find((c) => c);
-  const unit = !c0 ? "" : c0.grain === "lot" ? "last 12 months" : c0.per != null ? `per 1,000 ${c0.denom}, ${c0.area.name}` : c0.area.name;
+  const busy = g.rows.map((r) => r.cells[i]?.busy).find((b) => b);
+  const unit = !c0
+    ? ""
+    : c0.grain === "lot"
+      ? "last 12 months"
+      : c0.per != null
+        ? `per 1,000 ${c0.denom}, ${c0.area.name}`
+        : busy
+          ? `${c0.area.name}: about ${count(Math.round(busy))} jobs for every resident, so counts, not rates per resident`
+          : c0.area.name;
   return (
     <section {...stylex.props(s.sec)} aria-label={g.title}>
       <div {...stylex.props(s.secHead)}><h2 {...stylex.props(s.h2)}>{g.title}</h2><span {...stylex.props(s.secUnit)}>{unit}</span></div>

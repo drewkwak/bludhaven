@@ -48,6 +48,8 @@ export const config = {
     api: env("CENSUS_API", "https://api.census.gov/data")!,
     /** The Data API now refuses keyless calls (a redirect to missing_key.html); a free key from api.census.gov/data/key_signup.html. */
     apiKey: env("CENSUS_API_KEY"),
+    /** LEHD's LODES files (keyless): jobs by census block, for jobs beside residents (ADR 0032). */
+    lodes: env("CENSUS_LODES", "https://lehd.ces.census.gov/data/lodes/LODES8")!,
   },
   /** Set all three to publish to R2 instead of the local folder. */
   r2:
