@@ -6,6 +6,7 @@
 // the live map once the main thread is quiet. Instruments sit in a strip docked under the map;
 // nothing sits on the map except the hover readout.
 import { letSwipeBack } from "../../lib/swipe";
+import { afterPress } from "../../lib/afterPress";
 import * as stylex from "@stylexjs/stylex";
 import { withinAt } from "../../lib/join";
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -138,6 +139,7 @@ export const Stage = forwardRef<StageApi, {
   // Picture first: the live map waits for intent. `want` starts it; `shown` fades it in.
   const pictureFirst = useRef(!!poster).current;
   const [want, setWant] = useState(!poster);
+  const pressing = useRef(false);
   const [posterOn, setPosterOn] = useState(!!poster);
   const [shown, setShown] = useState(!poster);
   const firstSrc = useRef(poster?.src);
@@ -188,7 +190,17 @@ export const Stage = forwardRef<StageApi, {
     const el = stageEl.current;
     // Beside the guide the picture is the Skyline, so nothing there starts the live map.
     if (want || !el || quiet) return;
-    const go = () => setWant(true);
+    const go = (e: Event) => {
+      // A press (a tap on a phone) is still going on: the map waits for it to end (afterPress).
+      if (e.type === "pointerdown" || e.type === "touchstart") {
+        pressing.current = true;
+        // Ended before the map's code arrived: nothing to wait for then.
+        const up = () => setTimeout(() => (pressing.current = false), 150);
+        addEventListener("pointerup", up, { once: true, capture: true });
+        addEventListener("pointercancel", up, { once: true, capture: true });
+      }
+      setWant(true);
+    };
     const evs = ["pointermove", "pointerdown", "wheel", "touchstart", "focusin"] as const;
     evs.forEach((e) => el.addEventListener(e, go, { passive: true }));
     return () => evs.forEach((e) => el.removeEventListener(e, go));
@@ -203,6 +215,10 @@ export const Stage = forwardRef<StageApi, {
     let dead = false;
     const start = async () => {
       const [RentMap, labels] = await Promise.all([import("@bludhaven/map").then((m) => m.loadRentMap()), loadLabels(geo)]);
+      if (dead || !box.current) return;
+      // Building the map is one long task (about 250 ms on a mid-range phone). Inside the tap that
+      // asked for it, it is that tap's delay before anything paints (INP); after it, it is not.
+      await afterPress(pressing);
       if (dead || !box.current) return;
       const origin = location.origin;
       const tl = (k: string) => {
