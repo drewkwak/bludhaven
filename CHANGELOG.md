@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
+
+- "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing
+  restaurants around that address again, instead of a map of all inspections (QA-192).
+- An address in more than one borough ("444 Lexington" is in Manhattan and Brooklyn), with no borough
+  named, now asks which one rather than picking one silently, unless one copy towers over the rest
+  (444 Lexington's office tower), which is read as the one meant; the area it then reads is named
+  after the address (QA-200, QA-205).
+- Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
+  listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
 ## 2026-11-30 05:05 — The 3D building rises sooner
 
 The building page now starts downloading the 3D view's code and the building outlines around it as soon as it opens. Before, it waited until the page had finished loading. The 3D drawing also starts loading its code while those outlines download, not after. You see the flat street map for less time before the building rises.

@@ -59,3 +59,14 @@ describe("a question asked around an address (QA-198)", () => {
       expect(nearAddress(q)).toBeUndefined();
   });
 });
+
+describe("an address in two boroughs is asked about, not picked (QA-200)", () => {
+  test("which borough, and a question back is left alone", async () => {
+    const q = "failing restaurants near 444 Lexington";
+    const which = await atTheAddress(q, restaurantQuery(q, { sel: [], focus: undefined })!, async () => ({
+      which: true as const,
+    }));
+    expect(which.measures[0]).toMatchObject({ cat: "which" });
+    expect(await atTheAddress(q, which, async () => "36061009000")).toBe(which);
+  });
+});
