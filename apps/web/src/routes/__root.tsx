@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
+import { Logo } from "../features/brand/Logo";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
@@ -35,7 +36,10 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "data:," },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preload", href: interUrl, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     ],
   }),
@@ -47,6 +51,7 @@ export const Route = createRootRoute({
   // A crash shows what happened and one way out, in the app's own style.
   errorComponent: ({ error }) => (isChunkError(error) && typeof window !== "undefined" && reloadOnce() ? null : (
     <main {...stylex.props(s.nf)}>
+      <a href="/" {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)} role="alert">Something broke while drawing this view.</h1>
       <code {...stylex.props(s.code)}>{error instanceof Error ? error.message : String(error)}</code>
       <button type="button" onClick={() => location.reload()} {...stylex.props(s.btn)}>Reload</button>
@@ -54,6 +59,7 @@ export const Route = createRootRoute({
   )),
   notFoundComponent: () => (
     <main {...stylex.props(s.nf)}>
+      <a href="/" {...stylex.props(s.home)}><Logo /></a>
       <h1 {...stylex.props(s.h1)}>Nothing lives at this address.</h1>
       <a href="/" {...stylex.props(s.link)}>Back to the city</a>
     </main>
@@ -63,6 +69,19 @@ export const Route = createRootRoute({
 function Doc({ children }: { children: ReactNode }) {
   useEffect(startFieldVitals, []);
   useEffect(watchStaleChunks, []);
+  // A page opened at a section stays on it while the rest of the page draws (QA-281).
+  useEffect(() => {
+    if (!location.hash) return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void import("../lib/hashLanding").then((m) => {
+      if (!gone) stop = m.holdHashTarget();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, []);
   // One page view per route (ADR 0017): queued in memory, sent with the page's one beacon when hidden.
   const path = useRouterState({ select: (x) => x.location.pathname });
   useEffect(() => trackView(path), [path]);
@@ -84,6 +103,7 @@ const s = stylex.create({
   html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
+  home: { justifySelf: "start", marginBottom: "12px" },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
   link: { color: color.fg },
   code: { color: color.fg3, fontSize: type.xs, maxWidth: "60ch" },

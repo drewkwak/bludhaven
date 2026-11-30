@@ -1,5 +1,6 @@
 // /privacy: what the site keeps about visits and questions (ADR 0017), in plain words. Static.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../features/brand/Logo";
 import { createFileRoute } from "@tanstack/react-router";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -8,7 +9,7 @@ import { seoHead, siteOf } from "../features/seo/head";
 export const Route = createFileRoute("/privacy")({
   head: ({ matches }) => seoHead(siteOf(matches), {
     title: "Privacy",
-    description: "What bludhaven keeps about visits and questions: redacted questions and counts, for three months, with no cookies for tracking, no accounts, no third-party trackers and no tracking ads.",
+    description: "What Pier keeps about visits and questions: redacted questions and counts, for three months, with no cookies for tracking, no accounts, no third-party trackers and no tracking ads.",
     path: "/privacy",
   }),
   component: Privacy,
@@ -27,7 +28,7 @@ function Privacy() {
   return (
     <div {...stylex.props(s.page)}>
       <header {...stylex.props(s.top)}>
-        <a href="/" {...stylex.props(s.brand)}><i aria-hidden="true" {...stylex.props(s.mark)} />bludhaven</a>
+        <a href="/" {...stylex.props(s.brand)}><Logo /></a>
         <span {...stylex.props(s.crumb)}>Privacy</span>
       </header>
       <main {...stylex.props(s.main)}>
@@ -48,7 +49,6 @@ const s = stylex.create({
   page: { height: "100%", overflow: "auto", backgroundColor: color.panel },
   top: { height: "62px", display: "flex", alignItems: "center", gap: "24px", paddingInline: "16px", borderBottom: `1px solid ${color.rule}`, position: "sticky", top: 0, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: t.md, color: color.fg, textDecoration: "none" },
-  mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
   crumb: { color: color.fg3, fontSize: t.sm },
   main: { maxWidth: "680px", marginInline: "auto", paddingInline: "20px", paddingBlock: "32px 64px" },
   h1: { fontSize: t.xl, fontWeight: t.w600, letterSpacing: t.trackTitle, marginBlock: "0 6px" },

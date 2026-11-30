@@ -65,10 +65,10 @@ describe("head tags", () => {
     const h = seoHead(prod, { title: "A", description: "B", path: "/b/1" });
     expect(h.links).toEqual([{ rel: "canonical", href: "https://example.org/b/1" }]);
     expect(meta(h, "og:url")).toBe("https://example.org/b/1");
-    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=3");
+    expect(meta(h, "og:image")).toBe("https://example.org/og/default.png?v=4");
     expect(meta(h, "twitter:card")).toBe("summary_large_image");
     expect(meta(h, "robots")).toStartWith("index");
-    expect((h.meta[0] as { title: string }).title).toBe("A · bludhaven");
+    expect((h.meta[0] as { title: string }).title).toBe("A · Pier");
   });
 
   test("staging and missing pages are noindex", () => {

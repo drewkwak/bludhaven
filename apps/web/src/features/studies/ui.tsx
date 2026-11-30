@@ -1,5 +1,6 @@
 // Shared parts of a study page: the top bar and the styles every study layout uses.
 import * as stylex from "@stylexjs/stylex";
+import { Logo } from "../brand/Logo";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { media } from "@bludhaven/ui/tokens/media.stylex";
@@ -9,8 +10,7 @@ export function Top({ crumb }: { crumb: string }) {
   return (
     <header {...stylex.props(s.top)}>
       <a href="/" {...stylex.props(s.brand)}>
-        <i aria-hidden="true" {...stylex.props(s.mark)} />
-        bludhaven
+        <Logo />
       </a>
       <a href="/findings#studies" {...stylex.props(s.crumb, s.crumbLink)}>
         Studies
@@ -54,13 +54,6 @@ export const s = stylex.create({
     fontSize: "15px",
     color: color.fg,
     textDecoration: "none",
-  },
-  mark: {
-    width: "10px",
-    height: "10px",
-    backgroundColor: color.fg,
-    display: "block",
-    boxShadow: `4px 4px 0 ${color.fg3}`,
   },
   crumb: { color: color.fg3, fontSize: t.sm },
   crumbLink: { textDecoration: { default: "none", ":hover": "underline" }, color: { default: color.fg3, ":hover": color.fg } },

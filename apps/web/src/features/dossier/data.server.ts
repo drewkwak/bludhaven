@@ -295,9 +295,12 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
     at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
   ]);
-  const [subway, asp, restroom] = await Promise.all([
+  const [subway, asp, transit, placenames, geoM, restroom] = await Promise.all([
     at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+    at ? manifest("transit").catch(() => undefined) : undefined,
+    at ? manifest("placenames").catch(() => undefined) : undefined,
+    at ? manifest("geo").catch(() => undefined) : undefined,
     at ? import("../restrooms/data.server").then((m) => m.restroomNear(at[0], at[1])).catch(() => null) : null,
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
@@ -321,6 +324,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     near,
     status,
     subway,
+    // Published file paths only: a destination is placed in the browser, so it never reaches the server.
+    trip: subway && transit?.files?.graph ? { graph: transit.files.graph, names: placenames?.files?.index ?? null, places: geoM?.files?.places ?? null } : null,
     asp,
     restroom,
     utilities: showUtil
@@ -341,7 +346,8 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
   const u = view.utilities;
   if (u) {
     // The basics row names the best internet on the block and the energy grade; #utilities has the rest.
-    const net = u.internet && u.homes ? internetCell(u.internet) : null;
+    // Where people live, the internet cell always shows: a plain no-data line rather than a gap.
+    const net = u.homes ? internetCell(u.internet) : null;
     home.basics = { ...home.basics, ...(net ? { internet: net } : {}), ...(u.energy ? { energy: energyCell(u.energy) } : {}) };
   }
   return { ...view, home, life, lastDeed };

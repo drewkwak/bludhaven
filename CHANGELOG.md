@@ -5,6 +5,42 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 14:50 — A place named mid-sentence; numbered streets read right
+
+- When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
+- A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
+- Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+- "Is Bushwick safer than Greenpoint" and "crime in A vs B" open the side by side on safety, not the rent comparison (QA-293).
+- A side by side asked about safety leads with serious crime, then shootings, before pedestrian injuries.
+- "Where exactly" after a side by side maps the measure across both places.
+- "Last year" on a neighborhood verdict says which year is the latest, and a year, an hour or "is that normal" keeps the built-in answer.
+## 2026-11-30 15:10 — Side-by-side measures: what a first-timer tripped on
+
+- Escape from measures side by side goes back to the first measure in the same place (Bed-Stuy's
+  bedbugs), not to the whole city. A second Escape leaves the place.
+- A measure that matches the city reads "the same as the city", not "1.0× the city".
+- The summary no longer says no pair turns up together when a pair is tagged "Maybe": it says how
+  many maybe do.
+- Units with bedbugs in a place no longer add "of 5,020 across all categories", which counted
+  filings, not units.
+
+## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
+
+- Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
+  units-with-bedbugs layer while it loaded. It now maps the units with bedbugs.
+
+## 2026-11-30 14:40 — Follow-ups compare, map and never dead-end
+
+- "Compare to Greenpoint" after "is Bushwick safe", "is Bushwick safer than Greenpoint" and "rats in Astoria vs Bushwick" open the side by side, led by the measures asked about (QA-282).
+- "Why" after a yes-or-no question asks why the answer is what it is, instead of "why is Bushwick safe" when it isn't.
+- "Where exactly" after a neighborhood verdict maps that measure by census tract inside the place (QA-283).
+- Asked "at night", the safety answer says crime counts cover all hours.
+- When Ask is at its daily limit, a follow-up keeps the built-in answer on screen instead of a dead end.
+- A rate far above the middle neighborhood but not in the top third is described by where it ranks, so the headline no longer says "not clearly worse" next to "2.6 times the typical rate" (QA-284).
+## 2026-11-30 14:05 — A finger-sized "Sun by floor" link
+
+- The "Sun by floor →" link under the winter sun line was a 19 px tall line of text. Its tap target is now about 43 px tall on phones, with no change to how it looks.
+
 ## 2026-11-30 13:50 — Astoria is Astoria; heat gets its comparison
 
 - A neighborhood of several parts is headed by its own name ("Astoria", "3 parts"), not the first part's name and raw codes (QA-262).

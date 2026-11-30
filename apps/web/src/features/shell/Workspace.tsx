@@ -15,7 +15,7 @@ import { TextButton } from "@bludhaven/ui";
 import { fillHeadline, NO_VALUE, parseSearch, parseSel, restoreSearch, serializeQuery, serializeSearch, whereStep, type AskVia, type ViewSearch } from "@bludhaven/schema";
 import type { Boot } from "../../lib/boot";
 import { loadCube, loadIds, loadManifest, loadPlaces, prefetchNeighbors, useAsync, type Places } from "../../lib/data";
-import { eventFrame } from "../../lib/eventFrame";
+import { eventFrame, frameFits } from "../../lib/eventFrame";
 import { useEncoding } from "../../lib/encoding";
 import { bivariate } from "../../lib/bivariate";
 import type { CameraSet } from "../../lib/cameras";
@@ -296,7 +296,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   ).data;
   // A panel whose number isn't the dataset's count (a rank per resident) draws its own map over it.
   const paintOver = paintOverDataset(!!search.query, paintRaw);
-  const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && (evf.cat ?? undefined) === (search.cat && evf.categories.some((c) => c.key === search.cat) ? search.cat : undefined) ? evf : undefined;
+  const evRaw = !paintOver && primaryDs && evf?.dataset === primaryDs && frameFits(evf, search.cat) ? evf : undefined;
   // Colored on classes cut from the areas in view (the focused place, else the city): lib/countScale.
   const evFrame = useMemo(() => (evRaw ? fitCounts(evRaw, withinAt(evRaw.level, inside, places)) : undefined), [evRaw, inside, places]);
   shownLevel.current = evFrame?.level ?? r?.info.level;
@@ -576,7 +576,9 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
   // The view goes with a follow-up, and with "my neighborhood" or "here" when a place is selected,
   // so the model reads which place is meant.
   const runAskRef = useRef<((q: string, deep?: boolean, turnstile?: string, via?: AskVia) => void) | null>(null);
-  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search) => {
+  // `kept`: a built-in answer already on screen for a follow-up; when the models can't add to it (the
+  // daily limit, no plan, an error), that answer stays, with no card over it, so a follow-up never dead-ends.
+  const askModel = useCallback((q: string, deep = false, turnstile?: string, via: AskVia = "typed", from: ViewSearch = search, kept = false) => {
     askCtl.current?.abort();
     if (deep && !turnstile) track("deep");
     const ctl = (askCtl.current = new AbortController());
@@ -588,6 +590,7 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       .then((a) => {
         if (ctl.signal.aborted) return;
         void loadPool(ctl.signal).then((p) => { if (p) setPool(p); });
+        if (kept && (a.refusal || a.how.route === "fallback")) { askFor.current = undefined; setAsk(null); return; }
         askedRef.current = { q, how: a.how };
         if (Object.keys(a.search).length) {
           const next = parseSearch(a.search);
@@ -623,16 +626,22 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
             // A place known by its name ("dog parks near Stuyvesant Town"): its neighborhood, framed on the
             // map, so an answer Ask can't write (the daily limit, a subject the data lacks) still lands
             // somewhere, with the closest question about that neighborhood to click (QA-249).
-            const tail = !area(asked) && places ? trailingPlace(q) : undefined;
-            const index = tail ? await names.loadNames(boot).catch(() => undefined) : undefined;
-            const lead = index && tail ? names.findLeading(tail.name, index) : undefined;
+            // Named at the end, mid-sentence ("meeting a friend at Grand Central tonight, …"), or as the
+            // whole question ("Brooklyn Bridge"). A name that holds the area's ("Brooklyn Bridge" holds
+            // "Brooklyn") is the place meant, not the area (QA-275).
+            const tail = places ? trailingPlace(q) : undefined;
+            const index = places ? await names.loadNames(boot).catch(() => undefined) : undefined;
+            const whole = q.replace(/[?.!\s]+$/, "");
+            const found = index ? (tail ? names.findLeading(tail.name, index) : undefined) ?? names.namedPlaceOf(q, index) ?? (whole.split(/\s+/).length <= 4 ? names.findLeading(whole, index) : undefined) : undefined;
+            const hoodName = area(asked)?.toLowerCase();
+            const lead = found && (!hoodName || (found.name.length > hoodName.length && found.name.toLowerCase().includes(hoodName))) ? found : undefined;
             const tract = lead && places ? await names.tractOfName(lead.place, boot, places).catch(() => undefined) : undefined;
             const hoodId = tract ? places?.tract[tract]?.[1] : undefined;
             const hood = hoodId ? places?.nta[hoodId] : undefined;
             if (ctl.signal.aborted) return;
             if (lead) stage.current?.fly([lead.place.x, lead.place.y], 14, "place");
             else if (asked && "center" in asked && asked.center && (asked.kind === "nta" || asked.kind === "tract")) stage.current?.fly(asked.center as [number, number], 13.3, "place");
-            const place = area(asked) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
+            const place = (lead ? undefined : area(asked)) ?? hood?.[0].replace(/\s*\(.*\)$/, "") ?? (/\b(my|this|here|our|around here|nearby)\b/i.test(q) ? area(shown) : undefined);
             // With nothing closer ("dog parks near Stuy Town"), the place's own profile, which always answers (QA-249).
             const closest = a.followups.find((f) => isShape(f) && (!place || f.toLowerCase().includes(place.toLowerCase()))) ?? closestShape(q, place) ?? (place ? `everything about ${place}` : undefined);
             // Offered, never swapped in: the question stays as typed, the answer says plainly what
@@ -648,7 +657,8 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
       })
       .catch((e: unknown) => {
         if (ctl.signal.aborted) return;
-        if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
+        if (kept) { askFor.current = undefined; setAsk(null); }
+        else if (e instanceof ChallengeError) setAsk({ status: "checking", q, deep, sitekey: e.sitekey });
         else setAsk({ status: "error", q, error: e instanceof Error ? e.message : "Ask failed" });
       });
   }, [navUrl, search, places]);
@@ -683,8 +693,18 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         if (ctl.signal.aborted) return;
         // A follow-up whose added words the built-in answer doesn't read ("…, at night", "why …")
         // would come back as the answer already on screen: the models answer it with those words.
+        // The built-in answer stays on screen meanwhile, and stays if they can't (the daily limit).
         const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
-        if (same) return askModel(q, deep, turnstile, via, ctx);
+        // A year, an hour or "is that normal" the built-in answer already speaks to (it names its
+        // year, says crime has no by-hour figure, and sets the place against the typical one) stays
+        // with that answer, so the models can't swap in a view about something else.
+        const turn = same ? (await import("../../lib/followup")).turnOf(q.slice(q.lastIndexOf(", ") + 2))?.kind : undefined;
+        if (same && turn !== "time" && turn !== "hour" && turn !== "normal") {
+          const { viewOfQuery } = await qv;
+          if (ctl.signal.aborted) return;
+          navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });
+          return askModel(q, deep, turnstile, via, ctx, true);
+        }
         if (!r) {
           if (await addressFallback(q, ctl.signal).catch(() => false)) return;
           if (ctl.signal.aborted) return;
