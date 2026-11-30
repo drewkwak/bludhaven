@@ -75,6 +75,7 @@ export default function Hologram(p: HologramProps) {
   /** Where the page's brief goes: a worker of its own beside the drawing's, so working it out never freezes the drawing (QA-147). */
   const briefSend = useRef<((m: BriefMsg) => void) | null>(null);
   const width = useRef(0);
+  const notes = useRef<HTMLOListElement>(null);
   const ats = useRef<At[]>([]);
   const lastA = useRef<Anchors | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
@@ -268,12 +269,19 @@ export default function Hologram(p: HologramProps) {
       io.observe(el);
       const vis = () => send.current?.({ t: "pause", on: document.hidden });
       document.addEventListener("visibilitychange", vis);
-      const ro = new ResizeObserver(([e]) => {
-        const r = e?.contentRect;
-        if (r && r.width) width.current = r.width;
-        if (r && r.width) send.current?.({ t: "size", w: r.width, h: r.height, dpr });
-      });
+      // On a phone the notes sit over the top of the stage with no leader lines: the model is drawn
+      // under them, so a tall building never runs behind them (QA-161).
+      const resize = () => {
+        const r = el.getBoundingClientRect();
+        if (!r.width) return;
+        width.current = r.width;
+        const n = notes.current;
+        const top = n && matchMedia(PHONE_Q).matches ? n.offsetTop + n.offsetHeight : 0;
+        send.current?.({ t: "size", w: r.width, h: r.height, dpr, top });
+      };
+      const ro = new ResizeObserver(resize);
       ro.observe(el);
+      if (notes.current) ro.observe(notes.current);
       const prev = stop;
       stop = () => {
         prev?.();
@@ -455,7 +463,7 @@ export default function Hologram(p: HologramProps) {
           </g>
         ))}
       </svg>
-      <ol {...stylex.props(s.labels)}>
+      <ol ref={notes} {...stylex.props(s.labels)}>
         {labels.map((l) =>
           l.key === "plan" && plan ? (
             <li key={l.key} {...stylex.props(s.label)}>
@@ -612,6 +620,9 @@ function sunLabels(name: string, d: DaySummary, minute: number, lat: number, lon
 
 /** The callouts a phone keeps, over the drawing with no leader lines: the building, and the sun on it now. */
 const PHONE_KEEP = new Set(["roof", "sun-roof", "sun-now", "plan"]);
+
+/** media.phone's query, for script. */
+const PHONE_Q = "(max-width: 899.98px)";
 
 /** Pixels a press may move and still count as a click, not a turn. */
 const CLICK_SLOP = 5;
