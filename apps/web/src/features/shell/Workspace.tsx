@@ -690,7 +690,11 @@ export function Workspace({ boot, search, nav: navProp, handoff }: { boot: Boot;
         // would come back as the answer already on screen: the models answer it with those words.
         // The built-in answer stays on screen meanwhile, and stays if they can't (the daily limit).
         const same = r?.kind === "query" && !!from.query && from.q !== q && following.current === q && JSON.stringify(serializeQuery(r.query)) === JSON.stringify(serializeQuery(from.query));
-        if (same) {
+        // A year, an hour or "is that normal" the built-in answer already speaks to (it names its
+        // year, says crime has no by-hour figure, and sets the place against the typical one) stays
+        // with that answer, so the models can't swap in a view about something else.
+        const turn = same ? (await import("../../lib/followup")).turnOf(q.slice(q.lastIndexOf(", ") + 2))?.kind : undefined;
+        if (same && turn !== "time" && turn !== "hour" && turn !== "normal") {
           const { viewOfQuery } = await qv;
           if (ctl.signal.aborted) return;
           navUrl({ ...viewOfQuery(r.query, boot.root.datasets), query: r.query, q }, { push: false, fresh: true });

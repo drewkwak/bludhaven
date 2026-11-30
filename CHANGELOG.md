@@ -10,6 +10,10 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - When Ask can't answer ("I'm meeting a friend at Grand Central tonight, is there a public bathroom nearby?"), the map still flies to the place named anywhere in the question, and offers questions about its neighborhood (QA-275).
 - A landmark whose name contains a borough's ("Brooklyn Bridge") is read as the landmark, not the borough.
 - Building names write numbered streets with their ordinal: "240 1st Avenue", not "240 1 Avenue".
+- "Is Bushwick safer than Greenpoint" and "crime in A vs B" open the side by side on safety, not the rent comparison (QA-293).
+- A side by side asked about safety leads with serious crime, then shootings, before pedestrian injuries.
+- "Where exactly" after a side by side maps the measure across both places.
+- "Last year" on a neighborhood verdict says which year is the latest, and a year, an hour or "is that normal" keeps the built-in answer.
 ## 2026-11-30 14:15 — "Bedbugs in Bed-Stuy" maps the bedbugs again
 
 - Asking about bedbugs in a place showed the rent map with bedbug rings, because the map threw away the
