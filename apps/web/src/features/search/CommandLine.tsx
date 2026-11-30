@@ -1,6 +1,7 @@
 // The command line: ask in plain words, see how the question was understood as one editable line.
 // The parse line is drawn from URL state, never from the question text, so changing the year,
 // lens or layers rewrites it at once. ⌘K focuses the query from anywhere.
+import { placesTyped } from "../../lib/placeTyped";
 import { addressInPlace, inSeveralBoroughs } from "../../lib/addressTail";
 import { measuresAsked, placeOf, shownPlace, stackOnto } from "../../lib/stack";
 import { measuresOf } from "../../lib/profileRef";
@@ -61,7 +62,7 @@ const cityHits = (typed: string, geo: Awaited<ReturnType<typeof geocodeAll>>): A
 const pop = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.95)" }, to: { opacity: 1, transform: "none" } });
 
 
-export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, drawn }: {
+export function CommandLine({ boot, search, r, nav, places, level0, simple, onPlace, onCompare, onAsk, asking, ev, here, run, onRan, drawn }: {
   boot: Boot; search: ViewSearch; r: Resolved; nav: Nav; places: Places | undefined; level0: boolean;
   /** The answer on its own (ADR 0029): no question chips and no Layers. */
   simple?: boolean;
@@ -75,6 +76,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
   here?: Here;
   /** A question typed on another page, run once when the places are read. */
   run?: string;
+  /** Told when that question has done what it does here (opened a page, an answer, a note). */
+  onRan?: () => void;
   /** What a panel answer drew on the map (lib/answerMap), which the Measure chip names. */
   drawn?: string;
 }) {
@@ -138,6 +141,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const p = parseQuestion(q, places);
     return p.place && p.place.kind !== "address" && !p.compare ? p.place.name : undefined;
   }, [q, places]);
+  // Places the text names or is on its way to naming ("bedford-stuy", "uws"): rows above businesses.
+  const placeRows = useMemo(() => (q.trim().length < 2 || looksLikeAddress(q) ? [] : placesTyped(q, places)), [q, places]);
   const bizFiles = { manifest: () => loadManifest(boot.root, boot.datasets, "businesses"), read: pubJson };
   const openBiz = (id: string) => { picked.current = q; trackQuestion("parse", q); pageLoad(`/biz/${encodeURIComponent(id)}`); };
   const pages = [
@@ -155,7 +160,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     setHits([]);
     setQ(h.label);
     setNote(null);
-    onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
+    return onPlace(h.place ?? { kind: "address", id: h.tract ?? "", name: h.label, center: [h.lon, h.lat], ...(h.bin ? { bin: h.bin } : {}) }, { q: h.label });
   };
 
   const submit = async (text: string, forceAsk = false) => {
@@ -173,6 +178,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!looksLikeAddress(text) && places && boot.root.datasets.placenames) {
       const named = await import("../../lib/buildingByName").then((m) => m.buildingTyped(text, boot, places), () => undefined);
       if (named) { trackQuestion("parse", text); setNote(null); return pageLoad(`/b/${named.bbl}#home-report`); }
+    }
+    // A place typed part way or in a spelling the parser doesn't know ("bedford-stuy"), sent before its
+    // row was chosen: that place, the row the list puts first (Andrew, Nov 30).
+    if (places && !looksLikeAddress(text) && !parseQuestion(text, places).place) {
+      const row = placesTyped(text, places)[0];
+      if (row) text = row.go;
     }
     // A measure around an address ("rat complaints near 350 5th Ave"): the measure, for the census
     // tract the address is in, selected the same as a picked address (QA-198). The text stays as typed.
@@ -442,7 +453,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     if (!run || !places || ran.current) return;
     ran.current = true;
     setQ(run);
-    void submit(run);
+    void submit(run).finally(() => onRan?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, places]);
   const refreshed = boot.datasets.rent?.refreshed_at;
@@ -497,7 +508,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             ))}
           </ul>, document.body) : null}
         {focused && !hits.length && !showEx && q !== picked.current && !looksLikeAddress(q) && input.current
-          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped} /></Suspense> : null}
+          ? <Suspense fallback={null}><BusinessSuggest q={q} input={input.current} files={bizFiles} onPick={openBiz} place={placeTyped}
+            places={placeRows} onPlace={(go) => { setQ(go); void submit(go); }} /></Suspense> : null}
         {showEx ? <Suspense fallback={null}><Examples rows={rows} anchor={input.current!.getBoundingClientRect()} active={ex} onPick={runExample} onHover={setEx} pages={pages} /></Suspense> : null}
         {note && !hits.length && away.current?.isConnected ? createPortal(
           <p role="status" {...stylex.props(s.list, s.listNote)} style={listAt(away.current, true)}>{note}</p>, document.body) : null}

@@ -30,7 +30,19 @@ test("the building rises out of the street map as a 3D model, and Plan brings th
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Plan", exact: true }).click();
   await expect(model).toBeHidden();
-  await expect(page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ })).toBeVisible();
+  const map = page.getByRole("img", { name: /^Street map: 1 Stuyvesant Oval/ });
+  await expect(map).toBeVisible();
+  // The plan moves (Andrew, Nov 30): a drag brings in the wider picture and moves it; Recenter puts it back.
+  const before = await map.boundingBox();
+  const mid = { x: before!.x + before!.width / 2, y: before!.y + before!.height / 2 };
+  await page.mouse.move(mid.x, mid.y);
+  await page.mouse.down();
+  await page.mouse.move(mid.x + 120, mid.y + 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(map).toHaveAttribute("src", /[?&]s=2\b/);
+  await expect(page.getByRole("button", { name: "Recenter" })).toBeVisible();
+  await page.getByRole("button", { name: "Recenter" }).click();
+  await expect(page.getByRole("button", { name: "Recenter" })).toBeHidden();
   await page.getByRole("button", { name: "3D" }).click();
   await expect(page.getByRole("img", { name: /^3D model of/ })).toBeVisible();
   expect(errors).toEqual([]);
@@ -185,6 +197,9 @@ test("a question typed on a building page is about that building", async ({ page
   await box.press("Enter");
   await expect(page).toHaveURL(/e=lot(?::|%3A)1009720001/);
   expect(page.url()).not.toContain("#ask=");
+  // The "Searching…" cover is gone with its flag once the answer is up (Andrew, Nov 30: no flash of home).
+  expect(page.url()).not.toContain("via=");
+  await expect(page.getByRole("status").filter({ hasText: /^Searching/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Ask about any place or dataset" })).toHaveValue("Are there rats on this block?");
 });
 

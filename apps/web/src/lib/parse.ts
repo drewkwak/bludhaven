@@ -75,7 +75,7 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
 ];
 
 /** What New Yorkers type, mapped to the names NTAs use. */
-const ALIASES: Record<string, string> = {
+export const ALIASES: Record<string, string> = {
   "bed stuy": "bedford stuyvesant", bedstuy: "bedford stuyvesant", "bed-stuy": "bedford stuyvesant",
   wburg: "williamsburg", billyburg: "williamsburg", les: "lower east side", ues: "upper east side", uws: "upper west side",
   fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
