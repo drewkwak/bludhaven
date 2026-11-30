@@ -5,6 +5,16 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 05:36 — A neighborhood name covers all of it, and an unknown place is said
+
+- "Astoria" now covers Astoria North, Central and East, and "Midtown" covers Midtown South and
+  Times Square: a name covers every NTA the city splits it into, whether the side is in brackets or
+  after the name. The answer is named by the words typed, not by the first NTA's full name.
+- "The Rockaways" covers the three Rockaway neighborhoods (a word a few NTA names share; one that
+  many share, like "Heights", names no place), and "JFK" is the airport, so neither opens a business.
+- "Rats in Narnia" shows the whole city with a note that says so, instead of falling back silently
+  (place audit H and I).
+
 ## 2026-11-30 04:36 — Failing restaurants near an address are listed, and an address in two boroughs asks which
 
 - "Any restaurants near 444 Lexington that failed their health inspection?" lists the failing

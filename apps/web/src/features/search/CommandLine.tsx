@@ -23,7 +23,7 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
 import { addressesIn, asksAboutAddress, namedBuilding, nearAddress } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
@@ -329,6 +329,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     const at = placeOf(p, shown);
     if (at) onPlace(at, { ...p.patch, q: text });
     else nav({ ...p.patch, q: text }, { push: true, fresh: true });
+    // "Rats in JFK" with no place found: the whole city, said plainly, never a silent fallback.
+    const lost = at ? undefined : unknownPlace(text, p);
+    if (lost && !several) setNote(`We don't know "${lost}" as a place, so this is the whole city. Try a neighborhood, a ZIP code or an address.`);
     if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
   };
 
