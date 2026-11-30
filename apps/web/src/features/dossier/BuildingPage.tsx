@@ -34,7 +34,7 @@ import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
 import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
-import { acrossWords, daylightHours, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
+import { acrossWords, daylightHours, winterSunLine, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { briefOf } from "./stage/hologram/lotsun";
 import { busiestHref } from "./links";
@@ -184,7 +184,9 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
     const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length, buildings: b.buildings } : null;
-    return { items: withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic } };
+    // The sun has its own line at the top of the report (winterSunLine), so it isn't also a headline.
+    const line = b && b.hours.length ? winterSunLine(b) : null;
+    return { items: line ? pickHeadlines(v.home?.pool ?? []) : withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic }, sunLine: line };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [
@@ -257,7 +259,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
               {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of a <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>landlord group of {count(v.network.n)} buildings</a></> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
-          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)}
+          <HomeReport items={report.items} basics={withStation(report.basics, v.subway)} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} sunLine={report.sunLine}
             // Before hydration the phone's slot is an empty box of the stage's size (CSS hides it on a wide
             // screen), so the street map is requested once, by the one stage that is mounted.
             slot={phone === true ? <><PhoneStage>{stage}</PhoneStage>{sunPanel}</> : phone === null ? <PhoneStage>{null}</PhoneStage> : null} />
