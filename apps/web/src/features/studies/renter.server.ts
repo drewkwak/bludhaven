@@ -16,8 +16,8 @@ export const RENTER_STUDIES: MythStudy[] = [
     figure: "51%",
     figureNote:
       "of the apartments in rental buildings built in New York since 2005 are rent-stabilized, on the city's 2024 tax bills",
-    title: "Rent-stabilized doesn't mean old. Half the apartments in the city's newer rental buildings are stabilized.",
-    lede: "Since 2007, buildings put up since 2005 added about 180,000 rent-stabilized apartments. Many are new towers in Long Island City, Williamsburg, Mott Haven and Downtown Brooklyn; new buildings usually stabilize apartments in return for a tax break such as 421-a. Older buildings lost about 64,000, most of them on the Upper East and West Sides. If you rent in a building built since 2005, your apartment may well be stabilized, which limits your rent increase at renewal. Here is how to check.",
+    title: "Rent-stabilized doesn't mean old: half the apartments in newer rental buildings are.",
+    lede: "Since 2007, buildings put up since 2005 added about 180,000 rent-stabilized apartments. Many are new towers in Long Island City, Williamsburg, Mott Haven and Downtown Brooklyn; new buildings usually stabilize apartments in return for a tax break such as 421-a. Older buildings lost about 64,000, three-quarters of them in Manhattan, led by the Upper East and West Sides. If you rent in a building built since 2005, your apartment may well be stabilized, which limits your rent increase at renewal. Here is how to check.",
     claims: [
       {
         claim: "Rent-stabilized apartments are in old buildings.",
@@ -45,14 +45,15 @@ export const RENTER_STUDIES: MythStudy[] = [
         claim: "Once an apartment is stabilized, it stays stabilized.",
         verdict: "partly true",
         answer:
-          "Since the 2019 rent law closed the old ways out (a high rent on vacancy, a high income), this is close to true for most apartments. The exception is apartments stabilized only by a tax break: of 373 buildings built from 1974 to 2004 that listed 20 or more in 2007, 54 (6,467 apartments) listed none by 2024. The tax bills don't say why; an expiring tax break is one common reason, a condo conversion another.",
-        evidence: "DOF tax bills 2007 and 2024; the Housing Stability and Tenant Protection Act of 2019.",
+          "Since the 2019 rent law closed the old ways out (a high rent on vacancy, a high income), this is close to true for most apartments. The exception is apartments stabilized only by a tax break: of 373 buildings built from 1974 to 2004 that listed 20 or more in 2007, 54 (6,467 apartments) listed none by 2024.",
+        evidence:
+          "DOF tax bills 2007 and 2024; the Housing Stability and Tenant Protection Act of 2019. The bills don't say why a count fell; an expiring tax break is one common reason, a condo conversion another.",
       },
     ],
     measures: {
       title: "Where stabilized apartments came and went",
       body: "Share of homes that are rent-stabilized on the 2024 tax bills, the median neighborhood's share, and the rank among 197 neighborhoods with at least 2,000 homes (1 is the highest share). The note gives the 2007 and 2024 counts.",
-      rowHead: "Neighborhood",
+      rowHead: "Place",
       cols: ["Share", "Median", "Rank"],
       rows: [
         {
@@ -216,8 +217,8 @@ export const RENTER_STUDIES: MythStudy[] = [
     kicker: "Study · Citywide · HPD complaints 2023 to 2025",
     figure: "2%",
     figureNote: "of the city's apartment buildings drew about 6 in 10 of its heat and hot-water complaints in 2025",
-    title: "A cold apartment is about the building, not the neighborhood.",
-    lede: "In 2025, a small group of buildings drew most of the city's heat complaints, and more than half of the apartments in buildings with 3 or more homes were in buildings with none all year. The same buildings come back year after year: a building with heat complaints in both 2023 and 2024 had 18 times as many per home in 2025 as one with none. A neighborhood's reputation tells you less than you'd think. The building's record tells you a lot.",
+    title: "A cold apartment is more about the building than the neighborhood.",
+    lede: "In 2025, a small group of buildings drew most of the city's heat complaints. More than half of the apartments in buildings with 3 or more homes were in buildings with none all year. And the same buildings come back: one with heat complaints in both 2023 and 2024 drew 18 times as many per home in 2025 as one with none. A neighborhood's reputation tells you less than you'd think; the building's record tells you a lot.",
     claims: [
       {
         claim: "Some neighborhoods just have bad heat.",
@@ -230,7 +231,7 @@ export const RENTER_STUDIES: MythStudy[] = [
         claim: "Last year was a one-off.",
         verdict: "myth",
         answer:
-          "Of the 3,449 buildings in the top 2% for heat complaints in 2024, 94% were in the top tenth again in 2025, and 57% were back in the top 2%. Only 2% of them had none. Of the 137,000 buildings with no heat complaints in 2023 or 2024, 94% had none in 2025 too.",
+          "Of the 3,449 buildings in the top 2% for heat complaints in 2024, 94% were in the top tenth again in 2025 and 57% back in the top 2%. Of the 137,000 buildings with none in 2023 or 2024, 94% had none in 2025 too.",
         evidence: "HPD heat and hot water complaints, 2023, 2024 and 2025, by building.",
       },
       {
@@ -244,13 +245,13 @@ export const RENTER_STUDIES: MythStudy[] = [
         claim: "Old buildings are cold.",
         verdict: "partly true",
         answer:
-          "Buildings from before 1940 draw about 4 times the heat complaints per home of buildings built since 1974 (157 against 39 per 1,000). But 4 in 5 of them (82%) had none in 2025. A prewar walk-up with a good record is a good bet.",
+          "Buildings from before 1940 draw about 4 times the heat complaints per home of buildings built since 1974 (157 against 39 per 1,000). But 4 in 5 of them (82%) had none in 2025, and those held 55% of their apartments.",
         evidence: "HPD complaints 2025; PLUTO year built.",
       },
     ],
     measures: {
-      title: "The same pattern in five busy rental neighborhoods, and one exception",
-      body: "For each place, the share of 2025 heat complaints that came from its top 2% of buildings, the share of its apartments those buildings hold, and (None) the share of its apartments in buildings with no heat complaint all year. The note gives complaints per 1,000 homes. Across 178 neighborhoods the top 2% drew from 23% to 97%, 61% in the median one. Crown Heights is the exception: there heat trouble is spread out.",
+      title: "The same pattern in five busy rental neighborhoods, and one where it is spread out",
+      body: "For each place, the share of 2025 heat complaints that came from its top 2% of buildings, the share of its apartments those buildings hold, and (None) the share of its apartments in buildings with no heat complaint all year. The note gives complaints per 1,000 homes. Across 178 neighborhoods the top 2% drew from 23% to 97%, 61% in the median one. The pattern is weakest where complaints are highest: in 53 neighborhoods, Crown Heights and much of the Bronx and Upper Manhattan among them, the top 2% drew under half.",
       rowHead: "Place",
       cols: ["Top 2% drew", "Their homes", "None"],
       rows: [
@@ -280,19 +281,19 @@ export const RENTER_STUDIES: MythStudy[] = [
           typical: 10.8,
           unit: "%",
           extra: "46%",
-          note: "North and South; 178 per 1,000 homes, the exception",
+          note: "North and South; 178 per 1,000 homes, spread out",
         },
       ],
     },
     blocks: {
       title: "What it means for you",
-      body: "The best predictor of next winter is the building's last two years. Every building page here shows its HPD complaints by month.",
+      body: "The best predictor of next winter is the building's last two years. Every building page here shows its complaints to HPD, the city's housing agency, by month.",
       rows: [
         {
           where: "Before you sign anywhere",
           share: "Every building",
           means:
-            "A building with heat complaints in both 2023 and 2024 drew 255 per 1,000 homes in 2025; one with none drew 14. That gap, 18 times, is far bigger than the gap between most neighborhoods.",
+            "A building with heat complaints in both 2023 and 2024 drew 255 per 1,000 homes in 2025; one with none drew 14. That gap, 18 times (about 15 counted by heat season), is far bigger than the gap between most neighborhoods.",
           todo: "Look up the address and open its HPD complaints. If heat shows up year after year, ask the landlord what was fixed, and ask a current tenant.",
           see: { href: "/", label: "Look up a building" },
         },
@@ -304,7 +305,7 @@ export const RENTER_STUDIES: MythStudy[] = [
           todo: "Call 311 each time it happens, so HPD can inspect. HPD can make emergency repairs and bill the owner, and tenants can bring a repair case (an HP action) in Housing Court.",
         },
         {
-          where: "A prewar walk-up",
+          where: "A prewar building",
           share: "1.3 million homes in buildings from before 1940",
           means: "More likely to have heat trouble than a newer building, but most had none in 2025.",
           todo: "Judge the building, not its age: check its record and ask whether the boiler has been replaced.",

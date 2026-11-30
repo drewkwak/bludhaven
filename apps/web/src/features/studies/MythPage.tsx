@@ -217,9 +217,10 @@ const x = stylex.create({
     display: "grid",
     gridTemplateColumns: {
       default: "minmax(0,1fr) repeat(3, minmax(72px, max-content))",
-      [media.phone]: "minmax(0,1fr) repeat(3, minmax(48px, max-content))",
+      [media.phone]: "minmax(0,1fr) repeat(3, fit-content(22%))",
     },
     gap: { default: "16px", [media.phone]: "8px" },
+    overflowWrap: "anywhere",
     alignItems: "center",
     minHeight: "44px",
     paddingBlock: "6px",
