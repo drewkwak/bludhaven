@@ -302,19 +302,23 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     return acs ? { acs, m } : null;
   } : null, [!!search.rank && !!evFrame]).data;
   const rankPer = search.rank && evFrame && rates ? rates.m.perFor(domainOfId(evFrame.dataset)) : undefined;
-  const ranked = useMemo((): { id: string; v: number | null; n?: number; capped?: boolean }[] | undefined => {
+  // Per resident, a place whose rate dwarfs every other's (repeat reports from one spot) is set
+  // apart from the ranking and named under it (lib/rates setApart).
+  const rankedAll = useMemo((): { rows: { id: string; v: number | null; n?: number; capped?: boolean }[]; apart?: { id: string; v: number; n: number }[] } | undefined => {
     if (search.rank && evFrame) {
       // Areas the quality step held (a pileup, a burst) stay drawn but are not ranked (ADR 0019);
       // a source too coarse for this level (county records on five tracts) is not ranked at all.
-      if (!evFrame.rankable) return [];
+      if (!evFrame.rankable) return { rows: [] };
       const xs = evFrame.frame.ids.map((id, i) => ({ id, v: inRank(evFrame.frame.areas[i]!) ? evFrame.frame.areas[i]!.value : null }))
         .filter((x): x is { id: string; v: number } => x.v != null && x.v > 0 && (!evWorking || evWorking.has(x.id)) && rankablePlace(evFrame.level, x.id, ntaOf));
       // Per resident, ranked by the rate weighed toward the city's (lib/rates), shown as the place's own rate.
       if (rates && rankPer) {
-        const rs = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
-        return rankTop(rs.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        const all = rates.m.ratesPer(rates.acs, evFrame.level, rankPer, xs);
+        const { kept, apart } = search.rank === "top" ? rates.m.setApart(all) : { kept: all, apart: [] };
+        const rows = rankTop(kept.map((x) => ({ ...x, v: x.score, rate: x.v })), search.rank).rows.map(({ rate, ...x }) => ({ ...x, v: rate }));
+        return apart.length ? { rows, apart: apart.map(({ id, v, n }) => ({ id, v, n })) } : { rows };
       }
-      return rankTop(xs, search.rank).rows;
+      return { rows: rankTop(xs, search.rank).rows };
     }
     if (!search.rank || !fr || !r) return undefined;
     // A top-coded median ("$3,619+") ties with every other: lib/rank keeps such a tie whole.
@@ -322,8 +326,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const lv = r.info.level;
     const within = lv === "nta" || lv === "zip" ? withinAt(lv, inside, places) : inside;
     const xs = fr.ids.flatMap((id, i) => { const v = metricOf(r, fr, i), a = fr.areas[i]!; return v != null && inRank(a) && rankablePlace(r.info.level, id, ntaOf) && (!within || within.has(id)) && (r.lens !== "change" || a.clear) ? [{ id, v, capped: r.lens === "amount" && a.top }] : []; });
-    return rankTop(xs, search.rank).rows;
+    return { rows: rankTop(xs, search.rank).rows };
   }, [search.rank, fr, inside, r?.lens, r?.info.level, evFrame, evWorking, rates, rankPer, places]);
+  const ranked = rankedAll?.rows;
   useEffect(() => {
     const compared = search.sel.length >= 2 ? search.sel.map((x) => x.split(":")[1]!) : null;
     setHighlight(compared ? new Set(compared) : ranked ? new Set(ranked.map((x) => x.id)) : null);
@@ -600,7 +605,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   }, [measure?.rel, setFile, fr, stepTracts, join?.cmp, joined, primarySeries, second?.label, inside]);
   const borough = useMemo(() => boroughOf(focus, places), [focus?.id, places]);
   const askBody = useMemo(() => (answer && askLayout && r
-    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
+    ? bodyData(askLayout, { search, r, fr, ev: evFrame, working: evWorking, placeName: focus?.name ?? selName, places, ranked, rankApart: rankedAll?.apart, rankPer, groups: nychaGroups, borough, trend: evTrend, rentTrend: focusTrend, compare: compareSets,
       join: joined && primarySeries && second ? { pairs: joined.pairs, rho: joined.rho, level: joined.level, a: primarySeries, b: second } : undefined })
     : undefined), [answer, askLayout, r, fr, evFrame, working, focus?.name, selName, places, ranked, nychaGroups, borough, joined, primarySeries, second, evTrend, focusTrend, compareSets]);
   const askNext = useMemo((): Next[] => {
@@ -677,6 +682,11 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const onePlace = paint?.kind === "points" && paint.points.length === 1;
   const legendOff = simple && onePlace || simple && !paint && !!search.query && !search.focus && !search.sel.length && search.layers.join() === "rent,boro";
   const hasRail = !(level0 && !search.rail) && !simple;
+  // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
+  // outlines them on the map, so the place is plain to see without picking it (QA-128).
+  const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
+  const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
+  const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   useEffect(() => {
     if (!hasRail) return;
     const onKey = (e: KeyboardEvent) => { if (isRailKey(e)) { e.preventDefault(); toggleRail(); } };
@@ -727,7 +737,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       )}
       </div>
       <Stage ref={stage} boot={boot} r={r} fr={fr} search={search} selected={sel && sel.kind !== "nycha" ? sel.id : null} onSelect={(id, add) => select(id, "map", add)} nav={nav}
-        focus={focus} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
+        focus={focus ?? answerAt} inside={working} highlight={highlight} listHover={listHover} places={places} onListHover={setListHover} setFile={setFile} caption={caption} eventFrame={evFrame} paint={paint} encoding={encoding} cameras={camOn ? cameras : undefined} live={liveOn ? { file: live.data, failed: !!live.error } : undefined} neutral={camOnly || liveOnly || legendOff}
         onAround={(a) => setAround({ ...a, level: (evFrame?.level ?? r.info.level) as AroundAt["level"] })} quiet={guide} simple={simple} />
       {several && !guide ? <Suspense fallback={null}><MeasureStage boot={boot} places={places} focusId={severalAt} refs={several} /></Suspense> : null}
       <div {...stylex.props(guide ? s.gone : s.contents)}>
@@ -786,6 +796,15 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
         ) : null}
         {search.query ? <AnswerMap.Provider value={setPaint}><Suspense fallback={null}><QueryPanel query={search.query} q={search.q} boot={boot} places={places} nav={nav} ask={runAsk} focus={severalAt} /></Suspense></AnswerMap.Provider> : null}
         {!ask && !search.query && focus && primaryDs && !sel ? <Suspense fallback={null}><AddMeasure current={search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }} place={focus.name.replace(/\s*\(.*\)$/, "")} nav={nav} /></Suspense> : null}
+        {/* A tract or neighborhood picked under one measure ("highest noise", then a tract): adding a
+            second lines both up in its neighborhood, block by block (ADR 0028). */}
+        {!several && !search.net && sel && (sel.kind === "tract" || sel.kind === "nta") && (sel.kind === "nta" || ntaOf(sel.id)) ? (
+          <Suspense fallback={null}>
+            <AddMeasure current={primaryDs ? (search.cat ? { dataset: primaryDs, cat: search.cat } : { dataset: primaryDs }) : undefined}
+              place={(places?.nta[sel.kind === "nta" ? sel.id : ntaOf(sel.id)!]?.[0] ?? "this neighborhood").replace(/\s*\(.*\)$/, "")}
+              nav={nav} at={{ focus: `nta:${sel.kind === "nta" ? sel.id : ntaOf(sel.id)}`, sel: [], rank: undefined }} />
+          </Suspense>
+        ) : null}
         {/* Keyed by what the dossier is about, so a new subject fades in (150 ms, kept under reduced motion).
             Under a panel answer with no place picked, the city's rent dossier would describe something
             the question didn't ask about, so it stays out until a place is chosen. */}
@@ -805,7 +824,9 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
             <LiveList file={live.data} failed={!!live.error} at={search.z ? [search.z.lon, search.z.lat] : undefined} />
           </Suspense>
         ) : null}
-        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
+        {/* In simple mode the answer is the whole panel: a dossier under it (rent, a comparison to
+            shift-click) answered something nobody asked (QA-128). */}
+        {((search.query || search.net || liveOnly) && !sel && !search.focus) || several || (simple && search.query) ? null : <div key={sel ? `sel:${sel.id}` : search.focus ? `focus:${search.focus}` : search.steps.length ? `steps:${search.steps.length}` : "city"} {...stylex.props(s.enter)}>
           <Dossier podium={askBody?.kind === "podium" ? askBody.rows.length : undefined} boot={boot} r={r} fr={fr} places={places} sel={sel} selIndex={selIndex} search={search} nav={nav}
             onSelect={(id) => select(id, "list")} focus={focus} inside={inside} onFocus={(f) => setFocus(f, "list")}
             linked={{ setHighlight, setListHover }} ranked={ranked} setFile={setFile} stepTracts={stepTracts} eventFrame={evFrame} withFrame={withFrame?.dataset === withDs ? withFrame : undefined} finding={!!found && !ask} />

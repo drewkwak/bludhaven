@@ -5,6 +5,7 @@
 //   B01003 total population · B25002 occupancy (housing units, occupied, vacant) · B25003 tenure (owner, renter)
 //   B19001 households by income bracket · B19013 median household income (ADR 0021: a median does not
 //   sum, so NTAs and the city interpolate one from summed brackets; both are capped)
+//   B03002 Hispanic or Latino origin by race (who lives there, for a place's "People here")
 // Tracts and ZCTAs come straight from the files; NTAs are sums of their tracts (2020 tracts nest in
 // 2020 NTAs), boroughs are the five counties, and the city is their sum. A sum's margin of error is the
 // root of the summed squares, the Census Bureau's approximation for aggregated estimates.
@@ -29,6 +30,16 @@ export const ACS_FIELDS = [
   ["renter_occupied", "B25003", 3],
   ["households", "B19001", 1],
   ["median_household_income", "B19013", 1],
+  // B03002 Hispanic or Latino origin by race: Hispanic of any race (line 12), then each race alone and
+  // not Hispanic (lines 3 to 9). The eight sum to the population.
+  ["hispanic", "B03002", 12],
+  ["nh_white", "B03002", 3],
+  ["nh_black", "B03002", 4],
+  ["nh_asian", "B03002", 6],
+  ["nh_aian", "B03002", 5],
+  ["nh_nhpi", "B03002", 7],
+  ["nh_other", "B03002", 8],
+  ["nh_two_or_more", "B03002", 9],
 ] as const;
 export type AcsField = (typeof ACS_FIELDS)[number][0];
 const TABLES = [...new Set(ACS_FIELDS.map((f) => f[1]))];

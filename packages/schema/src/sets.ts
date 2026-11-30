@@ -64,7 +64,12 @@ export interface RestaurantsIndex {
 // ── acs: denominators from the American Community Survey 5-year estimates ─────────────────────────
 // files.set -> AcsSet.
 
-export const ACS_FIELD_NAMES = ["population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied", "households", "median_household_income"] as const;
+export const ACS_FIELD_NAMES = [
+  "population", "housing_units", "occupied", "vacant", "owner_occupied", "renter_occupied", "households", "median_household_income",
+  // Hispanic or Latino origin by race (B03002): Hispanic of any race, then each race alone, not Hispanic.
+  // They sum to population. Sets published before these were added lack them (acsValue reads null).
+  "hispanic", "nh_white", "nh_black", "nh_asian", "nh_aian", "nh_nhpi", "nh_other", "nh_two_or_more",
+] as const;
 export type AcsFieldName = (typeof ACS_FIELD_NAMES)[number];
 
 /** [estimate, margin, estimate, margin, ...] in AcsSet.fields order; a margin is the 90% half-width; null where unpublished. */
