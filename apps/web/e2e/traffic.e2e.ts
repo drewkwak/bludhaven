@@ -27,7 +27,7 @@ async function stubDot(page: Page) {
   return stills;
 }
 
-test("a building page shows its nearest traffic camera, live", async ({ page }) => {
+test("a building page shows its nearest traffic camera: one still, live only on Play", async ({ page }) => {
   const stills = await stubDot(page);
   const errors = await open(page, `/b/${LOT.bbl}`);
   const panel = page.locator("section", { has: page.locator("#trafficcam") });
@@ -40,6 +40,12 @@ test("a building page shows its nearest traffic camera, live", async ({ page }) 
     /layers=trafficcams/,
   );
   expect(stills.every((u) => u.includes(NEAR))).toBe(true);
+  // Paused by default (Andrew, Nov 30): one still, and nothing more until Play live.
+  await page.waitForTimeout(2500);
+  expect(stills.length).toBe(1);
+  await panel.getByRole("button", { name: /Play the camera at Test Ave at Fixture St live/ }).click();
+  await expect.poll(() => stills.length, { timeout: 6000 }).toBeGreaterThan(1);
+  await expect(panel.getByRole("button", { name: "Pause" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
