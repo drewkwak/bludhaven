@@ -36,7 +36,7 @@ export function SubwayMap({
       <Docked>
       <aside aria-label="Subway map" {...stylex.props(k.key, k.docked, !!open && k.keyBehind)}>
         <div {...stylex.props(k.head, k.wide)}>
-          <span {...stylex.props(k.title)}>Subway</span>
+          <span {...stylex.props(k.title)}>Subway</span>{" "}
           {stations ? <span {...stylex.props(k.n)}>{stations.toLocaleString("en-US")} stations</span> : null}
         </div>
         <p {...stylex.props(k.note)}>

@@ -75,6 +75,9 @@ export interface StackLayer {
 /** A touch screen (a phone or tablet): stations are drawn larger and reached from farther. */
 const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
+/** A map this narrow is a phone's, whatever points at it. */
+const NARROW_PX = 600;
+
 export interface MapOptions {
   container: HTMLElement;
   borough: TileLayer;
@@ -485,7 +488,8 @@ export class RentMap {
     });
     m.on("click", (e) => {
       // A camera pin opens its card and keeps the selection; any other click closes the card.
-      const touch = (e.originalEvent as PointerEvent).pointerType === "touch";
+      // A finger, or a phone-sized map (a click there is as rough as a tap; QA-291): reach farther.
+      const touch = (e.originalEvent as PointerEvent).pointerType === "touch" || COARSE || m.getContainer().clientWidth < NARROW_PX;
       // A live traffic camera first: its pins are drawn over the plate readers.
       // A curb first: at street level the cleaning lines are what the map is about.
       const curbHit = this.curbAt(e.point, touch);

@@ -295,9 +295,10 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     showUtil ? lotInternet(bbl).catch(() => null) : Promise.resolve(null),
     at && foot ? lotSun(bbl).catch(() => null) : Promise.resolve(null),
   ]);
-  const [subway, asp] = await Promise.all([
+  const [subway, asp, transit] = await Promise.all([
     at ? subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null,
     at ? import("../park/data.server").then((m) => m.aspNear(at[0], at[1], 2)).catch(() => null) : null,
+    at ? manifest("transit").catch(() => undefined) : undefined,
   ]);
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
@@ -320,6 +321,7 @@ export async function loadBuilding(bbl: string, opts: { preview?: string } = {})
     near,
     status,
     subway,
+    trip: subway ? (transit?.files?.graph ?? null) : null,
     asp,
     utilities: showUtil
       ? { internet: internet ? internetView(internet) : null, energy: energyView(status?.energy), nycha: housingKind(lot) === "public", homes: housingKind(lot) !== "none" }
