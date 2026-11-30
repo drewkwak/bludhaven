@@ -4,7 +4,8 @@
 // down, Close in reach of the thumb, no taller than half the screen, so the place tapped stays in view.
 // Escape closes it everywhere.
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useEscape } from "./useEscape";
 import { createPortal } from "react-dom";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
@@ -35,11 +36,7 @@ export function MapCard({
   const el = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y0: number; t0: number } | null>(null);
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [onClose]);
+  useEscape(true, onClose);
 
   const down = (e: React.PointerEvent) => {
     if (!phone || drag.current || !el.current) return;

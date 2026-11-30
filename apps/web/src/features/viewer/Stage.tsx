@@ -44,6 +44,7 @@ import { pickCurbAt } from "../park/store";
 import interUrl from "../../fonts/inter-sub.woff2?url";
 import { withOverlay } from "../../lib/overlays";
 import { KeyDockContext } from "../shell/KeyDock";
+import { useEscape } from "../shell/useEscape";
 
 // The table (and its virtualizer) is a separate chunk: most visits never open it. Pointing at the
 // Table button starts the download, so the switch is instant.
@@ -323,16 +324,7 @@ export const Stage = forwardRef<StageApi, {
     m.setPins(pinV ? pinV.points : null, !!plain);
     setPin(null);
   }, [pinV, ready, plain]);
-  useEffect(() => {
-    if (!pin) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setPin(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [pin]);
+  useEscape(!!pin, () => setPin(null));
   // The Subway layer: the lines and stations; a link from a building page (#st=…&from=…) opens its
   // station and draws the walk to it.
   const subFile = subway?.file;
@@ -354,16 +346,7 @@ export const Stage = forwardRef<StageApi, {
 m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) : null);
     if (!sta) m.setSubwayLine(null);
   }, [sta, ready, subFeatures]);
-  useEffect(() => {
-    if (!sta) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setSta(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [sta]);
+  useEscape(!!sta, () => setSta(null));
   const subwayLayer = search.layers.includes("subwaymap");
   const liveLayer = search.layers.includes("trafficcams");
   // Street cleaning curbs: drawn and explained by features/park/Curbs, loaded with the layer.
@@ -377,16 +360,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
     m.setTrafficCams(livePoints, !!plain);
     setTcam(null);
   }, [livePoints, ready, plain]);
-  useEffect(() => {
-    if (!tcam) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setTcam(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [tcam]);
+  useEscape(!!tcam, () => setTcam(null));
   // A question that names a maker ("flock cameras") keeps that maker's cameras bright (QA-121).
   const camFocus = useMemo(
     () => (cameras && /\b(de)?flock\b/i.test(search.q ?? "") ? cameras.set.makers.flatMap((mk, i) => (/flock/i.test(mk) ? [i] : [])) : []),
@@ -395,18 +369,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
   useEffect(() => {
     if (ready && cameras) mapRef.current?.setCameraFocus(camFocus);
   }, [camFocus, cameras, ready, plain]);
-  useEffect(() => {
-    if (!cam) return;
-    // Escape closes the card only; caught first and marked handled, so the command line doesn't
-    // also clear the question behind it.
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      setCam(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [cam]);
+  useEscape(!!cam, () => setCam(null));
 
   // Hex bins (ADR 0019): equal cells over the areas, for a count with a location.
   const hex = encoding?.enc === "hex" && !paint ? encoding.hex : undefined;
@@ -667,7 +630,7 @@ m.setSubwayFocus(sta ? sta.at : null, sta && h.st === sta.id ? (h.from ?? null) 
           {boot.root.datasets.asp ? (
             <button type="button" aria-pressed={aspOn}
               onClick={() => nav(withOverlay(search, "asp"), { push: true })}
-              aria-label="Street cleaning: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
+              aria-label="Parking rules: can I park here?" {...stylex.props(s.modeBtn, s.liveBtn, aspOn && s.modeOn)}>
               Ⓟ Parking<span {...stylex.props(s.liveMore)}> rules</span>
             </button>
           ) : null}
@@ -835,10 +798,13 @@ const s = stylex.create({
   // past the map: with several keys it scrolls rather than reaching the buttons in the top corner.
   dock: {
     position: "absolute", zIndex: 5, right: { default: "12px", [media.phone]: "8px" },
-    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 8px)` },
+    // On a phone it reaches 6 px past its keys, top and bottom, so its scroll box doesn't clip the
+    // 44 px tap area around a key's one-line Hide (the padding itself lets taps through to the map).
+    bottom: { default: `calc(${layout.strip} + 12px)`, [media.phone]: `calc(${layout.stripTouch} + 2px)` },
+    paddingBlock: { default: 0, [media.phone]: "6px" },
     display: "flex", flexDirection: "column-reverse", alignItems: { default: "stretch", [media.phone]: "flex-end" }, gap: { default: "8px", [media.phone]: "6px" },
     width: { default: "300px", [media.phone]: "auto" }, maxWidth: { default: "340px", [media.phone]: "calc(100% - 16px)" },
-    maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 24px)` },
+    maxHeight: { default: `calc(100% - ${layout.strip} - 64px)`, [media.phone]: `calc(100% - ${layout.stripTouch} - ${layout.touch} - 12px)` },
     overflowY: "auto", pointerEvents: "none",
   },
   liveBtn: { minHeight: { default: "28px", [media.phone]: layout.touch },

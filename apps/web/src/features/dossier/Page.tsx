@@ -57,7 +57,7 @@ export function TopBar({ trail, about: here }: { trail: Crumb[]; about?: string 
           {trail.map((c, i) => (
             // The page's own name is its heading and the search box's placeholder: in the trail too it only
             // squeezed the crumbs that lead somewhere, so it stays for screen readers only.
-            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
+            <span key={`${c.label}-${i}`} {...stylex.props(s.crumb, i < trail.length - 3 && s.crumbFar, i === trail.length - 2 && s.crumbNear, i === trail.length - 3 && s.crumbMid, i === trail.length - 1 && trail.length > 1 && s.crumbSr)}>
               {i > 0 ? <span aria-hidden="true" {...stylex.props(s.sep)}>/</span> : null}
               {c.href ? <a href={c.href} {...stylex.props(s.crumbA)}>{c.label}</a> : <span aria-current="page" {...stylex.props(s.crumbHere)}>{c.label}</span>}
             </span>
@@ -153,15 +153,24 @@ const s = stylex.create({
     position: "sticky", top: 0, zIndex: 2, backgroundColor: color.panel },
   brand: { display: "flex", alignItems: "center", gap: "10px", fontWeight: t.w600, fontSize: "15px", color: color.fg, textDecoration: "none", flexShrink: 0 },
   mark: { width: "10px", height: "10px", backgroundColor: color.fg, display: "block", boxShadow: `4px 4px 0 ${color.fg3}` },
-  trail: { display: "flex", alignItems: "center", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
+  // As tall as the bar, so a tap just above or below a crumb still reaches it (the bar clips the rest).
+  trail: { display: "flex", alignItems: "center", alignSelf: "stretch", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", fontSize: t.sm, flex: 1 },
   crumb: { display: "inline-flex", alignItems: "center", minWidth: 0 },
   sep: { color: color.rule2, paddingInline: "8px" },
   // On a phone only the last two steps show, and each shortens with an ellipsis instead of
   // running over the next (QA-70: "Bedford-Stuyvesant (West)", "Tract 269" and the address overlapped).
   // The borough shows only with room to spare; the neighborhood and tract come first.
+  // The nearest step up keeps its width and the one before it gives way: both shrinking left
+  // "Tract 44" three pixels wide on a phone, too thin to read or tap.
+  crumbNear: { flexShrink: 0, maxWidth: "100%" },
+  // On a phone only that nearest step shows.
+  crumbMid: { display: { default: "inline-flex", [media.phone]: "none" } },
   crumbFar: { display: { default: "none", [media.wide]: "inline-flex" } },
   crumbSr: { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  // Its ellipsis needs overflow: hidden, which would clip the touch hit area (app.css), so on a touch
+  // screen padding makes the link itself a thumb tall.
+  crumbA: { color: color.fg3, textDecoration: "none", ":hover": { color: color.fg }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    paddingBlock: { default: 0, [media.noHover]: `calc((${layout.touch} - 1lh) / 2)` } },
   crumbHere: { color: color.fg2, overflow: "hidden", textOverflow: "ellipsis" },
   // On a phone: a thumb-sized box with 16 px text, so tapping it doesn't zoom the page (iOS), and no ⌘K.
   // On the narrowest phones (320) the box gives way rather than push the bar wider than the screen.
@@ -169,7 +178,7 @@ const s = stylex.create({
     border: `1px solid ${color.rule2}`, backgroundColor: color.void,
     borderColor: { default: color.rule2, ":focus-within": color.ice } },
   kbd: { fontSize: t.xs, fontWeight: t.w500, color: color.fg3, flexShrink: 0, display: { default: "inline", [media.noHover]: "none" } },
-  input: { flex: 1, minWidth: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
+  input: { flex: 1, minWidth: 0, alignSelf: "stretch", borderWidth: 0, backgroundColor: "transparent", outline: "none", color: color.fg, padding: 0, fontSize: { default: t.md, [media.phone]: t.touchInput },
     "::placeholder": { color: color.fg3 } },
   search: { color: color.fg2, textDecoration: "none", fontSize: t.sm, flexShrink: 0, borderBottom: `1px solid ${color.rule2}`, ":hover": { color: color.fg },
     display: { default: "inline", [media.phone]: "none" } },

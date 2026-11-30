@@ -18,6 +18,7 @@ import type { Nav } from "../shell/Workspace";
 import type { EncodingView } from "../../lib/encoding";
 import { FADE_LABELS, FADE_MIX } from "@bludhaven/schema";
 import { bivariateRamp, hexRamp, mixHex } from "@bludhaven/map/fade";
+import { useEscape } from "../shell/useEscape";
 
 const MINUS = "−";
 const grey = (h: string) => {
@@ -53,6 +54,7 @@ export function Legend({ r, fr, search, nav, rent, keys = [], neutral = false, n
   const dots = enc === "dots" ? encoding?.dots : undefined;
   const fade = enc === "fade" && !eventFrame;
   const [open, setOpen] = useState(false);
+  useEscape(open, () => setOpen(false));
   const details = useDetails(!!eventFrame);
   const amount = r.lens === "amount";
   const dim = search.layers.some((l) => l !== "rent" && l !== "boro");

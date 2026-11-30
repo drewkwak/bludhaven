@@ -40,6 +40,7 @@ import { useNyNow } from "./now";
 import { PhoneSheet, usePhone } from "../shell/PhoneSheet";
 import { Docked } from "../shell/KeyDock";
 import { pickCurb, setCurbView, useCurbView } from "./store";
+import { useEscape } from "../shell/useEscape";
 
 /** The map calls this module needs (features/viewer/Stage passes its RentMap). */
 export interface CurbMap {
@@ -102,16 +103,7 @@ export function Curbs({
   const [asOf, setAsOf] = useState<string | null>(null);
   useEffect(() => void curbsAsOf(boot).then(setAsOf), [boot]);
   // Escape closes the answer, back to the key.
-  useEffect(() => {
-    if (!v.picked) return;
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      pickCurb(null);
-    };
-    addEventListener("keydown", esc, true);
-    return () => removeEventListener("keydown", esc, true);
-  }, [v.picked]);
+  useEscape(!!v.picked, () => pickCurb(null));
   // A tapped curb's answer is a sheet over the bottom of the screen on a phone, whose map is too short
   // to show its week (QA-270); the key stays on the map, short.
   const box = (

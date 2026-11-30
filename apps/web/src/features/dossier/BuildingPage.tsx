@@ -43,6 +43,7 @@ import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
+import { useEscape } from "../shell/useEscape";
 
 const START = monthIndex(2010, 1);
 // The 3D view (ADR 0022) is its own chunk, fetched after the page is idle or when the stage is pointed at.
@@ -598,6 +599,7 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
   const [card, setCard] = useState<"open" | "shut" | null>(null);
   const cardEl = useRef<HTMLDivElement>(null);
+  useEscape(card === "open", () => setCard("shut"));
   useEffect(() => {
     if (card !== "open" || !matchMedia(PHONE).matches) return;
     // On a phone a tap outside it, or a scroll, folds it again.

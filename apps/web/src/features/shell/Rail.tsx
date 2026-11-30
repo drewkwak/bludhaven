@@ -9,7 +9,7 @@ import { CATALOG, LAYER_INFO, domainOfId } from "@bludhaven/catalog";
 import { useDetails } from "../../lib/data";
 import type { Resolved } from "../../lib/view";
 import type { Nav } from "./Workspace";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useId } from "react";
 import { useMoney } from "../money/useMoney";
 import { MAP_OVERLAYS, withOverlay, type MapOverlay } from "../../lib/overlays";
 
@@ -26,14 +26,16 @@ const OVERLAY_INFO: Record<MapOverlay, { name: string; sub: string }> = {
 };
 
 function LayerRow({ id, on, toggle, notes, info }: { id: string; on: boolean; toggle: (id: LayerId) => void; notes?: string; info?: { name: string; sub: string } }) {
+  const uid = useId();
   const l = info ?? LAYER_INFO[id];
   if (!l) return null;
   return (
-    <div role="switch" tabIndex={0} aria-checked={on} onClick={() => toggle(id)} title={notes}
+    // A screen reader says the layer's name and whether it is on, then its line of detail.
+    <div role="switch" tabIndex={0} aria-checked={on} aria-labelledby={`${uid}n`} aria-describedby={`${uid}d`} onClick={() => toggle(id)} title={notes}
       onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(id); } }} {...stylex.props(s.layer)}>
-      <span {...stylex.props(s.box, on && s.boxOn)}>{on ? <span {...stylex.props(s.tick)} /> : null}</span>
-      <span {...stylex.props(on ? s.nOn : s.n)}>{l.name}</span>
-      <span {...stylex.props(s.sub)}>{l.sub}</span>
+      <span aria-hidden="true" {...stylex.props(s.box, on && s.boxOn)}>{on ? <span {...stylex.props(s.tick)} /> : null}</span>
+      <span id={`${uid}n`} {...stylex.props(on ? s.nOn : s.n)}>{l.name}</span>
+      <span id={`${uid}d`} {...stylex.props(s.sub)}>{l.sub}</span>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { HeadContent, Outlet, Scripts, createRootRoute, useRouterState } from "@
 import { useEffect, type ReactNode } from "react";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type } from "@bludhaven/ui/tokens/type.stylex";
+import { layout } from "@bludhaven/ui/tokens/space.stylex";
 import appCss from "../app.css?url";
 // Content-hashed by Vite, so it is served from /assets/ with immutable caching, and the preload
 // below and the @font-face in app.css name the same URL.
@@ -81,7 +82,7 @@ function Doc({ children }: { children: ReactNode }) {
 }
 
 const s = stylex.create({
-  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice },
+  html: { colorScheme: "dark", backgroundColor: color.void, "--bh-focus": color.ice, "--bh-touch": layout.touch },
   body: { backgroundColor: color.void, color: color.fg, fontFamily: type.family, fontSize: type.md, lineHeight: type.lh },
   nf: { display: "grid", placeContent: "center", gap: "12px", height: "100%", color: color.fg2 },
   h1: { margin: 0, fontSize: "inherit", fontWeight: "inherit" },
