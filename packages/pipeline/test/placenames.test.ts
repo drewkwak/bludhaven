@@ -84,6 +84,7 @@ test("an LPC landmark and the same place in CommonPlace are one place; short nam
 test("a complex with no parent row is named by the words its buildings share", () => {
   expect(sharedWords(["PETER COOPER VILLAGE 1 PCV", "PETER COOPER VILLAGE 2 PCV"])).toBe("PETER COOPER VILLAGE");
   expect(sharedWords(["PS 12 ANNEX", "PS 12 MAIN"])).toBeNull();
+  expect(sharedWords(["PETER COOPER VILLAGE - 2 PCR", "PETER COOPER VILLAGE - 370 FA"])).toBe("PETER COOPER VILLAGE");
   const got = poiPlaces(
     [
       {

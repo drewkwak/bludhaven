@@ -165,20 +165,23 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
   }
   const out: Place[] = [];
   // A complex with buildings but no parent row (Peter Cooper Village): its name is the words its
-  // members' names share, when that is two words or more and not just numbers.
+  // members' names share, when that is two words or more and not just numbers. Its buildings then
+  // only lend their lots, as a parent's members do.
   const parents = new Set(
     rows.filter((r) => str(r.saf).trim().toUpperCase() === "G").map((r) => str(r.complex).trim()),
   );
   const orphans = new Map<string, Row[]>();
+  const folded = new Set<Row>();
   for (const r of rows) {
     const cx = str(r.complex).trim();
-    if (!cx || parents.has(cx) || str(r.saf).trim().toUpperCase() !== "X") continue;
+    if (!cx || parents.has(cx)) continue;
     orphans.set(cx, [...(orphans.get(cx) ?? []), r]);
   }
   for (const [cx, ms] of orphans) {
     const name = sharedWords(ms.map((r) => str(r.name)));
     const pts = ms.map((r) => point(r.geom)).filter((p): p is [number, number] => !!p);
     if (!name || ms.length < 2 || !pts.length) continue;
+    for (const r of ms) folded.add(r);
     const lots = [...(members.get(cx) ?? [])].sort();
     out.push({
       n: titleCase(name),
@@ -192,7 +195,7 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
   for (const r of rows) {
     const name = str(r.name).trim();
     const p = point(r.geom);
-    if (!name || !p || str(r.saf).trim().toUpperCase() === "X") continue;
+    if (!name || !p || folded.has(r) || str(r.saf).trim().toUpperCase() === "X" || generic(name)) continue;
     const b = bins.get(binOf(r.bin));
     const cx = str(r.complex).trim();
     const lots = cx && str(r.saf).trim().toUpperCase() === "G" ? [...(members.get(cx) ?? [])].sort() : [];
@@ -209,12 +212,27 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
   return out;
 }
 
+/** Sign names that say what a thing is, not which one: not places anyone searches for by name. */
+const GENERIC = new Set([
+  "PARK",
+  "LOT",
+  "PLAYGROUND",
+  "GARDEN",
+  "TRIANGLE",
+  "MALL",
+  "PLAZA",
+  "SITTING AREA",
+  "GREENSTREET",
+  "HISTORIC STREET LAMPPOSTS",
+]);
+export const generic = (name: string) => GENERIC.has(norm(name));
+
 /** The leading words every name shares ("PETER COOPER VILLAGE 1 ..." -> "PETER COOPER VILLAGE"), or null when under two words or only numbers. */
 export function sharedWords(names: string[]) {
   const ws = names.map((n) => n.toUpperCase().replace(/\s+/g, " ").trim().split(" "));
   const out: string[] = [];
   for (let i = 0; ws.every((w) => w[i] !== undefined && w[i] === ws[0]![i]); i++) out.push(ws[0]![i]!);
-  while (out.length && /\d/.test(out.at(-1)!)) out.pop();
+  while (out.length && (/\d/.test(out.at(-1)!) || !/[A-Z]/.test(out.at(-1)!))) out.pop();
   return out.length >= 2 && out.some((w) => /[A-Z]{2}/.test(w)) ? out.join(" ") : null;
 }
 
@@ -223,7 +241,7 @@ export function parkPlaces(rows: Row[]): Place[] {
   const out: Place[] = [];
   for (const r of rows) {
     const name = str(r.name).trim();
-    if (!name || !(Number(r.acres) >= PARK_MIN_ACRES)) continue;
+    if (!name || generic(name) || !(Number(r.acres) >= PARK_MIN_ACRES)) continue;
     let w = Infinity,
       so = Infinity,
       e = -Infinity,
