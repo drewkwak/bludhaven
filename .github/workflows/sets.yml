@@ -44,6 +44,19 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Restore the boundaries
         run: aws s3 sync --only-show-errors --endpoint-url "$R2_ENDPOINT" "s3://$R2_BUCKET/state/work/tiles" "$DATA_DIR/work/tiles"
+      # Lot-keyed sets (lotfacts, lotstatus, lotdeeds) read the PLUTO and BIN lookups in
+      # warehouse/ref. A fresh runner has none, so lotfacts failed at once (run 46401607416).
+      # Restore the saved ones; pull them from the city (and save them) only if none were saved.
+      - name: Restore the lot lookups
+        run: |
+          scripts/r2sync.sh "s3://$R2_BUCKET/state/warehouse/ref" "$DATA_DIR/warehouse/ref" || echo "no saved lookups"
+          case " $SETS " in *" lotfacts "*|*" lotstatus "*|*" lotdeeds "*)
+            if [ ! -f "$DATA_DIR/warehouse/ref/pluto_bbl.parquet" ] || [ ! -f "$DATA_DIR/warehouse/ref/bin_bbl.parquet" ]; then
+              bun pipeline points:refs
+              scripts/r2sync.sh "$DATA_DIR/warehouse/ref" "s3://$R2_BUCKET/state/warehouse/ref"
+            fi;;
+          esac
+          ls -l "$DATA_DIR/warehouse/ref" 2>/dev/null || true
       - name: Build and publish
         run: |
           for s in $SETS; do
