@@ -225,6 +225,7 @@ describe("subway set", () => {
       matchedElevators: 1,
       matchedRidership: 0.99,
       lines: 24,
+      weekends: 52,
     };
     expect(checkTotals(ok)).toEqual([]);
     expect(checkTotals({ ...ok, weekdayRiders: 7_800_000 })[0]).toContain("weekday riders");
