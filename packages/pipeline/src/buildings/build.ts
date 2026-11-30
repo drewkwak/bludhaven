@@ -217,6 +217,9 @@ export async function buildBuildings() {
   const d = await Duck.open();
   await d.run(`CREATE TABLE ev (lane VARCHAR, bbl VARCHAR, m INT, c VARCHAR, n BIGINT)`);
   const inputs: Record<string, string> = {};
+  // Each input's date on the portal (its pull's meta.json), so the manifest says how old the city's
+  // data is, not only when we rebuilt (the freshness check of Nov 30 found 15 inputs with no date).
+  const sourceDates: Record<string, string> = {};
   const used: string[] = [];
   const coverage: Record<string, { rows: number; ids: string[] }> = {};
   const add = async (lane: string, id: string, dir: string, keepCat: boolean | readonly string[], sums?: Record<string, string>) => {
@@ -224,6 +227,9 @@ export async function buildBuildings() {
     const rows = await loadLane(d, lane, files, keepCat, sums);
     if (files.length) {
       inputs[id] = dir.replace(paths.raw(), "raw");
+      const meta = Bun.file(`${dir}/meta.json`);
+      const at = (await meta.exists()) ? ((await meta.json().catch(() => ({}))) as { rowsUpdatedAt?: number }).rowsUpdatedAt : undefined;
+      if (at) sourceDates[id.replace(/-open$/, "")] = new Date(at * 1000).toISOString();
       used.push(...files);
       (coverage[lane] ??= { rows: 0, ids: [] }).ids.push(id);
       coverage[lane]!.rows += rows;
@@ -423,7 +429,7 @@ export async function buildBuildings() {
   const v = await publishDataset(store, {
     dataset: "buildings",
     refreshed_at: new Date().toISOString(),
-    source_updated_at: facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {},
+    source_updated_at: { ...sourceDates, ...(facts.asOf ? { [PLUTO_FACTS.id]: facts.asOf } : {}) },
     watermark: null,
     inputs,
     years: {},
