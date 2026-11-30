@@ -81,43 +81,54 @@ test("an LPC landmark and the same place in CommonPlace are one place; short nam
   expect(unmatched).toContain("JFK AIRPORT");
 });
 
-test("a complex with no parent row is named by the words its buildings share", () => {
+test("buildings listed one by one under a shared name are one place; a church and its school stay two", () => {
   expect(sharedWords(["PETER COOPER VILLAGE 1 PCV", "PETER COOPER VILLAGE 2 PCV"])).toBe("PETER COOPER VILLAGE");
-  expect(sharedWords(["PS 12 ANNEX", "PS 12 MAIN"])).toBeNull();
   expect(sharedWords(["PETER COOPER VILLAGE - 2 PCR", "PETER COOPER VILLAGE - 370 FA"])).toBe("PETER COOPER VILLAGE");
+  expect(sharedWords(["W FARMS SQ PLAZA APARTMENTS BUILDING 1", "W FARMS SQ PLAZA APARTMENTS BUILDING 2"])).toBe(
+    "W FARMS SQ PLAZA APARTMENTS",
+  );
+  expect(sharedWords(["PS 12 ANNEX", "PS 12 MAIN"])).toBeNull();
+  const pcv = (n: string, x: number, bin: string) => ({
+    name: n,
+    type: "1",
+    saf: "N",
+    complex: "517",
+    bin,
+    geom: pt(x, 40.735),
+  });
   const got = poiPlaces(
     [
       {
-        name: "PETER COOPER VILLAGE 1 PCV",
+        name: "STUYVESANT TOWN PETER COOPER VILLAGE",
         type: "1",
-        saf: "X",
-        complex: "77",
-        bin: "1000003",
-        geom: pt(-73.978, 40.735),
+        saf: "G",
+        complex: "517",
+        bin: null,
+        geom: pt(-73.977, 40.733),
       },
       {
-        name: "PETER COOPER VILLAGE 2 PCV",
+        name: "STUYVESANT TOWN 270 1 AV",
         type: "1",
         saf: "X",
-        complex: "77",
-        bin: "1000004",
-        geom: pt(-73.976, 40.737),
+        complex: "517",
+        bin: "1000001",
+        geom: pt(-73.98, 40.73),
       },
+      pcv("PETER COOPER VILLAGE - 2 PCR", -73.978, "1000003"),
+      pcv("PETER COOPER VILLAGE - 370 FA", -73.977, "1000003"),
+      pcv("PETER COOPER VILLAGE 441 E 20", -73.976, "1000003"),
+      { name: "SACRED HEART CHURCH", type: "7", saf: "N", complex: "9", bin: null, geom: pt(-73.7, 40.7) },
+      { name: "SACRED HEART SCHOOL", type: "2", saf: "N", complex: "9", bin: null, geom: pt(-73.7, 40.7) },
     ],
     new Map([
+      ["1000001", "1009720001"],
       ["1000003", "1009780001"],
-      ["1000004", "1009780002"],
     ]),
   );
-  expect(got).toEqual([
-    {
-      n: "Peter Cooper Village",
-      k: "residential",
-      x: -73.977,
-      y: 40.736,
-      lots: ["1009780001", "1009780002"],
-      s: "poi",
-    },
+  expect(got.map((p) => [p.n, p.a])).toEqual([
+    ["Stuyvesant Town Peter Cooper Village", ["Peter Cooper Village"]],
+    ["Sacred Heart Church", undefined],
+    ["Sacred Heart School", undefined],
   ]);
 });
 

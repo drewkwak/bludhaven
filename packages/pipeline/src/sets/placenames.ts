@@ -164,24 +164,30 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
     members.set(cx, m);
   }
   const out: Place[] = [];
-  // A complex with buildings but no parent row (Peter Cooper Village): its name is the words its
-  // members' names share, when that is two words or more and not just numbers. Its buildings then
-  // only lend their lots, as a parent's members do.
-  const parents = new Set(
-    rows.filter((r) => str(r.saf).trim().toUpperCase() === "G").map((r) => str(r.complex).trim()),
-  );
-  const orphans = new Map<string, Row[]>();
+  // Buildings listed one by one under a shared name ("Peter Cooper Village - 2 Pcr", "- 370 Fa", ...)
+  // are one place by the words they share. Three rows or more, so a church and its school keep their
+  // own names; rows already marked as members (X) need only two. With a parent row the shared name
+  // becomes one of its short names; without one it is the place.
+  const isG = (r: Row) => str(r.saf).trim().toUpperCase() === "G";
+  const isX = (r: Row) => str(r.saf).trim().toUpperCase() === "X";
+  const parents = new Set(rows.filter(isG).map((r) => str(r.complex).trim()));
+  const groups = new Map<string, Row[]>();
   const folded = new Set<Row>();
+  const extraNames = new Map<string, string>();
   for (const r of rows) {
     const cx = str(r.complex).trim();
-    if (!cx || parents.has(cx)) continue;
-    orphans.set(cx, [...(orphans.get(cx) ?? []), r]);
+    if (!cx || isG(r) || (parents.has(cx) && isX(r))) continue;
+    groups.set(cx, [...(groups.get(cx) ?? []), r]);
   }
-  for (const [cx, ms] of orphans) {
+  for (const [cx, ms] of groups) {
     const name = sharedWords(ms.map((r) => str(r.name)));
     const pts = ms.map((r) => point(r.geom)).filter((p): p is [number, number] => !!p);
-    if (!name || ms.length < 2 || !pts.length) continue;
+    if (!name || !pts.length || ms.length < (ms.every(isX) ? 2 : 3)) continue;
     for (const r of ms) folded.add(r);
+    if (parents.has(cx)) {
+      extraNames.set(cx, titleCase(name));
+      continue;
+    }
     const lots = [...(members.get(cx) ?? [])].sort();
     out.push({
       n: titleCase(name),
@@ -198,7 +204,8 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
     if (!name || !p || folded.has(r) || str(r.saf).trim().toUpperCase() === "X" || generic(name)) continue;
     const b = bins.get(binOf(r.bin));
     const cx = str(r.complex).trim();
-    const lots = cx && str(r.saf).trim().toUpperCase() === "G" ? [...(members.get(cx) ?? [])].sort() : [];
+    const lots = cx && isG(r) ? [...(members.get(cx) ?? [])].sort() : [];
+    const also = isG(r) ? extraNames.get(cx) : undefined;
     out.push({
       n: titleCase(name),
       k: KINDS[str(r.type).trim()] ?? "place",
@@ -206,6 +213,7 @@ export function poiPlaces(rows: Row[], bins: Map<string, string>): Place[] {
       y: round(p[1]),
       ...(b ? { b } : {}),
       ...(lots.length > 1 || (lots.length === 1 && lots[0] !== b) ? { lots: lots.slice(0, 200) } : {}),
+      ...(also && norm(also) !== norm(name) ? { a: [also] } : {}),
       s: "poi",
     });
   }
@@ -232,7 +240,7 @@ export function sharedWords(names: string[]) {
   const ws = names.map((n) => n.toUpperCase().replace(/\s+/g, " ").trim().split(" "));
   const out: string[] = [];
   for (let i = 0; ws.every((w) => w[i] !== undefined && w[i] === ws[0]![i]); i++) out.push(ws[0]![i]!);
-  while (out.length && (/\d/.test(out.at(-1)!) || !/[A-Z]/.test(out.at(-1)!))) out.pop();
+  while (out.length && (/\d/.test(out.at(-1)!) || !/[A-Z]/.test(out.at(-1)!) || out.at(-1) === "BUILDING")) out.pop();
   return out.length >= 2 && out.some((w) => /[A-Z]{2}/.test(w)) ? out.join(" ") : null;
 }
 
@@ -277,7 +285,7 @@ export function lpcPlaces(rows: Row[], points: Map<string, [number, number]>): P
     const name = [r.lm, r.build].map((v) => str(v).trim()).find((v) => v && v !== "0");
     const b = str(r.bbl).replace(/\.0+$/, "").trim();
     const p = points.get(b);
-    if (!name || !p || seen.has(`${norm(name)}|${b}`)) continue;
+    if (!name || !p || generic(name) || seen.has(`${norm(name)}|${b}`)) continue;
     seen.add(`${norm(name)}|${b}`);
     out.push({ n: titleCase(name), k: "landmark", x: round(p[0]), y: round(p[1]), b, s: "lpc" });
   }
@@ -307,6 +315,7 @@ export function mergePlaces(lpc: Place[], poi: Place[], parks: Place[] = [], ext
       if (p.lots && !same.lots) same.lots = p.lots;
       if (p.b && !same.b) same.b = p.b;
       if (p.bb && !same.bb) same.bb = p.bb;
+      if (p.a) same.a = [...new Set([...(same.a ?? []), ...p.a])];
       continue;
     }
     const c = { ...p };
@@ -318,7 +327,7 @@ export function mergePlaces(lpc: Place[], poi: Place[], parks: Place[] = [], ext
   for (const [official, short] of Object.entries(ALIASES)) {
     const hits = places.filter((p) => norm(p.n) === official);
     if (!hits.length) unmatched.push(official);
-    for (const h of hits) h.a = short;
+    for (const h of hits) h.a = [...new Set([...(h.a ?? []), ...short])];
   }
   return { places, unmatched };
 }
