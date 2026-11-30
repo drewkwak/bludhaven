@@ -66,7 +66,7 @@ export interface BuildingView {
     pool: import("./headlines").Headline[];
     basics: import("./HomeReport").Basics;
     /** Similar rental buildings within a ten-minute walk that clearly do better (betterNearby.ts). */
-    better?: { here: number; list: import("./betterNearby").Better[] } | null;
+    better?: { here: number; list: import("./betterNearby").Better[]; vs?: import("./betterNearby").BetterVs } | null;
   } | null;
   /** The street map's URL (/streetmap.svg), when the basemap is published and the lot has a point. */
   map?: string | null;

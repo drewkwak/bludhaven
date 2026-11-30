@@ -1,8 +1,9 @@
 // "Better nearby" (home report): similar rental buildings within about a ten-minute walk that clearly
 // do better on the things the headlines rank, read from the buildings set's nearby grid (one file per
 // cell about a kilometre across; packages/pipeline/src/buildings/nearby.ts writes it with the same cell
-// rule). Server only. Shown only when the difference is real: this building has a poor record, and at
-// least three similar buildings nearby have half its violations per home, no open hazards and no rats.
+// rule). Server only. Shown only when the difference is real: this building has a poor record, worse than
+// most similar buildings within the walk, and at least three of them have half its violations per home, no
+// open hazards and no rats.
 
 export const NEARBY_DLAT = 0.01;
 export const NEARBY_DLON = 0.013;
@@ -51,19 +52,51 @@ export interface Here {
   stabilized: boolean;
 }
 
+/** What this building is worse at than most similar ones nearby, and against how many. */
+export interface BetterVs {
+  kind: "violations" | "hazards";
+  pct: number;
+  peers: number;
+}
+
 const per100 = (n: number, homes: number) => (n * 100) / Math.max(homes, 1);
 
-/** Up to `max` better buildings, nearest first; empty when this one's record is fine or too few do better. */
-export function betterNearby(here: Here, rows: NearbyRow[], max = 5): { here: number; list: Better[] } {
+/** Similar buildings nearby it must outrank before the list shows: fewer can't say "worse than most". */
+const MIN_PEERS = 8;
+
+/**
+ * Up to `max` better buildings, nearest first; empty when this one's record is fine, no worse than most
+ * similar buildings around it, or too few do better. `vs` says what it's worse at, against how many.
+ */
+export function betterNearby(
+  here: Here,
+  rows: NearbyRow[],
+  max = 5,
+): { here: number; list: Better[]; vs?: BetterVs } {
   const mine = per100(here.hpd, here.homes);
-  const poor = mine >= 15 || here.openC * 200 >= here.homes || here.rats > 0;
-  if (here.homes < 6 || !poor) return { here: mine, list: [] };
+  const none = { here: Math.round(mine), list: [] as Better[] };
+  // Poor on its own terms: a lot of violations per home, several open hazards, or rats more than once.
+  const poor = mine >= 50 || (here.openC >= 3 && here.openC * 20 >= here.homes) || here.rats >= 2;
+  if (here.homes < 6 || !poor) return none;
   const lo = Math.max(6, here.homes / 3),
     hi = here.homes * 3;
-  const list = rows
+  const peers = rows
     .filter((r) => r[0] !== here.bbl && r[4] >= lo && r[4] <= hi)
     .map((r) => ({ r, d: metres(here.at, [r[2], r[3]]), p: per100(r[6], r[4]) }))
-    .filter(({ r, d, p }) => d <= WALK_M && r[7] === 0 && r[8] === 0 && p <= mine / 2 && mine - p >= 5)
+    .filter(({ d }) => d <= WALK_M);
+  if (peers.length < MIN_PEERS) return none;
+  // And poor for its area: in a neighbourhood where most buildings look like this one, "better nearby" isn't news.
+  const worseV = peers.filter(({ p }) => p < mine).length / peers.length;
+  const worseC = here.openC > 0 ? peers.filter(({ r }) => r[7] < here.openC).length / peers.length : 0;
+  const vs: BetterVs | null =
+    worseV >= 0.75
+      ? { kind: "violations", pct: Math.floor(worseV * 100), peers: peers.length }
+      : worseC >= 0.9
+        ? { kind: "hazards", pct: Math.floor(worseC * 100), peers: peers.length }
+        : null;
+  if (!vs) return none;
+  const list = peers
+    .filter(({ r, p }) => r[7] === 0 && r[8] === 0 && p <= mine / 2 && mine - p >= 5)
     // Stabilized like this one first, then nearest.
     .sort((a, b) => Number(b.r[5] > 0 === here.stabilized) - Number(a.r[5] > 0 === here.stabilized) || a.d - b.d)
     .map(({ r, d, p }) => ({
@@ -74,5 +107,5 @@ export function betterNearby(here: Here, rows: NearbyRow[], max = 5): { here: nu
       per100: Math.round(p),
       stabilized: r[5] > 0,
     }));
-  return list.length >= 3 ? { here: Math.round(mine), list: list.slice(0, max) } : { here: Math.round(mine), list: [] };
+  return list.length >= 3 ? { here: Math.round(mine), list: list.slice(0, max), vs } : none;
 }

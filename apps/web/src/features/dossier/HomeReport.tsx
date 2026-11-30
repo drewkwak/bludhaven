@@ -6,7 +6,7 @@ import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { layout, space } from "@bludhaven/ui/tokens/space.stylex";
 import type { Headline, Tone } from "./headlines";
-import type { Better } from "./betterNearby";
+import type { Better, BetterVs } from "./betterNearby";
 
 /** Walking minutes at 80 m a minute, straight-line distance stretched by a quarter for streets. */
 const walkMin = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
@@ -24,7 +24,7 @@ export function HomeReport({
 }: {
   items: Headline[];
   basics: Basics;
-  better?: { here: number; list: Better[] } | null;
+  better?: { here: number; list: Better[]; vs?: BetterVs } | null;
 }) {
   const cells = [
     basics.station
@@ -108,8 +108,11 @@ export function HomeReport({
         <div {...stylex.props(s.better)}>
           <h3 {...stylex.props(s.h)}>Better nearby</h3>
           <p {...stylex.props(s.p)}>
-            Similar rental buildings within a 10-minute walk with no open hazardous violations, no rats in three years and
-            at most half the violations per home. Here: {better.here} per 100 homes in three years.
+            {better.vs
+              ? `This building has more ${better.vs.kind === "hazards" ? "open hazardous violations" : "violations per home"} than ${better.vs.pct}% of the ${better.vs.peers} similar buildings within a 10-minute walk. `
+              : ""}
+            The ones below have no open hazardous violations, no rats in three years and at most half its violations per
+            home. Here: {better.here} per 100 homes in three years.
           </p>
           <ul {...stylex.props(s.betterList)}>
             {better.list.map((b) => (
