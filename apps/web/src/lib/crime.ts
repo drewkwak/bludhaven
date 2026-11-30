@@ -93,7 +93,7 @@ export function violencePins(rows: readonly Incident[], t: Violence, where: stri
             : []),
         ]
       : [],
-    note: `Every ${w.one} NYPD recorded since ${from}, at the location NYPD publishes, which it moves to the middle of the block or the nearest intersection. Click a dot for its month and the kind of place.`,
+    note: `Every ${w.one} NYPD recorded since ${from}, at NYPD's published location (mid-block or nearest corner).`,
     points: pinPoints(rows.map((r) => ({ lon: r.x, lat: r.y, on: r.m.startsWith(latest) }))),
     card: (i) => {
       const r = rows[i];

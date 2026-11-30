@@ -25,6 +25,12 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
 - A neighborhood made of several parts goes by the name people use: "Is Astoria noisy" answers for Astoria, not "Astoria (North)-Ditmars-Steinway, Astoria (Central) and Astoria (East)-Woodside (North)" twice before the answer. The parts are named once in the small print (QA-262).
 - A count map's key says what it counts: with the category picker hidden, the title names the category ("Noise: 311 service requests by type"), and the line under it says the numbers are a count, not per resident.
 - A trip question ("how long from Stuyvesant Town to Grand Central by subway") opens where the trip starts on the subway: a building's Subway panel with its nearest station, lines and next trains, or the subway map at a neighborhood, with its nearest station's next trains and the walk to it. It no longer answers with a ridership count of 0, which read as "no subway here", and rider counts are never called common or uncommon (QA-263).
+## 2026-11-30 12:15 — Winter sun line matches the floor bars
+
+- The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
+- "Every floor" only when the top and ground floors round to the same hours, so the line never disagrees with the floor bars.
+- In the Sunlight view, the sunlit ground fades out at its rim instead of ending in a hard oval, which read as a backing plate on phones.
+
 ## 2026-11-30 11:30 — Building and neighborhood facts, checked against the city
 
 - A transfer for $1,000 or less is never "this building sold for $0"; in a co-op or condo the report card's sale is "Last apartment sale", not the building's deed; "$1000k" reads "$1M".
