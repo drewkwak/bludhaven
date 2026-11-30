@@ -24,6 +24,9 @@ test("a follow-up keeps the question before it and its place", async ({ page }) 
     .toBe("where did the murders happen in Bedford-Stuyvesant");
   // The last question shows; the ones before it fold to one line, so the answer stays first.
   await expect(before).toContainText("what sort of crimes in Bedford-Stuyvesant");
+  // A reload keeps the thread for the question on screen.
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Asked before" })).toContainText("what sort of crimes in Bedford-Stuyvesant");
   await page.getByText("1 earlier question").click();
   // An earlier question opens again, and the thread after it goes.
   await page

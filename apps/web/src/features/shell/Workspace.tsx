@@ -109,6 +109,18 @@ const NET_TEXT = { title: "One landlord's lots", sub: "Each ring is a tax lot, s
 const LIVE_TEXT = { title: "Live traffic cameras", sub: "Click a ring to watch it" };
 const CAM_TEXT = { title: "License-plate readers", sub: "Tracts are left uncolored: the dots are the question. Ask \"how many license plate readers in Bushwick\" for a count" };
 
+type Asked = { q: string; said?: string; search: ViewSearch };
+const TRAIL_KEY = "bh-thread";
+/** The thread kept for this tab, when the question on screen is the one it was kept for. */
+function readTrail(q: string | undefined): Asked[] {
+  try {
+    const j = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? "null") as { at?: string; trail?: Asked[] } | null;
+    return q && j?.at === q && Array.isArray(j.trail) ? j.trail : [];
+  } catch {
+    return [];
+  }
+}
+
 export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: ViewSearch; nav: Nav }) {
   // A question asked from the guide opens as the answer on its own (simple, ADR 0029). Moving the
   // quiet map behind the guide is not a question, and "Explore the data" says which it wants.
@@ -304,7 +316,18 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // businesses draw as dots and the areas stay plain unless shading is asked for (ADR 0030).
   const pinCat = search.layers[0] === "dcwp" && search.cat && boot.root.datasets.businesses ? search.cat : undefined;
   const [pinShade, setPinShade] = useState(false);
-  const pins = useAsync(pinCat ? async () => {
+  // Murders or shootings asked about ("where did the murders happen in Bed-Stuy") draw as dots the same way.
+  const m0 = search.query?.op === "records" ? search.query.measures[0] : undefined;
+  const violenceT = m0 && "dataset" in m0 && m0.dataset === "violence" && (m0.cat === "murder" || m0.cat === "shooting") ? m0.cat : undefined;
+  const violenceAt = violenceT ? search.query!.entities : undefined;
+  const violenceKey = violenceAt && `${violenceT}:${violenceAt.map((e) => `${e.kind}:${e.id}`).join()}`;
+  const violencePinsV = useAsync(violenceT && violenceAt ? async () => {
+    const [{ violenceIn }, { ntasOf, placeName }, { violencePins }] = await Promise.all([import("../place/Violence"), import("../place/CrimeKinds"), import("../../lib/crime")]);
+    const d = await violenceIn(boot, violenceT, ntasOf(violenceAt, places));
+    const name = placeName(violenceAt, places);
+    return d ? violencePins(d.rows, violenceT, name === "the city" ? "citywide" : `in ${name}`, d.from) : undefined;
+  } : null, [violenceKey, !!places]).data;
+  const pins0 = useAsync(pinCat ? async () => {
     const m = await loadManifest(boot.root, boot.datasets, "businesses");
     const f = m?.files;
     if (!f?.index || !f.kinds) return undefined;
@@ -312,7 +335,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
     const k = kindOf(index.kinds, pinCat);
     return k ? pinView(k[1], await pubJson<KindRow[]>(`${f.kinds}${k[0]}.json`)) : undefined;
   } : null, [pinCat]).data;
-  const pinsOn = !!pinCat && !!pins;
+  const pins = pinCat ? pins0 : violenceAt ? violencePinsV : undefined;
+  const pinsOn = (!!pinCat || !!violenceAt) && !!pins;
   // NYC DOT's live traffic cameras: read from DOT through this site when the layer is on.
   const liveOn = search.layers.includes("trafficcams");
   const live = useAsync(liveOn ? async () => {
@@ -763,8 +787,20 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,
   // and the box under it asks the next one about the same place (lib/followup, features/ask/FollowUp).
   // A question typed in the search box starts a new thread; Back to an earlier question trims it.
-  const [trail, setTrail] = useState<{ q: string; said?: string; search: ViewSearch }[]>([]);
+  // Kept for the tab's session, so a reload on a follow-up keeps the questions before it (QA re-test 58).
+  const [trail, setTrail] = useState<Asked[]>([]);
   const following = useRef<string | null>(null);
+  // Read after the first paint, so the server's page and the first client render agree.
+  useEffect(() => {
+    const kept = readTrail(search.q);
+    if (kept.length) { following.current = search.q ?? null; setTrail(kept); }
+  }, []);
+  useEffect(() => {
+    try {
+      if (trail.length && search.q) sessionStorage.setItem(TRAIL_KEY, JSON.stringify({ at: search.q, trail }));
+      else sessionStorage.removeItem(TRAIL_KEY);
+    } catch { /* storage off: the thread lasts until a reload */ }
+  }, [trail, search.q]);
   useEffect(() => {
     if (!search.q) return;
     const back = trail.findIndex((x) => x.search.q === search.q);

@@ -3,11 +3,26 @@
 // can't show. Pure, and loaded only with an answer about a category.
 import type { KindEntry, KindRow } from "@bludhaven/schema/businesses";
 
+/** What a clicked dot's card says. */
+export interface PinCard {
+  title: string;
+  lines: string[];
+  /** A dot and its words, in the key's colors. */
+  dot?: { on: boolean; label: string };
+  link?: { href: string; label: string };
+}
+
+/** Places an answer is about, as dots: their points, the key's lines, and each dot's card. */
 export interface PinView {
-  /** The category, as DCWP writes it. */
   label: string;
-  rows: KindRow[];
-  active: number;
+  /** Where the dots are, as the key says beside the count ("citywide", "in Bedford-Stuyvesant"). */
+  where: string;
+  /** How many dots there are. */
+  n: number;
+  /** The key: one line per dot color, bright first. */
+  legend: { label: string; n: number; on: boolean }[];
+  /** What the dots are, under the key. */
+  note: string;
   points: {
     type: "FeatureCollection";
     features: {
@@ -17,9 +32,16 @@ export interface PinView {
       geometry: { type: "Point"; coordinates: [number, number] };
     }[];
   };
-  /** What the license list misses, when it is known to miss a lot. */
+  card: (i: number) => PinCard | undefined;
+  /** What the list misses, when it is known to miss a lot. */
   gap?: string;
 }
+
+/** Points as the map's pins, each with its index as its id. */
+export const pinPoints = (rows: readonly { lon: number; lat: number; on: boolean }[]): PinView["points"] => ({
+  type: "FeatureCollection",
+  features: rows.map((r, i) => ({ type: "Feature", id: i, properties: { on: r.on ? 1 : 0 }, geometry: { type: "Point", coordinates: [r.lon, r.lat] } })),
+});
 
 /**
  * Categories whose license list undercounts the shops people mean. Most smoke and vape shops in
@@ -34,18 +56,17 @@ const GAPS: [RegExp, string][] = [
 ];
 
 export function pinView(label: string, rows: KindRow[]): PinView {
+  const active = rows.filter((r) => r[5]).length;
   return {
     label,
-    rows,
-    active: rows.filter((r) => r[5]).length,
-    points: {
-      type: "FeatureCollection",
-      features: rows.map((r, i) => ({
-        type: "Feature",
-        id: i,
-        properties: { on: r[5] },
-        geometry: { type: "Point", coordinates: [r[3], r[4]] },
-      })),
+    where: "citywide",
+    n: rows.length,
+    legend: [{ label: "License active", n: active, on: true }, { label: "License lapsed", n: rows.length - active, on: false }],
+    note: "Every business DCWP has licensed in this category, from the city's license records. Click a dot for its card.",
+    points: pinPoints(rows.map((r) => ({ lon: r[3], lat: r[4], on: !!r[5] }))),
+    card: (i) => {
+      const r = rows[i];
+      return r ? { title: r[1], lines: r[2] ? [r[2]] : [], dot: { on: !!r[5], label: `${label} license ${r[5] ? "active" : "lapsed"}` }, link: { href: `/biz/${encodeURIComponent(r[0])}`, label: "Licenses, inspections and complaints" } } : undefined;
     },
     gap: GAPS.find(([re]) => re.test(label.toLowerCase()))?.[1],
   };

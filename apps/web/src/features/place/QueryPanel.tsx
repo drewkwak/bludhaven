@@ -50,6 +50,8 @@ const NeedPanel = lazy(() => import("./NeedPanel").then((m) => ({ default: m.Nee
 const CameraCount = lazy(() => import("./CameraCount").then((m) => ({ default: m.CameraCount })));
 const MeasurePanel = lazy(() => import("./Measures").then((m) => ({ default: m.MeasurePanel })));
 const PrecinctRank = lazy(() => import("./Precincts").then((m) => ({ default: m.PrecinctRank })));
+const CrimeKinds = lazy(() => import("./CrimeKinds").then((m) => ({ default: m.CrimeKinds })));
+const Violence = lazy(() => import("./Violence").then((m) => ({ default: m.Violence })));
 
 /** `ask` runs a follow-up question the way the command line does. */
 export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query: Query; q?: string; boot: Boot; places: Places | undefined; nav: Nav; ask: (q: string) => void; focus?: string }) {
@@ -99,6 +101,8 @@ export function QueryPanel({ query, q, boot, places, nav, ask, focus }: { query:
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "rats" && one?.kind === "lot") el = <BlockRats key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "transit" && ds.cat === "near" && one?.kind === "lot") el = <NearestSubway key={one.id} bbl={one.id} boot={boot} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "buildings" && ds.cat === "work" && one?.kind === "lot") el = <BlockWork key={one.id} bbl={one.id} boot={boot} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "crimetypes") el = <CrimeKinds key={query.entities.map((e) => `${e.kind}:${e.id}`).join()} at={query.entities} boot={boot} places={places} nav={nav} ask={ask} />;
+  else if (query.op === "records" && ds?.dataset === "violence" && (ds.cat === "murder" || ds.cat === "shooting")) el = <Violence key={`${ds.cat}:${query.entities.map((e) => `${e.kind}:${e.id}`).join()}`} t={ds.cat} at={query.entities} boot={boot} places={places} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "alpr") el = <CameraCount key={`${one?.kind}:${one?.id}:${q}`} at={one} q={q} boot={boot} places={places} nav={nav} ask={ask} />;
   else if (query.op === "records" && ds?.dataset === "restaurants" && (ds.cat === "closed" || ds.cat === "failing" || ds.cat === "best" || ds.cat === "pests")) {
     const e = query.entities[0];

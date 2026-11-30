@@ -31,6 +31,9 @@ export function Thread({ trail, onOpen }: { trail: readonly Asked[]; onOpen: (i:
   );
   return (
     <div {...stylex.props(s.trail)}>
+      <p aria-hidden="true" {...stylex.props(s.cap)}>
+        Asked before
+      </p>
       {last > 0 ? (
         <details>
           <summary {...stylex.props(s.more)}>{last === 1 ? "1 earlier question" : `${last} earlier questions`}</summary>
@@ -82,6 +85,8 @@ export function FollowUpBox({ about, onAsk, busy }: { about?: string; onAsk: (te
 
 const s = stylex.create({
   trail: { paddingInline: "20px", paddingTop: "8px", paddingBottom: "4px", borderBottom: `1px solid ${color.rule}` },
+  // Said on screen too, so the gray line reads as the question before, not a stray caption (QA re-test 58).
+  cap: { margin: 0, fontSize: t.sm, color: color.fg3, letterSpacing: "0.04em", textTransform: "uppercase" },
   list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "2px" },
   more: { fontSize: t.sm, color: color.fg3, cursor: "pointer", minHeight: size.hit },
   was: { margin: 0 },
