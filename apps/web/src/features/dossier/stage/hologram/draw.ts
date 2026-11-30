@@ -44,6 +44,8 @@ export interface Camera {
   pitch: number;
   w: number;
   h: number;
+  /** Zoom on the fitted view: 1 fits the lot's buildings to the stage (+/−, the wheel, a pinch). */
+  zoom?: number;
 }
 /** Screen points the callouts hang from: the roof's middle, each lit floor, the base's front corner, and the nearest planned building's roof. */
 export interface Anchors {
@@ -89,7 +91,8 @@ export function fit(scene: Scene, cam: Camera) {
     (0.92 * cam.w) / (2 * R),
     (0.86 * cam.h) / Math.max(1, (scene.frameTop ?? scene.top) * cp + 2 * R * Math.sin(cam.pitch)),
   );
-  return { scale, oy: ((scene.frameTop ?? scene.top) * cp * scale) / 2 };
+  const k = scale * (cam.zoom ?? 1);
+  return { scale: k, oy: ((scene.frameTop ?? scene.top) * cp * k) / 2 };
 }
 
 /**

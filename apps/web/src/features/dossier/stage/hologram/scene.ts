@@ -49,7 +49,7 @@ export interface PlanIn {
 /** A planned building is framed when it stands within this many metres of the building. */
 export const PLAN_FRAME_M = 220;
 /** The least ground the camera frames around a small lot, metres: enough for the buildings next door. */
-const FRAME_MIN_M = 40;
+const FRAME_MIN_M = 28;
 
 /** The 3 × 3 cells around a point: always at least one cell's width of ground in every direction. */
 export function cellsAround(lon: number, lat: number): [number, number][] {

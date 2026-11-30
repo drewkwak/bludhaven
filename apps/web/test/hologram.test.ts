@@ -216,3 +216,27 @@ test("the camera fits a wide complex to the stage, not a fixed area three times 
   expect(540 * scale).toBeGreaterThan(0.6 * 480);
   expect(540 * scale).toBeLessThan(480);
 });
+
+test("zoom scales the model about the stage, within limits, and Reset view brings it back", async () => {
+  const { start } = await import("../src/features/dossier/stage/hologram/loop");
+  const cell = cellWith([{ bbl: "1009720001", h: 13.1, ring: box(-3, -6, 6, 12) }]);
+  const s = buildScene([cell], { bbl: "1009720001", lon: LON, lat: LAT, floors: 3, open: [] })!;
+  const ctx = new Proxy({}, { get: (_, k) => (k === "globalAlpha" || String(k).endsWith("Style") || k === "lineWidth" || k === "lineJoin" ? undefined : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  let queue: ((t: number) => void)[] = [];
+  let a: { roof: [number, number]; base: [number, number] } | null = null;
+  const send = start({ canvas, scene: s, pal: {} as Palette, w: 390, h: 300, dpr: 1, still: true, riseMs: 1, turnMs: 1, raf: (f) => queue.push(f), onAnchors: (x) => (a = x as never) })!;
+  const run = () => queue.splice(0).forEach((f) => f(1));
+  const tall = () => Math.abs(a!.base[1] - a!.roof[1]);
+  run();
+  const h1 = tall();
+  send({ t: "zoom", by: 2 });
+  run();
+  expect(tall() / h1).toBeCloseTo(2, 1);
+  send({ t: "zoom", by: 100 });
+  run();
+  expect(tall() / h1).toBeCloseTo(8, 1);
+  send({ t: "reset" });
+  run();
+  expect(tall() / h1).toBeCloseTo(1, 5);
+});

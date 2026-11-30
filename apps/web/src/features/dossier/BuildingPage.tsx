@@ -16,6 +16,7 @@ import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, PhoneStage, Workspace } from "./stage/Workspace";
 import { ReportCard, type CardRow } from "./stage/ReportCard";
 import { PanMap } from "./stage/PanMap";
+import { ZOOM_STEP } from "./stage/panView";
 import { Worth } from "./stage/Worth";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
@@ -595,6 +596,17 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
   const [tapWord, setTapWord] = useState("Click");
   const [turned, setTurned] = useState(false);
   const [reset, setReset] = useState(0);
+  // Zoom for every view (+ and −, as well as the wheel and a pinch), and a full-window view to see it large.
+  const [zoom, setZoom] = useState({ n: 0, by: 1 });
+  const zoomIn = () => setZoom((z) => ({ n: z.n + 1, by: ZOOM_STEP }));
+  const zoomOut = () => setZoom((z) => ({ n: z.n + 1, by: 1 / ZOOM_STEP }));
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [full]);
   useEffect(() => { if (matchMedia("(pointer: coarse)").matches) setTapWord("Tap"); }, []);
   const intent = can3d && !want ? () => setWant(true) : undefined;
   // The landlord card: open by default on a wide screen, folded on a phone; a tap on it or × decides.
@@ -609,9 +621,9 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
     return () => { clearTimeout(t); document.removeEventListener("pointerdown", away); removeEventListener("scroll", fold); };
   }, [card]);
   return (
-    <div id="stage" {...stylex.props(s.intent)} onPointerEnter={intent} onFocus={intent}>
+    <div id="stage" {...stylex.props(s.intent, full && s.full)} onPointerEnter={intent} onFocus={intent}>
       {map ? (
-        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} />
+        <PanMap img={img} src={map} wide={`${map}&s=2`} onError={() => setFailed(true)} alt={`Street map: ${title} and the other lots on its block`} active={!on3d} zoom={zoom} />
       ) : <div {...stylex.props(s.noMap)}>{v.map ? "The street map could not be drawn." : "The street map appears once the basemap is published."}</div>}
       {/* In the sun view the card would hide what the sun falls on (and a planned building to the west). */}
       {(net || own) && mode !== "sun" ? (
@@ -669,18 +681,25 @@ function StreetStage({ v, title, sun, mark }: { v: BuildingView; title: string; 
             onState={(ok) => { setOk3d(ok); if (!ok && !v.sun) sun.setBrief(null); }} onBrief={sun.setBrief}
             {...(!v.sun || v.planned?.length ? { brief: sun.briefDay, briefSummer: sun.summerDay } : {})}
             sun={mode === "sun" ? { day: sun.day, minute: sun.minute, plans: sun.plans && !!v.planned?.length } : null} onSunDay={sun.onDay}
-            onTurned={setTurned} reset={reset} mark={mark} markName={markName}
+            onTurned={setTurned} reset={reset} zoom={zoom} mark={mark} markName={markName}
             {...(v.planned?.length ? { planned: v.planned } : {})} />
         </Suspense>
       ) : null}
       {ok3d ? (
         <div {...stylex.props(s.viewsRow)}>
         {on3d && turned ? <button type="button" onClick={() => setReset((n) => n + 1)} {...stylex.props(s.reset)}>Reset view</button> : null}
+        <button type="button" aria-pressed={full} onClick={() => setFull((f) => !f)} {...stylex.props(s.reset)}>{full ? "Close" : "Expand"}</button>
         <div role="group" aria-label="Stage view" {...stylex.props(s.views)}>
           <button type="button" aria-pressed={mode === "plan"} onClick={() => setMode("plan")} {...stylex.props(s.view, mode === "plan" && s.viewOn)}>Plan</button>
           <button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")} {...stylex.props(s.view, mode === "3d" && s.viewOn)}>3D</button>
           <button type="button" aria-pressed={mode === "sun"} onClick={() => setMode("sun")} {...stylex.props(s.view, mode === "sun" && s.viewOn, s.viewSun)}>Sunlight</button>
         </div>
+        </div>
+      ) : null}
+      {map || ok3d ? (
+        <div role="group" aria-label="Zoom" {...stylex.props(s.zoom)}>
+          <button type="button" aria-label="Zoom in" onClick={zoomIn} {...stylex.props(s.zoomBtn)}>+</button>
+          <button type="button" aria-label="Zoom out" onClick={zoomOut} {...stylex.props(s.zoomBtn)}>−</button>
         </div>
       ) : null}
       {on3d && mode === "sun" ? (
@@ -875,6 +894,14 @@ const s = stylex.create({
   attr: { color: color.fg3 },
   // Its own stacking layer: the card and its tab stay under the sticky page header while scrolling.
   intent: { position: "absolute", inset: 0, scrollMarginTop: layout.cmd, isolation: "isolate" },
+  // Expanded: the stage takes the whole window over the page, until Close or Escape.
+  full: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: color.void },
+  // + and − on the stage's left edge, where neither the callouts (right) nor the owner tab (top) sit.
+  zoom: { position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", zIndex: 1, display: "flex", flexDirection: "column",
+    borderWidth: "1px", borderStyle: "solid", borderColor: color.rule2, backgroundColor: color.instrument },
+  zoomBtn: { appearance: "none", borderWidth: 0, backgroundColor: { default: "transparent", ":hover": color.raise }, color: color.fg, font: "inherit", fontSize: t.xl, lineHeight: 1,
+    width: "36px", height: "36px", cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.ice}` },
+    borderBottom: { default: `1px solid ${color.rule2}`, ":last-child": "none" } },
   // The view switch, with Reset view beside it (under it on a phone, where the 3D notes take the left).
   viewsRow: { position: "absolute", right: "14px", top: "12px", zIndex: 1, display: "flex", gap: "8px", alignItems: { default: "center", [media.phone]: "flex-end" },
     flexDirection: { default: "row", [media.phone]: "column-reverse" } },

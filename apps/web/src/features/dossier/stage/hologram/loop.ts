@@ -14,6 +14,8 @@ export type In =
   | { t: "turn"; by: number }
   /** Back to the first view, for the Reset view button. */
   | { t: "reset" }
+  /** Zoom in (by > 1) or out on the middle of the stage. */
+  | { t: "zoom"; by: number }
   | { t: "hold"; on: boolean }
   | { t: "pause"; on: boolean }
   /** The sun view's layer; the slow turn stops while it is shown. Sent from inside the worker, never posted. */
@@ -28,6 +30,9 @@ const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const YAW0 = -0.5;
 /** How far the slow turn goes before it stops: enough to show the building is 3D. */
 const TURN_SPAN = Math.PI / 4;
+/** How far the view zooms out from the fitted view, and in. */
+const ZOOM_MIN = 0.5,
+  ZOOM_MAX = 8;
 
 export function start(o: {
   canvas: HTMLCanvasElement | OffscreenCanvas;
@@ -60,6 +65,7 @@ export function start(o: {
     dirty = true,
     rise = o.still ? 1 : 0.002,
     turned = 0,
+    zoom = 1,
     tick = 0,
     hl: Hit | null = null,
     mark: string | null = null,
@@ -93,7 +99,7 @@ export function start(o: {
     const skip = !rising && !dirty && tick++ % 2 === 1;
     if ((moving || dirty) && !skip) {
       dirty = false;
-      const a = draw(ctx, o.scene, { yaw, pitch, w: w - right, h: h - top }, o.pal, rise, layer, hl, mark);
+      const a = draw(ctx, o.scene, { yaw, pitch, w: w - right, h: h - top, zoom }, o.pal, rise, layer, hl, mark);
       const dn = (p: [number, number]): [number, number] => [p[0], p[1] + top];
       o.onAnchors(top ? { roof: dn(a.roof), floors: a.floors.map(dn), base: dn(a.base), plan: a.plan && dn(a.plan), mark: a.mark && dn(a.mark) } : a);
     }
@@ -117,13 +123,17 @@ export function start(o: {
     } else if (m.t === "turn") {
       yaw += m.by;
       dirty = true;
+    } else if (m.t === "zoom") {
+      zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom * m.by));
+      dirty = true;
     } else if (m.t === "reset") {
       yaw = YAW0;
+      zoom = 1;
       turned = TURN_SPAN;
       dirty = true;
     } else if (m.t === "pick") {
       // Nothing is clickable while the building is still rising: the drawing isn't where it will be (QA-147).
-      const hit = m.x < 0 || rise < 1 ? null : pick(o.scene, { yaw, pitch, w: w - right, h: h - top }, rise, layer, m.x, m.y - top);
+      const hit = m.x < 0 || rise < 1 ? null : pick(o.scene, { yaw, pitch, w: w - right, h: h - top, zoom }, rise, layer, m.x, m.y - top);
       if (m.hover && JSON.stringify(hit) !== JSON.stringify(hl)) {
         hl = hit;
         dirty = true;
