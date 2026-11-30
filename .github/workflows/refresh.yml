@@ -269,6 +269,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then bun pipeline sets:restrooms; else echo "restrooms: Mondays only"; fi
+      - name: Free help
+        # sets/help.ts: HRA benefits offices, DHS drop-in centers, public libraries and live LinkNYC
+        # kiosks as one set for the map's Help layer. Small pulls, so daily.
+        if: ${{ !cancelled() }}
+        run: bun pipeline sets:help
       - name: Murders and shootings as points
         # sets/violence.ts: NYPD's own generalized points, month only, no victim or suspect fields.
         if: ${{ !cancelled() }}
