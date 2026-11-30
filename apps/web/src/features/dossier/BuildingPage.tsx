@@ -34,7 +34,7 @@ import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
 import { StudyLinks } from "../studies/StudyLinks";
-import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { pickHeadlines, sunHeadline, withSun } from "./headlineSun";
 import { useMoney } from "../money/useMoney";
 import { trackArea } from "../analytics/lazy";
 
@@ -156,7 +156,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
     const b = sun.brief;
     const lit = b && b.hours.length ? sunHeadline(v.bbl, { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, up: b.up, buildings: b.buildings }) : null;
     const sunBasic = b && b.hours.length ? { top: b.hours[b.hours.length - 1]!, ground: b.hours[0]!, floors: b.hours.length, buildings: b.buildings } : null;
-    return { items: pickHeadlines([...(v.home?.pool ?? []), ...(lit ? [lit] : [])]), basics: { ...v.home?.basics, sun: sunBasic } };
+    return { items: withSun(pickHeadlines(v.home?.pool ?? []), lit), basics: { ...v.home?.basics, sun: sunBasic } };
   })();
   const card = reportCard({ v, open, openLoaded: !!openMeta, bed, rat, sold, stab, salesLoaded: has("sales.usd") });
   const trail = [

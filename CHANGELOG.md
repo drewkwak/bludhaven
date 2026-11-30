@@ -5,6 +5,10 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 03:05 — The home report no longer reshuffles when the sun is worked out
+
+The sun takes a few seconds to work out on big lots, so its line now joins the bottom of "What you might not know" instead of pushing the other lines around while you read.
+
 ## 2026-11-30 02:26 — A compare in a sentence opens side by side, even at Ask's daily limit
 
 - "My friend lives in Stuy Town, is it a good deal compared to the East Village?" opens the two
