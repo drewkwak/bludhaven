@@ -35,7 +35,7 @@ export const MYTH_STUDIES: MythStudy[] = [
   {
     kind: "myth",
     slug: "is-greenpoint-toxic",
-    approved: false,
+    approved: true,
     kicker: "Study · Greenpoint, Brooklyn · Records to 2025",
     figure: "31%",
     figureNote: "of Greenpoint homes stand on lots the city flagged for past pollution, the most in New York",

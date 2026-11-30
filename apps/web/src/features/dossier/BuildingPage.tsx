@@ -31,6 +31,7 @@ import { floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, tell
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
 import { busiestHref } from "./links";
 import { HomeReport } from "./HomeReport";
+import { StudyLinks } from "../studies/StudyLinks";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
 
 const START = monthIndex(2010, 1);
@@ -209,6 +210,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <Sunlight v={v} sun={sun} />
           <ReportCard title="Report card" aside="public records, this lot" rows={card} id="card" />
           {v.openViol?.worst.length ? <StillOpen o={v.openViol} total={open.all} /> : null}
+          <StudyLinks nta={place.nta} />
           <Worth w={v.worthLot} id="worth-lot" name="This building" lead="Against buildings like it, beyond what this page answers:" />
           <Worth w={v.worth} name={place.tractName?.replace("Census tract", "Tract") ?? "This tract"} lead="About the tract around it, beyond what this page answers:" />
           <div {...stylex.props(s.actions)}>

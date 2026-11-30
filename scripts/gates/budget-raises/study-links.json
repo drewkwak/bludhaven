@@ -1,0 +1,4 @@
+{
+  "reason": "#295: the Study link on place pages (features/studies/StudyLinks + cards, about 0.3 KB gzip) so Greenpoint's neighborhood, ZIP and tract pages point to the listed 'Is Greenpoint toxic?' study. The study itself and the words the command line matches stay out of the place bundle (server data and studies/asked.ts).",
+  "routes": { "/t/$geoid": { "js": 1, "total": 1 } }
+}
