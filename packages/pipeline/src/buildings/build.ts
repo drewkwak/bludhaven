@@ -11,7 +11,7 @@ import { Duck, q } from "../duck";
 import { log } from "../log";
 import { openStore, publishDataset, PUB } from "../publish/publish";
 import { refPath } from "../sources/points/refs";
-import { LOT_SCAN_LANES } from "../lots/peers";
+import { BANDS, LOT_SCAN_LANES } from "../lots/peers";
 import { lotRaw } from "./pull";
 import { publishRentstab, stabLost, undouble, type StabLot } from "./rentstab";
 import { DOB_CONSTRUCTION, LOT_PULLS, LOT_REUSE, PLUTO_FACTS, RENTSTAB } from "./sources";
@@ -56,6 +56,28 @@ export function cityTop(lots: CityLot[], k = CITY_TOP) {
   const perHome = lots.filter((r) => (r.u ?? 0) >= CITY_MIN_UNITS)
     .toSorted((x, y) => y.open / y.u! - x.open / x.u! || y.open - x.open || x.bbl.localeCompare(y.bbl)).slice(0, k).map(row);
   return { v: 1, cols: ["bbl", "address", "units", "open", "openC", "hpd36"], minUnits: CITY_MIN_UNITS, most, perHome };
+}
+
+/** The tenant-facing lanes the building verdict reads (apps/web lib/buildingVerdict VERDICT_LANES). */
+export const PEER_LANES = ["hpdviol", "hpdcomp", "litig", "bedbug.units", "evict"] as const;
+export interface PeerGroupRow { boro: string; band: number; lots: number; homes: number }
+export interface PeerCountRow { boro: string; band: number; lane: string; y: number; n: number }
+/**
+ * The peers file (files.peers): for each borough and size band (lots/peers BANDS, by homes), how many
+ * lots and homes it has and each verdict lane's count by year. A building whose block has too few
+ * homes to compare with (one big complex on its own block) is read against buildings its size in its
+ * borough instead (QA-126). Keys are "<boro digit>:<band floor>".
+ */
+export function peerFile(groups: PeerGroupRow[], counts: PeerCountRow[], years: number[]) {
+  const rows: Record<string, { lots: number; homes: number; n: Record<string, number[]> }> = {};
+  for (const g of groups) rows[`${g.boro}:${g.band}`] = { lots: g.lots, homes: g.homes, n: {} };
+  for (const c of counts) {
+    const r = rows[`${c.boro}:${c.band}`];
+    const i = years.indexOf(c.y);
+    if (!r || i < 0) continue;
+    (r.n[c.lane] ??= years.map(() => 0))[i]! += c.n;
+  }
+  return { v: 1, years, bands: [...BANDS], rows };
 }
 
 /** json_object writes every key, null or not; dropping the nulls keeps block files about a third smaller. Keys are short lower-case names. */
@@ -329,6 +351,22 @@ export async function buildBuildings() {
     await store.put(PUB + done, JSON.stringify({ set, at: new Date().toISOString() }));
   }
 
+  // Buildings like each one, citywide (QA-126): written beside the set whether or not the block files
+  // were, since it is small and a new calendar year changes it.
+  const thisYear = new Date().getFullYear();
+  const peers = `${base}peers/${thisYear}.json`;
+  if (!(await store.exists(PUB + peers))) {
+    const years = [thisYear - 2, thisYear - 1, thisYear];
+    const band = `CASE ${[...BANDS].reverse().map((b) => `WHEN l.u >= ${b} THEN ${b}`).join(" ")} END`;
+    const groups = await d.all<PeerGroupRow>(`SELECT substr(l.bbl, 1, 1) boro, ${band}::INT band, count(*)::INT lots, sum(l.u)::INT homes
+      FROM lots l WHERE coalesce(l.u, 0) >= ${BANDS[0]} GROUP BY ALL`);
+    const counts = await d.all<PeerCountRow>(`SELECT substr(l.bbl, 1, 1) boro, ${band}::INT band, e.lane, (2000 + e.m // 12)::INT y, sum(e.n)::INT n
+      FROM ev e JOIN lots l USING (bbl) WHERE coalesce(l.u, 0) >= ${BANDS[0]} AND e.lane IN (${PEER_LANES.map(q).join(",")})
+        AND e.m >= ${monthIndex(years[0]!, 1)} GROUP BY ALL`);
+    await store.put(PUB + peers, JSON.stringify(peerFile(groups, counts, years)), "application/json");
+    log(`buildings: peers file from ${groups.reduce((a, g) => a + g.lots, 0).toLocaleString()} lots in ${groups.length} borough size bands`);
+  }
+
   // Sitemap shards for the building pages: every lot with an address, 45,000 to a file (a sitemap
   // holds at most 50,000 URLs). The web Worker turns each list into /sitemaps/buildings-N.xml.
   const sitemap = `${base}sitemap/`;
@@ -372,7 +410,7 @@ export async function buildBuildings() {
     breaks: {},
     cubes: {},
     headline: { set, plutoAsOf: facts.asOf, owners: facts.owners, ...counts, lanes, measures, rentstab },
-    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
+    files: { lots: `${base}lots/`, owners: `${base}owners/`, places: `${base}places/`, sitemap, peers, ...(measures.some((x) => x.key === "hpdviol.open") || rentstab ? { top: `${base}places/city.json` } : {}) },
     changes: {
       kind: "publish",
       summary: prev ? `Building files rebuilt (${(counts?.lots ?? 0).toLocaleString("en-US")} lots)` : `Building pages: ${(counts?.lots ?? 0).toLocaleString("en-US")} tax lots with monthly records`,
