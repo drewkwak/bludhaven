@@ -2,7 +2,7 @@
 // After every step the URL, the command line, the chips and the side panel must describe the same
 // question, and nothing from an earlier question may linger (lib/viewState: one source of truth).
 import { expect, test, type Page } from "@playwright/test";
-import { commandLine, mapReady, open } from "./helpers";
+import { commandLine, mapReady, offline, open } from "./helpers";
 
 const dossier = (page: Page) => page.getByRole("complementary", { name: "Dossier" });
 const chips = (page: Page) => page.getByRole("group", { name: "The question, as chips" });
@@ -305,6 +305,7 @@ for (const text of ["11211 rent", "rent in 11211"]) {
 test("on a building's page, 'is this a good building to rent in?' answers about that building (QA-94)", async ({
   page,
 }) => {
+  await offline(page);
   await page.goto("/b/1009720001");
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");
@@ -317,6 +318,7 @@ test("a building verdict shows one count per row, its comparison in words, and f
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await offline(page);
   await page.goto("/b/1009720001");
   const bar = page.getByRole("searchbox", { name: /^Ask about .* or search the city$/ });
   await bar.fill("is this a good building to rent in?");

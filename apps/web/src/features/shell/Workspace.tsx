@@ -426,7 +426,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
       : evFrame && evName && encoding.dots
       ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: one dot where each one is${focus ? "" : `, ${encoding.dots.total.toLocaleString("en-US")} in all`}. A bigger dot is several at one address.${focus ? ` Gray: outside ${focus.name}.` : ""}`
       : evFrame && evName
-      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "how many"} in each ${encoding.hex ? `${encoding.hex.width} m square` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP code" : "census tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal squares: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
+      ? `${evName}${evFrame.catLabel ? ` (${lowerName(evFrame.catLabel)})` : ""}, ${evFrame.period}: ${evFrame.change ? `change since ${evFrame.change.fromPeriod}` : "how many"} in each ${encoding.hex ? `hexagon about ${encoding.hex.width} m across` : evFrame.level === "nta" ? "neighborhood" : evFrame.level === "zip" ? "ZIP code" : "census tract"}.${ranked ? ` Outlined: the ${ranked.length} ${evFrame.level === "nta" ? "neighborhoods" : evFrame.level === "zip" ? "ZIP codes" : "tracts"} with the ${search.rank === "top" ? "most" : "fewest"}.` : ""}${focus ? ` Gray: outside ${focus.name}.` : ""}${evFrame.change ? " Violet fell, amber rose; dotted is within chance." : encoding.hex ? " Equal hexagons: brighter is more." : ` ${emptyWords ?? "Darker blue is fewer, lighter is more."}`}`
       : search.steps.some((x) => x.kind === "set")
         ? `Blue shapes: NYCHA's ${Object.keys(setFile?.items ?? {}).length || ""} public housing developments. Ask "rent around it" to color the tracts near them.`
         : ranked && focus
@@ -452,7 +452,7 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // legend does not jump when they appear (CLS).
   const pending = !fr;
   if (!neutralView && !camOnly && !liveOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.top))) keys.push({ kind: "lines", label: "Lined: top-coded, the true median is above the survey's cap", pending });
-  if (!neutralView && !camOnly && !liveOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate published", pending });
+  if (!neutralView && !camOnly && !liveOnly && !evFrame && !paint && (pending || fr.areas.some((a) => a.k === -1))) keys.push({ kind: "hatch", label: "Hatched: no estimate (too few renters, or a park or airport)", pending });
 
   const found = search.q ? (boot.found ?? []).find((f) => f.text === search.q) : undefined;
   const askedRef = useRef<{ q: string; how: { route: string; models: string[]; cost: number } } | null>(null);
@@ -969,9 +969,10 @@ const s = stylex.create({
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
-      // On a phone the map keeps about a third of the screen; the legend under it scrolls in
+      // On a phone the map keeps about a quarter of the screen, so the key and the play controls fit
+      // above the peeking sheet (QA-216); the legend under it scrolls in
       // what is left, instead of squeezing the map to nothing.
-      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -999,7 +1000,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
+      [media.phone]: "auto minmax(24dvh,1fr) minmax(0,auto)",
     },
   },
   lanesOne: { gridTemplateRows: { default: "auto", [media.phone]: "max-content" } },

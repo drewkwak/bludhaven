@@ -121,7 +121,8 @@ export function lifeOf(
   const u = deeds?.units;
   if (u?.sold && u.last) {
     const med = u.median_2y != null ? `, a typical one for ${bigUsd(u.median_2y)} in the last two years` : "";
-    out.push({ ...ym(u.last), text: `${count(u.sold)} apartments here have sold since 2003${med}.` });
+    // Dated by the latest sale, so it says so: "Oct 2026 · 3,635 apartments sold" read as all in October.
+    out.push({ ...ym(u.last), text: `The latest of ${count(u.sold)} apartment sales here since 2003${med}.` });
   }
 
   // Rent-stabilized homes on the tax bill: the first bill on file, and a big fall from the peak.
@@ -147,7 +148,7 @@ export function lifeOf(
   for (const [, , label, first, last, units] of status?.taxbreak?.programs ?? []) {
     const name = label || "A tax break";
     if (first)
-      out.push({ y: first, text: `${name} tax break began${units ? `, tied to ${count(units)} homes` : ""}.` });
+      out.push({ y: first, text: `${name} tax break began${units ? `, tied to ${count(units)} ${units === 1 ? "home" : "homes"}` : ""}.` });
     if (last)
       out.push({
         y: last,
@@ -164,6 +165,8 @@ export function lifeOf(
       text: "Put in the city's program for the worst-kept buildings.",
       tone: "worse",
     });
+  // Let out again: without this line the timeline reads as if it were still in (Park Hill, 2024).
+  if (status?.aep?.start && status.aep.end) out.push({ ...ym(status.aep.end), text: "Let out of the worst-buildings program after repairs." });
   if (status?.heat?.start)
     out.push({ ...ym(status.heat.start), text: "The owner had to put heat sensors in apartments.", tone: "worse" });
   if (status?.ucp?.issued)

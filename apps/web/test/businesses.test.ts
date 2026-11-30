@@ -21,6 +21,13 @@ describe("business search", () => {
     expect(rankBusinesses("pizza in brooklyn", rows).every((h) => !h.whole)).toBe(true);
     expect(rankBusinesses("best grand street pizza", rows)).toEqual([]);
   });
+  test("a measure's words leave the rest of a name over, so the map keeps them (QA-212)", () => {
+    const more: NameEntry[] = [["9", "311 PARKING CORP", "1 Z ST, Queens", ""], ...rows];
+    const h = rankBusinesses("311 complaints", more)[0]!;
+    expect(h.id).toBe("9");
+    expect(h.rest).toBeGreaterThan(0);
+    expect(rankBusinesses("greenberg's bagel health grade", rows)[0]!.rest).toBe(0);
+  });
   test("one letter off still finds a long word", () => {
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.id).toBe("1");
     expect(rankBusinesses("grenbergs bagels", rows)[0]?.whole).toBe(false);

@@ -14,7 +14,7 @@ import { loadCube, loadIds, loadProfile, useAsync, useDetails, type Places, type
 import { metricOf, rankNtas, trend, tractsIn } from "../../lib/stats";
 import { Histogram, RankStrip, Segmented, TrendChart } from "@bludhaven/charts";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
-import { inRank, LEVEL_CUBES, rankablePlace, type Frame, type Resolved } from "../../lib/view";
+import { inRank, LEVEL_CUBES, placeUse, rankablePlace, type Frame, type Resolved } from "../../lib/view";
 import type { Nav } from "../shell/Workspace";
 import { useEventLanes } from "../timeline/events";
 import { ratioText } from "../dossier/format";
@@ -97,6 +97,8 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
     if (measure) return <Suspense fallback={null}><SetMeasure set={setFile} step={measure} steps={search.steps} rent={boot.datasets.rent!} {...{ r, fr, places, search, nav, onSelect, linked }} /></Suspense>;
     return <Suspense fallback={null}><SetOnly set={setFile} rent={boot.datasets.rent!} {...{ r, fr, nav, onSelect }} /></Suspense>;
   }
+  // Drawn as dots, the same test the workspace uses (pinCat): a DCWP category with the businesses set.
+  const pinned = search.layers[0] === "dcwp" && !!search.cat && !!boot.root.datasets.businesses;
   const top = ranked && !sel ? <Ranked r={r} ranked={ranked} places={places} rank={search.rank} onSelect={onSelect} linked={linked} where={focus?.name} ev={eventFrame} skip={podium} /> : null;
   // A dataset on the map leads the selected place's panel, at the place's own level.
   const lead = sel && eventFrame && (sel.kind === "tract" || sel.kind === "nta" || sel.kind === "zip") ? eventFrame : undefined;
@@ -105,9 +107,9 @@ function DossierBody({ boot, r, fr, places, sel, selIndex, search, nav, onSelect
   // "Who lives in Astoria": People here leads, and rent folds away under it (QA-175).
   const asksPeople = focus?.kind === "nta" && !!search.q && PEOPLE_RE.test(search.q) && !search.query;
   if (focus && inside && fr && places && r.info.level === "tract")
-    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
+    return <>{top}{eventFrame ? <EventLead ev={eventFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} /> : null}{withFrame && !eventFrame ? <EventLead ev={withFrame} inside={inside} places={places} focusName={focus.name} onSelect={onSelect} linked={linked} /> : null}{asksPeople ? <People boot={boot} level="nta" id={focus.ids.join("+")} /> : null}<RentBelow on={!search.layers.includes("rent") || asksPeople} where={focus.name}><Suspense fallback={null}><FocusDossier boot={boot} rent={boot.datasets.rent!} {...{ r, fr, places, focus, inside, search, nav, onSelect, onFocus: (f: string) => onFocus(f), linked }} /></Suspense></RentBelow></>;
   if (search.focus && (!fr || !places)) return <Skeleton kind="Neighborhood" id={search.focus.split(":")[1] ?? ""} />;
-  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} /> : null}{withFrame && !eventFrame && places ? <EventLead ev={withFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
+  return <>{top}{eventFrame && places ? <EventLead ev={eventFrame} places={places} onSelect={onSelect} linked={linked} ranked={!!top} noCount={finding} pinned={pinned} /> : null}{withFrame && !eventFrame && places ? <EventLead ev={withFrame} places={places} onSelect={onSelect} linked={linked} /> : null}<RentBelow on={!search.layers.includes("rent")} where="New York City"><CityDossier {...{ boot, r, fr, places, search, onSelect, onFocus, linked }} /></RentBelow></>;
 }
 
 /**
@@ -125,12 +127,15 @@ function RentBelow({ on, where, children }: { on: boolean; where: string; childr
 }
 
 /** A dataset question answered first: its count here, the year before, and the areas with the most. */
-function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, noCount }: {
+function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, noCount, pinned }: {
   ev: EventFrame; inside?: Set<string>; places: Places; focusName?: string; onSelect: (id: string) => void; linked: Linked;
   /** The ranked list is already shown above: don't repeat it. */
   ranked?: boolean;
   /** Leave out the year's count and its line: a finding above already leads with its own. */
   noCount?: boolean;
+  /** The map draws the category's businesses as dots (ADR 0030): their key counts them, so the
+   *  license records by tract, all categories, would read as a second, smaller count (QA-215). */
+  pinned?: boolean;
 }) {
   const name = LAYER_INFO[ev.dataset]?.name ?? ev.dataset;
   const details = useDetails();
@@ -143,6 +148,12 @@ function EventLead({ ev, inside, places, focusName, onSelect, linked, ranked, no
     .sort((a, b) => b.v! - a.v!).slice(0, 8);
   const label = (id: string) => (ev.level === "tract" ? (places.tract[id]?.[0].replace("Census tract", "Tract") ?? id) + (places.tract[id] ? ` · ${places.nta[places.tract[id]![1]]?.[0] ?? ""}` : "")
     : ev.level === "nta" ? (places.nta[id]?.[0] ?? id) : `ZIP ${id}`);
+  if (pinned) return (
+    <div {...stylex.props(s.blk, s.answer)}>
+      <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{ev.catLabel ?? name}{focusName ? ` in ${focusName}` : ", citywide"}</span></h3>
+      <p {...stylex.props(s.mth)}>Each dot on the map is a business licensed in this category, active or lapsed, and the key on the map counts them. Click a dot for its licenses, inspections and complaints.</p>
+    </div>
+  );
   return (
     <div {...stylex.props(s.blk, s.answer)}>
       <h3 {...stylex.props(s.h3)}><span {...stylex.props(s.answerH)}>{name}{focusName ? ` in ${focusName}` : ", citywide"}</span><span>{ev.period}</span></h3>
@@ -320,7 +331,9 @@ function TractDossier({ boot, r, fr, places, id, selIndex, onSelect, onFocus, na
       <Suspense fallback={null}><DistrictRent level="tract" id={id} /></Suspense>
       <p {...stylex.props(s.lede)}>
         {v == null ? (
-          <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
+          placeUse("tract", id, places) ? (
+            <>Few or no people rent here: it's {placeUse("tract", id, places)}, so there is no median rent to publish.</>
+          ) : <>The Census Bureau published no median gross rent for this tract in {per(r, r.year)}, usually because too few renters answered.</>
         ) : top ? (
           <>This tract's published median gross rent is <b {...stylex.props(s.b)}>{usd(acsRentCap(r.year))}+</b> a month ({per(r, r.year)}): the survey stops at that cap, so the true median is higher and can't be measured from the tract tables.</>
         ) : (

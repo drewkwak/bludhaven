@@ -56,12 +56,12 @@ export function sunHeadline(_bbl: string, sun: { top: number; ground: number; up
   };
 }
 
+
 /**
  * Best first: at most `n`, no more than `maxWorse` of them bad news, and one piece of good news kept
  * when there is any, so a page never reads as a list of alarms alone.
  */
-export function pickHeadlines(all: Headline[], n = 6, maxWorse = 4): Headline[] {
-  const sorted = [...all].sort((a, b) => b.score - a.score);
+export function pickHeadlines(sorted: Headline[], n = 6, maxWorse = 4): Headline[] {
   const out: Headline[] = [];
   let worse = 0;
   for (const h of sorted) {

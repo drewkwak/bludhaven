@@ -3,6 +3,7 @@
 // is then drawn from URL state, never from the question text.
 import type { Lens, Relation, SetId, Step, ViewSearch } from "@bludhaven/schema";
 import type { Places } from "./data";
+import { isResidentialNta } from "./view";
 
 export interface Parsed {
   /** A named set the question mentions, and how it relates to the measure ("rent around NYCHA"). */
@@ -74,12 +75,14 @@ const ALIASES: Record<string, string> = {
   fidi: "financial district", "hells kitchen": "hell s kitchen", "hell's kitchen": "hell s kitchen", dumbo: "dumbo",
   "prospect lefferts": "prospect lefferts gardens", plg: "prospect lefferts gardens", lic: "long island city", "crown hts": "crown heights",
   "park slope": "park slope", "the village": "greenwich village", "east village": "east village", "west village": "west village",
+  jfk: "john f kennedy international airport", "jfk airport": "john f kennedy international airport", "kennedy airport": "john f kennedy international airport",
+  "midtown east": "east midtown",
   harlem: "harlem", "stuy town": "stuyvesant town", stuytown: "stuyvesant town", bk: "brooklyn", "the bronx": "bronx", "staten": "staten island", si: "staten island",
 };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
-let ntaIndex: { key: string; id: string; name: string; center: [number, number] }[] | undefined;
+let ntaIndex: { key: string; id: string; name: string; part: string; center: [number, number] }[] | undefined;
 // Built once per place list: a different list (another test's fixture) gets its own index.
 let ntaIndexOf: Places["nta"] | undefined;
 function ntas(p: Places) {
@@ -88,12 +91,40 @@ function ntas(p: Places) {
     ntaIndexOf = p.nta;
     for (const [id, [name, , x, y]] of Object.entries(p.nta)) {
       // NTA names join neighborhoods with hyphens ("Bushwick (East)", "Fort Greene-Clinton Hill"); index each part too.
-      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...name.split(/-(?=[A-Z])/)]);
-      for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, center: [x, y] });
+      // Each part also without its side ("Astoria (North)" and "Midtown South" are Astoria and Midtown),
+      // so a name covers every NTA it is split into (place audit H).
+      const split = name.split(/-(?=[A-Z])/);
+      const bare = split.map((x) => x.replace(/\s*\([^)]*\)/g, "").replace(/\s+(North|South|East|West|Central)$/, "").trim());
+      const parts = new Set([name, name.replace(/\s*\(.*\)/, ""), ...split, ...bare]);
+      for (const part of parts) if (part.length > 2) ntaIndex.push({ key: norm(part), id, name, part, center: [x, y] });
     }
     ntaIndex.sort((a, b) => b.key.length - a.key.length);
   }
   return ntaIndex;
+}
+
+/** Words of NTA names, each with the NTAs it appears in, per place list. */
+let wordIndex: Map<string, string[]> | undefined;
+let wordIndexOf: Places["nta"] | undefined;
+/** A word in this many NTA names or more is a kind of place ("heights", "park"), not a place. */
+const GENERIC_AT = 5;
+function sharedWord(s: string, p: Places): Parsed["place"] {
+  if (!wordIndex || wordIndexOf !== p.nta) {
+    wordIndex = new Map();
+    wordIndexOf = p.nta;
+    for (const [id, [name]] of Object.entries(p.nta))
+      for (const w of new Set(norm(name).split(" "))) if (w.length >= 4) (wordIndex.get(w) ?? wordIndex.set(w, []).get(w)!).push(id);
+  }
+  for (const typed of s.split(" ")) {
+    if (typed.length < 5) continue;
+    const ids = wordIndex.get(typed) ?? wordIndex.get(typed.replace(/s$/, ""));
+    if (!ids || ids.length >= GENERIC_AT) continue;
+    const homes = ids.filter(isResidentialNta);
+    const all = (homes.length ? homes : ids).sort();
+    const first = p.nta[all[0]!]!;
+    return { kind: "nta", id: all.join("+"), name: all.length > 1 ? `${typed[0]!.toUpperCase()}${typed.slice(1)}` : first[0], center: [first[2], first[3]] };
+  }
+  return undefined;
 }
 
 /** "120 Broadway", "450 Grand St Brooklyn": a house number followed by a street. */
@@ -219,10 +250,17 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
       if (s.includes(` ${n.key} `)) {
         // A neighborhood split into several NTAs ("Bedford-Stuyvesant (East)" and "(West)") focuses on all of them.
         const all = [...new Set(ntas(places).filter((m) => m.key === n.key).map((m) => m.id))].sort();
-        const name = all.length > 1 ? n.name.replace(/\s*\(.*\)$/, "") : n.name;
+        // Named by the words that matched ("Astoria", "Midtown"), not by the first NTA's full name.
+        const name = all.length > 1 ? n.part.replace(/\s*\(.*\)$/, "") : n.name;
         place = { kind: "nta", id: all.join("+"), name, center: n.center };
         break;
       }
+    // A name no NTA is called by, but that a few NTA names share as a word ("the Rockaways"): all of
+    // them, homes first. A word many names share ("heights", "park") names no place (place audit I).
+    if (!place) {
+      const hit = sharedWord(s, places);
+      if (hit) place = hit;
+    }
     if (tract) {
       const want = `Census tract ${tract[1]}`;
       const hits = Object.entries(places.tract).filter(([, t]) => t[0] === want && (!place || place.kind !== "borough" || t[2] === place.name));
@@ -304,4 +342,26 @@ export function nextSteps(p: Parsed, current: Step[], mentionsRent: boolean): St
     return [...base.slice(0, 5), { kind: "measure", measure: "rent", rel: p.rel ?? "around", ref }];
   }
   return undefined;
+}
+
+/** Words after "in" that are not a place: "my area", "the city", "2024", "general". */
+const NOT_A_PLACE = /^(?:my|our|this|that|here|there|the (?:city|five boroughs|area)|nyc|new york(?: city)?|the past|general|total|all|\d)/i;
+/**
+ * The place a question names that no place matched ("rats in Narnia"): the map then shows the whole
+ * city, and the note says so rather than falling back silently (place audit I).
+ */
+export function unknownPlace(text: string, p: Parsed): string | undefined {
+  if (p.place || p.compare) return undefined;
+  return trailingPlace(text)?.name;
+}
+/**
+ * The name a question ends on after "in", "near", "around", "close to", "next to" or "outside"
+ * ("rats near Grand Central"), and the question without it ("rats"); undefined when that is no name.
+ */
+export function trailingPlace(text: string): { name: string; rest: string } | undefined {
+  const t = text.trim();
+  const m = /\b(?:in|near|around|close to|next to|outside)\s+([a-z][a-z0-9' .&-]{1,60}?)\s*[?.!]*$/i.exec(t);
+  const name = m?.[1]?.trim();
+  if (!m || !name || NOT_A_PLACE.test(name) || !/[a-z]{2}/i.test(name)) return undefined;
+  return { name, rest: t.slice(0, m.index).replace(/[\s,]+$/, "") };
 }

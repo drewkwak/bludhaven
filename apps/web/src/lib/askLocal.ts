@@ -12,7 +12,8 @@ import { catOf } from "./categoryRank";
 import { laneAsked, laneOf } from "./lotLane";
 import { loadManifest, loadPlaces } from "./data";
 import type { Category } from "./eventFrame";
-import { DATASET_WORDS, parseQuestion } from "./parse";
+import { DATASET_WORDS, geocodeAll, parseQuestion, trailingPlace } from "./parse";
+import { findName, loadNames, lotOfName, tractOfName } from "./namedPlaces";
 import { canopyQuestion, hotspotAsked, nightNoiseQuestion, responseAsked, restaurantAsk, trendQuestion } from "./questions";
 import { pubJson } from "./pub";
 import { blockOf, type BlockFile } from "@bludhaven/schema/building";
@@ -20,7 +21,7 @@ import { placeTopicOf } from "./placeVerdict";
 import { seasonQuestion } from "./rentSeasons";
 
 const BORO_FIPS: Record<string, string> = { manhattan: "36061", brooklyn: "36047", queens: "36081", bronx: "36005", "staten island": "36085" };
-import { addressAt, addressesIn, namedBuilding, nearAddress } from "./addresses";
+import { addressAt, addressesIn, namedBuilding, nearAddress, ownerOfName } from "./addresses";
 import { namesParam } from "./asked";
 import { pickIndicator, pickMeasure, type EhdpIndex } from "./health";
 
@@ -102,6 +103,20 @@ async function landmarkOf(boot: Boot, labels: string[], signal: AbortSignal): Pr
   const known = lots.filter((x): x is { bbl: string; floors: number } => !!x).sort((a, b) => b.floors - a.floors);
   const [top, next] = known;
   return top && top.floors >= LANDMARK_FLOORS && (!next || top.floors >= LANDMARK_RATIO * Math.max(1, next.floors)) && known.length === labels.length ? top.bbl : undefined;
+}
+
+/**
+ * A building's lot by its name: in the index of place names ("Stuy Town", "the Empire State
+ * Building"), else when the city's geocoder knows a place by exactly that name.
+ */
+export async function bblOfName(name: string, boot?: Boot): Promise<string | undefined> {
+  const index = boot ? await loadNames(boot) : undefined;
+  const named = index ? findName(name, index) : undefined;
+  const lot = named ? lotOfName(named) : undefined;
+  if (lot) return lot;
+  const norm = (x: string) => x.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const want = norm(name);
+  return (await geocodeAll(name)).find((h) => !!h.place.bbl && norm(h.place.name.split(",")[0]!) === want)?.place.bbl;
 }
 
 /** "Who owns 1 Stuyvesant Oval", "what did this building last sell for": a fact about the lot, answered in a sentence. */
@@ -604,7 +619,27 @@ export async function localRoute(q: string, c: LocalCtx): Promise<{ kind: "query
     const again = hood ? await routeLocal(`${around.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
     if (again) return again;
   }
+  // "Is it safe near Grand Central": a place known by its name, read the same way, for the
+  // neighborhood it is in (QA-132). A name no list knows is left as it was.
+  const named = unplaced && !around ? trailingPlace(q) : undefined;
+  if (named && /[a-z]{3}/i.test(named.rest)) {
+    const hood = await neighborhoodOfName(named.name, c).catch(() => undefined);
+    const again = hood ? await routeLocal(`${named.rest.replace(/[?.!\s]+$/, "")} in ${hood}`, c).catch(() => undefined) : undefined;
+    if (again) return again;
+  }
   return r;
+}
+
+/** The neighborhood a place known by its name is in ("Grand Central" is in Midtown). */
+async function neighborhoodOfName(name: string, c: LocalCtx): Promise<string | undefined> {
+  const index = await loadNames(c.boot);
+  const p = index ? findName(name, index) : undefined;
+  const geo = p ? await loadManifest(c.boot.root, c.boot.datasets, "geo") : undefined;
+  if (!p || !geo) return undefined;
+  const places = await loadPlaces(geo);
+  const tract = await tractOfName(p, c.boot, places);
+  const nta = tract ? places.tract[tract]?.[1] : undefined;
+  return nta ? places.nta[nta]?.[0] : undefined;
 }
 
 /** An address in more than one borough, with none named: the question asks which. */
@@ -680,6 +715,15 @@ async function routeLocal(q: string, c: { search: Pick<ViewSearch, "sel" | "focu
   if (ytd) return { kind: "query", query: ytd };
   const lm = c.boot.root.datasets.landlords ? landlordMeasure(q) : undefined;
   if (lm) return { kind: "query", query: landlordQuery(lm) };
+  // "Who is the landlord of Stuyvesant Town": the building the city's geocoder knows by that name,
+  // answered as "who owns 1 Stuyvesant Oval" is, not a map of the neighborhood's business licenses (QA-210).
+  const ownerName = c.boot.root.datasets.buildings && !c.building ? ownerOfName(q) : undefined;
+  if (ownerName) {
+    c.onStep("Finding the building by its name");
+    const bbl = await bblOfName(ownerName, c.boot).catch(() => undefined);
+    // A name it doesn't know as one building ("Parkchester" is a neighborhood of many): ask for the address.
+    return { kind: "query", query: bbl ? lotFactQuery(bbl, "owner") : needQuery("building") };
+  }
   const stq = c.boot.root.datasets.rentstab ? stabQuery(q) : undefined;
   if (stq) return { kind: "query", query: stq };
   const nh = c.boot.root.datasets["housing-database-project-level"] ? newHomesQuery(q) : undefined;

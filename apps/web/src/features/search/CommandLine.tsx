@@ -23,9 +23,9 @@ import { LAYER_INFO } from "@bludhaven/catalog";
 import type { Boot } from "../../lib/boot";
 import { loadManifest, type Places } from "../../lib/data";
 import { pubJson } from "../../lib/pub";
-import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
+import { geocodeAll, looksLikeAddress, nextSteps, parseQuestion, trailingPlace, unknownPlace, zipOnly, zipTopic, type Parsed } from "../../lib/parse";
 import { boroughList, boroughNamed, perBorough, sameAddress } from "../../lib/addressMatch";
-import { addressesIn, asksAboutAddress, namedBuilding, nearAddress } from "../../lib/addresses";
+import { addressesIn, asksAboutAddress, namedBuilding, nearAddress, ownerOfName } from "../../lib/addresses";
 import { trackQuestion } from "../analytics/lazy";
 import type { EventFrame } from "../../lib/eventFrame";
 import { LensBar, StackChips } from "./LensBar";
@@ -182,7 +182,8 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A question about addresses ("compare 350 5th Ave with 1 Stuyvesant Oval", "who owns 1 Broadway")
     // goes to Ask, which finds the buildings (lib/askLocal): not the address search, not the map parse.
-    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text)) { setNote(null); return onAsk(text.trim()); }
+    // So does the owner of a building asked by its name ("who is the landlord of Stuyvesant Town", QA-210).
+    if ((forceAsk && !looksLikeAddress(text)) || asksAboutAddress(text) || namedBuilding(text) || ownerOfName(text)) { setNote(null); return onAsk(text.trim()); }
     // A ZIP code alone ("11216", "zip 11216") opens its page.
     const zip = zipOnly(text);
     if (zip) {
@@ -224,8 +225,12 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       // number on the typed street, in the typed borough if one is named.
       trackQuestion("address", "[address]");
       const typed = text.split(",")[0]!.trim();
-      if (!own && !found.length) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
-      if (own || found.length > 1) {
+      // "311 complaints" reads as house 311 on a street called Complaints. With no such address and a
+      // measure the parse knows, it goes on as a question below instead of a dead end.
+      const asked = !own && !found.length && parseQuestion(text, places, shownPlace(search, places)).understood;
+      if (!own && !found.length && !asked) return setNote(`We couldn't find ${typed} in the city's address points. Check the number and the street, or add the borough.`);
+      if (asked) setNote(null);
+      else if (own || found.length > 1) {
         // The same address in several boroughs: ask which, with each one to pick.
         setHits([...(own ? [own] : []), ...(own ? elsewhere : found).map((c, i) => ({ id: -1 - i, label: `${c.place.name.replace(/, NY, USA$/, "").replace(/\b[A-Z]{2,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())}${c.borough && !c.place.name.includes(c.borough) ? ` (${c.borough})` : ""}`,
           lon: c.place.center[0], lat: c.place.center[1], tract: null, nta: null, place: c.place }))]);
@@ -233,10 +238,11 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
         const ownBoro = own?.label.match(/, (Manhattan|Brooklyn|Queens|Bronx|Staten Island)\b/)?.[1];
         const boros = own ? [ownBoro ?? "one borough", ...elsewhere.map((c) => c.borough ?? "")] : found.map((c) => c.borough ?? "");
         return setNote(`There's a ${typed} in ${boroughList(boros)}. Which one?`);
+      } else {
+        const a = found[0]!.place;
+        setNote(null);
+        return onPlace(a, { q: a.name });
       }
-      const a = found[0]!.place;
-      setNote(null);
-      return onPlace(a, { q: a.name });
     }
     // The place on screen, for "here" and "my block" (QA-146) and a measure typed alone (QA-156).
     const shown = shownPlace(search, places);
@@ -258,7 +264,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     }
     // A kind of business ("smoke shops in Bed-Stuy", "laundromats"): its licensed businesses as dots,
     // from the businesses index with no model call, so it answers at Ask's daily limit too (QA-187).
-    if (!p.understood && !p.compare && boot.root.datasets.businesses) {
+    // "Who is the landlord of …" asks who, not for a kind of business ("Landlord or Real Estate
+    // Agent" licenses), so it goes on to Ask's owner answer (QA-210).
+    if (!p.understood && !p.compare && boot.root.datasets.businesses && !/^\s*(who|whose)\b/i.test(text)) {
       const kind = await (async () => {
         const f = (await bizFiles.manifest())?.files;
         if (!f?.index || !f.kinds) return undefined;
@@ -276,7 +284,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // A business named in full ("greenberg's bagels", "joe's pizza health grade") opens its page,
     // before restaurant questions go to Ask. A place name wins: "harlem" is the neighborhood.
     if (!p.place && !p.compare) {
-      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles), () => null);
+      const biz = await import("./BusinessList").then((m) => m.nameMatch(text, bizFiles, p.understood), () => null);
       if (biz && "id" in biz) return openBiz(biz.id);
       // "Which of its locations?" only when the words aren't a question the map answers: "noise complaints"
       // is the 311 measure, not a pick among Noise NYC Inc.'s two shops.
@@ -323,12 +331,25 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
     // With a place, the question and the place are one step in history.
     // Several measures with no neighborhood to line them up in (a borough, the city): the first is on
     // the map, and the note says so and how to see them all, so none is dropped silently.
+    // "Rats near Grand Central", "noise in Stuy Town": a place known by its name (lib/namedPlaces), as
+    // the census tract it is in, named by the place asked around (QA-132). The text stays as typed.
+    const named = places && !p.place && !p.compare ? trailingPlace(text) : undefined;
+    const spot = named && places ? await namedSpot(named.name, boot, places).catch(() => undefined) : undefined;
+    const there = spot ? parseQuestion(named!.rest, places, spot) : undefined;
+    if (spot && there?.understood && !there.compare && !measuresAsked(there)) {
+      trackQuestion("parse", text, `tract:${spot.id}`);
+      setNote(null);
+      return onPlace(placeOf(there, spot) ?? spot, { ...there.patch, q: text });
+    }
     const several = measuresAsked(p);
     // A measure asked with no place named is about the place on screen (QA-156): "rats" with Astoria
     // selected is Astoria's rats, so the next measure stacks there instead of the city starting over.
     const at = placeOf(p, shown);
     if (at) onPlace(at, { ...p.patch, q: text });
     else nav({ ...p.patch, q: text }, { push: true, fresh: true });
+    // "Rats in JFK" with no place found: the whole city, said plainly, never a silent fallback.
+    const lost = at ? undefined : unknownPlace(text, p);
+    if (lost && !several) setNote(`We don't know "${lost}" as a place, so this is the whole city. Try a neighborhood, a ZIP code or an address.`);
     if (several) setNote(`Showing ${refName(several[0]!)} only. To see ${listOf(several.map(refName))} side by side, ask about one neighborhood, like "${several.map(refName).join(", ")} in Astoria".`);
   };
 
@@ -565,6 +586,16 @@ function showPeople() {
     if (++n < 30) setTimeout(look, 150);
   };
   setTimeout(look, 50);
+}
+
+/** The census tract a place known by its name is in, as a place the map selects, named by that place. */
+async function namedSpot(name: string, boot: Boot, places: Places): Promise<NonNullable<Parsed["place"]> | undefined> {
+  const m = await import("../../lib/namedPlaces");
+  const index = await m.loadNames(boot);
+  const p = index ? m.findName(name, index) : undefined;
+  const tract = p ? await m.tractOfName(p, boot, places) : undefined;
+  const t = tract ? places.tract[tract] : undefined;
+  return p && tract && t ? { kind: "tract", id: tract, name: `${t[0]}, ${t[2]} (around ${p.n})`, center: [t[3], t[4]] } : undefined;
 }
 
 /**

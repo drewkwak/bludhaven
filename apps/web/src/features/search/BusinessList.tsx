@@ -46,13 +46,18 @@ const cached =
 /** Text that reads as a question, not a name typed to find. */
 const QUESTION = /^\s*(is|are|was|were|does|do|did|can|could|should|would|will|how|what|whats|what's|where|when|why|who|which|any|tell me|show me)\b/i;
 
-export async function nameMatch(q: string, files: BusinessFiles): Promise<{ id: string } | { which: string } | null> {
+/**
+ * `understood`: the map already answers the text as a measure ("311 complaints", "noise complaints"),
+ * so only a business named in full, with no words of its name left over, takes it from the map. "311"
+ * alone is not a name for 311 Parking Corp. (QA-212).
+ */
+export async function nameMatch(q: string, files: BusinessFiles, understood = false): Promise<{ id: string } | { which: string } | null> {
   const top = searchBusinesses(q, files.manifest, cached(files), 1).then((h) => {
     const b = h[0];
     if (!b) return null;
     // A question ("is it noisy", "where can I eat") opens a business only by its whole name, so a
     // word of the question that starts a name is not a pick (QA-193).
-    if (QUESTION.test(q) && b.rest > 0) return null;
+    if ((QUESTION.test(q) || understood) && b.rest > 0) return null;
     if (b.whole) return { id: b.id };
     return b.named && b.branches > 1
       ? { which: `${businessTitle(b.name)} has ${b.branches} locations. Pick one from the list, or add a street or borough.` }

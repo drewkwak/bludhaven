@@ -3,6 +3,10 @@
 // apartments within two years. Read from the lot's own lanes; nothing is predicted about this building.
 import type { Lot } from "@bludhaven/schema/building";
 import { laneSum, unpack } from "@bludhaven/schema/building";
+import { partialSale } from "./card";
+
+/** Sales in two years past which a lot is sold an apartment at a time (a co-op's shares, a condo's units), not as a building. */
+const UNIT_SALES = 3;
 
 /**
  * Share of rent-stabilized buildings that lost some stabilized apartments within two years of a sale (sales 2019 to
@@ -28,9 +32,14 @@ export interface SaleWatch {
 }
 
 export function saleWatch(lot: Lot, end: number, window = 24): SaleWatch | null {
-  const sales = [...unpack(lot.e.sales)].filter(([, n]) => n > 0).map(([m]) => m);
+  // A price far too low for the whole building is one apartment's share or a part interest, not a new
+  // owner (2 Fifth Ave and Fordham Hill, co-ops, read "sold last month" from a share sale).
+  const price = unpack(lot.e["sales.usd"]);
+  const all = [...unpack(lot.e.sales)].filter(([m, n]) => n > 0 && m <= end && end - m < window);
+  if (all.reduce((a, [, n]) => a + n, 0) > UNIT_SALES) return null;
+  const sales = all.filter(([m]) => !partialSale(price.get(m) ?? null, lot.u)).map(([m]) => m);
   const sold = sales.length ? Math.max(...sales) : null;
-  if (sold == null || sold > end || end - sold >= window) return null;
+  if (sold == null) return null;
   const rs = [...unpack(lot.rs)].map(([year, units]) => ({ year, units }));
   const saleYear = 2000 + Math.floor(sold / 12);
   const before = rs.filter((r) => r.year < saleYear).pop() ?? null;
