@@ -39,7 +39,7 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
     }
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
-  // Donations (ADR 0030): one short link beside the main action, once ASK_SUPPORT_URL is set.
+  // Donations (ADR 0030): a footer cell beside sources and freshness, once ASK_SUPPORT_URL is set.
   const chipIn = useMoney().chipIn;
   return (
     <section aria-label="Start here" {...stylex.props(s.guide)}>
@@ -47,12 +47,9 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
         <h1 {...stylex.props(s.brand)}>
           <Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span>
         </h1>
-        <div {...stylex.props(s.acts)}>
-          {chipIn ? <a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null}
-          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-            Explore the data
-          </button>
-        </div>
+        <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
+          Explore the data
+        </button>
       </header>
 
       <div {...stylex.props(s.body)}>
@@ -146,6 +143,12 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           <dt {...stylex.props(s.label)}>Updated</dt>
           <dd {...stylex.props(s.metaV)}>{updated ?? "Daily"}</dd>
         </div>
+        {chipIn ? (
+          <div {...stylex.props(s.metaCell)}>
+            <dt {...stylex.props(s.label)}>Support</dt>
+            <dd {...stylex.props(s.metaV)}><a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a></dd>
+          </div>
+        ) : null}
       </dl>
     </section>
   );
@@ -195,8 +198,7 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     borderWidth: 0,
   },
-  acts: { display: "flex", alignItems: "center", gap: space.s4 },
-  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: t.sm, color: { default: color.fg2, ":hover": color.fg },
+  chip: { color: { default: color.fg, ":hover": color.fg2 },
     textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   explore: {
     font: "inherit",
@@ -340,7 +342,8 @@ const s = stylex.create({
     margin: 0,
     marginTop: "auto",
     display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0,1fr))",
+    gridAutoFlow: "column",
+    gridAutoColumns: "minmax(0,1fr)",
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: color.rule,
