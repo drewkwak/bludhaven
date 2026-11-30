@@ -45,8 +45,8 @@ const AROUND = [
 ] as const;
 type AroundKey = (typeof AROUND)[number]["key"];
 const FLOOD = [
-  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema) },
-  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm) },
+  { key: "fema", label: "FEMA flood zone", rank: femaOf, text: (f: Flood) => femaText(f.fema, f.sandy) },
+  { key: "storm", label: "Rainfall flooding", rank: stormOf, text: (f: Flood) => stormText(f.storm, f.sandy) },
 ] as const;
 const LEVEL = { es: "Elementary", ms: "Middle", hs: "High school" } as const;
 
@@ -113,7 +113,15 @@ function standsOut(p: Pair, i: number, letters: string[]): Highlight[] {
 }
 
 /** The part of the page a question from Ask asked about, answered first. */
-export type CompareAt = "schools" | "flood";
+export type CompareAt = "schools" | "flood" | "noise" | "safety";
+/** A question about noise or safety opens the page led by the section holding its rows (QA-201). */
+const AT_ROWS: Partial<Record<CompareAt, RegExp>> = { noise: /nois/i, safety: /crime|felon|shooting|assault|robber|safety/i };
+const ledBy = (groups: Pair["groups"], at?: CompareAt) => {
+  const re = at ? AT_ROWS[at] : undefined;
+  const g = re ? groups.find((x) => x.rows.some((r) => re.test(r.def.label))) : undefined;
+  // Its asked rows first: "311 noise complaints" before the crashes in Streets.
+  return g ? { g, lead: { ...g, rows: [...g.rows.filter((r) => re!.test(r.def.label)), ...g.rows.filter((r) => !re!.test(r.def.label))] } } : undefined;
+};
 
 export function ComparePage({ v, e, m, at }: { v: CompareView | null; e: string; m: string; at?: CompareAt }) {
   const entities = v?.entities ?? [];
@@ -208,6 +216,8 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
   const other = two ? p.es[1 - i] : undefined;
   const facts = x.lot ? [x.lot.homes != null ? `${count(x.lot.homes)} ${x.lot.homes === 1 ? "home" : "homes"}` : null, x.lot.year ? `built ${x.lot.year}` : null, x.lot.kind?.toLowerCase()].filter(Boolean).join(", ") : null;
   const hs = two ? standsOut(p, i, letters) : [];
+  const led = ledBy(p.groups, at);
+  const lead = led?.lead;
   return (
     <div {...stylex.props(s.dos)}>
       <div {...stylex.props(s.hd)}>
@@ -222,6 +232,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
       </div>
       {at === "schools" ? (x.near ? <Schools x={x} /> : <NotRead label="School zones" text="The DOE's school zones couldn't be read for this address just now. Its building page has the rest." />) : null}
       {at === "flood" ? (x.near?.flood ? <FloodFirst x={x} /> : <NotRead label="Flood risk" text="The flood maps couldn't be read for this address just now. Its building page has the rest." />) : null}
+      {lead ? <DosSection g={lead} i={i} two={two} lotMonths={lotMonths} /> : null}
       {facts || hs.length ? (
         <p {...stylex.props(s.lede)}>
           {facts ? <>{facts.charAt(0).toUpperCase() + facts.slice(1)}. </> : null}
@@ -229,7 +240,7 @@ function Dossier({ p, i, letters, lotMonths, remove, at }: { p: Pair; i: number;
           {two && !hs.length ? <>Nothing sets it apart from {letters[1 - i]}: every gap is within chance.</> : null}
         </p>
       ) : null}
-      {p.groups.map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
+      {p.groups.filter((g) => g !== led?.g).map((g) => <DosSection key={g.title} g={g} i={i} two={two} lotMonths={lotMonths} />)}
       {x.near ? <WhereItSits p={p} i={i} schools={at !== "schools"} flood={at !== "flood"} /> : null}
       <dl {...stylex.props(s.facts)}>
         {x.lot?.network || x.lot?.owner || x.lot?.ownerHidden ? (

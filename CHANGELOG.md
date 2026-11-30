@@ -14,6 +14,9 @@ Entries are dated in New York time. Each `##` heading is one batch of local comm
   the address (QA-200).
 - Business licenses no longer show the city's placeholder date (Dec 31, 1900), and a category is
   listed once, not again with its numeric code ("Newsstand - 024") (QA-202).
+## 2026-11-30 05:05 — The 3D building rises sooner
+
+The building page now starts downloading the 3D view's code and the building outlines around it as soon as it opens. Before, it waited until the page had finished loading. The 3D drawing also starts loading its code while those outlines download, not after. You see the flat street map for less time before the building rises.
 
 ## 2026-11-30 04:20 — The 3D view is easier to read and to put back
 

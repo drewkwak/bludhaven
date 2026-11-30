@@ -18,6 +18,7 @@ describe("building files", () => {
     expect(monthIndex(2000, 1)).toBe(0);
     expect(monthIndex(2026, 11)).toBe(322);
     expect(monthOf(322)).toEqual({ year: 2026, month: 11 });
+    expect(monthOf(monthIndex(1988, 4))).toEqual({ year: 1988, month: 4 });
   });
 
   test("lane sums respect the window", () => {

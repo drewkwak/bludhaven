@@ -7,6 +7,8 @@ import { askedTitle, sameAddress } from "../../lib/askedName";
 import * as stylex from "@stylexjs/stylex";
 import { count, moeUsd, pct, usd } from "@bludhaven/schema/format";
 import { BUILDING_LANES, formatBbl, laneSum, monthIndex, RODENT_ACTIVE, unpack } from "@bludhaven/schema/building";
+import { footCellKey, footCellOf, footXY } from "@bludhaven/schema/footprints";
+import { pubJson } from "../../lib/pub";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Facts, LinkList, pageStyles as ps } from "./Page";
 import { MapColumn, Panel, Workspace } from "./stage/Workspace";
@@ -21,13 +23,13 @@ import { RentBand } from "./RentBand";
 import { Standing } from "./Standing";
 import { buildingClass, LAND_USE, monthLong, monthShort, NY_DATE, prettyAddress, prettyOwner, rentChange } from "./format";
 import type { BuildingView } from "./types";
-import { buildingTitle } from "./meta";
+import { buildingTitle, headerNames } from "./meta";
 import { lastBedbug, openCounts, type openViolations, partialSale, rodents, sales, stabilized } from "./card";
 import { Stabilized } from "./Stabilized";
 import { SaleWatch } from "./SaleWatch";
 import { saleWatch } from "./afterSale";
 import { classWords } from "./openviol";
-import { keyText, landlordName, networkTitle } from "../owners/words";
+import { keyText, landlordName, looksLikeAddress, networkTitle } from "../owners/words";
 import { landlordSub, networkRecordText } from "./networkRecord";
 import { acrossWords, floorWords, lossWords, nyMinuteNow, planLoss, sunDays, sunVerdict, telling, type SunKey } from "./stage/hologram/days";
 import type { DaySummary, SunBrief } from "./stage/hologram/sunwork";
@@ -99,9 +101,13 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
   // Named by the address the person searched when PLUTO lists the lot under another (lib/asked).
   const listedAs = buildingTitle(v);
   const ask = cleanAsked(asked);
-  const title = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : listedAs;
+  const typed = ask && !(v.lot.a && sameAddress(ask, v.lot.a)) ? askedTitle(ask) : undefined;
+  // An official landmark goes by its name ("Empire State Building"), not its tax-lot address (QA-206);
+  // the address the person typed, or the lot's, sits under it.
+  const named = v.status?.landmark?.landmark?.trim() || undefined;
+  const { title, under } = headerNames(named, typed, listedAs);
   // The lot's other addresses, never the one the header already names (title or tax-lot listing).
-  const shown = [title, listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
+  const shown = [title, typed ?? "", listedAs, prettyAddress(lot.a) ?? ""].map((x) => x.toLowerCase());
   const also = [...new Set((lot.aka ?? []).map((a) => prettyAddress(a) ?? a))]
     .filter((a) => !shown.some((x) => x.startsWith(a.toLowerCase())))
     .slice(0, 3);
@@ -192,6 +198,7 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
             </nav>
             <header {...stylex.props(s.hd)}>
               <h1 {...stylex.props(s.h1)}>{title}</h1>
+              {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
               <div {...stylex.props(s.where)}>{place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}</div>
             </header>
             <Sunlight v={v} sun={sun} />
@@ -211,13 +218,15 @@ export function BuildingPage({ v, asked, simple = false }: { v: BuildingView; as
           <header {...stylex.props(s.hd)}>
             <div {...stylex.props(s.ty)}><span>{kindLine}</span><span {...stylex.props(s.id)}>BBL {formatBbl(v.bbl)}</span></div>
             <h1 {...stylex.props(s.h1)}>{title}</h1>
-            {title !== listedAs ? <div {...stylex.props(s.where)}>Tax lot listed as {listedAs}</div> : null}
+            {under ? <div {...stylex.props(s.where)}>{under}</div> : null}
             <div {...stylex.props(s.where)}>
               {place.ntaName ? `${place.ntaName}, ` : ""}{place.borough}{lot.z ? ` ${lot.z}` : ""}
               {also.length ? <div {...stylex.props(s.aka)}>Also {also.join(", ")}</div> : null}
             </div>
             {lot.o ? <div {...stylex.props(s.owner)}>Owner of record <b {...stylex.props(ps.b)}>{prettyOwner(lot.o)}</b>
-              {v.network && !sameOwner(lot.o, v.network.name) ? <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
+              {v.network && !sameOwner(lot.o, v.network.name) ? looksLikeAddress(v.network.name)
+                ? <>, part of an <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>unnamed landlord group</a></>
+                : <>, part of the <a href={`/o/${v.network.id}`} {...stylex.props(s.ownerA)}>{networkTitle(v.network.name, v.network.office)}</a> network</> : null}</div>
               : lot.oh === "small" ? <div {...stylex.props(s.owner)}>Owner not shown for one- and two-family homes</div> : null}
           </header>
           <HomeReport items={report.items} basics={report.basics} better={v.home?.better ?? null} life={v.life ?? null} onSun={() => sun.open(false)} />
@@ -505,11 +514,19 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
   const [want, setWant] = useState(false);
   const [ok3d, setOk3d] = useState<boolean | null>(null);
   const { mode, setMode } = sun;
+  // Fetch the 3D view's code and the footprints around the lot at once, which costs the page nothing;
+  // drawing waits for idle, so the building rises soon after instead of seconds later (Karen r26).
+  useEffect(() => {
+    if (!can3d) return;
+    void import("./stage/hologram/Hologram").catch(() => {});
+    const [ix, iy] = footCellOf(...footXY(lot.lon!, lot.lat!));
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) void pubJson(`${v.footprints}${footCellKey(ix + dx, iy + dy)}.json`).catch(() => {});
+  }, [can3d]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!can3d) return;
     let id = 0;
     const idle = typeof requestIdleCallback === "function";
-    const go = () => { id = idle ? requestIdleCallback(() => setWant(true), { timeout: 2500 }) : setTimeout(() => setWant(true), 1200) as unknown as number; };
+    const go = () => { id = idle ? requestIdleCallback(() => setWant(true), { timeout: 1200 }) : setTimeout(() => setWant(true), 600) as unknown as number; };
     if (document.readyState === "complete") go();
     else window.addEventListener("load", go, { once: true });
     return () => { window.removeEventListener("load", go); if (idle) cancelIdleCallback(id); else clearTimeout(id); };
@@ -556,8 +573,10 @@ function StreetStage({ v, title, sun }: { v: BuildingView; title: string; sun: S
                 {/* The owner of record and the network's name differ more often than not: say how they relate (QA-33). */}
                 {v.lot.o && !sameOwner(v.lot.o, net.name) ? (
                   <>
-                    This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.
-                    The network is named after the owner on most of its lots, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.
+                    This building's owner, <b {...stylex.props(ps.b)}>{prettyOwner(v.lot.o)}</b>, is one of {count(net.orgs)} owner names that HPD filings tie together.{" "}
+                    {looksLikeAddress(net.name)
+                      ? <>The <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>network</a> has no company name on file and holds {count(net.units)} homes in all.</>
+                      : <>The network is named after the owner on most of its lots, <a href={`/o/${net.id}`} {...stylex.props(s.overA)}>{networkTitle(net.name, net.office)}</a>, and holds {count(net.units)} homes in all.</>}
                   </>
                 ) : (
                   <>

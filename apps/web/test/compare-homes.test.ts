@@ -314,12 +314,16 @@ describe("compare: flood risk", () => {
     expect(femaRank("AE")).toBe(femaRank("AO"));
     expect(femaRank("0.2%")).toBeLessThan(femaRank(null));
     expect(femaText("AE").head).toBe("100-year floodplain (AE)");
+    // A campus the surge reached at some buildings only (QA-207).
+    expect(femaText(null, "part").sub).toContain("reached some of its buildings");
     expect(stormRank(null)).toBe(4);
     expect(stormRank([0, 1, 2, 2])).toBe(1);
     expect(stormText([0, 0, 1, 2]).head).toBe(
       "Floods in a moderate downpour with 2050 sea levels",
     );
-    expect(stormText(null).head).toBe("Stays dry");
+    expect(stormText(null).head).toBe("No rain flooding on the city's maps");
+    expect(stormText(null, true).sub).toContain("Hurricane Sandy's storm surge reached this lot in 2012");
+    expect(femaText(null, true).sub).toContain("Hurricane Sandy");
     expect(
       safer({ fema: "AE", storm: null }, { fema: null, storm: null }, femaOf),
     ).toBe(1);

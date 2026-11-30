@@ -73,5 +73,9 @@ describe("building report card", () => {
     const st = stabilized(lot)!;
     expect([st.first.year, st.last.units, st.peak.year]).toEqual([2007, 9, 2007]);
     expect(stabilized({ ...lot, rs: undefined })).toBeNull();
+    // A filing season spread over two months counts both; a doubled year isn't the peak.
+    expect(lastBedbug({ ...lot, e: { bedbug: [263, 1, 264, 1], "bedbug.units": [263, 8, 264, 11] } })!.units).toBe(19);
+    const pk = stabilized({ ...lot, rs: [2018, 142, 2021, 120, 2022, 229, 2023, 113, 2024, 111] })!;
+    expect([pk.peak.year, pk.peak.units]).toEqual([2018, 142]);
   });
 });

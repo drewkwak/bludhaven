@@ -199,6 +199,15 @@ test.describe("on a phone", () => {
     expect(height).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole("search").getByText("⌘K")).toBeHidden();
   });
+  test("the map key folds under 'What is this number?', so the answer comes up sooner", async ({ page }) => {
+    await open(page, "/?layers=rent,boro&lens=amount&simple=1&q=rent");
+    const legend = page.getByRole("region", { name: "Legend and timeline" });
+    const about = legend.getByRole("button", { name: "What is this number?" });
+    await expect(about).toBeVisible({ timeout: 30_000 });
+    await expect(legend.getByLabel("Also on the map")).toBeHidden();
+    await about.click();
+    await expect(legend.getByLabel("Also on the map")).toBeVisible();
+  });
   test("a long recent search stays on the screen, cut short instead of running off it", async ({ page }) => {
     const long = "which neighborhoods have the most rat complaints per resident across all five boroughs";
     await page.addInitScript((q) => localStorage.setItem("bh-recent", JSON.stringify([q])), long);

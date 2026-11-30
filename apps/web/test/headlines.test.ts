@@ -205,6 +205,10 @@ describe("home headlines", () => {
     const fl = candidates(base({ flood: { fema: "AE", storm: null, sandy: true } }));
     expect(fl.map((x) => x.key)).not.toContain("sandy");
     expect(fl.find((x) => x.key === "flood")!.body).toContain("Hurricane Sandy");
+    // A campus whose point stayed dry but a building by the water didn't (QA-207): part of the complex.
+    const part = candidates(base({ flood: { fema: null, storm: [0, 0, 0, 0], sandy: "part" } })).find((x) => x.key === "sandy")!;
+    expect(part.title).toBe("Hurricane Sandy's flood water reached part of this complex in 2012.");
+    expect(part.body).toContain("to some of its buildings");
     const tb = (ends: number) => candidates(base({ status: { taxbreak: { year: 2027, programs: [["421-a", "5116", "421A 20 YR NO CAP", 2007, ends, 1]], ends } } }));
     expect(tb(2026).find((x) => x.key === "taxbreak-end")!.title).toBe("The building's 421-a tax break runs out in 2026.");
     expect(tb(2032).find((x) => x.key === "taxbreak")!.tone).toBe("better");
@@ -243,5 +247,86 @@ describe("wrong facts on the building page", () => {
   test("L.L.C. stays in capitals", () => {
     expect(prettyOwner("ESRT EMPIRE STATE BUILDING, L.L.C.")).toBe("Esrt Empire State Building, L.L.C.");
     expect(prettyOwner("RED HOOK STORES,")).toBe("Red Hook Stores");
+  });
+});
+
+describe("accuracy audit fixes (Nov 30)", () => {
+  const c = (cls: string, issued: string) => ({
+    id: issued,
+    cls,
+    text: "Provide hot water",
+    where: null,
+    issued,
+    status: null,
+    rentImpairing: false,
+    story: null,
+  });
+  test("a lot with no homes says so and drops the school, age and light lines", () => {
+    const f = base({
+      lot: lot({ u: 0, c: "O4", y: 1900 }),
+      school: { name: "P.S. 1", ela: [3.5, 3.0], math: [3.5, 3.0] },
+      planned: { stories: 21, distM: 98, side: "south-east", status: "approved" } as HomeFacts["planned"],
+    });
+    const h = candidates(f);
+    expect(h[0]!.title).toBe("No one lives here: the city lists this lot as an office building.");
+    expect(h.map((x) => x.key)).not.toContain("school");
+    expect(h.map((x) => x.key)).not.toContain("age");
+    expect(h.find((x) => x.key === "planned")!.body).toBe("Expect construction nearby.");
+  });
+  test("NYCHA is named, gets no quiet record or stabilized advice, and NYCHA owns the repairs", () => {
+    const nycha = lot({ o: "NYC HOUSING AUTHORITY", c: "D3", u: 345 });
+    const quiet = candidates(base({ lot: nycha, stab: { first: { year: 2011, units: 105 }, last: { year: 2024, units: 105 }, peak: { year: 2011, units: 105 } } }));
+    expect(quiet.find((x) => x.key === "kind")!.title).toBe("This is public housing, run by NYCHA.");
+    expect(quiet.map((x) => x.key)).not.toContain("quiet");
+    expect(quiet.map((x) => x.key)).not.toContain("stab");
+    const haz = candidates(base({ lot: nycha, open: { all: 4, c: 1 }, worst: [c("C", "2025-10-01")] })).find((x) => x.key === "hazard")!;
+    expect(haz.body).toContain("NYCHA hasn't fixed it yet");
+  });
+  test("co-ops and condos are named, and the tax-break line fits them", () => {
+    expect(candidates(base({ lot: lot({ c: "D4", u: 4458 }) })).find((x) => x.key === "kind")!.title).toContain("co-op");
+    const condo = candidates(
+      base({
+        lot: lot({ c: "R4", u: 3857 }),
+        status: { taxbreak: { year: 2026, ends: 2037, programs: [["J-51", "1920", "J-51", 2004, 2037, 7712]] } },
+      }),
+    );
+    expect(condo.find((x) => x.key === "kind")!.title).toContain("condos");
+    expect(condo.find((x) => x.key === "taxbreak")!.title).toContain("rentals it covers");
+  });
+  test("decades-old open hazards read as old records; a capped list doesn't count recent ones", () => {
+    const old = candidates(base({ open: { all: 64, c: 2 }, worst: [c("C", "1988-04-19"), c("C", "1982-04-12")] })).find(
+      (x) => x.key === "hazard",
+    )!;
+    expect(old.title).toBe("2 immediately hazardous violations from 1982 to 1988 are still open on paper.");
+    expect(old.score).toBeLessThan(50);
+    const capped = candidates(base({ open: { all: 3162, c: 1026 }, worst: [c("C", "2026-11-01"), c("C", "2026-11-02")] })).find(
+      (x) => x.key === "hazard",
+    )!;
+    expect(capped.body).not.toContain("issued in the last two months");
+  });
+  test("an old stabilized count is left out, and a vacate order over ten years old isn't in force", () => {
+    const st = { first: { year: 2011, units: 105 }, last: { year: 2011, units: 105 }, peak: { year: 2011, units: 105 } };
+    expect(keys(base({ stab: st }))).not.toContain("stab");
+    const v = candidates(
+      base({
+        status: {
+          vacate: {
+            open: 2,
+            open_units: 2,
+            total: 3,
+            orders: [
+              ["2026-01-10", "Partial", "Fire damage", 1, null],
+              ["2015-12-01", "Partial", "Fire damage", 1, null],
+            ],
+          },
+        },
+      }),
+    ).find((x) => x.key === "vacate")!;
+    expect(v.title).toBe("An apartment here is under an order to vacate, the latest after fire damage in January 2026.");
+    expect(v.body).toContain("shows no date the order was lifted");
+  });
+  test("a landmark older than PLUTO's year keeps the age line off", () => {
+    const h = candidates(base({ lot: lot({ y: 1900 }), status: { landmark: { landmark: "Snug Harbor", built: "1831-1833" } } }));
+    expect(h.map((x) => x.key)).not.toContain("age");
   });
 });
