@@ -14,13 +14,15 @@ interface Trace {
   since: number;
   /** Published files answered from the isolate's memory. */
   kept: number;
+  /** Each read's file, size and time, to name the heaviest. */
+  each: [string, number, number][];
 }
 
 const store = new AsyncLocalStorage<Trace>();
 let started = false;
 
 /** Time one published-file read (R2, or the dev server). */
-export async function timedRead<T extends { size?: number } | null | undefined>(f: () => Promise<T>): Promise<T> {
+export async function timedRead<T extends { size?: number } | null | undefined>(f: () => Promise<T>, path = ""): Promise<T> {
   const t = store.getStore();
   if (!t) return f();
   const now = performance.now();
@@ -29,6 +31,7 @@ export async function timedRead<T extends { size?: number } | null | undefined>(
     const v = await f();
     t.reads++;
     t.bytes += v?.size ?? 0;
+    t.each.push([path, v?.size ?? 0, performance.now() - now]);
     return v;
   } finally {
     if (--t.inflight === 0) t.busy += performance.now() - t.since;
@@ -45,7 +48,7 @@ export function keptHit() {
 export async function withTiming(f: () => Promise<Response> | Response): Promise<Response> {
   const cold = !started;
   started = true;
-  const t: Trace = { reads: 0, bytes: 0, busy: 0, inflight: 0, since: 0, kept: 0 };
+  const t: Trace = { reads: 0, bytes: 0, busy: 0, inflight: 0, since: 0, kept: 0, each: [] };
   const t0 = performance.now();
   const res = await store.run(t, async () => f());
   const app = performance.now() - t0;
@@ -54,6 +57,7 @@ export async function withTiming(f: () => Promise<Response> | Response): Promise
     `app;dur=${app.toFixed(1)}`,
     `pub;dur=${t.busy.toFixed(1)};desc="${t.reads} reads, ${kb} KB, ${t.kept} kept"`,
     `isolate;desc=${cold ? "cold" : "warm"}`,
+    ...heaviest(t.each),
   ].join(", ");
   try {
     res.headers.append("server-timing", timing);
@@ -64,4 +68,20 @@ export async function withTiming(f: () => Promise<Response> | Response): Promise
     out.headers.append("server-timing", timing);
     return out;
   }
+}
+
+/** The three largest and three slowest reads, as `big` and `slow` entries: which file to make smaller or keep. */
+export function heaviest(each: [string, number, number][]): string[] {
+  if (!each.length) return [];
+  // A path's first two parts and its file name: enough to tell the dataset, short in a header.
+  const name = (p: string) => {
+    const parts = p.split("/");
+    return (parts.length > 3 ? [...parts.slice(0, 2), parts.at(-1)!] : parts).join("/").replace(/[^\w./-]/g, "");
+  };
+  const top = (by: 1 | 2, f: (x: [string, number, number]) => string) =>
+    [...each].sort((a, b) => b[by] - a[by]).slice(0, 3).map(f).join(" ");
+  return [
+    `big;desc="${top(1, (x) => `${name(x[0])}:${Math.round(x[1] / 1024)}KB`)}"`,
+    `slow;desc="${top(2, (x) => `${name(x[0])}:${Math.round(x[2])}ms`)}"`,
+  ];
 }
