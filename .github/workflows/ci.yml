@@ -4,7 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
-concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+# A PR's new push cancels its older run. On main a run finishes: every merge cancelled the one
+# before, so from 12:00 to 13:30 on Nov 30 not one run on main completed and nothing showed when
+# main broke. A newer push to main waits; GitHub keeps only the latest waiting run.
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
 permissions: { contents: read, pull-requests: read } # gitleaks-action lists the PR's commits (private repo)
 jobs:
   gates:
