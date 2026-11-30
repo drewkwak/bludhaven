@@ -221,7 +221,9 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
       if (!named && !open && !measuresOf(search.query)) return setNote(`Which place? Pick one on the map, or type a neighborhood, like "who lives in Astoria".`);
       trackQuestion("parse", text);
       setNote(null);
-      if (open && (named || !search.sel.length)) {
+      // A neighborhood of several NTAs ("Astoria") is a focus, not one selection (QA-159).
+      if (named?.startsWith("nta:") && named.includes("+")) onPlace(p.place!, { q: text });
+      else if (open && (named || !search.sel.length)) {
         const [kind] = open.split(":") as [string];
         nav({ sel: [open], level: kind === "nta" ? "nta" : kind === "zip" ? "zip" : "tract", q: text }, { push: true, fresh: true });
       }
@@ -374,7 +376,7 @@ export function CommandLine({ boot, search, r, nav, places, level0, simple, onPl
             {hits.map((h, i) => (
               <li key={h.id} id={`bh-addr-${i}`} role="option" aria-selected={i === active} {...stylex.props(s.opt, i === active && s.optOn)}
                 onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}>
-                <span>{h.label}</span>
+                <span {...stylex.props(s.optMain)}>{h.label}</span>
                 <span {...stylex.props(s.optSub)}>{h.nta && places?.nta[h.nta] ? places.nta[h.nta]![0] : ""}</span>
               </li>
             ))}
@@ -472,7 +474,9 @@ const s = stylex.create({
     transformOrigin: "top left", animationName: pop, animationDuration: motion.tooltip, animationTimingFunction: motion.easeOut },
   opt: { display: "flex", justifyContent: "space-between", gap: "16px", paddingInline: "12px", minHeight: "32px", alignItems: "center", fontSize: t.md, color: color.fg2, cursor: "pointer" },
   optOn: { backgroundColor: color.raise, color: color.fg },
-  optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap" },
+  // One line each: a long address shortens instead of wrapping its ZIP onto a line of its own (QA-165a).
+  optMain: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  optSub: { fontSize: t.sm, color: color.fg3, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3 },
   which: { display: "block", paddingInline: "12px", paddingBlock: "6px" },
   steps: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: t.sm, color: color.fg3,
     minHeight: layout.hit, marginTop: "2px", paddingLeft: { default: "32px", [media.noHover]: 0 } },

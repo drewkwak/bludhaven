@@ -95,7 +95,8 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
           </button>
         </form>
 
-        {recent.length ? (
+        {/* Hidden while typing: the address choices drop down here (QA-165a). */}
+        {recent.length && !text.trim() ? (
           <div role="group" aria-labelledby={`${id}-re`} {...stylex.props(s.set)}>
             <p id={`${id}-re`} {...stylex.props(s.label)}>
               Your recent searches, on this device

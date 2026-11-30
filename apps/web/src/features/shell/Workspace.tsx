@@ -687,9 +687,10 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   // verdict comes before the map (QA-86). The map still has the building ringed under it.
   const lotAnswer = search.query?.entities.length === 1 && search.query.entities[0]!.kind === "lot" ? search.query.entities[0]!.id : undefined;
   useEffect(() => { if (lotAnswer) setSheetFull(true); }, [lotAnswer]);
-  // On a phone a simple answer opens with its sheet up, so the answer is the first thing read (QA-86).
+  // Any other answer opens half up on a phone: its first lines read above the fold and the map it
+  // drew stays in view (QA-171). Before, a simple answer opened full and covered its own map.
   useEffect(() => {
-    if (search.simple && matchMedia("(max-width: 899.98px)").matches) setSheetFull(true);
+    if (search.simple && !lotAnswer) setSheetFull(false);
   }, [search.simple, search.q]);
   const selIndex = useMemo(() => (sel && fr ? fr.ids.indexOf(sel.id) : -1), [sel?.id, fr]);
 
@@ -922,7 +923,9 @@ const s = stylex.create({
     // so the year axis and the play buttons are never cut off at the window's bottom.
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      // On a phone the map keeps about a third of the screen; the legend under it scrolls in
+      // what is left, instead of squeezing the map to nothing.
+      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
     },
     gridTemplateAreas: {
       default: '"cmd cmd cmd" "rail stage dos" "rail lanes dos"',
@@ -950,7 +953,7 @@ const s = stylex.create({
   onelane: {
     gridTemplateRows: {
       default: `${layout.cmd} minmax(0,1fr) minmax(${layout.lanes0}, auto)`,
-      [media.phone]: "auto minmax(0,1fr) auto",
+      [media.phone]: "auto minmax(32dvh,1fr) minmax(0,auto)",
     },
   },
   lanes: {
@@ -958,8 +961,10 @@ const s = stylex.create({
     backgroundColor: color.panel,
     borderTop: `1px solid ${color.rule}`,
     display: "grid",
-    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "auto 64px" },
+    gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     minWidth: 0,
+    minHeight: 0,
+    overflowY: { default: null, [media.phone]: "auto" },
   },
   skip: {
     position: "fixed", zIndex: 100, top: "8px", left: "8px", paddingInline: "12px", paddingBlock: "6px", fontSize: t.sm,

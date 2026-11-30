@@ -10,7 +10,7 @@ import { clock, floorsShown, hoursText, SUN_STEP } from "./sun";
 import { hologram } from "@bludhaven/ui/tokens/hologram";
 import type { PlanNear } from "../../types";
 import type { DaySummary } from "./sunwork";
-import type { SunDayChoice, SunKey } from "./days";
+import { planLoss, type SunDayChoice, type SunKey } from "./days";
 
 /** How long a played day takes, sunrise to sunset. */
 const PLAY_MS = MOTION_MS.play * 12;
@@ -69,7 +69,8 @@ export default function SunPanel({
   const choice = days.find((x) => x.key === chosen)!;
   const span = d ? d.sunset - d.sunrise : 1;
   const x = (m: number) => `${(((m - (d?.sunrise ?? 0)) / span) * 100).toFixed(3)}%`;
-  const shown = d ? floorsShown(d.floors.length) : [];
+  const hrsOf = (fl: readonly (readonly number[])[]) => fl.map((f) => (f.reduce((a, v) => a + v, 0) * SUN_STEP) / 60);
+  const shown = d ? floorsShown(d.floors.length, d.kept ? planLoss(hrsOf(d.floors), hrsOf(d.kept))?.floor : null) : [];
   // Each run of sun on a floor; with planned buildings standing, the runs they take are marked lost.
   const lane = (f: number) => {
     const row = d!.floors[f - 1] ?? [];

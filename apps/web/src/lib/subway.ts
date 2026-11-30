@@ -1,0 +1,184 @@
+// What the subway is like from one address (the subway set): the station a person would use, the
+// trains running past above ground, the station's elevator, what delays on its lines cost a year,
+// crowding, late nights and weekend work. Pure, so the building page, the home report and the
+// tests share it. The pipeline's packages/pipeline/src/sets/subway.ts writes the file.
+
+export interface ElevatorStat {
+  n: number;
+  avail: number;
+  outages: number;
+  worst: number;
+}
+export interface SubwayComplex {
+  n: string;
+  r: string;
+  x: number;
+  y: number;
+  ada: number;
+  st: string;
+  g: string[];
+  dl: [string, string][];
+  late: number;
+  lr: string;
+  el?: ElevatorStat;
+  h?: number[];
+  day?: number;
+  we?: number;
+}
+export interface LineDelay {
+  apt: number;
+  att: number;
+  over5: number;
+  hours: number;
+}
+/** [lon, lat, weekday trains, of them 11 pm to 6 am, routes]. */
+export type TrackCell = [number, number, number, number, string];
+export interface SubwayIndex {
+  v: number;
+  as_of: {
+    schedule: string;
+    stations: string;
+    elevators: string;
+    delays: string;
+    ridership: [string, string];
+    alerts: [string, string];
+  };
+  commute_trips_per_year: number;
+  complexes: Record<string, SubwayComplex>;
+  lines: Record<string, LineDelay>;
+  weekends: { of: number; routes: Record<string, number> };
+  track: { cell_m: number; cells: TrackCell[] };
+  totals?: { elevatorAvail?: number };
+}
+
+/** Metres between two [lon, lat] points (equirectangular; good to well under 1% across the city). */
+export function metres([x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number]) {
+  const k = Math.cos((((y1 + y2) / 2) * Math.PI) / 180);
+  return Math.hypot((x2 - x1) * 111_320 * k, (y2 - y1) * 110_540);
+}
+/** Walking minutes: a straight line stretched by a quarter for streets, at 80 m a minute. */
+export const walkMinutes = (m: number) => Math.max(1, Math.round((m * 1.25) / 80));
+
+/** Above-ground track this close counts as "next to" the building. */
+export const TRACK_NEAR_M = 150;
+
+export interface SubwayFacts {
+  /** The station complex a person would walk to (lotfacts' nearest entrance, else the nearest station). */
+  home: { id: string; c: SubwayComplex; m: number };
+  /** Trains running in the open nearest the building, when within TRACK_NEAR_M. */
+  track: { m: number; trains: number; night: number; routes: string[]; structure: string } | null;
+  /** When the home station isn't step-free: the nearest fully accessible one. */
+  stepFree: { id: string; c: SubwayComplex; m: number } | null;
+  /** When no trains stop at the home station 1 to 5 am: the nearest one where they do. */
+  lateAlt: { id: string; c: SubwayComplex; m: number } | null;
+  /** The home station's routes with delay figures, worst first, and every route's hours for ranking. */
+  delays: { route: string; d: LineDelay; rank: number; of: number }[];
+  /** Weekends with planned work on the home station's routes, most first. */
+  weekends: { route: string; n: number; of: number }[];
+  /** The home station's place among all stations by weekday entries (1 = busiest), and its busiest weekday hour. */
+  crowd: { rank: number; of: number; day: number; peakHour: number; peak: number; busiest: number } | null;
+  /** System-wide elevator availability, for comparison. */
+  elevatorAvail: number | null;
+  asOf: SubwayIndex["as_of"];
+}
+
+const routes = (r: string) => r.split(" ").filter(Boolean);
+
+/** The nearest complex to a point that passes `ok`. */
+function nearestWhere(ix: SubwayIndex, p: readonly [number, number], ok: (c: SubwayComplex) => boolean) {
+  let best: { id: string; c: SubwayComplex; m: number } | null = null;
+  for (const [id, c] of Object.entries(ix.complexes)) {
+    if (!ok(c)) continue;
+    const m = metres(p, [c.x, c.y]);
+    if (!best || m < best.m) best = { id, c, m };
+  }
+  return best;
+}
+
+/**
+ * Subway facts for an address at `p`. `homeId` and `homeM` are lotfacts' nearest entrance (its
+ * complex id and metres); without them the nearest station's point is used.
+ */
+export function subwayFacts(
+  ix: SubwayIndex,
+  p: readonly [number, number],
+  homeId?: string | null,
+  homeM?: number | null,
+): SubwayFacts | null {
+  const known = homeId != null ? ix.complexes[homeId] : undefined;
+  const home = known
+    ? { id: homeId!, c: known, m: homeM ?? metres(p, [known.x, known.y]) }
+    : nearestWhere(ix, p, () => true);
+  if (!home) return null;
+
+  let track: SubwayFacts["track"] = null;
+  for (const [x, y, trains, night, rs] of ix.track.cells) {
+    if (Math.abs(y - p[1]) > 0.002 || Math.abs(x - p[0]) > 0.003) continue;
+    const m = metres(p, [x, y]);
+    if (m <= TRACK_NEAR_M && (!track || m < track.m)) track = { m, trains, night, routes: routes(rs), structure: "" };
+  }
+  if (track) {
+    // The structure word for the line: the nearest above-ground station on one of its routes.
+    const st = nearestWhere(
+      ix,
+      p,
+      (c) => c.st !== "Subway" && c.st !== "Open Cut" && routes(c.r).some((r) => track!.routes.includes(r)),
+    );
+    track.structure = st?.c.st ?? "Elevated";
+  }
+
+  const stepFree = home.c.ada === 1 ? null : nearestWhere(ix, p, (c) => c.ada === 1);
+  const lateAlt = home.c.late > 0 ? null : nearestWhere(ix, p, (c) => c.late > 0);
+
+  // The J and Z share one row in the MTA's table; rank it once.
+  const ranked = Object.entries(ix.lines)
+    .filter(([r]) => r !== "Z")
+    .sort((a, b) => b[1].hours - a[1].hours);
+  const delays = routes(home.c.r)
+    .map((route) => {
+      const i = ranked.findIndex(([r]) => r === (route === "Z" ? "J" : route));
+      return i < 0 ? null : { route, d: ranked[i]![1], rank: i + 1, of: ranked.length };
+    })
+    .filter((x): x is NonNullable<typeof x> => x != null)
+    .sort((a, b) => b.d.hours - a.d.hours);
+
+  const weekends = routes(home.c.r)
+    .map((route) => ({ route, n: ix.weekends.routes[route] ?? 0, of: ix.weekends.of }))
+    .filter((w) => w.of > 0)
+    .sort((a, b) => b.n - a.n);
+
+  let crowd: SubwayFacts["crowd"] = null;
+  if (home.c.day != null && home.c.h) {
+    const days = Object.values(ix.complexes)
+      .map((c) => c.day ?? 0)
+      .filter((d) => d > 0);
+    const rank = days.filter((d) => d > home.c.day!).length + 1;
+    let peakHour = 0;
+    home.c.h.forEach((v, i) => {
+      if (v > home.c.h![peakHour]!) peakHour = i;
+    });
+    crowd = { rank, of: days.length, day: home.c.day, peakHour, peak: home.c.h[peakHour]!, busiest: Math.max(...days) };
+  }
+  return {
+    home,
+    track,
+    stepFree,
+    lateAlt,
+    delays,
+    weekends,
+    crowd,
+    elevatorAvail: ix.totals?.elevatorAvail ?? null,
+    asOf: ix.as_of,
+  };
+}
+
+/** "8 am", "5 pm", "midnight". */
+export const hourName = (h: number) => (h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`);
+/** GTFS route ids as riders say them: "GS" is the 42 St Shuttle, "FS" the Franklin Av Shuttle, "H" the Rockaway Park Shuttle. */
+export const routeLabel = (r: string) => (r === "GS" || r === "FS" || r === "H" ? "S" : r.replace(/X$/, ""));
+/** "the A", "the A and C", "the A, C and E". */
+export function theLines(rs: string[]) {
+  const u = [...new Set(rs.map(routeLabel))];
+  if (!u.length) return "";
+  return `the ${u.length === 1 ? u[0] : `${u.slice(0, -1).join(", ")} and ${u.at(-1)}`}`;
+}

@@ -17,6 +17,8 @@ import type { BuildingView, PlanNear, NetworkRecord } from "./types";
 import type { SaleWatch } from "./afterSale";
 import { monthOf } from "@bludhaven/schema/building";
 import { pickHeadlines, sunHeadline } from "./headlineSun";
+import { subwayCandidates } from "./headlineSubway";
+import type { SubwayFacts } from "../../lib/subway";
 import { betterNearby, type Better, type BetterVs, type NearbyRow } from "./betterNearby";
 import { prettyAddress } from "./format";
 export { pickHeadlines, sunHeadline };
@@ -86,6 +88,8 @@ export interface HomeFacts {
   sun?: { top: number; ground: number; up: number } | null;
   /** The building's standing with the city (the lotstatus set): one sparse object per lot. */
   status?: LotStatus | null;
+  /** The subway from this address (subway set). */
+  subway?: SubwayFacts | null;
 }
 
 /** One lot's facts from the lotstatus set, as the pipeline writes them; every field may be missing. */
@@ -694,6 +698,7 @@ export function candidates(f: HomeFacts): Headline[] {
     });
   }
   if (f.status) out.push(...statusCandidates(f.status, end, homes));
+  if (f.subway) out.push(...subwayCandidates(f.bbl, f.subway));
   return out;
 }
 
@@ -732,6 +737,7 @@ export function homeOf(
     station: near?.station ?? null,
     network: v.network ? { n: v.network.n, units: v.network.units, record: v.network.record ?? null } : null,
     status: v.status ?? null,
+    subway: v.subway ?? null,
   })
     .sort((a, b) => b.score - a.score)
     .slice(0, 12);

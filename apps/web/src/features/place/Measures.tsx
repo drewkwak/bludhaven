@@ -523,7 +523,7 @@ export function MeasurePanel({
         </div>
       ))}
       {/* Who lives in the place, under its measures, as in the mockup Andrew picked ("I want it listed"). */}
-      {focusId?.startsWith("nta:") && !focusId.includes("+") ? <People boot={boot} level="nta" id={focusId.slice(4)} /> : null}
+      {focusId?.startsWith("nta:") ? <People boot={boot} level="nta" id={focusId.slice(4)} /> : null}
     </Answer>
   );
 }

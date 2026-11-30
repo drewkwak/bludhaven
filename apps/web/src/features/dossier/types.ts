@@ -61,6 +61,8 @@ export interface BuildingView {
   near?: import("../compare/data.server").LotNear | null;
   /** The building's standing with the city (lotstatus set), for the home report. */
   status?: import("./headlines").LotStatus | null;
+  /** The subway from this address (subway set): station, trains above ground, elevators, delays, late nights. */
+  subway?: import("../../lib/subway").SubwayFacts | null;
   /** The home report's candidates (headlines.ts), worked out on the server, and the basics row; the page adds sunlight and picks. */
   home?: {
     pool: import("./headlines").Headline[];

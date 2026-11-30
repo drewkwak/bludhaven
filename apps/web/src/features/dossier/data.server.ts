@@ -22,6 +22,7 @@ import { planTileKey, planTilesNear, type PlanTile } from "@bludhaven/schema/pla
 import type { PlanNear } from "./types";
 import { standingOf } from "../../lib/landlords";
 import { homeOf, type LotStatus } from "./headlines";
+import { subwayFacts, type SubwayFacts, type SubwayIndex } from "../../lib/subway";
 import { cellsAround, type NearbyRow } from "./betterNearby";
 import { lifeOf, moreLoans, type LotDeeds } from "./life";
 
@@ -276,6 +277,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     at && (lot.u ?? 0) >= 6 ? nearbyRows(b.m.files?.nearby, at).catch(() => null) : Promise.resolve(null),
     lotDeeds(bbl).catch(() => null),
   ]);
+  const subway = at ? await subwayAt(at, near?.station?.id, near?.station?.m).catch(() => null) : null;
   const tr = lot.t ? pl?.tract[lot.t] : undefined;
   const h = b.m.headline as BuildingView["meta"];
   const view: BuildingView = {
@@ -296,6 +298,7 @@ export async function loadBuilding(bbl: string): Promise<BuildingView | { missin
     planned,
     near,
     status,
+    subway,
     map: tiles && lot.lon != null && lot.lat != null ? streetMapSrc(bbl, tiles, b.lots) : null,
     meta: { ...h, refreshed: b.m.refreshed_at },
   };
@@ -328,6 +331,14 @@ async function nearbyRows(dir: string | undefined, at: [number, number]): Promis
     }),
   );
   return cells.flatMap((c) => c?.b ?? []);
+}
+
+/** The subway from this address (the subway set: one index file, kept), or null when the set isn't there. */
+async function subwayAt(at: [number, number], homeId?: string, homeM?: number): Promise<SubwayFacts | null> {
+  const path = (await manifest("subway").catch(() => undefined))?.files?.index;
+  if (!path) return null;
+  const ix = await immutable(path, () => json<SubwayIndex>(path));
+  return ix ? subwayFacts(ix, at, homeId, homeM) : null;
 }
 
 /** The lot's facts from the lotstatus set (one file per tax block), or null when the set or lot isn't there. */

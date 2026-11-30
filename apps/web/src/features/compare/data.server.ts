@@ -119,7 +119,7 @@ export interface LotNear {
     /** The nearest schools of this level the lot isn't zoned for, within 2 km, nearest first. */
     nearby?: SchoolInfo[];
   }[];
-  station: { name: string; routes: string; m: number } | null;
+  station: { name: string; routes: string; m: number; id?: string } | null;
   park: { name: string; acres: number | null; m: number } | null;
   largePark: { name: string; acres: number | null; m: number } | null;
   /** FEMA zone at the lot's point (VE, AE, …, "0.2%"; null outside), and DEP's stormwater category per scenario (0 = dry), null when none floods it. */
@@ -340,7 +340,7 @@ export async function lotNear(bbl: string, at: [number, number] | null = null): 
     schools,
     station:
       s && typeof stm === "number"
-        ? { name: s[0], routes: s[1], m: stm }
+        ? { name: s[0], routes: s[1], m: stm, id: String(st) }
         : null,
     park: park(f("park"), f("park_m")),
     largePark: park(f("large_park"), f("large_park_m")),
