@@ -13,7 +13,10 @@
 # private question report (ADR 0017) ACCESS_TEAM_DOMAIN and ACCESS_AUD.
 # Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and optionally TURNSTILE_SECRET,
 # STRIPE_WEBHOOK_SECRET and ANALYTICS_SALT, which go up with the app's version and never touch a file in the repo.
-# Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set.
+# Staging also deploys the refresh scheduler (apps/cron) when REFRESH_DISPATCH_TOKEN is set; with
+# RELEASE_DAILY=on it also starts deploy-production.yml once a day.
+# Production may serve the staging bucket's data (SHARED_DATA=on): the Workers only read pub/, so
+# the daily refresh reaches production with no copy step.
 name: deploy-workers
 on:
   workflow_call:
@@ -62,6 +65,8 @@ jobs:
       ASK_MONTH_CAP: ${{ vars.ASK_MONTH_CAP }}
       ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
       ACCESS_AUD: ${{ vars.ACCESS_AUD }}
+      SHARED_DATA: ${{ vars.SHARED_DATA }}
+      RELEASE_DAILY: ${{ vars.RELEASE_DAILY }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # changed.sh diffs against the commit each Worker runs
@@ -72,7 +77,10 @@ jobs:
           # Environment variables fall back to repository ones, so a production environment that
           # forgot R2_BUCKET would silently get staging's. Refuse that.
           if [ "$TARGET" = production ]; then
-            case "$R2_BUCKET" in *staging*) echo "::error::production would deploy onto $R2_BUCKET; set R2_BUCKET in the production environment"; exit 1;; esac
+            # Sharing staging's data is allowed only when the production environment says so itself.
+            if [[ ! "${SHARED_DATA,,}" =~ ^(1|on|true|yes)$ ]]; then
+              case "$R2_BUCKET" in *staging*) echo "::error::production would deploy onto $R2_BUCKET; set R2_BUCKET in the production environment, or SHARED_DATA=on to serve staging's data"; exit 1;; esac
+            fi
             if [ -n "$INDEXING" ] && [ -z "$SITE_ORIGIN" ]; then echo "::error::INDEXING=on needs SITE_ORIGIN"; exit 1; fi
           fi
           echo "$TARGET: bucket $R2_BUCKET, Workers *$WORKER_SUFFIX, domain ${CUSTOM_DOMAIN:-workers.dev}, indexing ${INDEXING:-off}"
@@ -100,6 +108,7 @@ jobs:
         # state/ is the refresh job's working set and stays with the bucket that refreshes.
         run: |
           test -n "$DATA_FROM_BUCKET" || { echo "::error::set DATA_FROM_BUCKET to copy data"; exit 1; }
+          [ "$DATA_FROM_BUCKET" != "$R2_BUCKET" ] || { echo "::notice::production shares $R2_BUCKET; nothing to copy"; exit 0; }
           id=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
           secret=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           echo "::add-mask::$id"; echo "::add-mask::$secret"

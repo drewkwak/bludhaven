@@ -198,3 +198,16 @@ describe("crawling", () => {
     expect(d.boroughs[1]!.ntas.find((n) => n.id === "BK0302")!.tracts).toBe(2);
   });
 });
+
+test("a study page is an Article with a short headline and the site as publisher", async () => {
+  const { studyLd } = await import("../src/features/seo/study-ld");
+  const ld = JSON.parse(studyLd({ origin: "https://example.org", index: true }, {
+    name: "Is it so?", headline: "A very long headline ".repeat(10), description: "What it found.", path: "/s/x", image: "/og/s/x.png", date: "2026-11-30",
+  }));
+  const a = ld["@graph"][0];
+  expect(a["@type"]).toBe("Article");
+  expect(a.headline.length).toBeLessThanOrEqual(110);
+  expect(a.url).toBe("https://example.org/s/x");
+  expect(a.datePublished).toBe("2026-11-30");
+  expect(a.publisher).toMatchObject({ "@type": "Organization", url: "https://example.org/" });
+});
