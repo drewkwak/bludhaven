@@ -4,6 +4,7 @@ import {
   findName,
   indexNames,
   looseName,
+  namedLotOf,
   withoutNames,
   lotOfName,
   nearestTract,
@@ -150,5 +151,33 @@ describe("names typed the everyday way (QA-228)", () => {
       place: { n: "Queensbridge North Houses" },
       extra: "at night",
     });
+  });
+});
+
+test("a name that closes a clause keeps the words after it (QA-251)", () => {
+  expect(trailingPlace("what's being built near the Empire State Building, will there be construction noise")).toEqual({
+    name: "the Empire State Building",
+    rest: "what's being built, will there be construction noise",
+    by: "near",
+  });
+  expect(trailingPlace("rats near Grand Central")).toEqual({ name: "Grand Central", rest: "rats", by: "near" });
+});
+
+describe("a building named inside a question (QA-266)", () => {
+  const index = indexNames(PLACES);
+  test("the name after in or at, with the rest of the question after it", () => {
+    expect(namedLotOf("is my apartment in stuy town rent stabilized", index)).toEqual({
+      bbl: "1009720001",
+      name: "stuy town",
+    });
+    expect(namedLotOf("I just signed a lease at Stuyvesant Town, is my apartment rent stabilized?", index)?.bbl).toBe(
+      "1009720001",
+    );
+    expect(namedLotOf("who owns the empire state building", index)).toBeUndefined();
+    expect(namedLotOf("is my apartment at the Empire State Building stabilized", index)?.bbl).toBe("1008350041");
+  });
+  test("a place with no lot, or no name, is none", () => {
+    expect(namedLotOf("is my apartment in prospect park stabilized", index)).toBeUndefined();
+    expect(namedLotOf("is my apartment rent stabilized", index)).toBeUndefined();
   });
 });
