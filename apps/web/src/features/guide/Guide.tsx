@@ -15,6 +15,7 @@ import { motion } from "@bludhaven/ui/tokens/motion.stylex";
 import { type as t } from "@bludhaven/ui/tokens/type.stylex";
 import { RUN_EVENT } from "../brief/Brief";
 import { useRecent } from "../../lib/recent";
+import { useMoney } from "../money/useMoney";
 import { exampleOf, type Goal } from "./goals";
 
 export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () => void; datasets: number; updated?: string; goals: Goal[] }) {
@@ -38,15 +39,20 @@ export function Guide({ onExplore, datasets, updated, goals }: { onExplore: () =
     }
     dispatchEvent(new CustomEvent(RUN_EVENT, { detail: q }));
   };
+  // Donations (ADR 0030): one short link beside the main action, once ASK_SUPPORT_URL is set.
+  const chipIn = useMoney().chipIn;
   return (
     <section aria-label="Start here" {...stylex.props(s.guide)}>
       <header {...stylex.props(s.head)}>
         <h1 {...stylex.props(s.brand)}>
           <Logo /><span {...stylex.props(s.srOnly)}>: New York City public data</span>
         </h1>
-        <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
-          Explore the data
-        </button>
+        <div {...stylex.props(s.acts)}>
+          {chipIn ? <a href={chipIn} target="_blank" rel="noopener" {...stylex.props(s.chip)}>Chip in</a> : null}
+          <button type="button" onClick={onExplore} {...stylex.props(s.explore)}>
+            Explore the data
+          </button>
+        </div>
       </header>
 
       <div {...stylex.props(s.body)}>
@@ -189,6 +195,9 @@ const s = stylex.create({
     whiteSpace: "nowrap",
     borderWidth: 0,
   },
+  acts: { display: "flex", alignItems: "center", gap: space.s4 },
+  chip: { display: "inline-flex", alignItems: "center", minHeight: layout.touch, fontSize: t.sm, color: { default: color.fg2, ":hover": color.fg },
+    textDecoration: "underline", textDecorationColor: color.rule2, textUnderlineOffset: "3px" },
   explore: {
     font: "inherit",
     fontSize: t.sm,
