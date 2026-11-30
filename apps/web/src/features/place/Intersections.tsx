@@ -57,8 +57,8 @@ export function IntersectionRank({ by, q, boot, places, nav, ask }: { by: XBy; q
       kick={`Rank · intersections${where ? ` · ${title(boro!)}` : " · New York City"}${ix ? ` · ${ix.ranked_from} to today` : ""}`}
       headline={top ? <>{xName(top.row)} is {WHO[by]}{where}: {worst} since {ix!.ranked_from}.</> : `${TITLE[by]}${where}`}
       lede={ix === undefined ? "Reading the crash records…" : ix === null ? "The intersections data isn't published yet."
-        : `Crashes reported by NYPD that name both streets, ranked by ${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people killed, then injured"}. Choose one to map crashes in its neighborhood.${bikeLine}`}
-      note={ix ? `Only crashes whose report names both streets are counted at an intersection, so busy corridors are undercounted. A crash count reflects traffic volume as well as danger.${bikes ? " A bike lane counts when DOT's current bike routes pass within that distance of the corner; protected means a lane separated from traffic or an off-street path." : ""}` : undefined}
+        : `Crashes reported by NYPD that name both streets, ranked by ${head === X.cyc ? "cyclists injured" : head === X.ped ? "pedestrians injured" : "people killed, then injured"}. ${bikeLine}`}
+      note={ix ? `Only crashes naming both streets count; counts track traffic volume too.${bikes ? " Protected: separated or off-street." : ""}` : undefined}
       next={ix && ask ? [
         ...(by !== "ped" ? [{ label: "Pedestrians", go: () => ask(`where are pedestrians hit most${where}`) }] : []),
         ...(by !== "cyc" ? [{ label: "Cyclists", go: () => ask(`where do cyclists get hit most${where}`) }] : []),

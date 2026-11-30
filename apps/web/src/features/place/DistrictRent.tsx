@@ -63,8 +63,7 @@ export function DistrictRent({ level, id }: { level: "tract" | "nta"; id: string
         </table>
       ) : null}
       <p {...stylex.props(s.mth)}>
-        Monthly gross rent (rent plus utilities) in {d.year} dollars, from the Census Bureau's ACS 1-year microdata, which keeps each household's own rent, so costly areas aren't cut off at a cap.
-        The community district is the smallest area it covers. The dot is the median here, the band its 90% margin, the tick the city's.
+        Gross rent, {d.year} dollars, ACS 1-year microdata (no top cap), by community district. Dot: median. Band: 90% margin. Tick: city.
       </p>
     </div>
   );

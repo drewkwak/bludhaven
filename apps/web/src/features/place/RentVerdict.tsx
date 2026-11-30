@@ -134,11 +134,11 @@ export function RentVerdict({
           ? "Reading rents by neighborhood…"
           : d === null || !r
             ? `Rents for ${name} aren't published yet, so there's no comparison with the city.`
-            : `The median is what the middle renter pays, utilities included (gross rent), against the middle of all ${r.among} residential neighborhoods. It counts only when it is at least 15% off the typical neighborhood and in the city's upper or lower third.`
+            : `Median gross rent vs all ${r.among} residential neighborhoods. Called high or low at 15%+ off typical and in the top or bottom third.`
       }
       note={
         r
-          ? `Medians cover every renter, including long-time tenants in rent-stabilized homes, so asking rents for a vacant apartment run higher.${r.capped ? " The census caps its highest rents, so this one may be higher still." : ""} ${t.sources}`
+          ? `Includes long-time tenants; asking rents run higher.${r.capped ? " At the census cap; may be higher." : ""} ${t.sources}`
           : undefined
       }
       next={ask ? t.more(name).map(([label, q]) => ({ label, go: () => ask(q) })) : undefined}

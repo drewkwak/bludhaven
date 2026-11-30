@@ -38,10 +38,10 @@ export function AddMeasure({ current: shown, place, nav, at }: { current?: Measu
             {defOf(current, pick).label.toLowerCase().startsWith("hpd")
               ? defOf(current, pick).label
               : defOf(current, pick).label.toLowerCase()}{" "}
-            next to something else here, and whether they show up in the same blocks.
+            vs another record here.
           </>
         ) : (
-          "Map complaints, crime, rats or another city record here, over the rent."
+          "Map complaints, crime, rats and more over rent."
         )}
       </p>
       {open ? (

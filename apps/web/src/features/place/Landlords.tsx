@@ -59,9 +59,9 @@ export function LandlordRank({ measure, boot, ask }: { measure: string; boot: Bo
       label="Landlords ranked"
       kick={`Rank · landlord networks · per 100 homes${f ? ` · ${mon(f.from)} to ${mon(f.to)}` : ""}`}
       headline={top && f ? <>{networkTitle(top[1], top[6] === 1)} has the most {unit} per home of any large landlord: {per(top[5])} per 100 homes{perHome(top[5])}.</> : `${title} per 100 homes`}
-      lede={f ? `${title} per 100 homes, for owner networks with ${count(f.min_homes)} or more homes. A network is every building linked by the same owner names, business addresses or registration contacts on HPD filings. Each rail is every such network: the notch is the median.`
+      lede={f ? `${title} per 100 homes, for owner networks with ${count(f.min_homes)}+ homes, linked via HPD filings. Notch: median.`
         : f === null ? "The landlords index isn't published yet." : "Reading the landlords index…"}
-      note={f ? "Counts are public records, not findings of fault: a violation is HPD's, a case is filed, not decided. Larger networks have more buildings to be cited; the rate per home evens that out." : undefined}
+      note={f ? "Records, not findings of fault: cases are filed, not decided. Per-home rate adjusts for size." : undefined}
       next={f && ask ? Object.entries(WHAT).filter(([k]) => k !== measure && f.measures.includes(k)).slice(0, 3).map(([, [t, , q]]) => ({ label: t.replace(/ from tenants| brought by tenants or HPD/, ""), go: () => ask(q) })) : undefined}
     >
       {rows.length ? (

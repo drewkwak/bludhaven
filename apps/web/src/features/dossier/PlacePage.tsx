@@ -149,8 +149,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.rent && latest ? (
             <Panel title="Rent" aside={`${v.rent.baseYear ?? ""} dollars`} id="rent"
-              caption={<>Median gross rent, all renter households. The band is the 90% margin of error.{v.kind === "tract" ? " The dashed line is the neighborhood; the dotted line is" : " The dotted line is"} the typical {OF[v.kind]} in the city. Each point is a five-year ACS estimate, so neighboring points share years.
-                {v.kind === "tract" ? " Tracts have no estimates from 2001 to 2008." : ""} Hollow points are top-coded. Source: {v.rent.source}.</>}>
+              caption={<>Median gross rent, ±90% margin.{v.kind === "tract" ? " Dashed: neighborhood. Dotted:" : " Dotted:"} typical {OF[v.kind]}. 5-year ACS; hollow is top-coded. {v.rent.source}.</>}>
               <RentBand rent={v.rent} label={`This ${OF[v.kind]}`} />
             </Panel>
           ) : null}
@@ -160,7 +159,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
         <>
           {v.children.length ? (
             <Panel title="Tracts here" aside={`${v.children.length} · rent ${pts.length ? latest!.period : ""}`} id="tracts"
-              caption="Median gross rent in each tract's latest five-year estimate, with its margin of error. Top-coded tracts are at the survey's ceiling, so their true median is higher.">
+              caption="Latest 5-year median, ±90%. Top-coded: true median is higher.">
               <LinkList rows={v.children.slice().sort((a, b) => (b.rent?.v ?? -1) - (a.rent?.v ?? -1)).map((c) => ({
                 href: `/t/${c.id}`, label: c.name.replace("Census tract", "Tract"),
                 value: c.rent?.v != null ? <>{usd(c.rent.v, c.rent.m)}{c.rent.top ? " or more" : ""}<span {...stylex.props(ps.dim)}>{c.rent.m != null && !c.rent.top ? ` ${moeUsd(c.rent.m, c.rent.v)}` : c.rent.top ? " top-coded" : ""}</span></> : <span {...stylex.props(ps.dim)}>no estimate</span>,
@@ -169,7 +168,7 @@ export function PlacePage({ v }: { v: PlaceView }) {
           ) : null}
           {v.lots ? (
             <Panel title="Most active buildings" aside="36 months" id="buildings"
-              caption={`Lots in this ${OF[v.kind]} with the most HPD violations, then the most records of any kind, in the last 36 months.`}>
+              caption="Most HPD violations, then most records, last 36 months.">
               {v.lots.top.length ? (
                 <LinkList rows={v.lots.top.map(([b, a, u, h, all]) => ({ href: busiestHref(b, h), label: prettyAddress(a) ?? formatBbl(b), sub: u ? `${count(u)} homes` : undefined, value: h ? `${count(h)} HPD` : count(all) }))} />
               ) : <Empty>No records in the last 36 months.</Empty>}

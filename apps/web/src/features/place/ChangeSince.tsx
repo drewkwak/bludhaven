@@ -99,7 +99,7 @@ export function ChangeSince({ id, from, boot, places, nav, ask }: { id: string; 
       ) : `How ${name} has changed`}
       lede={d === undefined ? "Reading every yearly dataset for the neighborhood…" : !all.length ? "No yearly dataset has enough records here to say how it changed."
         : <>{all.filter((x) => x.placed).map((x) => <strong key={x.ds}>{x.placed} </strong>)}Each line is the neighborhood; the dotted line is the city, scaled to start at the same height, so a gap that opens is the neighborhood's own. Each end is the mean of two full years of records. Of {d.considered} yearly counts with enough records, these strayed furthest from the city's change, either way.{d.rent ? ` Rent is the median of the neighborhood's census tracts, ${d.rentFrom} to ${d.rentTo}, after inflation.` : ""}</>}
-      note={d ? "Counts are records, not rates: a rise can be more reporting, more people or a new rule, not more of the thing. Datasets that start after the span begins are left out. Population and race over time are not in this view yet." : undefined}
+      note={d ? "Counts are records: a rise can be more reporting, not more of the thing. Datasets starting mid-span are left out." : undefined}
       next={ask ? [
         { label: `Everything about ${name}`, go: () => nav({ sel: ids.map((x) => `nta:${x}`), query: { op: "profile", entities: [{ kind: "nta", id: ids[0]! }], measures: [{ preset: "all" }], time: { kind: "latest" }, norm: { kind: "per", denominator: "homes" } } }, { push: true }) },
         { label: "Gentrifying neighborhoods", go: () => ask("which neighborhoods are gentrifying") },

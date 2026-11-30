@@ -5,6 +5,24 @@ which also shows these entries (`bun pipeline releases` turns this file into pub
 
 Entries are dated in New York time. Each `##` heading is one batch of local commits.
 
+## 2026-11-30 13:30 — Compare on a phone and a small laptop
+
+- The verdict sits above the map instead of over it, so every pin stays in view. On a phone the
+  verdict and map come first, then each home; under 1,240 px the two homes sit side by side below.
+- A "Comparing" bar names each home with an × to remove it and a "+ Add a home" button, instead of
+  a box at the foot of the second home.
+- Numbers now read as on the building page: the owner of record (with its landlord group), walking
+  minutes counted the same way, and area rates under "The building" say they are for the tract.
+## 2026-11-30 12:55 — "All day" means all day
+
+- The winter sun line says "all day" only when the sun reaches the top floor from within 45 minutes of sunrise to sunset. A shorter, balanced day gets no when-phrase, and an uneven one says "mostly morning" or "mostly afternoon" (QA-268).
+
+## 2026-11-30 12:15 — Winter sun line matches the floor bars
+
+- The winter sun line puts "all day" or "mostly afternoon" next to the top floor it describes ("~9 h top floor, all day · ~1 h ground"), so it no longer reads as the whole building's (QA-264).
+- "Every floor" only when the top and ground floors round to the same hours, so the line never disagrees with the floor bars.
+- In the Sunlight view, the sunlit ground fades out at its rim instead of ending in a hard oval, which read as a backing plate on phones.
+
 ## 2026-11-30 11:30 — Building and neighborhood facts, checked against the city
 
 - A transfer for $1,000 or less is never "this building sold for $0"; in a co-op or condo the report card's sale is "Last apartment sale", not the building's deed; "$1000k" reads "$1M".

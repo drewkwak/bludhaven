@@ -66,8 +66,8 @@ export function RentSeason({
       label="Cheapest time to rent"
       kick={`Season · ${read.where} · asking rents by month · 2010 to 2025`}
       headline={`${fallback ? `${asked} has too few listings to show its own season, so this is ${read.where}'s. ` : ""}${seasonHeadline(read)}`}
-      lede="If you can, start looking in October or November. Rents are already falling, and landlords cut more asking rents in October than in any other month, about one listing in five. The catch with winter is choice: about a third fewer apartments are listed than in July and August."
-      note="These are asking rents for listed apartments, each month against its own yearly trend, leaving out the pandemic years 2020 and 2021. They aren't signed leases: a free month in winter doesn't show here. Bigger apartments come up in summer, so part of the gap is which apartments are listed. Source: StreetEasy."
+      lede="Look in October or November: rents are falling and 1 in 5 listings get cut in October. Winter has about a third fewer listings than July–August."
+      note="Asking rents vs yearly trend, excluding 2020–21. Not signed leases. Source: StreetEasy."
       next={
         ask && asked
           ? [

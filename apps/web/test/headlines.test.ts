@@ -351,5 +351,5 @@ test("rats found on one or two inspections long ago don't lead the report (home 
 test("open hazards on a lot that is a whole complex say they are for every building on it (Parkchester, audit Nov 30)", () => {
   const h = candidates(base({ lot: lot({ u: 3857 }), open: { all: 3160, c: 1026 } })).find((x) => x.key === "hazard")!;
   expect(h.title).toContain("across 3,857 homes");
-  expect(h.body).toContain("every building on this tax lot, about 1 for every 4 homes");
+  expect(h.body).toContain("every building on this lot, about 1 for every 4 homes");
 });

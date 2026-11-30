@@ -80,16 +80,21 @@ const s = stylex.create({
   page: { height: "100%", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto" },
     // Never sideways: a wide child is clipped, not a reason for the page to scroll left and right.
     overflowY: { default: "hidden", [media.narrow]: "auto" }, overflowX: "hidden", backgroundColor: color.panel, color: color.fg, fontSize: t.md, lineHeight: t.lh },
-  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.phone]: "auto" }, overflowY: { default: "hidden", [media.phone]: "auto" }, overflowX: "hidden" },
+  pagePair: { gridTemplateRows: { default: `${layout.cmd} minmax(0,1fr)`, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "hidden", [media.narrow]: "auto", [media.phone]: "auto" }, overflowX: "hidden" },
   // Below the wide layout the page scrolls as one column, so the grid and its columns take their
   // content's height: a 0 minimum let the rows shrink to the window and the columns drew over each other.
   grid: { display: "grid", minHeight: { default: 0, [media.narrow]: "auto" },
     gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossierNarrow}`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto 1fr", [media.phone]: "auto" },
     gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"left mid" "left right"', [media.phone]: '"left" "mid" "right"' } },
-  gridPair: { minHeight: { default: 0, [media.phone]: "auto" }, gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.phone]: "minmax(0,1fr)" },
-    gridTemplateRows: { default: "minmax(0,1fr)", [media.phone]: "auto" },
-    gridTemplateAreas: { default: '"left mid right"', [media.phone]: '"left" "mid" "right"' } },
+  // Below the wide layout (a 1024 px laptop, a tablet) the map and verdict span the top and the two dossiers
+  // sit side by side under them: three columns left the map 280 px wide and the month strip unreadable (Nov 30).
+  gridPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" },
+    gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr) ${layout.dossier}`, [media.narrow]: "minmax(0,1fr) minmax(0,1fr)", [media.phone]: "minmax(0,1fr)" },
+    gridTemplateRows: { default: "minmax(0,1fr)", [media.narrow]: "auto", [media.phone]: "auto" },
+    // On a phone the verdict and the map come first, then each home's dossier (Nov 30: the verdict sat
+    // under all of A's dossier, 2,400 px down).
+    gridTemplateAreas: { default: '"left mid right"', [media.narrow]: '"mid mid" "left right"', [media.phone]: '"mid" "left" "right"' } },
   gridPairOne: { gridTemplateColumns: { default: `${layout.dossier} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
     gridTemplateAreas: { default: '"left mid"', [media.phone]: '"left" "mid"' } },
   gridSimple: { gridTemplateColumns: { default: `minmax(${layout.dossier}, 32rem) minmax(0,1fr)`, [media.narrow]: `${layout.dossierNarrow} minmax(0,1fr)`, [media.phone]: "minmax(0,1fr)" },
@@ -99,11 +104,14 @@ const s = stylex.create({
     // A column scrolls up and down only: overflow-y auto alone made overflow-x auto too, so one wide line
     // let the whole panel slide sideways and cut off its left edge.
     overflowX: { default: "hidden", [media.narrow]: "clip" }, overscrollBehaviorY: "contain", scrollbarWidth: "thin" },
-  colPair: { minHeight: { default: 0, [media.phone]: "auto" }, overflowY: { default: "auto", [media.phone]: "visible" }, overflowX: { default: "hidden", [media.phone]: "clip" } },
+  colPair: { minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
+    overflowX: { default: "hidden", [media.narrow]: "clip", [media.phone]: "clip" } },
   left: { gridArea: "left", borderRight: { default: `1px solid ${color.rule}`, [media.phone]: "none" }, display: "flex", flexDirection: "column", backgroundColor: color.panel },
   mid: { gridArea: "mid", backgroundColor: color.void },
-  midPair: { position: "relative", display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", overflowY: { default: "hidden", [media.phone]: "visible" },
-    minHeight: { default: 0, [media.phone]: "70vh" } },
+  // 1fr, not minmax(0, 1fr): the map and the verdict above it keep their height and the column scrolls,
+  // rather than the map sliding over the month strip.
+  midPair: { position: "relative", display: "grid", gridTemplateRows: "1fr auto", overflowY: { default: "auto", [media.narrow]: "visible", [media.phone]: "visible" },
+    minHeight: { default: 0, [media.narrow]: "auto", [media.phone]: "auto" }, borderBottom: { default: null, [media.narrow]: `1px solid ${color.rule}` } },
   right: { gridArea: "right", borderLeft: { default: `1px solid ${color.rule}`, [media.narrow]: "none" }, backgroundColor: color.panel },
   rightPair: { borderLeft: { default: `1px solid ${color.rule}`, [media.phone]: "none" } },
   deskOnly: { display: { default: null, [media.phone]: "none" } },

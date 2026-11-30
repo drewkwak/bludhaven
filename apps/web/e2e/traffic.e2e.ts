@@ -55,13 +55,8 @@ test("a building page shows its nearest traffic camera: one still, live only on 
   expect(errors).toEqual([]);
 });
 
-test("the traffic camera layer opens a camera's live picture", async ({ page }) => {
-  await stubDot(page);
-  const errors = await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
-  await mapReady(page);
-  await expect(page.getByRole("complementary", { name: "Live traffic cameras" })).toContainText(
-    "Click a ring to watch it",
-  );
+/** Taps the invented camera by the fixture lot on a map opened centered on the lot at z16. */
+async function tapCam(page: Page) {
   const canvas = (await page.locator("canvas.maplibregl-canvas").boundingBox())!;
   // The map opens centered on the lot at z16: the camera's pixel offset is plain Web Mercator.
   const ws = 512 * 2 ** 16;
@@ -75,8 +70,38 @@ test("the traffic camera layer opens a camera's live picture", async ({ page }) 
     canvas.x + canvas.width / 2 + X(cx) - X(LOT.lon),
     canvas.y + canvas.height / 2 + Y(cy) - Y(LOT.lat),
   );
+}
+
+test("the traffic camera layer opens a camera's live picture", async ({ page }) => {
+  await stubDot(page);
+  const errors = await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
+  await mapReady(page);
+  await expect(page.getByRole("complementary", { name: "Live traffic cameras" })).toContainText(
+    "Click a ring to watch",
+  );
+  await tapCam(page);
   const card = page.getByRole("dialog", { name: "Traffic camera" });
   await expect(card).toContainText("Test Ave at Fixture St");
   await expect(card.getByRole("img")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+// On a phone the map is about 200 px tall: the card is a sheet across the bottom of the screen, not
+// beside the ring, where it ran off the right edge and hid Close (QA-269).
+test.describe("a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test("a camera's card fits the screen, with Close in reach", async ({ page }) => {
+    await stubDot(page);
+    await open(page, `/?layers=trafficcams,boro&z=16/${LOT.lat}/${LOT.lon}`);
+    await mapReady(page);
+    await tapCam(page);
+    const card = page.getByRole("dialog", { name: "Traffic camera" });
+    await expect(card).toContainText("Test Ave at Fixture St");
+    const box = (await card.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y + box.height).toBeLessThanOrEqual(844 + 1);
+    await expect(card.getByRole("button", { name: "Close" })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
 });

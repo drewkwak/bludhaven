@@ -55,7 +55,7 @@ function AllOut({ pool }: { pool: PoolStatus }) {
       <span {...stylex.props(s.label)}>All out</span>
       <p {...stylex.props(s.outH)}>Ask has answered every question in the shared pool.</p>
       <p {...stylex.props(s.outP)}>
-        Everyone draws from one pool, and visitors keep it topped up. The map, building pages, typed searches and answers already asked still work.
+        One shared pool, funded by visitors. Everything else still works.
       </p>
       {pool.support ? (
         <>
