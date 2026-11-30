@@ -71,7 +71,7 @@ export function PlaceVerdict({
             t.measures.map(async (m) => {
               const c = await ntaCounts(boot, places, m).catch(() => null);
               const r = c ? readCount(m.cat ? `${m.dataset}.${m.cat}` : m.dataset, m.words, c.by, ids) : undefined;
-              return r ? { ...r, period: c!.period } : undefined;
+              return r ? { ...r, period: c!.period, by: c!.by } : undefined;
             }),
           )
         ).filter((x): x is NonNullable<typeof x> => !!x);
@@ -96,8 +96,19 @@ export function PlaceVerdict({
           high: "more",
           low: "fewer",
         }
-      : null,
-    [first],
+      : d?.counts[0]
+        ? {
+            // No fair rate here (a business district): the count in every neighborhood, as the answer reads it.
+            kind: "areas",
+            level: "nta",
+            values: Object.fromEntries(d.counts[0].by),
+            title: cap(d.counts[0].words),
+            unit: `${d.period}, by neighborhood`,
+            high: "more",
+            low: "fewer",
+          }
+        : null,
+    [first, d],
   );
   const go = () =>
     first &&
@@ -127,7 +138,7 @@ export function PlaceVerdict({
   return (
     <Answer
       label={t.label}
-      kick={`${name} compared with the typical NYC neighborhood, per person${d?.period ? ` · ${d.period}` : ""}`}
+      kick={`${name} compared with the typical NYC neighborhood, ${d && !d.ms.length && d.counts.length ? "by count" : "per person"}${d?.period ? ` · ${d.period}` : ""}`}
       headline={
         call && d ? (
           <>

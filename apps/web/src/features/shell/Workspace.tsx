@@ -786,7 +786,8 @@ export function Workspace({ boot, search, nav: navProp }: { boot: Boot; search: 
   const hasRail = !!search.rail && !simple;
   // In simple mode an answer about named neighborhoods ("is Astoria noisy at night") frames and
   // outlines them on the map, so the place is plain to see without picking it (QA-128).
-  const answerEs = simple && !search.focus && search.query ? search.query.entities : undefined;
+  // "The city" an answer is set against (a place verdict: Midtown against the typical neighborhood) is not framed.
+  const answerEs = simple && !search.focus && search.query ? search.query.entities.filter((e) => e.kind !== "city") : undefined;
   const answerAtKey = answerEs?.length && answerEs.length <= 4 && answerEs.every((e) => e.kind === "nta") ? `nta:${answerEs.map((e) => e.id).join("+")}` : undefined;
   const answerAt = useMemo(() => (answerAtKey ? parseFocus(answerAtKey, places) : undefined), [answerAtKey, places]);
   // Follow-ups (Andrew, Nov 30): the questions asked before stay above the answer as a short thread,

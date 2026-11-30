@@ -130,6 +130,13 @@ export function withoutNames(text: string, index: NameIndex, longest = 6): strin
   return words.filter((_, i) => keep[i]).join(" ");
 }
 
+/** The place the text names and nothing else ("Empire State Building", "Breukelen Houses"; QA-233, QA-237). */
+export async function wholeName(text: string, boot: Boot): Promise<PlaceName | undefined> {
+  const index = await loadNames(boot);
+  const lead = index ? findLeading(text.trim(), index) : undefined;
+  return lead && !lead.extra.replace(/[^a-z0-9]+/gi, "") ? lead.place : undefined;
+}
+
 /** The lot a named place opens: its own, else the first of its complex. */
 export const lotOfName = (p: PlaceName): string | undefined => {
   const b = p.b ?? p.lots?.[0];
