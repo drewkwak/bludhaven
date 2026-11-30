@@ -53,7 +53,9 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   // categories, which Ask matches against the catalog's full list and draws as dots (ADR 0030, QA-166).
   [/ (licen[cs]es?|businesses) /, "dcwp"],
   [/ (eviction|evictions|marshal) /, "evictions"],
-  [/ (affordable|housing new york|subsidized) /, "affordable"],
+  // Affordable housing (the city's subsidized homes) by name only: "most affordable neighborhoods"
+  // asks where rent is lowest, not where subsidized homes were built (Ask audit, Nov 30).
+  [/ (affordable (housing|homes|units|apartments|lotter(y|ies))|housing new york|subsidi[sz]ed( housing| homes| units)?|income restricted) /, "affordable"],
   [/ (dob violations?|building violations?) /, "dobviol"],
   [/ (dob complaints?|building complaints?) /, "dobcomplaints"],
   [/ (violation|violations|hpd) /, "hpd"],
@@ -61,14 +63,14 @@ export const DATASET_WORDS: [RegExp, string, string?][] = [
   [/ (certificates? of occupancy|new buildings?) /, "cofo"],
   [/ (permit|permits|construction|dob) /, "dob"],
   [/ (ambulance|ambulances|ems|medical emergenc(y|ies)) /, "ems"],
-  [/ (noise|noisy) /, "311x", "noise"],
+  [/ (noise|noisy|noisier|noisiest) /, "311x", "noise"],
   [/ (heat|hot water) /, "311x", "heat-hot-water"],
   [/ (illegal parking) /, "311x", "illegal-parking"],
   [/ (blocked driveway) /, "311x", "blocked-driveway"],
   [/ (311|complaint|complaints) /, "311x"],
   // Plain words for a topic, last so a named dataset wins: "is williamsburg safe" asks about crime.
   [/ (safe|safer|safest|unsafe|safety|dangerous|danger) /, "nypd"],
-  [/ (loud|quiet|quietest|loudest) /, "311x", "noise"],
+  [/ (loud|louder|loudest|quiet|quieter|quietest) /, "311x", "noise"],
   [/ (eat|eating|dining) /, "restaurants"],
 ];
 
@@ -204,7 +206,7 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   const MOVE = / (chang\w*|since|ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*|climb\w*|jump\w*|soar\w*|fall\w*|fell|drop\w*|declin\w*|decreas\w*|up|down) /;
   const FALL = / (fall\w*|fell|drop\w*|declin\w*|decreas\w*) /;
   if (MOVE.test(s)) lens = "change";
-  else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest) /.test(s)) lens = "amount";
+  else if (/ (rent|rents|how much|cost|costs|median|amount|price|prices|expensive|cheap|cheapest|inexpensive) /.test(s) || / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)) lens = "amount";
   if (lens) { patch.lens = lens; understood = true; }
   if (/ (nominal|not adjusted|without inflation) /.test(s)) { patch.dollars = "nominal"; understood = true; }
   else if (/ (inflation|real|adjusted) /.test(s)) patch.dollars = "real";
@@ -218,8 +220,11 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
   }
   // A ranking word alone ("where do people get evicted the most") says nothing about what to rank,
   // so it counts as understood only alongside a measure or dataset word (checked below).
-  if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive) /.test(s)) patch.rank = "top";
-  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|affordable|fell) /.test(s)) patch.rank = "bottom";
+  // "Most affordable" and "least expensive" are the cheapest, whichever way the superlative points;
+  // "noisiest" and "quietest" rank noise the way the word says.
+  if (/ (most|more) (affordable|inexpensive|reasonabl\w*) | (least|less) expensive /.test(s)) patch.rank = "bottom";
+  else if (/ (most|highest|biggest|largest|fastest|top|priciest|expensive|most expensive|noisiest|loudest|worst|dirtiest|most dangerous) /.test(s)) patch.rank = "top";
+  else if (/ (least|fewest|lowest|smallest|slowest|bottom|cheapest|cheap|fell|quietest|safest|cleanest) /.test(s) || / affordable (?!(housing|homes|units|apartments|lotter))/.test(s)) patch.rank = "bottom";
   // "Falling fastest" ranks the largest falls first.
   if (patch.rank === "top" && FALL.test(s) && !/ (ris(?:e|es|en|ing)|rose|grew|grow\w*|increas\w*) /.test(s)) patch.rank = "bottom";
   if (MOVE.test(s) && / (ris(?:e|es|en|ing)|rose|grew|increas\w*|chang\w*|fell|fall\w*|drop\w*|declin\w*) /.test(s) && patch.rank && !patch.from) patch.lens = "change";
@@ -239,6 +244,12 @@ export function parseQuestion(text: string, places: Places | undefined, here?: P
     rest = rest.replace(g, "  ");
     if (!measures.some((m) => m.dataset === ds && (m.cat === cat || !cat))) measures.push(cat ? { dataset: ds, cat } : { dataset: ds });
   }
+  // "Is rent going up", "where is rent rising fastest": now, so the change over the last two
+  // five-year survey periods that don't overlap (2015–19 to 2020–24), not since the first on file
+  // (Ask audit, Nov 30). The survey runs about two years behind, so its latest period ends then.
+  if (patch.lens === "change" && !patch.layers?.length && !patch.from && !/ since | from | ever | over the (years|decades?) /.test(s)
+    && / (going (up|down)|ris(es|ing)|climbing|increasing|falling|dropping|declining|lately|recently|these days|now) /.test(s))
+    patch.from = new Date().getFullYear() - 7;
   // A dataset named both whole and by a category is the category.
   const named = measures.filter((m) => m.cat || !measures.some((x) => x.dataset === m.dataset && x.cat));
   const catWord = / (felony|felonies|misdemeanors?|violations?) /.exec(s);
