@@ -1205,7 +1205,8 @@ const s = stylex.create({
   lanes: {
     gridArea: "lanes",
     backgroundColor: color.panel,
-    borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.rule,
+    // On a phone the strip's own rule already sits right above, and the map keeps the pixel.
+    borderTopWidth: { default: "1px", [media.phone]: 0 }, borderTopStyle: "solid", borderTopColor: color.rule,
     display: "grid",
     gridTemplateRows: { default: "auto minmax(0,1fr)", [media.phone]: "max-content 64px" },
     position: "relative",
