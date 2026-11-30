@@ -56,7 +56,7 @@ export interface BuildingView {
   /** The footprints set's cell folder (ADR 0022), when published: the 3D view reads the cells around the lot. */
   footprints?: string | null;
   /** The transit set's trip graph, when published: the Subway panel plans trips from the building. */
-  trip?: string | null;
+  trip?: { graph: string; names: string | null; places: string | null } | null;
   /** Approved or permitted new buildings that could shade this one (the planned set, ADR 0025), nearest first. */
   planned?: PlanNear[] | null;
   /** Where the lot sits (lotfacts): zoned schools, nearest subway, parks and flood maps, for the home report. */

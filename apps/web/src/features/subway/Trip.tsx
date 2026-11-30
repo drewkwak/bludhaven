@@ -1,7 +1,11 @@
 // "How do I get to work from here": on a building's Subway panel, a place typed in comes back as the
 // trip there, step by step (walk, the lines and where to change, walk), door to door on a weekday
-// morning by the MTA's schedule, with the next trains for the first ride live. Work, once saved, and
-// the last few places stay in this browser for the next building.
+// morning by the MTA's schedule, with the next trains for the first ride live.
+//
+// Privacy: where someone works stays on their device. A place is found in the browser from published
+// files (stations, place names, neighborhoods); only an address goes to the city's address search,
+// as the search box's addresses do. Work and recent places are kept in this browser's storage with
+// their points, so using them again sends nothing anywhere, and they never go into a link.
 import { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color } from "@bludhaven/ui/tokens/color.stylex";
@@ -13,29 +17,87 @@ import { planTrip, ridesOf, type Step, type TripGraph, type TripPlan } from "../
 import { SUBWAY_LIVE_PATH, type StationArrivals } from "../../lib/gtfsrt";
 import { bulletOf } from "../../lib/subway";
 import { isWork, stationNamed } from "../../lib/tripWhere";
+import { findLeading, indexNames, type NameIndex, type PlaceName } from "../../lib/namedPlaces";
+import { geocodeAll, parseQuestion } from "../../lib/parse";
+import type { Places } from "../../lib/data";
 import { RouteBullet } from "./RouteBullet";
 import { s as a } from "../place/Answer";
-import { getWhere } from "./fns";
+
+export interface TripFiles {
+  graph: string;
+  names: string | null;
+  places: string | null;
+}
+type P = [number, number];
+interface Spot {
+  label: string;
+  at: P;
+}
 
 const KEY = "bh.trip";
 interface Saved {
-  work?: { q: string; label: string };
-  recent: { q: string; label: string }[];
+  work?: Spot;
+  recent: Spot[];
 }
+const isSpot = (x: unknown): x is Spot =>
+  !!x &&
+  typeof (x as Spot).label === "string" &&
+  Array.isArray((x as Spot).at) &&
+  (x as Spot).at.length === 2 &&
+  (x as Spot).at.every(Number.isFinite);
 function readSaved(): Saved {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>;
-    return { work: v.work, recent: Array.isArray(v.recent) ? v.recent.slice(0, 3) : [] };
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { work?: unknown; recent?: unknown };
+    return {
+      work: isSpot(v.work) ? v.work : undefined,
+      recent: Array.isArray(v.recent) ? v.recent.filter(isSpot).slice(0, 3) : [],
+    };
   } catch {
     return { recent: [] };
   }
 }
 function writeSaved(v: Saved) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(v));
+    if (!v.work && !v.recent.length) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, JSON.stringify(v));
   } catch {
     // Private windows: the trip still answers, it just isn't remembered.
   }
+}
+
+/** A house number first: "350 5th Ave", "1-10 47th Ave". */
+const ADDRESS = /^\s*\d+[a-z]?(?:-\d+)?\s+\S/i;
+const onFile = <T,>(path: string | null, read: (x: never) => T) => {
+  let p: Promise<T | null> | undefined;
+  return () =>
+    (p ??= path
+      ? pubJson<never>(path)
+          .then(read)
+          .catch(() => null)
+      : Promise.resolve(null));
+};
+
+/** Where a typed place is, worked out in the browser (see the top of this file). */
+async function placeTyped(
+  x: string,
+  stations: TripGraph["stations"],
+  names: () => Promise<NameIndex | null>,
+  places: () => Promise<Places | null>,
+  near: P,
+): Promise<Spot | null> {
+  const st = stationNamed(stations, x);
+  if (st) return { label: st[1], at: [st[2], st[3]] };
+  if (!ADDRESS.test(x)) {
+    const index = await names();
+    const hit = index ? findLeading(x, index, near) : undefined;
+    if (hit && !hit.extra.trim()) return { label: hit.place.n, at: [hit.place.x, hit.place.y] };
+    const pl = await places();
+    const p = pl ? parseQuestion(x, pl).place : undefined;
+    if (p && p.kind !== "address" && !p.loose) return { label: p.name, at: p.center };
+  }
+  const named = /\b(ny|nyc|new york|brooklyn|queens|bronx|manhattan|staten island)\b/i.test(x);
+  const c = (await geocodeAll(named ? x : `${x}, New York`).catch(() => []))[0];
+  return c ? { label: c.place.name, at: c.place.center } : null;
 }
 
 const mins = (m: number) => Math.max(1, Math.round(m));
@@ -44,61 +106,76 @@ type State =
   | { kind: "busy" }
   | { kind: "askWork" }
   | { kind: "none"; q: string }
-  | { kind: "done"; q: string; label: string; plan: TripPlan };
+  | { kind: "done"; spot: Spot; plan: TripPlan };
 
-export function Trip({ from, graph, to }: { from: [number, number]; graph: string; to?: string }) {
+export function Trip({ from, files }: { from: P; files: TripFiles }) {
   const [q, setQ] = useState("");
   const [st, setSt] = useState<State>({ kind: "idle" });
   const [saved, setSaved] = useState<Saved>({ recent: [] });
   const input = useRef<HTMLInputElement>(null);
   const asking = useRef(false);
-  const g = useRef<Promise<TripGraph | null> | null>(null);
-  const loadGraph = () => (g.current ??= pubJson<TripGraph>(graph).catch(() => null));
+  const load = useRef<{
+    graph: () => Promise<TripGraph | null>;
+    names: () => Promise<NameIndex | null>;
+    places: () => Promise<Places | null>;
+  }>(null);
+  load.current ??= {
+    graph: onFile(files.graph, (g: TripGraph) => g),
+    names: onFile(files.names, (f: { places?: PlaceName[] }) => indexNames(f.places ?? [])),
+    places: onFile(files.places, (p: Places) => p),
+  };
 
+  const remember = (spot: Spot, asWork: boolean) => {
+    const cur = readSaved();
+    const next = {
+      ...cur,
+      ...(asWork ? { work: spot } : {}),
+      recent: [spot, ...cur.recent.filter((r) => r.label !== spot.label)].slice(0, 3),
+    };
+    writeSaved(next);
+    setSaved(next);
+  };
+  const tripTo = async (spot: Spot, asWork = false) => {
+    setSt({ kind: "busy" });
+    const tg = await load.current!.graph();
+    if (!tg) return setSt({ kind: "none", q: spot.label });
+    setSt({ kind: "done", spot, plan: planTrip(tg, from, spot.at) });
+    remember(spot, asWork);
+  };
   const go = async (text: string) => {
     const x = text.trim();
     if (!x) return;
     if (isWork(x)) {
       const w = readSaved().work;
-      if (!w) {
-        setQ("");
-        asking.current = true;
-        setSt({ kind: "askWork" });
-        input.current?.focus();
-        return;
-      }
-      return go(w.q);
+      if (w) return tripTo(w);
+      setQ("");
+      asking.current = true;
+      setSt({ kind: "askWork" });
+      input.current?.focus();
+      return;
     }
     // Asked "where's work?", the place typed next is work.
     const asWork = asking.current;
     asking.current = false;
-    setQ(x);
     setSt({ kind: "busy" });
-    const tg = await loadGraph();
-    if (!tg) return setSt({ kind: "none", q: x });
-    const station = stationNamed(tg.stations, x);
-    const w = station
-      ? { at: [station[2], station[3]] as [number, number], label: station[1] }
-      : await getWhere({ data: { q: x, near: from } }).catch(() => ({ none: true }) as const);
-    if ("none" in w) return setSt({ kind: "none", q: x });
-    const plan = planTrip(tg, from, w.at);
-    setSt({ kind: "done", q: x, label: w.label, plan });
-    const cur = readSaved();
-    const next = {
-      ...cur,
-      ...(asWork ? { work: { q: x, label: w.label } } : {}),
-      recent: [{ q: x, label: w.label }, ...cur.recent.filter((r) => r.label !== w.label)].slice(0, 3),
-    };
-    writeSaved(next);
-    setSaved(next);
+    const tg = await load.current!.graph();
+    const spot = tg ? await placeTyped(x, tg.stations, load.current!.names, load.current!.places, from) : null;
+    if (!spot) return setSt({ kind: "none", q: x });
+    return tripTo(spot, asWork);
   };
 
   useEffect(() => {
     setSaved(readSaved());
-    // "How long to Grand Central from here", asked in the search box, lands here with the place.
-    const asked = to ?? new URLSearchParams(location.search).get("to") ?? undefined;
-    if (asked) void go(asked);
-    // "Trip times" in the summary lands here: the box comes into view, ready to type in.
+    // "How long to Grand Central from here", asked in the search box, lands here with the place. The
+    // place comes off the address bar at once, so a shared link never carries it.
+    const u = new URL(location.href);
+    const asked = u.searchParams.get("to");
+    if (asked) {
+      u.searchParams.delete("to");
+      history.replaceState(history.state, "", u.toString());
+      void go(asked);
+    }
+    // "How long to work?" in the summary lands here: the box comes into view, ready to type in.
     const jump = () => {
       if (location.hash !== "#trip") return;
       const el = [...document.querySelectorAll<HTMLElement>('[id="trip"]')].find((x) => x.getClientRects().length);
@@ -113,13 +190,17 @@ export function Trip({ from, graph, to }: { from: [number, number]; graph: strin
 
   const saveWork = () => {
     if (st.kind !== "done") return;
-    const next = { ...readSaved(), work: { q: st.q, label: st.label } };
+    const next = { ...readSaved(), work: st.spot };
     writeSaved(next);
     setSaved(next);
   };
+  const forget = () => {
+    writeSaved({ recent: [] });
+    setSaved({ recent: [] });
+  };
   const chips = [
-    ...(saved.work ? [{ k: "work", text: `Work: ${saved.work.label}`, q: saved.work.q }] : []),
-    ...saved.recent.filter((r) => r.label !== saved.work?.label).map((r) => ({ k: r.label, text: r.label, q: r.q })),
+    ...(saved.work ? [{ k: "work", text: `Work: ${saved.work.label}`, spot: saved.work }] : []),
+    ...saved.recent.filter((r) => r.label !== saved.work?.label).map((r) => ({ k: r.label, text: r.label, spot: r })),
   ];
   return (
     <section id="trip" aria-label="Trip from here" {...stylex.props(s.box)}>
@@ -149,22 +230,35 @@ export function Trip({ from, graph, to }: { from: [number, number]; graph: strin
           Go
         </button>
       </form>
-      {chips.length && st.kind !== "done" && st.kind !== "busy" ? (
+      {chips.length && st.kind !== "busy" ? (
         <div {...stylex.props(s.chips)}>
           {chips.map((c) => (
-            <button key={c.k} type="button" onClick={() => void go(c.q)} {...stylex.props(a.chip)}>
+            <button key={c.k} type="button" onClick={() => void tripTo(c.spot)} {...stylex.props(a.chip)}>
               {c.text}
             </button>
           ))}
         </div>
       ) : null}
       {st.kind === "busy" ? <p {...stylex.props(s.note)}>Working out the trip…</p> : null}
-      {st.kind === "askWork" ? <p {...stylex.props(s.note)}>Type it once; this browser remembers it.</p> : null}
+      {st.kind === "askWork" ? <p {...stylex.props(s.note)}>Type it once. It stays on this device.</p> : null}
       {st.kind === "none" ? (
         <p {...stylex.props(s.note)}>Couldn't place "{st.q}". Try an address or a station.</p>
       ) : null}
       {st.kind === "done" ? (
-        <TripView plan={st.plan} label={st.label} isWork={saved.work?.label === st.label} onSaveWork={saveWork} />
+        <TripView
+          plan={st.plan}
+          label={st.spot.label}
+          isWork={saved.work?.label === st.spot.label}
+          onSaveWork={saveWork}
+        />
+      ) : null}
+      {chips.length ? (
+        <p {...stylex.props(s.fine)}>
+          Work and recent places stay on this device only.{" "}
+          <button type="button" onClick={forget} {...stylex.props(s.link)}>
+            Forget them
+          </button>
+        </p>
       ) : null}
     </section>
   );
