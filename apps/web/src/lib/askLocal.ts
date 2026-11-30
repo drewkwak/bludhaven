@@ -644,11 +644,11 @@ async function neighborhoodOfName(name: string, c: LocalCtx): Promise<string | u
 
 /** An address in more than one borough, with none named: the question asks which. */
 export type Which = { which: true };
-/** A borough named anywhere in the question ("near 444 Lexington, Manhattan"). */
+/** A borough named anywhere in the question ("near 100 Broadway, Manhattan"). */
 const BORO_IN = /\b(manhattan|brooklyn|queens|the bronx|bronx|staten island)\b/i;
 /**
  * The census tract of an address a question is asked around, in the borough the question names.
- * With no borough named and that address in two boroughs ("444 Lexington" is in Manhattan and
+ * With no borough named and that address in two boroughs ("100 Broadway" is in Manhattan and
  * Brooklyn), "which": the question asks which, never a silent pick of one (QA-200).
  */
 export async function addressTract(address: string, q: string, c: LocalCtx): Promise<string | Which | undefined> {
@@ -656,7 +656,7 @@ export async function addressTract(address: string, q: string, c: LocalCtx): Pro
   if (boro || PLACE_HINT.test(q)) return tractOfAddress(boro ? `${address}, ${boro}` : address, c.signal);
   const boros = await boroughsOfAddress(address, c.signal).catch(() => []);
   if (boros.length < 2) return tractOfAddress(address, c.signal);
-  // One copy that towers over the rest (444 Lexington's office tower, not the Brooklyn row house) is
+  // One copy that towers over the rest (100 Broadway's office tower, not the Brooklyn building) is
   // the one meant, the same as a building question reads it (landmarkOf); two ordinary ones ask which.
   const one = await landmarkOf(c.boot, boros, c.signal).catch(() => undefined);
   const m = one ? await loadManifest(c.boot.root, c.boot.datasets, "buildings").catch(() => undefined) : undefined;
@@ -674,7 +674,7 @@ async function neighborhoodOfTract(tract: string, c: LocalCtx): Promise<string |
 }
 
 /**
- * "Any restaurants near 444 Lexington that failed inspection?": a list that would default to the
+ * "Any restaurants near 100 Broadway that failed inspection?": a list that would default to the
  * whole city stays at the one address the question names, as its census tract, the same place a
  * picked address selects (QA-192). Any other query, or an address not found, is left as it was.
  */

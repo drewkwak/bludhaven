@@ -9,7 +9,7 @@
 import { CLASS_C_MEANS, STABILIZED_MEANS, taxBreakIs } from "./plain";
 import { count } from "@bludhaven/schema/format";
 import { laneSum, monthIndex, type Lot } from "@bludhaven/schema/building";
-import { lastBedbug, openCounts, rodents, stabilized } from "./card";
+import { lastBedbug, openCounts, rodents, stabilized, youngPeak } from "./card";
 import { saleWatch } from "./afterSale";
 import { landlordName } from "../owners/words";
 import type { Basics } from "./HomeReport";
@@ -91,8 +91,6 @@ const ownerWord = (k: HousingKind) => (k === "public" ? "NYCHA" : k === "coop" |
 export const OLD_RECORD_YEARS = 10;
 /** A stabilized count from a tax bill older than this isn't the building today. */
 export const STAB_STALE_YEARS = 5;
-/** A building this new when its first tax bill was filed: a drop from that bill isn't read as apartments lost. */
-const NEW_BUILDING_YEARS = 5;
 /** A condo with fewer than this share of its homes ever sold on their own is rented out by an owner. */
 const CONDO_SOLD_SHARE = 0.25;
 /** A whole-building sale this recent is a headline. */
@@ -153,6 +151,8 @@ export interface HomeFacts {
 export interface LotStatus {
   energy?: { year?: string; score?: number | null; grade?: string | null; type?: string | null };
   landmark?: { landmark?: string | null; district?: string | null; built?: string | null; style?: string | null };
+  /** What people call a residential complex (Stuyvesant Town), from the city's CommonPlace file. */
+  named?: { name?: string | null };
   vacate?: {
     open?: number;
     open_units?: number;
@@ -679,7 +679,7 @@ export function candidates(f: HomeFacts): Headline[] {
     const shown = homes ? Math.min(last.units, homes) : last.units;
     // A new building whose first bills listed the most (Via 57 West: every home in 2017, four years after
     // it was built): how those bills counted is unclear, so say the numbers, not "lost".
-    const young = peak.year === f.stab.first.year && !!lot.y && peak.year - lot.y <= NEW_BUILDING_YEARS;
+    const young = youngPeak(f.stab, lot.y);
     if (lost >= 5 && last.units <= peak.units * 0.8 && young) {
       out.push({
         key: "stab-lost",

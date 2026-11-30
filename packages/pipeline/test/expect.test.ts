@@ -31,6 +31,7 @@ test("the first lotstatus build's shed count would have been stopped; the fixed 
     lead_or_galvanized: 120611,
     taxbreak_lots: 40000,
     tree_lots: 300000,
+    named_lots: 2000,
   };
   expect(outOfRange(firstBuild, STATUS_EXPECT)).toEqual([
     "sheds_up: 14,692 is outside 3,000–10,000 (DOB lists about 8,000 active shed permits, on about 5,700 lots (Nov 2026))",

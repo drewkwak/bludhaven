@@ -3,6 +3,13 @@ import { formatBbl } from "@bludhaven/schema/building";
 import { prettyAddress } from "./format";
 import type { BuildingView, PlaceView } from "./types";
 
+/**
+ * The name a building goes by, when it has one: an official landmark's (Empire State Building, QA-206),
+ * else a residential complex's (Stuyvesant Town, Karen round 28).
+ */
+export const lotName = (st: BuildingView["status"]) =>
+  st?.landmark?.landmark?.trim() || st?.named?.name?.trim() || undefined;
+
 export function buildingTitle(v: BuildingView) {
   return prettyAddress(v.lot.a) ?? `Lot ${formatBbl(v.bbl)}`;
 }
